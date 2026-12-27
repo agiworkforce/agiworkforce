@@ -27,16 +27,18 @@ export interface CodePaneControls {
 
 export function CodePageFrame({
   pane,
+  onNewChat,
   onToggleSidebar,
   children,
 }: {
   pane: CodePaneControls | undefined;
+  onNewChat?: (() => void) | undefined;
   onToggleSidebar?: () => void;
   children: ReactNode;
 }) {
   if (!pane) {
     return (
-      <WebAppShell rail={false} {...(onToggleSidebar ? { onToggleSidebar } : {})}>
+      <WebAppShell rail={false} onNewChat={onNewChat} onToggleSidebar={onToggleSidebar}>
         {children}
       </WebAppShell>
     );

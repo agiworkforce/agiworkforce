@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import { Building2, Check, UserRound, Users } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import type { WorkspaceSummary } from '@agiworkforce/types';
 import {
   Badge,

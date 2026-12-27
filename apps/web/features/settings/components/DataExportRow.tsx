@@ -14,6 +14,7 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 import { usePreferenceOwner, usePreferenceView } from '../hooks/use-preference-owner';
 import { SaveStatusLine } from './SaveStatusLine';
+import { SettingName } from '@/features/settings/components/SettingName';
 
 const POLL_FIRST_DELAY_MS = 3_000;
 const POLL_MAX_DELAY_MS = 60_000;
@@ -272,7 +273,9 @@ export function DataExportRow() {
         }}
       >
         <div>
-          <div style={{ fontSize: 14, color: 'var(--text-1)' }}>Export data</div>
+          <div style={{ fontSize: 14, color: 'var(--text-1)' }}>
+            <SettingName id="exportData" />
+          </div>
           <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 'var(--space-1)' }}>
             Download a copy of your account data and files.
           </div>

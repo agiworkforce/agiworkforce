@@ -106,7 +106,7 @@
   "seatTotalMixed": "席位：Standard {{standard}}，Premium {{premium}}，{{total}}/月",
   "seatTotalMixedAnnual": "席位：Standard {{standard}}，Premium {{premium}}，{{total}}/年",
   "premiumSeatsUnavailable": "Premium 席位暂未以您的货币出售。",
-  "premiumSeatsInSettings": "Premium 席位在设置的团队中按成员设定。",
+  "premiumSeatsInSettings": "Premium 席位在设置的工作区中按成员设定。",
   "premiumFeature5": "Deep Research、多步骤任务、图像生成和托管 API 访问",
   "maxFeature4": "项目和自定义 MCP 服务器无固定上限，{{storage}} 存储空间",
   "maxFeature5": "同时进行 8 个对话，最多 300 个连接器工具",

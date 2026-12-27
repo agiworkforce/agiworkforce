@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -243,7 +243,7 @@ export function ThinkingChip({
   const colors = useThemeColors();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const bodyScrollRef = useRef<ScrollView>(null);
+  const bodyScrollRef = useRef<ScrollViewInstance>(null);
   const dragY = useSharedValue(0);
   const steps = useMemo(() => buildThinkingSteps(thinkingText, activity), [thinkingText, activity]);
 

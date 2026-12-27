@@ -92,13 +92,11 @@ export function IdleAccountGate({ hidden, onRetry, children }: IdleAccountGatePr
   const mustCover = hidden !== null && pageShowsAccount;
   if (mustCover && !covered) setCovered(true);
 
+  // The router drops a reset that does not carry the whole state, and says so only in development.
   const openChatHome = useCallback(() => {
-    navigation.dispatch(
-      CommonActions.reset({
-        index: 0,
-        routes: [{ name: '(app)', params: { screen: '(tabs)', params: { screen: 'chat' } } }],
-      }),
-    );
+    const state = navigation.getState();
+    if (!state) return;
+    navigation.dispatch(CommonActions.reset({ ...state, index: 0, routes: [{ name: '(app)' }] }));
   }, [navigation]);
 
   useEffect(() => {

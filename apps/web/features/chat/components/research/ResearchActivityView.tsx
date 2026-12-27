@@ -71,7 +71,7 @@ function StepMark({ step }: { step: ResearchStep }) {
   if (status === 'running') {
     return (
       <LoaderCircle
-        className="h-4 w-4 animate-spin text-[var(--chat-text-secondary)] motion-reduce:animate-none"
+        className="h-4 w-4 animate-spin text-[var(--chat-text-secondary)]"
         aria-hidden="true"
       />
     );

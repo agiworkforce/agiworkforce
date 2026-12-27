@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
-import { useNavigation } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { Alert } from 'react-native';
 
@@ -15,18 +14,16 @@ export function confirmDiscardChanges(onDiscard: () => void): void {
 // A drawer screen is never removed on Back, so the screen's own cancel and
 // back controls must go through the returned function as well.
 export function useUnsavedChangesGuard(dirty: boolean): (leave: () => void) => void {
-  const navigation = useNavigation();
-  const discardedRef = useRef(false);
+  const [discarded, setDiscarded] = useState(false);
   useEffect(() => {
-    if (!dirty) discardedRef.current = false;
+    if (!dirty) setDiscarded(false);
   }, [dirty]);
 
-  usePreventRemove(dirty, ({ data }) => {
-    if (discardedRef.current) {
-      navigation.dispatch(data.action);
-      return;
-    }
-    confirmDiscardChanges(() => navigation.dispatch(data.action));
+  const disablePrevention = usePreventRemove(dirty && !discarded, ({ repeat }) => {
+    confirmDiscardChanges(() => {
+      setDiscarded(true);
+      repeat();
+    });
   });
 
   return useCallback(
@@ -36,10 +33,11 @@ export function useUnsavedChangesGuard(dirty: boolean): (leave: () => void) => v
         return;
       }
       confirmDiscardChanges(() => {
-        discardedRef.current = true;
+        setDiscarded(true);
+        disablePrevention();
         leave();
       });
     },
-    [dirty],
+    [dirty, disablePrevention],
   );
 }

@@ -38,7 +38,6 @@ export default function Error({
 
   return (
     <Trouble
-      main
       title={friendly.title}
       reference={
         error.digest
@@ -80,7 +79,7 @@ export default function Error({
       }
     >
       <p>{friendly.message}</p>
-      {friendly.suggestion && <p>{friendly.suggestion}</p>}
+      {friendly.suggestion && !friendly.suggestsSupport && <p>{friendly.suggestion}</p>}
     </Trouble>
   );
 }

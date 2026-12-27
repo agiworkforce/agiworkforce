@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { AccessibilityInfo, Platform, View } from 'react-native';
+import { AccessibilityInfo, Platform, View, type ViewInstance } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';
 
@@ -155,7 +155,7 @@ function ScrolledForm({
   list: ScrollableChatList;
   pendingInput: PendingInput;
 }) {
-  const viewport = useRef<View>(null);
+  const viewport = useRef<ViewInstance>(null);
   const listRef = useRef<ScrollableChatList>(list);
   return (
     <View ref={viewport} testID="chat-viewport">

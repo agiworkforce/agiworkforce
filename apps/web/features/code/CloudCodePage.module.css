@@ -1966,7 +1966,7 @@ svg + .menuRowLabel {
   padding: 8px 0;
 }
 
-@media (max-width: 900px) {
+@media (width < 900px) {
   .railDocked {
     display: none;
   }

@@ -13,7 +13,8 @@ goes: `docs/security/dependency-patches.md`, "zbus and unknown header fields".
 - `src/message/header.rs`: unknown header flags are dropped instead of being an error.
 - `src/message/mod.rs`, `src/connection/socket/mod.rs`: read the fields through the new file.
 - `Cargo.toml`: the version is `5.19.0+agi.1`. Tests, benchmarks, examples, their dependencies and the
-  docs.rs settings are gone, and so are their files.
+  docs.rs settings are gone, and so are their files. `CHANGELOG.md`, `Cargo.lock`, `Cargo.toml.orig` and
+  `.cargo_vcs_info.json` are left out too.
 - `README.md` is this note, because the crate includes that file.
 - Five long dashes in comments are commas or colons, and two comments in `src/connection/socket/mod.rs`
   give a reason for `unimplemented!`, because guards in this repository ask for that.

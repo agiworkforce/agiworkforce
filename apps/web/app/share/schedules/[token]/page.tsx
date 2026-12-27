@@ -18,8 +18,9 @@ async function readShare(token: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const share = await readShare((await params).token);
+  if (!share) notFound();
   return {
-    title: share ? `${share.snapshot.name} - Shared schedule - AGI` : 'Shared schedule - AGI',
+    title: `${share.snapshot.name}, shared schedule`,
     robots: { index: false, follow: false },
   };
 }

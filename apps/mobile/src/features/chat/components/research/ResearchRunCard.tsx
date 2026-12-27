@@ -1,7 +1,7 @@
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useEffect, useRef, useState } from 'react';
 import { useRecyclingState } from '@shopify/flash-list';
-import { TextInput, View } from 'react-native';
+import { TextInput, View, type ViewInstance } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import {
   AlertCircle,
@@ -71,7 +71,7 @@ function PlanQuestionField({
   onChangeText: (text: string) => void;
 }) {
   const colors = useThemeColors();
-  const container = useRef<View>(null);
+  const container = useRef<ViewInstance>(null);
   const revealOnFocus = useRevealFocusedField(container, 'end');
   return (
     <View ref={container} collapsable={false} style={{ gap: 4 }}>
@@ -300,7 +300,7 @@ function PlanStepField({
   onRemove: () => void;
 }) {
   const colors = useThemeColors();
-  const row = useRef<View>(null);
+  const row = useRef<ViewInstance>(null);
   const revealOnFocus = useRevealFocusedField(row, 'end');
   return (
     <View

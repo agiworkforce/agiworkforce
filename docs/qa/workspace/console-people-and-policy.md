@@ -74,7 +74,7 @@ First run: to confirm
 | 19 | Session ends mid-action | Set up SESSION-END | The first tab has no name in it; the console has not saved anything | 40 s |
 | 20 | Session ends mid-action | Click "Roles" in the column | A sign-in page, at the latest after a reload | 30 s |
 | 21 | Input limits | Open `http://localhost:3000/workspace/<b>` | A not-found page inside the site | 20 s |
-| 22 | Empty | Open `http://localhost:3000/workspace` as `free` | "No workspace selected" with the button "Go to Team settings" | 30 s |
+| 22 | Empty | Open `http://localhost:3000/workspace` as `free` | "No workspace selected" with the button "Open workspace settings" | 30 s |
 | 23 | Error | Open `http://localhost:3000/workspace` as `team-member` | "You do not administer this workspace", your role in quotes, and "Back to chat" | 30 s |
 | 24 | Error | Open `http://localhost:3000/workspace` as `team` with GATE-FAILING | "We could not load your workspace posture" with "Try again" | 40 s |
 | 25 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |

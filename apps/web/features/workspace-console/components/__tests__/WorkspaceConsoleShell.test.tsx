@@ -83,7 +83,7 @@ describe('WorkspaceConsoleShell', () => {
     shell({ role: null, organizationId: null });
 
     expect(screen.getByRole('heading', { name: /no workspace selected/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /team settings/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open workspace settings' })).toHaveAttribute(
       'href',
       '/settings/team',
     );

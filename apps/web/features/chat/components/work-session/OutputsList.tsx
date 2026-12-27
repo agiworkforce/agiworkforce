@@ -25,7 +25,11 @@ import { buildTaskDockSummary, type TaskDockOutput, type TaskDockSummary } from 
 export function useTaskDockSummary(messages: Message[]): TaskDockSummary {
   const activeConversationId = useChatStore((state) => state.activeConversationId);
   const artifacts = useArtifactsStore((state) =>
-    activeConversationId ? state.getConversationArtifacts(activeConversationId) : [],
+    activeConversationId
+      ? state
+          .getConversationArtifacts(activeConversationId)
+          .filter((artifact) => !artifact.onlyOpened)
+      : [],
   );
   const projectId = useChatStore(
     (state) =>

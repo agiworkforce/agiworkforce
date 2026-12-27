@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`SettingsScreen, inset-grouped card layout locks the full settings screen tree (system mode, local demo) 1`] = `
 <View

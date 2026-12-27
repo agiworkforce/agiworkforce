@@ -19,6 +19,7 @@ import {
   TOOL_ACCESS_SETTING_KEY,
   type ToolAccessMode,
 } from '@agiworkforce/cloud-contracts';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const TOOL_ACCESS_COPY: Record<ToolAccessMode, { label: string; description: string }> = {
   auto: { label: 'Auto', description: 'AGI chooses for you' },
@@ -118,7 +119,7 @@ export function CapabilitiesSection() {
             'Cloud code execution and file creation',
             'Run code and create files in a sandbox that can reach only GitHub, npm and PyPI.',
             <Switch
-              aria-label="Cloud code execution and file creation"
+              aria-label={settingsRowName('cloudCodeExecution')}
               checked={settings.cloudCodeExecution}
               disabled={switchesLocked}
               onCheckedChange={(value) => setBoolean('cloudCodeExecution', value)}
@@ -139,7 +140,7 @@ export function CapabilitiesSection() {
                   'Artifacts',
                   'Create apps, documents and diagrams in a side preview.',
                   <Switch
-                    aria-label="Artifacts"
+                    aria-label={settingsRowName('artifacts')}
                     aria-describedby={
                       artifactsRequired ? 'capabilities-artifacts-required' : undefined
                     }
@@ -162,7 +163,7 @@ export function CapabilitiesSection() {
                   'Inline visualizations',
                   'Show charts and diagrams right in the chat.',
                   <Switch
-                    aria-label="Inline visualizations"
+                    aria-label={settingsRowName('inlineVisualizations')}
                     checked={settings.inlineVisualizations}
                     disabled={switchesLocked}
                     onCheckedChange={(value) => setBoolean('inlineVisualizations', value)}
@@ -176,7 +177,7 @@ export function CapabilitiesSection() {
       {availableSwitches.includes(TOOL_ACCESS_SETTING_KEY) ? (
         <section aria-labelledby="capabilities-tool-access-heading" className="flex flex-col">
           <h2 id="capabilities-tool-access-heading" className="text-h3 text-foreground">
-            Tool access
+            {settingsRowName('toolAccess')}
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
             Choose when tools from your connected apps load in a chat.

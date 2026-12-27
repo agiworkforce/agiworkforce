@@ -26,9 +26,12 @@ import { EmbeddedPageProvider } from '@shared/components/layout/EmbeddedPage';
 import { OG_IMAGE, SITE_DISPLAY_NAME, SITE_LEGAL_NAME, SITE_URL } from '@/lib/seo/site';
 import { pageGraph } from '@/lib/seo/structured-data';
 
+/* Only this face is loaded ahead: the pages of the site draw it first. The others come when a page
+   draws a word in them, and a signed-in page draws `monaApp`. */
 const geistSans = Geist({
   variable: '--font-geist-sans',
   subsets: ['latin'],
+  preload: false,
 });
 
 const monaSans = Mona_Sans({
@@ -68,6 +71,7 @@ const newsreader = Newsreader({
   style: ['normal', 'italic'],
   variable: '--font-newsreader',
   display: 'swap',
+  preload: false,
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -75,6 +79,7 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ['400', '500', '600'],
   variable: '--font-jetbrains',
   display: 'swap',
+  preload: false,
 });
 
 export const viewport: Viewport = {

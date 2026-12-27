@@ -36,7 +36,6 @@ export function BetaApplicationForm() {
   const roleId = useId();
   const companyId = useId();
   const useCaseId = useId();
-  const discordId = useId();
   const errorId = useId();
 
   const [fullName, setFullName] = useState('');
@@ -45,7 +44,6 @@ export function BetaApplicationForm() {
   const [company, setCompany] = useState('');
   const [surfaces, setSurfaces] = useState<string[]>([]);
   const [useCase, setUseCase] = useState('');
-  const [discordHandle, setDiscordHandle] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [recorded, setRecorded] = useState<{ alreadyReviewed: boolean } | null>(null);
@@ -92,7 +90,6 @@ export function BetaApplicationForm() {
           company: company.trim() || null,
           surfaces,
           useCase: useCase.trim() || null,
-          discordHandle: discordHandle.trim() || null,
         }),
       });
 
@@ -229,21 +226,6 @@ export function BetaApplicationForm() {
           maxLength={MAX_USE_CASE}
           value={useCase}
           onChange={(e) => setUseCase(e.target.value)}
-          className="s-input"
-        />
-      </div>
-
-      <div className="s-field">
-        <label htmlFor={discordId}>
-          Discord handle <span>(optional)</span>
-        </label>
-        <input
-          id={discordId}
-          name="discordHandle"
-          type="text"
-          maxLength={64}
-          value={discordHandle}
-          onChange={(e) => setDiscordHandle(e.target.value)}
           className="s-input"
         />
       </div>

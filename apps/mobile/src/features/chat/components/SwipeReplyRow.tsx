@@ -1,19 +1,21 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { Swipeable } from 'react-native-gesture-handler';
+import type { NativeGesture } from 'react-native-gesture-handler';
+import Swipeable, {
+  SwipeDirection,
+  type SwipeableMethods,
+} from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { Reply } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
+import type { SharedValue } from 'react-native-reanimated';
+import { SwipeAction } from '@/src/shared/components/SwipeAction';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { ColorScheme } from '@/src/ui/theme';
 import type { ChatMessage } from '@/types/chat';
-import {
-  SideScrollerRegistry,
-  type RegisterSideScroller,
-  type SideScrollerRef,
-} from './SideScroller';
+import { SideScrollerRegistry, type RegisterSideScroller } from './SideScroller';
 
 /** Only a rightward drag opens the reply action, so a leftward drag never starts it. */
-export const SWIPE_REPLY_LEFTWARD_OFFSET = Number.MAX_SAFE_INTEGER;
+export const SWIPE_REPLY_LEFTWARD_OFFSET = -Number.MAX_SAFE_INTEGER;
 
 interface SwipeReplyRowProps {
   message: ChatMessage;
@@ -23,44 +25,47 @@ interface SwipeReplyRowProps {
 }
 
 export function SwipeReplyRow({ message, onSwipeReply, colors, children }: SwipeReplyRowProps) {
-  const swipeableRef = useRef<Swipeable>(null);
+  const swipeableRef = useRef<SwipeableMethods>(null);
   const hapticsEnabled = useSettingsStore((s) => s.hapticsEnabled);
-  const [sideScrollers, setSideScrollers] = useState<SideScrollerRef[]>([]);
+  const [sideScrollers, setSideScrollers] = useState<NativeGesture[]>([]);
 
-  const registerSideScroller = useCallback<RegisterSideScroller>((ref) => {
-    setSideScrollers((current) => (current.includes(ref) ? current : [...current, ref]));
-    return () => setSideScrollers((current) => current.filter((entry) => entry !== ref));
+  const registerSideScroller = useCallback<RegisterSideScroller>((gesture) => {
+    setSideScrollers((current) => (current.includes(gesture) ? current : [...current, gesture]));
+    return () => setSideScrollers((current) => current.filter((entry) => entry !== gesture));
   }, []);
 
-  const renderLeftActions = useCallback(() => {
-    return (
-      <View
-        style={{
-          justifyContent: 'center',
-          alignItems: 'center',
-          width: 60,
-          marginRight: 4,
-        }}
-      >
+  const renderLeftActions = useCallback(
+    (progress: SharedValue<number>) => (
+      <SwipeAction progress={progress}>
         <View
           style={{
-            width: 36,
-            height: 36,
-            borderRadius: 18,
-            backgroundColor: colors.accentSurface,
-            alignItems: 'center',
             justifyContent: 'center',
+            alignItems: 'center',
+            width: 60,
+            marginRight: 4,
           }}
         >
-          <Reply size={18} color={colors.teal} />
+          <View
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 18,
+              backgroundColor: colors.accentSurface,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Reply size={18} color={colors.teal} />
+          </View>
         </View>
-      </View>
-    );
-  }, [colors]);
+      </SwipeAction>
+    ),
+    [colors],
+  );
 
   const handleSwipeOpen = useCallback(
-    (direction: 'left' | 'right') => {
-      if (direction !== 'left') return;
+    (direction: SwipeDirection) => {
+      if (direction !== SwipeDirection.RIGHT) return;
       if (hapticsEnabled) {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       }
@@ -81,8 +86,8 @@ export function SwipeReplyRow({ message, onSwipeReply, colors, children }: Swipe
       onSwipeableOpen={handleSwipeOpen}
       overshootLeft={false}
       friction={2}
-      dragOffsetFromRightEdge={SWIPE_REPLY_LEFTWARD_OFFSET}
-      waitFor={sideScrollers}
+      dragOffsetFromRight={SWIPE_REPLY_LEFTWARD_OFFSET}
+      requireToFail={sideScrollers}
     >
       <SideScrollerRegistry.Provider value={registerSideScroller}>
         {children}

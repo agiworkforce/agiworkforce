@@ -3451,7 +3451,16 @@ export function getWebviewContent(
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
       }
+      /* A mark that stands still looks hung, so a wait fades where it would turn. */
+      :is(
+        .typing-mark,
+        .activity-group[data-status='working'] .activity-group__icon,
+        .progress-event.tool-call--pending .tool-call__icon
+      ):not(.is-waiting *) {
+        animation: wait-fade calc(2 * var(--duration-spin)) var(--curve-standard) infinite !important;
+      }
     }
+    @keyframes wait-fade { 50% { opacity: 0.35; } }
 
     @media (forced-colors: active) {
       #stopBtn::before { forced-color-adjust: none; background: ButtonText; }

@@ -13858,7 +13858,7 @@
    "type": "surface",
    "title": "mobile app",
    "path": "30-surfaces/mobile.md",
-   "words": 4742,
+   "words": 4746,
    "has_metadata": true,
    "last_reviewed": "2026-12-13",
    "revision": "main after PR 742, 2026-12-26"
@@ -13878,7 +13878,7 @@
    "type": "surface",
    "title": "web app",
    "path": "30-surfaces/web.md",
-   "words": 4796,
+   "words": 4829,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "main after PR 742, 2026-12-26"
@@ -13938,7 +13938,7 @@
    "type": "system",
    "title": "Chat turn pipeline",
    "path": "40-systems/chat-turn-pipeline.md",
-   "words": 6295,
+   "words": 6322,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -15088,7 +15088,7 @@
    "type": "setup",
    "title": "Running the Mobile app locally",
    "path": "70-qa/setup/mobile.md",
-   "words": 1890,
+   "words": 1875,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

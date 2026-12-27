@@ -263,7 +263,9 @@ describe('MessageFormatCard', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Share result' }));
     expect(share).toHaveBeenCalledWith({ message: result.props.children });
 
-    fireEvent.press(screen.getByRole('button', { name: 'Toggle calculation steps' }));
+    const steps = screen.getByRole('button', { name: /^\d+ intermediate steps?$/ });
+    expect(steps).toHaveAccessibleName(/^\d+ intermediate steps?$/);
+    fireEvent.press(steps);
     expect(screen.getByText('Salaries')).toBeOnTheScreen();
     share.mockRestore();
   });
@@ -290,7 +292,7 @@ describe('MessageFormatCard', () => {
       />,
     );
     openCard('View as calculation');
-    fireEvent.press(screen.getByRole('button', { name: 'Toggle calculation steps' }));
+    fireEvent.press(screen.getByRole('button', { name: /^\d+ intermediate steps?$/ }));
 
     for (const latex of ['a^2+b^2=c^2', '3^2+4^2', 'C = 90^\\circ']) {
       expect(mockMath).toHaveBeenCalledWith(expect.objectContaining({ latex, display: false }));

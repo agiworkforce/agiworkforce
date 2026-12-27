@@ -97,13 +97,13 @@ describe('a double-click on a chat that is not open', () => {
   it('goes on with the letters typed before the page changed', () => {
     const before = page(false);
     doubleClick(row());
-    fireEvent.change(field()!, { target: { value: 'Rom' } });
+    fireEvent.input(field()!, { target: { value: 'Rom' } });
     before.unmount();
 
     page(true);
     expect(field()?.value).toBe('Rom');
     expect(field()?.selectionStart).toBe(3);
-    fireEvent.change(field()!, { target: { value: 'Rome' } });
+    fireEvent.input(field()!, { target: { value: 'Rome' } });
     fireEvent.keyDown(field()!, { key: 'Enter' });
     expect(onRename).toHaveBeenCalledWith(session.id, 'Rome');
     expect(field()).toBeNull();

@@ -22,13 +22,14 @@ import {
 import { revokeEveryDeviceRefreshCredential } from '@/lib/server/refresh-token-family';
 import { announceTwoFactorChange } from '@/lib/server/two-factor-security-events';
 import { getSessionAccountDb } from '@/lib/server/session-account';
+import { AUTH_PASSWORD_MIN_LENGTH } from '@/features/auth/authContract';
 
 const ENDPOINT = '/api/settings/password';
 
 const PasswordChangeSchema = z
   .object({
     currentPassword: z.string().min(1).max(256).optional(),
-    newPassword: z.string().min(8).max(256),
+    newPassword: z.string().min(AUTH_PASSWORD_MIN_LENGTH).max(256),
   })
   .strict();
 

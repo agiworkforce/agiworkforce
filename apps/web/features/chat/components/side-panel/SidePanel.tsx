@@ -15,7 +15,7 @@ import {
   X,
 } from '@agiworkforce/icons';
 import { interactionMode } from '@agiworkforce/types';
-import { useUiTranslation } from '@agiworkforce/ui';
+import { TOUCH_TARGET_CLASS, useUiTranslation } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
 import { useOverlayDialog } from '../../hooks/use-overlay-dialog';
 import { useArtifactsStore } from '../../stores/artifacts-store';
@@ -119,9 +119,7 @@ function PanelTab({
         title={face.title}
         onClick={onSelect}
         className={cn(
-          'flex h-full min-w-0 items-center gap-1.5 rounded-md ps-2 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]',
-          'pe-7',
-          selected ? 'pointer-coarse:pe-9' : 'pointer-coarse:pe-2',
+          'flex h-full min-w-0 items-center gap-1.5 rounded-md ps-2 pe-7 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:pe-9',
         )}
       >
         <span className="flex shrink-0 items-center" aria-hidden="true">
@@ -136,6 +134,7 @@ function PanelTab({
         title={t('sidePanel.close', 'Close')}
         onClick={onClose}
         className={cn(
+          TOUCH_TARGET_CLASS,
           'absolute end-0.5 flex h-6 w-6 items-center justify-center rounded-control hover:bg-[var(--chat-surface-selected)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:h-8 pointer-coarse:w-8',
           !selected &&
             'opacity-0 group-hover/tab:opacity-100 group-focus-within/tab:opacity-100 pointer-coarse:hidden',
@@ -267,7 +266,7 @@ export function SidePanel({
             {tabs.length > 0 ? (
               <div
                 onKeyDown={onTabKeyDown}
-                className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
+                className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] pointer-coarse:h-11"
               >
                 <div
                   role="tablist"

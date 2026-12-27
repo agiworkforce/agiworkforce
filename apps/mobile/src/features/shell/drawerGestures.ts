@@ -60,5 +60,5 @@ export function focusedPageCoversSidebar(
 
 export function isDrawerOpen(state: DrawerState): boolean {
   if (!state?.history) return false;
-  return getDrawerStatusFromState(state) === 'open';
+  return getDrawerStatusFromState(state, 'closed') === 'open';
 }

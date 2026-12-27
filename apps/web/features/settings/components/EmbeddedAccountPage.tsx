@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentType } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { SETTINGS_NAV_GROUPS_WEB, type SettingsNavItem } from '@agiworkforce/ui';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
 import { settingsSectionPath } from '../lib/web-settings-sections';

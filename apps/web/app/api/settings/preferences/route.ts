@@ -2,10 +2,7 @@ import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import {
-  TOOL_ACCESS_SETTING_KEY,
-  type CapabilityAvailableSwitches,
-} from '@agiworkforce/cloud-contracts';
+import type { CapabilityAvailableSwitches } from '@agiworkforce/cloud-contracts';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
@@ -28,6 +25,7 @@ import { hasInvalidModelImprovementConsent } from '@/lib/server/model-improvemen
 import { SKILL_SETTINGS_NAMESPACE } from '@/lib/services/skill-install-service';
 import { serializeUserSettings } from '@/lib/services/user-settings-payload';
 import { autonomousToolApprovalsAvailable } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-policy';
+import { AVAILABLE_CAPABILITY_SWITCHES } from '@/features/settings/lib/capability-switches';
 import {
   CUSTOM_COMMANDS_NAMESPACE,
   settledCustomCommands,
@@ -77,7 +75,6 @@ function patchedNamespace(
 }
 
 const CAPABILITIES_NAMESPACE = 'capabilities';
-const AVAILABLE_CAPABILITY_SWITCHES: CapabilityAvailableSwitches = [TOOL_ACCESS_SETTING_KEY];
 // The workspace's memory switches change only through the `capabilities` memory
 // keys below, which route them to the active workspace.
 const SERVICE_OWNED_NAMESPACES: readonly string[] = [
@@ -238,7 +235,9 @@ async function handleGet(request: NextRequest) {
   const viewed = readsCapabilities
     ? withAppliedMemorySwitches(stored.settings, activeOrganizationId)
     : stored.settings;
-  const availableSwitches = readsCapabilities ? AVAILABLE_CAPABILITY_SWITCHES : undefined;
+  const availableSwitches: CapabilityAvailableSwitches | undefined = readsCapabilities
+    ? [...AVAILABLE_CAPABILITY_SWITCHES]
+    : undefined;
 
   // Whether the account may choose "Run actions without asking" is the workspace's answer,
   // not the client's: the settings pane has to render a control it is allowed

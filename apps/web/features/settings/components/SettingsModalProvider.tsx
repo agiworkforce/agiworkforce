@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { HOST_OPEN_SETTINGS_EVENT } from '@agiworkforce/local-runtime-contract';
 import { Dialog, DialogContent, DialogTitle, Spinner } from '@agiworkforce/ui';
 

@@ -92,6 +92,18 @@ describe('the keyboard stays where it was', () => {
     }
   });
 
+  it('is on the button of the other state when its keys fold the list, and never on it after a press', () => {
+    const { rerender } = render(sidebar({ collapsed: true, onToggleCollapse: vi.fn() }));
+    screen.getByRole('button', { name: 'Open list' }).focus();
+    rerender(sidebar({ collapsed: false, onToggleCollapse: vi.fn() }));
+    const close = screen.getByRole('button', { name: 'Close list' });
+    expect(document.activeElement).toBe(close);
+
+    fireEvent.click(close, { detail: 1 });
+    rerender(sidebar({ collapsed: true, onToggleCollapse: vi.fn() }));
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('moves on to the first new chat once Show more has loaded', async () => {
     const onLoadMoreSessions = vi.fn();
     const { rerender } = render(sidebar({ hasMoreSessions: true, onLoadMoreSessions }));

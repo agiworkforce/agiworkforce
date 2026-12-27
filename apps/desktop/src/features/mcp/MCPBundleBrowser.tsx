@@ -238,13 +238,9 @@ function BundleDetailsModal({
             {/* Header */}
             <div className="flex items-start justify-between mb-6">
               <div className="flex items-start gap-4">
-                {bundle.iconUrl ? (
-                  <img src={bundle.iconUrl} alt="" className="w-12 h-12 rounded-lg" />
-                ) : (
-                  <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-                    <Package className="w-6 h-6 text-white" />
-                  </div>
-                )}
+                <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center">
+                  <Package className="w-6 h-6 text-muted-foreground" />
+                </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="text-h2 text-foreground">{bundle.name}</h2>
@@ -503,13 +499,9 @@ function BundleCard({
   return (
     <Card className="p-4 hover:border-blue-500/50 transition-all duration-200 bg-surface-elevated">
       <div className="flex items-start gap-3 mb-3">
-        {bundle.iconUrl ? (
-          <img src={bundle.iconUrl} alt="" className="w-10 h-10 rounded-lg" />
-        ) : (
-          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center">
-            <Package className="w-5 h-5 text-blue-400" />
-          </div>
-        )}
+        <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
+          <Package className="w-5 h-5 text-muted-foreground" />
+        </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <h3 className="font-semibold text-foreground truncate">{bundle.name}</h3>

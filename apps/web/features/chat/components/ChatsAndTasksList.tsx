@@ -26,7 +26,6 @@ import {
   PageHeader,
   EmptyState,
 } from '@agiworkforce/ui';
-import { formatRelativeTime } from '@shared/utils/format';
 import { cn } from '@shared/lib/utils';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { useUnreadConversations } from '@shared/hooks/use-unread-conversations';
@@ -44,7 +43,7 @@ import {
   TITLE_SEARCH_RATE_LIMITED_MESSAGE,
   useConversationTitleSearch,
 } from '../hooks/use-conversation-title-search';
-import { translateDaysAgo } from '@agiworkforce/ui';
+import { translateDaysAgo, translateTimeAgo } from '@agiworkforce/ui';
 
 export const CHATS_AND_TASKS_ROUTE = '/chat/chats';
 
@@ -67,7 +66,7 @@ export function formatListTime(updatedAt: string, now: number = Date.now()): str
   const date = new Date(updatedAt);
   const time = date.getTime();
   if (Number.isNaN(time)) return '';
-  if (now - time < RELATIVE_TIME_WINDOW_MS) return formatRelativeTime(date);
+  if (now - time < RELATIVE_TIME_WINDOW_MS) return translateTimeAgo(date, now);
   return translateDaysAgo(date, now);
 }
 

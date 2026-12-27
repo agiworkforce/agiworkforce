@@ -1,6 +1,6 @@
 /*
  * Boxes, chips and segmented controls. A box is a surface one step off the ground it lies on, with a
- * real piece of the interface inside that fades into the floor, and a short name with an arrow.
+ * real piece of the interface inside that fades into the floor, and a short name.
  */
 
 /* No weight of its own, here and on the chips: a page's class wins whichever sheet loads first. */
@@ -41,9 +41,7 @@
 
 [data-site] .s-box-words {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  gap: 1.25rem;
   padding: 1.25rem var(--s-box-inset) var(--s-box-inset);
   color: var(--s-tone);
   font-size: var(--s-t-body);
@@ -65,18 +63,6 @@
 [data-site] .s-box-name {
   color: var(--s-ink);
   font-weight: 580;
-}
-
-[data-site] .s-box-go {
-  display: grid;
-  place-items: center;
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
-  border-radius: 50%;
-  background: var(--s-card);
-  box-shadow: var(--s-lift-key);
-  color: var(--s-ink);
-  transition: background-color var(--s-quick) linear;
 }
 
 /* The whole box is the link's target; its name carries the focus ring. */
@@ -274,10 +260,6 @@
 @media (hover: hover) {
   [data-site] .s-box:has(a.s-box-name:hover) {
     box-shadow: var(--s-lift-card-near);
-  }
-
-  [data-site] .s-box:has(a.s-box-name:hover) .s-box-go {
-    background: var(--s-chip);
   }
 
   [data-site] .s-seg-item:hover {

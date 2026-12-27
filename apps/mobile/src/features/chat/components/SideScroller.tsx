@@ -3,33 +3,26 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useRef,
   useState,
   type ReactNode,
   type Ref,
-  type RefObject,
 } from 'react';
 import {
   ScrollView as NativeScrollView,
   type LayoutChangeEvent,
   type ScrollViewProps,
+  type ScrollViewInstance,
 } from 'react-native';
-import { ScrollView } from 'react-native-gesture-handler';
+import { ScrollView, type NativeGesture } from 'react-native-gesture-handler';
 
-export type SideScrollerRef = RefObject<NativeScrollView | null>;
-export type RegisterSideScroller = (ref: SideScrollerRef) => () => void;
+export type RegisterSideScroller = (gesture: NativeGesture) => () => void;
 
 export const SideScrollerRegistry = createContext<RegisterSideScroller | null>(null);
 
 export type SideScrollerProps = Omit<ScrollViewProps, 'horizontal'> & {
   children: ReactNode;
-  ref?: Ref<NativeScrollView>;
+  ref?: Ref<ScrollViewInstance>;
 };
-
-function assignRef<T>(target: Ref<T> | undefined, value: T | null): void {
-  if (typeof target === 'function') target(value);
-  else if (target) target.current = value;
-}
 
 /**
  * A sideways scroller inside a chat answer. While its content is wider than
@@ -37,21 +30,17 @@ function assignRef<T>(target: Ref<T> | undefined, value: T | null): void {
  * it scrolls it. Outside a swipeable row it is a plain scroller.
  */
 export function SideScroller(scrollerProps: SideScrollerProps) {
-  const { children, onLayout, onContentSizeChange, ref: callerRef, ...props } = scrollerProps;
+  const { children, onLayout, onContentSizeChange, ...props } = scrollerProps;
   const register = useContext(SideScrollerRegistry);
-  const ref = useRef<NativeScrollView>(null);
-  const attachRef = useCallback(
-    (node: NativeScrollView | null) => {
-      ref.current = node;
-      assignRef(callerRef, node);
-    },
-    [callerRef],
-  );
+  const [scrollGesture, setScrollGesture] = useState<NativeGesture | null>(null);
   const [frameWidth, setFrameWidth] = useState(0);
   const [contentWidth, setContentWidth] = useState(0);
   const overflows = frameWidth > 0 && contentWidth > frameWidth + 1;
 
-  useEffect(() => (register && overflows ? register(ref) : undefined), [register, overflows]);
+  useEffect(
+    () => (register && overflows && scrollGesture ? register(scrollGesture) : undefined),
+    [register, overflows, scrollGesture],
+  );
 
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
@@ -72,11 +61,11 @@ export function SideScroller(scrollerProps: SideScrollerProps) {
 
   return (
     <ScrollView
-      ref={attachRef}
       horizontal
       alwaysBounceHorizontal={false}
       onLayout={handleLayout}
       onContentSizeChange={handleContentSizeChange}
+      onGestureUpdate_CAN_CAUSE_INFINITE_RERENDER={setScrollGesture}
       {...props}
     >
       {children}

@@ -7,7 +7,6 @@ export interface NewsStorySource {
   url: string;
   title: string;
   publishedDate?: string;
-  favicon?: string;
 }
 
 export interface NewsStory {
@@ -16,7 +15,6 @@ export interface NewsStory {
   outlet: string;
   /** Absent when the search provider gave no date; the card then shows no age. */
   publishedAt?: Date;
-  favicon?: string;
 }
 
 const NEWS_INTENT_RE =
@@ -76,12 +74,7 @@ export function selectNewsStories(
     const title = source.title.trim();
     const outlet = outletOf(source.url);
     if (!title || !outlet || title === source.url || !isArticle(source.url, title)) continue;
-    const base = {
-      url: source.url,
-      title,
-      outlet,
-      ...(source.favicon ? { favicon: source.favicon } : {}),
-    };
+    const base = { url: source.url, title, outlet };
     const publishedAt = parseDate(source.publishedDate);
     if (!publishedAt) {
       undated.push(base);

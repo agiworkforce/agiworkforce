@@ -15,6 +15,7 @@ import {
   MODEL_PICKER_FILTER_LABEL,
   type ModelPickerFilterId,
 } from '@agiworkforce/types';
+import { translateUi } from '@agiworkforce/ui/translate';
 
 /**
  * The frame of the model picker, laid out as on AGI Mobile and in the Chrome extension: a title with a
@@ -47,7 +48,7 @@ export function ModelPickerHeader({ title, onClose }: { title: string; onClose: 
       <button
         type="button"
         onClick={onClose}
-        aria-label="Close model picker"
+        aria-label={translateUi('chat', 'composer.box.closeModelPicker', 'Close model picker')}
         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11 ${FOCUS_RING}`}
       >
         <X className="h-4 w-4" aria-hidden="true" />
@@ -73,8 +74,8 @@ export function ModelPickerSearch({
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Search models"
-        aria-label="Search models"
+        placeholder={translateUi('chat', 'composer.box.searchModels', 'Search models')}
+        aria-label={translateUi('chat', 'composer.box.searchModels', 'Search models')}
         autoComplete="off"
         className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
       />
@@ -127,7 +128,7 @@ export function ModelPickerFilters({
         <div
           id="model-picker-filter-chips"
           role="group"
-          aria-label="Filter models"
+          aria-label={translateUi('chat', 'composer.box.filterModels', 'Filter models')}
           className="flex flex-wrap gap-1.5 px-3 pb-3 pt-1"
         >
           {quick && (

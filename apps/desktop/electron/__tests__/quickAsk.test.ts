@@ -4,6 +4,7 @@ type ScanModule1 = typeof import('../windowPolicy');
 
 const windows: MockBrowserWindow[] = [];
 const attachAppContextMenu = vi.fn();
+const applyRemoteWindowPolicy = vi.fn();
 
 class MockBrowserWindow {
   loadURL = vi.fn(async () => undefined);
@@ -40,7 +41,7 @@ vi.mock('../config', async (importOriginal) => ({
 }));
 vi.mock('../windowPolicy', async (importOriginal) => ({
   ...(await importOriginal<ScanModule1>()),
-  applyRemoteWindowPolicy: vi.fn(),
+  applyRemoteWindowPolicy: (...args: unknown[]) => applyRemoteWindowPolicy(...args),
   attachAppContextMenu: (...args: unknown[]) => attachAppContextMenu(...args),
 }));
 
@@ -161,6 +162,22 @@ describe('Quick Ask panel', () => {
 
     inPage?.({}, 'http://localhost:3100/pricing', true);
     expect(opened).toEqual(['/pricing']);
+  });
+
+  it('opens a page asked for beside the panel in the main window, and the panel stays where it is', () => {
+    const opened: string[] = [];
+    quickAsk.configureQuickAskHandoff((route) => opened.push(route));
+    quickAsk.surfaceQuickAsk();
+    const panel = windows[0]!;
+    const handlers = applyRemoteWindowPolicy.mock.calls.at(-1)?.[1] as {
+      onProductPage(route: string): void;
+    };
+
+    handlers.onProductPage('/chat/library?kind=image');
+
+    expect(opened).toEqual(['/chat/library?kind=image']);
+    expect(panel.hide).toHaveBeenCalledOnce();
+    expect(panel.loadURL).toHaveBeenCalledOnce();
   });
 
   it('does not raise the main window for a panel nobody is looking at', () => {

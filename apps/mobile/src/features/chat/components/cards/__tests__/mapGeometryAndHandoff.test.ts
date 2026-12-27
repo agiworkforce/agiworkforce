@@ -44,7 +44,7 @@ describe('map URL hand-off guards', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     openBrowser.mockResolvedValue({ type: 'dismiss' });
-    jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -126,7 +126,7 @@ describe('map provider choice', () => {
     jest.clearAllMocks();
     useLocalSettingsStore.setState({ mapProvider: 'apple' });
     openBrowser.mockResolvedValue({ type: 'dismiss' });
-    jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   });
 
   afterEach(() => {

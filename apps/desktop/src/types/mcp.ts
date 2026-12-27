@@ -141,7 +141,6 @@ export interface McpBundle {
   description: string;
   author: string;
   category: McpBundleCategory;
-  iconUrl?: string;
   npmPackage?: string;
   githubUrl?: string;
   documentationUrl?: string;

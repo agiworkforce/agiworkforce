@@ -1,5 +1,6 @@
 export {
   Sidebar,
+  SidebarPageRow,
   SidebarRow,
   SidebarUsage,
   MOBILE_NAV_DRAWER_WIDTH,

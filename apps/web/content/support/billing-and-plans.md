@@ -69,7 +69,7 @@ Premium, and one team can hold both. A Premium seat carries the usage limits and
 model access of {{PLAN.max}}, which is five times the usage of a Standard seat,
 and keeps every {{PLAN.team}} feature.
 
-Seat types are set in Settings, Team. An owner or admin can assign a Premium
+Seat types are set in Settings, Workspace. An owner or admin can assign a Premium
 seat the team already pays for and has not assigned, at no extra charge. Only
 the workspace owner can make a change that alters the bill. Moving a member to
 Premium when no paid Premium seat is free charges the difference for the rest of

@@ -70,7 +70,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const entry = USE_CASE_CONTENT[slug];
-  if (!entry) return {};
+  if (!entry) notFound();
   return buildMetadata({
     title: entry.metaTitle,
     description: entry.metaDescription,

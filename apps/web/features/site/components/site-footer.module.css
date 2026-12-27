@@ -42,6 +42,7 @@
 .link {
   display: inline-flex;
   align-items: center;
+  min-inline-size: 2rem;
   min-block-size: 2.25rem;
   color: var(--s-soft);
   font-size: var(--s-t-small);

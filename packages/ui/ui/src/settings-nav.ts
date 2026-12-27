@@ -236,8 +236,12 @@ export const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
 ];
 
 export interface SettingsNavField {
+  /** The app's own key for the control, for an app that shows its name in several languages. */
+  id?: string;
   /** The accessible name of the control, as its section renders it. */
   label: string;
+  /** Its English name, where `label` is in another language: it is searched too, and a section that is still in English is drawn with it. */
+  englishLabel?: string;
   keywords?: string[];
   /**
    * An address of its own. Choosing the field opens that address, not the entry

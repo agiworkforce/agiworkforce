@@ -177,7 +177,7 @@ export function ProjectInstructionsSheet({
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const keyboardVisible = useKeyboardVisible();
-  const sheetKeyboard = usePageSheetKeyboard<TextInput>();
+  const sheetKeyboard = usePageSheetKeyboard();
   const updateProject = useProjectStore((s) => s.updateProject);
   const [text, setText] = useState(instructions);
   const [error, setError] = useState<string | null>(null);

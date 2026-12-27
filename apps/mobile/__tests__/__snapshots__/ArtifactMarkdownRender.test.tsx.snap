@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`ArtifactFullScreen markdown rendering (PAR-M08) locks the rendered document tree 1`] = `
 <Modal

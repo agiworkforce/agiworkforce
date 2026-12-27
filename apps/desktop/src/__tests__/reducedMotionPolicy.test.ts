@@ -4,7 +4,12 @@ import { resolve } from 'node:path';
 
 const stylesheet = readFileSync(resolve(import.meta.dirname, '../styles/globals.css'), 'utf8');
 
-function reducedMotionBlocks(): string[] {
+const foundation = readFileSync(
+  resolve(import.meta.dirname, '../../../../packages/ui/design-tokens/src/foundation.css'),
+  'utf8',
+);
+
+function reducedMotionBlocks(stylesheet: string): string[] {
   const blocks: string[] = [];
   const marker = '@media (prefers-reduced-motion: reduce)';
   let index = stylesheet.indexOf(marker);
@@ -32,7 +37,9 @@ function reducedMotionBlocks(): string[] {
 // shape that stays true.
 describe('the desktop shell answers the OS reduced-motion setting', () => {
   it('neutralises animation, transition and smooth scrolling for everything', () => {
-    const blanket = reducedMotionBlocks().find((block) => /\*,\s*\n\s*\*::before/u.test(block));
+    const blanket = reducedMotionBlocks(stylesheet).find((block) =>
+      /\*,\s*\n\s*\*::before/u.test(block),
+    );
 
     expect(blanket, 'no universal prefers-reduced-motion rule in globals.css').toBeDefined();
     for (const property of [
@@ -45,13 +52,14 @@ describe('the desktop shell answers the OS reduced-motion setting', () => {
     }
   });
 
-  // A frozen spinner reads as a hung screen, which is a worse answer than a
-  // slow one, so this one animation is slowed rather than stopped.
-  it('slows the spinner instead of freezing it', () => {
-    const spinner = reducedMotionBlocks().find((block) => block.includes('.animate-spin'));
+  // A frozen spinner reads as a hung screen, so the shared sheet fades it instead,
+  // and this one leaves that answer alone.
+  it('fades the spinner instead of freezing or turning it', () => {
+    const shared = reducedMotionBlocks(foundation).find((block) => block.includes('.animate-spin'));
 
-    expect(spinner, 'reduced motion does not mention .animate-spin').toBeDefined();
-    expect(spinner).toMatch(/animation-iteration-count:\s*infinite/u);
-    expect(spinner).not.toMatch(/\.animate-spin\s*\{[^}]*animation:\s*none/u);
+    expect(stylesheet).toContain("@import '@agiworkforce/design-tokens/foundation.css';");
+    expect(shared, 'reduced motion does not mention .animate-spin').toBeDefined();
+    expect(shared).toMatch(/animation: wait-fade [^;]* infinite !important;/u);
+    expect(stylesheet).not.toContain('.animate-spin');
   });
 });

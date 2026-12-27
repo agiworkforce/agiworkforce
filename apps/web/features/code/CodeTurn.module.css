@@ -58,23 +58,6 @@ button.file:focus-visible,
   font-variant-numeric: tabular-nums;
 }
 
-.spinner {
-  width: 12px;
-  height: 12px;
-  flex: none;
-  border: 1.5px solid var(--chat-border-strong);
-  border-block-start-color: var(--chat-text-primary);
-  border-inline-end-color: var(--chat-text-primary);
-  border-radius: 50%;
-  animation: turn-spin 0.9s linear infinite;
-}
-
-@keyframes turn-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .chevron {
   display: grid;
   flex: none;
@@ -361,10 +344,6 @@ button.stepFailed:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation: none;
-  }
-
   .chevron {
     transition: none;
   }

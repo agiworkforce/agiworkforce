@@ -1,6 +1,3 @@
-/**
- * @jest-environment node
- */
 import { realpathSync } from 'fs';
 import { dirname, relative, resolve } from 'path';
 

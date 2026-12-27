@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 import { MessageBubble } from '../MessageBubble';
 import { useArtifactsStore } from '../../../stores/artifacts-store';
 
-const CONVERSATION_ID = 'conv-code-edit';
+const CONVERSATION_ID = '11111111-1111-4111-8111-111111111111';
 
 function assistantMessage(id: string, content: string) {
   return {
@@ -46,10 +46,26 @@ describe('MessageBubble · code block Edit', () => {
     );
 
     const state = useArtifactsStore.getState();
-    const [artifact] = state.getMessageArtifacts(id);
+    const [artifact] = state.getConversationArtifacts(CONVERSATION_ID);
     expect(artifact?.content.trimEnd()).toBe(block.source);
     expect(state.selectedArtifactId).toBe(artifact?.id);
     expect(state.editRequestedArtifactId).toBe(artifact?.id);
     expect(state.panelOpen).toBe(true);
+  });
+
+  it('leaves the box in the answer and the account alone until something is changed', async () => {
+    const id = '22222222-2222-4222-8222-222222222222';
+    render(<MessageBubble message={assistantMessage(id, '```python\nprint("hello")\n```')} />);
+    const edit = { name: 'Edit this code beside the chat' };
+
+    await userEvent.click(await screen.findByRole('button', edit));
+    expect(screen.getByRole('button', edit)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Open artifact/ })).toBeNull();
+    expect(useArtifactsStore.getState().collectArtifactPushBatch()).toEqual([]);
+
+    const [artifact] = useArtifactsStore.getState().getConversationArtifacts(CONVERSATION_ID);
+    act(() => void useArtifactsStore.getState().saveArtifactEdit(artifact!.id, 'print("bye")'));
+    expect(screen.getByRole('button', { name: /^Open artifact/ })).toBeInTheDocument();
+    expect(useArtifactsStore.getState().collectArtifactPushBatch()).toHaveLength(1);
   });
 });

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { toast } from 'sonner';
 import { DEFAULT_LANGUAGE } from '@agiworkforce/i18n/languages';
 

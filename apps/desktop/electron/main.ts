@@ -333,6 +333,7 @@ import {
   cascadeBounds,
   conversationIdFromRoute,
   frontShellEntry,
+  newChatRouteFrom,
   planSignOut,
   resolveNavigationConflict,
   routeAfterConflict,
@@ -1324,6 +1325,9 @@ function createShellWindow(options: { primary: boolean; route?: string | null })
         if (!win.isDestroyed()) signInScreens.request(win, url);
       });
     },
+    onProductPage: (route) => {
+      setImmediate(() => createShellWindow({ primary: false, route }));
+    },
   });
 
   attachAppContextMenu(win);
@@ -1636,6 +1640,12 @@ function commandWindow(): BrowserWindow | null {
 
 function openNewChat(): void {
   void commandWindow()?.loadURL(windowUrlFor(null));
+}
+
+function openNewChatInFront(): void {
+  const win = commandWindow();
+  if (!win) return;
+  void win.loadURL(windowUrlFor(newChatRouteFrom(shellWindows.get(win.id)?.route ?? null)));
 }
 
 const NEW_CHAT_COMPOSER_WAIT_MS = 5000;
@@ -3016,7 +3026,7 @@ function installMenu(): void {
         const target = frontWindow();
         return target !== null && agiCodeIsInFront(target);
       },
-      newChat: inAgiCodeOr('host-new-chat', garnishHandlers.onNewChat),
+      newChat: inAgiCodeOr('host-new-chat', openNewChatInFront),
       newWindow: openNewWindow,
       openCurrentChatInNewWindow,
       copyConversationUrl: copyCurrentConversationUrl,

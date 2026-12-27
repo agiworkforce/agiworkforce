@@ -51,11 +51,13 @@
   min-block-size: 3.25rem;
   padding-inline: var(--edge);
   border-block-start: 1px solid var(--s-line);
-  transition: box-shadow var(--s-quick) linear;
 }
 
 .line:has(input:focus) {
-  box-shadow: inset 2px 0 0 var(--s-mark);
+  position: relative;
+  z-index: var(--z-content);
+  border-block-start-color: var(--s-line-strong);
+  box-shadow: 0 1px 0 var(--s-line-strong);
 }
 
 .line :is(label, span) {
@@ -79,11 +81,6 @@
   background: transparent;
   color: var(--s-ink);
   font: 480 var(--s-t-body)/1.5 var(--s-body);
-}
-
-[data-site] .mail input:focus-visible {
-  outline: 0;
-  box-shadow: none;
 }
 
 .routes {
@@ -116,8 +113,7 @@
 }
 
 [data-site] .mail textarea:focus-visible {
-  outline: 0;
-  box-shadow: inset 2px 0 0 var(--s-mark);
+  border-block-start-color: var(--s-line-strong);
 }
 
 .mail textarea::placeholder {

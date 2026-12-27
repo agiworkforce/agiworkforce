@@ -17,7 +17,7 @@ import {
   resolveProjectIcon,
 } from '@agiworkforce/ui';
 import { Label, translateUiPlural } from '@agiworkforce/ui';
-import { Copy, Download, Smile, Trash2 } from 'lucide-react';
+import { Copy, Download, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { webManagedCloudProjects } from '@/features/projects/services/managed-cloud-projects';
 import { KnowledgeFilesPanel } from './KnowledgeFilesPanel';
@@ -254,12 +254,10 @@ function ProjectSettingsSession({
                     aria-hidden="true"
                     className="absolute start-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-muted-foreground"
                   >
-                    {hasKnownProjectIcon(project.iconEmoji) ? (
-                      <ProjectIcon iconId={project.iconEmoji} />
-                    ) : project.iconEmoji ? (
+                    {project.iconEmoji && !hasKnownProjectIcon(project.iconEmoji) ? (
                       <span className="text-base leading-none">{project.iconEmoji}</span>
                     ) : (
-                      <Smile className="h-4 w-4" aria-hidden="true" />
+                      <ProjectIcon iconId={project.iconEmoji} />
                     )}
                   </span>
                   <Input

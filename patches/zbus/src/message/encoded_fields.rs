@@ -4,7 +4,7 @@
 //! in its `src/message/parser/fields.rs`. Decoding an unknown field with zvariant to drop its value
 //! wouldn't do: that looks up the file descriptors of its handles, and allows it one array and one
 //! structure fewer than the D-Bus specification does, so a valid field could still end the
-//! connection.
+//! connection. It could also take a hundred times as much memory as the message.
 
 use zvariant::{
     Endian, Signature,
@@ -12,7 +12,7 @@ use zvariant::{
 };
 
 use super::{FieldCode, Fields};
-use crate::Result;
+use crate::{Error, Result};
 
 /// The header fields of a message, from the length of their array on.
 pub(crate) struct EncodedFields<'bytes, 'fds> {
@@ -22,10 +22,10 @@ pub(crate) struct EncodedFields<'bytes, 'fds> {
 }
 
 impl<'bytes, 'fds> EncodedFields<'bytes, 'fds> {
-    pub fn new(all: Data<'bytes, 'fds>) -> Self {
-        let known = known_fields(&all);
+    pub fn new(all: Data<'bytes, 'fds>) -> Result<Self> {
+        let known = known_fields(&all)?;
 
-        Self { all, known }
+        Ok(Self { all, known })
     }
 
     pub fn decode(&self) -> Result<Fields<'_>> {
@@ -46,37 +46,43 @@ impl<'bytes, 'fds> EncodedFields<'bytes, 'fds> {
 
 /// The fields that are not to be skipped, or `None` if that is all of them.
 ///
-/// It is also `None` if a field can't be skipped, or if more of them have a known code than there
-/// are such codes, as then one comes twice, which a bus refuses. Decoding all of them then tells
-/// what is wrong, or takes the last of its kind, as zbus 5.19.0 did.
-fn known_fields<'bytes, 'fds>(all: &Data<'bytes, 'fds>) -> Option<Vec<Data<'bytes, 'fds>>> {
-    let context = all.context();
-    let len = read_len(all.bytes(), 0, context.endian())?;
-    let input = Input {
-        bytes: all.bytes().get(..LEN_SIZE.checked_add(len)?)?,
-        position: context.position(),
-        endian: context.endian(),
-    };
-
+/// Without an unknown field it's always `None`, so all of them are decoded, as zbus 5.19.0 did. With
+/// one, it's an error if a field can't be skipped, or if more of them have a known code than there
+/// are such codes, as then one comes twice, which a bus refuses.
+fn known_fields<'bytes, 'fds>(all: &Data<'bytes, 'fds>) -> Result<Option<Vec<Data<'bytes, 'fds>>>> {
     let mut known = Vec::new();
     let mut unknown = false;
-    let mut pos = LEN_SIZE;
-    while pos < input.bytes.len() {
-        let field = input.skip_padding(pos, 8)?;
-        let code = *input.bytes.get(field)?;
-        // The variant is in the array of the fields, and in the structure of its field.
-        pos = input.skip_variant(field + 1, 2)?;
-        if code > FieldCode::UnixFDs as u8 {
-            unknown = true;
-        } else if known.len() < MAX_KNOWN {
+    let mut skip_all = || {
+        let context = all.context();
+        let len = read_len(all.bytes(), 0, context.endian())?;
+        let input = Input {
+            bytes: all.bytes().get(..LEN_SIZE.checked_add(len)?)?,
+            position: context.position(),
+            endian: context.endian(),
+        };
+        let mut pos = LEN_SIZE;
+        while pos < input.bytes.len() {
+            let field = input.skip_padding(pos, 8)?;
             // Code 0 is an error, which decoding the field tells.
-            known.push(field..pos);
-        } else {
-            return None;
+            let is_known = *input.bytes.get(field)? <= FieldCode::UnixFDs as u8;
+            unknown |= !is_known;
+            // The variant is in the array of the fields, and in the structure of its field.
+            pos = input.skip_variant(field + 1, 2)?;
+            if is_known && known.len() <= MAX_KNOWN {
+                known.push(field..pos);
+            }
         }
-    }
 
-    unknown.then(|| known.into_iter().map(|field| all.slice(field)).collect())
+        (known.len() <= MAX_KNOWN).then_some(())
+    };
+
+    match skip_all() {
+        _ if !unknown => Ok(None),
+        Some(()) => Ok(Some(
+            known.into_iter().map(|field| all.slice(field)).collect(),
+        )),
+        None => Err(Error::InvalidField),
+    }
 }
 
 /// The bytes of the header fields. Its methods tell where what they skip ends.
@@ -163,5 +169,5 @@ fn read_len(bytes: &[u8], pos: usize, endian: Endian) -> Option<usize> {
 const LEN_SIZE: usize = 4;
 /// The most containers that a value can be in.
 const MAX_DEPTH: u8 = 64;
-/// How many fields have a known code, which bounds what a peer can have kept in memory.
+/// How many codes are known, which bounds what a peer can have kept in memory.
 const MAX_KNOWN: usize = FieldCode::UnixFDs as usize;

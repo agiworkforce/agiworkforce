@@ -129,7 +129,6 @@ export function CalculationCard({ content }: CalculationCardProps) {
                 type="button"
                 className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
                 aria-expanded={showSteps}
-                aria-label="Toggle calculation steps"
               >
                 {showSteps ? (
                   <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />

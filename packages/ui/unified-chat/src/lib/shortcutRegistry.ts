@@ -74,6 +74,7 @@ export const CHAT_SHORTCUTS: readonly ShortcutDefinition[] = [
   {
     ...TOGGLE_SIDEBAR_SHORTCUT,
     id: 'toggle-sidebar',
+    firesInEditable: true,
     description: 'Toggle sidebar',
     category: 'ui',
     scope: 'app',

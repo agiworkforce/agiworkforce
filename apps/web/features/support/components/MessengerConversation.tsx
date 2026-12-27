@@ -389,6 +389,7 @@ export function MessengerConversation({
                   <span className={styles['author']}>{ASSISTANT_NAME}</span>
                   <span
                     className={styles['typing']}
+                    data-waiting=""
                     role="status"
                     aria-label="The assistant is writing"
                   >

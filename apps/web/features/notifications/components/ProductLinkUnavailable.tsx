@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ProductLinkTarget, ProductLinkUnavailableState } from '@agiworkforce/types';
+import { PageTitle } from '@shared/components/PaneTitle';
 
 const NOUN: Record<ProductLinkTarget, string> = {
   chat: 'chat',
@@ -68,7 +69,7 @@ export function ProductLinkUnavailable({
       data-state={state}
       className="mx-auto flex min-h-full w-full max-w-[30rem] flex-col items-center justify-center gap-3 px-4 py-16 text-center"
     >
-      <h1 className="text-h2 text-[var(--chat-text-primary)]">{title}</h1>
+      <PageTitle>{title}</PageTitle>
       <p className="text-sm leading-relaxed text-[var(--chat-text-secondary)]">{body}</p>
       <Link
         href={back.href}

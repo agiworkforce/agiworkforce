@@ -33,7 +33,6 @@ const ApplicationSchema = z.object({
   company: optionalText(120),
   surfaces: z.array(z.enum(BETA_SURFACES)).min(1).max(BETA_SURFACES.length),
   useCase: optionalText(MAX_USE_CASE_LENGTH),
-  discordHandle: optionalText(64),
 });
 
 async function handleApply(request: NextRequest) {
@@ -64,7 +63,6 @@ async function handleApply(request: NextRequest) {
     company: data.company ?? null,
     surfaces: [...new Set(data.surfaces)],
     useCase: data.useCase ?? null,
-    discordHandle: data.discordHandle ?? null,
     userId,
     source: request.headers.get('referer'),
   });

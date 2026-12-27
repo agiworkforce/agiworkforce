@@ -196,7 +196,7 @@ pub trait ReadHalf: std::fmt::Debug + Send + Sync + 'static {
             let encoded_fields = crate::message::EncodedFields::new(serialized::Data::new(
                 &bytes[PRIMARY_HEADER_SIZE..header_len],
                 ctxt,
-            ));
+            ))?;
             let fields = encoded_fields.decode()?;
             let num_required_fds = match fields.unix_fds {
                 Some(num_fds) => num_fds as usize,

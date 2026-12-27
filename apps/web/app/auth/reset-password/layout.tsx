@@ -1,7 +1,7 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 
 export const metadata = buildMetadata({
-  title: 'Reset Password',
+  title: 'Reset your password',
   description: 'Recover your AGI account password.',
   path: '/auth/reset-password',
   robots: { index: false },

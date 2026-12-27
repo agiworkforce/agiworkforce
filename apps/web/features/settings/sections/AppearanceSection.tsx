@@ -18,6 +18,7 @@ import {
   SETTINGS_SELECT_CLASS,
   SettingsPreferenceRow,
 } from '@/features/settings/components/SettingsPreferenceRow';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const THEME_OPTIONS = [
   { value: 'system' as const, icon: Monitor, label: 'System' },
@@ -39,8 +40,8 @@ export function AppearanceSection() {
     <div className="flex flex-col gap-8">
       <h1 className="text-h1 font-medium text-foreground md:hidden max-md:-mb-4">Appearance</h1>
       <div className="flex flex-col gap-5">
-        <SettingsPreferenceRow label="Theme">
-          <div className="flex gap-3" role="group" aria-label="Theme">
+        <SettingsPreferenceRow label={settingsRowName('theme')}>
+          <div className="flex gap-3" role="group" aria-label={settingsRowName('theme')}>
             {THEME_OPTIONS.map((opt) => {
               const Icon = opt.icon;
               const isActive = theme === opt.value;
@@ -87,8 +88,12 @@ function AccentColorRow() {
   const setAccentColor = useSettingsStore((state) => state.setAccentColor);
 
   return (
-    <SettingsPreferenceRow label="Accent color">
-      <div className="flex gap-1.5 pointer-coarse:gap-4" role="group" aria-label="Accent color">
+    <SettingsPreferenceRow label={settingsRowName('accentColor')}>
+      <div
+        className="flex gap-1.5 pointer-coarse:gap-4"
+        role="group"
+        aria-label={settingsRowName('accentColor')}
+      >
         {ACCENT_COLORS.map((accent) => {
           const isActive =
             accentColor === accent.value || (accent.value === 'default' && accentColor === 'blue');
@@ -123,10 +128,10 @@ function MotionRow() {
 
   return (
     <SettingsPreferenceRow
-      label="Motion"
+      label={settingsRowName('motion')}
       hint="Less animation in replies and the interface. System follows your device."
     >
-      <div className="flex gap-1" role="group" aria-label="Motion">
+      <div className="flex gap-1" role="group" aria-label={settingsRowName('motion')}>
         {options.map((option) => (
           <button
             key={option.value}
@@ -156,11 +161,14 @@ function ContrastRow() {
   const setHighContrast = useSettingsStore((state) => state.setHighContrast);
 
   return (
-    <SettingsPreferenceRow label="Contrast" hint="System follows your device setting.">
+    <SettingsPreferenceRow
+      label={settingsRowName('contrast')}
+      hint="System follows your device setting."
+    >
       <select
         value={highContrast ? CONTRAST_HIGH : CONTRAST_SYSTEM}
         onChange={(event) => setHighContrast(event.target.value === CONTRAST_HIGH)}
-        aria-label="Contrast"
+        aria-label={settingsRowName('contrast')}
         className={SETTINGS_SELECT_CLASS}
       >
         <option value={CONTRAST_SYSTEM}>System</option>
@@ -187,13 +195,13 @@ function ChatFontRow() {
 
   return (
     <SettingsPreferenceRow
-      label="Chat font"
+      label={settingsRowName('chatFont')}
       hint="Applies to message text. Code always stays monospace."
     >
       <select
         value={chatFont}
         onChange={(event) => setChatFont(event.target.value as typeof chatFont)}
-        aria-label="Chat font"
+        aria-label={settingsRowName('chatFont')}
         className={SETTINGS_SELECT_CLASS}
       >
         {options.map((option) => (
@@ -211,11 +219,11 @@ function ChatTextSizeRow() {
   const setChatTextSize = useSettingsStore((state) => state.setChatTextSize);
 
   return (
-    <SettingsPreferenceRow label="Chat text size">
+    <SettingsPreferenceRow label={settingsRowName('chatTextSize')}>
       <select
         value={chatTextSize}
         onChange={(event) => setChatTextSize(event.target.value as ChatTextSize)}
-        aria-label="Chat text size"
+        aria-label={settingsRowName('chatTextSize')}
         className={SETTINGS_SELECT_CLASS}
       >
         <option value="small">Small</option>
@@ -231,10 +239,10 @@ function CodeBlockWrapRow() {
   const setCodeBlockWrap = useSettingsStore((state) => state.setCodeBlockWrap);
 
   return (
-    <SettingsPreferenceRow label="Wrap long code lines">
+    <SettingsPreferenceRow label={settingsRowName('wrapCode')}>
       <Switch
         checked={codeBlockWrap}
-        aria-label="Wrap long code lines"
+        aria-label={settingsRowName('wrapCode')}
         onCheckedChange={setCodeBlockWrap}
       />
     </SettingsPreferenceRow>
@@ -247,7 +255,7 @@ function CodeThemeRow() {
 
   return (
     <SettingsPreferenceRow
-      label="Code theme"
+      label={settingsRowName('codeTheme')}
       hint="Colors code blocks in dark mode. Light mode keeps high contrast."
     >
       <select
@@ -255,7 +263,7 @@ function CodeThemeRow() {
         onChange={(event) => {
           if (isCodeThemeId(event.target.value)) setCodeTheme(event.target.value);
         }}
-        aria-label="Code theme"
+        aria-label={settingsRowName('codeTheme')}
         className={SETTINGS_SELECT_CLASS}
       >
         {(Object.keys(CODE_THEMES) as CodeThemeId[]).map((id) => (

@@ -106,7 +106,7 @@
   "seatTotalMixed": "Места: {{standard}} Standard, {{premium}} Premium, {{total}}/мес.",
   "seatTotalMixedAnnual": "Места: {{standard}} Standard, {{premium}} Premium, {{total}}/год",
   "premiumSeatsUnavailable": "Места Premium пока не продаются в вашей валюте.",
-  "premiumSeatsInSettings": "Места Premium назначаются каждому участнику в разделе «Настройки», «Команда».",
+  "premiumSeatsInSettings": "Места Premium назначаются каждому участнику в разделе «Настройки», «Рабочее пространство».",
   "premiumFeature5": "Deep Research, многошаговые задачи, генерация изображений и доступ к управляемому API",
   "maxFeature4": "Проекты и собственные MCP-серверы без фиксированного лимита, {{storage}} хранилища",
   "maxFeature5": "8 чатов одновременно и до 300 инструментов коннекторов",

@@ -1,13 +1,15 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
-import { Search } from '@agiworkforce/icons';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  PageFrame,
+  PageHeader,
+  SearchInput,
   Spinner,
 } from '@agiworkforce/ui';
 import type { AutoRoutingProfileView } from '@agiworkforce/types';
@@ -41,6 +43,10 @@ const CHIP_IDLE_CLASS = 'border-[var(--chat-border)] text-muted-foreground hover
 const GROUP_LABEL_CLASS = 'shrink-0 text-xs text-muted-foreground';
 const FILTER_GROUP_CLASS =
   'flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-x-visible sm:pb-0';
+
+function count(total: number, thing: string): string {
+  return `${total} ${thing}${total === 1 ? '' : 's'}`;
+}
 
 function chipClass(active: boolean): string {
   return [CHIP_CLASS, active ? CHIP_ACTIVE_CLASS : CHIP_IDLE_CLASS].join(' ');
@@ -131,17 +137,17 @@ export function ModelCatalogueBrowser({
   const countsKnown = status === 'ready' || entries.length > 0;
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
-      <header>
-        <h1 className="text-h2 text-foreground max-md:text-display max-md:font-medium">Models</h1>
-        {countsKnown ? (
-          <p className="mt-1 text-sm text-muted-foreground">
-            {`${entries.length} models from ${developers.length} developers${planLabel ? ` on ${planLabel}` : ''}.`}
-          </p>
-        ) : null}
-      </header>
+    <PageFrame className="gap-0">
+      <PageHeader
+        title="Models"
+        description={
+          countsKnown
+            ? `${count(entries.length, 'model')} from ${count(developers.length, 'developer')}${planLabel ? ` on ${planLabel}` : ''}.`
+            : undefined
+        }
+      />
 
-      <section className="mt-4 flex items-start gap-3 rounded-xl border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] p-4">
+      <section className="mt-6 flex items-start gap-3 rounded-xl border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] p-4">
         <div className="min-w-0 flex-1">
           <h2 className="text-h5 text-foreground">{autoProfile.label}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{autoProfile.description}</p>
@@ -155,19 +161,15 @@ export function ModelCatalogueBrowser({
         </button>
       </section>
 
-      <div className="mt-5 flex h-10 items-center gap-2 rounded-lg border border-[var(--chat-border)] px-3 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]">
-        <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-        <input
-          type="search"
-          name="model-search"
-          autoComplete="off"
-          aria-label="Search models"
-          placeholder="Search models"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          className="h-full w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-        />
-      </div>
+      <SearchInput
+        name="model-search"
+        autoComplete="off"
+        aria-label="Search models"
+        placeholder="Search models"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        containerClassName="mt-5"
+      />
 
       <div className="mt-3 flex flex-col gap-2">
         <div role="group" aria-label="Model developers" className={FILTER_GROUP_CLASS}>
@@ -252,7 +254,7 @@ export function ModelCatalogueBrowser({
 
       {countsKnown ? (
         <p role="status" className="mt-4 text-xs text-muted-foreground">
-          {`${visible.length} of ${entries.length} models`}
+          {`${visible.length} of ${count(entries.length, 'model')}`}
         </p>
       ) : null}
 
@@ -349,6 +351,6 @@ export function ModelCatalogueBrowser({
           <ModelCompareTable entries={comparedEntries} planLabel={planLabel} />
         </DialogContent>
       </Dialog>
-    </div>
+    </PageFrame>
   );
 }

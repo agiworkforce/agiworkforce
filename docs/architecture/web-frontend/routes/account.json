@@ -1,0 +1,944 @@
+{
+  "/login": {
+    "name": "Sign in",
+    "purpose": "A person proves who they are with a provider, a passkey, a password or a code by email. The same screen as sign-up: the account decides the next step.",
+    "actions": [
+      "Continue with a provider or a passkey",
+      "Enter an email address",
+      "Enter a password or a code",
+      "Reset a forgotten password",
+      "Confirm a second factor",
+      "Go to account recovery"
+    ],
+    "needs": "The identity provider, the providers the deployment configured, and a security check in the browser. Someone already signed in is sent on.",
+    "responsive": "The card takes the width of the window less 16 px on each side.",
+    "known": "Read"
+  },
+  "/signup": {
+    "name": "Create account",
+    "purpose": "The same screen as sign-in under a second address. An address without an account becomes a new one after a code and a password.",
+    "actions": [
+      "Continue with a provider",
+      "Enter an email address",
+      "Enter the code",
+      "Create a password"
+    ],
+    "needs": "The identity provider, the providers the deployment configured, and a security check in the browser.",
+    "responsive": "The card takes the width of the window less 16 px on each side.",
+    "known": "Read"
+  },
+  "/login/complete": {
+    "name": "Finish signing in",
+    "purpose": "Decides after the credentials what still stands between the person and the product: a refused account, an unconfirmed address, age, or terms.",
+    "actions": [
+      "Confirm the email address with a code",
+      "Confirm the age",
+      "Accept the terms, and product mail if wanted",
+      "Appeal a suspension",
+      "Sign out"
+    ],
+    "needs": "A session. Without one it clears the stale session once and leads back to sign-in.",
+    "responsive": "The card takes the width of the window less 16 px on each side.",
+    "known": "Read"
+  },
+  "/signup/complete": {
+    "name": "Finish creating the account",
+    "purpose": "Confirms the age and records the agreement to the terms after a sign-up, then leads a new account to its first steps.",
+    "actions": ["Confirm the age", "Try again if the agreement could not be stored", "Sign out"],
+    "needs": "A session from the sign-up in this browser.",
+    "responsive": "The card takes the width of the window less 16 px on each side.",
+    "known": "Read"
+  },
+  "/login/verify": {
+    "name": "Verify with a passkey",
+    "purpose": "Asks an account with Advanced Account Security for a passkey or security key before the session may be used.",
+    "actions": [
+      "Continue with a passkey or security key",
+      "Start or finish recovery with a recovery key",
+      "Sign out"
+    ],
+    "needs": "A session of such an account and a browser that can use passkeys. A session that passes is sent on.",
+    "responsive": "The card takes the width of the window less 16 px on each side.",
+    "known": "Read"
+  },
+  "/login/not-me": {
+    "name": "Turn off Advanced Account Security",
+    "purpose": "Reached from the email that says the protection was turned on: a person who did not do it turns it off without a passkey.",
+    "actions": ["Turn off the protection, after a question that names what is lost"],
+    "needs": "The token in the address of the email. Without it the page says that the link is incomplete.",
+    "responsive": "The card takes the width of the window less 16 px on each side.",
+    "known": "Seen"
+  },
+  "/welcome": {
+    "name": "First steps",
+    "purpose": "Two short steps for a new account: a name to be called by and a first use with ready prompts.",
+    "actions": [
+      "Enter a name and a kind of work",
+      "Choose a first use",
+      "Open the chat with a ready prompt",
+      "Skip the steps"
+    ],
+    "needs": "A signed-in account that has not finished the steps, with current terms and a confirmed adult age.",
+    "responsive": "The card fills the width of the window.",
+    "known": "Seen"
+  },
+  "/session-expired": {
+    "name": "Session expired",
+    "purpose": "Says that the sign-in is over, after trying to renew it, at most SESSION_RECOVERY_BUDGET times, and leads back to the page the person was on.",
+    "actions": ["Sign in again"],
+    "needs": "Nothing beyond the page itself.",
+    "responsive": "The card takes the width of the window less 16 px on each side.",
+    "known": "Seen"
+  },
+  "/auth/device": {
+    "name": "Approve an app",
+    "purpose": "A person who signs in to an app checks its code here, sees which app asks and what it may do, and approves or declines it.",
+    "actions": ["Enter the code", "Approve or decline the app", "Use a different account"],
+    "needs": "A signed-in account and a code an app shows. Both buttons stay off until the server has named the app.",
+    "responsive": "The card takes the width of the window; the two marks keep their place on its top edge.",
+    "known": "Seen"
+  },
+  "/device-auth": {
+    "redirectsTo": "/auth/device",
+    "purpose": "An old address of the page that approves an app."
+  },
+  "/auth/desktop": {
+    "name": "Hand over to the desktop app",
+    "purpose": "Opens AGI Desktop after a sign-in in the browser and finishes the sign-in there.",
+    "actions": ["Open the desktop app", "Try again"],
+    "needs": "A challenge from the desktop app in the address and a session in the browser. Without the challenge it says to start from the app.",
+    "responsive": "The card takes the width of the window less 16 px on each side.",
+    "known": "Seen"
+  },
+  "/auth/desktop/complete": {
+    "name": "Finish in the desktop app",
+    "purpose": "The last step of that sign-in inside the window of AGI Desktop. It refuses to finish anywhere else.",
+    "actions": ["Start again in the browser", "Sign in here instead"],
+    "needs": "AGI Desktop and the grant it brings in the address.",
+    "responsive": "The card takes the width of the window less 16 px on each side.",
+    "known": "Read"
+  },
+  "/auth/chrome-extension": {
+    "name": "Sign in for the Chrome extension",
+    "purpose": "Says whether the browser is signed in and sends the person back to the side panel in Chrome.",
+    "actions": ["Sign in", "Create an account"],
+    "needs": "Nothing beyond the page itself; the session of the browser decides which text shows.",
+    "responsive": "The card takes the width of the window; the two marks keep their place on its top edge.",
+    "known": "Seen"
+  },
+  "/auth/sso-callback": {
+    "name": "Return from a provider",
+    "purpose": "Finishes a provider sign-in behind a ring, or says that it was cancelled or failed.",
+    "actions": ["Try again"],
+    "needs": "The answer of the provider in the address.",
+    "responsive": "The card takes the width of the window less 16 px on each side.",
+    "known": "Seen"
+  },
+  "/auth/error": {
+    "name": "Sign-in error",
+    "purpose": "Explains a failed sign-in by its code. It shows only text kept in the code, never text from the address.",
+    "actions": ["Try sign-in again", "Write an email"],
+    "needs": "Nothing beyond the page itself.",
+    "responsive": "The card takes the width of the window less 16 px on each side.",
+    "known": "Seen"
+  },
+  "/auth/reset-password": {
+    "redirectsTo": "/login",
+    "purpose": "An old address for a forgotten password; inside the phone app it leads to that app's sign-in. The reset is a step of the sign-in screen."
+  },
+  "/auth/update-password": {
+    "redirectsTo": "/login",
+    "purpose": "An old address for a new password, which is now a step of the sign-in screen."
+  },
+  "/connect/[deviceType]": {
+    "name": "Connect an app",
+    "purpose": "Explains how to finish signing in from one app and leads to the page that takes the code.",
+    "actions": ["Go to the code page", "Go home, for an app it does not know"],
+    "needs": "Nothing beyond the page itself.",
+    "responsive": "The card takes the width of the window; the two marks keep their place on its top edge.",
+    "known": "Seen"
+  },
+  "/pair": {
+    "name": "Pair a phone",
+    "purpose": "Will explain how to connect a phone with a computer. Today it says that pairing is coming soon.",
+    "actions": ["See where the phone app is available"],
+    "needs": "The release switch of remote control decides which text shows.",
+    "responsive": "The card takes the width of the window; the two marks keep their place on its top edge.",
+    "known": "Seen"
+  },
+  "/pair/[code]": {
+    "name": "Pair a phone with a code",
+    "purpose": "The address a pairing code leads to. It shows the same card as the page without a code.",
+    "actions": ["See where the phone app is available"],
+    "needs": "The release switch of remote control decides which text shows.",
+    "responsive": "The card takes the width of the window; the two marks keep their place on its top edge.",
+    "known": "Seen"
+  },
+  "/invite": {
+    "name": "Workspace invitation",
+    "purpose": "A person accepts or declines an invitation to a workspace.",
+    "actions": [
+      "Sign in or create an account",
+      "Accept the invitation",
+      "Decline it, after a question"
+    ],
+    "needs": "The private token of the invitation and a session with the invited address.",
+    "responsive": "The card takes the width of the window; the two marks keep their place on its top edge.",
+    "known": "Seen"
+  },
+  "/slack/link": {
+    "name": "Connect a Slack account",
+    "purpose": "Lets AGI answer a person in Slack on their account, after they checked which Slack person and workspace it is.",
+    "actions": ["Choose the workspace that answers", "Continue with Slack", "Cancel"],
+    "needs": "A link from the AGI app in Slack, a signed-in account and a plan that includes it.",
+    "responsive": "The card takes the width of the window; the two marks keep their place on its top edge.",
+    "known": "Seen"
+  },
+  "/github/connect": {
+    "name": "Check before connecting GitHub",
+    "purpose": "Names the account that GitHub would be connected to and warns against a link sent by somebody else.",
+    "actions": ["Continue to GitHub"],
+    "needs": "A connection started in an app a short time ago, and a configured GitHub app.",
+    "responsive": "The card takes the width of the window; the two marks keep their place on its top edge.",
+    "known": "Seen"
+  },
+  "/github/installed": {
+    "name": "Finish on the phone",
+    "purpose": "GitHub returns here when the connection was started on a phone, and the page sends the person back to that phone.",
+    "actions": ["Read what to do next"],
+    "needs": "Nothing beyond the page itself.",
+    "responsive": "The card takes the width of the window; the two marks keep their place on its top edge.",
+    "known": "Seen"
+  },
+  "/open/[target]/[id]": {
+    "name": "Open a link from a notification",
+    "purpose": "Leads to the thing a notification is about, or says that it was deleted, has ended, or belongs to another account or workspace.",
+    "actions": ["Go to the list the thing belongs to"],
+    "needs": "A signed-in account. The server decides whether the thing can be opened.",
+    "responsive": "The frame of the app applies: the list becomes a drawer.",
+    "known": "Read"
+  },
+  "/upgrade": {
+    "name": "Upgrade",
+    "purpose": "Shows the present plan with its use and the next plan up with only what it adds.",
+    "actions": ["Continue with the next plan", "Jump to a higher plan", "Open billing"],
+    "needs": "A signed-in account and its billing data. Someone whose plan another party pays for gets one sentence and the right door.",
+    "responsive": "One column at every width.",
+    "known": "Seen"
+  },
+  "/upgrade/[plan]": {
+    "name": "Order a plan",
+    "purpose": "The exact charge for one plan, with the agreement a person has to give before anything is bought.",
+    "actions": [
+      "Choose the capacity",
+      "Change the payment method",
+      "Enter a promotion code",
+      "Agree and subscribe",
+      "Join the waitlist or enter an access code"
+    ],
+    "needs": "A signed-in account, open paid upgrades or an access code, and the payment provider for the price. Someone whose plan another party looks after sees who does and where to change it, and no order.",
+    "responsive": "One column at every width; the two capacities stay side by side.",
+    "known": "Seen"
+  },
+  "/billing": {
+    "name": "Welcome after a purchase",
+    "purpose": "Confirms a purchase that comes back from the payment page and shows what the plan adds. Any other visit leads to Settings, Billing.",
+    "actions": ["Check the payment again", "Go to the chat", "Open billing"],
+    "needs": "The number of a paid checkout that belongs to the signed-in account.",
+    "responsive": "The tiles become two or one column and the button moves up under the text.",
+    "known": "Read"
+  },
+  "/billing/invoices": {
+    "name": "Invoices and receipts",
+    "purpose": "The invoices of a plan paid by card and the receipts of bought credits, newest first.",
+    "actions": ["Open an invoice or its PDF", "Open a receipt", "Go back to billing"],
+    "needs": "A signed-in account. Plans from a store or an organization have no invoice here.",
+    "responsive": "Below 768 px each row of a table becomes three short lines, so nothing scrolls sideways.",
+    "known": "Seen"
+  },
+  "/trial/cancel": {
+    "name": "Cancel a trial",
+    "purpose": "Reached from the reminder email: ends a free trial before it turns into a paid plan.",
+    "actions": ["Cancel the trial", "Open billing"],
+    "needs": "The token of the reminder email, valid until the trial ends.",
+    "responsive": "The card takes the width of the window less 16 px on each side.",
+    "known": "Seen"
+  },
+  "/settings": {
+    "name": "Settings",
+    "purpose": "Opens the settings window on General over the chat.",
+    "actions": ["Choose an entry", "Search for a setting", "Close the window"],
+    "needs": "A signed-in account.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/[section]": {
+    "name": "Settings: any other section",
+    "purpose": "Opens the settings window on the section the address names, such as appearance, keyboard, personalization, wellbeing, plugins or help. A section of AGI Desktop opens General; an unknown name is not found.",
+    "actions": ["Use the section"],
+    "needs": "A signed-in account.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/general": {
+    "name": "Settings: General",
+    "purpose": "Profile, what the list shows, default models, how writing and answers behave, appearance and shortcuts.",
+    "actions": [
+      "Change the name and photo",
+      "Choose what the list at the left shows",
+      "Choose default models and effort",
+      "Create a custom command",
+      "Choose theme, colour, contrast and text size",
+      "Change shortcuts"
+    ],
+    "needs": "A signed-in account.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/account": {
+    "name": "Settings: Account and security",
+    "purpose": "Everything about access: address, sign-in methods, devices, sessions, keys and the end of the account.",
+    "actions": [
+      "Change the email address",
+      "Manage passkeys, password and second factor",
+      "End sessions and unlink devices",
+      "Create API keys",
+      "Schedule or cancel the deletion of the account"
+    ],
+    "needs": "A signed-in account. Changes to sign-in ask to confirm the identity; API keys need a plan with the public API.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/security": {
+    "name": "Settings: Security",
+    "purpose": "Opens Account at its part Security.",
+    "actions": [
+      "Manage sign-in methods, passkeys and password",
+      "Turn on Advanced Account Security",
+      "Log out of all devices"
+    ],
+    "needs": "A signed-in account, and a fresh proof of identity for each change.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/billing": {
+    "name": "Settings: Billing",
+    "purpose": "The plan, who bills it, payment, invoices, credits and invitations of friends.",
+    "actions": [
+      "Adjust, cancel or resume the plan",
+      "Open the payment pages of the provider",
+      "Buy credits and set auto-reload",
+      "Open an invoice"
+    ],
+    "needs": "A signed-in account. What is offered depends on who takes the money: our website, a store, an organization or nobody.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/usage": {
+    "name": "Settings: Usage",
+    "purpose": "How much of each limit is used, when it resets, and where credits went.",
+    "actions": [
+      "Refresh",
+      "Set a monthly limit",
+      "Use a reset",
+      "Download a CSV",
+      "Report a billing problem"
+    ],
+    "needs": "A signed-in account and its usage data. A plan from an organization leads to the workspace instead.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/referrals": {
+    "name": "Settings: Referrals",
+    "purpose": "Opens Billing at the invite link and the friends who joined.",
+    "actions": ["Copy or send the invite link", "See the progress and rewards"],
+    "needs": "A signed-in account.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/memory": {
+    "name": "Settings: Memory",
+    "purpose": "Opens Personalization, which holds what AGI remembers.",
+    "actions": [
+      "Turn memory on or off",
+      "Add, edit or delete a memory",
+      "Import from another assistant",
+      "Export or clear all memories"
+    ],
+    "needs": "A signed-in account in a workspace that allows memory.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/capabilities": {
+    "name": "Settings: Capabilities",
+    "purpose": "What AGI may do: code, tools, the default for approvals, lockdown and voice.",
+    "actions": [
+      "Turn code execution on or off",
+      "Choose the default for approvals",
+      "Read the approval history",
+      "Turn on lockdown mode",
+      "Choose a voice and dictation"
+    ],
+    "needs": "A signed-in account.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/voice": {
+    "name": "Settings: Voice",
+    "purpose": "Opens Capabilities at the voice settings.",
+    "actions": [
+      "Choose the voice and language",
+      "Turn dictation on or off",
+      "Choose the microphone"
+    ],
+    "needs": "A signed-in account and a browser with voices and a microphone.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/notifications": {
+    "name": "Settings: Notifications",
+    "purpose": "Which events reach the person, and by which channel.",
+    "actions": ["Choose the channel for each kind of event", "Allow alerts in this browser"],
+    "needs": "A signed-in account. Alerts in the browser need its permission.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/privacy": {
+    "name": "Settings: Privacy",
+    "purpose": "What is shared, and the ways to see, export or delete a person's data.",
+    "actions": [
+      "Change what is shared",
+      "Open shared links, archived and deleted chats",
+      "Archive or delete all chats, after a question",
+      "Export the account data",
+      "Start a privacy request"
+    ],
+    "needs": "A signed-in account. Providers based in the US only need a higher plan.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/safety": {
+    "name": "Settings: Safety",
+    "purpose": "Opens Privacy at the switch that reduces sensitive content.",
+    "actions": ["Turn the switch on or off"],
+    "needs": "A signed-in account.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/shared-links": {
+    "name": "Settings: Shared links",
+    "purpose": "Every link to a chat and every published artifact, in one place.",
+    "actions": [
+      "Open or copy a link",
+      "Revoke a link, after a question",
+      "Unpublish an artifact, after a question",
+      "Put an older version live"
+    ],
+    "needs": "A signed-in account.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/archived": {
+    "name": "Settings: Archived chats",
+    "purpose": "Chats that were taken out of the list.",
+    "actions": ["Restore a chat", "Delete one or all, after a question"],
+    "needs": "A signed-in account.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/deleted-chats": {
+    "name": "Settings: Recently deleted",
+    "purpose": "Chats that can still be put back.",
+    "actions": ["Restore a chat"],
+    "needs": "A signed-in account.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/time-focus": {
+    "name": "Settings: Time and focus",
+    "purpose": "Opens Wellbeing: reminders to pause and quiet hours.",
+    "actions": ["Choose a reminder", "Set quiet hours", "Save"],
+    "needs": "A signed-in account.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/reflect": {
+    "name": "Settings: Reflect",
+    "purpose": "Opens Wellbeing at a summary of how the person uses AGI, made only when it is opened.",
+    "actions": ["Choose the time", "Refresh the summary"],
+    "needs": "A signed-in account with memory turned on.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/team": {
+    "name": "Settings: Workspace",
+    "purpose": "The workspace a person belongs to: its members, seats and invitations, or the way to create one.",
+    "actions": [
+      "Switch the workspace",
+      "Create a workspace",
+      "Invite and remove people",
+      "Change seats and roles",
+      "Hand over ownership or leave"
+    ],
+    "needs": "A Team or Enterprise plan to create one; the role of owner or admin to manage it.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Read"
+  },
+  "/settings/connections": {
+    "name": "Settings: Connectors",
+    "purpose": "Opens the list of plugins on its connectors.",
+    "actions": ["Connect or disconnect a service", "Open the directory"],
+    "needs": "A signed-in account, a plan with connectors and a deployment that configured them.",
+    "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",
+    "known": "Seen"
+  },
+  "/settings/ads": {
+    "name": "Ads controls",
+    "purpose": "The history of ads a person saw, with hidden ads and topics. The only settings page outside the window.",
+    "actions": [
+      "Look at the history",
+      "Hide or show topics",
+      "Delete the ads data, after a question"
+    ],
+    "needs": "An account that sees ads or still holds ads data. Everybody else gets the not-found page.",
+    "responsive": "One column at every width.",
+    "known": "Read"
+  },
+  "/settings/profile": {
+    "redirectsTo": "/settings/general",
+    "purpose": "An old address of the profile, which is part of General."
+  },
+  "/tasks": {
+    "name": "Tasks",
+    "purpose": "The multi-step work of all chats, for a person who looks for a result and not for a conversation.",
+    "actions": [
+      "Filter by state",
+      "Switch between list and board",
+      "Pause, resume or stop a task",
+      "Answer an approval",
+      "Archive a task",
+      "Save a task as a scheduled one"
+    ],
+    "needs": "A signed-in account and its cloud tasks.",
+    "responsive": "The list at the left becomes a drawer below 900 px. The board scrolls sideways.",
+    "known": "Seen"
+  },
+  "/models": {
+    "name": "Models",
+    "purpose": "Every model the plan can reach, with its abilities, to choose or compare.",
+    "actions": [
+      "Search and filter",
+      "Mark favourites",
+      "Compare models in a table",
+      "Try a model in a chat"
+    ],
+    "needs": "A signed-in account and the list of models of its plan.",
+    "responsive": "The list at the left becomes a drawer below 900 px. The cards become one column.",
+    "known": "Seen"
+  },
+  "/models/compare": {
+    "name": "Compare answers",
+    "purpose": "One prompt to two or three models, with the answers side by side. Nothing is saved.",
+    "actions": [
+      "Choose the models",
+      "Send the prompt",
+      "Copy an answer",
+      "Go on in a chat with one model"
+    ],
+    "needs": "At least two models in the plan. Each answer counts as a message.",
+    "responsive": "The list at the left becomes a drawer below 900 px. The answers stand under each other.",
+    "known": "Seen"
+  },
+  "/developers": {
+    "name": "Developer console",
+    "purpose": "Keys, limits and a place to try requests for people who use the API.",
+    "actions": [
+      "Create and delete keys",
+      "Group keys into projects with a limit",
+      "Send a test request",
+      "Keep and test prompts",
+      "Read the request log",
+      "Manage webhooks"
+    ],
+    "needs": "A signed-in account. Keys need a plan with the public API.",
+    "responsive": "The list at the left becomes a drawer below 900 px.",
+    "known": "Seen"
+  },
+  "/code": {
+    "name": "Code",
+    "purpose": "A person hands a coding task to AGI, which works on it in a cloud environment.",
+    "actions": [
+      "Describe a task and start it",
+      "Choose a repository and branch",
+      "Choose the internet access",
+      "Choose the model and what AGI may do alone",
+      "Open, filter, rename, archive or delete earlier chats"
+    ],
+    "needs": "A plan that includes Code in the cloud, cloud environments on the server, and GitHub for private repositories.",
+    "responsive": "Below 900 px the list is a drawer; on a phone the box stands at the foot and the words in the row under it become icons.",
+    "known": "Seen"
+  },
+  "/code/[sessionId]": {
+    "name": "A chat in Code",
+    "purpose": "One coding task with its steps, answers, changed files and terminal.",
+    "actions": [
+      "Send the next message or stop",
+      "Allow or deny a command",
+      "Read, discard or commit changes",
+      "Open a pull request",
+      "Open files",
+      "Share, close, archive or delete the chat"
+    ],
+    "needs": "The chat has to belong to the person, and its cloud environment has to exist to go on working.",
+    "responsive": "Below 900 px the changes stand under the transcript.",
+    "known": "Read"
+  },
+  "/code/[sessionId]/security": {
+    "name": "Security scan",
+    "purpose": "Looks for vulnerabilities in the repository of a chat and proposes a fix for each.",
+    "actions": [
+      "Choose folder, model and effort",
+      "Agree that files are sent",
+      "Start the scan",
+      "Approve or dismiss a finding"
+    ],
+    "needs": "A chat with a repository, a working cloud environment and a model.",
+    "responsive": "One column at every width.",
+    "known": "Read"
+  },
+  "/code/shared/[token]": {
+    "name": "A shared Code chat",
+    "purpose": "A coding chat that somebody shared, to read only.",
+    "actions": ["Read the transcript", "Open Code"],
+    "needs": "A signed-in account that the owner's choice includes: the workspace or everybody with the link.",
+    "responsive": "The list at the left becomes a drawer below 900 px.",
+    "known": "Read"
+  },
+  "/code/computer": {
+    "name": "Your computer",
+    "purpose": "Will send a task to AGI Desktop on the person's own computer. Today it says that this is coming soon.",
+    "actions": ["Go back to Code"],
+    "needs": "The release switch of remote control, and a paired computer once it is on.",
+    "responsive": "The list at the left becomes a drawer below 900 px.",
+    "known": "Seen"
+  },
+  "/workspace": {
+    "name": "Workspace console: Overview",
+    "purpose": "Every control of the workspace with its value and whether it is really enforced, and what to do next.",
+    "actions": ["Read the state of each control", "Follow a recommendation"],
+    "needs": "A selected workspace and the role of owner or admin, or a custom role with this permission. In a personal account it says that no workspace is selected.",
+    "responsive": "Below 768 px the menu becomes one box that unfolds.",
+    "known": "Seen"
+  },
+  "/workspace/people": {
+    "name": "Workspace console: Members",
+    "purpose": "Who belongs to the workspace, with roles, seats and invitations.",
+    "actions": [
+      "Invite people",
+      "Change a role or seat",
+      "Remove a member, after a question",
+      "Hand over ownership"
+    ],
+    "needs": "A selected workspace and the role of owner or admin, or a custom role with this permission.",
+    "responsive": "Below 768 px the menu becomes one box that unfolds.",
+    "known": "Read"
+  },
+  "/workspace/roles": {
+    "name": "Workspace console: Roles",
+    "purpose": "What each role may do and who holds it, with custom roles and groups.",
+    "actions": [
+      "Create, edit or delete a role",
+      "Give a person or group more roles",
+      "Create or change a group"
+    ],
+    "needs": "A selected workspace and the role of owner or admin, or a custom role with this permission. A person can only grant what their own role holds.",
+    "responsive": "Below 768 px the menu becomes one box that unfolds.",
+    "known": "Read"
+  },
+  "/workspace/identity": {
+    "name": "Workspace console: Identity",
+    "purpose": "How people sign in to the workspace, its domains and its directory.",
+    "actions": ["Verify a domain", "Look at connections and directory sync"],
+    "needs": "A selected workspace and the role of owner or admin, or a custom role with this permission. An Enterprise plan for directory sync; sign-on is not released.",
+    "responsive": "Below 768 px the menu becomes one box that unfolds.",
+    "known": "Read"
+  },
+  "/workspace/policy": {
+    "name": "Workspace console: Policy",
+    "purpose": "What members may run, where their chats may go, how long records stay, and exceptions.",
+    "actions": [
+      "Change and save the policy",
+      "Turn features on or off",
+      "Add an exception",
+      "Explain what applies to one member"
+    ],
+    "needs": "A selected workspace and the role of owner or admin, or a custom role with this permission. Permanent deletion asks first.",
+    "responsive": "Below 768 px the menu becomes one box that unfolds.",
+    "known": "Read"
+  },
+  "/workspace/models": {
+    "name": "Workspace console: Models",
+    "purpose": "Which makers and models members may use.",
+    "actions": ["Approve or block a maker or model", "Save the policy"],
+    "needs": "A selected workspace and the role of owner or admin, or a custom role with this permission.",
+    "responsive": "Below 768 px the menu becomes one box that unfolds.",
+    "known": "Read"
+  },
+  "/workspace/connectors": {
+    "name": "Workspace console: Connectors",
+    "purpose": "Which connectors, tools, hosts and websites members may use.",
+    "actions": [
+      "Allow or block connectors and their tools",
+      "List hosts and websites",
+      "Save the policy"
+    ],
+    "needs": "A selected workspace and the role of owner or admin, or a custom role with this permission.",
+    "responsive": "Below 768 px the menu becomes one box that unfolds.",
+    "known": "Read"
+  },
+  "/workspace/code": {
+    "name": "Workspace console: Code",
+    "purpose": "What coding chats may reach and how long their text is kept.",
+    "actions": ["Turn connections on or off", "List hosts", "Set the time chats are kept"],
+    "needs": "A selected workspace and the role of owner or admin, or a custom role with this permission. Turning something off asks first.",
+    "responsive": "Below 768 px the menu becomes one box that unfolds.",
+    "known": "Read"
+  },
+  "/workspace/mcp": {
+    "name": "Workspace console: MCP servers",
+    "purpose": "Servers the workspace gives to every member.",
+    "actions": ["Add and check a server", "Publish, unpublish or retire it"],
+    "needs": "A selected workspace and the role of owner or admin, or a custom role with this permission.",
+    "responsive": "Below 768 px the menu becomes one box that unfolds.",
+    "known": "Read"
+  },
+  "/workspace/plugins": {
+    "name": "Workspace console: Plugins",
+    "purpose": "Plugins and skills of the workspace, and who gets each.",
+    "actions": [
+      "Upload a plugin or skill",
+      "Choose required, installed, available or hidden",
+      "Retire a plugin"
+    ],
+    "needs": "A selected workspace and the role of owner or admin, or a custom role with this permission.",
+    "responsive": "Below 768 px the menu becomes one box that unfolds.",
+    "known": "Read"
+  },
+  "/workspace/sharing": {
+    "name": "Workspace console: Sharing",
+    "purpose": "What is shared in the workspace, and the way to take it back.",
+    "actions": ["Share a project or connector", "Stop sharing, after a question"],
+    "needs": "A selected workspace and the role of owner or admin, or a custom role that may manage sharing. Members share and take back their own things from a chat or a project.",
+    "responsive": "Below 768 px the menu becomes one box that unfolds.",
+    "known": "Read"
+  },
+  "/workspace/audit": {
+    "name": "Workspace console: Audit",
+    "purpose": "The record of administrative events, its export and its delivery to another system.",
+    "actions": [
+      "Filter and export the record",
+      "Set up delivery",
+      "Create or revoke a workspace API key"
+    ],
+    "needs": "A selected workspace and the role of owner or admin, or a custom role with this permission. The plan has to include enterprise controls.",
+    "responsive": "Below 768 px the menu becomes one box that unfolds.",
+    "known": "Read"
+  },
+  "/workspace/data": {
+    "name": "Workspace console: Data",
+    "purpose": "Legal holds, what was deleted, how long each kind of data stays, the region and the encryption key.",
+    "actions": [
+      "Place or release a hold",
+      "Set times for deletion",
+      "Ask for another region",
+      "Connect, rotate or revoke a key"
+    ],
+    "needs": "A selected workspace and the role of owner or admin, or a custom role with this permission. Region and key need an Enterprise plan.",
+    "responsive": "Below 768 px the menu becomes one box that unfolds.",
+    "known": "Read"
+  },
+  "/workspace/usage": {
+    "name": "Workspace console: Usage",
+    "purpose": "What the workspace used, by member, product, model and maker.",
+    "actions": ["Choose 7, 30 or 90 days", "Download a CSV", "Set or remove a spending limit"],
+    "needs": "A selected workspace and the role of owner or admin, or a custom role with this permission. What anybody asked is never shown.",
+    "responsive": "Below 768 px the menu becomes one box that unfolds.",
+    "known": "Read"
+  },
+  "/workspace/billing": {
+    "name": "Workspace console: Billing",
+    "purpose": "The plan and seats of the workspace, and the terms of a contract.",
+    "actions": ["Open billing", "Look at invoices of a contract"],
+    "needs": "A selected workspace and the role of owner or admin, or a custom role with this permission.",
+    "responsive": "Below 768 px the menu becomes one box that unfolds.",
+    "known": "Read"
+  },
+  "/admin": {
+    "name": "Founder console",
+    "purpose": "Every lever and queue of the platform in one place, under tabs.",
+    "actions": [
+      "See what waits for a decision",
+      "Look up an account",
+      "Stop a model or feature",
+      "Change flags, plans and settings",
+      "Work on reports"
+    ],
+    "needs": "A platform administrator. An owner or admin of a customer's workspace is sent to the start page, everybody else gets the not-found page.",
+    "responsive": "The tabs wrap into several lines and the cards become one column.",
+    "known": "Seen"
+  },
+  "/admin/staff": {
+    "name": "Staff access",
+    "purpose": "Gives people on the company domain one role each, and sets what a role may do alone.",
+    "actions": ["Give or revoke a role", "Change limits", "Register a test account"],
+    "needs": "A platform administrator. Everybody else gets the not-found page.",
+    "responsive": "The parts stand under each other on a narrow window.",
+    "known": "Seen"
+  },
+  "/admin/staff/[role]": {
+    "name": "Staff console of a role",
+    "purpose": "The panels one staff role may use, under each other.",
+    "actions": ["Use the panels of the role"],
+    "needs": "A member of staff with this role, or a platform administrator.",
+    "responsive": "The parts stand under each other on a narrow window.",
+    "known": "Seen"
+  },
+  "/admin/support": {
+    "name": "Support desk",
+    "purpose": "Where the support team answers customers and works on their cases.",
+    "actions": [
+      "Choose a view and filter",
+      "Answer a customer or write a note",
+      "Assign, resolve or escalate a case",
+      "Take over from the assistant"
+    ],
+    "needs": "The right to work on support cases.",
+    "responsive": "Below 1024 px one column shows at a time and the views become a list box.",
+    "known": "Seen"
+  },
+  "/admin/support/refunds": {
+    "name": "Refund review",
+    "purpose": "Decides refund requests that a support case waits for.",
+    "actions": ["Refund or decline, after a question"],
+    "needs": "The right to refund, and a fresh proof of identity.",
+    "responsive": "The parts stand under each other on a narrow window.",
+    "known": "Seen"
+  },
+  "/admin/refunds": {
+    "name": "Refunds and disputes",
+    "purpose": "Refunds a payment or decides a request, and shows disputes and holds.",
+    "actions": [
+      "Find a payment",
+      "Refund in full or in part",
+      "Decline with a reason",
+      "Clear a hold on credits"
+    ],
+    "needs": "The right to refund, and a fresh proof of identity.",
+    "responsive": "The parts stand under each other on a narrow window.",
+    "known": "Seen"
+  },
+  "/admin/improvement": {
+    "name": "Product improvement",
+    "purpose": "What the engine that reads reports found and fixed, and the decisions it waits for.",
+    "actions": [
+      "Decide what waits",
+      "Work on problems and reports",
+      "Approve or turn down a fix",
+      "Set what each agent may do"
+    ],
+    "needs": "A platform administrator or a role that may read it.",
+    "responsive": "The parts stand under each other on a narrow window.",
+    "known": "Seen"
+  },
+  "/admin/plugins": {
+    "name": "Plugin moderation",
+    "purpose": "Reviews submitted plugins and changes the state of a published version.",
+    "actions": [
+      "Approve or refuse a submission",
+      "Publish, deprecate, suspend or roll back a version"
+    ],
+    "needs": "A platform administrator. Everybody else gets the not-found page.",
+    "responsive": "The parts stand under each other on a narrow window.",
+    "known": "Seen"
+  },
+  "/admin/releases": {
+    "name": "Releases",
+    "purpose": "What production serves, with rollbacks and migrations, as recorded rows.",
+    "actions": ["Refresh"],
+    "needs": "A platform administrator. Everybody else gets the not-found page.",
+    "responsive": "The parts stand under each other on a narrow window.",
+    "known": "Seen"
+  },
+  "/admin/directory-sync": {
+    "name": "Directory sync",
+    "purpose": "Connects a customer's user directory with their workspace.",
+    "actions": [
+      "Add or remove a connection",
+      "Create or revoke a token",
+      "Give a directory group a role"
+    ],
+    "needs": "The owner or an admin of a workspace with an Enterprise plan.",
+    "responsive": "The parts stand under each other on a narrow window.",
+    "known": "Seen"
+  },
+  "/admin/workspace-deletion": {
+    "name": "Delete a workspace",
+    "purpose": "The owner of a workspace schedules its deletion and can cancel it until the date.",
+    "actions": ["Type the name and schedule the deletion", "Cancel the deletion"],
+    "needs": "The owner of the selected workspace.",
+    "responsive": "One column at every width.",
+    "known": "Seen"
+  },
+  "/operator/support": {
+    "redirectsTo": "/admin/support",
+    "purpose": "An old address of the support desk."
+  },
+  "/dev/agi-code-prompts": {
+    "name": "Preview: questions of Code",
+    "purpose": "Shows the questions and permission cards of Code with made-up data.",
+    "actions": ["Choose a state with ?view="],
+    "needs": "A development build. A production build answers not found.",
+    "responsive": "Not measured: the page exists only outside a production build.",
+    "known": "Read"
+  },
+  "/dev/inline-toolcall-demo": {
+    "name": "Preview: tool calls",
+    "purpose": "Shows the rows for tool calls and the web search card.",
+    "actions": ["Look at the states"],
+    "needs": "A development build. A production build answers not found.",
+    "responsive": "Not measured: the page exists only outside a production build.",
+    "known": "Read"
+  },
+  "/dev/mockup-fidelity": {
+    "name": "Preview: small pictures of the apps",
+    "purpose": "Shows the drawn apps of the public pages next to each other.",
+    "actions": ["Look at the pictures"],
+    "needs": "A development build. A production build answers not found.",
+    "responsive": "Not measured: the page exists only outside a production build.",
+    "known": "Read"
+  },
+  "/dev/renderer-probe": {
+    "name": "Preview: text of answers",
+    "purpose": "Shows the renderer of answers with test text.",
+    "actions": ["Look at the result"],
+    "needs": "A development build. A production build answers not found.",
+    "responsive": "Not measured: the page exists only outside a production build.",
+    "known": "Read"
+  },
+  "/dev/rich-blocks-probe": {
+    "name": "Preview: long cards",
+    "purpose": "Shows writing and email cards inside a scrolling transcript.",
+    "actions": ["Scroll the transcript"],
+    "needs": "A development build. A production build answers not found.",
+    "responsive": "Not measured: the page exists only outside a production build.",
+    "known": "Read"
+  },
+  "/dev/token-probe": {
+    "name": "Preview: tokens",
+    "purpose": "Draws a block for each colour, radius and shadow token, for a check to read.",
+    "actions": ["Look at the blocks"],
+    "needs": "A development build. A production build answers not found.",
+    "responsive": "Not measured: the page exists only outside a production build.",
+    "known": "Read"
+  }
+}

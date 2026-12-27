@@ -48,6 +48,7 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { useEmbeddedSignInPath } from '@shared/components/layout/EmbeddedPage';
 import { PaneTitle } from '@shared/components/PaneTitle';
 import { readApiError } from './AccountSection';
+import { SettingName, namedAsSetting } from '@/features/settings/components/SettingName';
 
 const sessionRowStyle = {
   display: 'flex',
@@ -187,7 +188,9 @@ function SessionsPanel() {
         style={{ ...sessionRowStyle, textAlign: 'left', cursor: 'pointer', color: 'inherit' }}
       >
         <span style={{ minWidth: 0 }}>
-          <span style={{ ...sessionLabelStyle, display: 'block' }}>Active sessions</span>
+          <span style={{ ...sessionLabelStyle, display: 'block' }}>
+            <SettingName id="activeSessions" />
+          </span>
           <span style={{ ...sessionHintStyle, display: 'block' }}>
             Review every signed-in device in Account and revoke any you do not recognize.
           </span>
@@ -196,12 +199,14 @@ function SessionsPanel() {
       </SettingsSectionLink>
       <div style={{ ...sessionRowStyle, flexWrap: 'wrap' }}>
         <div style={{ minWidth: 0 }}>
-          <p style={sessionLabelStyle}>Log out of all devices</p>
+          <p style={sessionLabelStyle}>
+            <SettingName id="logOutEverywhere" />
+          </p>
           <p style={sessionHintStyle}>Ends every active session, including this one.</p>
         </div>
         <button
           type="button"
-          aria-label="Log out of all devices"
+          {...namedAsSetting('logOutEverywhere')}
           onClick={() =>
             confirm({
               title: 'Log out of all devices?',

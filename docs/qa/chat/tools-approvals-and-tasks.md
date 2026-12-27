@@ -45,7 +45,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click "Routine actions", at the end of the row under the message box | A list "Tool approvals": "Ask first", "Ask for changes", "Routine actions" with a grey tick, the numbers 1 to 3, and "Applies to every chat on this account." | 5 s |
+| 1 | Click "Routine actions", at the end of the row under the message box | A list "Tool approvals": "Ask first", "Ask for changes", "Routine actions" with a grey tick, the numbers 1 to 3, and "Applies to every chat and session on this account." | 5 s |
 | 2 | Choose "Ask for changes" | The row reads "Ask for changes" | 10 s |
 | 3 | Type `QA tool save_memory {"fact":"code word VELA"}` | The words stand in the field | 2 s |
 | 4 | Press Return | Where the message box was stands the question "Save a memory?" with "code word VELA", "Deny", "Allow" and a button "More answers" with "Allow for this task" and "Say what to change" in it. "Deny" and "Allow" are wholly in view without scrolling | 30 s |
@@ -176,9 +176,9 @@ First run: to confirm
 | 11 | Click the heading "Progress" | It opens to the steps, with "Knowledge recalled" when a memory was read; a second press folds it, and the choice stays after a reload. In the Mac and Windows app "About this chat" ends with "Open in a window of its own", in that window "Move back to the main window" | 3 s |
 | 12 | Click "Overview" again | The overview is gone | 2 s |
 | 13 | Click a file under "Files made" | It opens as a tab of the side panel; "Download" shows on the line under the mouse | 5 s |
-| 14 | Open `http://localhost:3000/chat` while a task runs | Under the box a list headed "Active" of running work, with "Retry" when it could not load | 10 s |
-| 15 | Click "Clear active", there when something is finished | "Cleared 1 finished task" with "Undo" | 5 s |
-| 16 | Click "Undo" | The task is back | 10 s |
+| 14 | Open `http://localhost:3000/chat` while a task runs | Under the box up to three rows "Continue:" with the name of the work, or one line with "Retry" when they could not load | 10 s |
+| 15 | Click one of these rows | The chat with that work opens | 5 s |
+| 16 | Open `http://localhost:3000/chat` again when the work is finished | The row is gone | 10 s |
 
 In AGI Desktop the panel also has "Add working folder" and "Attach from local folder". BLOCKED in a browser.
 

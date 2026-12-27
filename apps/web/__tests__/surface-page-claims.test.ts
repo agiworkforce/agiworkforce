@@ -559,7 +559,7 @@ describe('surface pages take their status label from the registry', () => {
     expect(mobile).toContain(
       'status={`${PRODUCT_NAMES.mobile} is ${SURFACE_STATUS.mobile.toLowerCase()}.`}',
     );
-    expect(mobile).toContain('note={`${SURFACE_STATUS.mobile}. iPhone and Android,');
+    expect(mobile).toContain('note={`iPhone and Android, ${LAUNCH.publicLabel.toLowerCase()}.`}');
 
     for (const file of ['app/mobile/page.tsx', 'app/agi-code/page.tsx', 'app/cli/page.tsx']) {
       expect(collapsed(file), file).not.toMatch(/eyebrow=\{LAUNCH\.publicLabel\}/u);

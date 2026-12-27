@@ -60,6 +60,13 @@
   block-size: 1.125rem;
   margin-block: 0.1rem;
   color: var(--value-mark, var(--s-ink));
+  stroke-width: var(--value-stroke, 2);
+}
+
+:is(.table, .list) [data-differs] {
+  --value: var(--s-ink);
+  --value-weight: 640;
+  --value-stroke: 3;
 }
 
 .value[data-value='excluded'] {
@@ -307,8 +314,6 @@
 }
 
 .listRows [data-differs] {
-  --value: var(--s-ink);
-  --value-weight: 640;
   --value-mark: var(--s-mark);
 }
 

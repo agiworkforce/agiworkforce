@@ -38,7 +38,7 @@ import type { DirectoryRecord } from '@/lib/connectors/directory/types';
 export const dynamic = 'force-dynamic';
 
 export const metadata = buildMetadata({
-  title: 'MCP connector directory',
+  title: 'MCP server directory',
   description: CONNECTORS_RELEASED
     ? 'Browse indexed remote MCP servers, inspect their publisher and listed tools, then sign in to connect one.'
     : `Browse indexed remote MCP servers and inspect their publisher and listed tools. ${CONNECTORS_RELEASE_NOTE}`,
@@ -50,7 +50,7 @@ const HERO_LEDE = CONNECTORS_RELEASED
   : `Search the remote MCP servers indexed here. Open a listing to inspect its publisher and tools. ${CONNECTORS_RELEASE_NOTE}`;
 const CUSTOM_CONNECTOR_NOTE = CONNECTORS_RELEASED
   ? 'Signed in, the custom connector dialog also accepts any remote HTTP or SSE MCP endpoint and your own token, and every tool a connector offers stays behind your per-tool permission.'
-  : `${CONNECTORS_RELEASE_NOTE} Once custom connectors open, their dialog accepts any remote HTTP or SSE MCP endpoint and your own token, and every tool a connector offers stays behind your per-tool permission.`;
+  : 'Once custom connectors open, their dialog accepts any remote HTTP or SSE MCP endpoint and your own token, and every tool a connector offers stays behind your per-tool permission.';
 
 const SIGN_UP_HREF = webEntryHref('/connectors');
 const PAGE_SIZE = 60;

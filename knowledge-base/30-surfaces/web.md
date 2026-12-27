@@ -16,6 +16,8 @@ Evidence levels used below follow AGENTS.md section 13: implemented, statically 
 
 On 2026-12-26 the release state, plan rules, free pools, sign-in screens, support launcher, analytics and folder facts on this page were read again against main. The other sections were last read on 2026-12-05.
 
+Every page, the navigation, the look, the components and the frontend code of the web app are documented in docs/architecture/web-frontend/README.md (written 2026-12-27). This page owns what the app does and where it stands.
+
 ## Where it stands
 
 - **Production** serves the merge of PR 732 (2026-12-21), with migrations applied through 0486. PR 735 and every later one are on main and not deployed; migrations 0487 to 0506 are not applied. The production database is recorded as paused until about 2027-01-01, so signed-in use is probably down until then (docs/work/mac-studio-first-run.md).

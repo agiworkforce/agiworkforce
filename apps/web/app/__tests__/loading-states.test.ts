@@ -9,6 +9,10 @@ const spinner = readFileSync(
   resolve(webRoot, '../../packages/ui/ui/src/primitives/Spinner.tsx'),
   'utf8',
 );
+const ring = readFileSync(
+  resolve(webRoot, '../../packages/ui/ui/src/primitives/RunningRing.tsx'),
+  'utf8',
+);
 const markStyles = readFileSync(
   resolve(webRoot, '../../packages/ui/design-tokens/src/foundation.css'),
   'utf8',
@@ -53,6 +57,20 @@ describe('route loading screens announce themselves', () => {
     );
     expect(reducedMotion).toMatch(/\.agi-mark-ribbon\s*\{\s*display: none;/u);
     expect(reducedMotion).toMatch(/\.agi-mark-shine\s*\{\s*animation: none;/u);
+  });
+
+  it('keeps a wait visible with reduced motion, by fading and never by turning', () => {
+    const fades = Array.from(
+      markStyles.matchAll(/([^{}]+)\{\s*animation: wait-fade [^;]* infinite !important;\s*\}/gu),
+      ([, selector = '']) => selector.replace(/\s+/gu, ' ').trim(),
+    );
+    const waits = ':is(.animate-spin, .agi-mark-motion:not([data-paused]), [data-waiting])';
+    expect(fades).toEqual([waits, `:root[data-motion='reduced'] ${waits}`]);
+    expect(markStyles).toMatch(/@keyframes wait-fade \{\s*50% \{\s*opacity: [\d.]+;\s*\}\s*\}/u);
+    expect(ring).toMatch(/\banimate-spin\b/u);
+    expect(readFileSync(resolve(webRoot, 'app/globals.css'), 'utf8')).not.toContain(
+      '.animate-spin',
+    );
   });
 
   it('no spinner pins a colour outside the theme', () => {

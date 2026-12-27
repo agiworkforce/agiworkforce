@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`Mobile GeneratedFileCard snapshots locks the completed Local PDF tree 1`] = `
 <View

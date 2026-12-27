@@ -69,6 +69,7 @@ import {
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { useEmbeddedSignInPath } from '@shared/components/layout/EmbeddedPage';
 import { PaneTitle } from '@shared/components/PaneTitle';
+import { SettingName, namedAsSetting } from '@/features/settings/components/SettingName';
 
 type DeletionStatusSnapshot = OwnedAccountDeletionSnapshot;
 
@@ -239,7 +240,7 @@ function AccountRow({
   hintId,
   children,
 }: {
-  label: string;
+  label: React.ReactNode;
   labelTestId?: string;
   hint?: React.ReactNode;
   hintId?: string;
@@ -438,7 +439,7 @@ export function AccountSection({
         <>
           <button type="button" onClick={() => setShowApiKeys(false)} style={backRowStyle}>
             <ChevronLeft size={16} aria-hidden="true" />
-            API keys
+            <SettingName id="apiKeys" />
           </button>
           <ApiKeysManager />
         </>
@@ -448,7 +449,10 @@ export function AccountSection({
           <HelpArticleLink docId="account-security" label="Sessions, email and API keys" />
 
           <div>
-            <AccountRow label="Email" hint={currentEmail ?? 'No email address on this account.'}>
+            <AccountRow
+              label={<SettingName id="email" />}
+              hint={currentEmail ?? 'No email address on this account.'}
+            >
               <button
                 type="button"
                 aria-label="Change email address"
@@ -463,9 +467,11 @@ export function AccountSection({
               type="button"
               onClick={() => setShowApiKeys(true)}
               style={chevronRowStyle}
-              aria-label="API keys"
+              {...namedAsSetting('apiKeys')}
             >
-              <span style={rowLabelStyle}>API keys</span>
+              <span style={rowLabelStyle}>
+                <SettingName id="apiKeys" />
+              </span>
               <ChevronRight size={16} aria-hidden="true" color="var(--text-3)" />
             </button>
 
@@ -515,7 +521,7 @@ export function AccountSection({
               </AccountRow>
             ) : (
               <AccountRow
-                label="Delete account"
+                label={<SettingName id="deleteAccount" />}
                 hintId="delete-account-hint"
                 hint={
                   deleteBlockedByPlan ? (
@@ -606,7 +612,7 @@ export function AccountSection({
             >
               <CopyableIdField
                 id="user-id-field"
-                label="User ID"
+                label={<SettingName id="userId" />}
                 value={userId}
                 copyLabel="Copy user ID"
                 hint="Share this with support when reporting a problem."
@@ -628,7 +634,7 @@ export function AccountSection({
               >
                 <CopyableIdField
                   id="organization-id-field"
-                  label="Organization ID"
+                  label={<SettingName id="organizationId" />}
                   value={organizationId}
                   copyLabel="Copy organization ID"
                   hint="Support asks for this before workspace-wide changes."
@@ -640,7 +646,9 @@ export function AccountSection({
           <LinkedDevicesPanel />
 
           <div>
-            <h2 style={sectionHeadingStyle}>Active sessions</h2>
+            <h2 style={sectionHeadingStyle}>
+              <SettingName id="activeSessions" />
+            </h2>
 
             {sessionsLoading ? (
               <div

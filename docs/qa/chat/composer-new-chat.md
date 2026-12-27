@@ -105,30 +105,32 @@ First run: to confirm
 | 54 | Offline | Type `Kept while offline` | The words are in the box | 1 s |
 | 55 | Offline | Set up BROWSER-OFFLINE | The arrow is greyed out and the words stay in the box | 3 s |
 | 56 | Offline | Click the greyed out arrow | Nothing is sent | 2 s |
-| 57 | Offline | Set up BROWSER-ONLINE | The arrow is dark again and "Kept while offline" is still there, not sent by itself | 5 s |
-| 58 | Refresh | Reload | "Kept while offline" is in the box again and nothing was sent | 10 s |
-| 59 | Refresh | Clear the message box | The box is empty | 1 s |
-| 60 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 61 | Loading | Type `QA long` | The words are in the box | 1 s |
-| 62 | Loading | Press Return | A sign of work under your message, and no line yet | 2 s |
-| 63 | Loading | Click the square ("Stop generation") at once, before the first line | The square goes and no line appears, also not after 20 seconds | 25 s |
-| 64 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 65 | Loading | Reload | "QA long" stands there without lines below it | 10 s |
-| 66 | Loading | Type `QA short` | The words are in the box | 1 s |
-| 67 | Loading | Press Return | "Short answer from the test model.", not that another answer is still running | 10 s |
-| 68 | Refresh | Open `http://localhost:3000/chat?q=QA%20short` | "QA short" is in the box, and `?q=` has gone from the address | 10 s |
-| 69 | Refresh | Press Return | The answer, and the address ends in a long code after `/chat/`, also when you press Return before `?q=` has gone | 10 s |
-| 70 | Repeated press | Open `http://localhost:3000/chat` | "What do you want to get done?" and the empty message box | 10 s |
-| 71 | Repeated press | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 72 | Repeated press | Type `QA echo left` | The words are in the box | 1 s |
-| 73 | Repeated press | Press Return | Your message at the right, and no answer yet | 1 s |
-| 74 | Repeated press | Click "New chat" at once, before the address ends in a long code | "What do you want to get done?" and the empty message box | 2 s |
-| 75 | Repeated press | Type `Kept in the new chat` | The words stay in the box, the address stays `/chat`, and the first chat does not come back by itself, also not after 20 seconds. It is in "Recents" | 25 s |
-| 76 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 77 | Repeated press | Click the first chat in "Recents" | "QA echo left" once, with its answer "left" | 15 s |
-| 78 | Refresh | Type `QA long` | The words are in the box | 1 s |
-| 79 | Refresh | Press Return | "QA long" stands in the chat | 1 s |
-| 80 | Refresh | Reload at once, before the first line | "QA long" stands there once, and its lines come by themselves or stand there already; no "Retry" and no error | 30 s |
+| 57 | Offline | Click into the box | The caret is behind the words | 1 s |
+| 58 | Offline | Press Return | "You are offline. Your draft is saved here and can be sent after you reconnect." stands between the question and the box; the box and the words stay where they are | 3 s |
+| 59 | Offline | Set up BROWSER-ONLINE | The arrow is dark again and "Kept while offline" is still there, not sent by itself | 5 s |
+| 60 | Refresh | Reload | "Kept while offline" is in the box again and nothing was sent | 10 s |
+| 61 | Refresh | Clear the message box | The box is empty | 1 s |
+| 62 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 63 | Loading | Type `QA long` | The words are in the box | 1 s |
+| 64 | Loading | Press Return | A sign of work under your message, and no line yet | 2 s |
+| 65 | Loading | Click the square ("Stop generation") at once, before the first line | The square goes and no line appears, also not after 20 seconds | 25 s |
+| 66 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 67 | Loading | Reload | "QA long" stands there without lines below it | 10 s |
+| 68 | Loading | Type `QA short` | The words are in the box | 1 s |
+| 69 | Loading | Press Return | "Short answer from the test model.", not that another answer is still running | 10 s |
+| 70 | Refresh | Open `http://localhost:3000/chat?q=QA%20short` | "QA short" is in the box, and `?q=` has gone from the address | 10 s |
+| 71 | Refresh | Press Return | The answer, and the address ends in a long code after `/chat/`, also when you press Return before `?q=` has gone | 10 s |
+| 72 | Repeated press | Open `http://localhost:3000/chat` | "What do you want to get done?" and the empty message box | 10 s |
+| 73 | Repeated press | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 74 | Repeated press | Type `QA echo left` | The words are in the box | 1 s |
+| 75 | Repeated press | Press Return | Your message at the right, and no answer yet | 1 s |
+| 76 | Repeated press | Click "New chat" at once, before the address ends in a long code | "What do you want to get done?" and the empty message box | 2 s |
+| 77 | Repeated press | Type `Kept in the new chat` | The words stay in the box, the address stays `/chat`, and the first chat does not come back by itself, also not after 20 seconds. It is in "Recents" | 25 s |
+| 78 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 79 | Repeated press | Click the first chat in "Recents" | "QA echo left" once, with its answer "left" | 15 s |
+| 80 | Refresh | Type `QA long` | The words are in the box | 1 s |
+| 81 | Refresh | Press Return | "QA long" stands in the chat | 1 s |
+| 82 | Refresh | Reload at once, before the first line | "QA long" stands there once, and its lines come by themselves or stand there already; no "Retry" and no error | 30 s |
 
 ### Pass
 
@@ -328,7 +330,7 @@ First run: to confirm
 | 5 | Click "Deep Research" | The menu closes and "Deep Research" stands in blue beside the plus | 2 s |
 | 6 | Click "Deep Research" beside the plus ("Turn off Deep Research") | It is gone | 2 s |
 | 7 | Click the plus ("Add attachments and tools") | The menu, with no tick at "Deep Research" | 2 s |
-| 8 | Click "More" | More lines under it: "Create video", "Study", "Style", "Output", "Memory", "Plugins", "Use incognito", and "Add working folder" where the page offers it | 2 s |
+| 8 | Click "More" | More lines under it: "Create video", "Study", "Style", "Output", "Memory", "Plugins", "Temporary chat", and "Add working folder" where the page offers it | 2 s |
 | 9 | Click "Output" | Three kinds of Office file, none chosen | 2 s |
 | 10 | Click the first kind | The menu closes and a chip "Document" stands in the row under the box, at the right | 2 s |
 | 11 | Click the plus ("Add attachments and tools") | The menu of the message box is open | 2 s |
@@ -344,14 +346,14 @@ First run: to confirm
 | 21 | Click the plus ("Add attachments and tools") | The menu of the message box is open | 2 s |
 | 22 | Click "More" | "Memory" has its tick again | 2 s |
 | 23 | Click "Plugins" | "No plugins installed yet." and "Manage plugins". With one installed: its name, then its skills or "Open plugin" | 5 s |
-| 24 | Click "Use incognito" | The menu closes and the page changes to a temporary chat: words say that it is not saved | 3 s |
+| 24 | Click "Temporary chat" | The menu closes and the page changes to a temporary chat: words say that it is not saved | 3 s |
 | 25 | Click the plus ("Add attachments and tools") | The menu of the message box is open | 2 s |
-| 26 | Click "More" | "Exit incognito" is among the lines | 2 s |
+| 26 | Click "More" | "Temporary chat" is among the lines, with a tick | 2 s |
 | 27 | Hover "Add photos & files" in that menu | "Kept out of your Library and deleted with this temporary chat." | 2 s |
-| 28 | Click "Exit incognito" | The page is a normal new chat again | 3 s |
+| 28 | Click "Temporary chat" | The page is a normal new chat again | 3 s |
 | 29 | Click the plus | The menu | 2 s |
 | 30 | Press Escape | The menu is closed and the cursor is in the message box or on the plus | 2 s |
-| 31 | Click "Routine actions" | A list "Tool approvals": "Ask first", "Ask for changes", "Routine actions" with a grey tick, the numbers 1 to 3, and "Applies to every chat on this account." | 2 s |
+| 31 | Click "Routine actions" | A list "Tool approvals": "Ask first", "Ask for changes", "Routine actions" with a grey tick, the numbers 1 to 3, and "Applies to every chat and session on this account." | 2 s |
 | 32 | Choose "Ask first" | The list closes and the row reads "Ask first" | 5 s |
 | 33 | Press Command Shift S | Dictation starts: a strip replaces the row, or Chrome asks for the microphone. It is the "Toggle dictation" key | 3 s |
 | 34 | Press Command Shift S | The strip is gone and nothing was sent | 5 s |

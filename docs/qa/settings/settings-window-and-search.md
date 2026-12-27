@@ -133,34 +133,37 @@ First run: to confirm
 | 8 | Type `mcp` | "Plugins" stays, with "Connectors" under it | 2 s |
 | 9 | Click "Plugins" | The part "Plugins" opens on connectors | 5 s |
 | 10 | Clear the box "Search" | The whole list is back | 2 s |
+| 11 | Type `delete account` | "Account" stays, with "Delete account" under it | 2 s |
+| 12 | Click "Account" | The window scrolls to the row "Delete account" | 5 s |
+| 13 | Clear the box "Search" | The whole list is back | 2 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 11 | Empty | Type `zzzz` | "No matches." and no entry. "Help" stays under the list | 2 s |
-| 12 | Input limits | Clear the box "Search" | The list is back | 2 s |
-| 13 | Input limits | Type one space | The whole list stays | 2 s |
-| 14 | Input limits | Type `<b>😀 سلام` | The text stands as typed and "No matches." shows | 2 s |
+| 14 | Empty | Type `zzzz` | "No matches." and no entry. "Help" stays under the list | 2 s |
 | 15 | Input limits | Clear the box "Search" | The list is back | 2 s |
-| 16 | Input limits | Paste 500 letters `a` | The box takes all of them, the window does not grow and "No matches." shows | 3 s |
-| 17 | Repeated press | Clear the box "Search" | The list is back | 2 s |
-| 18 | Repeated press | Type `voice` | "Capabilities" with "Voice" under it | 2 s |
-| 19 | Repeated press | Rapid-click "Capabilities" | The part "Capabilities" shows once, scrolled to "Voice" | 5 s |
-| 20 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 21 | Loading | Type `x` in the box "Search" | The list answers at once, without waiting for the server | 2 s |
-| 22 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 23 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 24 | Error | Clear the box "Search" | The list is back; searching needs no server | 2 s |
-| 25 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 26 | Offline | Set up BROWSER-OFFLINE | The window stays | 2 s |
-| 27 | Offline | Type `usage` | "Usage" is the only entry | 2 s |
-| 28 | Offline | Set up BROWSER-ONLINE | The window stays | 2 s |
-| 29 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
-| 30 | Session ends mid-action | Set up SIGN-IN free | A signed-in chat page | 20 s |
-| 31 | Session ends mid-action | Open `http://localhost:3000/chat#settings/general` | The window with an empty search box | 10 s |
-| 32 | Refresh | Type `dark` in the box "Search" | "General" with "Theme" | 2 s |
-| 33 | Refresh | Reload | The window with an empty search box and the whole list | 15 s |
+| 16 | Input limits | Type one space | The whole list stays | 2 s |
+| 17 | Input limits | Type `<b>😀 سلام` | The text stands as typed and "No matches." shows | 2 s |
+| 18 | Input limits | Clear the box "Search" | The list is back | 2 s |
+| 19 | Input limits | Paste 500 letters `a` | The box takes all of them, the window does not grow and "No matches." shows | 3 s |
+| 20 | Repeated press | Clear the box "Search" | The list is back | 2 s |
+| 21 | Repeated press | Type `voice` | "General" with "Read-aloud voice", "Capabilities" with "Voice" and "Privacy" with "Use my voice" | 2 s |
+| 22 | Repeated press | Rapid-click "Capabilities" | The part "Capabilities" shows once, scrolled to "Voice" | 5 s |
+| 23 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 24 | Loading | Type `x` in the box "Search" | The list answers at once, without waiting for the server | 2 s |
+| 25 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 26 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 27 | Error | Clear the box "Search" | The list is back; searching needs no server | 2 s |
+| 28 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 29 | Offline | Set up BROWSER-OFFLINE | The window stays | 2 s |
+| 30 | Offline | Type `usage` | "Usage", and "Notifications" with "Usage" under it | 2 s |
+| 31 | Offline | Set up BROWSER-ONLINE | The window stays | 2 s |
+| 32 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 33 | Session ends mid-action | Set up SIGN-IN free | A signed-in chat page | 20 s |
+| 34 | Session ends mid-action | Open `http://localhost:3000/chat#settings/general` | The window with an empty search box | 10 s |
+| 35 | Refresh | Type `dark` in the box "Search" | "General" with "Theme" | 2 s |
+| 36 | Refresh | Reload | The window with an empty search box and the whole list | 15 s |
 
 ### Pass
 

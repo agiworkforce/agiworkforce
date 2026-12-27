@@ -34,14 +34,14 @@ export const EXCLUDED_SUPPORT_ACTIONS: Readonly<
   remove_member: Object.freeze({
     id: 'remove_member',
     reason:
-      'Removing a member takes away another person’s access. A support assistant will not act on someone else’s account, an owner or admin does it from team settings.',
+      'Removing a member takes away another person’s access. A support assistant will not act on someone else’s account, an owner or admin does it in workspace settings.',
     control: { label: 'Team members', href: '/settings/team' },
   }),
   transfer_ownership: Object.freeze({
     id: 'transfer_ownership',
     reason:
       'Ownership transfer is irreversible from the assistant’s side and affects billing and access for everyone in the organization.',
-    control: { label: 'Team settings', href: '/settings/team' },
+    control: { label: 'Workspace settings', href: '/settings/team' },
   }),
 }) as Readonly<Record<ExcludedSupportActionId, ExcludedSupportAction>>;
 

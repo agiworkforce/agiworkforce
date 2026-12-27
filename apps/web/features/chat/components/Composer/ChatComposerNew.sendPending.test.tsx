@@ -143,6 +143,30 @@ describe('composer offline recovery', () => {
       ),
     ).not.toBeInTheDocument();
   });
+
+  it('says why in the place the start page gives it, so the message box does not move', () => {
+    const slot = document.body.appendChild(document.createElement('div'));
+    const view = render(
+      <ChatComposerNew onSend={vi.fn()} emptyState conversationId={null} noticeSlot={slot} />,
+    );
+    const textarea = screen.getByRole('textbox', { name: /message input/i });
+    fireEvent.change(textarea, { target: { value: 'send this after reconnecting' } });
+    const connection = (online: boolean) =>
+      act(() => {
+        Object.defineProperty(navigator, 'onLine', { configurable: true, value: online });
+        window.dispatchEvent(new Event(online ? 'online' : 'offline'));
+      });
+    connection(false);
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('You are offline.');
+    expect(slot).toContainElement(alert);
+    connection(true);
+    expect(slot).toBeEmptyDOMElement();
+    view.unmount();
+    slot.remove();
+  });
 });
 
 describe('composer shows a sending indicator across the upload gap (files-2)', () => {

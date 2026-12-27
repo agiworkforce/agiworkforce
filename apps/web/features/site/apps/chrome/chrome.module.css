@@ -37,6 +37,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  min-block-size: 1.5rem;
   color: var(--s-link);
   font-weight: 560;
   text-decoration: none;

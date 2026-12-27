@@ -19,6 +19,7 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { SettingsPageLink } from '../components/SettingsSectionLink';
 import { formatDaysAgo } from '@agiworkforce/utils/format';
 import { PaneTitle } from '@shared/components/PaneTitle';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 type ReferralOverview = ReferralOverviewResponse;
 type ReferralProgram = ReferralOverview['program'];
@@ -200,7 +201,7 @@ export function ReferralsSection() {
         <>
           <section aria-labelledby="referral-link-heading" className="space-y-3">
             <h2 id="referral-link-heading" className="text-h4 text-foreground">
-              Your invite link
+              {settingsRowName('inviteLink')}
             </h2>
             <div className="flex flex-col gap-2 sm:flex-row">
               <input

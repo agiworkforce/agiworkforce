@@ -47,6 +47,8 @@ export interface SidebarNavItem {
   id: string;
   label: string;
   icon: SidebarIconComponent;
+  /** The page the row leads to. With it the row is a link, and `onClick` answers a plain press. */
+  href?: string;
   onClick: () => void;
   isActive?: boolean;
   badge?: string | number;

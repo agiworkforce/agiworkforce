@@ -1,5 +1,7 @@
 'use client';
 
+import { useUiTranslation } from '@agiworkforce/ui/i18n';
+
 interface SkipLink {
   href: string;
   label: string;
@@ -9,14 +11,19 @@ interface SkipLinksProps {
   links?: SkipLink[];
 }
 
-const defaultLinks: SkipLink[] = [{ href: '#main-content', label: 'Skip to main content' }];
-
-export function SkipLinks({ links = defaultLinks }: SkipLinksProps) {
+export function SkipLinks({ links }: SkipLinksProps) {
+  const { t } = useUiTranslation('common');
+  const shown = links ?? [
+    { href: '#main-content', label: t('skipToContent', 'Skip to main content') },
+  ];
   return (
     <div className="sr-only focus-within:not-sr-only">
-      <nav aria-label="Skip links" className="fixed top-0 start-0 z-[var(--z-skip-link)] p-2">
+      <nav
+        aria-label={t('skipLinks', 'Skip links')}
+        className="fixed top-0 start-0 z-[var(--z-skip-link)] p-2"
+      >
         <ul className="flex flex-col gap-2">
-          {links.map((link) => (
+          {shown.map((link) => (
             <li key={link.href}>
               <a
                 href={link.href}

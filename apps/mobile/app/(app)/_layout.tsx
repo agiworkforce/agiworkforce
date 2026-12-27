@@ -156,6 +156,15 @@ export default function AppLayout() {
             <Drawer.Screen name="voice" options={VOICE_SCREEN} />
             <Drawer.Screen name="widget-setup" options={HIDDEN} />
             <Drawer.Screen name="open/[target]/[id]" options={HIDDEN} />
+            <Drawer.Screen name="agents/index" options={HIDDEN} />
+            <Drawer.Screen name="agents/[id]" options={HIDDEN} />
+            <Drawer.Screen name="images" options={HIDDEN} />
+            <Drawer.Screen name="legal/licenses" options={HIDDEN} />
+            <Drawer.Screen name="models" options={HIDDEN} />
+            <Drawer.Screen name="plugins/installed" options={HIDDEN} />
+            <Drawer.Screen name="reminder-review" options={HIDDEN} />
+            <Drawer.Screen name="share-preview" options={HIDDEN} />
+            <Drawer.Screen name="error" options={HIDDEN} />
           </Drawer>
           <ContinuityOnboardingGate />
           <WorkspaceMfaBanner />

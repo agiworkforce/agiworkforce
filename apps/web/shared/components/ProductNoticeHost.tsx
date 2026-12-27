@@ -6,6 +6,9 @@ const IN_FLOW = 'flow';
 const AT_THE_BOX = 'box';
 const WAITING = 'wait';
 
+/** The served page holds a place for the notices that React has not taken over yet. */
+export const HOST_ON_ITS_WAY = 'on-its-way';
+
 let host: HTMLElement | null = null;
 const listeners = new Set<() => void>();
 
@@ -29,12 +32,13 @@ function attachHost(element: HTMLDivElement | null) {
   };
 }
 
-export function useProductNoticeHost(): HTMLElement | null {
-  return useSyncExternalStore(
-    subscribe,
-    () => host,
-    () => null,
-  );
+function readHost(): HTMLElement | typeof HOST_ON_ITS_WAY | null {
+  return host ?? (document.querySelector('[data-product-notice-host]') ? HOST_ON_ITS_WAY : null);
+}
+
+/** Null on a page that has no place of its own for the notices. */
+export function useProductNoticeHost(): HTMLElement | typeof HOST_ON_ITS_WAY | null {
+  return useSyncExternalStore(subscribe, readHost, () => null);
 }
 
 /** True where the notices push the page down instead of floating over it. */
@@ -64,11 +68,14 @@ export function ProductNoticeHost({
   atTheBox?: boolean;
   waiting?: boolean;
 }) {
+  const place = waiting ? WAITING : atTheBox ? AT_THE_BOX : inFlow ? IN_FLOW : '';
   return (
     <div
+      // Another place is another host, or the notices would not hear of it.
+      key={place}
       ref={attachHost}
-      data-product-notice-host={waiting ? WAITING : atTheBox ? AT_THE_BOX : inFlow ? IN_FLOW : ''}
-      className={inFlow ? 'shrink-0' : waiting ? 'hidden' : 'contents'}
+      data-product-notice-host={place}
+      className={waiting ? 'hidden' : inFlow ? 'shrink-0' : 'contents'}
     />
   );
 }

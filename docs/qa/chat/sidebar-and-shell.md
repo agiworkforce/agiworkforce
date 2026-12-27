@@ -87,6 +87,15 @@ First run: to confirm
 | 46 | Press Escape | It closes | 5 s |
 | 47 | Click your name at the bottom, then "Notifications" | A list over the row | 5 s |
 | 48 | Press Escape | It closes and your name has the focus | 3 s |
+| 49 | Open `http://localhost:3000/chat/library` | The Library with the sidebar | 10 s |
+| 50 | Double-click a chat under "Recents" | The chat opens, the sidebar stays all the time, and the name of that chat is a field with its words marked | 10 s |
+| 51 | Press Escape | The old name is back | 3 s |
+| 52 | Right-click "Library" | The menu of the browser for a link, with "Open Link in New Tab" | 3 s |
+| 53 | Press Escape | The menu closes and this page stays | 3 s |
+| 54 | Open `http://localhost:3000/chat/library` | The Library with the sidebar | 10 s |
+| 55 | Click the three dots at "Alpha" | The menu of the project | 3 s |
+| 56 | Click "Project settings" | The window "Project settings" over the Library; the page stays | 5 s |
+| 57 | Press Escape | The window closes | 3 s |
 
 A small grey word is a section, a row with an icon is a thing. The sections are "Pinned" (chats and projects, not shown while empty), "Projects" and "Recents", each newest first; no days. Drag a heading above or below another section, or press Option and an arrow key on it, to change their order; it is kept after a reload. "Recents" lists the newest 20 chats, and an older one while it is open, works or needs you; the rest is behind "View all". The archived chats have no such row: a long list of them ends with "Show more", which reads "Loading chats" while it fetches. The project of the open chat is open by itself. "Show more" and "Show less" stand under more than 3 projects and under a project with more than 5 chats. At the right end of a chat stands nothing, a turning ring while it works, "Needs you" or "Failed"; a folded project says the same for a chat inside it. A long name fades out, and its hint has the whole name, the project and the time. On hover "New chat" and "Search" show their keys at the right. With the sidebar closed, a small white dot on its button and the hint "Open list, 1 chat needs you" say that a chat waits. A window less than 700 high starts with "Projects" folded. With the pointer on the edge of the sidebar the arrow keys, Home and End change its width too, from 208 to 400 (in AGI Desktop from 256), and the width is kept after a reload. A free account has "Upgrade" in the place of the ring. Something new puts a dot on your circle, and "Notifications" in your menu shows how many. In AGI Desktop the word "AGI" is not there: back and forward stand in its place, and "Update ready" with "Restart" stands above the bottom row while an update waits.
 
@@ -94,32 +103,32 @@ A small grey word is a section, a row with an icon is a thing. The sections are 
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 49 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 50 | Loading | Reload | Five grey bars where the chats come, then the chats; "No chats yet" never shows first | 60 s |
-| 51 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 52 | Repeated press | Rapid-click "New chat" | One empty chat; no row is added | 5 s |
-| 53 | Repeated press | Rapid-click the sidebar button | It ends open or closed, after five presses closed | 3 s |
-| 54 | Refresh | Reload | The sidebar is still closed | 15 s |
-| 55 | Refresh | Click an empty place on the page | The message box loses its cursor; while it has it, Command B does not move the sidebar | 2 s |
-| 56 | Refresh | Press Command B | The sidebar is open; "Organize chats" is back on "By project", since that choice is not kept | 3 s |
-| 57 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the same page | 10 s |
-| 58 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
-| 59 | Session ends while idle | Click a chat in the sidebar | "Your session expired." with "Sign in again", or the sign-in page. Write which | 15 s |
-| 60 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 61 | Session ends mid-action | Set up SESSION-END | The first tab is in front again | 20 s |
-| 62 | Session ends mid-action | Click a chat in the sidebar | The sign-in page, never the chat | 15 s |
-| 63 | Input limits | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 64 | Input limits | Type `QA short <b>😀 سلام` | The words are in the box | 2 s |
-| 65 | Input limits | Press Return | A new row under "Recents" whose title starts "Test chat QA short", as plain text on one line inside the sidebar | 15 s |
-| 66 | Empty | Set up SIGN-IN new | "No chats yet" with "Start a new chat" in the sidebar, and no projects part | 20 s |
-| 67 | Empty | Click "Start a new chat" | An empty chat | 5 s |
-| 68 | Error | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 69 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 70 | Error | Reload | "Couldn't load chats", "Something went wrong on our side. Try again shortly." and "Retry" in place of the list | 30 s |
-| 71 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 72 | Error | Click "Retry" under that sentence | The chats | 15 s |
-| 73 | Offline | Set up BROWSER-OFFLINE | A box "Offline" near the top; the sidebar stays | 5 s |
-| 74 | Offline | Click the word "Recents" | The chats under it hide: it needs no server | 3 s |
+| 58 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 59 | Loading | Reload | Five grey bars where the chats come, then the chats; "No chats yet" never shows first | 60 s |
+| 60 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 61 | Repeated press | Rapid-click "New chat" | One empty chat; no row is added | 5 s |
+| 62 | Repeated press | Rapid-click the sidebar button | It ends open or closed, after five presses closed | 3 s |
+| 63 | Refresh | Reload | The sidebar is still closed | 15 s |
+| 64 | Refresh | Click an empty place on the page | The message box loses its cursor; while it has it, Command B does not move the sidebar | 2 s |
+| 65 | Refresh | Press Command B | The sidebar is open; "Organize chats" is back on "By project", since that choice is not kept | 3 s |
+| 66 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the same page | 10 s |
+| 67 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
+| 68 | Session ends while idle | Click a chat in the sidebar | "Your session expired." with "Sign in again", or the sign-in page. Write which | 15 s |
+| 69 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 70 | Session ends mid-action | Set up SESSION-END | The first tab is in front again | 20 s |
+| 71 | Session ends mid-action | Click a chat in the sidebar | The sign-in page, never the chat | 15 s |
+| 72 | Input limits | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 73 | Input limits | Type `QA short <b>😀 سلام` | The words are in the box | 2 s |
+| 74 | Input limits | Press Return | A new row under "Recents" whose title starts "Test chat QA short", as plain text on one line inside the sidebar | 15 s |
+| 75 | Empty | Set up SIGN-IN new | "No chats yet" with "Start a new chat" in the sidebar, and no projects part | 20 s |
+| 76 | Empty | Click "Start a new chat" | An empty chat | 5 s |
+| 77 | Error | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 78 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 79 | Error | Reload | "Couldn't load chats", "Something went wrong on our side. Try again shortly." and "Retry" in place of the list | 30 s |
+| 80 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 81 | Error | Click "Retry" under that sentence | The chats | 15 s |
+| 82 | Offline | Set up BROWSER-OFFLINE | A box "Offline" near the top; the sidebar stays | 5 s |
+| 83 | Offline | Click the word "Recents" | The chats under it hide: it needs no server | 3 s |
 
 ### Pass
 
@@ -153,101 +162,102 @@ First run: to confirm
 | 3 | Click "Rename" | The title is a field ("Chat name") with the words selected | 3 s |
 | 4 | Type `Renamed chat` | The words stand in the field | 2 s |
 | 5 | Press Return | The row says "Renamed chat" and keeps its place in the list | 5 s |
-| 6 | Double-click the row | The field again | 3 s |
-| 7 | Type `Not kept` | The words stand in the field | 2 s |
-| 8 | Press Escape | The row says "Renamed chat" | 3 s |
-| 9 | Click the three dots of the row | The menu | 3 s |
-| 10 | Click "Pin" | The row stands under "Pinned" | 5 s |
-| 11 | Click the three dots of the row | The menu has "Unpin" | 3 s |
-| 12 | Click "Unpin" | The row is back under "Recents" | 5 s |
-| 13 | Click the three dots of the row | The menu | 3 s |
-| 14 | Click "Mark as unread" | The title is bold, until the chat is opened the next time | 3 s |
-| 15 | Click the three dots of the row | The menu has "Mark as read" | 3 s |
-| 16 | Click "Mark as read" | The title is as before | 3 s |
-| 17 | Click the three dots of the row | The menu | 3 s |
-| 18 | Hover "Move to project" | A side list with "Alpha" | 3 s |
-| 19 | Click "Alpha" | The row leaves "Recents"; it is inside "Alpha" | 5 s |
-| 20 | Click the row "Alpha" | The chat stands under its name. It was there before too when it is the open chat, and is hidden now; write which | 3 s |
-| 21 | Click the three dots of that row | The menu | 3 s |
-| 22 | Hover "Move to project" | All projects, "Alpha" too and without a tick, and under a line "Remove from project" | 3 s |
-| 23 | Click "Remove from project" | The row is back under "Recents" | 5 s |
-| 24 | Click the three dots of the row | The menu | 3 s |
-| 25 | Click "Share" | The share dialog (see `chat/share-and-continue.md`) | 10 s |
-| 26 | Press Escape | The dialog closes | 3 s |
-| 27 | Click the three dots of the row | The menu | 3 s |
-| 28 | Click "Archive" | The row leaves, a toast "Chat archived" has "Undo" and "View archived", and "Archived (1)" stands under "More" | 5 s |
-| 29 | Open `http://localhost:3000/chat` | An empty chat | 10 s |
-| 30 | Click "Archived (1)" under "More" | The archived chat alone, and a marked line "Show active" above the chats | 3 s |
-| 31 | Double-click its row | The chat opens. The list still shows the archived chat alone, and its row is a field with the words selected and the cursor in it | 10 s |
-| 32 | Press Escape | The row says "Renamed chat" | 3 s |
-| 33 | Click the three dots of that row | The menu has "Restore" in place of "Archive" | 3 s |
-| 34 | Click "Restore" | It is back under "Recents" and "Archived (" is gone | 5 s |
-| 35 | Click the three dots of the row | The menu | 3 s |
-| 36 | Click "Delete" | "Delete chat?", "“Renamed chat” and its messages move to Recently deleted in Settings, where you can restore them for 30 days. Its share links stop working and stay off if you restore it. Pages published from it are deleted for good. Images and videos made here stay in your library.", "Cancel", "Delete chat" | 3 s |
-| 37 | Press Escape | The chat is still there | 3 s |
+| 6 | Open `http://localhost:3000/chat/agents` | The page "Agents", and "Agents" above "More" in the list | 10 s |
+| 7 | Double-click the row | The chat opens, "Agents" leaves the list, the row stands higher and is the field again with the words selected | 10 s |
+| 8 | Type `Not kept` | The words stand in the field | 2 s |
+| 9 | Press Escape | The row says "Renamed chat" | 3 s |
+| 10 | Click the three dots of the row | The menu | 3 s |
+| 11 | Click "Pin" | The row stands under "Pinned" | 5 s |
+| 12 | Click the three dots of the row | The menu has "Unpin" | 3 s |
+| 13 | Click "Unpin" | The row is back under "Recents" | 5 s |
+| 14 | Click the three dots of the row | The menu | 3 s |
+| 15 | Click "Mark as unread" | The title is bold, until the chat is opened the next time | 3 s |
+| 16 | Click the three dots of the row | The menu has "Mark as read" | 3 s |
+| 17 | Click "Mark as read" | The title is as before | 3 s |
+| 18 | Click the three dots of the row | The menu | 3 s |
+| 19 | Hover "Move to project" | A side list with "Alpha" | 3 s |
+| 20 | Click "Alpha" | The row leaves "Recents"; it is inside "Alpha" | 5 s |
+| 21 | Click the row "Alpha" | The chat stands under its name. It was there before too when it is the open chat, and is hidden now; write which | 3 s |
+| 22 | Click the three dots of that row | The menu | 3 s |
+| 23 | Hover "Move to project" | All projects, "Alpha" too and without a tick, and under a line "Remove from project" | 3 s |
+| 24 | Click "Remove from project" | The row is back under "Recents" | 5 s |
+| 25 | Click the three dots of the row | The menu | 3 s |
+| 26 | Click "Share" | The share dialog (see `chat/share-and-continue.md`) | 10 s |
+| 27 | Press Escape | The dialog closes | 3 s |
+| 28 | Click the three dots of the row | The menu | 3 s |
+| 29 | Click "Archive" | The row leaves, a toast "Chat archived" has "Undo" and "View archived", and "Archived (1)" stands under "More" | 5 s |
+| 30 | Open `http://localhost:3000/chat` | An empty chat | 10 s |
+| 31 | Click "Archived (1)" under "More" | The archived chat alone, and a marked line "Show active" above the chats | 3 s |
+| 32 | Double-click its row | The chat opens. The list still shows the archived chat alone, and its row is a field with the words selected and the cursor in it | 10 s |
+| 33 | Press Escape | The row says "Renamed chat" | 3 s |
+| 34 | Click the three dots of that row | The menu has "Restore" in place of "Archive" | 3 s |
+| 35 | Click "Restore" | It is back under "Recents" and "Archived (" is gone | 5 s |
+| 36 | Click the three dots of the row | The menu | 3 s |
+| 37 | Click "Delete" | "Delete chat?", "“Renamed chat” and its messages move to Recently deleted in Settings, where you can restore them for 30 days. Its share links stop working and stay off if you restore it. Pages published from it are deleted for good. Images and videos made here stay in your library.", "Cancel", "Delete chat" | 3 s |
+| 38 | Press Escape | The chat is still there | 3 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 38 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 39 | Loading | Double-click the row | The field | 3 s |
-| 40 | Loading | Type `Slow name` | The words stand in the field | 2 s |
-| 41 | Loading | Press Return | The row says "Slow name" at once and keeps it | 30 s |
-| 42 | Loading | Open `http://localhost:3000/chat/projects` | The projects, and the row "Slow name" under "Recents" | 40 s |
-| 43 | Loading | Double-click the row "Slow name" | A line that says it is loading, or the chat. The name may be out of sight for a moment | 3 s |
-| 44 | Loading | Type `Quick name` at once, without waiting for the chat | The chat opens, its row is a field that holds the whole "Quick name" with the cursor in it, and the message box is empty | 40 s |
-| 45 | Loading | Press Return | The row says "Quick name" | 5 s |
-| 46 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 47 | Repeated press | Open `http://localhost:3000/chat/projects` | The projects, and the row "Quick name" under "Recents" | 10 s |
-| 48 | Repeated press | Double-click the row "Quick name" | The chat opens. The name may be out of sight for a moment | 1 s |
-| 49 | Repeated press | Type `Name typed at once` at once, without waiting for the chat | The row of the open chat is a field that holds the whole "Name typed at once" with the cursor in it, and the message box is empty | 5 s |
-| 50 | Repeated press | Press Return | The row says "Name typed at once", and no message was sent | 5 s |
-| 51 | Input limits | Double-click the row | The field | 3 s |
-| 52 | Input limits | Run `head -c 501 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 3 s |
-| 53 | Input limits | Press Command V in the field | The field takes 500 letters and no more, with "A name can hold 500 characters." under it | 3 s |
-| 54 | Input limits | Press Return | The row shows the long name on one line, cut fading out at the end | 10 s |
-| 55 | Input limits | Double-click the row | The field | 3 s |
-| 56 | Input limits | Clear the field | It is empty | 2 s |
-| 57 | Input limits | Press Return | The long name is back; no empty row | 5 s |
-| 58 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the row | 10 s |
-| 59 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
-| 60 | Session ends while idle | Click the three dots of the row | The menu, unless the page already asked you to sign in. Write which | 5 s |
-| 61 | Session ends while idle | Click "Pin" | The row does not move: a toast "Could not pin this conversation" or a sign-in page. Write which | 15 s |
-| 62 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 63 | Session ends mid-action | Double-click the row | The field | 3 s |
-| 64 | Session ends mid-action | Type `Lost name` | The words stand in the field | 2 s |
-| 65 | Session ends mid-action | Set up SESSION-END | Leaving the tab saves the name first: the row in the first tab says "Lost name" | 20 s |
-| 66 | Session ends mid-action | Set up SIGN-IN premium | The row says "Lost name" | 20 s |
-| 67 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
-| 68 | Error | Click the three dots of the row | The menu | 3 s |
-| 69 | Error | Click "Pin" | A toast "Could not pin this conversation"; the row stays under "Recents", and no bar with "Retry" stands over the message box | 10 s |
-| 70 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
-| 71 | Error | Double-click the row | The field | 3 s |
-| 72 | Error | Type `Refused name` | The words stand in the field | 2 s |
-| 73 | Error | Press Return | The row says "Refused name", then the name from before with a toast "Could not rename this conversation". No bar with "Retry" stands over the message box | 15 s |
-| 74 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 75 | Offline | Click the three dots of the row | The menu | 3 s |
-| 76 | Offline | Click "Archive" | A toast "Could not archive this conversation"; the row stays | 15 s |
-| 77 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 78 | Refresh | Reload | The name, pin and place as they were | 15 s |
-| 79 | Input limits | Resize the window to 390 by 844 | The list is gone; "Open list" stands at the top left | 5 s |
-| 80 | Input limits | Click "Open list" | The list slides in over the page, with the open chat in it | 3 s |
-| 81 | Input limits | Double-click the row of the open chat | The list closes and opens again by itself, and the row is a field with the words selected | 5 s |
-| 82 | Input limits | Type `Drawer name` | The words stand in the field, and the message box is empty | 2 s |
-| 83 | Input limits | Press Return | The row says "Drawer name" | 5 s |
-| 84 | Input limits | Resize the window to 1280 by 800 | The list is beside the chat again | 5 s |
-| 85 | Input limits | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 86 | Input limits | Open `http://localhost:3000/chat/projects` | The projects, and the row "Drawer name" under "Recents" | 40 s |
-| 87 | Input limits | Double-click the row "Drawer name" with the keyboard "Pinyin - Simplified" on | A line that says it is loading, or the chat. BLOCKED up to step 90 when that keyboard is not installed | 3 s |
-| 88 | Input limits | Type `beijing` as soon as the line says it is loading | A small list of words opens and stays open, also once the chat is there. Write "too fast" when the chat came before the first letter | 40 s |
-| 89 | Input limits | Press the space bar | The row is a field that holds the two Chinese characters for Beijing, not the letters | 5 s |
-| 90 | Input limits | Press Return | The row says the two characters. Set the keyboard back to your own | 5 s |
-| 91 | Input limits | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
-| 92 | Repeated press | Click the three dots of the row | The menu | 3 s |
-| 93 | Repeated press | Click "Delete" | "Delete chat?" | 3 s |
-| 94 | Repeated press | Rapid-click "Delete chat" | One chat is deleted; the gate counts one "DELETE" request | 10 s |
-| 95 | Empty | Look | With no chat left: "No chats yet" and "Start a new chat" | 5 s |
+| 39 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 40 | Loading | Double-click the row | The field | 3 s |
+| 41 | Loading | Type `Slow name` | The words stand in the field | 2 s |
+| 42 | Loading | Press Return | The row says "Slow name" at once and keeps it | 30 s |
+| 43 | Loading | Open `http://localhost:3000/chat/projects` | The projects, and the row "Slow name" under "Recents" | 40 s |
+| 44 | Loading | Double-click the row "Slow name" | A line that says it is loading, or the chat. The name may be out of sight for a moment | 3 s |
+| 45 | Loading | Type `Quick name` at once, without waiting for the chat | The chat opens, its row is a field that holds the whole "Quick name" with the cursor in it, and the message box is empty | 40 s |
+| 46 | Loading | Press Return | The row says "Quick name" | 5 s |
+| 47 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 48 | Repeated press | Open `http://localhost:3000/chat/projects` | The projects, and the row "Quick name" under "Recents" | 10 s |
+| 49 | Repeated press | Double-click the row "Quick name" | The chat opens. The name may be out of sight for a moment | 1 s |
+| 50 | Repeated press | Type `Name typed at once` at once, without waiting for the chat | The row of the open chat is a field that holds the whole "Name typed at once" with the cursor in it, and the message box is empty | 5 s |
+| 51 | Repeated press | Press Return | The row says "Name typed at once", and no message was sent | 5 s |
+| 52 | Input limits | Double-click the row | The field | 3 s |
+| 53 | Input limits | Run `head -c 501 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 3 s |
+| 54 | Input limits | Press Command V in the field | The field takes 500 letters and no more, with "A name can hold 500 characters." under it | 3 s |
+| 55 | Input limits | Press Return | The row shows the long name on one line, cut fading out at the end | 10 s |
+| 56 | Input limits | Double-click the row | The field | 3 s |
+| 57 | Input limits | Clear the field | It is empty | 2 s |
+| 58 | Input limits | Press Return | The long name is back; no empty row | 5 s |
+| 59 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the row | 10 s |
+| 60 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
+| 61 | Session ends while idle | Click the three dots of the row | The menu, unless the page already asked you to sign in. Write which | 5 s |
+| 62 | Session ends while idle | Click "Pin" | The row does not move: a toast "Could not pin this conversation" or a sign-in page. Write which | 15 s |
+| 63 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 64 | Session ends mid-action | Double-click the row | The field | 3 s |
+| 65 | Session ends mid-action | Type `Lost name` | The words stand in the field | 2 s |
+| 66 | Session ends mid-action | Set up SESSION-END | Leaving the tab saves the name first: the row in the first tab says "Lost name" | 20 s |
+| 67 | Session ends mid-action | Set up SIGN-IN premium | The row says "Lost name" | 20 s |
+| 68 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
+| 69 | Error | Click the three dots of the row | The menu | 3 s |
+| 70 | Error | Click "Pin" | A toast "Could not pin this conversation"; the row stays under "Recents", and no bar with "Retry" stands over the message box | 10 s |
+| 71 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
+| 72 | Error | Double-click the row | The field | 3 s |
+| 73 | Error | Type `Refused name` | The words stand in the field | 2 s |
+| 74 | Error | Press Return | The row says "Refused name", then the name from before with a toast "Could not rename this conversation". No bar with "Retry" stands over the message box | 15 s |
+| 75 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 76 | Offline | Click the three dots of the row | The menu | 3 s |
+| 77 | Offline | Click "Archive" | A toast "Could not archive this conversation"; the row stays | 15 s |
+| 78 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 79 | Refresh | Reload | The name, pin and place as they were | 15 s |
+| 80 | Input limits | Resize the window to 390 by 844 | The list is gone; "Open list" stands at the top left | 5 s |
+| 81 | Input limits | Click "Open list" | The list slides in over the page, with the open chat in it | 3 s |
+| 82 | Input limits | Double-click the row of the open chat | The list closes and opens again by itself, and the row is a field with the words selected | 5 s |
+| 83 | Input limits | Type `Drawer name` | The words stand in the field, and the message box is empty | 2 s |
+| 84 | Input limits | Press Return | The row says "Drawer name" | 5 s |
+| 85 | Input limits | Resize the window to 1280 by 800 | The list is beside the chat again | 5 s |
+| 86 | Input limits | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 87 | Input limits | Open `http://localhost:3000/chat/projects` | The projects, and the row "Drawer name" under "Recents" | 40 s |
+| 88 | Input limits | Double-click the row "Drawer name" with the keyboard "Pinyin - Simplified" on | A line that says it is loading, or the chat. BLOCKED up to step 90 when that keyboard is not installed | 3 s |
+| 89 | Input limits | Type `beijing` as soon as the line says it is loading | A small list of words opens and stays open, also once the chat is there. Write "too fast" when the chat came before the first letter | 40 s |
+| 90 | Input limits | Press the space bar | The row is a field that holds the two Chinese characters for Beijing, not the letters | 5 s |
+| 91 | Input limits | Press Return | The row says the two characters. Set the keyboard back to your own | 5 s |
+| 92 | Input limits | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
+| 93 | Repeated press | Click the three dots of the row | The menu | 3 s |
+| 94 | Repeated press | Click "Delete" | "Delete chat?" | 3 s |
+| 95 | Repeated press | Rapid-click "Delete chat" | One chat is deleted; the gate counts one "DELETE" request | 10 s |
+| 96 | Empty | Look | With no chat left: "No chats yet" and "Start a new chat" | 5 s |
 
 ### Pass
 

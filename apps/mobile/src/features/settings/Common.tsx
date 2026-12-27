@@ -1,6 +1,6 @@
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import type React from 'react';
-import { View, ScrollView, type RefreshControlProps } from 'react-native';
+import { View, ScrollView, type RefreshControlProps, type ScrollViewInstance } from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -33,7 +33,7 @@ export function SettingsScreenShell({
   help?: { docId: MobileHelpArticleId; label: string };
   refreshControl?: React.ReactElement<RefreshControlProps>;
   overlay?: React.ReactNode;
-  scrollRef?: React.Ref<ScrollView>;
+  scrollRef?: React.Ref<ScrollViewInstance>;
 }) {
   const { colors, statusBarStyle } = useTheme();
   const goBack = useGoBack(backHref);

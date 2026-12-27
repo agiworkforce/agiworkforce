@@ -10,6 +10,7 @@ import {
   COMPOSER_EDITOR_QUERY_PARAM,
   COMPOSER_EDITOR_STORAGE_KEY,
 } from '@features/chat/lib/composer-editor-gate';
+import i18n from '@/app/i18n/index';
 import { ComposerInput, COMPOSER_INPUT_ROW_CLASS, type ComposerInputProps } from '../ComposerInput';
 
 const ENV_KEY = 'NEXT_PUBLIC_COMPOSER_EDITOR';
@@ -123,6 +124,18 @@ describe('ComposerInput gate', () => {
  * produced.
  */
 describe('ComposerInput hydration', () => {
+  it('names the box in the language of the reader', async () => {
+    await i18n.changeLanguage('es');
+    try {
+      const { container } = render(<ComposerInput {...props()} />);
+      expect(container.querySelector('textarea')?.getAttribute('aria-label')).toBe(
+        'Campo de mensaje',
+      );
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+
   it('server-renders the build default even while an override asks for the editor', () => {
     window.localStorage.setItem(COMPOSER_EDITOR_STORAGE_KEY, COMPOSER_EDITOR_MODES.editor);
     setQuery(COMPOSER_EDITOR_MODES.editor);

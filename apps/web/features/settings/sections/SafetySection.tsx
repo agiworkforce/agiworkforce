@@ -10,6 +10,7 @@ import {
 import { toUserMessage } from '@/lib/user-error-message';
 import { helpArticlePath } from '@/lib/support/help-paths';
 import { PaneTitle } from '@shared/components/PaneTitle';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const NAMESPACE = 'safety';
 const SAFETY_HELP_ARTICLE = 'crisis-resources';
@@ -105,7 +106,9 @@ export function SafetySection() {
         }}
       >
         <div style={{ minWidth: 0 }}>
-          <div style={{ color: 'var(--text-1)', fontSize: 14 }}>Reduce sensitive content</div>
+          <div style={{ color: 'var(--text-1)', fontSize: 14 }}>
+            {settingsRowName('reduceSensitive')}
+          </div>
           <p
             id="safety-reduce-sensitive-description"
             style={{
@@ -136,7 +139,7 @@ export function SafetySection() {
           checked={preferences.reduceSensitiveContent}
           disabled={loading || saving || loadFailed}
           onCheckedChange={handleChange}
-          aria-label="Reduce sensitive content"
+          aria-label={settingsRowName('reduceSensitive')}
           aria-describedby="safety-reduce-sensitive-description"
         />
       </div>

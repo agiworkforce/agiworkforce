@@ -12,9 +12,10 @@ export default function TabsLayout() {
           tabBarStyle: { display: 'none' },
         }}
       >
-        <Tabs.Screen name="index" options={{ href: null }} />
+        {/* Back ends at the first tab, so a redirect here gives the chat home a dead Back. */}
         <Tabs.Screen name="chat" />
         <Tabs.Screen name="projects" />
+        <Tabs.Screen name="index" options={{ href: null }} />
       </Tabs>
     </>
   );

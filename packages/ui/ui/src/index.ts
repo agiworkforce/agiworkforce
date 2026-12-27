@@ -24,10 +24,11 @@ export {
   type UiTranslatePlural,
   type UiTranslation,
 } from './i18n';
+export { TOUCH_TARGET_CLASS } from './lib/touch-target';
 export { translateUi, translateUiPlural } from './lib/translate';
 export { scrollColumnOf, scrollWithinColumn } from './lib/scroll-within-column';
 export { wasLastInputKey } from './lib/last-input';
-export { translateDaysAgo, translateDaysAgoLabel } from './lib/days-ago';
+export { translateDaysAgo, translateDaysAgoLabel, translateTimeAgo } from './lib/days-ago';
 export {
   isApplePlatform,
   primaryModifierLabel,
@@ -270,6 +271,7 @@ export {
   sidebarSessionOrder,
   FoldedListRow,
   SidebarTopRow,
+  SidebarPageRow,
   SidebarRow,
   SidebarUsage,
   type SidebarSectionId,
@@ -295,6 +297,7 @@ export {
   type SettingsModalProps,
   type SettingsNavBadge,
   ConnectorLogo,
+  hasConnectorLogo,
   type ConnectorLogoProps,
   type SettingsDataAdapter,
   type SettingsConnector,

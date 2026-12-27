@@ -177,7 +177,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/chat#settings/general`, signed in as `free`, window 1280 by 800, gate on Normal.
-- State: "Display Language" is English. "Send with Enter" is on.
+- State: "Display language" is English. "Send with Enter" is on.
 - Anchors: the heading "Preferences" under "Profile", then "Composer", "Custom commands" and "Open source licenses" further down.
 
 ### Steps
@@ -187,9 +187,9 @@ First run: to confirm
 | 1 | Look at "Sidebar items" | Buttons "Projects", "Library", "Sites", "Health", "Study", "Scheduled", "Live artifacts", "Agents" and maybe "Admin", under "Hide anything you do not use from the left rail." | 5 s |
 | 2 | Click "Library" in "Sidebar items" | It loses its mark and "Library" leaves the sidebar | 3 s |
 | 3 | Click "Library" in "Sidebar items" | It is back in the sidebar | 3 s |
-| 4 | Click the list "Display Language" (read aloud "Display language") | "English" and "Español", under "Translates menus, navigation and pricing. Settings labels and conversations are unaffected." | 3 s |
-| 5 | Choose `Español` | The sidebar's words and the settings window's own list turn Spanish ("Cuenta", "Facturación"); the labels inside the parts stay English | 5 s |
-| 6 | Choose `English` in "Display Language" | English again | 5 s |
+| 4 | Click the list "Display language" | "English" and "Español", under "Translates menus, navigation, pricing and the names of most settings. Explanations stay in English. Conversations are unaffected." | 3 s |
+| 5 | Choose `Español` | The sidebar's words and the settings window's own list turn Spanish ("Cuenta", "Facturación"), and so do the names of the settings beside it ("Modelo predeterminado"); the sentences under them stay English | 5 s |
+| 6 | Choose `English` in that list ("Idioma de la interfaz") | English again | 5 s |
 | 7 | Look at "Default model" | "Last used" is chosen, under "New chats start with this model." | 10 s |
 | 8 | Click the list "Default model" | "Last used", the plan's models, and others as the model's name then "(needs Premium)" or "(needs Max)" | 3 s |
 | 9 | Choose one that says "needs" | The list goes back, and under it a line with the model's name, "needs", the plan, and a link "Upgrade to use" | 3 s |
@@ -356,7 +356,7 @@ First run: to confirm
 | 6 | Press Escape | The old keys are back, the red line is gone and the window stays open | 2 s |
 | 7 | Click the switch of "Toggle sidebar" | It is off and the bottom says "1 shortcut turned off" | 2 s |
 | 8 | Press Escape | The window closes | 3 s |
-| 9 | Click an empty place on the page | The message box loses its cursor; while it has it, Command B never moves the sidebar | 2 s |
+| 9 | Click an empty place on the page | The message box loses its cursor | 2 s |
 | 10 | Press Command B | The sidebar does not open or close | 3 s |
 | 11 | Open `http://localhost:3000/chat#settings/keyboard` | The new keys and the off switch are still there | 10 s |
 | 12 | Click "Restore defaults" | A question "Restore default shortcuts?" with "Every key combination you recorded goes back to its default and every shortcut turns back on. To use your own keys again you would record them again." and "Restore defaults" | 3 s |

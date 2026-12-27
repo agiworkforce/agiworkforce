@@ -63,9 +63,12 @@ export function getTabletLayout(
 function useScreenDimensions(): ScaledSize {
   const [screen, setScreen] = useState(() => Dimensions.get('screen'));
   useEffect(() => {
-    const subscription = Dimensions.addEventListener('change', ({ screen: next }) => {
-      setScreen(next);
-    });
+    const subscription = Dimensions.addEventListener(
+      'change',
+      ({ screen: next }: { screen: ScaledSize }) => {
+        setScreen(next);
+      },
+    );
     return () => subscription.remove();
   }, []);
   return screen;

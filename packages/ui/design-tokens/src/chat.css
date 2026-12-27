@@ -804,3 +804,27 @@ h3[data-markdown-heading] {
     -webkit-text-fill-color: currentColor;
   }
 }
+
+/* Inside such an area every control keeps its look and answers in at least 44px by 44px around it
+   where a finger is the pointer. A link in the middle of a sentence keeps to its line. */
+@layer base {
+  @media (pointer: coarse) {
+    [data-touch-area] :where(button, summary, a[href]:not(p a)):where(:not([class*='after:'])) {
+      position: relative;
+    }
+
+    [data-touch-area]
+      :where(button, summary, a[href]:not(p a)):where(:not([class*='after:']))::after {
+      position: absolute;
+      inset: min(0px, calc((100% - 44px) / 2));
+      content: '';
+    }
+
+    [data-touch-area]
+      :where(select, input):where(:not([type='checkbox'], [type='radio'], [type='range'])):where(
+        :not([type='search'])
+      ) {
+      min-height: 44px;
+    }
+  }
+}

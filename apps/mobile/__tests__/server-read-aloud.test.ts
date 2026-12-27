@@ -13,7 +13,7 @@ jest.mock('expo-file-system', () => {
     create() {
       this.exists = true;
     }
-    write() {}
+    writeSync() {}
     delete() {
       this.exists = false;
     }

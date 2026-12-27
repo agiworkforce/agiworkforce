@@ -2,9 +2,10 @@
 
 Status: Current target; implementation incomplete
 Owner: Product + frontend platform
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
-Sections 6.2, 6.6, 13 and 14 were corrected on 2026-12-26. The rest was last read on 2026-12-05.
+Sections 6.2, 6.6, 13 and 14 were corrected on 2026-12-26, and pointers to the web frontend documents were
+added to section 4.4 and to the screen inventory on 2026-12-27. The rest was last read on 2026-12-05.
 
 This is the canonical frontend architecture and experience contract for AGI across Web, Desktop, Mobile, CLI, VS Code, and Chrome. It converts the current Claude/ChatGPT product evidence into AGI-owned behavior, component boundaries, screen ownership, and completion rules.
 
@@ -185,6 +186,11 @@ read; nothing here was driven in a running app for this revision. Behaviour
 evidence lives in `audit/ledger/verification-records.jsonl`, colour and
 interaction rules in `docs/standards/ui-colour-and-interaction.md`, and open
 visual gaps in `audit/registers/ui-gaps.md`.
+
+For the web app this snapshot is replaced by [`docs/architecture/web-frontend/`](../architecture/web-frontend/README.md),
+written on 2026-12-27 after the new look: tokens, sizes and frame in its `design-system.md`, components in its
+`components.md`. Two figures below changed since: the list is 272 wide and the first row 44 high
+(`agiChatFrameGeometry`), and `tailwind.css` holds no `--public-*` roles any more.
 
 **Token owner.** `packages/ui/design-tokens` publishes three stylesheets and one
 TypeScript module.
@@ -447,7 +453,8 @@ and folder maps are in `knowledge-base/30-surfaces/`, and every known visual or
 interaction gap is a row in `audit/registers/ui-gaps.md` (filter by its
 `agiSurface` column). This section does not copy those rows.
 
-**Web.** Derived from every `page.tsx` under `apps/web/app` (229 files).
+**Web.** Derived from every `page.tsx` under `apps/web/app` (229 files on 2026-12-05). The list that is kept
+current is generated: [`routes.md`](../generated/web-frontend/routes.md).
 
 - Signed-in product: chat home and conversation (`/chat`, `/chat/[sessionId]`),
   agents, chats, library, projects and project detail, schedules, sites,

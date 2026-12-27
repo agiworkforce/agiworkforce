@@ -1,11 +1,11 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Check, Copy } from 'lucide-react';
 
 interface CopyableIdFieldProps {
   id: string;
-  label: string;
+  label: ReactNode;
   value: string | null;
   hint: string;
   copyLabel: string;

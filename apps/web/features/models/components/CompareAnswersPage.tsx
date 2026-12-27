@@ -16,7 +16,13 @@ import {
 import { toast } from 'sonner';
 import { Check, ChevronLeft, CircleAlert, Copy, Plus, X } from '@agiworkforce/icons';
 import { getPlanMaxConcurrentTurns } from '@agiworkforce/types';
-import { Spinner, translateUiPlural } from '@agiworkforce/ui';
+import {
+  PAGE_BACK_CLASS,
+  PageFrame,
+  PageHeader,
+  Spinner,
+  translateUiPlural,
+} from '@agiworkforce/ui';
 import { useChatModelStore } from '@agiworkforce/unified-chat';
 import { ProviderLogo } from '@features/chat/components/Composer/ProviderLogo';
 import { SendButton } from '@features/chat/components/Composer/SendButton';
@@ -24,6 +30,7 @@ import { TranscriptNotice } from '@features/chat/components/messages/TranscriptN
 import { toastCopied } from '@features/chat/lib/copied-toast';
 import { useModelCatalogue } from '@features/chat/lib/use-model-catalogue';
 import { useModelFavourites } from '@features/chat/lib/use-model-favourites';
+import { cn } from '@shared/lib/utils';
 import { useModelStore } from '@shared/stores/model-store';
 import type { ModelCatalogueEntry } from '@/app/api/models/catalogue/route';
 import {
@@ -209,22 +216,15 @@ export function CompareAnswersPage({ requestedModelIds }: CompareAnswersPageProp
   );
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
-      <Link
-        href={MODELS_PATH}
-        className={`-ms-2 inline-flex h-8 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 ${FOCUS_RING_CLASS}`}
-      >
+    <PageFrame className="gap-0">
+      <Link href={MODELS_PATH} className={cn(PAGE_BACK_CLASS, 'mb-2')}>
         <ChevronLeft className="h-4 w-4" aria-hidden />
         Models
       </Link>
-      <header className="mt-2">
-        <h1 className="text-h2 text-foreground max-md:text-display max-md:font-medium">
-          Compare answers
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Send one prompt to two or three models and read their answers side by side.
-        </p>
-      </header>
+      <PageHeader
+        title="Compare answers"
+        description="Send one prompt to two or three models and read their answers side by side."
+      />
 
       {catalogue.status === 'error' && catalogue.entries.length === 0 ? (
         <div role="alert" className="mt-6 flex flex-col items-start gap-2">
@@ -361,7 +361,7 @@ export function CompareAnswersPage({ requestedModelIds }: CompareAnswersPageProp
           ) : null}
         </>
       )}
-    </div>
+    </PageFrame>
   );
 }
 

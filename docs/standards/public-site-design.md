@@ -8,6 +8,10 @@ How a public page of `apps/web` is designed and built. The founder set this dire
 and it replaces every earlier rule about the public site, including the ones that kept motion
 restrained and banned parallax. Wording follows [product-copy.md](product-copy.md).
 
+This page holds the rules. What each public page contains today, section by section, is in
+[pages-public.md](../architecture/web-frontend/pages-public.md); the values as they are drawn, and where a page leaves these
+rules, are in [design-system.md](../architecture/web-frontend/design-system.md).
+
 ## The idea
 
 **The window stays, the model changes.** One real product window, shown large and whole, is the

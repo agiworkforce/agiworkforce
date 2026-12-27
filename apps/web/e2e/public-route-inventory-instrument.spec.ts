@@ -725,6 +725,37 @@ test('malformed token samples fail if metadata reads data before validation', ()
   ).toThrow('may access data before its guard');
 });
 
+test('metadata may leave for the not-found page, and may do nothing else for a malformed token', () => {
+  const directory = fixtureRoot();
+  const { supportDirectory, corpusFile } = fixtureSupport(directory);
+  const source = (branch: string) => `import { notFound } from 'next/navigation';
+    import { SHARE_TOKEN_REGEX } from '@/lib/services/org-shared-session-service';
+    export async function generateMetadata({ params }) {
+      const { token } = await params;
+      if (!SHARE_TOKEN_REGEX.test(token)) ${branch}
+      return { title: 'Shared content' };
+    }
+    export default async function Page({ params }) {
+      const { token } = await params;
+      if (!SHARE_TOKEN_REGEX.test(token)) notFound();
+      return null;
+    }`;
+  const inventory = () =>
+    getPublicRouteInventory({ appDirectory: directory, supportDirectory, corpusFile });
+  const page = file(directory, 'share/[token]/page.tsx', source('notFound();'));
+  expect(inventory().stateSamples).toContainEqual(
+    expect.objectContaining({ state: 'not-found', expectedRobots: 'noindex' }),
+  );
+  for (const branch of [
+    'readPrivateData();',
+    '{ readPrivateData(); notFound(); }',
+    'notFound(token);',
+  ]) {
+    writeFileSync(page, source(branch));
+    expect(inventory).toThrow('does not end before data access');
+  }
+});
+
 test('catch-all matching and explicit fixture samples preserve route scope', () => {
   expect(routeMatchesPattern('/directory/[...id]', '/directory/provider/server')).toBe(true);
   expect(routeMatchesPattern('/directory/[...id]', '/directory')).toBe(false);

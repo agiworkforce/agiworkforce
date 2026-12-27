@@ -252,7 +252,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Click the list "Break reminder" | "Off", "30 minutes", "1 hour", "2 hours" and "4 hours", under "Get one gentle nudge after this much visible time in AGI each day." | 10 s |
 | 2 | Press Escape | The list closes | 2 s |
-| 3 | Click the switch "Enable quiet hours" | It is on, under "Quiet hours" with "Hold notifications and slow down opening AGI. Approvals and failures still arrive."; the line at the top says "Unsaved changes" | 3 s |
+| 3 | Click the switch "Quiet hours" | It is on, with "Hold notifications and slow down opening AGI. Approvals and failures still arrive."; the line at the top says "Unsaved changes" | 3 s |
 | 4 | Look at "Days" | Seven round buttons "S", "M", "T", "W", "T", "F", "S" (read aloud from "Sunday" to "Saturday"), none chosen; "Start" 22:00, "End" 08:00 and "Times use" your time zone, "These reminders currently apply on the Website." | 3 s |
 | 5 | Click "Save changes" (read aloud as "Save time and focus settings") | "Choose at least one quiet-hours day." | 3 s |
 | 6 | Click the round button "Sunday" | It is filled, 1 of 7 chosen | 3 s |
@@ -292,7 +292,7 @@ First run: to confirm
 | 35 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 36 | Error | Reload | The saved values and "Saved" | 30 s |
 | 37 | Offline | Reload | The saved values | 30 s |
-| 38 | Offline | Click the switch "Enable quiet hours" | It is off, "Unsaved changes" | 3 s |
+| 38 | Offline | Click the switch "Quiet hours" | It is off, "Unsaved changes" | 3 s |
 | 39 | Offline | Set up BROWSER-OFFLINE | The window stays | 2 s |
 | 40 | Offline | Click "Save changes" | "Save failed: You appear to be offline. Check your connection.", and the switch stays off | 20 s |
 | 41 | Offline | Set up BROWSER-ONLINE | The window stays | 2 s |

@@ -27,12 +27,16 @@ interface Written {
   value: string;
   start: number;
   end: number;
+  /** Nothing is saved until the person writes: a title that changes elsewhere meanwhile stays. */
+  typed: boolean;
 }
 
 interface Rename {
   sessionId: string;
   field: HTMLInputElement;
   unseen: boolean;
+  typed: boolean;
+  shortcut: KeyboardEvent | null;
   save: (name: string) => void;
   finish: () => void;
   stop: () => void;
@@ -84,23 +88,47 @@ function setCurrent(next: Rename | null): void {
   tellLists();
 }
 
+/** Folding the list takes the field with it; the keyboard goes on at the button that stays. */
+function focusFoldedList(): void {
+  if (document.activeElement === document.body)
+    document.querySelector<HTMLElement>('[data-folded-list] button')?.focus();
+}
+
 /**
- * Only the person ends a name: with a key, a press elsewhere, or by leaving the window. Whatever
- * else takes the keyboard gives it back, except a dialog, which returns it when it closes.
+ * Only the person ends a name: with a key, a shortcut the app answers, a press elsewhere, or by
+ * leaving the window. Whatever else takes the keyboard gives it back, except a dialog, which
+ * returns it when it closes.
  */
 function hold(
   { sessionId, save }: Pick<NewName, 'sessionId' | 'save'>,
   field: HTMLInputElement,
-  { unseen, close }: { unseen: boolean; close: () => void },
+  { unseen, typed, close }: { unseen: boolean; typed: boolean; close: () => void },
 ): AbortSignal {
   const listeners = new AbortController();
   const { signal } = listeners;
   const finish = () => {
-    const name = field.value;
+    const name = rename.typed ? field.value : null;
     setCurrent(null);
     close();
-    save(name);
+    if (name !== null) save(name);
   };
+  const rename: Rename = {
+    sessionId,
+    field,
+    unseen,
+    typed,
+    shortcut: null,
+    save,
+    finish,
+    stop: () => listeners.abort(),
+  };
+  field.addEventListener(
+    'input',
+    () => {
+      rename.typed = true;
+    },
+    { signal },
+  );
   let leftByHand = false;
   window.addEventListener(
     'pointerdown',
@@ -115,6 +143,12 @@ function hold(
     (event) => {
       const isShortcut = (event.ctrlKey || event.metaKey) && !event.getModifierState('AltGraph');
       leftByHand = event.key === 'Tab' || isShortcut;
+      rename.shortcut = isShortcut ? event : null;
+      if (!isShortcut) return;
+      setTimeout(() => {
+        if (event.defaultPrevented && !signal.aborted) finish();
+        if (event.defaultPrevented) focusFoldedList();
+      });
     },
     { signal },
   );
@@ -135,22 +169,21 @@ function hold(
     },
     { signal },
   );
-  setCurrent({
-    sessionId,
-    field,
-    unseen,
-    save,
-    finish,
-    stop: () => listeners.abort(),
-  });
+  setCurrent(rename);
   return signal;
 }
 
-function written({ value, selectionStart, selectionEnd }: HTMLInputElement): Written {
-  return { value, start: selectionStart ?? value.length, end: selectionEnd ?? value.length };
+function written({ field, typed }: Rename): Written {
+  const { value, selectionStart, selectionEnd } = field;
+  return {
+    value,
+    start: selectionStart ?? value.length,
+    end: selectionEnd ?? value.length,
+    typed,
+  };
 }
 
-function waitForRow(name: NewName, { value, start, end }: Written): void {
+function waitForRow(name: NewName, { value, start, end, typed }: Written): void {
   const field = document.createElement('input');
   field.setAttribute('aria-label', name.label);
   if (name.maxLength !== undefined) field.maxLength = name.maxLength;
@@ -168,7 +201,7 @@ function waitForRow(name: NewName, { value, start, end }: Written): void {
   });
   document.body.append(field);
 
-  const signal = hold(name, field, { unseen: true, close: () => {} });
+  const signal = hold(name, field, { unseen: true, typed, close: () => {} });
   // An unfinished word is only letters, so the timer never ends a name at one.
   const finishWhenIdle = () => {
     if (composingIn === field) timer = setTimeout(finishWhenIdle, IDLE_MS);
@@ -249,7 +282,7 @@ function onlyOpens(row: Element): boolean {
 export function beginRename(row: Element, { title, ...name }: RenameStart): void {
   if (onlyOpens(row)) return;
   current?.finish();
-  waitForRow(name, { value: title, start: 0, end: title.length });
+  waitForRow(name, { value: title, start: 0, end: title.length, typed: false });
 }
 
 /** A row comes onto the page: `start` is called now or later, when a name waits for it. */
@@ -263,19 +296,23 @@ export function offerRename(sessionId: string, start: () => void): () => void {
   };
 }
 
-/** The row's own field goes on with the waiting name. False when none waits any more. */
+/**
+ * The row's own field goes on with the waiting name. As long as nothing was typed that is the title
+ * the row shows, all of it selected. Null when no name waits any more.
+ */
 export function takeRename(
   sessionId: string,
   field: HTMLInputElement,
   { save, close }: { save: (name: string) => void; close: () => void },
-): boolean {
-  if (!current || !isRenameWaiting(sessionId)) return false;
-  const { value, start, end } = written(current.field);
-  hold({ sessionId, save }, field, { unseen: false, close });
-  field.value = value;
+): { typed: string | null } | null {
+  if (!current || !isRenameWaiting(sessionId)) return null;
+  const { value, start, end, typed } = written(current);
+  hold({ sessionId, save }, field, { unseen: false, typed, close });
+  if (typed) field.value = value;
   field.focus();
-  field.setSelectionRange(start, end);
-  return true;
+  if (typed) field.setSelectionRange(start, end);
+  else field.select();
+  return { typed: typed ? value : null };
 }
 
 /**
@@ -284,6 +321,10 @@ export function takeRename(
  */
 export function leaveRename(field: HTMLInputElement): void {
   if (current?.field !== field) return;
+  if (current.shortcut?.defaultPrevented) {
+    current.finish();
+    return;
+  }
   const { sessionId, save } = current;
   waitForRow(
     {
@@ -292,7 +333,7 @@ export function leaveRename(field: HTMLInputElement): void {
       maxLength: field.maxLength < 0 ? undefined : field.maxLength,
       save,
     },
-    written(field),
+    written(current),
   );
 }
 

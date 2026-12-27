@@ -1,5 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { createServer } from 'node:net';
+import { connect, createServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -27,11 +27,44 @@ export interface RunningServer {
   stop: () => void;
 }
 
-/** An override of `undefined` leaves that variable unset in the server's environment. */
+const STARTED = 'Signaling server started';
+const PORT_TRIES = 3;
+
+async function somebodyListensOn(port: number): Promise<boolean> {
+  return new Promise((answer) => {
+    const socket = connect(port, '127.0.0.1');
+    socket.once('connect', () => {
+      socket.destroy();
+      answer(true);
+    });
+    socket.once('error', () => answer(false));
+  });
+}
+
+/**
+ * An override of `undefined` leaves that variable unset in the server's environment.
+ *
+ * Test files run side by side, so another server can take the free port first and answer on it.
+ * Only the line that this server writes itself says that it is the one that listens.
+ */
 export async function startServer(
   overrides: Record<string, string | undefined>,
+  firstPort?: number,
 ): Promise<RunningServer> {
-  const port = await freePort();
+  for (let attempt = 1; ; attempt += 1) {
+    const port = attempt === 1 && firstPort !== undefined ? firstPort : await freePort();
+    try {
+      return await startServerOn(port, overrides);
+    } catch (error) {
+      if (attempt === PORT_TRIES || !(await somebodyListensOn(port))) throw error;
+    }
+  }
+}
+
+async function startServerOn(
+  port: number,
+  overrides: Record<string, string | undefined>,
+): Promise<RunningServer> {
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {
     if (value !== undefined) env[key] = value;
@@ -42,6 +75,7 @@ export async function startServer(
   delete env['SIGNALING_INTERNAL_SECRET'];
   Object.assign(env, {
     NODE_ENV: 'production',
+    LOG_LEVEL: 'info',
     PORT: String(port),
     SIGNALING_PORT: String(port),
     SIGNALING_HOST: '127.0.0.1',
@@ -61,28 +95,23 @@ export async function startServer(
     { cwd: serviceRoot, env, stdio: ['ignore', 'pipe', 'pipe'] },
   );
 
-  let stderr = '';
-  child.stderr.on('data', (chunk: Buffer) => {
-    stderr += chunk.toString();
-  });
-  child.stdout.on('data', () => {});
+  let output = '';
+  const read = (chunk: Buffer) => {
+    output += chunk.toString();
+  };
+  child.stderr.on('data', read);
+  child.stdout.on('data', read);
 
   const deadline = Date.now() + 20000;
-  for (;;) {
+  while (!output.includes(STARTED)) {
     if (child.exitCode !== null) {
-      throw new Error(`signaling server exited early (${child.exitCode}): ${stderr}`);
-    }
-    try {
-      const response = await fetch(`http://127.0.0.1:${port}/live`);
-      if (response.status === 200) break;
-    } catch {
-      /* not listening yet */
+      throw new Error(`signaling server exited early (${child.exitCode}): ${output}`);
     }
     if (Date.now() > deadline) {
       child.kill('SIGKILL');
-      throw new Error(`signaling server never came up: ${stderr}`);
+      throw new Error(`signaling server never came up: ${output}`);
     }
-    await new Promise((r) => setTimeout(r, 150));
+    await new Promise((r) => setTimeout(r, 50));
   }
 
   return { port, exitCode: () => child.exitCode, stop: () => child.kill('SIGKILL') };

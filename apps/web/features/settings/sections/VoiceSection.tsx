@@ -18,6 +18,7 @@ import {
   SETTINGS_SELECT_CLASS,
   SettingsPreferenceRow,
 } from '../components/SettingsPreferenceRow';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const SYSTEM_DEFAULT_MICROPHONE = '';
 
@@ -76,7 +77,7 @@ export function VoiceSection() {
       </div>
 
       <div className={SETTINGS_ROWS_CLASS}>
-        <SettingsPreferenceRow label="Voice">
+        <SettingsPreferenceRow label={settingsRowName('voiceChoice')}>
           <div className="flex items-center gap-2">
             {voiceName ? (
               <VoiceSampleButton compact voiceUri={voice} voiceName={voiceName} />
@@ -84,7 +85,7 @@ export function VoiceSection() {
             <select
               value={voice}
               onChange={(event) => setVoice(event.target.value)}
-              aria-label="Voice"
+              aria-label={settingsRowName('voiceChoice')}
               className={SETTINGS_SELECT_CLASS}
             >
               {LIVE_VOICES.map((option) => (
@@ -96,11 +97,14 @@ export function VoiceSection() {
           </div>
         </SettingsPreferenceRow>
 
-        <SettingsPreferenceRow label="Language" hint="What you speak in a voice conversation.">
+        <SettingsPreferenceRow
+          label={settingsRowName('voiceLanguage')}
+          hint="What you speak in a voice conversation."
+        >
           <select
             value={voiceLanguage}
             onChange={(event) => setVoiceLanguage(event.target.value)}
-            aria-label="Language"
+            aria-label={settingsRowName('voiceLanguage')}
             className={SETTINGS_SELECT_CLASS}
           >
             <option value={VOICE_LANGUAGE_AUTO}>Auto-detect</option>
@@ -113,18 +117,18 @@ export function VoiceSection() {
         </SettingsPreferenceRow>
 
         <SettingsPreferenceRow
-          label="Dictation"
+          label={settingsRowName('dictation')}
           hint="Speak into the message box with the microphone button."
         >
           <Switch
             checked={dictationEnabled}
-            aria-label="Dictation"
+            aria-label={settingsRowName('dictation')}
             onCheckedChange={setDictationEnabled}
           />
         </SettingsPreferenceRow>
 
         {microphones && (
-          <SettingsPreferenceRow label="Microphone" hint="Used for dictation.">
+          <SettingsPreferenceRow label={settingsRowName('microphone')} hint="Used for dictation.">
             <select
               value={
                 microphones.some((device) => device.deviceId === microphoneId)
@@ -133,7 +137,7 @@ export function VoiceSection() {
               }
               disabled={!dictationEnabled}
               onChange={(event) => setMicrophoneId(event.target.value)}
-              aria-label="Microphone"
+              aria-label={settingsRowName('microphone')}
               className={`${SETTINGS_SELECT_CLASS} disabled:opacity-60`}
             >
               <option value={SYSTEM_DEFAULT_MICROPHONE}>System default</option>
@@ -148,12 +152,12 @@ export function VoiceSection() {
           </SettingsPreferenceRow>
         )}
 
-        <SettingsPreferenceRow label="Dictation language">
+        <SettingsPreferenceRow label={settingsRowName('dictationLanguage')}>
           <select
             value={selectedLanguageCode}
             disabled={!dictationEnabled}
             onChange={(event) => setDictationLanguage(event.target.value)}
-            aria-label="Dictation language"
+            aria-label={settingsRowName('dictationLanguage')}
             className={`${SETTINGS_SELECT_CLASS} disabled:opacity-60`}
           >
             {SUPPORTED_LANGUAGES.map((lang) => (

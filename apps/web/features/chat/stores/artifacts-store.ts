@@ -36,6 +36,7 @@ import { normalizeArtifactTitle } from '@agiworkforce/unified-chat/answer-docume
 import type { ArtifactData } from '../components/artifacts/ArtifactPreview';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { conversationHoldsLocalTurns } from '../lib/local-origin';
+import { readArtifactDraft } from '../lib/artifact-drafts';
 import {
   ARTIFACT_RECORD_KEY,
   ARTIFACT_RECORD_KEY_BESIDE_NEWER,
@@ -111,6 +112,8 @@ export interface Artifact extends ArtifactData {
    * Web-only because the shared artifact wire has no field for it.
    */
   interrupted?: boolean;
+  /** Code opened from an answer that nobody has changed: it is no file of the chat yet. */
+  onlyOpened?: boolean;
 }
 
 type ArtifactInput = Omit<Artifact, 'createdAt'> & { createdAt?: Date };
@@ -128,6 +131,7 @@ let _cloudSyncError: string | null = null;
 let _inFlightPushById = new Map<string, CloudArtifact>();
 let _rejectedPushContentById: Record<string, string> = {};
 let _removedEditIds = new Set<string>();
+let _onlyOpenedIds: ReadonlySet<string> = new Set();
 let _legacyAdopterById = new Map<string, string>();
 let _legacyAdoptionsByMessage = new Map<
   string,
@@ -199,6 +203,7 @@ function toArtifact(shared: SharedArtifact): Artifact {
     generatedFile: side.generatedFile,
     artifactManifest: side.artifactManifest,
     interrupted: side.interrupted,
+    ...(isOnlyOpened(shared.id) ? { onlyOpened: true } : {}),
   };
 }
 
@@ -300,6 +305,20 @@ function clearConflict(id: string): void {
   _conflictsById = rest;
 }
 
+/**
+ * Code opened to edit stays in this tab until somebody changes it: neither the record of this
+ * browser nor the account gets a copy of what the answer already holds.
+ */
+function isOnlyOpened(id: string): boolean {
+  return _onlyOpenedIds.has(id) && !cloudCopyOf(id);
+}
+
+function noLongerOnlyOpened(ids: Iterable<string>): void {
+  const left = new Set(_onlyOpenedIds);
+  for (const id of ids) left.delete(id);
+  if (left.size !== _onlyOpenedIds.size) _onlyOpenedIds = left;
+}
+
 function localCopyOf(id: string): SharedArtifact | undefined {
   return _sharedArtifactStore.getState().artifacts.find((artifact) => artifact.id === id);
 }
@@ -317,6 +336,7 @@ function ensureLocalCopy(id: string): SharedArtifact | undefined {
 
 /** Before the local copy changes: what the account holds now is what the edit is made on. */
 function markEdited(id: string): void {
+  noLongerOnlyOpened([id]);
   if (isGeneratedFileArtifactId(id)) return;
   const waiting = _pendingById[id];
   if (waiting) {
@@ -710,6 +730,7 @@ function heldParts(): readonly unknown[] {
     versionsById,
     selectedArtifactId,
     [...temporaryConversationIds()].sort().join(),
+    _onlyOpenedIds,
   ];
 }
 
@@ -747,11 +768,14 @@ function currentRecordKey(): string {
   return key;
 }
 
-function withoutTemporaryChats(record: ArtifactRecord): ArtifactRecord {
+/** What the record of this browser holds: no temporary chat, and no code that was only opened. */
+function recordToWrite(record: ArtifactRecord): ArtifactRecord {
   const temporaryIds = temporaryConversationIds();
-  if (temporaryIds.size === 0) return record;
+  if (temporaryIds.size === 0 && _onlyOpenedIds.size === 0) return record;
   const artifacts = record.artifacts.filter(
-    (artifact) => !artifact.conversationId || !temporaryIds.has(artifact.conversationId),
+    (artifact) =>
+      !isOnlyOpened(artifact.id) &&
+      (!artifact.conversationId || !temporaryIds.has(artifact.conversationId)),
   );
   const keptIds = new Set(artifacts.map((artifact) => artifact.id));
   const kept = <T>(byId: Record<string, T>): Record<string, T> =>
@@ -798,6 +822,7 @@ function mergedConflicts(theirs: ArtifactRecord): Record<string, ArtifactConflic
 /** Takes in what another tab of this account wrote since this one last read or wrote the record. */
 function takeOtherTabRecord(theirs: ArtifactRecord): void {
   const selected = _sharedArtifactStore.getState().selectedArtifactId;
+  noLongerOnlyOpened(theirs.artifacts.map((artifact) => artifact.id));
   const merged = mergeArtifactRecords(_lastRecord, heldRecord(), theirs);
   const conflictsById = mergedConflicts(theirs);
   const stillThere =
@@ -829,6 +854,7 @@ function takeOlderReleaseEdits(raw: string): void {
         .some((version) => sameArtifactText(version, artifact)),
   );
   if (edits.length === 0) return;
+  noLongerOnlyOpened(edits.map((artifact) => artifact.id));
   const merged = mergeArtifactRecords(emptyRecord(_ownerId), heldRecord(), {
     ...theirs,
     artifacts: edits,
@@ -866,7 +892,7 @@ function flushArtifactRecord({ claim = false } = {}): void {
         takeOtherTabRecord(theirs);
       }
     }
-    const written = writeArtifactRecord(key, withoutTemporaryChats(heldRecord()));
+    const written = writeArtifactRecord(key, recordToWrite(heldRecord()));
     _writtenParts = heldParts();
     if (written) {
       _lastRaw = written.raw;
@@ -911,7 +937,7 @@ function readOtherTabRecord(event: StorageEvent): void {
   } finally {
     _recordBusy = false;
   }
-  if (holdsUnsentEditsBeyond(withoutTemporaryChats(heldRecord()), theirs)) {
+  if (holdsUnsentEditsBeyond(recordToWrite(heldRecord()), theirs)) {
     _writtenParts = [];
     flushArtifactRecord();
   }
@@ -959,6 +985,7 @@ function forgetEverythingHeld(): void {
     _inFlightPushById = new Map();
     _rejectedPushContentById = {};
     _removedEditIds = new Set();
+    _onlyOpenedIds = new Set();
     _legacyAdopterById = new Map();
     _legacyAdoptionsByMessage = new Map();
     _sharedArtifactStore.getState().clearAll();
@@ -1089,6 +1116,10 @@ type ArtifactsStoreReturn = {
   removeArtifact: (id: string) => void;
   selectArtifact: (id: string | null) => void;
   openArtifactForEditing: (id: string) => void;
+  /** Opens code of an answer in the editor. It becomes a file of the chat with the first change. */
+  openCodeForEditing: (messageId: string, code: ArtifactData, conversationId?: string) => void;
+  /** Makes opened code a file of the chat, for whatever needs it to be one. */
+  keepOpenedCode: (id: string) => void;
   clearEditRequest: () => void;
   togglePanel: () => void;
   setPanelOpen: (open: boolean) => void;
@@ -1249,6 +1280,22 @@ const actions = {
     _sharedArtifactStore.getState().openArtifactForEditing(id);
   },
 
+  openCodeForEditing(messageId: string, code: ArtifactData, conversationId?: string): void {
+    const { id } = code;
+    // Words typed before and not saved yet belong to a file, so that they are kept as in any other.
+    if (!holdsArtifactState(id) && !cloudCopyOf(id) && readArtifactDraft(id) === null) {
+      _onlyOpenedIds = new Set(_onlyOpenedIds).add(id);
+    }
+    actions.addArtifactForMessage(messageId, code, conversationId);
+    actions.openArtifactForEditing(id);
+  },
+
+  keepOpenedCode(id: string): void {
+    if (!_onlyOpenedIds.has(id)) return;
+    noLongerOnlyOpened([id]);
+    notifyArtifactSubscribers();
+  },
+
   clearEditRequest(): void {
     _sharedArtifactStore.getState().clearEditRequest();
   },
@@ -1297,7 +1344,7 @@ const actions = {
 
   getMessageArtifacts(messageId: string): Artifact[] {
     return mergedArtifacts()
-      .filter((artifact) => artifact.messageId === messageId)
+      .filter((artifact) => artifact.messageId === messageId && !isOnlyOpened(artifact.id))
       .map(toArtifact);
   },
 
@@ -1507,6 +1554,7 @@ const actions = {
 
     for (const artifact of _sharedArtifactStore.getState().artifacts) {
       if (batch.length >= MAX_ARTIFACTS_PER_PUSH) break;
+      if (isOnlyOpened(artifact.id)) continue;
       if (artifact.conversationId !== undefined && staysOffTheAccount(artifact.conversationId)) {
         continue;
       }

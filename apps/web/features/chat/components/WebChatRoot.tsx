@@ -5,9 +5,22 @@ import { useEffect } from 'react';
 import { finishChatHandoff } from '@/features/auth/chatHandoff';
 
 import { useNewChatEntry } from '@features/chat/hooks/use-new-chat';
+import { RouteLoading } from '@shared/components/RouteLoading';
+import { WebAppShell } from '@shared/components/layout/WebAppShell';
 import { ChatLoadingSkeleton } from './ChatLoadingSkeleton';
 
-const WebChatPage = dynamic(() => import('@features/chat/pages/WebChatPage'), {
+const loadChatPage = () => import('@features/chat/pages/WebChatPage');
+
+/** The list stays while the code of the chat is on its way, and with it a name being edited there. */
+const ChatPage = dynamic(loadChatPage, {
+  ssr: false,
+  loading: () => (
+    <WebAppShell>
+      <RouteLoading label="Loading chat" />
+    </WebAppShell>
+  ),
+});
+const CompactChatPage = dynamic(loadChatPage, {
   ssr: false,
   loading: () => <ChatLoadingSkeleton />,
 });
@@ -15,5 +28,5 @@ const WebChatPage = dynamic(() => import('@features/chat/pages/WebChatPage'), {
 export function WebChatRoot({ compact = false }: { compact?: boolean }) {
   useEffect(finishChatHandoff, []);
   useNewChatEntry();
-  return <WebChatPage compact={compact} />;
+  return compact ? <CompactChatPage compact /> : <ChatPage compact={false} />;
 }

@@ -106,6 +106,40 @@ describe('ProductNoticeStack', () => {
     expect(screen.getByText('Incident').closest('.hidden')).toBeNull();
   });
 
+  it('comes into sight in the place it moves to when the page has room for it', () => {
+    const at = (waiting: boolean) => (
+      <>
+        {notice}
+        <ProductNoticeHost atTheBox waiting={waiting} />
+      </>
+    );
+    const view = render(at(true));
+    expect(screen.getByText('Incident').closest('.hidden')).not.toBeNull();
+    view.rerender(at(false));
+    const stack = screen.getByText('Incident').parentElement!;
+    expect(stack.closest('.hidden')).toBeNull();
+    expect(stack.parentElement).toHaveAttribute('data-product-notice-host', 'box');
+    expect(stack).toHaveClass('pb-2');
+  });
+
+  it('stays out of sight while the served page has a place that is not taken over yet', () => {
+    const served = document.createElement('div');
+    served.setAttribute('data-product-notice-host', 'box');
+    document.body.append(served);
+    const view = render(<main>{notice}</main>);
+    expect(screen.getByText('Incident')).not.toBeVisible();
+    expect(served).toBeEmptyDOMElement();
+
+    served.remove();
+    view.rerender(
+      <main>
+        {notice}
+        <ProductNoticeHost atTheBox />
+      </main>,
+    );
+    expect(screen.getByText('Incident')).toBeVisible();
+  });
+
   it('takes its own band in the page where no shell floats it, so it covers no header or title', () => {
     const view = render(
       <>

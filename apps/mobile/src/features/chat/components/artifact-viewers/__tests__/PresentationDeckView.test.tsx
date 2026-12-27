@@ -19,7 +19,6 @@ jest.mock('lucide-react-native', () => {
   );
 });
 
-import 'react-native-gesture-handler/jestSetup';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState, type ReactElement } from 'react';
 import { ActionSheetIOS, Alert, Modal, Platform, Text, type AlertButton } from 'react-native';

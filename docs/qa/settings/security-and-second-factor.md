@@ -50,7 +50,7 @@ First run: to confirm
 | 7 | Click "Save security settings" | A ring in the button, a toast "Settings updated successfully", and the button is greyed out again with "1 hour" shown | 10 s |
 | 8 | Choose `Never` in "Sign out after inactivity" | "Save security settings" can be pressed | 3 s |
 | 9 | Click "Save security settings" | It is greyed out again with "Never" | 10 s |
-| 10 | Look under "Set a password" | "Your account signs in without a password. You confirm it is you before one is set.", "New Password", "Confirm Password", the rule "Min 8 characters with uppercase, lowercase, number, and special character", a greyed out "Set password" and "Clear password form" | 5 s |
+| 10 | Look under "Set a password" | "Your account signs in without a password. You confirm it is you before one is set.", "New Password", "Confirm Password", the rule "Use at least 8 characters. Passwords that are easy to guess or found in a data breach are not accepted.", a greyed out "Set password" and "Clear password form" | 5 s |
 | 11 | Type `Qa!Vela-74-test` in "New Password" | Dots in the field | 3 s |
 | 12 | Click the eye in "New Password" ("Show new password") | The words are readable | 2 s |
 | 13 | Click the eye ("Hide new password") | Dots again | 2 s |

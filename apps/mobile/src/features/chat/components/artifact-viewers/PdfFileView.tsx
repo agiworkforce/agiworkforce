@@ -42,7 +42,7 @@ export function PdfFileView({
   onFailed: (reason: PdfViewerFailure) => void;
 }) {
   const colors = useThemeColors();
-  const webView = useRef<WebView>(null);
+  const webView = useRef<WebView<object>>(null);
   const transfer = useRef<Transfer>({ run: 0, offset: 0, size: 0 });
   const silence = useRef<ReturnType<typeof setTimeout> | null>(null);
   const failed = useRef(false);

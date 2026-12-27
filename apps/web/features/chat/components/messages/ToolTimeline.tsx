@@ -672,7 +672,7 @@ function ToolTimeline({
           type="button"
           onClick={() => setCompactExpanded(true)}
           className="flex items-center gap-1.5 rounded-md py-0.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
-          aria-label="Expand tool details"
+          aria-expanded={false}
         >
           <span>{summary}</span>
           {errorCount > 0 && <span className="text-danger-text text-xs">{errorCount} failed</span>}
@@ -694,7 +694,6 @@ function ToolTimeline({
           type="button"
           onClick={isCompact ? () => setCompactExpanded(false) : handleToggle}
           aria-expanded={isCompact ? true : isOpen}
-          aria-label="Toggle tool timeline"
           className="flex min-w-0 max-w-full items-center gap-1 rounded-md py-0.5 text-start text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           {hasRunning ? <RunningRing className="me-1" /> : null}

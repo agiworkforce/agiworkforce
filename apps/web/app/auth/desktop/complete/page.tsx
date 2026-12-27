@@ -1,6 +1,14 @@
 import { AuthLayout } from '@/features/auth/AuthLayout';
 import { buildLoginCompleteUrl, buildLoginUrl } from '@/features/auth/authRoutes';
+import { buildMetadata } from '@/lib/seo/metadata';
 import { DesktopSignInComplete } from './DesktopSignInComplete';
+
+export const metadata = buildMetadata({
+  title: 'Finishing sign-in',
+  description: 'The last step of signing in.',
+  path: '/auth/desktop/complete',
+  robots: { index: false },
+});
 
 const DESKTOP_HOME = '/chat';
 

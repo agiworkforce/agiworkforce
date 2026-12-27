@@ -6,6 +6,7 @@ vi.mock('server-only', () => ({}));
 import {
   getSubscriptionBillingOwnerPolicy,
   resolveSubscriptionBillingSource,
+  stripeBillingOwnershipMessage,
 } from './subscription-billing-owner';
 
 function subscription(overrides: Record<string, unknown> = {}) {
@@ -58,6 +59,18 @@ describe('subscription billing owner policy', () => {
       expect(ended.canApplyStripeUpgrade).toBe(false);
     },
   );
+
+  it.each([
+    ['team', /managed by your organization/],
+    ['enterprise', /managed by your organization/],
+    ['premium', /was set up for your account by .* Contact support/],
+  ])('names who looks after a running %s plan nobody bought here', (plan_tier, who) => {
+    const policy = getSubscriptionBillingOwnerPolicy(subscription({ plan_tier }));
+
+    expect(policy.canStartStripeCheckout).toBe(false);
+    expect(stripeBillingOwnershipMessage(policy, 'upgrade')).toMatch(who);
+    expect(stripeBillingOwnershipMessage(policy, 'checkout')).toMatch(who);
+  });
 
   it('allows a terminal organization-managed entitlement to start fresh checkout', () => {
     const policy = getSubscriptionBillingOwnerPolicy(subscription({ status: 'canceled' }));

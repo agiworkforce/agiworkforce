@@ -7,10 +7,12 @@ type ScanModule0 = typeof import('@features/projects');
 const push = vi.fn();
 const replace = vi.fn();
 
-let searchParams = new URLSearchParams();
+const searchParams = new URLSearchParams();
+
+const router = { push, replace };
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push, replace }),
+  useRouter: () => router,
   // The page opens its create dialog for ?new=1, which is how "New project"
   // keeps its meaning when the sidebar is rendered by WebAppShell.
   useSearchParams: () => searchParams,
@@ -59,28 +61,41 @@ describe('Projects page create path', () => {
   beforeEach(() => {
     push.mockReset();
     replace.mockReset();
-    searchParams = new URLSearchParams();
+    searchParams.delete('new');
+    listState.projects = [];
   });
 
-  it('opens the create dialog each time the sidebar asks, also while the page is open', async () => {
+  const opensTheWindow = async () => {
+    expect(await screen.findByRole('dialog', { name: 'New project' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Start from' })).toBeInTheDocument();
+  };
+
+  it('opens the same window from its own button, with projects and without', async () => {
+    const user = userEvent.setup();
+    const empty = render(<ProjectsPage />);
+    await user.click(screen.getByRole('button', { name: 'New project' }));
+    await opensTheWindow();
+    empty.unmount();
+
+    listState.projects = [
+      { id: 'p-1', name: 'Roadmap', createdAt: '2026-01-01', updatedAt: '2026-01-01' },
+    ];
+    render(<ProjectsPage />);
+    await user.click(screen.getByRole('button', { name: 'New project' }));
+    await opensTheWindow();
+  });
+
+  it('opens the window when the list asks for it while the page is already open', async () => {
     const user = userEvent.setup();
     const view = render(<ProjectsPage />);
-    const asked = async () => {
-      searchParams = new URLSearchParams('new=1');
-      view.rerender(<ProjectsPage />);
-      expect(await screen.findByRole('button', { name: 'Create project' })).toBeInTheDocument();
-      expect(replace).toHaveBeenLastCalledWith('/chat/projects', { scroll: false });
-      searchParams = new URLSearchParams();
-      view.rerender(<ProjectsPage />);
-      expect(screen.getByRole('button', { name: 'Create project' })).toBeInTheDocument();
-    };
+    expect(screen.queryByRole('dialog')).toBeNull();
 
-    await asked();
-    await user.keyboard('{Escape}');
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Create project' })).toBeNull(),
-    );
-    await asked();
+    searchParams.set('new', '1');
+    view.rerender(<ProjectsPage />);
+    await opensTheWindow();
+
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(replace).toHaveBeenCalledWith('/chat/projects', { scroll: false });
   });
 
   it('opens the create dialog when File > New Project is chosen', async () => {
@@ -94,7 +109,10 @@ describe('Projects page create path', () => {
     expect(await screen.findByRole('button', { name: 'Create project' })).toBeInTheDocument();
   });
 
-  it('keeps a create control after the sort changes away from Updated (newest)', async () => {
+  it('keeps a create control in every order', async () => {
+    listState.projects = [
+      { id: 'p-1', name: 'Roadmap', createdAt: '2026-01-01', updatedAt: '2026-01-01' },
+    ];
     const user = userEvent.setup();
     render(<ProjectsPage />);
 
@@ -114,7 +132,7 @@ describe('Projects page create path', () => {
     await user.click(screen.getByTestId('projects-sort-btn'));
     await user.click(screen.getByTestId('projects-sort-created'));
 
-    await user.click(screen.getByTestId('projects-empty-new-btn'));
+    await user.click(screen.getByRole('button', { name: 'New project' }));
     expect(await screen.findByRole('button', { name: 'Create project' })).toBeInTheDocument();
   });
 });
@@ -168,6 +186,28 @@ describe('Projects page paging', () => {
     const control = screen.getByTestId('projects-load-more');
     expect(control).toBeDisabled();
     expect(control).toHaveTextContent('Loading projects');
+  });
+});
+
+describe('Projects page order', () => {
+  it('puts starred projects first until another order is chosen, and says so', async () => {
+    const at = (day: string) => `2026-01-${day}T00:00:00.000Z`;
+    listState.projects = [
+      { id: 'new', name: 'Newest', createdAt: at('01'), updatedAt: at('09') },
+      { id: 'star', name: 'Kept', createdAt: at('01'), updatedAt: at('02'), starred: true },
+    ];
+    const user = userEvent.setup();
+    render(<ProjectsPage />);
+    const order = () =>
+      screen.getAllByRole('link', { name: /^Open project / }).map((card) => card.ariaLabel);
+
+    expect(screen.getByTestId('projects-sort-btn')).toHaveTextContent('Sort: Starred first');
+    expect(order()).toEqual(['Open project Kept', 'Open project Newest']);
+
+    await user.click(screen.getByTestId('projects-sort-btn'));
+    await user.click(screen.getByTestId('projects-sort-updated'));
+    expect(order()).toEqual(['Open project Newest', 'Open project Kept']);
+    expect(screen.getByRole('searchbox', { name: 'Search projects' })).toBeInTheDocument();
   });
 });
 

@@ -2,10 +2,11 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { EditorView } from '@codemirror/view';
 import { ArtifactPreview, type ArtifactData } from './ArtifactPreview';
+import { readArtifactDraft, removeArtifactDraft } from '../../lib/artifact-drafts';
 import { useArtifactsStore } from '../../stores/artifacts-store';
 
 const ORIGINAL_SOURCE_MARKER = 'ORIGINAL_SOURCE_MARKER_1';
-const ARTIFACT_ID = 'artifact-open-for-editing';
+const ARTIFACT_ID = '33333333-3333-4333-8333-333333333333';
 
 function seedArtifact(overrides: Partial<ArtifactData> = {}) {
   useArtifactsStore.getState().addArtifact({
@@ -106,6 +107,33 @@ describe('ArtifactPreview · opened from a code block Edit button', () => {
     expect(useArtifactsStore.getState().editRequestedArtifactId).toBe(ARTIFACT_ID);
 
     view.unmount();
+  });
+
+  it('makes a file of opened code with the first word, and keeps that word', async () => {
+    const ANSWER = '22222222-2222-4222-8222-222222222222';
+    const store = () => useArtifactsStore.getState();
+    store().openCodeForEditing(
+      ANSWER,
+      { id: ARTIFACT_ID, type: 'code', title: 'Greeting', language: 'python', content: 'print(1)' },
+      '11111111-1111-4111-8111-111111111111',
+    );
+    const view = render(<LivePanel />);
+    const editor = await sourceEditor();
+    expect(store().collectArtifactPushBatch()).toEqual([]);
+
+    act(() => editor.dispatch({ changes: { from: 0, insert: '# hello\n' } }));
+
+    expect(
+      store()
+        .getMessageArtifacts(ANSWER)
+        .map(({ id }) => id),
+    ).toEqual([ARTIFACT_ID]);
+    expect(store().collectArtifactPushBatch()).toHaveLength(1);
+    expect(readArtifactDraft(ARTIFACT_ID)).toBe('# hello\nprint(1)');
+    expect(editor.state.doc.toString()).toBe('# hello\nprint(1)');
+
+    view.unmount();
+    removeArtifactDraft(ARTIFACT_ID);
   });
 
   it('shows the saved source when switching to Preview after an edit', async () => {

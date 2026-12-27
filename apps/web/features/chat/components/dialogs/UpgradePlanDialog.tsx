@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import {
   BILLING_PLAN_PRICING,
   isBillingPlanTier,
