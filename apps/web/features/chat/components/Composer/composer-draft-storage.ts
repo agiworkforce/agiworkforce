@@ -25,6 +25,8 @@ export interface StoredQueuedMessage {
   toolsLabel?: string;
   steerId?: string;
   invertFollowUp?: boolean;
+  /** The message of the council it waits for. */
+  awaits?: string;
   /** Only the person sends it: the end of a reply does not. */
   held?: boolean;
 }

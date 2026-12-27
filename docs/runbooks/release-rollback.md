@@ -135,6 +135,11 @@ a renewal between the two writes down what is left of a credit purchase as spent
 build indexes without locking their tables, which can take long on a large one; 0495 holds writes to
 `cloud_agent_runs` while it builds one.
 
+Migration 0507 (`council`) may come before or after the code that ships with it. Until its tables exist
+every app says that Council is not available yet, and nothing else reads them. Turning the feature flag
+`council.release` or the entitlement `can_use_council` off closes Council without a deploy; a council
+that runs is held before its next call and can be resumed once it is open again. Its down migration deletes every council with its report; answers in the chats stay.
+
 Nothing refuses a deploy made in the wrong order. `pnpm check:migration-dependencies` fails in the
 repository, but an entry in its allowlist passes it, and a deploy by hand with the Vercel CLI runs
 no check at all. The deploy workflow does stop on a pending migration, but it is disabled. Compare `appliedThrough` in the

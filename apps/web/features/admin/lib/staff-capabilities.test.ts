@@ -103,7 +103,7 @@ describe('the route capability registry covers every admin route', () => {
     .sort();
 
   it('finds the whole admin route tree rather than an empty directory', () => {
-    expect(files).toBe(68);
+    expect(files).toBe(69);
     expect(keys.length).toBeGreaterThanOrEqual(files);
   });
 

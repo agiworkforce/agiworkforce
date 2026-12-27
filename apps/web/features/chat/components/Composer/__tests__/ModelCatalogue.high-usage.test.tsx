@@ -70,3 +70,20 @@ describe('the usage warning on catalogue rows', () => {
     );
   });
 });
+
+describe('a catalogue row in a narrow list', () => {
+  it('takes its labels to a line under the name instead of running them over the buttons', () => {
+    renderCatalogue([entry(premium, false)]);
+
+    const row = screen.getByRole('option', { name: new RegExp(premium.name) });
+    const name = screen.getByText(premium.name).parentElement!;
+    const labels = screen.getByText('Higher usage').parentElement!;
+
+    expect(labels).toContainElement(screen.getByText('Max'));
+    expect(labels.parentElement).toBe(name.parentElement);
+    expect(name.parentElement).toHaveClass('min-w-0', 'flex-1', 'flex-wrap');
+    expect(labels).toHaveClass('max-w-full', 'flex-wrap');
+    expect(row).toHaveClass('min-h-12');
+    expect(row).not.toHaveClass('h-12');
+  });
+});

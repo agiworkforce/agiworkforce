@@ -6,6 +6,16 @@ Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, Council], 2026-12-26
+
+### Added
+
+- Council, on every paid plan: several AI models plan, answer on their own, criticize each other's work and then agree on one answer in your chat. You choose it yourself from the + menu, where it is marked Very high cost.
+- Start with the Default Council, or build your own: who takes part, which model each one uses, how often answers are revised, and the most it may use. Save the councils you like.
+- Follow every agent while it works. Pause or stop the council or one agent, send any of them a message, approve the plan first, or ask for the answer now.
+- See what a council usually uses before you start it, what each agent and model used, where the answers disagreed, and which figures and sources were checked.
+- Start, follow and control the same councils on your phone, in Chrome, in VS Code and with `agi council` in the terminal. Roles, models and limits are changed on the web.
+
 ## [Unreleased, AGI Desktop], 2026-12-26
 
 ### Added
@@ -24,8 +34,16 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Fixed
 
+- When a safety choice cannot be saved on your computer, the app says so and no longer shows it as done. This covers sites you block or allow in the browser pane, pairing and unpairing Chrome, apps you never allow, removing a folder and turning off computer use.
+- Settings now says correctly what Chrome and the app ask before a chat works in your paired Chrome.
+- When you pair another browser, or the same one again, the browser that was paired before gets no more work from the app, not even the next request.
+- When 200 sites are allowed in the browser pane, Allow for one more says that the list is full instead of doing nothing.
 - Pressing Stop just as a reply asks to run a command or write a file on your computer reliably prevents it, and Stop also ends a step that was under way before the window was reloaded.
 - Signing out or switching accounts ends the steps chats are carrying out on your computer, closes their open questions and drops their results. A question nobody answers closes by itself after 15 minutes.
+- Quitting the app, stopping a command or removing its folder also ends a server or other program which that command left running. Until then the command stays in the list of what is running.
+- Signing out or switching accounts also ends commands a chat kept running on your computer, such as a development server. The next account no longer sees them or anything they print.
+- Staying on an unsaved page while the app closes for an update, a restart or a quit keeps the app open, and a later quit no longer installs the update and opens the app again.
+- A command that is stopped no longer adds a technical line about it to its own output.
 - When a chat reads a file or runs a command on your computer, it stays at work until the answer is there. It says what it waits for, has a working Stop that also closes the open question and ends the command, and no longer claims that the model gave no response. A message you send meanwhile waits for its turn.
 - Reloading the window during such a step, or opening the chat in another one, goes on with the same question or command and does not ask or run it twice. Opening an old chat never runs a step whose time was over.
 - A chat that waits for another of your computers names it and goes on when that computer has answered. After 15 minutes without an answer it says so.
@@ -113,10 +131,13 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Fields that format what is typed, such as phone numbers, no longer interrupt a browser task.
 - A browser task that reads a page's console or requests says when nothing was recorded, and records errors that happen while a page reloads.
 - Pressing Stop twice quickly no longer sends the draft you were writing.
+- A browser paired with AGI Desktop connects again by itself, usually within a minute, after Desktop was closed for an update, a restart or overnight. Before, it stopped trying after about 90 seconds. Sending a selection or a page screenshot to Desktop now tries at once.
+- The page screenshot shortcut says when a paired AGI Desktop did not answer. Before, it asked you to install and pair it.
 - A task that stops because you switched accounts says so.
 - What belonged to one account in the Chrome extension is gone before the next account can use it, however the first one left: here, on the website, from another device or while the browser was closed. That covers the approval for websites, tasks, Desktop pairing, unfinished recordings, the autofill profile and project names.
 - A lost connection or a fault in the sign-in service is no longer taken for a log out, so nothing is removed because of it.
 - A scheduled recording of an account that is logged out shows no notification and is not listed for the next account. It works again when its own account is back.
+- When you unpair in Chrome and AGI Desktop has not removed the pairing, the notice says just that. It no longer says that Desktop could not be reached, because Desktop may have answered that it could not save the change.
 
 ## [Unreleased, logging out, limits and busy providers], 2026-12-26
 
@@ -177,6 +198,20 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A tool you refuse no longer stays listed as running, and the list of skills in Settings loads again.
 - Renaming an artifact always selects the whole name, and a made page whose buttons cannot run here says so.
 - Long chats with several versions open faster.
+- In a narrow list of all models, the labels of a model stand under its name instead of over its star and its question mark.
+- A picture in Recently deleted no longer says that it is unavailable, and a restored picture shows at once.
+
+- What you type or attach right after asking for a picture or a video in a new chat stays in the message box, and the request shows at once.
+- A picture that is still being made when you reload or close the page keeps its card, with a working Stop, and shows in the chat when it is ready. A new version of a picture does the same.
+- On a phone the project button no longer lies on the picture controls below the message box; the tool approvals move to the next line.
+- The form for a custom style can be filled in with the keyboard: Tab goes to the next field, the arrow keys stay in the text, and the menu no longer closes and loses what you typed.
+- A rating that could not be saved shows one notice instead of two.
+- When research, an edit or a new answer could not start, a short notice says why and the turn that was there stays. It no longer offers a Retry that gave an ordinary answer in place of the research.
+- Regenerate is no longer offered under an answer whose question was deleted, and its keyboard shortcut says why.
+- The red line of a failed answer goes away when you step to another version.
+- A file you take off the message box while it is still being checked goes to Recently deleted and no longer uses storage. The same holds when its upload lost its answer, also after a Retry, or when you leave the chat or the page.
+- Taking a file card off with the keyboard moves the cursor to the next card or to the message box, also in Code and in the Chrome side panel.
+- When a new Temporary chat could not be made and your words come back, the chat is still temporary when you send them again.
 
 ## [Unreleased, account, limits, projects and settings], 2026-12-26
 
@@ -201,6 +236,11 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - The menu on a project card always shows all its actions, projects sort by the time they were really changed, and archived projects no longer show in the sidebar on the projects, library and tasks pages.
 - Settings opens at once on a slow connection, keeps its title and close button in view, and no longer passes the arrow keys and Return on to the chats behind it.
 - When the server cannot be reached, the memory settings say so instead of saying that your workspace has memory off.
+- On a normal connection Settings opens once from the account menu, in a chat too, without an empty window flashing before it.
+- A question about a project's own sources, files, notes or documents that asks to cite the source is answered from them, and one that needs outside sources still searches the web.
+- On a phone, the invoices and the credit history in Settings show every line in full, without scrolling sideways.
+- When the server cannot be reached, Capabilities no longer says that your workspace does not allow skipping approvals.
+- Keyboard shortcuts no longer show in a strip above the pinned search box while you scroll.
 
 ## [Unreleased, the look of the web and desktop app], 2026-12-26
 

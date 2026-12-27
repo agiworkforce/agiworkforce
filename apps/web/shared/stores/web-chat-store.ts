@@ -30,6 +30,8 @@ import type { ArtifactDerivationPolicy } from '@agiworkforce/artifacts';
 import type {
   CloudAgentWorkMode,
   CloudToolApprovalProjection,
+  CouncilConfig,
+  CouncilMessageReference,
   ManagedCloudAgentRunReference,
   WorkWithheldReason,
 } from '@agiworkforce/cloud-contracts';
@@ -49,6 +51,7 @@ import type { ManagedMediaImageAspectRatio } from '@agiworkforce/cloud-contracts
 import type { QueuedFollowUp } from '@/features/chat/lib/queued-follow-ups';
 import type { ContextWindowNotice } from '@agiworkforce/cloud-contracts';
 import type { ConnectorOffer } from '@agiworkforce/cloud-contracts';
+import { noteConversationContinues } from './conversation-continuity';
 import type {
   PaywallSlot,
   SendReplayMetadata,
@@ -92,6 +95,10 @@ export interface ImageVersion {
 export interface ComposerToggleState {
   webSearchEnabled: boolean;
   researchEnabled: boolean;
+  /** Arms Council for the next send. Off again once that send is accepted. */
+  councilEnabled?: boolean;
+  /** The council the person set up for this chat; absent or null is the Default Council. */
+  councilConfig?: CouncilConfig | null;
   codeExecutionEnabled: boolean;
   officeCreationEnabled: boolean;
   officeOutputFormat: ChatOutputFormat | null;
@@ -155,6 +162,35 @@ export const DEFAULT_COMPOSER_TOGGLES: ComposerToggleState = Object.freeze({
   taskRerun: null,
   pendingImageSettings: null,
 });
+
+/**
+ * Council answers with its own team, so a choice that belongs to a single
+ * model's turn and an armed Council never stand together: the later one wins.
+ */
+function withExclusiveCouncil(updates: Partial<ComposerToggleState>): Partial<ComposerToggleState> {
+  if (updates.councilEnabled) {
+    return {
+      ...updates,
+      researchEnabled: false,
+      codeExecutionEnabled: false,
+      officeCreationEnabled: false,
+      officeOutputFormat: null,
+      imageMode: false,
+      videoMode: false,
+      selectedSkillName: null,
+      taskRerun: null,
+    };
+  }
+  return updates.researchEnabled ||
+    updates.codeExecutionEnabled ||
+    updates.officeCreationEnabled ||
+    updates.imageMode ||
+    updates.videoMode ||
+    updates.selectedSkillName ||
+    updates.taskRerun
+    ? { ...updates, councilEnabled: false }
+    : updates;
+}
 
 /**
  * Deep Research run state persisted on the assistant message. Populated from
@@ -255,6 +291,14 @@ export interface GeneratedFileMetadataEntry {
   surface?: 'artifact' | 'file';
   /** Whether the owning surface can offer an inline preview for this descriptor. */
   previewable?: boolean;
+}
+
+export interface PendingImage {
+  requestKey: string;
+  requestedAt: string;
+  prompt: string;
+  aspect: string;
+  model?: string;
 }
 
 export interface MessageMetadata {
@@ -449,6 +493,8 @@ export interface MessageMetadata {
   cloudApproval?: CloudToolApprovalProjection | null;
   /** Deep Research run state (activity header + persistence). */
   research?: MessageResearchState;
+  /** The council that wrote this answer or is writing it; its state is read from the council itself. */
+  council?: CouncilMessageReference;
   /**
    * Work plan queue (additive `x_agiwork_plan` SSE event): the
    * steps the planning turn committed to, with live status as execution
@@ -540,6 +586,8 @@ export interface MessageMetadata {
   imageRetryAt?: string;
   /** Durable server job that Try again resumes on its existing reservation instead of starting a new generation. */
   imageJobId?: string;
+  /** An image asked for and not received yet, which a reloaded page finds again by its key. */
+  imagePending?: PendingImage;
   imageVersions?: ImageVersion[];
   /**
    * Generated video URL. Displayed inline when toolType === 'video-generation';
@@ -857,6 +905,8 @@ interface ChatState {
    * exists to attach `isTemporary` to. This carries that intent from the
    * plus menu to `createConversation`'s POST body; `setActiveConversation`
    * clears it the moment a real conversation (new or existing) takes over.
+   * A new chat shown before the server saved it keeps the choice armed until
+   * `renameConversationId` gives it the saved id.
    */
   pendingTemporaryChat: boolean | null;
 
@@ -1531,7 +1581,8 @@ export const useChatStore = create<ChatState>()(
             'chat/setActiveConversationWithMessages',
           ),
 
-        renameConversationId: (fromId, toId) =>
+        renameConversationId: (fromId, toId) => {
+          if (fromId !== toId) noteConversationContinues(fromId, toId);
           set(
             (state) => {
               if (fromId === toId) return state;
@@ -1584,6 +1635,7 @@ export const useChatStore = create<ChatState>()(
                 streamingConversationIds,
                 loadingConversationIds,
                 activeConversationId,
+                ...(state.activeConversationId === fromId ? { pendingTemporaryChat: null } : {}),
                 messages:
                   activeConversationId === toId
                     ? resolveVisibleThread(
@@ -1601,7 +1653,8 @@ export const useChatStore = create<ChatState>()(
             },
             undefined,
             'chat/renameConversationId',
-          ),
+          );
+        },
 
         // Messages
         setMessages: (messages, conversationId) =>
@@ -2143,7 +2196,7 @@ export const useChatStore = create<ChatState>()(
               return {
                 composerTogglesByConversation: {
                   ...state.composerTogglesByConversation,
-                  [key]: { ...current, ...updates },
+                  [key]: { ...current, ...withExclusiveCouncil(updates) },
                 },
               };
             },

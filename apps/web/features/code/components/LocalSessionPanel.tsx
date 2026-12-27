@@ -1883,7 +1883,11 @@ function LocalSessionView({
             <div className={styles['center']}>
               <div className={box['box']} {...images.dropTarget}>
                 {images.previews.length > 0 && (
-                  <AttachmentPreview previews={images.previews} onRemove={images.removeFile} />
+                  <AttachmentPreview
+                    previews={images.previews}
+                    onRemove={images.removeFile}
+                    onLastRemovedByKey={() => composerInputRef.current?.focus()}
+                  />
                 )}
                 {canAttachFiles && (
                   <LocalContextFileChips
@@ -1891,6 +1895,7 @@ function LocalSessionView({
                     onRemove={(path) =>
                       setContextFiles((current) => current.filter((file) => file !== path))
                     }
+                    onRemovedByKey={() => composerInputRef.current?.focus()}
                   />
                 )}
                 <textarea

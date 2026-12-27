@@ -46,11 +46,11 @@ def status_table(f):
     if not pg:
         rows = ["| App | In the code (ledger audit of 2026-09-26, updated since) | Seen working by a person |", "|---|---|---|"]
         return rows + [f"| {n} | {LABEL[led[k]]} | {f['verification'][k]} |" for k, n in APPS]
-    rows = ["| App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |", "|---|---|---|---|"]
+    rows = ["| App | In the code: this page's reading, " + f.get("page_read_on", "2026-11-24") + " | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |", "|---|---|---|---|"]
     for k, n in APPS:
         mark = " **(disagrees with the ledger on whether it exists)**" if k in f.get("status_differs", []) else " (this page lists unfinished parts)" if k in f.get("status_unfinished_noted", []) else ""
         rows.append(f"| {n} | {LABEL.get(pg[k], 'not stated on this page')}{mark} | {LABEL[led[k]]} | {f['verification'][k]} |")
-    rows += ["", "The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result."]
+    rows += ["", ("The first column was read from the code when this page was written; the ledger column rolls up the items named above." if f.get("items_shared") else "The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record.") + " Neither is a test result."]
     if f.get("status_differs"):
         rows += ["Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md)."]
     return rows
@@ -66,9 +66,9 @@ def render_feature(f):
                       available_on=f["available_on"], implementation=f["implementation"], verification=f["verification"], requirement_items=f["items"],
                       depends_on=(d or {}).get("depends_on", []), basis="code inspection" if d else "area draft, code not re-read per feature",
                       second_reader=(f"{sum(1 for c in review[f['id']]['checked'] if c['verdict'] == 'correct')} of {len(review[f['id']]['checked'])} sampled statements were correct; the others were corrected on this page" if f["id"] in review else "not sampled: statements are code readings that nobody has re-checked"),
-                      last_reviewed=TODAY, revision=HEAD, corrected_on=(d or {}).get("corrected_on"))
+                      last_reviewed=(d or {}).get("reviewed_on") or TODAY, revision=(d or {}).get("revision") or HEAD, corrected_on=(d or {}).get("corrected_on"))
     o = [fm + f"# {f['id']} {f['name']}", "", (d or {}).get("summary") or f["use"], "",
-         f"Area: [{f['area']}. {f['area_title']}](README.md). Requirement items: " + ", ".join(f"[{i}](../../10-requirements/capabilities/{f['area_slug']}.md#{i.lower().replace('.', '')})" for i in f["items"]) + ".", "",
+         f"Area: [{f['area']}. {f['area_title']}](README.md). Requirement items: " + ", ".join(f"[{i}](../../10-requirements/capabilities/{f['area_slug']}.md#{i.lower().replace('.', '')})" for i in f["items"]) + ("; each belongs to another feature of this area" if f.get("items_shared") else "") + ".", "",
          "## Status", "", "Two separate questions: is the code there, and has a person seen it work. \"Seen working\" comes only from results of real runs recorded in the project's ledger.", ""] + status_table(f) + [""]
     if not d:
         o += ["## Draft", "", "This page has only the area-level draft. The ten sections have not been written from the code for this feature yet.", "",

@@ -11,6 +11,7 @@ import {
   managedCloudMetadataLength,
   readPersistedInteractiveCards,
 } from '@agiworkforce/cloud-contracts';
+import { COUNCIL_REQUEST_PREFIX } from '@/lib/council/run-id';
 
 export type ChatConversationRow = {
   id: string;
@@ -52,12 +53,14 @@ export type ChatMessageRow = {
  * may decide a later turn is a task; otherwise it keeps its earliest run's mode.
  * `cloud_agent_runs` already records `work_mode` per turn under the same RLS
  * scope, so the badge needs no column of its own, and a later Chat turn in a
- * Work task cannot retitle it.
+ * Work task cannot retitle it. A council runs as Work beside the chat it answers
+ * in, and does not make a task of that chat.
  */
 export const CONVERSATION_WORK_MODE_SELECT = `(
       select r.work_mode
         from cloud_agent_runs r
        where r.conversation_id = web_conversations.id
+         and not starts_with(r.request_id, '${COUNCIL_REQUEST_PREFIX}')
        order by (r.work_mode = 'agiwork') desc, r.created_at asc
        limit 1
     ) as work_mode`;

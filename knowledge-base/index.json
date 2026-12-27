@@ -658,7 +658,7 @@
    "type": "requirements",
    "title": "Requirement items: Multi-agent and multi-model interfaces",
    "path": "10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md",
-   "words": 1507,
+   "words": 1537,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1748,7 +1748,7 @@
    "type": "feature",
    "title": "Row, menu, dialog and form sizes",
    "path": "20-features/006-visual-foundations-and-spacing-conventions/F006-05-row-menu-dialog-and-form-sizes.md",
-   "words": 2071,
+   "words": 2073,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1758,7 +1758,7 @@
    "type": "feature",
    "title": "Buttons and icons",
    "path": "20-features/006-visual-foundations-and-spacing-conventions/F006-06-buttons-and-icons.md",
-   "words": 2073,
+   "words": 2075,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1948,7 +1948,7 @@
    "type": "feature",
    "title": "Action buttons",
    "path": "20-features/008-basic-interactive-elements/F008-01-action-buttons.md",
-   "words": 3229,
+   "words": 3231,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1978,7 +1978,7 @@
    "type": "feature",
    "title": "Switches, checkboxes and toggle buttons",
    "path": "20-features/008-basic-interactive-elements/F008-04-switches-checkboxes-and-toggle-buttons.md",
-   "words": 2404,
+   "words": 2406,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2068,7 +2068,7 @@
    "type": "area",
    "title": "Basic interactive elements",
    "path": "20-features/008-basic-interactive-elements/README.md",
-   "words": 1601,
+   "words": 1619,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2328,7 +2328,7 @@
    "type": "feature",
    "title": "Screen-reader names, labels and headings",
    "path": "20-features/011-accessibility-and-localization-components/F011-01-screen-reader-names-labels-and-headings.md",
-   "words": 3403,
+   "words": 3405,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8478,7 +8478,7 @@
    "type": "feature",
    "title": "Side-by-side model comparison",
    "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md",
-   "words": 3147,
+   "words": 3295,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8488,7 +8488,7 @@
    "type": "feature",
    "title": "Synthesis, agreement and unique findings",
    "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md",
-   "words": 1795,
+   "words": 2138,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8498,17 +8498,27 @@
    "type": "feature",
    "title": "Comparison sources, cost, rerun and save",
    "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md",
-   "words": 2144,
+   "words": 2500,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
+  },
+  {
+   "id": "F062-12",
+   "type": "feature",
+   "title": "Council",
+   "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md",
+   "words": 3624,
+   "has_metadata": true,
+   "last_reviewed": "2026-12-26",
+   "revision": "b8608bdec4"
   },
   {
    "id": "AREA-062",
    "type": "area",
    "title": "Multi-agent and multi-model interfaces",
    "path": "20-features/062-multi-agent-and-multi-model-interfaces/README.md",
-   "words": 1879,
+   "words": 2055,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9358,7 +9368,7 @@
    "type": "feature",
    "title": "Local shell commands",
    "path": "20-features/070-desktop-application/F070-07-local-shell-commands.md",
-   "words": 3231,
+   "words": 3271,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9898,7 +9908,7 @@
    "type": "feature",
    "title": "Desktop app pairing and connection status",
    "path": "20-features/074-browser-extension/F074-08-desktop-app-pairing-and-connection-status.md",
-   "words": 3923,
+   "words": 3959,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10158,7 +10168,7 @@
    "type": "feature",
    "title": "Live refresh after a change",
    "path": "20-features/078-ui-gating-and-adaptation-components/F078-08-live-refresh-after-a-change.md",
-   "words": 4950,
+   "words": 4952,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10168,7 +10178,7 @@
    "type": "feature",
    "title": "Other items in UI gating and adaptation components",
    "path": "20-features/078-ui-gating-and-adaptation-components/F078-99-other-items.md",
-   "words": 2161,
+   "words": 2163,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10178,7 +10188,7 @@
    "type": "area",
    "title": "UI gating and adaptation components",
    "path": "20-features/078-ui-gating-and-adaptation-components/README.md",
-   "words": 2035,
+   "words": 2039,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13798,7 +13808,7 @@
    "type": "catalog",
    "title": "Feature catalog",
    "path": "20-features/README.md",
-   "words": 28139,
+   "words": 28172,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13818,7 +13828,7 @@
    "type": "surface",
    "title": "chrome app",
    "path": "30-surfaces/chrome.md",
-   "words": 3849,
+   "words": 3933,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "main after PR 742, 2026-12-26"
@@ -13828,7 +13838,7 @@
    "type": "surface",
    "title": "cli app",
    "path": "30-surfaces/cli.md",
-   "words": 4754,
+   "words": 4845,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "main after PR 746, 2026-12-26"
@@ -13848,7 +13858,7 @@
    "type": "surface",
    "title": "mobile app",
    "path": "30-surfaces/mobile.md",
-   "words": 4625,
+   "words": 4742,
    "has_metadata": true,
    "last_reviewed": "2026-12-13",
    "revision": "main after PR 742, 2026-12-26"
@@ -13858,7 +13868,7 @@
    "type": "surface",
    "title": "vscode app",
    "path": "30-surfaces/vscode.md",
-   "words": 10596,
+   "words": 10673,
    "has_metadata": true,
    "last_reviewed": "2026-12-26",
    "revision": "main after PR 758, 2026-12-27"
@@ -13868,7 +13878,7 @@
    "type": "surface",
    "title": "web app",
    "path": "30-surfaces/web.md",
-   "words": 4744,
+   "words": 4763,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "main after PR 742, 2026-12-26"
@@ -20308,7 +20318,7 @@
    "type": "gap-list",
    "title": "Gaps: Multi-agent and multi-model interfaces",
    "path": "80-gaps/by-area/062-multi-agent-and-multi-model-interfaces.md",
-   "words": 4379,
+   "words": 4983,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20798,7 +20808,7 @@
    "type": "meta",
    "title": "Where the capability ledger and the feature pages disagree",
    "path": "90-meta/ledger-corrections.md",
-   "words": 27301,
+   "words": 27247,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20808,7 +20818,7 @@
    "type": "meta",
    "title": "Maintenance guide",
    "path": "90-meta/maintenance-guide.md",
-   "words": 1978,
+   "words": 2017,
    "has_metadata": true,
    "last_reviewed": "2026-12-25",
    "revision": ""

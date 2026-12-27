@@ -108,6 +108,11 @@ const runMocks = vi.hoisted(() => ({
   claim: vi.fn(),
   release: vi.fn(async () => undefined),
 }));
+vi.mock('@/lib/council/actions', async (importOriginal) => ({
+  ...(await importOriginal<CouncilActionsModule>()),
+  resumeCouncilRun: vi.fn(async () => null),
+}));
+
 vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule5>()),
   withdrawCloudAgentRunPauseRequest: runMocks.withdraw,
@@ -122,6 +127,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 }));
 
 import { POST } from './route';
+type CouncilActionsModule = typeof import('@/lib/council/actions');
 type TurnSlotModule = typeof import('../../../lib/turn-slot');
 
 const NATIVE_SEARCH_TOOL = { type: 'web_search_20260209', name: 'web_search', max_uses: 5 };

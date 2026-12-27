@@ -10,6 +10,7 @@ import {
   type ClipboardEvent,
   type DragEvent,
   type KeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from 'react';
 import {
@@ -288,6 +289,10 @@ export function ChatInput({
     }
     textareaRef.current?.focus();
   }, []);
+  /** For a chip that goes away when its button is pressed: pressed by a key, it had the focus. */
+  const focusComposerAfterKey = (event: ReactMouseEvent) => {
+    if (event.detail === 0) focusComposer();
+  };
   const attachmentDestinationKey = `${attachmentContextKey ?? 'default'}:${
     conversationId ?? 'no-conversation'
   }`;
@@ -1172,7 +1177,10 @@ export function ChatInput({
               </button>
               <button
                 type="button"
-                onClick={() => handleSuggestedSkillDismiss(suggestion.name)}
+                onClick={(event) => {
+                  focusComposerAfterKey(event);
+                  handleSuggestedSkillDismiss(suggestion.name);
+                }}
                 aria-label={`Dismiss ${suggestion.name} suggestion`}
                 className="rounded-compact p-1.5 hover:bg-[var(--chat-surface-hover)]"
               >
@@ -1223,7 +1231,10 @@ export function ChatInput({
               Skill: {selectedSkill.name}
               <button
                 type="button"
-                onClick={() => setSelectedSkill(null)}
+                onClick={(event) => {
+                  focusComposerAfterKey(event);
+                  setSelectedSkill(null);
+                }}
                 aria-label={`Remove ${selectedSkill.name} skill`}
                 className="rounded-compact p-1.5 hover:bg-[var(--chat-surface-selected)]"
               >
@@ -1255,7 +1266,10 @@ export function ChatInput({
                   {file.name}
                   <button
                     type="button"
-                    onClick={() => setAttachedFiles((prev) => prev.filter((_, idx) => idx !== i))}
+                    onClick={(event) => {
+                      focusComposerAfterKey(event);
+                      setAttachedFiles((prev) => prev.filter((_, idx) => idx !== i));
+                    }}
                     className="ms-0.5 text-[var(--chat-text-muted)] hover:text-[var(--chat-text-primary)]"
                     aria-label={`Remove ${file.name}`}
                   >

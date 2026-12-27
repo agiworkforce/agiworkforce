@@ -126,7 +126,7 @@ export function WebAppShell({
 }: WebAppShellProps) {
   const router = useGuardedRouter();
   const pathname = usePathname();
-  const { openSettings } = useSettingsModal();
+  const { openSettings, prepareSettings } = useSettingsModal();
   const { user: identityUser } = useCurrentUser();
   const { user, logout, isLoading: isAuthLoading, initialized: isAuthInitialized } = useAuthStore();
   const isWorkspaceAdmin = useIsWorkspaceAdmin();
@@ -532,6 +532,7 @@ export function WebAppShell({
       email={accountUser?.email}
       onManageWorkspace={() => openShellSettings('team')}
       onOpenSettings={openShellSettings}
+      onPrepareSettings={prepareSettings}
       onOpenHelp={() =>
         openAfterMobileNavClose(() => openGetHelp(() => router.push(helpHrefForPath(pathname))))
       }

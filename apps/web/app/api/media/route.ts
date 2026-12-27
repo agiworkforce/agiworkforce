@@ -73,7 +73,7 @@ async function handleDeleteMedia(request: NextRequest): Promise<NextResponse> {
   }
 
   if (!parsed.data.permanent && isDraftCleanupFromOlderPage(request)) {
-    await discardStagedChatCopy(db, { userId, organizationId }, parsed.data.id);
+    await discardStagedChatCopy(db, { userId, organizationId }, { assetId: parsed.data.id });
     return NextResponse.json({ success: true }, { headers: headers(request) });
   }
 

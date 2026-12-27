@@ -374,6 +374,7 @@ function harness(activePersistenceEntry?: {
     composerPermissionMode: 'auto',
     pendingAttachmentCount: () => pendingDocuments.length,
     composerVideoMode: false,
+    composerCouncil: null,
     composerSkill: null as string | null,
     canCreateVideos: () => false,
     startVideoTurn: vi.fn(),

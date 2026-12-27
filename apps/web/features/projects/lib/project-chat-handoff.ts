@@ -5,6 +5,7 @@ import {
   isEffort,
   type Effort,
 } from '@agiworkforce/types';
+import { CouncilConfigSchema, CouncilSpendLimitSchema } from '@agiworkforce/cloud-contracts';
 import { z } from 'zod';
 
 import type { ComposerSendMeta } from '@/features/chat/components/Composer/ChatComposerNew';
@@ -44,6 +45,12 @@ const ProjectChatHandoffSchema = z.object({
     officeCreationEnabled: z.boolean().optional(),
     officeOutputFormat: z.enum(CHAT_OUTPUT_FORMATS).optional(),
     researchEnabled: z.boolean().optional(),
+    council: z
+      .object({
+        config: CouncilConfigSchema.nullable(),
+        limit: CouncilSpendLimitSchema.optional(),
+      })
+      .optional(),
     searchRequested: z.boolean().optional(),
     styleInstruction: z.string().max(10_000).optional(),
     artifactInstruction: z.string().max(10_000).optional(),

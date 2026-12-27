@@ -168,6 +168,7 @@ function returnRefreshHarness(recentsVisible: boolean) {
     openChatRefreshAbort: null,
     _ctx: { conversationId: 'active', isStreaming: false, temporaryChat: false, messages: [{}] },
     tabCleanupInProgress: false,
+    councilStarts: new Set<string>(),
     editableRewrites: { hasActiveEdits: () => false },
     activePersistenceEntry: { id: 'active', cloudSync: { conversationId: originalId } },
     document: {

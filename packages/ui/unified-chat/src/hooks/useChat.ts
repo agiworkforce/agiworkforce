@@ -54,6 +54,7 @@ import {
   getRegenerateReplayDecision,
   planEditRollback,
   planRegenerateRollback,
+  REGENERATE_NEEDS_QUESTION_MESSAGE,
   type RegenerateReplayMetadata,
   type SendReplayMetadataLike,
 } from '../lib/regenerateReplay';
@@ -1738,7 +1739,10 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
       if (!convId) return;
       const messages = store.messagesByConversation[convId] ?? [];
       const plan = planRegenerateRollback(messages, assistantMessageId);
-      if (!plan) return;
+      if (!plan) {
+        toast.error(REGENERATE_NEEDS_QUESTION_MESSAGE);
+        return;
+      }
       const userMessage = messages[plan.userIndex];
       if (!userMessage || !userMessage.content.trim()) return;
 

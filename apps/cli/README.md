@@ -425,7 +425,7 @@ Managed Cloud in the CLI needs a plan that includes "Cloud in the CLI and VS
 Code"; `agi plans` lists which plans do, from a table that
 `pnpm check:protocol-types` keeps equal to the billing catalog. Accounts on other plans, and expired or unpaid ones, fail closed
 on this surface. Local mode and your own key need no plan. Account commands (`usage`,
-`invite`, `library`, `projects` and the rest) run only in Managed mode and
+`invite`, `library`, `projects`, `council` and the rest) run only in Managed mode and
 refuse in Local and Your key mode before any request. Billing, Team administration,
 connector setup and Enterprise sales live in the Web control plane so every
 AGI client consumes one account and policy source.
@@ -443,8 +443,19 @@ agi hooks list
 agi hooks add PreToolUse "echo before every tool"
 agi hooks remove PreToolUse 1
 
+agi council "Which of these two designs is safer?"   # several models, one answer; asks first
+git diff | agi council "Is this change safe?" --stdin --yes   # sends the diff along with the question
+agi council follow <id>            # follow it again; Ctrl-C never stops the council
+agi council resume <id> --limit 40 # raise its limit, in the unit it is shown in, and go on
+agi council stop <id>              # asks first: answers still being written are lost
+
 agi licenses                       # open-source notices for the crates this tool includes
 ```
+
+`agi council` is very high cost. It shows who takes part and what it usually and
+at most uses, as a share of your week or in credits, before it starts. In a
+script it needs `--yes`; `--json` prints the finished council as JSON. Standard
+input is read only when the question is left out or `-`, or with `--stdin`.
 
 `agi licenses` prints the copyright and license text of every Rust crate in the
 release binary. The text is generated from the release targets' dependency

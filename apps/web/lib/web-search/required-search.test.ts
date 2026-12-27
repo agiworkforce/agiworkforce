@@ -35,6 +35,29 @@ describe('resolveWebSearchRequirement', () => {
   const base = { webSearchEnabled: undefined, agiWorkRun: false, researchTask: false };
 
   it.each([
+    'Fact-check the claims of my draft and cite sources.',
+    'Check the accuracy of my document and include sources.',
+    'Summarize my draft, then find what experts say and cite sources.',
+    "Compare this project's files with the official report and link to the source.",
+  ])('orders and offers search for own text that needs outside sources: %s', (userMessage) => {
+    const requirement = resolveWebSearchRequirement({
+      ...base,
+      webSearchEnabled: true,
+      userMessage,
+    });
+    expect(requirement).toEqual({ required: true, source: 'explicit_intent' });
+    expect(
+      shouldOfferWebSearchForTurn({
+        webSearchEnabled: true,
+        modelPolicy: undefined,
+        surface: 'web',
+        userMessage,
+        requirement,
+      }),
+    ).toBe(true);
+  });
+
+  it.each([
     'Write an email requesting leave today.',
     'Render a complete UI gallery using the current chat components.',
     'Create a document with seven reusable prompts for image generation.',

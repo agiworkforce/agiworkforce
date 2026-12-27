@@ -1621,7 +1621,7 @@ describe('SettingsModal size', () => {
     renderModal({ activeSection: 'general', sectionContent: { general: <p>General</p> } });
     expect(dialog().className).toContain('roomy:w-[min(96vw,860px)]');
     expect(dialog().className).not.toContain('1024px');
-    expect(pane().className).toBe('mx-auto w-full max-w-[672px]');
+    expect(pane().className).toBe('mx-auto w-full pt-10 roomy:pt-0 max-w-[672px]');
   });
 
   it('gives the wide size a 1024 px dialog and a 736 px content column', () => {
@@ -1632,7 +1632,17 @@ describe('SettingsModal size', () => {
     });
     expect(dialog().className).toContain('roomy:w-[min(96vw,1024px)]');
     expect(dialog().className).not.toContain('860px');
-    expect(pane().className).toBe('mx-auto w-full max-w-[736px]');
+    expect(pane().className).toBe('mx-auto w-full pt-10 roomy:pt-0 max-w-[736px]');
+  });
+});
+
+describe('a bar pinned at the top of a settings pane', () => {
+  it('reaches the edge of the scrolling pane, which has no space of its own above the content', () => {
+    renderModal({ activeSection: 'general', sectionContent: { general: <p>General</p> } });
+    const scroller = document.getElementById('settings-pane')!;
+    expect(scroller.className).toContain('overflow-y-auto');
+    expect(scroller.className).not.toMatch(/(?:^|[\s:])(?:p|py|pt)-/);
+    expect(scroller.firstElementChild?.className).toContain('pt-10 roomy:pt-0');
   });
 });
 

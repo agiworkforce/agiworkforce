@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type {
@@ -251,6 +251,30 @@ describe('refusing an app from the page', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
+  // The app reports the changed list and refuses the answer in one turn, so the
+  // list the page reads again arrives after the reason.
+  it('keeps the reason a refusal was not saved when the list is read again', async () => {
+    const { invokeRuntime } = installHost();
+    render(<ComputerUseSettings />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add app' }));
+    await screen.findByRole('listbox', { name: 'Installed apps' });
+    invokeRuntime.mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'io-error', message: 'The app is refused for now, but not saved.' },
+    });
+
+    await userEvent.click(screen.getByRole('option', { name: 'Notes' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('refused for now, but not saved');
+    const readsBefore = invokeRuntime.mock.calls.length;
+    const listen = window.agiHost?.onRuntimeEvent as unknown as ReturnType<typeof vi.fn>;
+    await act(async () => {
+      for (const [heard] of listen.mock.calls) heard({ kind: 'permission-changed' });
+    });
+
+    expect(invokeRuntime.mock.calls.length).toBeGreaterThan(readsBefore);
+    expect(screen.getByRole('alert')).toHaveTextContent('refused for now, but not saved');
+  });
+
   it('picks the highlighted app with the keyboard', async () => {
     const { invokeRuntime } = installHost();
     render(<ComputerUseSettings />);
@@ -312,6 +336,71 @@ describe('the permissions section', () => {
     const before = reads();
     await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
     await waitFor(() => expect(reads()).toBe(before + 1));
+  });
+
+  describe('after a removal that could not be saved', () => {
+    const NOT_SAVED = 'The permission was withdrawn for now. Try withdrawing it again.';
+
+    async function removeWithoutSaving(error = { code: 'io-error', message: NOT_SAVED }) {
+      const { invokeRuntime } = installHost({ decisions: [FOLDER_READ] });
+      const answers = invokeRuntime.getMockImplementation()!;
+      let read: () => unknown = () => ({ ok: true, value: { ...review([]), saved: false } });
+      render(<DesktopPermissionsSection />);
+      const remove = await screen.findByRole('button', { name: /^Remove: Read files/u });
+      invokeRuntime.mockImplementation(async (command, args) => {
+        if (command === 'permission_revoke') return { ok: false, error } as never;
+        if (command === 'permission_review') return read() as never;
+        return answers(command, args);
+      });
+      await userEvent.click(remove);
+      expect(await screen.findByRole('alert')).toHaveTextContent(error.message);
+      return async (next: () => unknown) => {
+        read = next;
+        await act(async () => {
+          window.dispatchEvent(new Event('focus'));
+        });
+      };
+    }
+
+    it('takes the message away once a later read says that the list is saved', async () => {
+      const readAgain = await removeWithoutSaving();
+
+      await readAgain(() => ({ ok: true, value: { ...review([]), saved: false } }));
+      expect(screen.getByRole('alert')).toHaveTextContent(NOT_SAVED);
+
+      await readAgain(() => ({ ok: true, value: { ...review([]), saved: true } }));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('keeps the message when an older app does not say whether the list is saved', async () => {
+      const readAgain = await removeWithoutSaving();
+
+      await readAgain(() => ({ ok: true, value: review([]) }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent(NOT_SAVED);
+    });
+
+    it('keeps the reason a removal was not made, which saving the list does not change', async () => {
+      const kept = 'The permission was kept and nothing was stopped.';
+      const readAgain = await removeWithoutSaving({ code: 'cancelled', message: kept });
+
+      await readAgain(() => ({ ok: true, value: { ...review([FOLDER_READ]), saved: true } }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent(kept);
+    });
+
+    it('also says when the list could not be read afterwards', async () => {
+      const readAgain = await removeWithoutSaving();
+
+      await readAgain(() => ({
+        ok: false,
+        error: { code: 'io-error', message: 'The list could not be read.' },
+      }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        `${NOT_SAVED} The list could not be read.`,
+      );
+    });
   });
 });
 

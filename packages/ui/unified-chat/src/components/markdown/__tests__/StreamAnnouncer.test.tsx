@@ -111,6 +111,40 @@ describe('StreamAnnouncer announcements', () => {
     expect(announcer().textContent).toBe('eleven months.');
   });
 
+  it('reads what is written after the text was taken away, from its first word', () => {
+    const at = (text: string, isStreaming: boolean) => (
+      <StreamAnnouncer text={text} isStreaming={isStreaming}>
+        <p>body</p>
+      </StreamAnnouncer>
+    );
+    const { rerender } = render(at('The runway is eleven months.', false));
+    rerender(at('', true));
+    advance(STREAM_ANNOUNCE_INTERVAL_MS);
+    expect(announcer().textContent).toBe('');
+
+    rerender(at('Cut two contracts and it is longer.', false));
+    expect(announcer().textContent).toBe('Cut two contracts and it is longer.');
+  });
+
+  it('reads every word of a growing reply once, never from the start again', () => {
+    const words = 'The runway is eleven months long unless the second contract closes early.';
+    const at = (length: number, isStreaming = true) => (
+      <StreamAnnouncer text={words.slice(0, length)} isStreaming={isStreaming}>
+        <p>body</p>
+      </StreamAnnouncer>
+    );
+    const { rerender } = render(at(0));
+    const heard: string[] = [];
+    for (let length = 7; length < words.length; length += 11) {
+      rerender(at(length));
+      advance(STREAM_ANNOUNCE_INTERVAL_MS);
+      heard.push(announcer().textContent ?? '');
+    }
+    rerender(at(words.length, false));
+    heard.push(announcer().textContent ?? '');
+    expect(heard.filter((part, index) => part !== heard[index - 1]).join(' ')).toBe(words);
+  });
+
   it('empties the region once the closing words have been read', () => {
     const { rerender } = render(
       <StreamAnnouncer text="The runway is " isStreaming>

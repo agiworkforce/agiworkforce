@@ -158,10 +158,27 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
   }
   return {
     ...(await importOriginal<Record<string, unknown>>()),
-    ChatMessageList: () => (
+    ChatMessageList: (props: {
+      onSelectVariant?: (id: string) => void;
+      onRegenerate?: (id: string) => void;
+    }) => (
       <>
         <ResumeProbe />
         <EditProbe />
+        <button
+          type="button"
+          data-testid="probe-version"
+          onClick={() => props.onSelectVariant?.('old-question')}
+        >
+          Previous version
+        </button>
+        <button
+          type="button"
+          data-testid="probe-regenerate"
+          onClick={() => props.onRegenerate?.('m2')}
+        >
+          Regenerate
+        </button>
       </>
     ),
   };
@@ -424,6 +441,63 @@ describe('WebChatPage research Resume while another reply streams', () => {
     expect(saved()).toEqual(['m1', 'm2']);
   });
 
+  const refuseReplacement = () =>
+    resume.sendMessage.mockImplementationOnce(async () => {
+      useChatStore.getState().setError('The server is busy.', CONVERSATION_ID);
+      return false;
+    });
+
+  it('says why the research did not start without offering to ask for an ordinary answer', async () => {
+    refuseReplacement();
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await userEvent.click(await screen.findByTestId('probe-resume'));
+
+    await waitFor(() => expect(resume.results).toEqual([false]));
+    expect(resume.toastError).toHaveBeenCalledWith('The server is busy.', {
+      id: 'message-action:m2',
+    });
+    expect(useChatStore.getState().error).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry this turn' })).toBeNull();
+  });
+
+  it('keeps the failure with its Retry when the turn that stands was cut short', async () => {
+    await act(async () => {
+      useChatStore.getState().updateMessage(
+        'm2',
+        {
+          metadata: {
+            ...pausedResearchTurn()[1]?.metadata,
+            truncated: true,
+          } as Message['metadata'],
+        },
+        CONVERSATION_ID,
+      );
+    });
+    refuseReplacement();
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await userEvent.click(await screen.findByTestId('probe-resume'));
+
+    await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('button', { name: 'Retry this turn' })).toBeVisible();
+    expect(useChatStore.getState().error).toBe('The server is busy.');
+  });
+
+  it('says why an answer whose question was deleted cannot be made again', async () => {
+    await act(async () => {
+      useChatStore.getState().deleteMessage('m1', CONVERSATION_ID, { askedFor: true });
+    });
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await userEvent.click(await screen.findByTestId('probe-regenerate'));
+
+    expect(resume.toastError).toHaveBeenCalledWith(
+      'The question for this answer was deleted, so it cannot be answered again.',
+    );
+    expect(resume.sendMessage).not.toHaveBeenCalled();
+  });
+
   it('gives an edited question back to the composer when its replacement did not start', async () => {
     window.localStorage.setItem('agi.message-variants', 'off');
     resume.sendMessage.mockResolvedValueOnce(false);
@@ -458,6 +532,21 @@ describe('WebChatPage research Resume while another reply streams', () => {
           .getState()
           .setActiveConversationWithMessages(CONVERSATION_ID, versionedResearchTurn(), 'm2');
       });
+    });
+
+    it('leaves the red line of a failed regenerate behind with the version it belongs to', async () => {
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      act(() => useChatStore.getState().setError('The server is busy.', CONVERSATION_ID));
+      expect(await screen.findByRole('button', { name: 'Retry this turn' })).toBeVisible();
+
+      await userEvent.click(await screen.findByTestId('probe-version'));
+
+      expect(useChatStore.getState().messages.map((row) => row.id)).toEqual([
+        'old-question',
+        'old-answer',
+      ]);
+      expect(screen.queryByRole('button', { name: 'Retry this turn' })).toBeNull();
+      expect(useChatStore.getState().error).toBeNull();
     });
 
     it('puts the new question where the replaced one stood, not behind the old version', async () => {

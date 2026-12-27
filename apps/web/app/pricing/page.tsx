@@ -975,6 +975,7 @@ export default function PricingPage() {
       label: t('compareGroupResearch'),
       rows: [
         capabilityRow('deep_research'),
+        capabilityRow('council'),
         capabilityRow('agi_work'),
         mediaRow('image_generation', 'image'),
         mediaRow('video_generation', 'video'),

@@ -400,6 +400,42 @@ describe('the history mobile resends after Work turns', () => {
     expect(history.at(-1)?.content).toBe('Two minutes in the water [1].');
   });
 
+  it('resends the answer of a council, and nothing for one that has not answered', () => {
+    const council = (status: string) => ({
+      council: {
+        runId: '11111111-1111-4111-8111-111111111111',
+        status,
+        agents: 6,
+        startedAt: '2026-12-26T10:00:00.000Z',
+      },
+    });
+    const history = wireHistory(
+      [
+        message({ id: 'u1', role: 'user', content: 'Rewrite it?' }),
+        message({
+          id: 'a1',
+          role: 'assistant',
+          content: 'Repair the parser.',
+          metadata: council('completed'),
+        }),
+        message({ id: 'u2', role: 'user', content: 'And the tests?' }),
+        message({
+          id: 'a2',
+          role: 'assistant',
+          content: 'The council is working on this.',
+          metadata: council('paused'),
+        }),
+      ],
+      'cloud',
+    );
+
+    expect(history.map((entry) => entry.content)).toEqual([
+      'Rewrite it?',
+      'Repair the parser.',
+      'And the tests?',
+    ]);
+  });
+
   it('sends an on-device chat as text only', () => {
     const history = wireHistory(workChat(), 'local');
 

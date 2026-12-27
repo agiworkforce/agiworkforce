@@ -23,12 +23,13 @@ const FLAGSHIP_LIMIT_CODE: &str = "flagship_weekly_limit_reached";
 const ENTITLED_SUBSCRIPTION_STATUSES: [&str; 2] = ["active", "trialing"];
 const PAYMENT_FAILED_SUBSCRIPTION_STATUSES: [&str; 3] = ["past_due", "unpaid", "incomplete"];
 const HISTORY_MODEL_LIMIT: usize = 8;
-const USAGE_WORKLOAD_LABELS: [(&str, &str); 6] = [
+const USAGE_WORKLOAD_LABELS: [(&str, &str); 7] = [
     ("chat", "Chat"),
     ("work", "Tasks"),
     ("research", "Deep Research"),
     ("code", "AGI Code"),
     ("browser", "Browser"),
+    ("council", "Council"),
     ("unknown", "Other"),
 ];
 const HISTORY_PERIOD_LIMIT: usize = 7;

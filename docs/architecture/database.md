@@ -62,10 +62,10 @@ workspace. The organization binding is a scope selector, never a grant.
 
 ## Entity model
 
-On 2026-12-26 the chain in `apps/web/db/neon/` runs from 0001 to 0506. Its text creates 329 tables, of
-which 0031 and 0058 later drop three, so 326 remain. The migration runner adds two of its own. The 315 tables
+On 2026-12-26 the chain in `apps/web/db/neon/` runs from 0001 to 0509. Its text creates 335 tables, of
+which 0031 and 0058 later drop three, so 332 remain. The migration runner adds two of its own. The 315 tables
 measured on a real database with 486 migrations agree with that (`docs/runbooks/self-host.md`, "What was
-proven"): 0490 creates thirteen, and the other files after 0486 create none. This
+proven"): 0490 creates thirteen, 0507 creates six, and the other files after 0486 create none. This
 section names the families that stay stable as migrations are added; the table-level answer for any one
 store is `docs/architecture/RETENTION_MATRIX.md` (generated, one row per store with its data class, what
 erases it and its maximum age) and the creating migration, found with
@@ -121,6 +121,7 @@ erDiagram
   organizations ||--o{ scheduled_tasks : "organization_id, null = personal"
   web_conversations ||--o{ web_messages : "conversation_id, cascade"
   web_conversations ||--o{ cloud_agent_runs : "conversation_id, cascade"
+  cloud_agent_runs ||--o| councils : "run_id, cascade"
   user_projects ||--o{ project_knowledge_files : "project_id, cascade"
   scheduled_tasks ||--o{ scheduled_task_runs : "task_id, cascade"
   token_credits ||--o{ credit_transactions : "credit_account_id"
@@ -158,6 +159,7 @@ erDiagram
 | Workspace governance             | `organization_admin_policies` (0076), spend limits (0142, 0436), audit destinations (0143), permission grid (0200), SSO and SCIM (0076, 0083, 0084)                                                                          | Workspace permission; 0144 revokes the scoped role's write on six tables, the others are written by the scoped role under a permission policy (0200)                                                                                                                                                                                                                                                           |
 | Evidence and compliance          | `security_audit_logs` (0014), `enterprise_audit_events` (0076), `consent_records` (0113), `data_rights_requests` (0114), `legal_holds` (0138), `erasure_tombstones` (0103)                                                   | Append-only or owner-written; `legal_holds` is write-protected as a governance table (0144); see below                                                                                                                                                                                                                                                                                                         |
 | Platform cost records            | `provider_cost_events`, `cogs_adjustments` (0127)                                                                                                                                                                            | Cross-tenant by design (`CROSS_TENANT_TABLES`, `scripts/check-db-isolation.mjs`); written and read by service code on the unscoped handle; kept with the person detached on erasure                                                                                                                                                                                                                            |
+| Council                          | `councils`, `council_agents`, `council_tasks`, `council_messages`, `council_artifacts`, `council_presets` (0507)                                                                                                             | Owner only; all but the presets cascade from the run                                                                                                                                                                                                                                                                                                                                                           |
 | Automation inputs                | `event_triggers`, `event_trigger_events` (0210), `background_jobs` (0208), `mcp_background_tasks` (0486)                                                                                                                     | Owner; the scoped role manages its own triggers, only reads trigger events, and may select, insert and update an MCP task row. Which jobs exist and who drains them is in `background-work-and-events.md`                                                                                                                                                                                                      |
 | Push and devices                 | `web_push_subscriptions` (0151), `mobile_push_session_lifetimes` (0475), `signaling_sessions` (0354)                                                                                                                         | Owner for the push tables; the scoped role has no access to `signaling_sessions`, whose expired rows the relay sweeps                                                                                                                                                                                                                                                                                          |
 | Support                          | `support_tickets` (0024), `support_handoff_sessions` (0089), notes, events, tool runs, feedback and notifications (0477), review items (0481)                                                                                | One ticket at most per conversation, and a ticket's conversation cannot be purged. The scoped role has no access to the 0089, 0477 and 0481 tables: customers and staff reach them only through the support services on the service handle                                                                                                                                                                     |
@@ -183,7 +185,11 @@ table with a user column but no tenant is declared with its reason in `CROSS_TEN
    exception: a member given the per-member editor grant on a shared project can update
    `user_projects` and insert, update and delete its `project_knowledge_files` (0217).
 2. **Child tables** carry no owner column and inherit through their parent, for example `web_messages`
-   through `web_conversations` (0037).
+   through `web_conversations` (0037). The council tables (0507: `councils`, `council_agents`,
+   `council_tasks`, `council_messages`, `council_artifacts`) carry `user_id` so that only the owner
+   writes, and read through `cloud_agent_runs`, so workspace scope and `content.govern` follow the run.
+   Every key between them carries `run_id`, so a row names only an agent or task of its own council.
+   `council_presets` belongs to its owner in one workspace and no one else reads it.
 3. **Governance tables** hold workspace settings. 0144 revoked the scoped role's write on six of them
    (`legal_holds`, `organization_retention_sweeps`, `organization_model_policies`,
    `organization_connector_policies`, `organization_spend_limits`, `organization_audit_destinations`),

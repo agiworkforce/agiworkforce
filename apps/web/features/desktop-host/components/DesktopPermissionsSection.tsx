@@ -5,6 +5,7 @@ import {
   SYSTEM_PERMISSION_KINDS,
   SYSTEM_PERMISSION_LABELS,
   SYSTEM_PERMISSION_PURPOSES,
+  DesktopRuntimeError,
   describeHostPlatform,
   permissionKey,
   type DesktopPermissionsReview,
@@ -103,6 +104,19 @@ function systemHeading(platform: string): string {
   return name ? `${name} privacy settings` : 'System privacy settings';
 }
 
+interface ChangeFailure {
+  message: string;
+  /** The change holds in the app and only its save failed, so a later save settles it. */
+  unsaved: boolean;
+}
+
+function changeFailure(cause: unknown, fallback: string): ChangeFailure {
+  return {
+    message: toUserMessage(cause, fallback),
+    unsaved: cause instanceof DesktopRuntimeError && cause.code === 'io-error',
+  };
+}
+
 export interface DesktopPermissions {
   review: DesktopPermissionsReview | null;
   error: string | null;
@@ -116,7 +130,10 @@ export interface DesktopPermissions {
 export function useDesktopPermissions(): DesktopPermissions {
   const host = useElectronHost();
   const [review, setReview] = useState<DesktopPermissionsReview | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // Kept apart from the reading: the app reports a changed list before it answers a change it could
+  // not save, and the list read then must not take the reason away until it says it is saved.
+  const [changeError, setChangeError] = useState<ChangeFailure | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [refusing, setRefusing] = useState(false);
 
@@ -124,9 +141,10 @@ export function useDesktopPermissions(): DesktopPermissions {
     readDesktopPermissions()
       .then((next) => {
         setReview(next);
-        setError(null);
+        setLoadError(null);
+        if (next.saved === true) setChangeError((shown) => (shown?.unsaved ? null : shown));
       })
-      .catch((cause: unknown) => setError(toUserMessage(cause, LOAD_FAILED)));
+      .catch((cause: unknown) => setLoadError(toUserMessage(cause, LOAD_FAILED)));
   }, []);
 
   useEffect(() => {
@@ -148,9 +166,9 @@ export function useDesktopPermissions(): DesktopPermissions {
     revokeDesktopPermission(decision)
       .then((next) => {
         setReview(next);
-        setError(null);
+        setChangeError(null);
       })
-      .catch((cause: unknown) => setError(toUserMessage(cause, REMOVE_FAILED)))
+      .catch((cause: unknown) => setChangeError(changeFailure(cause, REMOVE_FAILED)))
       .finally(() => setRemoving(null));
   }, []);
 
@@ -159,11 +177,14 @@ export function useDesktopPermissions(): DesktopPermissions {
     refuseDesktopApplication(bundleId)
       .then((next) => {
         setReview(next);
-        setError(null);
+        setChangeError(null);
       })
-      .catch((cause: unknown) => setError(toUserMessage(cause, REFUSE_FAILED)))
+      .catch((cause: unknown) => setChangeError(changeFailure(cause, REFUSE_FAILED)))
       .finally(() => setRefusing(false));
   }, []);
+
+  const failures = [changeError?.message, loadError].filter((message) => message != null);
+  const error = failures.length > 0 ? failures.join(' ') : null;
 
   return { review, error, removing, refusing, refresh, remove, refuse };
 }

@@ -23,6 +23,11 @@ const WORK_TABLES = [
   'cloud_agent_execution_operations',
   'cloud_agent_approvals',
   'cloud_agent_budgets',
+  'councils',
+  'council_agents',
+  'council_tasks',
+  'council_messages',
+  'council_artifacts',
 ];
 
 const SCOPE_COLUMNS = ['user_id', 'workspace_id', 'organization_id', 'owner_user_id'];

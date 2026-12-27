@@ -100,6 +100,21 @@ CLI refuses for the account arrives with no provider and a recovery address, and
 the account itself is then read for the reason, so a plan or policy refusal that
 shares the 403 leaves no notice.
 
+## Council
+
+`src/features/council/` asks a hosted council a question. The server plans, runs, prices and limits
+it (`docs/specs/council/README.md`), and the extension only asks, shows and follows, through
+`createCouncilApi`, `followCouncil` and `councilStageCount` from `@agiworkforce/client-runtime`.
+
+- `councilClient.ts` is the signed-in request: the account token, renewed once when it is refused.
+- `askCouncil.ts` saves nothing and starts nothing before the confirmation, which shows the estimate
+  in the server's unit and the exact request. The estimate request carries only its length.
+- An editor selection passes `describeOutboundRefusal` and is sent only when the person chooses it.
+- The last run id is kept in workspace state for `AGI Code: Follow the Last Council`. The text of an
+  answer is never stored.
+- A model wrote the answer and the report, so `plainModelText` ends `command:` and `vscode:` links
+  before the text is opened, and server text in a notification goes through `boundedRefusalText`.
+
 ## Current surfaces
 
 - `@agi` chat participant with `/explain`, `/fix`, `/refactor`, `/tests`, `/docs`, and `/model`.

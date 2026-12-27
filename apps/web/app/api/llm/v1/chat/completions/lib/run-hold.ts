@@ -77,6 +77,8 @@ export function createRunHold(input: {
    * another process has to give it: what is counted here starts from nothing.
    */
   recordedUsage?: (() => Promise<ObservedProviderUsage>) | undefined;
+  /** The most the run may use, where whoever started it set less than the account has. */
+  ceilingMicrousd?: number | undefined;
 }): RunHold {
   const { processed, usage } = input;
   let recorded: { run: ObservedProviderUsage; counted: ObservedProviderUsage } | null = null;
@@ -106,19 +108,24 @@ export function createRunHold(input: {
       const cost = costOf(request);
       const kept = keepRoomFor ? costOf(keepRoomFor).callMicrousd : 0;
       const expected = cost.callMicrousd + hostedToolsMicrousd(cost) + kept;
-      const limits = () =>
-        affordableHostedTools(cost, covered.available - kept, processed.creditFunded ? 0 : 1);
-      if (covered.step === step && expected <= covered.microusd) return limits();
-
       const pricing = { provider: processed.provider, model: processed.chatRequest.model };
       const spentMicrousd = spent((counted) =>
         observedManagedUsageChargeMicrousd(counted, pricing),
       );
+      const left = (input.ceilingMicrousd ?? Number.POSITIVE_INFINITY) - spentMicrousd;
+      const limits = () =>
+        affordableHostedTools(
+          cost,
+          Math.min(covered.available, left) - kept,
+          processed.creditFunded || left < covered.available ? 0 : 1,
+        );
+      if (covered.step === step && expected <= covered.microusd) return limits();
+
       const held = estimateMicrousdOf(reservation);
       // Admission's hold covers a first call it sized: nothing to ask the ledger.
       if (step === 1 && covered.step === 0 && spentMicrousd === 0 && expected <= held) {
         covered = { step, microusd: expected, available: held };
-        return null;
+        return expected > left ? limits() : null;
       }
       const { availableMicrousd } = await coverManagedUsageStep({
         reservation,

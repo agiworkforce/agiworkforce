@@ -166,6 +166,48 @@
       "outputTypes": ["text", "markdown", "citation", "report"],
       "draft": "carried"
     },
+    "council": {
+      "label": "Council",
+      "description": "Several models plan, answer, review and decide one request as a team.",
+      "selector": {
+        "file": "apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx",
+        "marker": "onToggleCouncil",
+        "label": "Council"
+      },
+      "request": {
+        "kind": "route",
+        "field": "objective",
+        "route": "apps/web/app/api/council/runs"
+      },
+      "gates": {
+        "feature": "council",
+        "entitlement": "council"
+      },
+      "models": {
+        "catalog": "chat"
+      },
+      "requiredModelCapabilities": ["streaming"],
+      "requiredTools": [],
+      "optionalTools": ["web_search", "code_execution"],
+      "sourceBehavior": "web",
+      "fileBehavior": "none",
+      "memoryBehavior": "read-write",
+      "projectBehavior": "optional",
+      "approvalBehavior": "per-plan",
+      "streamingFormat": "none",
+      "persistence": "conversation",
+      "backgroundExecution": true,
+      "usageAccounting": "council",
+      "billing": "council",
+      "cancellation": "stop-run",
+      "resume": "same-conversation",
+      "crossDevice": "synced",
+      "offline": "unavailable",
+      "trustModes": ["managed"],
+      "enterprisePolicy": "council",
+      "outputTypes": ["text", "markdown", "citation", "report"],
+      "draft": "carried"
+    },
     "code": {
       "label": "/code",
       "description": "Run code in a sandbox and return its output.",

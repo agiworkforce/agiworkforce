@@ -29,16 +29,22 @@ const state = vi.hoisted(() => ({
   messages: [] as MessageRow[],
   derivedFrom: [] as string[],
   beforeRelease: null as (() => Promise<void>) | null,
+  afterResponse: [] as (() => Promise<void>)[],
   objects: new Map<string, Uint8Array>(),
   clock: 0,
   scope: { userId: 'user-1', organizationId: null as string | null },
 }));
 
+type NextServerModule = typeof import('next/server');
 type ObjectStorageModule = typeof import('@/lib/server/object-storage');
 type PolicyGateModule = typeof import('@/lib/services/organization-policy-gate');
 type FileStorageModule = typeof import('@/lib/server/file-storage');
 
 vi.mock('server-only', () => ({}));
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<NextServerModule>()),
+  after: (task: () => Promise<void>) => void state.afterResponse.push(task),
+}));
 vi.mock('@/lib/server/object-storage', async (importOriginal) => ({
   ...(await importOriginal<ObjectStorageModule>()),
   isPrivateObjectStorageConfigured: () => true,
@@ -139,7 +145,13 @@ function answer(sql: string, params: unknown[] = []): unknown[] {
   if (/from public\.media_assets where id = \$1(?: limit 1)?$/.test(statement.trim())) {
     return state.assets.filter((row) => row.id === params[0]);
   }
-  const target = state.assets.find((row) => owned(row, params[0], params[1], params[2]));
+  const target = state.assets.find((row) =>
+    params[0] === null && statement.includes('($1::uuid is null or id = $1::uuid)')
+      ? row.deleted_at === null &&
+        row.metadata['stagedCopy'] === params[3] &&
+        owned(row, row.id, params[1], params[2])
+      : owned(row, params[0], params[1], params[2]),
+  );
   if (statement.includes("metadata = metadata - 'stagedCopy'")) {
     const wantsDeleted = statement.includes('deleted_at is not null');
     if (!target || (target.deleted_at !== null) !== wantsDeleted) return [];
@@ -246,8 +258,11 @@ async function attach(
   return ((await response.json()) as { attachment: { id: string } }).attachment.id;
 }
 
-async function removeCard(assetId: string, draftId?: string): Promise<boolean> {
-  const query = new URLSearchParams({ assetId, ...(draftId ? { draftId } : {}) });
+async function removeCard(assetId: string | null, draftId?: string): Promise<boolean> {
+  const query = new URLSearchParams({
+    ...(assetId ? { assetId } : {}),
+    ...(draftId ? { draftId } : {}),
+  });
   const response = await discardStaged(
     new NextRequest(`${ORIGIN}/api/uploads/chat-attachment/staged?${query}`, {
       method: 'DELETE',
@@ -316,6 +331,7 @@ beforeEach(() => {
   state.messages.length = 0;
   state.derivedFrom.length = 0;
   state.beforeRelease = null;
+  state.afterResponse.length = 0;
   state.objects.clear();
   state.scope = { userId: 'user-1', organizationId: null };
 });
@@ -474,6 +490,46 @@ describe('a file another device names by its id', () => {
     };
 
     await expect(answerTurnWith(webDraft)).resolves.not.toContain('file_data');
+  });
+});
+
+describe('a draft whose upload got no answer', () => {
+  it('lets go of its copy by its own name', async () => {
+    const copy = await attach('answer lost', { draftId: DRAFT_A });
+    const other = await attach('another file', { draftId: DRAFT_B });
+
+    await expect(removeCard(null, DRAFT_A)).resolves.toBe(true);
+
+    expect(isLive(copy)).toBe(false);
+    expect(isLive(other)).toBe(true);
+    expect(state.afterResponse).toHaveLength(0);
+  });
+
+  it('keeps a copy that was sent or that another account holds', async () => {
+    const copy = await attach('already sent', { draftId: DRAFT_A });
+    send(copy);
+    await expect(removeCard(null, DRAFT_A)).resolves.toBe(false);
+
+    state.scope = { userId: 'user-2', organizationId: null };
+    await attach('theirs', { draftId: DRAFT_B });
+    state.scope = { userId: 'user-1', organizationId: null };
+    await expect(removeCard(null, DRAFT_B)).resolves.toBe(false);
+    expect(state.assets.every((row) => row.deleted_at === null)).toBe(true);
+  });
+
+  it('is looked for again when the page closed before the file was stored', async () => {
+    vi.useFakeTimers();
+    try {
+      await expect(removeCard(null, DRAFT_A)).resolves.toBe(false);
+      const looking = Promise.all(state.afterResponse.map((task) => task()));
+      await vi.advanceTimersByTimeAsync(2_000);
+      const copy = await attach('stored late', { draftId: DRAFT_A });
+      await vi.advanceTimersByTimeAsync(5_000);
+      await looking;
+      expect(isLive(copy)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

@@ -54,7 +54,7 @@ export function ToolApprovalDefaultsPanel() {
   }, [reload]);
 
   // The workspace decides this, never the client. An unreadable answer leaves
-  // the option off, which matches what the tool gate would do with it anyway.
+  // the option off, as the tool gate would, and is never told as a workspace rule.
   useEffect(() => {
     let cancelled = false;
     readAutonomousToolApprovalsAllowed()
@@ -62,7 +62,7 @@ export function ToolApprovalDefaultsPanel() {
         if (!cancelled) setAutonomyAvailable(allowed);
       })
       .catch(() => {
-        if (!cancelled) setAutonomyAvailable(false);
+        if (!cancelled) setAutonomyAvailable(null);
       });
     return () => {
       cancelled = true;

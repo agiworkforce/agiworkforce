@@ -72,6 +72,14 @@ Open **More → Close tabs…**, select the tabs you have finished using, then c
 since selection is also kept. This action stays in Chrome, without reading page
 contents, requesting site access or calling a model.
 
+## Council
+
+In a chat saved to the account, **+** then **Council** sets up several models to work on the next
+message as a team. The panel picks Default Council, a ready-made or a saved council, shows who takes
+part and the estimate the server gives, and then follows, pauses, resumes or stops it from the reply.
+Changing a role or a model, following each agent, finishing early and continuing an ended council are
+on the web. Council reads only the pages you attach; see [`docs/threat-model.md`](docs/threat-model.md).
+
 ## Error reporting
 
 Unhandled errors and rejections from the background service worker and the
