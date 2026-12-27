@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MessageSquare } from '@agiworkforce/icons';
 import { Sidebar, type SidebarProps } from '../Sidebar';
 import { SIDEBAR_EXPANDED_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from '../width';
-import { compactAgo } from '../temporal';
+import { timeAgo } from '../temporal';
 import type { SidebarSession } from '../types';
 
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
@@ -29,8 +29,8 @@ function sidebar(overrides: Partial<SidebarProps> = {}) {
 }
 
 const rows = () =>
-  [...document.querySelectorAll('[data-sidebar-session-index] [title]')].map((row) =>
-    row.getAttribute('title'),
+  [...document.querySelectorAll('[data-sidebar-session-index]')].map(
+    (row) => row.querySelector('button')?.textContent,
   );
 
 describe('the chats of the list', () => {
@@ -40,16 +40,7 @@ describe('the chats of the list', () => {
       'Pinned',
       'Recents',
     ]);
-    expect(rows()).toEqual([
-      'Kept on top',
-      'More options',
-      'Of today',
-      'More options',
-      'Nine days old',
-      'More options',
-      'Half a year old',
-      'More options',
-    ]);
+    expect(rows()).toEqual(['Kept on top', 'Of today', 'Nine days old', 'Half a year old']);
   });
 
   it('fold under their heading, and the arrow keys pass over what is folded', () => {
@@ -61,14 +52,14 @@ describe('the chats of the list', () => {
     expect(document.activeElement?.textContent).toBe('Of today');
   });
 
-  it('say how long ago in a few letters', () => {
+  it('say how long ago in words', () => {
     const now = Date.UTC(2026, 11, 26, 12);
-    const ago = (minutes: number) => compactAgo(new Date(now - minutes * 60_000), now, 'en');
-    expect(ago(5)).toBe('5m ago');
-    expect(ago(180)).toBe('3h ago');
-    expect(ago(3 * 1_440)).toBe('3d ago');
-    expect(ago(15 * 1_440)).toBe('2w ago');
-    expect(compactAgo(new Date(now - 3 * 86_400_000), now, 'de')).toBe('vor 3 Tagen');
+    const ago = (minutes: number) => timeAgo(new Date(now - minutes * 60_000), now, 'en');
+    expect(ago(5)).toBe('5 minutes ago');
+    expect(ago(180)).toBe('3 hours ago');
+    expect(ago(3 * 1_440)).toBe('3 days ago');
+    expect(ago(15 * 1_440)).toBe('2 weeks ago');
+    expect(timeAgo(new Date(now - 3 * 86_400_000), now, 'de')).toBe('vor 3 Tagen');
   });
 });
 
@@ -157,7 +148,7 @@ describe('the foot of the list', () => {
 
   it('is one row of one height with the ring at its end, with and without the usage', () => {
     const { rerender } = render(sidebar({ footerSlot: <button type="button">Maya</button> }));
-    expect(foot().className).toContain('h-13.25');
+    expect(foot().className).toContain('h-12');
     const height = foot().className;
     rerender(
       sidebar({

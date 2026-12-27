@@ -59,7 +59,7 @@ test.describe('@reachability v3 surface', () => {
   test('empty state greeting renders when no conversation', async ({ page }) => {
     const greeting = page.locator('[data-v3-shell]').getByRole('heading', { level: 1 });
     await expect(greeting).toBeVisible();
-    await expect(greeting).toContainText('E2e');
+    await expect(greeting).toHaveText('What do you want to get done?');
   });
 
   test('user message bubble selector [data-v3-msg-user] is queryable', async ({ page }) => {

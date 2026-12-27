@@ -142,7 +142,7 @@ describe('the questions of a chat, asked at the message box', () => {
   it('gives the message box back on request, and the question again', () => {
     render(<Harness messages={thread([tool('call_1')])} />);
     settle();
-    more('Write a message instead');
+    more('Say what to change');
     expect(state()).toBe('none true');
     expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
     expect(onResolve).not.toHaveBeenCalled();
@@ -160,7 +160,7 @@ describe('the questions of a chat, asked at the message box', () => {
     const waiting = thread([tool('call_1', { approvalReview: undefined })]);
     const { unmount } = render(<Harness messages={waiting} />);
     settle();
-    more('Allow for this chat');
+    more('Allow in this chat');
     expect(useChatToolAllowanceStore.getState().allowedByConversation[CHAT]).toEqual([
       'mcp__gmail__send_email',
     ]);
@@ -177,7 +177,7 @@ describe('the questions of a chat, asked at the message box', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: APPROVAL_MORE_ANSWERS_LABEL }), {
       key: 'Enter',
     });
-    expect(screen.queryByRole('menuitem', { name: 'Allow for this chat' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Allow in this chat' })).toBeNull();
     expect(screen.getByText(/could be sent outside AGI/)).toBeInTheDocument();
   });
 });

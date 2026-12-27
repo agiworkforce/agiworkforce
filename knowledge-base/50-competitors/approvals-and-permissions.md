@@ -890,7 +890,7 @@ When answering a prompt the user can add a comment, or deny and tell the agent a
 
 - Capability ledger items: S59.22
 - Comparison list ids: DP62, VP40
-- Code: `apps/web/features/chat/components/approvals/ApprovalInbox.tsx:230`; `apps/cli/src/tui/approval_broker.rs:364`
+- Code: `apps/web/features/chat/components/approvals/ApprovalDock.tsx:230`; `apps/cli/src/tui/approval_broker.rs:364`
 
 **Gap.** Note attach Partial on desktop and VS Code.
 

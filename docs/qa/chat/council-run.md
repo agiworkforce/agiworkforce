@@ -11,7 +11,7 @@ What a chat shows from the moment a council starts: the line of work in the answ
 ## Covers
 
 - `panel:web/council-activity`
-- `sheet:web/council-panel`
+- `panel:web/council-panel`
 - `panel:web/council-progress-view`
 - `panel:web/council-agents-view`
 - `panel:web/council-findings-view`
@@ -30,7 +30,7 @@ What a chat shows from the moment a council starts: the line of work in the answ
 
 ## Flow CHAT-COUNCIL-RUN-01: Start the default council, follow it, write to it and read its answer after a reload
 
-Covers: `panel:web/council-activity`, `sheet:web/council-panel`, `panel:web/council-progress-view`, `panel:web/council-agents-view`, `panel:web/council-controls`, `panel:web/council-message-box`, `panel:web/council-findings-view`
+Covers: `panel:web/council-activity`, `panel:web/council-panel`, `panel:web/council-progress-view`, `panel:web/council-agents-view`, `panel:web/council-controls`, `panel:web/council-message-box`, `panel:web/council-findings-view`
 
 First run: to confirm
 
@@ -38,7 +38,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium` (Set up SIGN-IN premium), window 1280 by 800, gate on Normal.
 - State: run `pnpm dev:accounts reset premium` first. No council works in any chat. This flow takes about 20 minutes.
-- Anchors: the message box with "Council" in it after COUNCIL-ON; the line of work under your message; the panel at the right with the title "Council" and the tabs "Progress", "Agents", "Findings" and "Usage".
+- Anchors: the message box with "Council" in it after COUNCIL-ON; the line of work under your message; the side panel with a tab "Council", and in it the tabs "Progress", "Agents", "Findings" and "Usage".
 
 ### Steps
 
@@ -47,7 +47,7 @@ First run: to confirm
 | 1 | Set up COUNCIL-ON | "Council" stands in the message box | 10 s |
 | 2 | Type `QA long` | The words are in the box | 2 s |
 | 3 | Press Return | **Uses usage.** Your words at the right; below them "Planning" with a clock that counts, "Follow along", and "Architect" with the name of its model under it | 30 s |
-| 4 | Click "Follow along" | A panel at the right: "Council", "Planning" and the clock at its top, four tabs with "Progress" selected, and at its bottom "Pause", "Finish now", "Message" and "Stop" | 5 s |
+| 4 | Click "Follow along" | The side panel with a tab "Council": "Planning" and the clock at its top, four tabs with "Progress" selected, and at its bottom "Pause", "Finish now", "Message" and "Stop" | 5 s |
 | 5 | Look at "Stages" | Eight lines: "Plan", "Plan review", "Research and preparation", "Independent answers", "Review", "Revision", "Decision" and "Checks". One is dark with a turning mark and "0 of 1"; the others say "Later" | 5 s |
 | 6 | Look at "Tasks" | "In progress" with a number, and under it "Plan the work" with the agent and its model | 5 s |
 | 7 | Click "Findings" | "The plan, disagreements and checks appear here." or the plan | 3 s |
@@ -82,7 +82,7 @@ First run: to confirm
 | 36 | Click "Open report" | The panel on "Findings": "Limits of this answer" with sentences, and "Plan" | 5 s |
 | 37 | Click "Usage" | "Used" and "Stops at" with shares of your week, "of its limit used", "Tokens" with "Input", "Input from cache" and "Output", "By agent" and "By model". No amount of money | 5 s |
 | 38 | Reload | The answer and "Open report" are there at once, and nothing works any more | 20 s |
-| 39 | Click the x ("Close the council panel") if the panel is open | No panel. Write PASS when the reload closed it already | 3 s |
+| 39 | Click the x of the tab ("Close Council") if the panel is open | No panel. Write PASS when the reload closed it already | 3 s |
 
 Only with a real plan (BLOCKED for the test model): under "Tasks" a line "Waits for:" with the tasks it needs, "team lead" beside an agent, "Shared documents" with "version 1" in an agent, and under "Findings" the parts "Where answers differed", "Checks" and "Sources". "Stands in for" and a model shows when a model could not answer.
 
@@ -103,7 +103,7 @@ Only with a real plan (BLOCKED for the test model): under "Tasks" a line "Waits 
 | 50 | Repeated press | Double-click "Pause", bottom of the panel | "Keep going" or "Pause", as the last press left it, and a council that does what the button says | 10 s |
 | 51 | Repeated press | Wait | "Council paused" in the chat | 180 s |
 | 52 | Repeated press | Rapid-click "Resume" in the chat | The council goes on once; no error about a second one | 30 s |
-| 53 | Repeated press | Click the plus ("More composer options") | The menu, while the council works | 5 s |
+| 53 | Repeated press | Click the plus ("Add attachments and tools") | The menu, while the council works | 5 s |
 | 54 | Repeated press | Click "Council" | "Council" stands in the message box | 3 s |
 | 55 | Repeated press | Type `QA short` | The words are in the box | 2 s |
 | 56 | Repeated press | Press Return | "Wait for this reply to finish, then start the council." No second council starts and the words stay | 5 s |
@@ -149,7 +149,7 @@ Take a screenshot of the whole window with the panel open, and write the step nu
 
 ## Flow CHAT-COUNCIL-RUN-02: Approve a plan, reach a limit, stop a council and go on from it
 
-Covers: `panel:web/council-activity`, `panel:web/council-hold-actions`, `panel:web/council-raise-limit`, `panel:web/council-controls`, `sheet:web/council-panel`, `panel:web/council-findings-view`, `panel:web/council-progress-view`
+Covers: `panel:web/council-activity`, `panel:web/council-hold-actions`, `panel:web/council-raise-limit`, `panel:web/council-controls`, `panel:web/council-panel`, `panel:web/council-findings-view`, `panel:web/council-progress-view`
 
 First run: to confirm
 
@@ -251,7 +251,7 @@ Take a screenshot of the whole window with the panel open, and write the step nu
 
 ## Flow CHAT-COUNCIL-RUN-03: Read a finished council on a phone's width and with the keys
 
-Covers: `sheet:web/council-panel`, `panel:web/council-activity`, `panel:web/council-findings-view`, `panel:web/council-agents-view`, `panel:web/council-progress-view`
+Covers: `panel:web/council-panel`, `panel:web/council-activity`, `panel:web/council-findings-view`, `panel:web/council-agents-view`, `panel:web/council-progress-view`
 
 First run: to confirm
 
@@ -259,21 +259,21 @@ First run: to confirm
 
 - Start: the chat of CHAT-COUNCIL-RUN-01 with its finished council, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: the council has ended and no panel is open. No step here starts a council, so it uses nothing.
-- Anchors: "Open report" above the answer; the panel or sheet with the title "Council".
+- Anchors: "Open report" above the answer; the side panel with the tab "Council".
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click "Open report" | The panel beside the chat on "Findings" | 5 s |
-| 2 | Drag the left edge of the panel ("Resize the council panel") to the left | The panel becomes wider and the chat narrower; both stay readable | 5 s |
-| 3 | Click the x ("Close the council panel") | The panel is gone and the chat has its width back | 3 s |
+| 2 | Drag the left edge of the panel ("Width of the side panel") to the left | The panel becomes wider and the chat narrower; both stay readable | 5 s |
+| 3 | Click the x of the tab ("Close Council") | The panel is gone and the chat has its width back | 3 s |
 | 4 | Set up PHONE-WIDTH | The page at 390 by 844; the line above the answer breaks into two and nothing is cut off | 5 s |
-| 5 | Click "Open report" | A sheet over the whole width with "Council", "Finished with gaps" or "Finished" and the time, and an x ("Close") | 5 s |
+| 5 | Click "Open report" | The side panel over the whole width with the tab "Council" and its x ("Close Council"), "Finished with gaps" or "Finished" and the time | 5 s |
 | 6 | Click "Agents" | The list; long names are shortened and nothing moves sideways | 3 s |
 | 7 | Click "Independent responder 1" | Its answer, readable without moving the page sideways, and no "Pause", "Stop" or box to write in: the council is over | 5 s |
 | 8 | Click "All agents" | The list | 3 s |
-| 9 | Click the x ("Close") | The sheet is gone and the chat is where it was | 3 s |
+| 9 | Click the x of the tab ("Close Council") | The panel is gone and the chat is where it was | 3 s |
 | 10 | Resize the window to 1280 by 800, without the phone view | The wide page | 5 s |
 | 11 | Press Tab until "Open report" has the ring | A ring stands around it | 15 s |
 | 12 | Press Return | The panel | 5 s |
@@ -284,7 +284,7 @@ First run: to confirm
 | 17 | Press Tab until "Architect" has the ring | The ring is on its line | 10 s |
 | 18 | Press Return | Its task | 5 s |
 | 19 | Press Tab | The ring moves to a control inside the panel, not to the top of the page | 3 s |
-| 20 | Press Shift Tab until "Close the council panel" has the ring | The ring is on the x | 15 s |
+| 20 | Press Shift Tab until "Close Council" has the ring | The ring is on the x | 15 s |
 | 21 | Press Return | The panel is gone | 3 s |
 
 ### Edge cases
@@ -331,7 +331,7 @@ Take a screenshot of the whole window with the panel open, and write the step nu
 
 ## Flow CHAT-COUNCIL-RUN-04: Lose the start, stop during it, queue behind a council and branch from it
 
-Covers: `panel:web/council-activity`, `panel:web/council-controls`, `sheet:web/council-panel`
+Covers: `panel:web/council-activity`, `panel:web/council-controls`, `panel:web/council-panel`
 
 First run: to confirm
 
@@ -339,7 +339,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: run `pnpm dev:accounts reset premium` first. In Settings, General, "Follow-up behavior" is "Queue". This flow takes about 25 minutes.
-- Anchors: the message box with the plus ("More composer options") and, while something works, a square ("Stop generation"); the place of the answer under your last message.
+- Anchors: the message box with the plus ("Add attachments and tools") and, while something works, a square ("Stop generation"); the place of the answer under your last message.
 
 ### Steps
 
@@ -347,7 +347,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Type `QA short` | The words are in the box | 2 s |
 | 2 | Press Return | An ordinary answer, so that the chat is saved | 30 s |
-| 3 | Click the plus ("More composer options") | The menu | 5 s |
+| 3 | Click the plus ("Add attachments and tools") | The menu | 5 s |
 | 4 | Click "Council" | "Council" stands in the message box | 3 s |
 | 5 | Type `QA long` | The words are in the box; above it "Very high cost" and "Usually" with a share of your week | 10 s |
 | 6 | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
@@ -379,7 +379,7 @@ First run: to confirm
 | 27 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
 | 28 | Loading | Reload | The chat with "Council stopped."; nothing starts again | 30 s |
 | 29 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 30 | Repeated press | Click the plus ("More composer options") | The menu | 5 s |
+| 30 | Repeated press | Click the plus ("Add attachments and tools") | The menu | 5 s |
 | 31 | Repeated press | Click "Council" | "Council" stands in the message box | 3 s |
 | 32 | Repeated press | Type `QA long` | The words are in the box | 2 s |
 | 33 | Repeated press | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
@@ -392,7 +392,7 @@ First run: to confirm
 | 40 | Input limits | Not applicable: the limits of the message to a council are in CHAT-COUNCIL-RUN-01. | - | - |
 | 41 | Empty | Click "Open report" beside "Council stopped." | "This council ended before it found anything.", or its plan | 5 s |
 | 42 | Error | Not applicable: the server that fails is steps 6 to 10 of this flow. | - | - |
-| 43 | Offline | Click the plus ("More composer options") | The menu | 5 s |
+| 43 | Offline | Click the plus ("Add attachments and tools") | The menu | 5 s |
 | 44 | Offline | Click "Council" | "Council" stands in the message box | 3 s |
 | 45 | Offline | Type `QA short` | The words are in the box | 2 s |
 | 46 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |

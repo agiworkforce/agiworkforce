@@ -182,7 +182,7 @@ First run: to confirm
 | 12 | Tap a step, then "View full output" ("View full output for" the tool) | A full view with "Share" and an x ("Close tool details") | 5 s |
 | 13 | Type the words of step 1 again | The words are in the box | 3 s |
 | 14 | Tap the arrow ("Send message") | A new card | 30 s |
-| 15 | Tap "Allow for this chat" | "Allowed for this chat" with "Stop allowing" (read "Stop allowing" the tool "in this chat"), after the note "Conversation approvals last until you delete this chat or reset the tool in Settings, Connectors for this workspace." | 30 s |
+| 15 | Tap "Allow in this chat" | "Allowed in this chat" with "Stop allowing" (read "Stop allowing" the tool "in this chat"), after the note "Allow in this chat. Until you delete this chat." | 30 s |
 | 16 | Tap "Stop allowing" | A question with "Cancel" and a button that stops it | 8 s |
 | 17 | Tap the button that stops it | A line says it was stopped; the next call asks again | 8 s |
 | 18 | Look at a step that failed or lapsed | "Retry" or "Resend" (and the step name); a lapsed one reads "Approval expired" | 10 s |

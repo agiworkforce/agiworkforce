@@ -9,17 +9,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import {
-  PanelsTopLeft,
-  X,
-  FileCode,
-  FilePlus2,
-  PanelRightOpen,
-  FolderDown,
-  ShieldCheck,
-} from 'lucide-react';
-import { cn } from '@shared/lib/utils';
-import { Button, EmptyState, useConfirmAction } from '@agiworkforce/ui';
+import { Download, FilePlus2, PanelsTopLeft, ShieldCheck } from '@agiworkforce/icons';
+import { EmptyState, useConfirmAction } from '@agiworkforce/ui';
 import { useChatProjectStore } from '@agiworkforce/unified-chat';
 import type { PrivacyMode, SharedArtifact } from '@agiworkforce/types';
 import {
@@ -28,7 +19,6 @@ import {
   type PublishResult,
 } from '@agiworkforce/artifacts';
 import {
-  ARTIFACT_PANEL_OVERLAY_QUERY,
   generatedFileArtifactId,
   useArtifactsStore,
   type Artifact,
@@ -46,7 +36,6 @@ import {
 } from './ArtifactPreview';
 import { uploadProjectKnowledgeFile } from '@features/projects/services/project-knowledge-upload';
 import { StreamingArtifactView } from './StreamingArtifactView';
-import { lineageTabs } from './artifact-lineage';
 import { NEW_ARTIFACT_LABEL, NewArtifactMenu } from './templates/NewArtifactMenu';
 import { downloadAllArtifacts } from '../../utils/downloadArtifacts';
 import { groupGeneratedImageOutputs } from '../../utils/turn-artifacts';
@@ -66,12 +55,7 @@ import { usePublicationView } from './usePublicationView';
 import { toUserMessage } from '@/lib/user-error-message';
 import { conversationHoldsLocalTurns } from '../../lib/local-origin';
 import { ArtifactPrivacyNotice } from '@/features/onboarding/components/ArtifactPrivacyNotice';
-import { useUIStore } from '@shared/stores/layout-store';
-import { TASK_DOCK_ARTIFACTS_LABEL, TASK_DOCK_LABEL } from '../../lib/agi-work';
-import { useOverlayDialog } from '../../hooks/use-overlay-dialog';
-import { HeaderCountButton } from '../HeaderCountButton';
-import { SidePanelResizeHandle, useSidePanelWidth } from '../SidePanelResizeHandle';
-import { dockedPanelStyle, useRoomToDock } from '../useRoomToDock';
+import { useSidePanelCoversChat } from '../side-panel/side-panel-place';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { ARTIFACT_STORAGE_NOTICE_SETTINGS_LABEL } from '@/features/onboarding/lib/artifact-storage-notice-copy';
 import type { ArtifactMenuItem } from './ArtifactMoreMenu';
@@ -87,60 +71,6 @@ const ARTIFACT_DELETED_NOTICE =
   'This artifact was deleted somewhere else while your edit was waiting. Your edit is shown here and nowhere else.';
 const ARTIFACT_DELETED_KEEP = 'Keep as a new artifact';
 const ARTIFACT_DELETED_LET_GO = 'Let it go';
-
-function ArtifactTab({
-  artifact,
-  isSelected,
-  onSelect,
-}: {
-  artifact: Artifact;
-  isSelected: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      onClick={onSelect}
-      className={cn(
-        'flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
-        isSelected
-          ? 'bg-[var(--chat-surface-selected)] text-foreground'
-          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-      )}
-      title={artifact.title}
-    >
-      <FileCode className="h-3 w-3 shrink-0" />
-      <span className="max-w-[120px] truncate">{artifact.title}</span>
-    </button>
-  );
-}
-
-/**
- * The task dock and this panel share one right slot, so an artifact opening
- * over a running task must leave a way back to it rather than replacing it.
- */
-function SlotTabs({ onShowTaskDock }: { onShowTaskDock: () => void }) {
-  return (
-    <div className="flex items-center gap-1 border-b border-border px-3 py-2" role="tablist">
-      <button
-        type="button"
-        role="tab"
-        aria-selected={false}
-        onClick={onShowTaskDock}
-        className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground motion-reduce:transition-none"
-      >
-        {TASK_DOCK_LABEL}
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected
-        className="rounded-lg bg-muted px-3 py-1.5 text-xs font-medium text-primary"
-      >
-        {TASK_DOCK_ARTIFACTS_LABEL}
-      </button>
-    </div>
-  );
-}
 
 export async function publishableArtifact(
   artifact: Artifact,
@@ -201,7 +131,6 @@ function ArtifactsEmptyState() {
 function ArtifactViewer({
   artifact,
   versionHistory,
-  onClose,
   publishArtifact,
   artifactAudience,
   publishedLink,
@@ -216,7 +145,6 @@ function ArtifactViewer({
 }: {
   artifact: Artifact;
   versionHistory: SharedArtifact[];
-  onClose: () => void;
   publishArtifact?: (selection: ArtifactPublishSelection) => Promise<PublishResult>;
   artifactAudience?: ArtifactAudienceControl;
   publishedLink?: string;
@@ -236,7 +164,6 @@ function ArtifactViewer({
         versionHistory={versionHistory}
         className="mt-0 rounded-none border-0"
         variant="panel"
-        onClose={onClose}
         publicationScope={publicationScope}
         {...(publishArtifact ? { publishArtifact } : {})}
         {...(artifactAudience ? { artifactAudience } : {})}
@@ -300,24 +227,6 @@ export function resolveArtifactOriginPrivacyMode(
   ]);
 }
 
-function useOverlayLayout(): 'unknown' | 'mobile' | 'desktop' {
-  const [layout, setLayout] = useState<'unknown' | 'mobile' | 'desktop'>('unknown');
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      setLayout('desktop');
-      return;
-    }
-    const query = window.matchMedia(ARTIFACT_PANEL_OVERLAY_QUERY);
-    const apply = () => setLayout(query.matches ? 'mobile' : 'desktop');
-    apply();
-    query.addEventListener('change', apply);
-    return () => query.removeEventListener('change', apply);
-  }, []);
-
-  return layout;
-}
-
 function readArtifactDeepLink(): string | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -349,12 +258,9 @@ export function ArtifactsPanel({
     setPanelOpen,
   } = useArtifactsStore();
   const activeConversationId = useChatStore((s) => s.activeConversationId);
-  const taskDockOpen = useUIStore((s) => s.taskDockOpen);
   const streaming = useStreamingArtifactStore((s) => s.streaming);
-  const panelWidth = useSidePanelWidth();
-  const layout = useOverlayLayout();
+  const coversChat = useSidePanelCoversChat();
   const panelRef = useRef<HTMLDivElement>(null);
-  const roomToDock = useRoomToDock(panelRef, panelOpen);
 
   const conversationMessages = useChatStore((s) =>
     activeConversationId
@@ -433,9 +339,19 @@ export function ArtifactsPanel({
         visibleMessageIds.has(artifact.messageId),
     );
 
-  // One tab per file: updates of the same file are versions, reached from the header.
-  const tabs = lineageTabs(artifacts);
   const selectedArtifact = artifacts.find((a) => a.id === selectedArtifactId) ?? artifacts[0];
+
+  const shownArtifactId = selectedArtifact?.id;
+  useEffect(() => {
+    if (
+      shownArtifactId &&
+      selectedArtifactId &&
+      !streaming &&
+      shownArtifactId !== selectedArtifactId
+    ) {
+      selectArtifact(shownArtifactId);
+    }
+  }, [selectArtifact, selectedArtifactId, shownArtifactId, streaming]);
 
   const selectedMessage = selectedArtifact?.messageId
     ? conversationMessages.find((message) => message.id === selectedArtifact.messageId)
@@ -699,17 +615,13 @@ export function ArtifactsPanel({
     store.setPanelOpen(true);
   }, [deepLinkId, artifactCount]);
 
-  const docked = layout === 'desktop' && roomToDock;
-  const isModalOverlay = !docked && layout !== 'unknown' && panelOpen;
-  const closeModalOverlay = useCallback(() => setPanelOpen(false), [setPanelOpen]);
-  useOverlayDialog(panelRef, isModalOverlay, closeModalOverlay);
   const requestEdits = useCallback(
     (prompt: string) => {
       const sent = onRequestEdits?.(prompt) ?? false;
-      if (sent && isModalOverlay) setPanelOpen(false);
+      if (sent && coversChat) setPanelOpen(false);
       return sent;
     },
-    [onRequestEdits, isModalOverlay, setPanelOpen],
+    [onRequestEdits, coversChat, setPanelOpen],
   );
 
   const { openSettings } = useSettingsModal();
@@ -762,7 +674,7 @@ export function ArtifactsPanel({
             label: 'Download all',
             group: PANEL_MENU_GROUP,
             ariaLabel: 'Download all artifacts as zip',
-            icon: FolderDown,
+            icon: Download,
             onSelect: downloadAll,
           },
         ]
@@ -780,7 +692,6 @@ export function ArtifactsPanel({
   if (!panelOpen) return null;
 
   const viewingArtifact = Boolean(selectedArtifact) && !showStreamingView;
-  const tabCount = tabs.length + (streamingArtifact ? 1 : 0);
   const saveProblem = persistenceDegraded || cloudSyncStatus === 'error';
   const savedToAccount =
     activeConversation !== null &&
@@ -791,109 +702,10 @@ export function ArtifactsPanel({
     <>
       {confirmDialog}
       <div
-        className={cn(
-          'fixed inset-0 z-[var(--z-panel-backdrop)] bg-[var(--scrim)]',
-          !isModalOverlay && 'sm:hidden',
-        )}
-        onClick={() => setPanelOpen(false)}
-        aria-hidden="true"
-      />
-
-      <div
         ref={panelRef}
         data-testid="artifacts-panel"
-        role={isModalOverlay ? 'dialog' : undefined}
-        aria-modal={isModalOverlay ? true : undefined}
-        aria-label={isModalOverlay ? 'Artifacts' : undefined}
-        tabIndex={isModalOverlay ? -1 : undefined}
-        style={
-          docked
-            ? dockedPanelStyle(panelWidth)
-            : isModalOverlay && layout === 'desktop'
-              ? { width: panelWidth, maxWidth: '100%' }
-              : undefined
-        }
-        className={cn(
-          'flex flex-col border-s border-border outline-none',
-          'bg-card',
-          'fixed inset-y-0 end-0 z-[var(--z-panel)] w-full',
-          layout === 'unknown' || docked
-            ? 'sm:relative sm:inset-auto sm:z-auto sm:w-full md:w-1/2 lg:w-[480px] sm:min-w-[280px] sm:shrink'
-            : null,
-          'animate-in slide-in-from-right duration-moved',
-        )}
+        className="flex min-h-0 flex-1 flex-col bg-background"
       >
-        {docked && <SidePanelResizeHandle label="Resize artifacts panel" />}
-        {/* @container: this strip lives inside the split pane, which can be
-            dragged down to MIN_SIDE_PANEL_WIDTH while the window stays wide, so
-            viewport breakpoints would reveal labels at a width it never has. */}
-        {!viewingArtifact && (
-          <div className="@container flex h-12 shrink-0 items-center justify-between border-b border-[var(--chat-border-subtle)] px-4">
-            <div className="flex min-w-0 items-center gap-2 overflow-hidden">
-              <PanelRightOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <h2 className="shrink-0 text-h5 text-foreground">Artifacts</h2>
-              {artifacts.length > 0 && (
-                <span className="shrink-0 rounded-compact bg-muted px-1.5 py-0.5 text-caption font-medium text-primary">
-                  {artifacts.length}
-                </span>
-              )}
-              {persistenceDegraded && (
-                <span
-                  className="shrink-0 whitespace-nowrap text-caption text-danger"
-                  title="Browser storage is full, so artifacts are not being saved. They will disappear when this tab is closed."
-                >
-                  Not saved
-                </span>
-              )}
-              {cloudSyncStatus !== 'idle' && (
-                <span
-                  className={cn(
-                    'shrink-0 whitespace-nowrap text-caption',
-                    cloudSyncStatus === 'error' ? 'text-danger' : 'text-muted-foreground',
-                  )}
-                  title={cloudSyncStatus === 'error' ? (cloudSyncError ?? undefined) : undefined}
-                >
-                  {cloudSyncStatus === 'syncing'
-                    ? 'Saving…'
-                    : cloudSyncStatus === 'error'
-                      ? 'Couldn’t save, retrying'
-                      : 'Saved'}
-                </span>
-              )}
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              <NewArtifactMenu
-                conversationId={activeConversationId ?? null}
-                {...(onRequestEdits ? { onRequestEdits: requestEdits } : {})}
-              />
-              {artifacts.length > 1 && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={downloadAll}
-                  className="h-7 px-2 text-xs"
-                  title="Download all artifacts as zip"
-                  aria-label="Download all artifacts as zip"
-                >
-                  <FolderDown className="h-3.5 w-3.5" />
-                  <span className="hidden @[26rem]:inline">Download all</span>
-                </Button>
-              )}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setPanelOpen(false)}
-                className="h-7 w-7 p-0"
-                aria-label="Close artifacts panel"
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {taskDockOpen && <SlotTabs onShowTaskDock={() => setPanelOpen(false)} />}
-
         {viewingArtifact && saveProblem && (
           <p
             role="status"
@@ -908,153 +720,82 @@ export function ArtifactsPanel({
             {persistenceDegraded ? 'Not saved' : 'Couldn’t save, retrying'}
           </p>
         )}
-
-        {artifacts.length === 0 && !streamingArtifact ? (
-          <ArtifactsEmptyState />
-        ) : (
-          <>
-            {(!viewingArtifact || tabCount > 1) && (
-              <div className="border-b border-border px-3 py-2">
-                <div className="flex gap-1 overflow-x-auto scrollbar-none">
-                  {tabs.map(({ artifact, memberIds }) => (
-                    <ArtifactTab
-                      key={artifact.id}
-                      artifact={artifact}
-                      isSelected={selectedArtifact ? memberIds.has(selectedArtifact.id) : false}
-                      onSelect={() => selectArtifact(artifact.id)}
-                    />
-                  ))}
-                  {streamingArtifact && (
-                    <button
-                      onClick={() => selectArtifact(streamingArtifact.artifactId)}
-                      className={cn(
-                        'flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
-                        showStreamingView
-                          ? 'bg-[var(--chat-surface-selected)] text-foreground'
-                          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                      )}
-                      title={streamingArtifact.title}
-                    >
-                      <span
-                        className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-primary"
-                        aria-hidden="true"
-                      />
-                      <span className="max-w-[120px] truncate">{streamingArtifact.title}</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {selectedConflict && (
-              <div
-                className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2"
-                style={{
-                  borderColor: 'var(--chat-warning-border)',
-                  background: 'var(--chat-warning-bg)',
-                  color: 'var(--chat-warning-fg)',
-                }}
-                data-testid="artifact-conflict-notice"
+        {selectedConflict && (
+          <div
+            className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2"
+            style={{
+              borderColor: 'var(--chat-warning-border)',
+              background: 'var(--chat-warning-bg)',
+              color: 'var(--chat-warning-fg)',
+            }}
+            data-testid="artifact-conflict-notice"
+          >
+            <span className="min-w-0 text-xs">
+              {selectedConflict.deleted ? ARTIFACT_DELETED_NOTICE : ARTIFACT_CONFLICT_NOTICE}
+            </span>
+            <div className="ms-auto flex shrink-0 items-center gap-3">
+              <button
+                type="button"
+                onClick={() => resolveArtifactConflict(selectedConflict.id, 'mine')}
+                className="inline-flex min-h-6 items-center px-1 text-xs font-semibold underline underline-offset-2"
               >
-                <span className="min-w-0 text-xs">
-                  {selectedConflict.deleted ? ARTIFACT_DELETED_NOTICE : ARTIFACT_CONFLICT_NOTICE}
-                </span>
-                <div className="ms-auto flex shrink-0 items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => resolveArtifactConflict(selectedConflict.id, 'mine')}
-                    className="inline-flex min-h-6 items-center px-1 text-xs font-semibold underline underline-offset-2"
-                  >
-                    {selectedConflict.deleted ? ARTIFACT_DELETED_KEEP : ARTIFACT_CONFLICT_KEEP_MINE}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      selectedConflict.deleted
-                        ? confirm({
-                            title: 'Let this edit go?',
-                            description:
-                              'The artifact is already deleted, and this erases your edit of it too. It cannot be brought back.',
-                            confirmLabel: 'Erase my edit',
-                            onConfirm: () => resolveArtifactConflict(selectedConflict.id, 'theirs'),
-                          })
-                        : resolveArtifactConflict(selectedConflict.id, 'theirs')
-                    }
-                    className="inline-flex min-h-6 items-center px-1 text-xs underline underline-offset-2"
-                  >
-                    {selectedConflict.deleted
-                      ? ARTIFACT_DELETED_LET_GO
-                      : ARTIFACT_CONFLICT_KEEP_THEIRS}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <div className="relative flex flex-1 flex-col overflow-hidden bg-background">
-              {showStreamingView && streamingArtifact ? (
-                <StreamingArtifactView artifact={streamingArtifact} />
-              ) : selectedArtifact ? (
-                <ArtifactViewer
-                  artifact={selectedArtifact}
-                  publicationScope={publicationScope}
-                  awaitingApproval={awaitingApproval}
-                  versionHistory={getArtifactVersions(selectedArtifact.id)}
-                  onClose={() => setPanelOpen(false)}
-                  publishArtifact={makePublishHandler(selectedArtifact)}
-                  {...(artifactAudience ? { artifactAudience } : {})}
-                  {...(publishDetails ? { publishedLink: publishDetails.shareUrl } : {})}
-                  {...(projectLink ? { projectLink } : {})}
-                  projectSave={projectSave}
-                  {...(onRequestEdits ? { onRequestEdits: requestEdits } : {})}
-                  liveRuntime={selectedArtifactKey === selectedArtifact.id}
-                  panelMenuItems={panelMenuItems}
-                  panelMenuAnchor={
-                    <NewArtifactMenu
-                      conversationId={activeConversationId ?? null}
-                      {...(onRequestEdits ? { onRequestEdits: requestEdits } : {})}
-                      open={newFromTemplateOpen}
-                      onOpenChange={setNewFromTemplateOpen}
-                      hideTrigger
-                      returnFocusRef={menuReturnFocusRef}
-                    />
-                  }
-                />
-              ) : (
-                <ArtifactsEmptyState />
-              )}
+                {selectedConflict.deleted ? ARTIFACT_DELETED_KEEP : ARTIFACT_CONFLICT_KEEP_MINE}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  selectedConflict.deleted
+                    ? confirm({
+                        title: 'Let this edit go?',
+                        description:
+                          'The artifact is already deleted, and this erases your edit of it too. It cannot be brought back.',
+                        confirmLabel: 'Erase my edit',
+                        onConfirm: () => resolveArtifactConflict(selectedConflict.id, 'theirs'),
+                      })
+                    : resolveArtifactConflict(selectedConflict.id, 'theirs')
+                }
+                className="inline-flex min-h-6 items-center px-1 text-xs underline underline-offset-2"
+              >
+                {selectedConflict.deleted ? ARTIFACT_DELETED_LET_GO : ARTIFACT_CONFLICT_KEEP_THEIRS}
+              </button>
             </div>
-          </>
+          </div>
         )}
+
+        <div className="relative flex flex-1 flex-col overflow-hidden bg-background">
+          {showStreamingView && streamingArtifact ? (
+            <StreamingArtifactView artifact={streamingArtifact} />
+          ) : selectedArtifact ? (
+            <ArtifactViewer
+              artifact={selectedArtifact}
+              publicationScope={publicationScope}
+              awaitingApproval={awaitingApproval}
+              versionHistory={getArtifactVersions(selectedArtifact.id)}
+              publishArtifact={makePublishHandler(selectedArtifact)}
+              {...(artifactAudience ? { artifactAudience } : {})}
+              {...(publishDetails ? { publishedLink: publishDetails.shareUrl } : {})}
+              {...(projectLink ? { projectLink } : {})}
+              projectSave={projectSave}
+              {...(onRequestEdits ? { onRequestEdits: requestEdits } : {})}
+              liveRuntime={selectedArtifactKey === selectedArtifact.id}
+              panelMenuItems={panelMenuItems}
+              panelMenuAnchor={
+                <NewArtifactMenu
+                  conversationId={activeConversationId ?? null}
+                  {...(onRequestEdits ? { onRequestEdits: requestEdits } : {})}
+                  open={newFromTemplateOpen}
+                  onOpenChange={setNewFromTemplateOpen}
+                  hideTrigger
+                  returnFocusRef={menuReturnFocusRef}
+                />
+              }
+            />
+          ) : (
+            <ArtifactsEmptyState />
+          )}
+        </div>
         {savedToAccount && <ArtifactPrivacyNotice className="m-3 shrink-0" />}
       </div>
     </>
-  );
-}
-
-export function ArtifactsToggleButton({ onToggle }: { onToggle?: () => void } = {}) {
-  const { getConversationArtifacts, panelOpen, togglePanel } = useArtifactsStore();
-  const activeConversationId = useChatStore((s) => s.activeConversationId);
-  const messages = useChatStore((state) =>
-    activeConversationId
-      ? (state.messagesByConversation[activeConversationId] ?? state.messages)
-      : state.messages,
-  );
-
-  // Shift+Cmd/Ctrl+A is claimed by the single useKeyboardShortcuts call in
-  // WebChatPage, which calls this same store's togglePanel; a second
-  // instance here would double-fire and cancel itself out.
-  const allArtifacts = activeConversationId ? getConversationArtifacts(activeConversationId) : [];
-  const imageAliases = generatedImageAliasArtifacts(allArtifacts, messages);
-  const artifacts = allArtifacts.filter((artifact) => !imageAliases.has(artifact.id));
-
-  return (
-    <HeaderCountButton
-      icon={PanelsTopLeft}
-      label={panelOpen ? 'Close artifacts panel' : 'Open artifacts panel'}
-      title="Artifacts"
-      open={panelOpen}
-      count={artifacts.length}
-      onToggle={onToggle ?? togglePanel}
-    />
   );
 }

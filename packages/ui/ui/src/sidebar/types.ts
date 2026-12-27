@@ -20,7 +20,7 @@ export interface SidebarSession {
    * not "idle", a host that cannot observe run state simply omits it rather
    * than asserting a conversation is idle when it may not be.
    */
-  runState?: 'running';
+  runState?: 'running' | 'failed';
   /** The chat ran a task. The row looks the same and says so in its accessible name. */
   agiWork?: boolean;
   /** Marked unread from the row menu; renders the title with more weight. */

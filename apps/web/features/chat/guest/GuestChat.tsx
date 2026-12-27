@@ -215,7 +215,7 @@ export function GuestChat({ dailyLimit, signInHref, signUpHref }: GuestChatProps
   const hasDraft = draft.trim().length > 0;
 
   const composer = (
-    <div className="flex flex-row items-end gap-2 rounded-2xl border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)] p-1.5 transition-shadow duration-quick focus-within:shadow-e2 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]">
+    <div className="flex flex-row items-end gap-2 rounded-[var(--corner-bubble)] border border-[var(--chat-border)] bg-[var(--chat-input-bg)] p-1.5 transition-shadow duration-quick focus-within:shadow-e2 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]">
       <textarea
         ref={inputRef}
         rows={1}
@@ -232,7 +232,7 @@ export function GuestChat({ dailyLimit, signInHref, signUpHref }: GuestChatProps
         disabled={Boolean(blocked)}
         disabledReason={blocked ? undefined : SEND_EMPTY_REASON}
         onClick={streaming ? stop : send}
-        className="shrink-0"
+        className="mb-1 me-0.5"
       />
     </div>
   );
@@ -240,7 +240,7 @@ export function GuestChat({ dailyLimit, signInHref, signUpHref }: GuestChatProps
   const blockedNotice = blocked ? (
     <div
       role="alert"
-      className="rounded-2xl border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)] p-4"
+      className="rounded-[var(--corner-bubble)] border border-[var(--chat-border)] bg-[var(--chat-input-bg)] p-4"
     >
       <p className="text-sm text-foreground">{blocked}</p>
       <div className="mt-3 flex flex-wrap gap-2">

@@ -291,9 +291,9 @@ First run: to confirm
 | 21 | Click "Run this on a schedule" | The Scheduled page with a dialog "New task", its "Task name" and "Task instructions" filled in with this request. Close it without saving | 5 s |
 | 22 | Open "More" | "Save as skill" is on screen | 5 s |
 | 23 | Click "Save as skill" | No form: "Turn the work we just finished in this chat into a reusable skill I can use again." is sent as your next message | 15 s |
-| 24 | Click "Branch conversation from here" | "Creating branch…", then a toast "Conversation branch created" and a new chat, its name ending in "(branch)", that ends at this answer; the first chat keeps its messages, and both show "1/2" or "2/2" with "Previous branch" and "Next branch" above that answer | 15 s |
+| 24 | Click the three dots ("More message actions"), then "Branch conversation from here" | "Creating branch…", then a toast "Conversation branch created" and a new chat, its name ending in "(branch)", that ends at this answer; the first chat keeps its messages, and both show "1/2" or "2/2" with "Previous branch" and "Next branch" above that answer | 15 s |
 
-A line "Previous chats this answer used" appears when the answer drew on earlier chats; each link reads "Open the source conversation" with its title and date, and opens that chat. BLOCKED on the test model. "Sources" (read aloud "Show sources") is there when the answer has sources.
+A line "Previous chats this answer used" appears when the answer drew on earlier chats; each link reads "Open the source conversation" with its title and date, and opens that chat. BLOCKED on the test model. "Show sources" is in the three dots when the answer has sources.
 
 A request for approval that was set aside with "Write a message instead" has a button "Answer" beside its line; `chat/tools-approvals-and-tasks.md` tests it.
 
@@ -369,13 +369,13 @@ First run: to confirm
 
 - Start: a new chat, signed in as `premium`, gate on Normal.
 - State: web search and code running are available to the account or their steps are BLOCKED.
-- Anchors: the greeting on an empty chat; the message box.
+- Anchors: the question on the page of a new chat; the message box.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look at the greeting of a new chat | A greeting in the middle; inside a workspace it reads "What should we build in" its name "?", with the name as a button ("Change workspace from" its name) | 5 s |
+| 1 | Look at the page of a new chat | "What do you want to get done?" above the message box; in a workspace of an organization a grey line under it names the workspace. Only the older Desktop screen asks "What should we build in" a folder's name, which is a button ("Change workspace from" its name) | 5 s |
 | 2 | Type `QA think` | The words stand in the field | 2 s |
 | 3 | Press Return | A line such as "Thought for" a time, or "Thought process", above "I thought about it, and the answer is 42." | 20 s |
 | 4 | Click that line (read aloud "Show agent activity: " and the line) | A second line "Thought for" a time shows under it | 3 s |

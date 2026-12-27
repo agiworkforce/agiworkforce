@@ -115,7 +115,7 @@ export function ArtifactMoreMenu({ items }: { items: readonly ArtifactMenuItem[]
           id={menuId}
           role="menu"
           aria-label={MORE_ARTIFACT_ACTIONS_LABEL}
-          className="absolute end-0 top-full z-[var(--z-dropdown)] mt-1 max-h-[min(70vh,28rem)] w-60 overflow-y-auto rounded-xl border border-[var(--chat-border-strong)] bg-[var(--chat-surface-overlay)] p-1 shadow-e2"
+          className="absolute end-0 top-full z-[var(--z-dropdown)] mt-1 max-h-[min(70vh,28rem)] w-60 overflow-y-auto rounded-lg border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] p-1 shadow-e2"
         >
           {items.map((item, index) => {
             const Icon = item.icon;
@@ -144,7 +144,7 @@ export function ArtifactMoreMenu({ items }: { items: readonly ArtifactMenuItem[]
                     item.onSelect();
                   }}
                   className={cn(
-                    'flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-start text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:bg-[var(--chat-surface-hover)] focus-visible:outline-none disabled:opacity-50 sm:min-h-9',
+                    'flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:bg-[var(--chat-surface-hover)] focus-visible:outline-none disabled:opacity-50 sm:min-h-9',
                     item.className,
                   )}
                   aria-label={item.ariaLabel}

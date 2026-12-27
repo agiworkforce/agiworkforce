@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarClock, CircleAlert } from 'lucide-react';
 import { isBrowserUserActive, subscribeBrowserActivity } from '@agiworkforce/client-runtime';
-import { Button } from '@agiworkforce/ui';
+import { NOTICE_BUTTON_CLASS, NOTICE_MAIN_CLASS } from '@agiworkforce/ui';
 import { SERVICE_NOTICES_PATH, ServiceNoticeListSchema } from '@agiworkforce/cloud-contracts';
 import type { ServiceNotice, ServiceNoticeScope } from '@/lib/service-notices/types';
 import { ProductNoticeCard } from './ProductNotice';
@@ -121,14 +121,9 @@ export function ServiceNotices({ scope }: { scope: ServiceNoticeScope }) {
             tone={notice.tone}
             message={notice.message}
             action={
-              <Button
-                asChild
-                size="sm"
-                variant="outline"
-                className="shrink-0 pointer-coarse:min-h-11"
-              >
-                <Link href={notice.href}>{notice.linkLabel}</Link>
-              </Button>
+              <Link className={`${NOTICE_BUTTON_CLASS} ${NOTICE_MAIN_CLASS}`} href={notice.href}>
+                {notice.linkLabel}
+              </Link>
             }
             onDismiss={() => dismissNotice(notice.id)}
           />

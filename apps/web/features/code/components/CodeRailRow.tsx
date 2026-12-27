@@ -27,7 +27,7 @@ export interface CodeRailRowProps {
   menu?: ReactNode;
 }
 
-/** One session on one line: its title, then its state or, on hover, its age. */
+/** One session on one line: its title, then its state. */
 export function CodeRailRow({
   title,
   hint,
@@ -54,7 +54,7 @@ export function CodeRailRow({
         aria-label={title}
         aria-describedby={hasDetail ? `${stateId} ${detailId}` : stateId}
         aria-current={selected ? 'true' : undefined}
-        title={[title, hint ?? place, model?.label].filter(Boolean).join('\n')}
+        title={[title, hint ?? place, model?.label, age].filter(Boolean).join('\n')}
         onClick={onSelect}
       >
         <span className={styles['title']} dir="auto">
@@ -78,9 +78,6 @@ export function CodeRailRow({
             <>
               {archived && <span>{LOCAL_CODE_COPY.archivedLabel}</span>}
               <time dateTime={updatedAt}>
-                <span aria-hidden="true" className={styles['age']}>
-                  {age}
-                </span>
                 <span className="sr-only">{formatRelativeTime(updatedAt)}</span>
               </time>
             </>

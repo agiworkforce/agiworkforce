@@ -2,7 +2,6 @@ import { translateUiPlural } from '@agiworkforce/ui';
 import {
   approvedRootId,
   DesktopRuntimeError,
-  DEVELOPER_AGENT_MODE_LABELS,
   DEVELOPER_AGENT_MODES,
   isSshEnvironmentId,
   DEVELOPER_FILE_CHANGE_LABELS,
@@ -79,23 +78,23 @@ export const LOCAL_CODE_COPY = {
   testOutput: 'Test output',
   openInEditor: 'Open in VS Code',
   editorFailed: 'VS Code could not be opened.',
-  newSessionPrefix: 'New session in',
+  newSessionPrefix: 'New chat in',
   emptyNoFolders: 'No folder on this device is open to AGI yet.',
-  sessionsWithheld: 'To see a folder’s sessions, allow running commands for that folder.',
+  sessionsWithheld: 'To see a folder’s chats, allow running commands for that folder.',
   allowSessions: 'Allow running commands',
   allowLinkedSession: (folder: string) => `Allow running commands in ${folder}`,
   allowingSessions: 'Waiting for your answer',
   sessionsRefused:
     'Running commands in this folder was refused. That lasts until you quit Desktop, or until you withdraw the answer in Settings, under Capabilities.',
-  allowSessionsFailed: 'This folder could not be opened to coding sessions.',
+  allowSessionsFailed: 'This folder could not be opened for chats.',
   mcpAwaitingApproval: (name: string): string =>
     `The MCP server ${name} has not started. This project names it, and it waits for your approval.`,
   reviewMcpServer: (name: string): string => `Review ${name}…`,
   reviewingMcpServer: 'Waiting for your answer',
   mcpReviewFailed: 'That server could not be reviewed.',
   gitOff: (reason: string): string => `Git status is off for this folder: ${reason}.`,
-  loading: 'Loading local sessions',
-  openingSession: 'Opening session',
+  loading: 'Loading local chats',
+  openingSession: 'Opening chat',
   emptySessionHeading: 'Start a coding task',
   exploreProject: 'Explore the project',
   exploreProjectPrompt:
@@ -103,20 +102,19 @@ export const LOCAL_CODE_COPY = {
   findTests: 'Find the test command',
   findTestsPrompt:
     'Find the command for running this project’s tests and explain any setup it needs. Leave the files unchanged.',
-  composerPlaceholder: 'Continue this session',
   send: 'Send',
   stop: 'Stop',
   stopping: 'Stopping',
   working: 'Working',
-  back: 'Back to cloud sessions',
+  back: 'Back to cloud chats',
   transcriptTruncated: 'Only the most recent messages are shown.',
   approvalHeading: 'Approval required',
   approve: 'Approve and continue',
   reject: 'Deny',
   runtimeStopped: 'The local runtime stopped.',
   activityReloaded:
-    'Some live activity could not be kept. The session was read again; check its history for details.',
-  startFailed: 'That session could not be started.',
+    'Some live activity could not be kept. The chat was read again; check its history for details.',
+  startFailed: 'That chat could not be started.',
   startNeedsCommandAccess: 'Allow command access for this folder to load models and start a task.',
   startCommandAccessDenied:
     'Command access was denied for this folder. To ask again, clear the refusal in Settings under Capabilities.',
@@ -126,18 +124,18 @@ export const LOCAL_CODE_COPY = {
     `${model} cannot run on this machine yet: ${provider} needs a sign-in first.`,
   modelNotInPlan: (model: string): string => `${model} is not included in your plan.`,
   modelNotOffered: (model: string): string =>
-    `${model} is not available in coding sessions on your plan. Choose another model.`,
+    `${model} is not available in ${PRODUCT_NAMES.code} on your plan. Choose another model.`,
   cloudModelsFromPlan: (plan: string): string =>
-    `Cloud models in sessions on this computer are included from the ${plan} plan.`,
-  cloudModelsNotInPlan: 'Your plan does not include cloud models in sessions on this computer.',
+    `Cloud models in chats on this computer are included from the ${plan} plan.`,
+  cloudModelsNotInPlan: 'Your plan does not include cloud models in chats on this computer.',
   modelsUnread: "This folder's models have not been read yet. Try again in a moment.",
   setUpLocalModel: 'Set up a local model',
   chooseModel: 'Choose a model',
-  newSessionWith: (model: string): string => `New session with ${model}`,
+  newSessionWith: (model: string): string => `New chat with ${model}`,
   cloudModels: 'Cloud',
-  readFailed: 'That session could not be opened.',
-  searchFailed: 'Local sessions could not be searched.',
-  retryRead: 'Retry loading session',
+  readFailed: 'That chat could not be opened.',
+  searchFailed: 'Local chats could not be searched.',
+  retryRead: 'Retry loading chat',
   storedTurnStopped: 'The previous turn stopped early. You can continue here.',
   turnFailed: 'That message could not be sent.',
   changesFailed: 'The changes in this folder could not be read.',
@@ -215,16 +213,16 @@ export const LOCAL_CODE_COPY = {
   unpinSession: 'Unpin',
   renameSession: 'Rename',
   restoreSession: 'Restore',
-  sessionName: 'Session name',
-  sessionListOptions: 'Session list options',
+  sessionName: 'Chat name',
+  sessionListOptions: 'Chat list options',
   addSource: 'Add a folder or a repository',
   showArchived: 'Show archived',
   archivedLabel: 'Archived',
-  archivedSessionReadOnly: 'Restore this session before sending another message.',
+  archivedSessionReadOnly: 'Restore this chat before sending another message.',
   pinnedLabel: 'Pinned',
-  renameFailed: 'The session could not be renamed.',
+  renameFailed: 'The chat could not be renamed.',
   pinFailed: 'The pin could not be changed.',
-  restoreFailed: 'The session could not be restored.',
+  restoreFailed: 'The chat could not be restored.',
   browser: 'Browser',
   closeBrowser: 'Close browser',
   browserBack: 'Back',
@@ -263,7 +261,7 @@ export const LOCAL_CODE_COPY = {
   revokeProjectSkills: "Stop trusting this folder's skills",
   skillScopeLabels: { project: 'This folder', user: 'Your account', plugin: 'From a plugin' },
   memory: 'Memory',
-  memoryHeading: 'Remember for later sessions',
+  memoryHeading: 'Remember for later chats',
   memoryLabel: 'What to remember',
   memoryPlaceholder: 'A fact about this repository the agent should keep in mind',
   memoryProject: 'Project memory',
@@ -304,7 +302,6 @@ export const LOCAL_CODE_COPY = {
   sentWhileBusyQueued: 'A turn was already starting, so that message is queued to send after it.',
   bypassDeclined:
     'Bypass permissions was not allowed, so that message was not sent. It is back in the message box.',
-  stopShortcut: 'Stop (Esc)',
   agentMode: 'Permissions',
   reasoningEffort: 'Reasoning',
   reasoningDefault: 'Default',
@@ -312,15 +309,15 @@ export const LOCAL_CODE_COPY = {
   approvalIrreversible: 'Cannot be undone',
   approvalArrived: (title: string): string => `The agent needs your approval. ${title}`,
   approvalRunsIn: (folder: string): string => `Runs in ${folder}.`,
-  approvalSessionFolder: (folder: string): string => `The session works in ${folder}.`,
-  approvalModeNow: (mode: string): string => `Permissions are set to ${mode}.`,
-  approvalMoreAnswers: 'More answers',
+  approvalSessionFolder: (folder: string): string => `The chat works in ${folder}.`,
+  approvalWrite: 'Say what to change',
+  approvalWriteHint: 'Opens the message box under this question.',
   approvalConfirmHere: `Confirm this in the ${PRODUCT_NAMES.desktop} dialog. The agent waits until you answer it there.`,
   approvalMore: (count: number): string =>
     count === 1 ? '1 more approval is waiting.' : `${count} more approvals are waiting.`,
   alwaysAllowTitle: 'Always allow this command?',
   alwaysAllowBody: (prefix: string): string =>
-    `From now on the agent runs any command that starts with "${prefix}" without asking, in every folder on this computer and in every session. The rule is saved in the CLI on this computer and stays until you remove it there.`,
+    `From now on the agent runs any command that starts with "${prefix}" without asking, in every folder on this computer and in every chat. The rule is saved in the CLI on this computer and stays until you remove it there.`,
   alwaysAllowConfirm: 'Always allow',
   turnChanges: (count: number): string =>
     translateUiPlural('chat', 'counts.changedFiles', count, {
@@ -336,11 +333,11 @@ export const LOCAL_CODE_COPY = {
   imagesOnly: 'Paste or drop images here. Use the folder picker for other files.',
   addImages: 'Add images',
   imagesRequireFolder: 'Choose a folder before attaching images to this task.',
-  imagesWhileStarting: 'Wait for the session to open before attaching another image.',
+  imagesWhileStarting: 'Wait for the chat to open before attaching another image.',
   imagesDestinationChanged: 'The destination changed. Attach any images again before sending.',
   imageReadFailed: 'An image could not be read. Remove it or attach it again.',
-  imagesNeedUpdate: `Update ${PRODUCT_NAMES.desktop} to attach images to a coding session.`,
-  imagesUnavailableOverSsh: 'Image attachments are unavailable in SSH sessions.',
+  imagesNeedUpdate: `Update ${PRODUCT_NAMES.desktop} to attach images to a chat.`,
+  imagesUnavailableOverSsh: 'Image attachments are unavailable in chats over SSH.',
   tooManyImages: (limit: number): string => `A message can carry at most ${limit} images.`,
   tooManyFiles: (limit: number): string => `A message can carry at most ${limit} files.`,
   imageTooLarge: (limit: string): string => `Images must be ${limit} or smaller.`,
@@ -366,29 +363,28 @@ export const LOCAL_CODE_COPY = {
   skipQuestion: 'Skip',
   questionMore: (count: number): string =>
     count === 1 ? '1 more question is waiting.' : `${count} more questions are waiting.`,
-  sessionNotFound: 'That coding session is not on this device any more.',
-  sessionUnreadable:
-    'The coding sessions on this device could not be read, so that one is not open yet.',
-  sessionWithheld: 'Allow running commands in this folder to open that coding session.',
-  deleteSession: 'Delete session',
-  deleteSessionWhileRunning: 'Stop the running turn before deleting this session.',
-  deleteSessionTitle: 'Delete this session?',
-  deleteSessionConfirm: 'Delete session',
-  deleteFailed: 'That session could not be deleted.',
-  archiveSession: 'Archive session',
-  archiveSessionWhileRunning: 'Stop the running turn before archiving this session.',
-  archiveSessionTitle: 'Archive this session?',
-  archiveSessionConfirm: 'Archive session',
-  archiveFailed: 'That session could not be archived.',
+  sessionNotFound: 'That chat is not on this device any more.',
+  sessionUnreadable: 'The chats on this device could not be read, so that one is not open yet.',
+  sessionWithheld: 'Allow running commands in this folder to open that chat.',
+  deleteSession: 'Delete chat',
+  deleteSessionWhileRunning: 'Stop the running turn before deleting this chat.',
+  deleteSessionTitle: 'Delete this chat?',
+  deleteSessionConfirm: 'Delete chat',
+  deleteFailed: 'That chat could not be deleted.',
+  archiveSession: 'Archive chat',
+  archiveSessionWhileRunning: 'Stop the running turn before archiving this chat.',
+  archiveSessionTitle: 'Archive this chat?',
+  archiveSessionConfirm: 'Archive chat',
+  archiveFailed: 'That chat could not be archived.',
   takeOver: 'Take over',
-  takeOverTitle: 'Take over this session?',
+  takeOverTitle: 'Take over this chat?',
   takeOverConfirm: 'Take over',
-  takeOverFailed: 'This session could not be taken over.',
-  heldByAnotherProgram: 'Another program is writing this session.',
+  takeOverFailed: 'This chat could not be taken over.',
+  heldByAnotherProgram: 'Another program is writing in this chat.',
   heldElsewhere: (holder: string): string =>
-    `${holder} Wait until it hands the session back, or take the session over to continue here.`,
+    `${holder} Wait until it hands the chat back, or take the chat over to continue here.`,
   heldElsewhereNeedsUpdate: (holder: string): string =>
-    `${holder} Wait until it hands the session back, then send your message again.`,
+    `${holder} Wait until it hands the chat back, then send your message again.`,
   deleteArchives: 'Delete them too',
   deleteArchivesTitle: 'Delete the kept worktree archives?',
   deleteArchivesConfirm: 'Delete archives',
@@ -401,15 +397,15 @@ export const LOCAL_CODE_COPY = {
   bypassConfirmedFirst: 'You confirm it first.',
   agentModeNow: (label: string): string => `Permissions: ${label}`,
   forkHere: 'Branch from here',
-  forkHereLabel: 'Start a new session with the conversation up to the end of this turn',
-  forkFailed: 'A new session could not be started from that turn.',
+  forkHereLabel: 'Start a new chat with the conversation up to the end of this turn',
+  forkFailed: 'A new chat could not be started from that turn.',
   compactSession: 'Summarize conversation',
-  compactSessionWhileRunning: 'Stop the running turn before summarizing this session.',
+  compactSessionWhileRunning: 'Stop the running turn before summarizing this chat.',
   compactTitle: 'Summarize this conversation?',
   compactBody:
-    "This session's model condenses the older messages into one summary, so the agent has room to keep working. You still see every message here, but from now on the agent reads only the summary of them, and turns before the summary can no longer be rewound to. This cannot be undone. Your most recent turns and the files in this folder stay as they are.",
+    "This chat's model condenses the older messages into one summary, so the agent has room to keep working. You still see every message here, but from now on the agent reads only the summary of them, and turns before the summary can no longer be rewound to. This cannot be undone. Your most recent turns and the files in this folder stay as they are.",
   compactConfirm: 'Summarize',
-  compactFailed: 'This session could not be summarized.',
+  compactFailed: 'This chat could not be summarized.',
   compactRunning: 'Summarizing the conversation',
   compactCancel: 'Cancel',
   compactCancelled: 'Summarizing was cancelled. The conversation is unchanged.',
@@ -472,7 +468,7 @@ export function nextCycledAgentMode(current: DeveloperAgentMode): DeveloperAgent
 
 export const LOCAL_APPROVAL_DECISION_LABELS: Record<DeveloperApprovalDecision, string> = {
   approve_once: 'Allow once',
-  approve_for_session: 'Allow for this session',
+  approve_for_session: 'Allow for this chat',
   always_allow_command: 'Always allow',
   deny: 'Deny',
   deny_and_stop: 'Deny and stop',
@@ -552,7 +548,7 @@ const APPROVAL_ASK_REASONS: Readonly<
   saved_rule: 'Asks because a permission you saved says to.',
   untrusted_folder: 'Asks because you have not trusted this folder yet.',
   protected_path: 'Asks because it changes files that decide what runs on this computer.',
-  outside_folder: "Asks because it reaches files outside the session's folder.",
+  outside_folder: "Asks because it reaches files outside the chat's folder.",
   sensitive_file: 'Asks because it names a file that may hold a secret.',
   repeated_action: 'Asks because the agent repeated the same step several times.',
   agent_request: 'The agent asked for your approval itself.',
@@ -569,14 +565,9 @@ function folderName(folder: string): string {
  * one the permission mode is a fact beside the folder and the risk.
  */
 export function localApprovalFacts(approval: LocalApproval, folder: string): string[] {
-  const mode = approval.agentMode ? DEVELOPER_AGENT_MODE_LABELS[approval.agentMode] : null;
   const facts: string[] = [];
-  if (approval.askReason === 'permission_mode') {
-    if (mode) facts.push(`Asks because permissions are set to ${mode}.`);
-  } else if (approval.askReason) {
+  if (approval.askReason && approval.askReason !== 'permission_mode') {
     facts.push(APPROVAL_ASK_REASONS[approval.askReason]);
-  } else if (mode) {
-    facts.push(LOCAL_CODE_COPY.approvalModeNow(mode));
   }
   const name = folderName(folder);
   if (name !== '') {
@@ -789,14 +780,14 @@ export function localTurnFailureSentence(
     (isManagedAccountRoute(failure.provider) &&
       (failure.code === 'provider_auth_missing' || failure.code === 'provider_auth_invalid'))
   ) {
-    return 'This session could not use your AGI account because its sign-in has ended. Sign out of AGI and sign back in, then start a new session.';
+    return 'This chat could not use your AGI account because its sign-in has ended. Sign out of AGI and sign back in, then start a new chat.';
   }
   if (failure.code === 'plan_excludes_model') {
-    return 'Your plan does not include this model. Choose another model for the session, or change your plan in Billing.';
+    return 'Your plan does not include this model. Choose another model for the chat, or change your plan in Billing.';
   }
 
   if (failure.code === 'provider_auth_missing' && provider && login) {
-    return `No ${provider} key on this computer. Run ${login} in a terminal, then start a new session.`;
+    return `No ${provider} key on this computer. Run ${login} in a terminal, then start a new chat.`;
   }
   if (failure.code === 'provider_auth_invalid' && provider && login) {
     return `This computer's ${provider} key was refused. Run ${login} in a terminal to replace it.`;
@@ -811,7 +802,7 @@ export function localTurnFailureSentence(
     return 'This account has reached a usage limit its plan sets. Open Usage to see when it resets, then send it again.';
   }
   if (failure.code === 'provider_unavailable' && provider) {
-    return `${provider} could not be reached from this computer. If it runs on this computer, start it; or choose another model for this session.`;
+    return `${provider} could not be reached from this computer. If it runs on this computer, start it; or choose another model for this chat.`;
   }
   if (failure.code === 'stream_interrupted') {
     return provider
@@ -828,7 +819,7 @@ export function localTurnFailureSentence(
     return 'This computer could not reach the network.';
   }
   if (failure.code === 'context_window_exceeded') {
-    return 'This session is longer than the model can read. Start a new one to carry on.';
+    return 'This chat is longer than the model can read. Start a new one to carry on.';
   }
   if (failure.code === 'tool_denied') {
     return 'The agent stopped because a command it needed was denied.';
@@ -1134,7 +1125,7 @@ export const LOCAL_MODEL_SETUP_HEADING = 'Needs setup on this machine';
 
 export const LOCAL_MODEL_UPGRADE_HEADING = 'Not in your plan';
 
-export const LOCAL_MODEL_NOT_OFFERED_HEADING = 'Not available in coding sessions';
+export const LOCAL_MODEL_NOT_OFFERED_HEADING = `Not available in ${PRODUCT_NAMES.code}`;
 
 export const LOCAL_MODELS_HELP_ARTICLE = 'local-mode';
 
@@ -1944,7 +1935,7 @@ export const LOCAL_PLACEMENTS = ['local', 'worktree', 'worktree-with-changes'] a
 /** Where a new session runs: the folder itself, or a worktree only it changes. */
 export type LocalPlacement = (typeof LOCAL_PLACEMENTS)[number];
 
-export const LOCAL_PLACEMENT_HEADING = 'Run the session in';
+export const LOCAL_PLACEMENT_HEADING = 'Run the chat in';
 
 export const LOCAL_PLACEMENT_LABELS: Record<LocalPlacement, string> = {
   local: 'This folder',
@@ -1976,7 +1967,7 @@ export const LOCAL_REVIEW_COPY = {
   heading: 'Changes',
   refresh: 'Refresh changes',
   loading: 'Reading checkpoints',
-  empty: 'No turn in this session has changed a file yet.',
+  empty: 'No turn in this chat has changed a file yet.',
   turnLabel: (index: number): string => `Turn ${index}`,
   turnRunning: 'Still running',
   turnFiles: (count: number): string => (count === 1 ? '1 file' : `${count} files`),
@@ -2164,7 +2155,7 @@ export function localApplyConsequence(files: readonly string[]): string {
 }
 
 export function localRemoveWorktreeConsequence(name: string): string {
-  return `${name} and its checkout are deleted from this computer, and its session can no longer run. Everything the worktree held, committed or not, is kept in a git ref you can restore from.`;
+  return `${name} and its checkout are deleted from this computer, and its chat can no longer run. Everything the worktree held, committed or not, is kept in a git ref you can restore from.`;
 }
 
 /** Untracked files too large to snapshot, which a checkpoint neither shows nor restores. */
@@ -2213,8 +2204,8 @@ export function localWorktreeRemovedLine(snapshotRef: string): string {
 /** What the list says once a session has been archived. */
 export function localSessionArchivedLine(threadId: string, restorable: boolean): string {
   return restorable
-    ? 'Session archived. To bring it back, choose Show archived in the sidebar, then Restore.'
-    : `Session archived. To bring it back, run "agi session unarchive ${threadId}" in a terminal.`;
+    ? 'Chat archived. To bring it back, choose Show archived in the sidebar, then Restore.'
+    : `Chat archived. To bring it back, run "agi session unarchive ${threadId}" in a terminal.`;
 }
 
 /**
@@ -2222,7 +2213,7 @@ export function localSessionArchivedLine(threadId: string, restorable: boolean):
  * it, and what still happens to the turn that program is running.
  */
 export function localTakeOverConsequence(holder: string): string {
-  return `${holder} Taking the session over lets turns sent from this app run, and that program loses the session: the next turn it sends is refused until it takes the session back. A turn it is already running still finishes.`;
+  return `${holder} Taking the chat over lets turns sent from this app run, and that program loses the chat: the next turn it sends is refused until it takes the chat back. A turn it is already running still finishes.`;
 }
 
 /** What deleting a session did beyond removing it. */
@@ -2235,12 +2226,12 @@ export function localSessionDeletedLine(outcome: {
   const kept = outcome.keptWorktreeArchives.length;
   const removed = outcome.removedWorktreeArchives.length;
   return [
-    'Session deleted.',
+    'Chat deleted.',
     released === 0
       ? ''
       : released === 1
-        ? 'The worktree it used is free for another session.'
-        : `The ${released} worktrees it used are free for another session.`,
+        ? 'The worktree it used is free for another chat.'
+        : `The ${released} worktrees it used are free for another chat.`,
     kept === 0
       ? ''
       : kept === 1
@@ -2275,7 +2266,7 @@ export function localCleanupFailuresLine(
       : named === 1
         ? '1 older worktree could not be archived and is still on this computer.'
         : `${named} older worktrees could not be archived and are still on this computer.`;
-  return `${opening} This session runs in its new worktree.`;
+  return `${opening} This chat runs in its new worktree.`;
 }
 
 export function localCleanupFailureRow(failure: { worktreeId: string; reason: string }): string {
@@ -2327,14 +2318,14 @@ export function isLocalReviewShortcut(event: LocalShortcutEvent): boolean {
 export const LOCAL_WORKTREE_SETTINGS_COPY = {
   heading: 'Worktrees',
   intro:
-    'Each coding session started in a worktree gets its own checkout. When a new one is made, older ones beyond this count are removed, after everything in them is kept in git. Pinned worktrees and worktrees in use are never removed.',
+    'Each chat started in a worktree gets its own checkout. When a new one is made, older ones beyond this count are removed, after everything in them is kept in git. Pinned worktrees and worktrees in use are never removed.',
   label: 'Keep the newest',
   save: 'Save',
   saved: (keep: number): string =>
     keep === 1 ? 'Keeping the newest worktree.' : `Keeping the newest ${keep} worktrees.`,
   saveFailed: 'The worktree count was not saved.',
   notRunning:
-    'Start a coding session to change this. The count is kept by the CLI, which is not running yet.',
+    'Start a chat to change this. The count is kept by the CLI, which is not running yet.',
   readFailed: 'The worktree count could not be read.',
   range: (max: number): string => `Choose a whole number from 1 to ${max}.`,
   locationLabel: 'Location',
@@ -2348,9 +2339,9 @@ export const LOCAL_WORKTREE_SETTINGS_COPY = {
   prefixInvalid: (max: number): string =>
     `Use letters, numbers, dots, dashes and slashes, up to ${max} characters, starting with a letter or number.`,
   prefixSaved: 'Branch prefix saved.',
-  autoArchiveLabel: 'Archive idle sessions',
+  autoArchiveLabel: 'Archive idle chats',
   autoArchiveHelp:
-    'Local sessions you have not used for this long are archived. Archived sessions keep everything and can be restored; pinned and running ones are never archived.',
+    'Local chats you have not used for this long are archived. Archived chats keep everything and can be restored; pinned and running ones are never archived.',
   autoArchiveOff: 'Never',
   autoArchiveDays: (days: number): string => `After ${days} days`,
   preferencesFailed: 'This setting could not be saved.',

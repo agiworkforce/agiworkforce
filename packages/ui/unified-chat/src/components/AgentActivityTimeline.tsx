@@ -45,7 +45,7 @@ import {
   LIVE_COUNTER_AFTER_MS,
   WAITING_ACTIVITY_LABEL,
 } from '../lib/thinking-duration';
-import { RunningRing, translateUiPlural } from '@agiworkforce/ui';
+import { RunningRing, translateUi, translateUiPlural } from '@agiworkforce/ui';
 import {
   codeRunDescription,
   fileTaskSummary,
@@ -563,7 +563,7 @@ export function buildAgentActivitySummary(
     return active ? `${INPUT_WAIT_LABEL}: ${active}` : INPUT_WAIT_LABEL;
   }
   if (status === 'awaiting-approval') {
-    return active ? `Needs approval: ${active}` : 'Needs approval';
+    return translateUi('chat', 'question.waiting', 'Waiting for your answer');
   }
   if (status === 'awaiting-device') {
     return deviceWaitLabel(activity, deviceStepHere, deviceWaitOver);
@@ -827,7 +827,7 @@ function traceRowArgs(entry: AgentActivityToolEntry): Record<string, unknown> | 
   return query ? { query } : undefined;
 }
 
-const QUIET_ROW = 'py-1 text-muted-foreground';
+const QUIET_ROW = 'py-0.5 text-muted-foreground';
 
 function SourcesRow({ entry }: { entry: Extract<AgentActivityEntry, { kind: 'sources' }> }) {
   const [open, setOpen] = useState(false);
@@ -836,7 +836,7 @@ function SourcesRow({ entry }: { entry: Extract<AgentActivityEntry, { kind: 'sou
   if (!query) return <p className={QUIET_ROW}>{label}</p>;
   const bodyId = `sources-${entry.id}`;
   return (
-    <div className="py-0.5">
+    <div>
       <button
         type="button"
         aria-expanded={open}
@@ -1057,7 +1057,7 @@ function ReasoningRow({ block }: { block: AgentActivityReasoning }) {
   const label = block.isStreaming ? THINKING_LABEL : thoughtLabel([block]);
   const bodyId = `reasoning-${block.id}`;
   return (
-    <div className="py-0.5" data-testid="activity-reasoning">
+    <div data-testid="activity-reasoning">
       <button
         type="button"
         aria-expanded={open}
@@ -1507,7 +1507,7 @@ export function AgentActivityTimeline({
               ? `${isOpen ? 'Hide' : 'Show'} agent activity: ${failureLead}`
               : `Agent activity: ${failureLead}`
           }
-          className="group inline-flex min-h-8 min-w-0 max-w-full touch-manipulation items-center gap-1 rounded-md py-0.5 text-start text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-default disabled:hover:text-muted-foreground pointer-coarse:min-h-11"
+          className="group inline-flex min-h-6 min-w-0 max-w-full touch-manipulation items-center gap-1 rounded-md text-start text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-default disabled:hover:text-muted-foreground pointer-coarse:min-h-11"
         >
           {settledStatus === 'running' && !waitingForInput ? (
             <RunningRing className="me-1" />
@@ -1552,14 +1552,17 @@ export function AgentActivityTimeline({
       {liveNote && !isOpen && (
         <p
           data-testid="activity-live-note"
-          className="mb-1 text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-foreground"
+          className="mb-1 max-w-[var(--chat-text-width,42.5rem)] text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-foreground"
         >
           {liveNote}
         </p>
       )}
 
       {planSentence && (
-        <p data-testid="agi-work-plan-sentence" className="mb-1 text-sm text-foreground">
+        <p
+          data-testid="agi-work-plan-sentence"
+          className="mb-1 max-w-[var(--chat-text-width,42.5rem)] text-sm text-foreground"
+        >
           {planSentence}
         </p>
       )}
@@ -1572,7 +1575,11 @@ export function AgentActivityTimeline({
           className="mt-0.5 text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)]"
         >
           {notes.map((note, index) => (
-            <p key={`note-${index}`} data-testid="activity-note" className="py-1 text-foreground">
+            <p
+              key={`note-${index}`}
+              data-testid="activity-note"
+              className="max-w-[var(--chat-text-width,42.5rem)] py-1 text-foreground"
+            >
               {note}
             </p>
           ))}
@@ -1654,7 +1661,7 @@ export function AgentActivityTimeline({
         ? renderConnectorMark?.(connectorServerId)
         : undefined;
       return (
-        <div key={entry.id} className="py-0.5">
+        <div key={entry.id}>
           {approvalRequest ?? (
             <div className="flex w-full min-w-0 items-center gap-2">
               <ToolCallCard

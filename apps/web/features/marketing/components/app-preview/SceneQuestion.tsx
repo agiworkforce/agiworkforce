@@ -3,10 +3,10 @@ import { ChevronRight, MoreHorizontal } from 'lucide-react';
 import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
 
 /** The step in the reply that waits for an answer. */
-export function SceneWaitingStep({ label }: { label: string }) {
+export function SceneWaitingStep() {
   return (
     <span className="agi-scene-waiting">
-      Needs approval: {label}
+      Waiting for your answer
       <ChevronRight className="agi-app-icon" />
     </span>
   );
@@ -14,21 +14,18 @@ export function SceneWaitingStep({ label }: { label: string }) {
 
 /** The question AGI asks where the message box is. Without `answers` the buttons are only drawn. */
 export function SceneQuestion({
-  label,
-  reason,
+  question,
   change,
   answers,
 }: {
-  label: string;
-  reason: string;
+  question: string;
   change: Readonly<Record<string, string>>;
   answers?: ReactNode;
 }) {
   return (
     <div className="agi-scene-question">
       <div className="agi-scene-question-head">
-        <span className="agi-scene-question-title">{label}?</span>
-        <span className="agi-app-quiet">{reason}</span>
+        <span className="agi-scene-question-title">{question}</span>
       </div>
       <dl className="agi-scene-question-change">
         {Object.entries(change).map(([field, value]) => (

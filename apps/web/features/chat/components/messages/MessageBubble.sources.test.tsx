@@ -62,11 +62,20 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+function openMoreActions() {
+  fireEvent.keyDown(screen.getByRole('button', { name: 'More message actions' }), { key: 'Enter' });
+}
+
+function showSources() {
+  openMoreActions();
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Show sources' }));
+}
+
 describe('MessageBubble sources action', () => {
   it('opens the Sources panel with the memories the answer used', () => {
     render(<MessageBubble message={assistantMessage({ memoryCitations: MEMORIES })} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show sources' }));
+    showSources();
 
     const state = useResearchPanelStore.getState();
     expect(state.panelOpen).toBe(true);
@@ -95,7 +104,7 @@ describe('MessageBubble sources action', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show sources' }));
+    showSources();
 
     const shown = useResearchPanelStore.getState().sourcesFor(CONVERSATION_ID);
     expect([...shown.cited, ...shown.more].map((source) => source.url)).toEqual([
@@ -106,7 +115,8 @@ describe('MessageBubble sources action', () => {
 
   it('offers no Sources action when the answer used neither the web nor memory', () => {
     render(<MessageBubble message={assistantMessage({})} />);
-    expect(screen.queryByRole('button', { name: 'Show sources' })).toBeNull();
+    openMoreActions();
+    expect(screen.queryByRole('menuitem', { name: 'Show sources' })).toBeNull();
   });
 });
 
@@ -167,7 +177,7 @@ describe('MessageBubble paused approval presentation', () => {
     expect(screen.getByText(PARTIAL_NOTICE)).toBeInTheDocument();
     expect(screen.getByText('Sources so far')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Regenerate response' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Show sources' }));
+    showSources();
     const shown = useResearchPanelStore.getState().sourcesFor(CONVERSATION_ID);
     expect([...shown.cited, ...shown.more].map((source) => source.url)).toEqual([
       'https://example.com/partial',

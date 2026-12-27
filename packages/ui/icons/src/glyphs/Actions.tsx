@@ -46,6 +46,14 @@ export const PanelLeft = createIcon(
   </>,
 );
 
+export const PanelRight = createIcon(
+  'PanelRight',
+  <>
+    <path d="M4.5 3h15L21 4.5v15L19.5 21h-15L3 19.5V4.5z" />
+    <path d="M15 3v18" />
+  </>,
+);
+
 export const Columns2 = createIcon(
   'Columns2',
   <>

@@ -205,7 +205,7 @@ it('keeps unknown/error unready, rejects blind writes, and reports failed saves 
   state().select('autonomous');
   await settle();
   expect(state()).toMatchObject({ ready: true, policy: 'ask_every_time', status: 'error' });
-  expect(toolApprovalPolicySummary(state())).toBe('Ask · Not synced');
+  expect(toolApprovalPolicySummary(state())).toBe('Ask first · Not synced');
 });
 
 it('defaults missing Cloud namespace to autonomous but applies organization fallback without changing Local history', async () => {

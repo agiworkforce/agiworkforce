@@ -62,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web chat: a tool card in the activity list shows buttons 'Allow', 'Allow for this chat' (not for high-risk) and 'Deny' (packages/ui/unified-chat/src/components/ToolCallCard.tsx:409-440; labels from packages/contracts/types/src/tool-approval-policy.ts:20-31).
+- Web chat: a tool card in the activity list shows buttons 'Allow', 'Allow in this chat' (not for high-risk) and 'Deny' (packages/ui/unified-chat/src/components/ToolCallCard.tsx:409-440; labels from packages/contracts/types/src/tool-approval-policy.ts:20-31).
 - Web Settings, Capabilities: 'Tool approvals' with options 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking' (apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:98-125; tool-approval-policy.ts:50-78).
 - Web Connectors: 'Tool Permissions' panel with per-tool Allow, Ask, Deny and a 'Recent calls' log (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:46,377).
 - Mobile: Cloud tool approval controls with Allow and Deny wording and approval history (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:309; apps/mobile/src/features/settings/tool-approvals/ApprovalHistory.tsx).
@@ -79,7 +79,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Tool card: 'This tool requires approval before execution.' or the high-risk notice 'Private data from this chat could be sent outside AGI. Check where it goes before you allow it.' (ToolCallCard.tsx:404-408; tool-approval-policy.ts:34-35).
-- Buttons Allow, Allow for this chat, Deny.
+- Buttons Allow, Allow in this chat, Deny.
 - Account default radio group 'Default approval for tool actions'.
 
 **Journey**
@@ -177,7 +177,7 @@ From reading the code. Not a test result.
 | service | policyAutoApprovesTool | `apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts` | Which tools run unasked under each account policy (line 1083) |
 | service | loadToolApprovalPolicy | `apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts` | Reads account default and applies the workspace autonomy rule |
 | service | connector tool permissions | `apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts` | Saved allow, ask, deny levels, lockdown, workspace rules |
-| service | conversation grants | `apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants.ts` | Allow for this chat grants |
+| service | conversation grants | `apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants.ts` | Allow in this chat grants |
 | service | gateForToolCall and pause | `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts` | Applies the gate (line 4140), builds approval events and checkpoint (7485-7890) |
 | service | saveCloudAgentApprovalCheckpoint | `apps/web/lib/services/cloud-agent-run-service.ts` | Validates and stores the pending approval (line 1416) |
 | service | claimCloudAgentApprovalCheckpoint | `apps/web/lib/services/cloud-agent-run-service.ts` | Exact-match claim with lease (line 1908); complete (2000) and release (2027) |
@@ -187,7 +187,7 @@ From reading the code. Not a test result.
 | schema | checkpoint_kind column | `apps/web/db/neon/0148_mrtr_input_checkpoint.sql` | Separates approval and input checkpoints |
 | service | approval-checkpoint-request | `apps/web/app/api/llm/v1/chat/completions/lib/approval-checkpoint-request.ts` | Private keys kept in the saved request |
 | config | approval policy contract | `packages/contracts/types/src/tool-approval-policy.ts` | Policy names, labels and option text |
-| component | ToolCallCard | `packages/ui/unified-chat/src/components/ToolCallCard.tsx` | Allow, Allow for this chat, Deny buttons |
+| component | ToolCallCard | `packages/ui/unified-chat/src/components/ToolCallCard.tsx` | Allow, Allow in this chat, Deny buttons |
 | component | MessageBubble approval wiring | `apps/web/features/chat/components/messages/MessageBubble.tsx` | Connects buttons to the resolver (lines 965-975) |
 | hook | useChatStream | `apps/web/lib/hooks/useChatStream.ts` | Sends tool_approvals to the approve endpoint (line 5729) |
 | component | ToolApprovalDefaultsPanel | `apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx` | Account default setting |
@@ -237,7 +237,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Pending | Card shows Allow, Allow for this chat, Deny until answered | ToolCallCard.tsx:409-440 |
+| Pending | Card shows Allow, Allow in this chat, Deny until answered | ToolCallCard.tsx:409-440 |
 | Expired | Buttons hidden when the turn expired; server returns 410 after 24 hours | ToolCallCard.tsx:289; approve/route.ts:145 |
 | Answered elsewhere | 409 'already answered on another device' | cloud-agent-run-service.ts:1943-1951 |
 | Mismatched decisions | 400; nothing runs | cloud-agent-run-service.ts:1964-1968; approve/route.ts:96-98 |

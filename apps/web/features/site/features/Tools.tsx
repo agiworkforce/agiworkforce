@@ -52,7 +52,6 @@ export function Tools({
     title: string;
     body: ReactNode;
     also: ReactNode;
-    reason: string;
     leavesReason: string;
     deny: CardAnswer;
     allow: CardAnswer;
@@ -111,8 +110,7 @@ export function Tools({
           <div className={styles['cards']}>
             <ApprovalCard
               label="Example question about a file"
-              question="Write File?"
-              reason={standing.reason}
+              question="Write a file?"
               change={{ path: 'q3-launch-summary.md', content: 'Q3 launch summary' }}
               deny={standing.deny}
               allow={standing.allow}

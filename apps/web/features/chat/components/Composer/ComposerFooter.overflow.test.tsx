@@ -61,18 +61,12 @@ describe('ComposerFooter inline, bottom row stays a single usable line', () => {
     }
   });
 
-  it('floors the model name width so it can never collapse to 0px, but still truncates', () => {
+  it('cuts a long model name instead of wrapping, sooner in a narrow composer', () => {
     const { container } = renderFooter();
-    const trigger = container.querySelector('#model-selector') as HTMLElement | null;
-    expect(trigger).toBeTruthy();
-
-    const nameSpan = trigger!.querySelector('span.truncate') as HTMLElement | null;
-    expect(nameSpan).toBeTruthy();
-    expect(nameSpan!.className).toContain('min-w-[3.5rem]');
-    expect(nameSpan!.className).toContain('truncate');
-    expect(nameSpan!.className).toContain('max-w-[8.5rem]');
-    expect(nameSpan!.className).toContain('sm:max-w-[11rem]');
-    expect(nameSpan!.className).not.toContain('min-w-0');
+    const name = container.querySelector('#model-selector span.truncate') as HTMLElement;
+    expect(name).toHaveClass('max-w-[14rem]', '@max-[32.5rem]:max-w-[7rem]', 'font-medium');
+    expect(container.querySelector('#model-selector')).toHaveClass('text-foreground');
+    expect(container.querySelector('#model-selector svg, #model-selector img')).toBeNull();
   });
 
   it('does NOT render the persistent "Cmd+Enter to send" keyboard hint', () => {
@@ -81,19 +75,14 @@ describe('ComposerFooter inline, bottom row stays a single usable line', () => {
     expect(container.textContent?.toLowerCase()).not.toContain('to send');
   });
 
-  it('keeps the effort level as one line of text beside its icon as the composer narrows', () => {
+  it('says the effort in grey and lets its word go before the model name', () => {
     const { container } = renderFooter();
     const effort = container.querySelector('button[aria-label^="Reasoning effort"]');
-    expect(effort).toBeTruthy();
-    const label = effort!.querySelector('span');
-    expect(label?.className).not.toContain('hidden');
-    expect(label?.className).toContain('whitespace-nowrap');
-    expect(effort!.querySelector('svg')?.getAttribute('class')).toContain('@max-[32rem]:block');
-    const model = container.querySelector('button[aria-label$="change model"]');
-    // R3-6: a narrow composer keeps the model name, only shorter.
-    expect(model?.querySelector('span.truncate')?.className).not.toContain('@max-[26rem]:hidden');
-    expect(model?.querySelector('span.truncate')?.className).toContain(
-      '@max-[26rem]:max-w-[6.5rem]',
+    expect(effort).toHaveClass('text-muted-foreground');
+    expect(effort!.querySelector('span')).toHaveClass('whitespace-nowrap', '@max-[32.5rem]:hidden');
+    expect(effort!.querySelector('svg')).toHaveClass('hidden', '@max-[32.5rem]:block');
+    expect(container.querySelector('#model-selector span.truncate')?.className).not.toContain(
+      ':hidden',
     );
   });
 

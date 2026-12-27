@@ -1,9 +1,8 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { __resetPendingTurnsForTests } from '@/lib/hooks/useChatStream';
 import { useApprovalDockState } from './ApprovalDock';
-import { ApprovalInbox } from './ApprovalInbox';
 
 const CHAT = '00000000-0000-4000-8000-000000000931';
 
@@ -41,7 +40,6 @@ function Page() {
   return (
     <>
       <output>{waiting ? 'Needs you' : 'nothing asked'}</output>
-      <ApprovalInbox messages={messages} onResolve={vi.fn()} />
       {question}
     </>
   );
@@ -66,14 +64,10 @@ describe('a request whose time runs out', () => {
     open([request('a1', '2026-12-26T10:01:00.000Z')]);
     expect(state()).toBe('Needs you');
     expect(screen.getByRole('button', { name: 'Allow' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Approvals 1' })).toBeInTheDocument();
 
     act(() => vi.advanceTimersByTime(60_000));
     expect(state()).toBe('nothing asked');
     expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Approvals' }));
-    expect(screen.getByText('No tools are waiting for a decision.')).toBeInTheDocument();
-    expect(screen.getByText('This request expired. Ask again to run it.')).toBeInTheDocument();
   });
 
   it('never takes the box when it was over before it arrived', () => {
@@ -93,6 +87,5 @@ describe('a request a newer message left behind', () => {
       { id: 'a2', role: 'assistant', content: 'Fine.', createdAt: '2026-12-26T10:00:31.000Z' },
     ]);
     expect(state()).toBe('nothing asked');
-    expect(screen.getByRole('button', { name: 'Approvals' })).toBeInTheDocument();
   });
 });

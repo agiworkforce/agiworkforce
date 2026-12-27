@@ -23,7 +23,7 @@ vi.mock('@agiworkforce/unified-chat', async (importOriginal) => {
  * neighbour is 44px on touch.
  */
 const TOUCH_TARGET_CLASS = 'pointer-coarse:h-11';
-const POINTER_TARGET_CLASS = 'h-8';
+const POINTER_TARGET_CLASS = 'h-7';
 
 function renderPager(overrides: Partial<Parameters<typeof VariantPager>[0]> = {}) {
   const onPrevious = vi.fn();

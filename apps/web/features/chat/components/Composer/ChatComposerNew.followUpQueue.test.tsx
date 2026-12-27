@@ -69,6 +69,24 @@ afterEach(() => {
 });
 
 describe('follow-up queue holds more than one message (COMPOSER-005)', () => {
+  it('keeps Stop in reach, in grey before the blue Send, while a follow-up is typed', async () => {
+    const onStop = vi.fn();
+    const onSend = vi.fn();
+    render(<ChatComposerNew onSend={onSend} onStop={onStop} isLoading isGenerating />);
+
+    expect(screen.queryByRole('button', { name: 'Send update' })).toBeNull();
+    await userEvent.type(box(), 'one more thing');
+
+    const stop = screen.getByRole('button', { name: 'Stop the current response' });
+    const send = screen.getByRole('button', { name: 'Send update' });
+    expect(stop.compareDocumentPosition(send)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(stop).toHaveClass('bg-muted');
+    fireEvent.click(stop);
+    expect(onStop).toHaveBeenCalledOnce();
+    expect(onSend).not.toHaveBeenCalled();
+    expect(box().value).toBe('one more thing');
+  });
+
   it('keeps both follow-ups instead of letting the second overwrite the first', async () => {
     const onSend = vi.fn();
     const { rerender } = render(<ChatComposerNew onSend={onSend} isLoading isGenerating />);
@@ -116,7 +134,7 @@ describe('follow-up queue holds more than one message (COMPOSER-005)', () => {
     await queue('keep me');
     await queue('drop me');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel queued message: drop me' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove queued message: drop me' }));
 
     expect(screen.getAllByTestId('queued-followup')).toHaveLength(1);
     expect(screen.getByText(/keep me/)).not.toBeNull();
@@ -144,6 +162,28 @@ describe('follow-up queue holds more than one message (COMPOSER-005)', () => {
     rerender(<ChatComposerNew onSend={onSend} isLoading={false} isGenerating={false} />);
     await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
     expect(onSend.mock.calls[0]?.[0]).toBe('typo here');
+  });
+});
+
+describe('the outline of the box when a waiting message is edited', () => {
+  async function waiting() {
+    render(<ChatComposerNew onSend={vi.fn()} isLoading isGenerating />);
+    await queue('change me');
+    box().blur();
+    return screen.getByRole('button', { name: 'Edit queued message: change me' });
+  }
+
+  it('stays away after a press with the mouse', async () => {
+    await userEvent.click(await waiting());
+    expect(box()).toHaveFocus();
+    expect(box()).toHaveAttribute('data-pointer-focus');
+  });
+
+  it('is drawn when the keyboard pressed the button', async () => {
+    (await waiting()).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(box()).toHaveFocus();
+    expect(box()).not.toHaveAttribute('data-pointer-focus');
   });
 });
 

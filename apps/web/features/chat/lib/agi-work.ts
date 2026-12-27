@@ -12,15 +12,7 @@ export const AGI_WORK_AUTONOMY_NOTICE_ACTION = 'Review';
 
 export const AGI_WORK_AUTONOMY_NOTICE_ACTION_LABEL = 'Review approvals';
 
-export const AGI_WORK_AUTONOMY_NOTICE_DISMISS = 'Dismiss automatic approval notice';
-
 export const AGI_WORK_FEEDBACK_LABEL = 'Task feedback';
-
-export const TASK_DOCK_LABEL = TASK_LABEL;
-
-export const TASK_DOCK_ARTIFACTS_LABEL = 'Artifacts';
-
-export const TASK_DOCK_PANEL_LABEL = 'Task details';
 
 export const TASK_DOCK_FALLBACK_TITLE = 'This task';
 
@@ -44,34 +36,11 @@ export function workDockTitle(
     : firstLine;
 }
 
-export const TASK_DOCK_SOURCES_LABEL = 'Sources';
-
-export const TASK_DOCK_OUTPUTS_LABEL = 'Outputs';
-
-export const TASK_DOCK_PROGRESS_LABEL = 'Progress';
-
 export const TASK_DOCK_PROGRESS_EMPTY = 'Steps appear here once the session plans its work';
-
-export const TASK_DOCK_OUTPUTS_EMPTY = 'Files this session creates show up here to view and open.';
-
-export const TASK_DOCK_CONTEXT_EMPTY = 'Tools and files this session uses show up here.';
 
 export const DELIVERABLES_LABEL = 'Files this session produced';
 
-/**
- * A plain chat ran no task, and the dock in one must not claim it did. Both leaders title the dock with the chat and hold two sections in it.
- */
-export const CHAT_DOCK_PANEL_LABEL = 'Chat details';
-
-export const CHAT_DOCK_FALLBACK_TITLE = 'This chat';
-
-export const TASK_DOCK_CONTEXT_LABEL = 'Used in this session';
-
 export const TASK_DOCK_STEPS_LABEL = 'session steps';
-
-export const TASK_DOCK_OPEN_ACTION = 'Open';
-
-export const TASK_DOCK_DOWNLOAD_ACTION = 'Download';
 
 export const TASK_DOCK_KNOWLEDGE_LABEL = 'Knowledge recalled';
 

@@ -190,7 +190,7 @@ describe.each(ICON_ENTRIES)('%s', (name, Component) => {
   it('scales the stroke when absoluteStrokeWidth is set', () => {
     const svg = renderIcon(Component, { size: 12, absoluteStrokeWidth: true });
 
-    expect(svg.getAttribute('stroke-width')).toBe('4');
+    expect(svg.getAttribute('stroke-width')).toBe('3');
   });
 });
 

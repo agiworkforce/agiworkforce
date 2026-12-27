@@ -43,10 +43,8 @@ async function refetchFeed(client: QueryClient) {
 }
 
 async function dismiss(message: string) {
-  const card = (await screen.findByText(message)).closest<HTMLElement>(
-    '[role="alert"], [role="status"]',
-  )!;
-  fireEvent.click(within(card).getByRole('button', { name: 'Dismiss this notice' }));
+  const card = (await screen.findByText(message)).closest<HTMLElement>('[data-notice-card]')!;
+  fireEvent.click(within(card).getByRole('button', { name: 'Not now' }));
   await waitFor(() => expect(screen.queryByText(message)).toBeNull());
 }
 
@@ -104,12 +102,12 @@ describe('ServiceNotices', () => {
 
     const productIncident = (
       await within(productSurface.container).findByText(PRODUCT_INCIDENT)
-    ).closest<HTMLElement>('[role="alert"]')!;
-    fireEvent.click(within(productIncident).getByRole('button', { name: 'Dismiss this notice' }));
+    ).closest<HTMLElement>('[data-notice-card]')!;
+    fireEvent.click(within(productIncident).getByRole('button', { name: 'Not now' }));
     const billingIncident = (
       await within(billingSurface.container).findByText(BILLING_INCIDENT)
-    ).closest<HTMLElement>('[role="alert"]')!;
-    fireEvent.click(within(billingIncident).getByRole('button', { name: 'Dismiss this notice' }));
+    ).closest<HTMLElement>('[data-notice-card]')!;
+    fireEvent.click(within(billingIncident).getByRole('button', { name: 'Not now' }));
     cleanup();
 
     renderNotices('product');

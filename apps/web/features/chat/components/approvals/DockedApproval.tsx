@@ -82,7 +82,7 @@ export function DockedApproval(props: ToolApprovalCardProps) {
       ref={rootRef}
       data-docked-approval=""
       role="group"
-      aria-label={`${props.label}?`}
+      aria-label={props.question ?? `${props.label}?`}
       tabIndex={-1}
       className="relative z-[var(--z-control)] focus-visible:outline-hidden"
       onClickCapture={(event: MouseEvent) => {

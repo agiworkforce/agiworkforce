@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web and Desktop (Electron shows the hosted web app, CLOUD_APP_ORIGIN) chat: conversation title is an h1 in the shared header, with buttons 'Rename conversation' and 'Conversation options' (apps/web/features/chat/components/ConversationTitleMenu.tsx:119,140; packages/ui/unified-chat/src/components/ConversationHeader.tsx:88-92). WebChatPage also renders an sr-only h1 (apps/web/features/chat/pages/WebChatPage.tsx:7313).
-- Web and Desktop: the 'Agent activity' section is a button named 'Show agent activity: <summary>' or 'Hide agent activity: <summary>' (packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx:869,877-884). Tool approval buttons read 'Allow', 'Allow for this chat', 'Deny' (packages/ui/unified-chat/src/components/ToolCallCard.tsx:412-436; packages/contracts/types/src/tool-approval-policy.ts:23-32).
+- Web and Desktop: the 'Agent activity' section is a button named 'Show agent activity: <summary>' or 'Hide agent activity: <summary>' (packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx:869,877-884). Tool approval buttons read 'Allow', 'Allow in this chat', 'Deny' (packages/ui/unified-chat/src/components/ToolCallCard.tsx:412-436; packages/contracts/types/src/tool-approval-policy.ts:23-32).
 - Mobile: agent activity row named 'Show agent activity: <summary>' / 'Hide ...'; each step 'title, status'; approvals are 'Approve <tool> action', 'Approve <step>', 'Deny <step>', 'Reject <tool>' (apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx:417-418,1034-1044; apps/mobile/src/shared/components/ApprovalModal.tsx:222; apps/mobile/src/features/companion/components/DispatchTaskReply.tsx:304,313; apps/mobile/src/features/companion/components/CodeSessionParts.tsx:268,293; apps/mobile/src/features/companion/components/AgentDashboard.tsx:422,434).
 - VS Code sidebar: icon buttons 'Sessions', 'Settings', 'New chat', 'More actions', 'Stop response', 'Send' and a visually hidden h2 'Conversation' above the transcript (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:2928-2942,3161,3365-3366).
 - Chrome side panel: composer controls 'Message AGI', 'Send message', 'Add attachment', 'Voice input' (apps/extension/__tests__/side-panel-a11y.test.ts:19-27 asserts them in source).
@@ -105,7 +105,7 @@ From reading the code. Not a test result.
 - Web/Desktop shared header renders the conversation title as an h1 and names its icon buttons (packages/ui/unified-chat/src/components/ConversationHeader.tsx:88-92,194-198).
 - Web/Desktop activity timeline: section aria-label 'Agent activity', sr-only polite live region, toggle button with aria-expanded and a name that includes the summary, icons marked aria-hidden (AgentActivityTimeline.tsx:869-898).
 - Announcement text covers waiting for input, approval needed, waiting for desktop, paused, failed, finished with errors, stopped, completed, working (AgentActivityTimeline.tsx:369-384).
-- Tool call card approval buttons have visible text names Allow, Allow for this chat, Deny (ToolCallCard.tsx:412-436); its Cancel and Copy icon buttons have aria-labels (ToolCallCard.tsx:549,563).
+- Tool call card approval buttons have visible text names Allow, Allow in this chat, Deny (ToolCallCard.tsx:412-436); its Cancel and Copy icon buttons have aria-labels (ToolCallCard.tsx:549,563).
 - Inline tool call rows are role=button with aria-label built from label, suffix and completion text (packages/ui/unified-chat/src/components/InlineToolCall.tsx:343-349).
 - Mobile: timeline rows have accessibilityRole, label with status and expanded state; Retry, Resend, Show earlier steps have labels (apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx:417-422,499-500,912-913,1123-1124).
 - VS Code: sidebar icon buttons have aria-label; accessibleNames test renders the webview and checks names for default, onboarding and settings states (apps/extension-vscode/src/__tests__/accessibleNames.webview.test.ts:91,108,126).
@@ -166,7 +166,7 @@ From reading the code. Not a test result.
 | component | WebChatPage | `apps/web/features/chat/pages/WebChatPage.tsx` | Renders the sr-only h1 for the chat page (line 7313). |
 | component | SkipLinks | `apps/web/shared/components/accessibility/SkipLinks.tsx` | 'Skip to main content' link; mounted in the root layout (apps/web/app/layout.tsx:179). |
 | component | AgentActivityTimeline (shared) | `packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx` | Activity section, live region, toggle button name, announcement builder (lines 369-384,869-898). |
-| component | ToolCallCard | `packages/ui/unified-chat/src/components/ToolCallCard.tsx` | Approval notice with Allow, Allow for this chat and Deny buttons; Cancel and Copy icon buttons (lines 289,412-436,549,563). |
+| component | ToolCallCard | `packages/ui/unified-chat/src/components/ToolCallCard.tsx` | Approval notice with Allow, Allow in this chat and Deny buttons; Cancel and Copy icon buttons (lines 289,412-436,549,563). |
 | component | InlineToolCall | `packages/ui/unified-chat/src/components/InlineToolCall.tsx` | Inline tool row with role=button and composed aria-label (lines 343-349,437,471,533). |
 | config | TOOL_APPROVAL_ACTION_LABELS | `packages/contracts/types/src/tool-approval-policy.ts` | One source for approval button text (line 23). |
 | component | Mobile AgentActivityTimeline | `apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx` | Native timeline rows with accessibilityRole, label, state and hint (lines 417-422,729-730,1034-1044). |
@@ -248,7 +248,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Sign in to web, start a task that asks for tool approval.
   2. Turn on VoiceOver or NVDA.
   3. Tab to the approval card.
-  - Expected: Reader says 'Allow', 'Allow for this chat' and 'Deny' as buttons; the activity region says 'Approval needed'.
+  - Expected: Reader says 'Allow', 'Allow in this chat' and 'Deny' as buttons; the activity region says 'Approval needed'.
 - **Heading jump**
   1. Open any conversation on web.
   2. Use the reader's next-heading key.

@@ -46,7 +46,7 @@ function classesOf(element: Element): string[] {
 }
 
 describe('MessageBubble action row fit', () => {
-  it('packs 32px icon buttons without gaps, growing to 44px only on a coarse pointer', () => {
+  it('packs 28px buttons with 16px icons without gaps, growing to 44px only on a coarse pointer', () => {
     renderAnswer();
     const row = screen.getByTestId('message-action-row');
     expect(classesOf(row)).toContain('gap-0');
@@ -54,7 +54,7 @@ describe('MessageBubble action row fit', () => {
     for (const label of ['Copy message', 'Good response', 'Regenerate response']) {
       const button = screen.getByLabelText(label);
       expect(classesOf(button)).toEqual(
-        expect.arrayContaining(['h-8', 'w-8', 'pointer-coarse:h-11', 'pointer-coarse:w-11']),
+        expect.arrayContaining(['h-7', 'w-7', 'pointer-coarse:h-11', 'pointer-coarse:w-11']),
       );
       expect(classesOf(button)).not.toContain('h-11');
     }

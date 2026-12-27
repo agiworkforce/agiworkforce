@@ -144,15 +144,14 @@ describe('composer send contract', () => {
   it('stops growing at a maximum height and scrolls inside it', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
     const className = input().className;
-    expect(arbitraryFromClass(className, 'max-h')).toBeGreaterThan(
-      arbitraryFromClass(COMPOSER_INPUT_ROW_CLASS, 'min-h'),
-    );
+    expect(arbitraryFromClass(className, 'max-h')).toBe(240);
     expect(className).toContain('overflow-y-auto');
   });
 
   it('starts at the resting row height rather than the maximum', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
-    expect(input().className).toContain('min-h-[36px]');
+    for (const token of COMPOSER_INPUT_ROW_CLASS.split(' ')) expect(input()).toHaveClass(token);
+    expect(input()).toHaveStyle({ height: '32px' });
   });
 
   it('leaves the text where it is when the send is refused for want of content', () => {

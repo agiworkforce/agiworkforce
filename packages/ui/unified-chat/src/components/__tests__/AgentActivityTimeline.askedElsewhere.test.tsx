@@ -48,7 +48,8 @@ const timeline = (askedElsewhere: boolean) => (
 describe('a request that is asked outside the timeline', () => {
   it('keeps one line, the words that say why, and what the surface puts beside it', () => {
     render(timeline(true));
-    const line = screen.getByRole('button', { name: /Needs approval: / });
+    const line = screen.getByRole('button', { name: /Waiting for your answer/ });
+    expect(line.textContent).not.toMatch(/Gmail/);
     expect(line.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByText('the request')).toBeNull();
     expect(screen.getByText(WHY)).toBeTruthy();
@@ -62,7 +63,7 @@ describe('a request that is asked outside the timeline', () => {
   it('says that the step did not run once the request can no longer be answered', () => {
     render(<AgentActivityTimeline activity={waiting} isApprovalExpired={() => true} />);
     expect(screen.getByRole('button', { name: /Did not run: Send email in Gmail/ })).toBeTruthy();
-    expect(screen.queryByText(/Needs approval/)).toBeNull();
+    expect(screen.queryByText(/Waiting for your answer/)).toBeNull();
   });
 
   it('opens by itself where the request is asked in place', () => {

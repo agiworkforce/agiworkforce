@@ -18,10 +18,8 @@ function pressToggleArtifacts() {
   });
 }
 
-// Stands in for the single useKeyboardShortcuts call WebChatPage owns. The
-// shortcut used to live inside ArtifactsToggleButton's own hook instance,
-// which meant it stopped firing whenever that button was not on screen; it
-// is now claimed once, at the page, alongside every other documented binding.
+// Stands in for the single useKeyboardShortcuts call WebChatPage owns, so the
+// shortcut works whether or not a button for it is on screen.
 function PageLevelShortcuts() {
   useKeyboardShortcuts({
     onToggleArtifacts: () => _sharedArtifactStore.getState().togglePanel(),
@@ -52,7 +50,7 @@ describe('artifacts panel keyboard shortcut', () => {
     expect(_sharedArtifactStore.getState().panelOpen).toBe(false);
   });
 
-  it('keeps working when the toggle button itself is not mounted', () => {
+  it('needs no button on screen', () => {
     render(<PageLevelShortcuts />);
 
     pressToggleArtifacts();

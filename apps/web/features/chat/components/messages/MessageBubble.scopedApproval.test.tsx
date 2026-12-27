@@ -145,7 +145,7 @@ for (const canonical of [false, true]) {
           <MessageBubble message={message(canonical, ['once', 'session'])} />
         </ToolApprovalProvider>,
       );
-      choose('Allow for this chat');
+      choose('Allow in this chat');
       expect(resolve).toHaveBeenCalledExactlyOnceWith(
         'scope-message',
         toolCallId,
@@ -243,15 +243,14 @@ for (const canonical of [false, true]) {
       );
       expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
       expect(screen.queryByRole('group', { name: /Decision for/ })).toBeNull();
-      expect(screen.queryByText('Waiting for your answer')).toBeNull();
       expect(screen.queryByText(/This response is partial/)).toBeNull();
       expect(screen.queryByRole('button', { name: /^Copy/ })).toBeNull();
       const line = screen.getByRole('button', {
-        name: canonical ? /agent activity: Needs approval/ : 'Toggle tool timeline',
+        name: canonical ? /agent activity: Waiting for your answer/ : 'Toggle tool timeline',
       });
-      expect(line).toHaveTextContent(/approval/i);
+      expect(line).toHaveTextContent('Waiting for your answer');
       fireEvent.click(line);
-      expect(screen.getByText('Waiting for your answer')).toBeInTheDocument();
+      expect(screen.getByText(/^Get pull request diff in GitHub\?$/)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
     });
 

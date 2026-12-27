@@ -1443,7 +1443,6 @@ describe('MessageBubble', () => {
         'Good response',
         'Bad response',
         'Regenerate response',
-        'Branch conversation from here',
         'More message actions',
       ]);
       expect(row.querySelector('time')).toBeNull();
@@ -1665,21 +1664,16 @@ describe('MessageBubble', () => {
       expect(onSwitch).toHaveBeenCalledWith('conversation-branch');
     });
 
-    // shell-nav-ia-gap-08: Branch is a PERSISTENT icon in the action row beside
-    // copy/regenerate (Manus's "Continue in new task" placement), not a
-    // dropdown entry. It must not be in both places, a duplicated control is
-    // its own defect, so these assert the row and the menu's absence.
-    it('creates a branch from the persistent action row, not the overflow menu', async () => {
+    it('creates a branch from the three dots, not from an icon of its own', async () => {
       const user = userEvent.setup();
       const onBranch = vi.fn();
       const msg = makeMessage({ id: 'fork-point', role: 'assistant', content: 'branch me' });
       render(<MessageBubble message={msg} onBranch={onBranch} />);
 
-      await user.click(screen.getByLabelText('Branch conversation from here'));
-      expect(onBranch).toHaveBeenCalledWith('fork-point');
-
+      expect(screen.queryByRole('button', { name: /branch conversation/i })).toBeNull();
       await user.click(screen.getByLabelText('More message actions'));
-      expect(screen.queryByRole('menuitem', { name: /branch/i })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('menuitem', { name: 'Branch conversation from here' }));
+      expect(onBranch).toHaveBeenCalledWith('fork-point');
     });
 
     it('disables duplicate branch creation while the request is in flight', async () => {
@@ -1691,7 +1685,11 @@ describe('MessageBubble', () => {
         />,
       );
 
-      expect(screen.getByLabelText('Creating branch…')).toBeDisabled();
+      fireEvent.keyDown(screen.getByLabelText('More message actions'), { key: 'Enter' });
+      expect(screen.getByRole('menuitem', { name: 'Creating branch…' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
     });
   });
 

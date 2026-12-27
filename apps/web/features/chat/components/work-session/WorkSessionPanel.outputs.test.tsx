@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { Message } from '@shared/stores/web-chat-store';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { useArtifactsStore } from '../../stores/artifacts-store';
+import { useSidePanelStore } from '../side-panel/side-panel-store';
 import { WorkSessionPanel } from './WorkSessionPanel';
 
 vi.mock('../../utils/downloadArtifacts', () => ({
@@ -56,18 +57,8 @@ describe('WorkSessionPanel outputs rail', () => {
   beforeEach(() => {
     useArtifactsStore.getState().clearArtifacts();
     useChatStore.getState().setActiveConversation('conv-outputs');
+    useSidePanelStore.setState({ overviewFolded: [] });
     vi.setSystemTime(NOW);
-  });
-
-  it('shows Progress and Used in this session before the run fills them, and no empty Outputs', () => {
-    render(<WorkSessionPanel messages={run('running', [])} open onClose={vi.fn()} agiWork />);
-
-    expect(screen.getByText('Progress')).toBeVisible();
-    expect(screen.getByText('Steps appear here once the session plans its work')).toBeVisible();
-    expect(screen.queryByText('Outputs')).toBeNull();
-    expect(screen.getByText('Used in this session')).toBeVisible();
-    expect(screen.getByText('Tools and files this session uses show up here.')).toBeVisible();
-    expect(screen.queryByText('Sources')).toBeNull();
   });
 
   it('counts the finished steps while the run is still working', () => {
@@ -77,21 +68,17 @@ describe('WorkSessionPanel outputs rail', () => {
           planStep('plan-1', 'Read the brief', 'completed'),
           planStep('plan-2', 'Draft the summary', 'running'),
         ])}
-        open
-        onClose={vi.fn()}
         agiWork
       />,
     );
 
-    expect(screen.getByText('1/2')).toBeVisible();
     expect(screen.getByText('Read the brief')).toBeVisible();
     expect(screen.getByText('Draft the summary')).toBeVisible();
-    expect(
-      screen.queryByText('Files this session creates show up here to view and open.'),
-    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Progress' }));
+    expect(screen.getByRole('button', { name: /^Progress/ })).toHaveTextContent('1 of 2 steps');
   });
 
-  it('lists each finished deliverable with its type line and a download control', () => {
+  it('lists each finished deliverable with its kind, its size and a download control', () => {
     render(
       <WorkSessionPanel
         messages={run(
@@ -108,19 +95,17 @@ describe('WorkSessionPanel outputs rail', () => {
             },
           ],
         )}
-        open
-        onClose={vi.fn()}
         agiWork
       />,
     );
 
     expect(screen.getByText('brief.md')).toBeVisible();
-    expect(screen.getByText('Document, MD, 2.0 KB')).toBeVisible();
+    expect(screen.getByText('Document')).toBeVisible();
+    expect(screen.getByTitle('brief.md, 2.0 KB')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Download brief.md' })).toBeVisible();
-    expect(screen.getByText('1/1')).toBeVisible();
   });
 
-  it('pictures an HTML artifact output with a static, script-free thumbnail', () => {
+  it('names the kind of a page AGI wrote and opens it', () => {
     useArtifactsStore.getState().upsertArtifact({
       id: 'artifact-calculator',
       type: 'html',
@@ -131,16 +116,10 @@ describe('WorkSessionPanel outputs rail', () => {
       conversationId: 'conv-outputs',
     });
 
-    render(<WorkSessionPanel messages={run('completed', [])} open onClose={vi.fn()} agiWork />);
+    render(<WorkSessionPanel messages={run('completed', [])} agiWork />);
 
-    expect(screen.getByText('Outputs')).toBeVisible();
-    const open = screen.getByRole('button', { name: 'Open Desk Calculator' });
-    const card = open.closest('li');
-    const thumbnail = card?.querySelector('iframe');
-    expect(thumbnail?.getAttribute('sandbox')).toBe('');
-    expect(thumbnail?.className).toContain('pointer-events-none');
-
-    fireEvent.click(open);
+    expect(screen.getByText('HTML')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Open Desk Calculator' }));
     expect(useArtifactsStore.getState().selectedArtifactId).toBe('artifact-calculator');
     expect(useArtifactsStore.getState().panelOpen).toBe(true);
   });

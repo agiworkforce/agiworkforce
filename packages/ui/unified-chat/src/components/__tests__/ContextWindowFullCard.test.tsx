@@ -23,7 +23,7 @@ describe('ContextWindowFullCard', () => {
     expect(card.textContent).not.toMatch(/\d|%/);
   });
 
-  it('offers a summarized new chat, a blank new chat, then Upgrade, in reading order', () => {
+  it('offers Upgrade, a blank new chat, then the summarized one as the way forward', () => {
     const onContinueWithSummary = vi.fn();
     const onNewChat = vi.fn();
     const onUpgrade = vi.fn();
@@ -36,7 +36,7 @@ describe('ContextWindowFullCard', () => {
       />,
     );
     const buttons = screen.getAllByRole('button');
-    expect(labels()).toEqual(['New chat with summary', 'New chat', 'Upgrade to continue here']);
+    expect(labels()).toEqual(['Upgrade to continue here', 'New chat', 'New chat with summary']);
     expect(buttons.every((button) => button.getAttribute('type') === 'button')).toBe(true);
     buttons.forEach((button) => fireEvent.click(button));
     expect(onContinueWithSummary).toHaveBeenCalledOnce();
@@ -67,7 +67,7 @@ describe('ContextWindowFullCard', () => {
       />,
     );
     expect(screen.getByRole('status').textContent).toBe("Full. This chat can't be summarized.");
-    expect(labels()).toEqual(['New chat', 'Upgrade to continue here']);
+    expect(labels()).toEqual(['Upgrade to continue here', 'New chat']);
     // A temporary chat keeps nothing derived from it, so it has no summary either.
     rerender(
       <ContextWindowFullCard
@@ -78,10 +78,10 @@ describe('ContextWindowFullCard', () => {
       />,
     );
     expect(screen.getByRole('status').textContent).toBe('This chat is full.');
-    expect(labels()).toEqual(['New chat', 'Upgrade to continue here']);
+    expect(labels()).toEqual(['Upgrade to continue here', 'New chat']);
     // No handler, no summarized new chat, whatever the state says.
     rerender(<ContextWindowFullCard state={FREE} onNewChat={vi.fn()} onUpgrade={vi.fn()} />);
-    expect(labels()).toEqual(['New chat', 'Upgrade to continue here']);
+    expect(labels()).toEqual(['Upgrade to continue here', 'New chat']);
   });
 
   it('cannot start the summary twice while the new chat is prepared, and holds the blank one too', () => {
@@ -148,18 +148,18 @@ describe('ContextWindowFullCard', () => {
     expect(screen.getByRole('status').textContent).toBe('This chat is almost full.');
     expect(card.textContent).not.toMatch(/\d|%/);
     expect(labels()).toEqual([
-      'New chat with summary',
-      'New chat',
+      'Not now',
       'Upgrade to continue here',
-      'Dismiss',
+      'New chat',
+      'New chat with summary',
     ]);
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
     expect(onDismiss).toHaveBeenCalledOnce();
   });
 
   it('never offers Dismiss on a full chat', () => {
     render(<ContextWindowFullCard state={FREE} onNewChat={vi.fn()} onDismiss={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
   });
 });
 

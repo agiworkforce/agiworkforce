@@ -1,4 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@agiworkforce/ui';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NotificationFeedResponse } from '../../lib/notification-target';
 
@@ -15,7 +22,46 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock('@/lib/identity/client', () => ({ useSession: () => mocks.session }));
 vi.mock('@/lib/client/csrf', () => ({ getCsrfToken: vi.fn(async () => 'csrf-token') }));
 
-const { NotificationBell, formatNotificationTime } = await import('../NotificationBell');
+const {
+  AccountNotificationsProvider,
+  NotificationsMenuItem,
+  formatNotificationTime,
+  useAccountNotifications,
+} = await import('../NotificationBell');
+
+function Menu() {
+  const notifications = useAccountNotifications();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger>Ada</DropdownMenuTrigger>
+      <DropdownMenuContent
+        onCloseAutoFocus={(event) => {
+          if (notifications?.openIfAsked()) event.preventDefault();
+        }}
+      >
+        <NotificationsMenuItem />
+        <DropdownMenuItem>Settings</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+const account = () => (
+  <AccountNotificationsProvider returnFocus={() => undefined}>
+    <Menu />
+  </AccountNotificationsProvider>
+);
+
+async function openMenu() {
+  await userEvent.click(screen.getByRole('button', { name: 'Ada', hidden: true }));
+}
+
+async function openList(name: string) {
+  await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+  await openMenu();
+  await userEvent.click(await screen.findByRole('menuitem', { name }));
+  await screen.findByTestId('notification-panel');
+}
 
 const FEED: NotificationFeedResponse = {
   unreadCount: 1,
@@ -61,44 +107,48 @@ function patchBodies(): unknown[] {
     .map(([, init]) => JSON.parse(String((init as RequestInit).body)));
 }
 
-describe('NotificationBell', () => {
-  it('renders nothing for a signed-out visitor and never fetches', () => {
+describe('the notifications of the account', () => {
+  it('has no row for a signed-out visitor and never fetches', async () => {
     mocks.session = { isLoaded: true, isSignedIn: false };
-    const { container } = render(<NotificationBell />);
-    expect(container).toBeEmptyDOMElement();
+    render(account());
+    await openMenu();
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Settings']);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('marks an unread one by a bold title alone, without a dot or a colour', async () => {
-    render(<NotificationBell />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
+    render(account());
+    await openList('Notifications, 1 new');
     await waitFor(() => expect(document.querySelector('[data-unread]')).not.toBeNull());
     const unread = document.querySelector('[data-unread]')!;
     expect(unread.querySelector('.font-semibold')).not.toBeNull();
     expect(unread.querySelector('[class*="rounded-full"], [class*="accent-primary"]')).toBeNull();
   });
 
-  it('announces the unread count on the trigger', async () => {
-    render(<NotificationBell />);
-    expect(
-      await screen.findByRole('button', { name: 'Notifications, 1 unread' }),
-    ).toBeInTheDocument();
+  it('says how many are new on its row of the menu', async () => {
+    render(account());
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await openMenu();
+    expect(await screen.findByRole('menuitem', { name: 'Notifications, 1 new' })).toHaveTextContent(
+      'Notifications1',
+    );
   });
 
   it('opens a notification where it points and marks it read', async () => {
-    render(<NotificationBell />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
+    render(account());
+    await openList('Notifications, 1 new');
 
     fireEvent.click(await screen.findByRole('button', { name: /Research report ready/ }));
 
     expect(mocks.push).toHaveBeenCalledWith('/open/research/r-1');
     await waitFor(() => expect(patchBodies()).toEqual([{ ids: ['n-1'] }]));
-    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
+    await openMenu();
+    expect(await screen.findByRole('menuitem', { name: 'Notifications' })).toBeInTheDocument();
   });
 
   it('marks everything read in one request', async () => {
-    render(<NotificationBell />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
+    render(account());
+    await openList('Notifications, 1 new');
 
     fireEvent.click(await screen.findByRole('button', { name: 'Mark all as read' }));
 
@@ -111,34 +161,32 @@ describe('NotificationBell', () => {
       if (init?.method === 'PATCH') return new Response(null, { status: 500 });
       return new Response(JSON.stringify(FEED));
     });
-    render(<NotificationBell />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
+    render(account());
+    await openList('Notifications, 1 new');
     fireEvent.click(await screen.findByRole('button', { name: 'Mark all as read' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be marked as read');
-    expect(screen.getByRole('button', { name: 'Notifications, 1 unread' })).toBeInTheDocument();
+    expect(document.querySelector('[data-unread]')).not.toBeNull();
   });
 
   it('drops the previous account feed when the signed-in account changes', async () => {
-    const view = render(<NotificationBell />);
+    const view = render(account());
+    await openMenu();
     expect(
-      await screen.findByRole('button', { name: 'Notifications, 1 unread' }),
+      await screen.findByRole('menuitem', { name: 'Notifications, 1 new' }),
     ).toBeInTheDocument();
 
     fetchMock.mockImplementation(async () => new Response(null, { status: 503 }));
     mocks.session = { isLoaded: true, isSignedIn: true, userId: 'user-b' };
-    view.rerender(<NotificationBell />);
-
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument(),
-    );
-    expect(screen.queryByRole('button', { name: /unread/ })).not.toBeInTheDocument();
+    view.rerender(account());
+    await openMenu();
+    expect(await screen.findByRole('menuitem', { name: 'Notifications' })).toBeInTheDocument();
   });
 
   it('offers a retry when the feed cannot load', async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 503 }));
-    render(<NotificationBell />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Notifications' }));
+    render(account());
+    await openList('Notifications');
 
     expect(await screen.findByText('Notifications could not be loaded.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();

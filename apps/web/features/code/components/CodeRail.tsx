@@ -18,7 +18,6 @@ import {
   MoreHorizontal,
   Pencil,
   Plug,
-  Plus,
   Search,
   Settings,
   SlidersHorizontal,
@@ -39,6 +38,11 @@ import {
   SidebarRow,
   SidebarTopRow,
   Spinner,
+  newChatShortcutLabel,
+  openSearchAriaKeyShortcuts,
+  openSearchShortcutLabel,
+  shortcutLabel,
+  useApplePlatform,
 } from '@agiworkforce/ui';
 import {
   CLOUD_CODE_SESSION_STATUS_FILTER_LABELS,
@@ -66,7 +70,7 @@ import {
 } from '../code-surface';
 import { cloudRail, cloudRailState, compactAge } from '../code-rail-model';
 import { newSessionLabel } from '../local-code';
-import { ContinueOnDesktop, useDesktopHost } from '@/features/desktop-host';
+import { ContinueOnDesktop, DesktopUpdateReadyRow, useDesktopHost } from '@/features/desktop-host';
 import { REMOTE_COMPUTER_PATH } from '@/features/remote-dispatch/lib/browser-pairing';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { SidebarWordmark } from '@shared/components/agi/SidebarWordmark';
@@ -75,14 +79,15 @@ import { useSettingsModal } from '@/features/settings/components/SettingsModalPr
 import { emitAppCommand } from '@shared/lib/app-commands';
 import { CodeCustomizeSidebarModal, type CodeRailItem } from './CodeCustomizeSidebarModal';
 import { CodeRailNeedsYou } from './CodeRailNeedsYou';
+import { CodeRailProject } from './CodeRailProject';
 import { CodeRailRow } from './CodeRailRow';
 import frame from '../CloudCodePage.module.css';
 import styles from './CodeRail.module.css';
 
 const RAIL_GLYPH_SIZE = 16;
 const SECTION_GLYPH_SIZE = 14;
+const FOLD_GLYPH_SIZE = 12;
 const ENVIRONMENT_FILTER_ALL = 'all';
-const SEARCH_KEY_SHORTCUTS = 'Meta+K Control+K';
 
 const RAIL_ITEMS: Readonly<Record<CodeRailItemId, CodeRailItem>> = {
   artifacts: {
@@ -512,6 +517,8 @@ export function CodeRail({
   const { t } = useTranslation('settings');
   const router = useRouter();
   const openAgiCode = useOpenAgiCode();
+  const desktop = useDesktopHost() !== null;
+  const isMac = useApplePlatform() === true;
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const pins = useSettingsStore((state) => state.codeRailPins);
   const railItems = useRailItems();
@@ -586,12 +593,18 @@ export function CodeRail({
           />
         )}
         {onNewSession && (
-          <SidebarRow icon={SquarePen} label={CODE_COPY.newChat} onClick={onNewSession} />
+          <SidebarRow
+            icon={SquarePen}
+            label={CODE_COPY.newChat}
+            shortcut={desktop ? shortcutLabel('N') : newChatShortcutLabel(isMac)}
+            onClick={onNewSession}
+          />
         )}
         <SidebarRow
           icon={Search}
           label={CODE_COPY.search}
-          aria-keyshortcuts={SEARCH_KEY_SHORTCUTS}
+          shortcut={openSearchShortcutLabel(isMac)}
+          aria-keyshortcuts={openSearchAriaKeyShortcuts(isMac)}
           onClick={() => emitAppCommand('open-search')}
         />
         {pinnedItems.map(({ id, href, settings, label, glyph }) => (
@@ -621,11 +634,7 @@ export function CodeRail({
                   onClick={() => setCloudCollapsed((collapsed) => !collapsed)}
                 >
                   <span className={styles['headingText']}>{CODE_COPY.cloudSessions}</span>
-                  {cloudCollapsed ? (
-                    <ChevronRight size={SECTION_GLYPH_SIZE} aria-hidden="true" />
-                  ) : (
-                    <ChevronDown size={SECTION_GLYPH_SIZE} aria-hidden="true" />
-                  )}
+                  <ChevronDown size={FOLD_GLYPH_SIZE} aria-hidden="true" />
                 </button>
               </h3>
               <span className={styles['tools']}>
@@ -658,35 +667,25 @@ export function CodeRail({
               )}
 
               {!loading &&
-                repositories.map(({ url, name, fullName, sessions: rows }) => (
-                  <div
-                    key={fullName ?? ''}
-                    role="group"
-                    aria-label={name ?? CODE_COPY.noRepository}
-                  >
-                    {(name !== null || repositories.length > 1) && (
-                      <div className={styles['folder']} title={fullName ?? undefined}>
-                        <span className={styles['headingText']}>
-                          {name ?? CODE_COPY.noRepository}
-                        </span>
-                        {url !== null && name !== null && onNewSessionInRepository && (
-                          <span className={styles['tools']}>
-                            <button
-                              type="button"
-                              className={styles['iconButton']}
-                              aria-label={newSessionLabel(name)}
-                              title={newSessionLabel(name)}
-                              onClick={() => onNewSessionInRepository(url)}
-                            >
-                              <Plus size={SECTION_GLYPH_SIZE} aria-hidden="true" />
-                            </button>
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    {rows.map(cloudRow)}
-                  </div>
-                ))}
+                repositories.map(({ url, name, fullName, sessions: rows }) =>
+                  name !== null || repositories.length > 1 ? (
+                    <CodeRailProject
+                      key={fullName ?? ''}
+                      name={name ?? CODE_COPY.noRepository}
+                      {...(fullName ? { fullName } : {})}
+                      {...(url !== null && name !== null && onNewSessionInRepository
+                        ? {
+                            newLabel: newSessionLabel(name),
+                            onNew: () => onNewSessionInRepository(url),
+                          }
+                        : {})}
+                    >
+                      {rows.map(cloudRow)}
+                    </CodeRailProject>
+                  ) : (
+                    rows.map(cloudRow)
+                  ),
+                )}
 
               {!loading && sessions.length === 0 && searching && !showLocalSearchSection && (
                 <p className={styles['note']} role="status">
@@ -715,6 +714,7 @@ export function CodeRail({
         </CodeRailNeedsYou>
       </div>
 
+      <DesktopUpdateReadyRow />
       {accountFooter && (
         <div className={styles['footer']} data-testid="code-rail-account-footer">
           {accountFooter}

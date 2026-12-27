@@ -34,7 +34,7 @@ First run: to confirm
 
 - Start: a new private window at `http://localhost:3000/chat`, account `none`, window 1280 by 800, gate on Normal. If a cookie notice shows, click "Necessary only".
 - State: "Set up for this file" is done.
-- Anchors: the AGI mark and "AGI" at the top left; "Log in" and "Sign up for free" at the top right; a greeting in the middle; under it a box with "Your age" and "Continue".
+- Anchors: the AGI mark and "AGI" at the top left; "Log in" and "Sign up for free" at the top right; "What do you want to get done?" in the middle; under it a box with "Your age" and "Continue".
 
 ### Steps
 

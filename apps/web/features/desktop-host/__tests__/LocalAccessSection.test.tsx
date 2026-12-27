@@ -180,7 +180,7 @@ describe('LocalAccessSection', () => {
     readDeveloperRuntimeStatus.mockResolvedValue({ capabilities: ['worktrees'] });
     localWorktreeKeep.mockResolvedValueOnce(null);
     const { unmount } = render(<LocalAccessSection />);
-    expect(await screen.findByText(/Start a coding session to change this/)).toBeInTheDocument();
+    expect(await screen.findByText(/Start a chat to change this/)).toBeInTheDocument();
     expect(screen.getByLabelText('Keep the newest')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     unmount();

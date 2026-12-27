@@ -7,6 +7,7 @@ import {
   sessionRowActionFailureMessage,
 } from './sidebar-session-actions';
 import { WebAppShell } from './WebAppShell';
+import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 import { ProductNoticeStack } from '@shared/components/ProductNotice';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
@@ -26,7 +27,7 @@ type ProjectsModule = typeof import('@/features/projects');
  * WEB-APPSHELL-MOBILE-SIDEBAR-01, at narrow viewports the shell must not
  * keep the persistent ~260px sidebar beside the content (it reduced every
  * secondary route to a clipped strip on phones). Narrow viewports get a
- * compact header with an "Open navigation" control and a modal drawer;
+ * compact header with an "Open list" control and a modal drawer;
  * desktop keeps the persistent sidebar.
  */
 
@@ -225,6 +226,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
     OPEN_SEARCH_SHORTCUT: { key: 'F', ctrl: true, meta: true, shift: true },
     Sidebar: (props: {
       collapsed?: boolean;
+      sheet?: { open: boolean; id: string };
       isLoading?: boolean;
       error?: string | null;
       onRetryLoad?: () => void;
@@ -248,72 +250,86 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
       projects?: Array<{ name: string }>;
       navItems?: Array<{ id: string }>;
       footerSlot?: React.ReactNode;
-    }) => (
-      <div
-        data-testid="app-sidebar"
-        data-collapsed={String(props.collapsed ?? false)}
-        data-loading={String(props.isLoading ?? false)}
-        data-list-error={props.error ?? ''}
-        data-sessions={String(props.sessions?.length ?? 0)}
-        data-projects={String(props.projects?.length ?? 0)}
-        data-project-names={(props.projects ?? []).map((project) => project.name).join(',')}
-        data-nav-items={(props.navItems ?? []).map((item) => item.id).join(',')}
-      >
-        <button type="button" onClick={props.onNewChat}>
-          New chat
-        </button>
-        <button type="button" onClick={props.onProjectCreate}>
-          New project
-        </button>
-        {props.onRetryLoad && (
-          <button type="button" onClick={props.onRetryLoad}>
-            Retry
+    }) =>
+      props.collapsed ? (
+        <div data-testid="folded-list" data-folded-list="">
+          <button
+            type="button"
+            aria-expanded={props.sheet?.open ?? false}
+            onClick={props.onToggleCollapse}
+          >
+            Open list
           </button>
-        )}
-        {props.onOpenCode && (
-          <button type="button" onClick={props.onOpenCode}>
-            Code
-          </button>
-        )}
-        {props.onOpenAllChats && (
-          <button type="button" data-href={props.allChatsHref ?? ''} onClick={props.onOpenAllChats}>
-            View all chats and tasks
-          </button>
-        )}
-        <button type="button" onClick={props.onOpenSearch}>
-          Search
-        </button>
-        <button type="button" onClick={props.onToggleCollapse}>
-          Toggle sidebar
-        </button>
-        {/* The row menu's own entries are the sidebar package's test. What the
-            shell owes each of them is an answer when the mutation is refused. */}
-        <button type="button" onClick={() => props.onRename?.('c1', 'Renamed')}>
-          Row rename
-        </button>
-        <button type="button" onClick={() => props.onTogglePin?.('c1')}>
-          Row pin
-        </button>
-        <button type="button" onClick={() => props.onArchive?.('c1')}>
-          Row archive
-        </button>
-        <button type="button" onClick={() => props.onMoveToProject?.('c1', 'p1')}>
-          Row move
-        </button>
-        <button type="button" onClick={() => props.onDelete?.('c1')}>
-          Row delete
-        </button>
-        <span
-          data-testid="app-sidebar-usage"
-          data-shown={String(props.showUsageWidget ?? false)}
-          data-window={props.budgetWindowLabel ?? ''}
-          data-window-bucket={props.budgetWindow ?? ''}
+        </div>
+      ) : (
+        <div
+          data-testid="app-sidebar"
+          data-loading={String(props.isLoading ?? false)}
+          data-list-error={props.error ?? ''}
+          data-sessions={String(props.sessions?.length ?? 0)}
+          data-projects={String(props.projects?.length ?? 0)}
+          data-project-names={(props.projects ?? []).map((project) => project.name).join(',')}
+          data-nav-items={(props.navItems ?? []).map((item) => item.id).join(',')}
         >
-          {props.budgetPercent ?? 0}
-        </span>
-        {props.footerSlot}
-      </div>
-    ),
+          <button type="button" onClick={props.onNewChat}>
+            New chat
+          </button>
+          <button type="button" onClick={props.onProjectCreate}>
+            New project
+          </button>
+          {props.onRetryLoad && (
+            <button type="button" onClick={props.onRetryLoad}>
+              Retry
+            </button>
+          )}
+          {props.onOpenCode && (
+            <button type="button" onClick={props.onOpenCode}>
+              Code
+            </button>
+          )}
+          {props.onOpenAllChats && (
+            <button
+              type="button"
+              data-href={props.allChatsHref ?? ''}
+              onClick={props.onOpenAllChats}
+            >
+              View all chats and tasks
+            </button>
+          )}
+          <button type="button" onClick={props.onOpenSearch}>
+            Search
+          </button>
+          <button type="button" onClick={props.onToggleCollapse}>
+            Close list
+          </button>
+          {/* The row menu's own entries are the sidebar package's test. What the
+            shell owes each of them is an answer when the mutation is refused. */}
+          <button type="button" onClick={() => props.onRename?.('c1', 'Renamed')}>
+            Row rename
+          </button>
+          <button type="button" onClick={() => props.onTogglePin?.('c1')}>
+            Row pin
+          </button>
+          <button type="button" onClick={() => props.onArchive?.('c1')}>
+            Row archive
+          </button>
+          <button type="button" onClick={() => props.onMoveToProject?.('c1', 'p1')}>
+            Row move
+          </button>
+          <button type="button" onClick={() => props.onDelete?.('c1')}>
+            Row delete
+          </button>
+          <span
+            data-testid="app-sidebar-usage"
+            data-shown={String(props.showUsageWidget ?? false)}
+            data-window={props.budgetWindowLabel ?? ''}
+            data-window-bucket={props.budgetWindow ?? ''}
+          >
+            {props.budgetPercent ?? 0}
+          </span>
+          {props.footerSlot}
+        </div>
+      ),
     // The mobile drawer is the shared Sheet. The stub keeps the parts the shell
     // depends on - open gating, Escape, focus restoration - so the drawer
     // assertions below still exercise real behaviour rather than the stub.
@@ -476,6 +492,7 @@ vi.mock('@shared/stores/web-chat-store', () => {
     loadingConversationIds: [],
     streamingConversationIds: [],
     workModeByConversation: {},
+    messagesByConversation: {},
     setPendingTemporaryChat: temporaryChatState.setPendingTemporaryChat,
   };
   return {
@@ -736,6 +753,24 @@ describe('WebAppShell responsive navigation', () => {
     expect(shellRoot).toContainElement(screen.getByText('Incident'));
   });
 
+  it('leaves the place of a notice to a page with a list of its own, so its first row stays at the top', () => {
+    render(
+      <>
+        <ProductNoticeStack>
+          <p>Incident</p>
+        </ProductNoticeStack>
+        <WebAppShell rail={false}>
+          <main>content</main>
+          <ProductNoticeHost atTheBox />
+        </WebAppShell>
+      </>,
+    );
+    const page = screen.getByText('content');
+    expect(page.compareDocumentPosition(screen.getByText('Incident'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
   // Scroll chaining out of the content region moves the fixed shell wrapper
   // underneath it, which on touch rubber-bands the page background into view.
   it('contains the content region overscroll', () => {
@@ -781,7 +816,7 @@ describe('WebAppShell responsive navigation', () => {
       </WebAppShell>,
     );
     expect(screen.getByTestId('app-sidebar')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Open navigation' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open list' })).toBeNull();
   });
 
   // The Code surface renders its own left column, so the shell that hosts it
@@ -794,7 +829,7 @@ describe('WebAppShell responsive navigation', () => {
       </WebAppShell>,
     );
     expect(screen.queryByTestId('app-sidebar')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Open navigation' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open list' })).toBeNull();
 
     cleanup();
     setNarrowViewport(true);
@@ -805,7 +840,7 @@ describe('WebAppShell responsive navigation', () => {
       </WebAppShell>,
     );
     expect(screen.queryByTestId('app-sidebar')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Open navigation' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open list' })).toBeNull();
     expect(screen.queryByRole('dialog', { name: 'Navigation' })).toBeNull();
   });
 
@@ -858,7 +893,7 @@ describe('WebAppShell responsive navigation', () => {
     expect(account.parentElement).toBe(download.parentElement);
   });
 
-  it('narrow: hides the persistent sidebar behind an Open navigation control', () => {
+  it('narrow: hides the persistent sidebar behind an Open list control', () => {
     setNarrowViewport(true);
     render(
       <WebAppShell>
@@ -866,7 +901,7 @@ describe('WebAppShell responsive navigation', () => {
       </WebAppShell>,
     );
     expect(screen.queryByTestId('app-sidebar')).toBeNull();
-    const trigger = screen.getByRole('button', { name: 'Open navigation' });
+    const trigger = screen.getByRole('button', { name: 'Open list' });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -877,7 +912,7 @@ describe('WebAppShell responsive navigation', () => {
         <main>content</main>
       </WebAppShell>,
     );
-    const trigger = screen.getByRole('button', { name: 'Open navigation' });
+    const trigger = screen.getByRole('button', { name: 'Open list' });
     trigger.focus();
     fireEvent.click(trigger);
 
@@ -900,7 +935,7 @@ describe('WebAppShell responsive navigation', () => {
         <main>content</main>
       </WebAppShell>,
     );
-    const trigger = screen.getByRole('button', { name: 'Open navigation' });
+    const trigger = screen.getByRole('button', { name: 'Open list' });
     fireEvent.click(trigger);
 
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -918,7 +953,7 @@ describe('WebAppShell responsive navigation', () => {
         <main>content</main>
       </WebAppShell>,
     );
-    const trigger = screen.getByRole('button', { name: 'Open navigation' });
+    const trigger = screen.getByRole('button', { name: 'Open list' });
     fireEvent.click(trigger);
     fireEvent.keyDown(document, { key: 'Escape' });
 
@@ -942,7 +977,7 @@ describe('WebAppShell responsive navigation', () => {
     const content = behind.closest('[inert]');
     expect(content, 'background content is focusable while the drawer is open').toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open list' }));
     expect(behind.closest('[inert]')).not.toBeNull();
 
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -956,7 +991,7 @@ describe('WebAppShell responsive navigation', () => {
         <main>content</main>
       </WebAppShell>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open list' }));
     fireEvent.click(screen.getByTestId('mobile-nav-backdrop'));
     expect(screen.queryByRole('dialog', { name: 'Navigation' })).toBeNull();
   });
@@ -968,7 +1003,7 @@ describe('WebAppShell responsive navigation', () => {
         <main>content</main>
       </WebAppShell>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open list' }));
     expect(screen.getByRole('dialog', { name: 'Navigation' })).toBeInTheDocument();
 
     routerState.pathname = '/chat/library';
@@ -990,7 +1025,7 @@ describe('WebAppShell responsive navigation', () => {
         <main>content</main>
       </WebAppShell>,
     );
-    const trigger = screen.getByRole('button', { name: 'Open navigation' });
+    const trigger = screen.getByRole('button', { name: 'Open list' });
     fireEvent.click(trigger);
 
     fireEvent.click(screen.getByRole('button', { name: label }));
@@ -1007,7 +1042,7 @@ describe('WebAppShell responsive navigation', () => {
         <main>content</main>
       </WebAppShell>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open list' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'common:navSendFeedback' }));
 
@@ -1022,7 +1057,7 @@ describe('WebAppShell responsive navigation', () => {
         <main>content</main>
       </WebAppShell>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open list' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'common:navKeyboardShortcuts /' }));
 
@@ -1115,7 +1150,7 @@ describe('WebAppShell responsive navigation', () => {
         <main>content</main>
       </WebAppShell>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open list' }));
     fireEvent.click(screen.getByRole('button', { name: 'common:navUpgrade' }));
 
     expect(screen.queryByRole('dialog', { name: 'Navigation' })).toBeNull();
@@ -1261,6 +1296,23 @@ describe('WebAppShell responsive navigation', () => {
     expect(screen.getByTestId('app-sidebar-usage')).toHaveAttribute('data-shown', 'false');
   });
 
+  it('keeps a first row free for the buttons of a folded list, and none where the page has its own', () => {
+    const { container, unmount } = render(
+      <WebAppShell>
+        <main>content</main>
+      </WebAppShell>,
+    );
+    const content = container.querySelector('#main-content')!;
+    expect(content.parentElement!.querySelector('[data-shell-first-row]')).not.toBeNull();
+    unmount();
+    const { container: code } = render(
+      <WebAppShell rail={false}>
+        <main>content</main>
+      </WebAppShell>,
+    );
+    expect(code.querySelector('[data-shell-first-row]')).toBeNull();
+  });
+
   it('resize from desktop to narrow swaps the persistent sidebar for the trigger', () => {
     render(
       <WebAppShell>
@@ -1271,7 +1323,7 @@ describe('WebAppShell responsive navigation', () => {
 
     act(() => setNarrowViewport(true));
     expect(screen.queryByTestId('app-sidebar')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Open navigation' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open list' })).toBeInTheDocument();
   });
   /**
    * This shell used to pass no onOpenSearch, so the shared Sidebar fell back to
@@ -1414,23 +1466,23 @@ describe('WebAppShell honours the shortcuts it advertises', () => {
 
   it('collapses and re-expands the sidebar on the documented chord', () => {
     renderShell();
-    expect(screen.getByTestId('app-sidebar')).toHaveAttribute('data-collapsed', 'false');
+    expect(screen.getByTestId('app-sidebar')).toBeInTheDocument();
 
     press('b');
-    expect(screen.getByTestId('app-sidebar')).toHaveAttribute('data-collapsed', 'true');
+    expect(screen.getByTestId('folded-list')).toBeInTheDocument();
 
     press('b');
-    expect(screen.getByTestId('app-sidebar')).toHaveAttribute('data-collapsed', 'false');
+    expect(screen.getByTestId('app-sidebar')).toBeInTheDocument();
   });
 
   it('reaches the same state the collapse control does, so the two cannot disagree', () => {
     renderShell();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
-    expect(screen.getByTestId('app-sidebar')).toHaveAttribute('data-collapsed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Close list' }));
+    expect(screen.getByTestId('folded-list')).toBeInTheDocument();
 
     press('b');
-    expect(screen.getByTestId('app-sidebar')).toHaveAttribute('data-collapsed', 'false');
+    expect(screen.getByTestId('app-sidebar')).toBeInTheDocument();
   });
 
   it('opens search and the shortcuts reference from their chords', () => {

@@ -25,7 +25,7 @@ export const CODE_MODELS_COPY = {
   favourites: 'Favourites',
   deviceMaker: 'On this computer',
   noMatches: 'No model matches that search.',
-  startsNewSession: 'Starts a new session',
+  startsNewSession: 'Starts a new chat',
   lockedWhileRunning: 'The model can change when this turn ends.',
   autoGuidance: 'Picks a model for each message',
   autoCodingModel: (model: string): string => `Uses ${model} for coding`,

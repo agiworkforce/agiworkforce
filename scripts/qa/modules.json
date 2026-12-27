@@ -114,7 +114,6 @@
         "panel:web/model-catalogue",
         "file:apps/web/features/chat/components/Composer/FreeQuotaModelSection*",
         "file:apps/web/features/chat/components/Composer/Style*",
-        "file:apps/web/features/chat/components/UnavailableModelNotice*",
         "file:apps/web/features/models/*",
         "web:/models",
         "web:/models/compare",
@@ -166,7 +165,6 @@
       "accounts": ["premium"],
       "run": "signed-in",
       "parts": [
-        "file:apps/web/features/chat/components/approvals/*",
         "file:apps/web/features/chat/components/work-session/*",
         "file:apps/web/features/chat/components/research/*",
         "file:apps/web/features/chat/components/HomeActiveTasks*",
@@ -187,15 +185,13 @@
       "run": "signed-in",
       "parts": [
         "file:apps/web/features/chat/components/InlinePaywallCard*",
-        "file:apps/web/features/chat/components/HeaderUpgradeButton*",
         "file:apps/web/features/chat/components/WorkUsageCard*",
         "file:apps/web/features/chat/components/dialogs/UpgradePlanDialog*",
         "file:packages/ui/unified-chat/src/components/MessageLimitCard*",
-        "file:packages/ui/unified-chat/src/components/ContextWindowFullCard*",
+        "panel:web/notice-card",
         "file:packages/ui/unified-chat/src/components/UsageWarningBanner*",
         "file:apps/web/features/ads/*",
-        "file:packages/ui/unified-chat/src/components/SponsoredCard*",
-        "file:apps/web/features/chat/components/ImageTranscriptRecoveryNotice*"
+        "file:packages/ui/unified-chat/src/components/SponsoredCard*"
       ]
     },
     {
@@ -213,6 +209,7 @@
         "file:apps/web/shared/components/OfflineIndicator*",
         "file:apps/web/shared/components/*otice*",
         "sheet:web/web-chat-page",
+        "menu:web/temporary-chat-state",
         "shortcut:web/toggle-sidebar",
         "shortcut:web/new-conversation",
         "file:apps/web/features/workspaces/*",
@@ -317,7 +314,7 @@
       "parts": [
         "menu:web/artifact-preview",
         "file:apps/web/features/chat/components/artifacts/ArtifactsPanel*",
-        "file:apps/web/features/chat/components/HeaderCountButton*",
+        "file:apps/web/features/chat/components/side-panel/*",
         "file:apps/web/features/chat/components/artifacts/ArtifactMoreMenu*",
         "file:apps/web/features/chat/components/artifacts/ArtifactTitleField*",
         "file:apps/web/features/chat/components/artifacts/ArtifactVersionHistory*",
@@ -576,7 +573,6 @@
         "file:apps/web/features/code/components/CodeSessionFilePane*",
         "file:apps/web/features/code/components/CodeDiffFile*",
         "file:apps/web/features/code/components/CodePermission*",
-        "file:apps/web/features/code/components/ApprovalPrompt*",
         "file:apps/web/features/code/SharedCodeSessionPage*",
         "file:apps/web/features/code/components/CodeModelPanel*",
         "file:apps/web/features/code/components/CodeToolSwitcher*",

@@ -221,11 +221,6 @@ describe('app rail · Models', () => {
 });
 
 describe('app rail · Live artifacts', () => {
-  it('follows Scheduled, as the leaders order it', () => {
-    const ids = APP_NAV_DESTINATIONS.map((destination) => destination.id);
-    expect(ids.indexOf('live-artifacts')).toBe(ids.indexOf('schedules') + 1);
-  });
-
   it('opens the live artifacts page and is the only active entry there', () => {
     const navigate = vi.fn();
     const items = buildAppNavItems({ pathname: '/chat/live-artifacts', navigate });
@@ -247,7 +242,7 @@ describe('app rail · Live artifacts', () => {
 });
 
 describe('app rail · main list and More', () => {
-  it('lists Projects, Library and Agents directly and everything else under More', () => {
+  it('lists Scheduled first, then Projects and Library, and everything else under More', () => {
     const items = buildAppNavItems({
       pathname: '/chat',
       navigate: vi.fn(),
@@ -255,8 +250,8 @@ describe('app rail · main list and More', () => {
     });
     const direct = items.filter((item) => item.group !== 'more').map((item) => item.id);
     const more = items.filter((item) => item.group === 'more').map((item) => item.id);
-    expect(direct).toEqual(['projects', 'library', 'agents']);
-    expect(more).toEqual(['sites', 'health', 'study', 'schedules', 'live-artifacts']);
+    expect(direct).toEqual(['schedules', 'projects', 'library']);
+    expect(more).toEqual(['sites', 'health', 'study', 'live-artifacts', 'agents']);
   });
 
   it('puts the admin destination under More too', () => {
@@ -275,16 +270,18 @@ describe('app rail · pinned agents', () => {
     indicator: { label: 'Working', tone: 'info' as const },
   };
 
-  it('puts the agents first with their status, and opens the thread', () => {
+  it('puts the agents under the destinations with their status, and opens the thread', () => {
     const navigate = vi.fn();
     const items = buildAppNavItems({ pathname: '/chat', navigate, agentPins: [pin] });
-    expect(items[0]).toMatchObject({
+    const listed = items.filter((item) => item.group !== 'more');
+    expect(listed.slice(0, 3).map((item) => item.id)).toEqual(['schedules', 'projects', 'library']);
+    expect(listed.at(-1)).toMatchObject({
       id: 'agent:assistant',
       label: 'Assistant',
       isActive: false,
       indicator: { label: 'Working', tone: 'info' },
     });
-    items[0]?.onClick();
+    listed.at(-1)?.onClick();
     expect(navigate).toHaveBeenCalledWith('/chat/thread-1');
   });
 

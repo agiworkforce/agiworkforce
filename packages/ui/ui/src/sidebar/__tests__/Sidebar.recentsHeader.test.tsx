@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Sidebar, type SidebarProps } from '../Sidebar';
@@ -40,7 +40,8 @@ describe('sidebar Recents header', () => {
     const link = screen.getByRole('link', { name: 'View all chats and tasks' });
     expect(link.getAttribute('href')).toBe('/chat/chats');
     expect(link.textContent).toBe('View all');
-    expect(link.closest('[data-sidebar-region="recents-header"]')).not.toBeNull();
+    const recents = screen.getByRole('region', { name: 'Recents' });
+    expect(within(recents).getAllByRole('link').pop()).toBe(link);
 
     fireEvent.click(link);
     expect(onOpenAllChats).toHaveBeenCalledTimes(1);

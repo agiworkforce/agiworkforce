@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 
 import { Sidebar, openSearchAriaKeyShortcuts, openSearchShortcutLabel } from '../Sidebar';
@@ -49,13 +49,10 @@ describe('Sidebar root layout', () => {
     const search = within(header).getByRole('button', { name: 'Search' });
     const newChat = within(header).getByRole('button', { name: 'New chat' });
 
-    expect(search.textContent).toBe('Search');
-    expect(newChat.textContent).toBe('New chat');
     expect(search.getAttribute('aria-keyshortcuts')).toBe(openSearchAriaKeyShortcuts());
     expect(newChat.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(search.className).toBe(newChat.className);
     expect(newChat.className).not.toMatch(/(?<![\w:-])(?:bg|border)-/);
-    expect(screen.queryByText(openSearchShortcutLabel())).toBeNull();
 
     fireEvent.click(search);
     expect(onOpenSearch).toHaveBeenCalledTimes(1);
@@ -67,13 +64,5 @@ describe('Sidebar root layout', () => {
     expect(openSearchAriaKeyShortcuts(true)).toBe('Meta+Shift+F');
     expect(openSearchAriaKeyShortcuts(false)).toBe('Control+Shift+F');
     expect(openSearchAriaKeyShortcuts(null)).toBe('Meta+Shift+F Control+Shift+F');
-  });
-
-  it('transitions only its width, not every animatable property', () => {
-    const { container } = renderSidebar();
-    const root = container.querySelector(ROOT_SELECTOR);
-
-    expect(root?.className).toContain('transition-[width]');
-    expect(root?.className).not.toContain('transition-all');
   });
 });

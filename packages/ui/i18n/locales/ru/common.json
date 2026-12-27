@@ -305,5 +305,10 @@
     "usageRemainingValue": "Остаток использования, {{value}}",
     "usageRemainingChecking": "Остаток использования, Проверка…",
     "usageRemainingUnavailable": "Остаток использования, Недоступно"
-  }
+  },
+  "navNotifications": "Уведомления",
+  "navNotificationsNew": "Уведомления, новых: {{number}}",
+  "navAccountMenuFor": "Меню аккаунта {{name}}",
+  "navUpdateReady": "Обновление готово",
+  "navUpdateRestart": "Перезапустить"
 }

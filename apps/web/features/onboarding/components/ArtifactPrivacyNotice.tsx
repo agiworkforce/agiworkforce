@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Alert, Button } from '@agiworkforce/ui';
+import { Cloud } from '@agiworkforce/icons';
+import { NoticeCard } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
 
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
@@ -45,22 +46,23 @@ export function ArtifactPrivacyNotice({ className }: { className?: string } = {}
   };
 
   return (
-    <Alert className={cn('w-auto px-3 py-2', className)}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-        <p className="min-w-0 truncate text-sm font-medium">{ARTIFACT_STORAGE_NOTICE_TITLE}</p>
-        <Button type="button" size="sm" variant="outline" className="h-7" onClick={dismiss}>
-          {ARTIFACT_STORAGE_NOTICE_DISMISS_LABEL}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="link"
-          className="h-7 px-0 text-xs text-muted-foreground"
-          onClick={() => openSettings('privacy')}
-        >
-          {ARTIFACT_STORAGE_NOTICE_SETTINGS_LABEL}
-        </Button>
-      </div>
-    </Alert>
+    <NoticeCard
+      className={cn('w-auto', className)}
+      icon={Cloud}
+      onDismiss={dismiss}
+      dismissLabel={ARTIFACT_STORAGE_NOTICE_DISMISS_LABEL}
+      title={
+        <span className="flex flex-wrap items-center justify-between gap-x-3">
+          {ARTIFACT_STORAGE_NOTICE_TITLE}
+          <button
+            type="button"
+            onClick={() => openSettings('privacy')}
+            className="rounded-control px-1 text-[13px] font-normal underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:-my-3 pointer-coarse:min-h-11"
+          >
+            {ARTIFACT_STORAGE_NOTICE_SETTINGS_LABEL}
+          </button>
+        </span>
+      }
+    />
   );
 }

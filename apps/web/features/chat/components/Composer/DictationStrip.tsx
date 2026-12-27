@@ -30,7 +30,7 @@ const KEY = {
 } as const;
 
 const ROUND_CONTROL_CLASS =
-  'flex h-8 min-h-0 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--chat-border-strong)] text-[var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-9 pointer-coarse:h-11 pointer-coarse:w-11';
+  'flex h-8 min-h-0 w-8 shrink-0 items-center justify-center rounded-md text-[var(--chat-text-muted)] transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:h-11 pointer-coarse:w-11';
 
 const MIDDLE_CLASS = 'flex min-w-0 flex-1 items-center';
 
@@ -39,7 +39,6 @@ export interface DictationStripProps {
   bars: readonly number[];
   error: string | null;
   reducedMotion: boolean;
-  emptyState?: boolean;
   usageLimited?: DictationLimit | null;
   /** Recording was asked for but the microphone has not answered yet. */
   waitingForMicrophone?: boolean;
@@ -55,7 +54,6 @@ export function DictationStrip({
   bars,
   error,
   reducedMotion,
-  emptyState = false,
   usageLimited = null,
   waitingForMicrophone = false,
   onCancel,
@@ -95,10 +93,7 @@ export function DictationStrip({
       aria-label={LABEL.group}
       tabIndex={-1}
       onKeyDown={handleKeyDown}
-      className={cn(
-        'chat-dictation-strip flex min-h-9 min-w-0 flex-row items-center gap-1 outline-none sm:gap-2',
-        emptyState ? 'sm:min-h-10' : 'sm:min-h-9',
-      )}
+      className="chat-dictation-strip flex min-h-8 min-w-0 flex-row items-center gap-1 pe-0.5 outline-none"
     >
       <button
         type="button"

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { ArtifactPreview } from './ArtifactPreview';
 import { useArtifactsStore } from '../../stores/artifacts-store';
 
@@ -64,5 +65,45 @@ describe('ArtifactDocumentEditor · formatting toolbar', () => {
     expect(bold).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(bold);
     await waitFor(() => expect(bold).toHaveAttribute('aria-pressed', 'true'));
+  });
+
+  it('puts the cursor in the text on Edit, and goes back to Edit when the writing ends', async () => {
+    const user = userEvent.setup();
+    seed();
+    render(
+      <ArtifactPreview
+        artifact={stored()}
+        variant="panel"
+        versionHistory={useArtifactsStore.getState().getArtifactVersions(ARTIFACT_ID)}
+      />,
+    );
+    for (const end of ['Discard artifact source edit', 'Save artifact source']) {
+      screen.getByRole('button', { name: 'Edit document' }).focus();
+      await user.keyboard('{Enter}');
+      const text = await screen.findByRole('textbox', { name: 'Document' });
+      await waitFor(() => expect(text).toHaveFocus());
+      await user.click(screen.getByRole('button', { name: end }));
+      expect(screen.getByRole('button', { name: 'Edit document' })).toHaveFocus();
+    }
+  });
+
+  it('draws no frame round the text, and the tools under it so that the text stays in place', async () => {
+    seed();
+    render(
+      <ArtifactPreview
+        artifact={stored()}
+        variant="panel"
+        versionHistory={useArtifactsStore.getState().getArtifactVersions(ARTIFACT_ID)}
+      />,
+    );
+    const page = screen.getByTestId('artifact-markdown-preview');
+    const inset = page.className.split(' ').filter((name) => /p[xy]-/.test(name));
+    fireEvent.click(screen.getByTestId('artifact-edit-document'));
+    const text = await screen.findByRole('textbox', { name: 'Document' });
+
+    expect(text).toHaveClass('chat-quiet-field');
+    expect(text.closest('.artifact-document-editor')).toHaveClass(...inset);
+    const tools = await screen.findByRole('toolbar', { name: 'Formatting' });
+    expect(text.compareDocumentPosition(tools)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });

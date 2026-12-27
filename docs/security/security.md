@@ -503,14 +503,14 @@ pass at the saved-allow rank, so a critical tool still asks every call and an
 injection escalation still asks. The grant is read only while the run has not
 ended and no cancellation was requested, so it ends with the run.
 
-**The card.** `ToolApprovalCard` and the approvals inbox both render
-`ToolApprovalActionDetails`: every recipient or destination field (`to`, `cc`,
-`bcc`, attendees, channel, URL and the like) one per row in full, the full
-subject and body of a send, any amount with its currency, and every other
-parameter untruncated, with the agent and why the call asks (from the gate
-reason and risk tier). The card also shows when the request expires (24 hours
-after it was made, `APPROVAL_CHECKPOINT_TTL_HOURS`), and an expired request
-offers no decision. The mobile card still shortens long values.
+**The card.** `ToolApprovalCard`, which takes the place of the message box,
+renders `ToolApprovalActionDetails`: every recipient or destination field
+(`to`, `cc`, `bcc`, attendees, channel, URL and the like) one per row in full,
+the full subject and body of a send, any amount with its currency, and every
+other parameter untruncated, with the agent, and with why the call asks when
+the reason is about this action. The card also says when the request expires,
+once less than an hour of its 24 is left (`APPROVAL_CHECKPOINT_TTL_HOURS`), and
+an expired request offers no decision. The mobile card still shortens long values.
 
 **Still open.** The "Allow for this agent" scope (spec Phase 2), the wider class
 of actions spec section 5.5 adds to the critical tier, and hash binding on the

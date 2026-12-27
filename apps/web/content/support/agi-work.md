@@ -3,7 +3,7 @@ id: agi-work
 title: Run a multi-step task
 path: /agi-work
 category: work
-tags: agi work, work, multi-step, agent, task, autonomous, session dock, outputs, progress, sources, approvals, work history, deliverables
+tags: agi work, work, multi-step, agent, task, autonomous, overview, files made, progress, sources, approvals, work history, deliverables
 updated: 2026-12-24
 description: How a chat runs a multi-step task, shows progress, asks for approvals and keeps past sessions.
 scope: public
@@ -19,17 +19,20 @@ write **Run this as a task** in your message.
 
 ## Watching a session
 
-A running session opens a dock beside the conversation with four sections:
+The steps show in the answer as they happen. **Overview**, at the top right of the
+conversation, gathers what the chat used and made:
 
-- **Progress**: the steps the session planned. Before it plans, the section says
-  steps appear once the session plans its work.
-- **Sources**: the pages the session reads as it searches.
-- **Outputs**: the files the session produced, each with **Open** and
-  **Download**.
-- **Context**: the connectors the session used, empty until one is called.
+- **Files made**: the files the chat produced. Press one to open it as a tab
+  beside the conversation, or use its **Download** button.
+- **Sources**: the pages read while searching.
+- **Side chats**: the chats you opened beside this one.
+- **Connections**: the connectors, skills and files that were used.
+- **Progress**: the steps the session planned, folded to one line until you
+  open it.
 
-A plain chat gets the same dock titled **Chat details**, listing the files
-created in that chat, and does not claim to be a task.
+Press a heading to fold its section. Drag a heading to move the section, or
+press Alt and an arrow key while the heading is selected. Every chat has the
+same **Overview**, and only a chat that ran a task says so.
 
 ## Approvals during a session
 

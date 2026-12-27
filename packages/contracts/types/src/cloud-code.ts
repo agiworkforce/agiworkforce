@@ -243,7 +243,7 @@ export function cloudCodeStopReasonIsRetryable(reason: CloudCodeAgentStopReason)
 
 export const CLOUD_CODE_SESSION_COPY = Object.freeze({
   composerPlaceholder: 'Describe a task or ask a question',
-  runningPlaceholder: 'The agent is working. Your next task can wait here.',
+  runningPlaceholder: 'You can write your next message. Send it when this is done.',
   stopTurn: 'Stop the task',
   stoppingTurn: 'Stopping the task',
   approvalHeading: 'Approval required',

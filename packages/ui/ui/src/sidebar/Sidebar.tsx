@@ -12,22 +12,15 @@ import React, {
 import {
   Archive,
   Check,
-  ChevronDown,
   ChevronRight,
-  Code2,
   Folder,
   List,
   MoreHorizontal,
-  PanelLeft,
-  Pencil,
   Pin,
   Plus,
   Search,
-  Settings,
-  Share2,
   SlidersHorizontal,
   SquarePen,
-  Trash2,
 } from '@agiworkforce/icons';
 import { cn } from '../cn';
 import { useUiTranslation, type UiTranslate, type UiTranslatePlural } from '../i18n';
@@ -35,20 +28,38 @@ import { isApplePlatform, useApplePlatform } from '../platformKeys';
 import { Spinner } from '../primitives/Spinner';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../primitives/Tooltip';
 import { isBehindModalLayer } from './escape-guard';
-import { isMenuPanelOpen, Menu, MenuItem, MenuSeparator } from './Menu';
-import { RunningState, SessionItem, type SessionItemHandlers } from './SessionItem';
+import {
+  FoldedListRow,
+  SIDEBAR_TOOLTIP_DELAY_MS,
+  SidebarTopRow,
+  ariaChords,
+  chatsWaiting,
+} from './SidebarHead';
+import {
+  COLUMN_ICON,
+  COLUMN_ROW,
+  FOCUS_RING,
+  HEADING_ACTION,
+  ListSection,
+  PROJECT_CHATS_SHOW_LIMIT,
+  ProjectRows,
+  QUIET_ROW,
+  chatsOfProject,
+  useSectionMoves,
+} from './SidebarSections';
+import { isMenuPanelOpen, Menu, MenuItem } from './Menu';
+import { SessionItem, type SessionItemHandlers } from './SessionItem';
 import { newestFirst } from './order';
 import { useWaitingRename, waitingRename, type WaitingRename } from './rename-draft';
-import { SurfaceSwitch, type ProductSurface } from './SurfaceSwitch';
+import { sectionOrderFrom, type SidebarSectionId } from './section-order';
 import { useShortViewport } from './useShortViewport';
 import {
   SIDEBAR_EXPANDED_WIDTH,
   SIDEBAR_MAX_WIDTH,
   SIDEBAR_MIN_WIDTH,
-  SIDEBAR_RAIL_WIDTH,
   clampSidebarWidth,
 } from './width';
-import { OPEN_SEARCH_SHORTCUT, TOGGLE_SIDEBAR_SHORTCUT } from './searchShortcut';
+import { NEW_CHAT_SHORTCUT, OPEN_SEARCH_SHORTCUT } from './searchShortcut';
 import type {
   SidebarIconComponent,
   SidebarMode,
@@ -128,6 +139,8 @@ export interface SidebarProps extends SessionItemHandlers {
   className?: string;
   collapsed?: boolean;
   width?: number;
+  /** The narrowest the list may be dragged, where its first row holds more than on the web. */
+  narrowest?: number;
   /** Lets the person drag the edge of the list. Omitted, the width is the host's alone. */
   onWidthChange?: (width: number) => void;
   isSimpleMode?: boolean;
@@ -146,23 +159,22 @@ export interface SidebarProps extends SessionItemHandlers {
   showUsageWidget?: boolean;
 
   onNewChat: () => void;
+  /** The keys that start a new chat here, where they are not the ones of the web page. */
+  newChatShortcut?: string | undefined;
   /**
    * Opens the Code surface. The route belongs to the host surface, so a caller
    * that has no Code destination omits this and the control does not render.
    */
   onOpenCode?: () => void;
   /**
-   * Opens the full list of chats and tasks. A host with no such page omits it
-   * and the Recents header carries no link.
+   * Opens the full list of chats and tasks, the last row of Recents. A host with
+   * no such page omits it and Recents pages through the history itself.
    */
   onOpenAllChats?: () => void;
   allChatsHref?: string;
   onToggleCollapse?: () => void;
-  /**
-   * A conversation is unread. Marks the collapsed rail's toggle with a dot so
-   * the unread state stays visible while the list is hidden.
-   */
-  hasUnreadConversations?: boolean;
+  /** Set where the list opens over the page: whether it is open, and the id of that sheet. */
+  sheet?: { open: boolean; id: string } | undefined;
   onOpenSearch: () => void;
   onOpenUsage?: () => void;
 
@@ -185,9 +197,11 @@ export interface SidebarProps extends SessionItemHandlers {
   navMoreOpen?: boolean;
   onNavMoreOpenChange?: (open: boolean) => void;
   renderNavLink?: (item: SidebarNavItem) => React.ReactNode;
+  /** The person's order of Pinned, Projects and Recents. */
+  sectionOrder?: readonly string[];
+  onSectionOrderChange?: (order: SidebarSectionId[]) => void;
   navExtraSlot?: React.ReactNode;
   footerSlot?: React.ReactNode;
-  collapsedFooterSlot?: React.ReactNode;
   headerSlot?: React.ReactNode;
 }
 
@@ -217,57 +231,31 @@ function useWidestList(): number {
   return widest;
 }
 
-// Long enough not to flash on a sweep across the rail, short enough to read.
-export const SIDEBAR_TOOLTIP_DELAY_MS = 200;
-
-// Every control gets the ring: an unlabelled rail icon with no ring is
-// indistinguishable from its neighbours under keyboard focus.
-const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]';
-
-/** One row of the column: 32 high, its words 44 from the edge of the list and its icon 18. */
-const COLUMN_ROW = cn(
-  'flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-foreground transition-colors hover:bg-accent pointer-coarse:min-h-11',
-  FOCUS_RING,
-);
-const COLUMN_ICON = 'h-4 w-4 shrink-0 text-muted-foreground';
 const SELECTED_ROW = 'bg-[var(--chat-surface-selected)] hover:bg-[var(--chat-surface-selected)]';
 
-/** A grey line of the list that is no chat: Show more, New project. */
-const QUIET_ROW = cn(COLUMN_ROW, 'text-muted-foreground hover:text-foreground');
+/** The newest chats Recents lists before the way to all of them. */
+const RECENTS_SHOWN = 20;
 
-const HEADING_ACTION = cn(
-  'flex h-6 w-6 shrink-0 items-center justify-center rounded-compact text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11',
-  FOCUS_RING,
-);
+/** Every page builds the list anew, so the place the person scrolled to is kept outside it. */
+let listScrollTop = 0;
+const restoreListScroll = (list: HTMLDivElement | null) => {
+  if (list) list.scrollTop = listScrollTop;
+};
 
-/** The buttons of a heading take no room until they are asked for, and stay in the tab order. */
-const HEADING_ACTIONS_AT_REST =
-  'flex w-0 shrink-0 items-center gap-0.5 overflow-hidden opacity-0 [@media(hover:none)]:w-auto [@media(hover:none)]:overflow-visible [@media(hover:none)]:opacity-100';
-
-export { OPEN_SEARCH_SHORTCUT, TOGGLE_SIDEBAR_SHORTCUT };
-
-export function openSearchShortcutLabel(isMac: boolean = isApplePlatform()): string {
-  const { key, shift } = OPEN_SEARCH_SHORTCUT;
-  return isMac ? `${shift ? '⇧' : ''}⌘${key}` : `${shift ? 'Shift+' : ''}Ctrl+${key}`;
+function shiftedShortcutLabel({ key }: { key: string }, isMac: boolean): string {
+  return isMac ? `⇧⌘${key}` : `Shift+Ctrl+${key}`;
 }
 
-function ariaChords(isMac: boolean | null, chord: string): string {
-  if (isMac === null) return `Meta+${chord} Control+${chord}`;
-  return `${isMac ? 'Meta' : 'Control'}+${chord}`;
+export function openSearchShortcutLabel(isMac: boolean = isApplePlatform()): string {
+  return shiftedShortcutLabel(OPEN_SEARCH_SHORTCUT, isMac);
+}
+
+export function newChatShortcutLabel(isMac: boolean = isApplePlatform()): string {
+  return shiftedShortcutLabel(NEW_CHAT_SHORTCUT, isMac);
 }
 
 export function openSearchAriaKeyShortcuts(isMac: boolean | null = isApplePlatform()): string {
-  const { key, shift } = OPEN_SEARCH_SHORTCUT;
-  return ariaChords(isMac, `${shift ? 'Shift+' : ''}${key}`);
-}
-
-export function toggleSidebarShortcutLabel(isMac: boolean = isApplePlatform()): string {
-  return isMac ? `⌘${TOGGLE_SIDEBAR_SHORTCUT.key}` : `Ctrl+${TOGGLE_SIDEBAR_SHORTCUT.key}`;
-}
-
-export function toggleSidebarAriaKeyShortcuts(isMac: boolean | null = isApplePlatform()): string {
-  return ariaChords(isMac, TOGGLE_SIDEBAR_SHORTCUT.key);
+  return ariaChords(isMac, `Shift+${OPEN_SEARCH_SHORTCUT.key}`);
 }
 
 export function Sidebar(props: SidebarProps) {
@@ -284,6 +272,7 @@ export function Sidebar(props: SidebarProps) {
     className,
     collapsed = false,
     width = SIDEBAR_EXPANDED_WIDTH,
+    narrowest = SIDEBAR_MIN_WIDTH,
     onWidthChange,
     isSimpleMode = false,
     budgetPercent = 0,
@@ -292,11 +281,12 @@ export function Sidebar(props: SidebarProps) {
     budgetResetLabel,
     showUsageWidget = false,
     onNewChat,
+    newChatShortcut,
     onOpenCode,
     onOpenAllChats,
     allChatsHref,
     onToggleCollapse,
-    hasUnreadConversations = false,
+    sheet,
     onOpenSearch,
     onOpenUsage,
     onProjectOpen,
@@ -314,9 +304,10 @@ export function Sidebar(props: SidebarProps) {
     navMoreOpen,
     onNavMoreOpenChange,
     renderNavLink,
+    sectionOrder,
+    onSectionOrderChange,
     navExtraSlot,
     footerSlot,
-    collapsedFooterSlot,
     headerSlot,
     onSelect,
     onRename,
@@ -332,7 +323,6 @@ export function Sidebar(props: SidebarProps) {
   const { t } = useUiTranslation('chat');
   const { t: tCommon } = useUiTranslation('common');
   const isMac = useApplePlatform();
-  const codeLabel = t('sidebar.codeAction', 'Code');
 
   const [archivedViewRequested, setArchivedViewRequested] = useState(false);
   const [pinnedFolded, setPinnedFolded] = useState(false);
@@ -399,16 +389,42 @@ export function Sidebar(props: SidebarProps) {
 
   const recent = useMemo(() => filtered.filter((s) => !s.pinned).sort(newestFirst), [filtered]);
 
-  const visible = useMemo(
-    () => [...(pinnedFolded ? [] : pinned), ...(recentsFolded ? [] : recent)],
-    [pinned, recent, pinnedFolded, recentsFolded],
+  // A chat that is open, at work or in need of the person stays listed however old it is.
+  const listsAllElsewhere = Boolean(onOpenAllChats) && !showArchived;
+  const shownRecent = useMemo(
+    () =>
+      listsAllElsewhere
+        ? recent.filter(
+            (s, index) =>
+              index < RECENTS_SHOWN || s.id === activeSessionId || s.needsYou || s.runState,
+          )
+        : recent,
+    [listsAllElsewhere, recent, activeSessionId],
   );
+
+  const [localOrder, setLocalOrder] = useState<readonly string[] | undefined>(undefined);
+  const savedOrder = sectionOrder ?? localOrder;
+  const order = useMemo(() => sectionOrderFrom(savedOrder), [savedOrder]);
+  const pinnedFirst = order.indexOf('pinned') < order.indexOf('recents');
+
+  const visible = useMemo(() => {
+    const shownPinned = pinnedFolded ? [] : pinned;
+    const listed = recentsFolded ? [] : shownRecent;
+    return pinnedFirst ? [...shownPinned, ...listed] : [...listed, ...shownPinned];
+  }, [pinned, shownRecent, pinnedFolded, recentsFolded, pinnedFirst]);
 
   // The project of the open chat is open until the person says otherwise, so the open chat is in view.
   const activeProjectId = useMemo(
     () => sessions.find((s) => s.id === activeSessionId)?.projectId,
     [sessions, activeSessionId],
   );
+  const toggleAllChats = useCallback((projectId: string) => {
+    setProjectShowAllChats((shown) => {
+      const next = new Set(shown);
+      if (!next.delete(projectId)) next.add(projectId);
+      return next;
+    });
+  }, []);
   const setProjectOpen = useCallback((projectId: string, open: boolean) => {
     setProjectOpenById((current) => ({ ...current, [projectId]: open }));
   }, []);
@@ -459,10 +475,11 @@ export function Sidebar(props: SidebarProps) {
    * Emptiness is a property of the filtered set, not of which headings are open.
    */
   const hasMatchingConversations = filtered.length > 0 || pinned.length > 0;
-  const showLoadMore =
+  const moreExist =
     hasMoreSessions &&
     Boolean(onLoadMoreSessions) &&
     (hasMatchingConversations || sessions.length > 0);
+  const showLoadMore = moreExist && !listsAllElsewhere;
 
   /*
    * A failed list is not an empty account. Emptiness is only claimable when
@@ -578,9 +595,10 @@ export function Sidebar(props: SidebarProps) {
   }, []);
 
   const renderSessionItem = useCallback(
-    (session: SidebarSession) => (
+    (session: SidebarSession, underProject = false) => (
       <SessionItem
         session={session}
+        underProject={underProject}
         isActive={session.id === activeSessionId}
         projectName={session.projectId ? projectNameById.get(session.projectId) : undefined}
         projects={projects}
@@ -631,7 +649,7 @@ export function Sidebar(props: SidebarProps) {
   // they carry no session index; they still get the full row and its menu.
   const renderProjectSessionRow = useCallback(
     (session: SidebarSession) => (
-      <React.Fragment key={session.id}>{renderSessionItem(session)}</React.Fragment>
+      <React.Fragment key={session.id}>{renderSessionItem(session, true)}</React.Fragment>
     ),
     [renderSessionItem],
   );
@@ -731,103 +749,218 @@ export function Sidebar(props: SidebarProps) {
     setFocusedIndex(before);
   }, [visible.length]);
 
+  const setOrder = onSectionOrderChange ?? setLocalOrder;
+  const projectsShown = projectListEnabled && !showArchived;
+  const pinnedCount = pinned.length + (projectsShown ? pinnedProjects.length : 0);
+  const showRecentsHeading =
+    recent.length > 0 || showOrganizeMenu || (pinned.length > 0 && !showArchived);
+  const shownSections = order.filter(
+    (id) =>
+      (id === 'pinned' && pinnedCount > 0) ||
+      (id === 'projects' && projectsShown && unpinnedProjects.length > 0) ||
+      (id === 'recents' && showRecentsHeading),
+  );
+  const moves = useSectionMoves(order, shownSections, setOrder);
+
   if (collapsed) {
-    const toggleLabel = t('sidebar.toggleSidebar', 'Toggle sidebar');
     return (
-      <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
-        <nav
-          ref={navRef}
-          aria-label={t('sidebar.navLabel', 'Chat history')}
-          className="flex flex-col border-e border-[var(--chat-border-subtle)] bg-[var(--chat-sidebar-bg)] transition-[width] duration-moved ease-standard"
-          style={{ width: SIDEBAR_RAIL_WIDTH }}
-        >
-          <div data-sidebar-region="rail" className="flex min-h-0 flex-1 flex-col">
-            {onToggleCollapse && (
-              <div
-                data-sidebar-region="rail-top"
-                className="flex h-12 shrink-0 items-center justify-center border-b border-[var(--chat-border-subtle)]"
-              >
-                <RailButton
-                  label={toggleLabel}
-                  accessibleName={
-                    hasUnreadConversations
-                      ? `${toggleLabel}, ${t('sidebar.unread', 'Unread')}`
-                      : undefined
-                  }
-                  icon={PanelLeft}
-                  onClick={handleFold}
-                  folds
-                  showsDot={hasUnreadConversations}
-                  shortcut={toggleSidebarShortcutLabel(isMac === true)}
-                  ariaKeyShortcuts={toggleSidebarAriaKeyShortcuts(isMac)}
-                />
-              </div>
-            )}
-            <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto py-2 [scrollbar-width:none]">
-              <RailButton
-                label={t('sidebar.newChatAction', 'New chat')}
-                icon={SquarePen}
-                onClick={onNewChat}
-              />
-              {onOpenCode && <RailButton label={codeLabel} icon={Code2} onClick={onOpenCode} />}
-              <RailButton
-                label={tCommon('search', 'Search')}
-                icon={Search}
-                onClick={onOpenSearch}
-              />
-              {directNavItems.map((item) => (
-                <RailButton
-                  key={item.id}
-                  label={item.label}
-                  icon={item.icon}
-                  isActive={item.isActive}
-                  onClick={item.onClick}
-                />
-              ))}
-              {moreNavItems.length > 0 && (
-                <RailButton
-                  label={moreLabel}
-                  accessibleName={
-                    moreHasBadge
-                      ? `${moreLabel}, ${t('sidebar.navMoreUpdates', 'Updates')}`
-                      : undefined
-                  }
-                  icon={MoreHorizontal}
-                  onClick={() => setMoreOpen(!moreOpen)}
-                  showsDot={moreHasBadge && !moreOpen}
-                  expanded={moreOpen}
-                  controls={navMoreListId}
-                />
-              )}
-              {moreNavItems.length > 0 && moreOpen && (
-                <div id={navMoreListId} className="flex flex-col items-center">
-                  {moreNavItems
-                    .filter((item) => !directNavIds.has(item.id))
-                    .map((item) => (
-                      <RailButton
-                        key={item.id}
-                        label={item.label}
-                        icon={item.icon}
-                        onClick={item.onClick}
-                      />
-                    ))}
-                </div>
-              )}
-            </div>
-          </div>
-          {collapsedFooterSlot && (
-            <div className="flex shrink-0 flex-col items-center gap-1 border-t border-[var(--chat-border-subtle)] py-2">
-              {collapsedFooterSlot}
-            </div>
-          )}
-        </nav>
-      </TooltipProvider>
+      <nav
+        ref={navRef}
+        aria-label={t('sidebar.navLabel', 'Chat history')}
+        data-sidebar-folded=""
+        className="w-0 shrink-0"
+      >
+        {onToggleCollapse && (
+          <FoldedListRow
+            onOpen={handleFold}
+            waiting={chatsWaiting(sessions, activeSessionId)}
+            onNewChat={onNewChat}
+            expanded={sheet?.open ?? false}
+            {...(sheet ? { controls: sheet.id } : {})}
+          />
+        )}
+        {/* The foot counts what is new for the person, so it lives on while the list is folded. */}
+        {footerSlot && <div hidden>{footerSlot}</div>}
+      </nav>
     );
   }
 
-  const hasProjects = pinnedProjects.length + unpinnedProjects.length > 0;
-  const showRecentsHeading =
-    recent.length > 0 || showOrganizeMenu || (pinned.length > 0 && !showArchived);
+  const newProjectLabel = t('sidebar.newProject', 'New project');
+  const newProjectButton = (
+    <button
+      type="button"
+      aria-label={newProjectLabel}
+      title={newProjectLabel}
+      onClick={onProjectCreate}
+      className={HEADING_ACTION}
+    >
+      <Plus className="h-4 w-4" aria-hidden="true" />
+    </button>
+  );
+  const organizeMenu = (setMenuOpen: (open: boolean) => void) => (
+    <Menu
+      align="end"
+      onOpenChange={setMenuOpen}
+      trigger={({ toggle }) => (
+        <button
+          type="button"
+          aria-label={t('sidebar.organizeChats', 'Organize chats')}
+          title={t('sidebar.organizeChats', 'Organize chats')}
+          onClick={(e) => {
+            e.stopPropagation();
+            toggle();
+          }}
+          className={HEADING_ACTION}
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      )}
+      menuClassName="w-52"
+    >
+      {({ close }) => (
+        <>
+          <MenuItem
+            close={close}
+            onSelect={() => setOrganizeMode('one-list')}
+            icon={<List className="h-4 w-4" />}
+            trailing={
+              organizeMode === 'one-list' ? (
+                <Check className="h-3.5 w-3.5 text-foreground" />
+              ) : undefined
+            }
+          >
+            {t('sidebar.organizeOneList', 'In one list')}
+          </MenuItem>
+          <MenuItem
+            close={close}
+            onSelect={() => setOrganizeMode('by-project')}
+            icon={<Folder className="h-4 w-4" />}
+            trailing={
+              organizeMode === 'by-project' ? (
+                <Check className="h-3.5 w-3.5 text-foreground" />
+              ) : undefined
+            }
+          >
+            {t('sidebar.organizeByProject', 'By project')}
+          </MenuItem>
+        </>
+      )}
+    </Menu>
+  );
+  const renderProject = (project: SidebarProject) => (
+    <ProjectRows
+      key={project.id}
+      project={project}
+      sessions={sessions}
+      open={projectOpenById[project.id] ?? project.id === activeProjectId}
+      onOpenChange={setProjectOpen}
+      showsAllChats={projectShowAllChats.has(project.id)}
+      onToggleAllChats={toggleAllChats}
+      onOpen={onProjectOpen}
+      onNewChat={onProjectNewChat}
+      onRename={onProjectRename}
+      onShare={onProjectShare}
+      onSettings={onProjectSettings}
+      onPin={onProjectPin}
+      onDelete={onProjectDelete}
+      renderSession={renderProjectSessionRow}
+    />
+  );
+  const recentRows = (
+    <>
+      {!recentsFolded && shownRecent.map(renderSessionRow)}
+
+      {/* The list is one page of a longer history. Without this the rest of
+          it was unreachable: the route has always returned `hasMore` and
+          `nextOffset` and nothing rendered them. Archived is its own
+          filtered view, so it pages through the same control rather than a
+          second one. */}
+      {showLoadMore && !recentsFolded && (
+        <button
+          type="button"
+          onClick={loadMore}
+          onBlur={() => {
+            loadedBeforeRef.current = null;
+          }}
+          aria-disabled={isLoadingMoreSessions || undefined}
+          className={cn(QUIET_ROW, 'aria-disabled:cursor-default')}
+        >
+          {isLoadingMoreSessions && <Spinner size="sm" />}
+          {isLoadingMoreSessions
+            ? t('sidebar.loadingConversations', 'Loading chats')
+            : t('showMore', 'Show more')}
+        </button>
+      )}
+
+      {/* Only while the list is genuinely empty so far, so a background
+          refetch on an already-populated list never replaces real rows with
+          placeholders. */}
+      {!hasMatchingConversations && isLoading && (
+        <div role="status" aria-label={t('sidebar.loadingConversations', 'Loading chats')}>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="flex h-8 items-center px-2.5">
+              <div
+                className="h-3.5 animate-pulse rounded-compact bg-muted"
+                style={{ width: `${72 - i * 8}%`, animationDelay: `${i * 75}ms` }}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {showLoadFailure && (
+        <div className="px-2.5 py-2">
+          <p className="text-sm text-foreground">
+            {t('sidebar.loadFailed', "Couldn't load chats")}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">{error}</p>
+          {onRetryLoad && (
+            <button
+              type="button"
+              onClick={onRetryLoad}
+              className={cn(
+                'mt-1 inline-flex min-h-6 items-center text-sm font-medium text-foreground hover:underline pointer-coarse:min-h-11',
+                FOCUS_RING,
+              )}
+            >
+              {tCommon('retry', 'Retry')}
+            </button>
+          )}
+        </div>
+      )}
+
+      {!hasMatchingConversations && !isLoading && !showLoadFailure && !moreExist && (
+        <div className="px-2.5 py-2">
+          <p className="text-sm text-muted-foreground">
+            {showArchived
+              ? t('sidebar.noArchivedConversations', 'No archived chats')
+              : t('sidebar.noConversations', 'No chats yet')}
+          </p>
+          {!showArchived && (
+            <button
+              type="button"
+              onClick={onNewChat}
+              className={cn(
+                'mt-1 inline-flex min-h-6 items-center text-sm font-medium text-foreground hover:underline pointer-coarse:min-h-11',
+                FOCUS_RING,
+              )}
+            >
+              {t('sidebar.startNewChat', 'Start a new chat')}
+            </button>
+          )}
+        </div>
+      )}
+
+      {listsAllElsewhere && onOpenAllChats && sessions.length > 0 && !recentsFolded && (
+        <AllChatsLink
+          href={allChatsHref}
+          onOpen={onOpenAllChats}
+          label={t('sidebar.viewAllChats', 'View all')}
+          accessibleLabel={t('sidebar.viewAllChatsLabel', 'View all chats and tasks')}
+        />
+      )}
+    </>
+  );
 
   return (
     <nav
@@ -839,12 +972,12 @@ export function Sidebar(props: SidebarProps) {
         // saying so, a narrow container resolved its inline end to 100% and
         // pushed the whole sidebar exactly one container-width off-canvas,
         // which is what left the mobile drawer rendering as an empty panel.
-        'relative inset-auto flex shrink-0 flex-col border-e border-[var(--chat-border-subtle)] bg-[var(--chat-sidebar-bg)] transition-[width] duration-moved ease-standard',
+        'relative inset-auto flex shrink-0 flex-col border-e border-[var(--chat-border-subtle)] bg-[var(--chat-sidebar-bg)]',
         // The chat keeps 640 beside a dragged list, as it does in Code.
         onWidthChange && 'max-w-[max(272px,calc(100vw-640px))]',
         className,
       )}
-      style={{ width }}
+      style={{ width: Math.max(width, narrowest) }}
     >
       <div data-sidebar-region="header" className="shrink-0">
         {(headerSlot || onOpenCode || onToggleCollapse) && (
@@ -856,34 +989,20 @@ export function Sidebar(props: SidebarProps) {
               : {})}
           />
         )}
-        <div className="px-2 pt-2">
+        <div className="flex flex-col gap-0.5 px-2 pt-1.5">
           <SidebarRow
             icon={SquarePen}
             label={t('sidebar.newChatAction', 'New chat')}
+            shortcut={newChatShortcut ?? newChatShortcutLabel(isMac === true)}
             onClick={onNewChat}
           />
-          <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={onOpenSearch}
-                  aria-label={tCommon('search', 'Search')}
-                  aria-keyshortcuts={openSearchAriaKeyShortcuts(isMac)}
-                  className={COLUMN_ROW}
-                >
-                  <Search className={COLUMN_ICON} aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate">{tCommon('search', 'Search')}</span>
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="right">
-                <TooltipLabel
-                  label={tCommon('search', 'Search')}
-                  shortcut={openSearchShortcutLabel(isMac === true)}
-                />
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <SidebarRow
+            icon={Search}
+            label={tCommon('search', 'Search')}
+            shortcut={openSearchShortcutLabel(isMac === true)}
+            aria-keyshortcuts={openSearchAriaKeyShortcuts(isMac)}
+            onClick={onOpenSearch}
+          />
         </div>
       </div>
 
@@ -893,10 +1012,14 @@ export function Sidebar(props: SidebarProps) {
           could not fit even its own heading. */}
       <div
         data-sidebar-region="list"
+        ref={restoreListScroll}
+        onScroll={(event) => {
+          listScrollTop = event.currentTarget.scrollTop;
+        }}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-2 [scrollbar-width:thin]"
       >
         {!isSimpleMode && (directNavItems.length + moreNavItems.length > 0 || archivedRow) && (
-          <div className="shrink-0 px-2">
+          <div className="flex shrink-0 flex-col gap-0.5 px-2 pt-0.5">
             {directNavItems.map((item) => (renderNavLink ?? defaultRenderNavLink)(item))}
             {moreNavItems.length > 0 && (
               <>
@@ -926,7 +1049,7 @@ export function Sidebar(props: SidebarProps) {
                   />
                 </button>
                 {moreOpen && (
-                  <div id={navMoreListId}>
+                  <div id={navMoreListId} className="flex flex-col gap-0.5">
                     {moreNavItems.map((item) => {
                       const pinnedItem = pinnedNavSet.has(item.id);
                       const shownDirectly = directNavIds.has(item.id);
@@ -977,249 +1100,81 @@ export function Sidebar(props: SidebarProps) {
             syncs the highlight with real focus, and releases it on blur. */}
         <div
           ref={listRef}
-          className="flex flex-1 flex-col gap-2 px-2 pt-2"
+          className="flex flex-1 flex-col px-2"
           onFocus={handleListFocus}
           onBlur={handleListBlur}
         >
-          {projectListEnabled && hasProjects && !showArchived && (
-            <div>
-              {projectsSectionCollapsed ? (
-                <FoldHeading
+          <span className="sr-only" aria-live="polite">
+            {moves.announcement}
+          </span>
+          {order.map((id) => {
+            if (id === 'pinned') {
+              return pinnedCount > 0 ? (
+                <ListSection
+                  key={id}
+                  id={id}
+                  label={t('sidebar.pinned', 'Pinned')}
+                  open={!pinnedFolded}
+                  onToggle={() => setPinnedFolded(!pinnedFolded)}
+                  moves={moves}
+                >
+                  {!pinnedFolded && (
+                    <>
+                      {projectsShown && pinnedProjects.map(renderProject)}
+                      {pinned.map(renderSessionRow)}
+                    </>
+                  )}
+                </ListSection>
+              ) : null;
+            }
+            if (id === 'projects') {
+              return projectsShown && unpinnedProjects.length > 0 ? (
+                <ListSection
+                  key={id}
+                  id={id}
                   label={t('sidebar.projects', 'Projects')}
-                  open={false}
-                  onToggle={() => setProjectsToggled(false)}
-                />
-              ) : (
-                <>
-                  {[...pinnedProjects, ...visibleUnpinnedProjects].map((project) => (
-                    <ProjectSection
-                      key={project.id}
-                      project={project}
-                      sessions={sessions}
-                      open={projectOpenById[project.id] ?? project.id === activeProjectId}
-                      onOpenChange={setProjectOpen}
-                      projectShowAllChats={projectShowAllChats}
-                      setProjectShowAllChats={setProjectShowAllChats}
-                      onOpen={onProjectOpen}
-                      onNewChat={onProjectNewChat}
-                      onRename={onProjectRename}
-                      onShare={onProjectShare}
-                      onSettings={onProjectSettings}
-                      onPin={onProjectPin}
-                      onDelete={onProjectDelete}
-                      renderSession={renderProjectSessionRow}
-                    />
-                  ))}
-                  {(unpinnedProjects.length > PROJECTS_SHOW_LIMIT || onProjectCreate) && (
-                    <div>
+                  open={!projectsSectionCollapsed}
+                  onToggle={() => setProjectsToggled(!projectsSectionCollapsed)}
+                  moves={moves}
+                  {...(onProjectCreate ? { actions: () => newProjectButton } : {})}
+                >
+                  {!projectsSectionCollapsed && (
+                    <>
+                      {visibleUnpinnedProjects.map(renderProject)}
                       {unpinnedProjects.length > PROJECTS_SHOW_LIMIT && (
                         <button
                           type="button"
                           onClick={() => setShowAllProjects(!showAllProjects)}
-                          className={QUIET_ROW}
+                          className={cn(QUIET_ROW, 'ps-9')}
                         >
                           {showAllProjects
                             ? t('showLess', 'Show less')
                             : t('showMore', 'Show more')}
                         </button>
                       )}
-                      {onProjectCreate && (
-                        <button type="button" onClick={onProjectCreate} className={QUIET_ROW}>
-                          <Plus className="-me-1 h-4 w-4 shrink-0" aria-hidden="true" />
-                          {t('sidebar.newProject', 'New project')}
-                        </button>
-                      )}
-                    </div>
+                    </>
                   )}
-                </>
-              )}
-            </div>
-          )}
-
-          {pinned.length > 0 && (
-            <div data-sidebar-region="pinned">
-              <FoldHeading
-                label={t('sidebar.pinned', 'Pinned')}
-                open={!pinnedFolded}
-                onToggle={() => setPinnedFolded(!pinnedFolded)}
-              />
-              {!pinnedFolded && pinned.map(renderSessionRow)}
-            </div>
-          )}
-
-          <div data-sidebar-region="recents">
-            {showRecentsHeading && (
-              <FoldHeading
-                region="recents-header"
-                group="recents"
+                </ListSection>
+              ) : null;
+            }
+            return showRecentsHeading ? (
+              <ListSection
+                key={id}
+                id={id}
                 label={t('sidebar.recents', 'Recents')}
                 open={!recentsFolded}
                 onToggle={() => setRecentsFolded(!recentsFolded)}
-                actions={
-                  showOrganizeMenu
-                    ? (setMenuOpen) => (
-                        <Menu
-                          align="end"
-                          onOpenChange={setMenuOpen}
-                          trigger={({ toggle }) => (
-                            <button
-                              type="button"
-                              aria-label={t('sidebar.organizeChats', 'Organize chats')}
-                              title={t('sidebar.organizeChats', 'Organize chats')}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggle();
-                              }}
-                              className={HEADING_ACTION}
-                            >
-                              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                            </button>
-                          )}
-                          menuClassName="w-52"
-                        >
-                          {({ close }) => (
-                            <>
-                              <MenuItem
-                                close={close}
-                                onSelect={() => setOrganizeMode('one-list')}
-                                icon={<List className="h-4 w-4" />}
-                                trailing={
-                                  organizeMode === 'one-list' ? (
-                                    <Check className="h-3.5 w-3.5 text-foreground" />
-                                  ) : undefined
-                                }
-                              >
-                                {t('sidebar.organizeOneList', 'In one list')}
-                              </MenuItem>
-                              <MenuItem
-                                close={close}
-                                onSelect={() => setOrganizeMode('by-project')}
-                                icon={<Folder className="h-4 w-4" />}
-                                trailing={
-                                  organizeMode === 'by-project' ? (
-                                    <Check className="h-3.5 w-3.5 text-foreground" />
-                                  ) : undefined
-                                }
-                              >
-                                {t('sidebar.organizeByProject', 'By project')}
-                              </MenuItem>
-                              <MenuSeparator />
-                              <MenuItem
-                                close={close}
-                                onSelect={() => setProjectsToggled(!projectsSectionCollapsed)}
-                                icon={
-                                  projectsSectionCollapsed ? (
-                                    <ChevronDown className="h-4 w-4" />
-                                  ) : (
-                                    <ChevronRight className="h-4 w-4 rtl:rotate-180" />
-                                  )
-                                }
-                              >
-                                {projectsSectionCollapsed
-                                  ? t('sidebar.expandProjects', 'Expand projects')
-                                  : t('sidebar.collapseProjects', 'Collapse projects')}
-                              </MenuItem>
-                            </>
-                          )}
-                        </Menu>
-                      )
-                    : undefined
-                }
+                moves={moves}
+                {...(showOrganizeMenu ? { actions: organizeMenu } : {})}
               >
-                {onOpenAllChats && (
-                  <AllChatsLink
-                    href={allChatsHref}
-                    onOpen={onOpenAllChats}
-                    label={t('sidebar.viewAllChats', 'View all')}
-                    accessibleLabel={t('sidebar.viewAllChatsLabel', 'View all chats and tasks')}
-                  />
-                )}
-              </FoldHeading>
-            )}
-
-            {!recentsFolded && recent.map(renderSessionRow)}
-
-            {/* The list is one page of a longer history. Without this the rest of
-                it was unreachable: the route has always returned `hasMore` and
-                `nextOffset` and nothing rendered them. Archived is its own
-                filtered view, so it pages through the same control rather than a
-                second one. */}
-            {showLoadMore && !recentsFolded && (
-              <button
-                type="button"
-                onClick={loadMore}
-                onBlur={() => {
-                  loadedBeforeRef.current = null;
-                }}
-                aria-disabled={isLoadingMoreSessions || undefined}
-                className={cn(QUIET_ROW, 'aria-disabled:cursor-default')}
-              >
-                {isLoadingMoreSessions && <Spinner size="sm" />}
-                {isLoadingMoreSessions
-                  ? t('sidebar.loadingConversations', 'Loading chats')
-                  : t('showMore', 'Show more')}
-              </button>
-            )}
-
-            {/* Only while the list is genuinely empty so far, so a background
-                refetch on an already-populated list never replaces real rows with
-                placeholders. */}
-            {!hasMatchingConversations && isLoading && (
-              <div role="status" aria-label={t('sidebar.loadingConversations', 'Loading chats')}>
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <div key={i} className="flex h-8 items-center px-2.5">
-                    <div
-                      className="h-3.5 animate-pulse rounded-compact bg-muted"
-                      style={{ width: `${72 - i * 8}%`, animationDelay: `${i * 75}ms` }}
-                    />
-                  </div>
-                ))}
+                {recentRows}
+              </ListSection>
+            ) : (
+              <div key={id} data-sidebar-region={id} className="mt-5 flex flex-col gap-0.5">
+                {recentRows}
               </div>
-            )}
-
-            {showLoadFailure && (
-              <div className="px-2.5 py-2">
-                <p className="text-sm text-foreground">
-                  {t('sidebar.loadFailed', "Couldn't load chats")}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">{error}</p>
-                {onRetryLoad && (
-                  <button
-                    type="button"
-                    onClick={onRetryLoad}
-                    className={cn(
-                      'mt-1 inline-flex min-h-6 items-center text-sm font-medium text-foreground hover:underline pointer-coarse:min-h-11',
-                      FOCUS_RING,
-                    )}
-                  >
-                    {tCommon('retry', 'Retry')}
-                  </button>
-                )}
-              </div>
-            )}
-
-            {!hasMatchingConversations && !isLoading && !showLoadFailure && !showLoadMore && (
-              <div className="px-2.5 py-2">
-                <p className="text-sm text-muted-foreground">
-                  {showArchived
-                    ? t('sidebar.noArchivedConversations', 'No archived chats')
-                    : t('sidebar.noConversations', 'No chats yet')}
-                </p>
-                {!showArchived && (
-                  <button
-                    type="button"
-                    onClick={onNewChat}
-                    className={cn(
-                      'mt-1 inline-flex min-h-6 items-center text-sm font-medium text-foreground hover:underline pointer-coarse:min-h-11',
-                      FOCUS_RING,
-                    )}
-                  >
-                    {t('sidebar.startNewChat', 'Start a new chat')}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+            );
+          })}
         </div>
       </div>
 
@@ -1229,7 +1184,7 @@ export function Sidebar(props: SidebarProps) {
       {(footerSlot || showUsageWidget) && (
         <div
           data-sidebar-region="footer"
-          className="flex h-13.25 shrink-0 items-center gap-0.5 border-t border-[var(--chat-border-subtle)] px-2 pointer-coarse:h-14"
+          className="flex h-12 shrink-0 items-center gap-0.5 border-t border-[var(--chat-border-subtle)] px-2 pointer-coarse:h-14"
         >
           <div className="min-w-0 flex-1">{footerSlot}</div>
           {showUsageWidget && (
@@ -1248,6 +1203,7 @@ export function Sidebar(props: SidebarProps) {
         <WidthHandle
           listRef={navRef}
           width={width}
+          narrowest={narrowest}
           label={t('sidebar.resize', 'Width of the list')}
           onWidthChange={onWidthChange}
         />
@@ -1256,79 +1212,21 @@ export function Sidebar(props: SidebarProps) {
   );
 }
 
-/** The first row of a list on Home and on Code: mark, fold, and the switch between the two. */
-export function SidebarTopRow({
-  brand,
-  onFold,
-  foldRef,
-  surface,
-  onHome,
-  onCode,
-}: {
-  brand?: React.ReactNode;
-  onFold?: (event: React.MouseEvent) => void;
-  foldRef?: React.Ref<HTMLButtonElement> | undefined;
-  surface?: ProductSurface;
-  onHome?: () => void;
-  onCode?: () => void;
-}) {
-  const { t } = useUiTranslation('chat');
-  const isMac = useApplePlatform();
-  const foldLabel = t('sidebar.toggleSidebar', 'Toggle sidebar');
-  return (
-    <div
-      data-sidebar-region="header-first-row"
-      className="flex h-12 shrink-0 items-center gap-1 border-b border-[var(--chat-border-subtle)] px-2.5"
-    >
-      {brand && (
-        <div data-sidebar-brand="" className="shrink-0">
-          {brand}
-        </div>
-      )}
-      {onFold && (
-        <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                ref={foldRef}
-                type="button"
-                data-sidebar-fold=""
-                onClick={onFold}
-                aria-label={foldLabel}
-                aria-keyshortcuts={toggleSidebarAriaKeyShortcuts(isMac)}
-                className={cn(
-                  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11',
-                  FOCUS_RING,
-                )}
-              >
-                <PanelLeft className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" align="start">
-              <TooltipLabel
-                label={foldLabel}
-                shortcut={toggleSidebarShortcutLabel(isMac === true)}
-              />
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      )}
-      {surface && onHome && onCode && (
-        <SurfaceSwitch current={surface} onHome={onHome} onCode={onCode} className="ms-auto" />
-      )}
-    </div>
-  );
-}
-
 /** One row of the column, an icon and a word. */
 export function SidebarRow({
   icon: Icon,
   label,
+  shortcut,
   className,
   children,
   ref,
   ...props
-}: React.ComponentProps<'button'> & { icon: SidebarIconComponent; label: string }) {
+}: React.ComponentProps<'button'> & {
+  icon: SidebarIconComponent;
+  label: string;
+  /** The keys that do the same, shown at the end of the row on hover and on focus. */
+  shortcut?: string;
+}) {
   return (
     <button
       ref={ref}
@@ -1339,6 +1237,14 @@ export function SidebarRow({
     >
       <Icon className={COLUMN_ICON} aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate">{label}</span>
+      {shortcut && (
+        <kbd
+          aria-hidden="true"
+          className="hidden shrink-0 font-sans text-xs text-muted-foreground group-hover/row:inline group-focus-visible/row:inline"
+        >
+          {shortcut}
+        </kbd>
+      )}
       {children}
     </button>
   );
@@ -1401,10 +1307,10 @@ export function SidebarUsage({
   );
 }
 
-const RING_RADIUS = 6.5;
+const RING_RADIUS = 7;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
-/** How much of the plan is used: blue, red once little is left. */
+/** How much of the plan is used. */
 function UsageRing({ percent }: { percent: number }) {
   const used = Math.min(Math.max(percent, 0), 100);
   return (
@@ -1412,7 +1318,7 @@ function UsageRing({ percent }: { percent: number }) {
       viewBox="0 0 16 16"
       className="h-4 w-4 -rotate-90"
       fill="none"
-      strokeWidth={2.5}
+      strokeWidth={2}
       aria-hidden="true"
       data-testid="sidebar-usage-ring"
     >
@@ -1423,7 +1329,7 @@ function UsageRing({ percent }: { percent: number }) {
           cy="8"
           r={RING_RADIUS}
           strokeDasharray={`${(used / 100) * RING_LENGTH} ${RING_LENGTH}`}
-          className={used >= 95 ? 'stroke-danger-fill' : 'stroke-[var(--chat-accent-primary)]'}
+          className="stroke-foreground"
         />
       )}
     </svg>
@@ -1433,19 +1339,21 @@ function UsageRing({ percent }: { percent: number }) {
 function WidthHandle({
   listRef,
   width,
+  narrowest,
   label,
   onWidthChange,
 }: {
   listRef: React.RefObject<HTMLElement | null>;
   width: number;
+  narrowest: number;
   label: string;
   onWidthChange: (width: number) => void;
 }) {
   const stopRef = useRef<(() => void) | null>(null);
   useEffect(() => () => stopRef.current?.(), []);
   const widest = useWidestList();
-  const shownWidth = Math.min(width, widest);
-  const fit = (value: number) => Math.min(clampSidebarWidth(value), widest);
+  const shownWidth = Math.min(Math.max(width, narrowest), widest);
+  const fit = (value: number) => Math.min(clampSidebarWidth(value, narrowest), widest);
 
   // The list follows the pointer through its own style and the host hears the
   // result once, so a drag never renders the whole page for every pixel.
@@ -1494,7 +1402,7 @@ function WidthHandle({
     const next = {
       ArrowLeft: shownWidth - SIDEBAR_WIDTH_KEY_STEP * direction,
       ArrowRight: shownWidth + SIDEBAR_WIDTH_KEY_STEP * direction,
-      Home: SIDEBAR_MIN_WIDTH,
+      Home: narrowest,
       End: widest,
     }[event.key];
     if (next === undefined) return;
@@ -1509,7 +1417,7 @@ function WidthHandle({
       aria-orientation="vertical"
       aria-label={label}
       aria-valuenow={shownWidth}
-      aria-valuemin={SIDEBAR_MIN_WIDTH}
+      aria-valuemin={narrowest}
       aria-valuemax={widest}
       tabIndex={0}
       onPointerDown={onPointerDown}
@@ -1518,110 +1426,6 @@ function WidthHandle({
       className="absolute inset-y-0 -end-1.75 z-[var(--z-control)] w-3 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:end-1.5 after:w-px after:transition-colors hover:after:bg-[var(--chat-border-strong)] focus-visible:after:w-0.5 focus-visible:after:bg-[var(--focus-ring)] motion-reduce:after:transition-none"
     />
   );
-}
-
-function FoldHeading({
-  label,
-  open,
-  onToggle,
-  region,
-  group,
-  state,
-  actions,
-  children,
-}: {
-  label: string;
-  open: boolean;
-  onToggle: () => void;
-  region?: string;
-  group?: 'recents' | 'project';
-  state?: React.ReactNode;
-  actions?: (setMenuOpen: (open: boolean) => void) => React.ReactNode;
-  children?: React.ReactNode;
-}) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const titleTruncation = useTitleTruncated<HTMLSpanElement>(label);
-  return (
-    <div
-      data-sidebar-region={region}
-      className={cn(
-        'flex min-h-8 items-center px-2.5',
-        group === 'recents' && 'group/recentshdr',
-        group === 'project' && 'group/projrow',
-      )}
-    >
-      <h2 className="flex min-w-0 flex-1">
-        <TooltipProvider delayDuration={300}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                onClick={onToggle}
-                aria-expanded={open}
-                className={cn(
-                  'flex h-8 min-w-0 items-center gap-1.5 rounded-md text-start text-sm font-normal text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11',
-                  FOCUS_RING,
-                )}
-              >
-                <span ref={titleTruncation.ref} className="truncate">
-                  {label}
-                </span>
-                <ChevronDown
-                  className={cn(
-                    'h-3.5 w-3.5 shrink-0 transition-transform',
-                    !open && '-rotate-90 rtl:rotate-90',
-                  )}
-                  aria-hidden="true"
-                />
-              </button>
-            </TooltipTrigger>
-            {titleTruncation.truncated && <TooltipContent side="bottom">{label}</TooltipContent>}
-          </Tooltip>
-        </TooltipProvider>
-      </h2>
-      {state}
-      {actions && (
-        <div
-          className={cn(
-            HEADING_ACTIONS_AT_REST,
-            group === 'recents' &&
-              'group-hover/recentshdr:w-auto group-hover/recentshdr:overflow-visible group-hover/recentshdr:opacity-100 group-focus-within/recentshdr:w-auto group-focus-within/recentshdr:overflow-visible group-focus-within/recentshdr:opacity-100',
-            group === 'project' &&
-              'group-hover/projrow:w-auto group-hover/projrow:overflow-visible group-hover/projrow:opacity-100 group-focus-within/projrow:w-auto group-focus-within/projrow:overflow-visible group-focus-within/projrow:opacity-100',
-            menuOpen && 'w-auto overflow-visible opacity-100',
-          )}
-        >
-          {actions(setMenuOpen)}
-        </div>
-      )}
-      {children}
-    </div>
-  );
-}
-
-function useTitleTruncated<T extends HTMLElement>(
-  dependency: unknown,
-): {
-  ref: (node: T | null) => void;
-  truncated: boolean;
-} {
-  const [node, setNode] = useState<T | null>(null);
-  const [truncated, setTruncated] = useState(false);
-
-  useEffect(() => {
-    if (!node) return;
-    const measure = () => setTruncated(node.scrollWidth > node.clientWidth);
-    measure();
-    const resizeObserver = new ResizeObserver(measure);
-    resizeObserver.observe(node);
-    window.addEventListener('resize', measure);
-    return () => {
-      resizeObserver.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [node, dependency]);
-
-  return { ref: setNode, truncated };
 }
 
 function AllChatsLink({
@@ -1635,13 +1439,9 @@ function AllChatsLink({
   label: string;
   accessibleLabel: string;
 }) {
-  const className = cn(
-    '-me-1.5 ms-1 inline-flex min-h-6 shrink-0 items-center rounded-compact px-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:min-h-11',
-    FOCUS_RING,
-  );
   if (!href) {
     return (
-      <button type="button" onClick={onOpen} aria-label={accessibleLabel} className={className}>
+      <button type="button" onClick={onOpen} aria-label={accessibleLabel} className={QUIET_ROW}>
         {label}
       </button>
     );
@@ -1663,292 +1463,14 @@ function AllChatsLink({
         event.preventDefault();
         onOpen();
       }}
-      className={className}
+      className={QUIET_ROW}
     >
       {label}
     </a>
   );
 }
 
-function TooltipLabel({ label, shortcut }: { label: string; shortcut?: string }) {
-  if (!shortcut) return <>{label}</>;
-  return (
-    <span className="flex items-center gap-2">
-      <span>{label}</span>
-      <kbd className="font-sans text-sm leading-none text-muted-foreground">{shortcut}</kbd>
-    </span>
-  );
-}
-
-function RailButton({
-  label,
-  accessibleName,
-  icon: Icon,
-  onClick,
-  isActive = false,
-  showsDot = false,
-  shortcut,
-  ariaKeyShortcuts,
-  expanded,
-  controls,
-  folds = false,
-}: {
-  label: string;
-  accessibleName?: string;
-  /** The button that opens the folded list again. */
-  folds?: boolean;
-  showsDot?: boolean;
-  icon: SidebarNavItem['icon'];
-  onClick?: (event: React.MouseEvent) => void;
-  isActive?: boolean;
-  shortcut?: string;
-  ariaKeyShortcuts?: string;
-  expanded?: boolean;
-  controls?: string;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          data-sidebar-fold={folds ? '' : undefined}
-          onClick={onClick}
-          aria-label={accessibleName ?? label}
-          aria-keyshortcuts={ariaKeyShortcuts}
-          aria-current={isActive ? 'page' : undefined}
-          aria-expanded={expanded}
-          aria-controls={controls}
-          className={cn(
-            'relative flex h-8 w-9 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11',
-            folds && 'h-7 w-7',
-            FOCUS_RING,
-            isActive
-              ? 'bg-[var(--chat-surface-selected)] text-foreground'
-              : 'text-muted-foreground',
-          )}
-        >
-          <Icon className="h-4 w-4" />
-          {showsDot && (
-            <span
-              data-testid="rail-unread-dot"
-              className="pointer-events-none absolute end-1 top-1 h-2 w-2 rounded-full bg-foreground ring-2 ring-[var(--chat-sidebar-bg)]"
-              aria-hidden="true"
-            />
-          )}
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="right">
-        <TooltipLabel label={label} shortcut={shortcut} />
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
 const EMPTY_NAV_ITEMS: SidebarNavItem[] = [];
 
 const PROJECTS_SHOW_LIMIT = 3;
-const PROJECT_CHATS_SHOW_LIMIT = 5;
 const ROW_CONTROL_SELECTOR = 'button, a[href], [role="button"], [role="menuitem"]';
-
-function chatsOfProject(sessions: readonly SidebarSession[], projectId: string): SidebarSession[] {
-  return sessions.filter((s) => s.projectId === projectId && !s.archived).sort(newestFirst);
-}
-
-interface ProjectSectionProps {
-  project: SidebarProject;
-  sessions: SidebarSession[];
-  open: boolean;
-  onOpenChange: (projectId: string, open: boolean) => void;
-  projectShowAllChats: Set<string>;
-  setProjectShowAllChats: React.Dispatch<React.SetStateAction<Set<string>>>;
-  onOpen?: (id: string) => void;
-  onNewChat?: (id: string) => void;
-  onRename?: (id: string) => void;
-  onShare?: (id: string) => void;
-  onSettings?: (id: string) => void;
-  onPin?: (id: string) => void;
-  onDelete?: (id: string) => void;
-  renderSession: (session: SidebarSession) => React.ReactNode;
-}
-
-function ProjectSection({
-  project,
-  sessions,
-  open,
-  onOpenChange,
-  projectShowAllChats,
-  setProjectShowAllChats,
-  onOpen,
-  onNewChat,
-  onRename: onRenameProject,
-  onShare,
-  onSettings: onProjectSettings,
-  onPin: onPinProject,
-  onDelete: onDeleteProject,
-  renderSession,
-}: ProjectSectionProps) {
-  const { t } = useUiTranslation('chat');
-  const isOwner = (project.access ?? 'owner') === 'owner';
-  const canEdit = project.access !== 'viewer';
-  const onRename = canEdit ? onRenameProject : undefined;
-  const onSettings = canEdit ? onProjectSettings : undefined;
-  const onPin = isOwner ? onPinProject : undefined;
-  const onDelete = isOwner ? onDeleteProject : undefined;
-  const showAllChats = projectShowAllChats.has(project.id);
-
-  const projectSessions = useMemo(
-    () => chatsOfProject(sessions, project.id),
-    [sessions, project.id],
-  );
-  const shownCount = !open ? 0 : showAllChats ? projectSessions.length : PROJECT_CHATS_SHOW_LIMIT;
-  const hidden = projectSessions.slice(shownCount);
-
-  const toggleShowAll = () =>
-    setProjectShowAllChats((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(project.id)) next.add(project.id);
-      return next;
-    });
-
-  return (
-    <div className={open ? 'pb-2' : undefined}>
-      <FoldHeading
-        group="project"
-        label={project.name}
-        open={open}
-        onToggle={() => onOpenChange(project.id, !open)}
-        state={<HiddenChatsState sessions={hidden} />}
-        actions={(setMenuOpen) => (
-          <>
-            {onNewChat && (
-              <button
-                type="button"
-                aria-label={t('sidebar.newChatInProjectNamed', 'New chat in {{name}}', {
-                  name: project.name,
-                })}
-                title={t('sidebar.newChatInProject', 'New chat in project')}
-                onClick={() => onNewChat(project.id)}
-                className={HEADING_ACTION}
-              >
-                <SquarePen className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            )}
-            <Menu
-              align="end"
-              onOpenChange={setMenuOpen}
-              trigger={({ toggle }) => (
-                <button
-                  type="button"
-                  aria-label={t('sidebar.moreOptionsFor', 'More options for {{name}}', {
-                    name: project.name,
-                  })}
-                  title={t('sidebar.moreOptions', 'More options')}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggle();
-                  }}
-                  className={HEADING_ACTION}
-                >
-                  <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              )}
-              menuClassName="w-52"
-              className="relative"
-            >
-              {({ close }) => (
-                <>
-                  {onShare && (
-                    <MenuItem
-                      close={close}
-                      onSelect={() => onShare(project.id)}
-                      icon={<Share2 className="h-4 w-4" />}
-                    >
-                      {t('sidebar.shareProject', 'Share project')}
-                    </MenuItem>
-                  )}
-                  {onRename && (
-                    <MenuItem
-                      close={close}
-                      onSelect={() => onRename(project.id)}
-                      icon={<Pencil className="h-4 w-4" />}
-                    >
-                      {t('sidebar.renameProject', 'Rename project')}
-                    </MenuItem>
-                  )}
-                  {onSettings && (
-                    <MenuItem
-                      close={close}
-                      onSelect={() => onSettings(project.id)}
-                      icon={<Settings className="h-4 w-4" />}
-                    >
-                      {t('sidebar.projectSettings', 'Project settings')}
-                    </MenuItem>
-                  )}
-                  {onOpen && (
-                    <MenuItem
-                      close={close}
-                      onSelect={() => onOpen(project.id)}
-                      icon={<Folder className="h-4 w-4" />}
-                    >
-                      {t('sidebar.projectHome', 'Project home')}
-                    </MenuItem>
-                  )}
-                  {(onShare || onRename || onSettings || onOpen) && onPin && <MenuSeparator />}
-                  {onPin && (
-                    <MenuItem
-                      close={close}
-                      onSelect={() => onPin(project.id)}
-                      icon={<Pin className="h-4 w-4" />}
-                    >
-                      {project.pinned
-                        ? t('sidebar.unpinProject', 'Unpin project')
-                        : t('sidebar.pinProject', 'Pin project')}
-                    </MenuItem>
-                  )}
-                  {onDelete && (onShare || onRename || onSettings || onOpen || onPin) && (
-                    <MenuSeparator />
-                  )}
-                  {onDelete && (
-                    <MenuItem
-                      close={close}
-                      onSelect={() => onDelete(project.id)}
-                      icon={<Trash2 className="h-4 w-4" />}
-                      destructive
-                    >
-                      {t('sidebar.deleteProject', 'Delete project')}
-                    </MenuItem>
-                  )}
-                </>
-              )}
-            </Menu>
-          </>
-        )}
-      />
-      {open && projectSessions.length === 0 && (
-        <p className="flex h-8 items-center px-2.5 text-sm text-muted-foreground">
-          {t('noChats', 'No chats yet')}
-        </p>
-      )}
-      {open && projectSessions.slice(0, shownCount).map(renderSession)}
-      {open && projectSessions.length > PROJECT_CHATS_SHOW_LIMIT && (
-        <button type="button" onClick={toggleShowAll} className={QUIET_ROW}>
-          {showAllChats ? t('showLess', 'Show less') : t('showMore', 'Show more')}
-        </button>
-      )}
-    </div>
-  );
-}
-
-/** What a chat asks for stays in view on its project while the chat itself is folded away. */
-function HiddenChatsState({ sessions }: { sessions: readonly SidebarSession[] }) {
-  const { t } = useUiTranslation('chat');
-  const className = 'ms-auto shrink-0 text-xs text-foreground group-hover/projrow:hidden';
-  if (sessions.some((s) => s.needsYou)) {
-    return <span className={className}>{t('sidebar.needsYou', 'Needs you')}</span>;
-  }
-  if (sessions.some((s) => s.runState === 'running')) return <RunningState className={className} />;
-  if (sessions.some((s) => s.unread)) {
-    return <span className={className}>{t('sidebar.unread', 'Unread')}</span>;
-  }
-  return null;
-}

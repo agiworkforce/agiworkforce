@@ -151,11 +151,9 @@ function OwnedSharedCodeSessionPage({ token, api: injectedApi }: SharedCodeSessi
                         <CodeTranscriptBody
                           readAloudScope={token}
                           items={items}
-                          approvals={[]}
                           busy={false}
                           busySince={null}
                           verbose={false}
-                          onDecideApproval={() => undefined}
                           onRetryTask={() => undefined}
                         />
                       )}

@@ -358,11 +358,7 @@ describe('ChatComposerNew', () => {
     try {
       render(<ChatComposerNew onSend={vi.fn()} />);
       const textarea = screen.getByRole('textbox', { name: /message input/i });
-      // Not the empty-state (home) instance: rest height is the one-row
-      // chat target, 36px content plus the compact card inset and border.
-      expect(textarea).toHaveStyle({
-        height: '36px',
-      });
+      expect(textarea).toHaveStyle({ height: '32px' });
       expect(textarea.closest('.chat-composer-container')).toHaveClass('bg-[var(--chat-bg)]');
       expect(textarea.closest('.chat-composer-container')).not.toHaveClass('bg-background/95');
       expect(textarea.closest('#chat-composer')).toHaveClass('bg-[var(--chat-input-bg)]');
@@ -372,34 +368,43 @@ describe('ChatComposerNew', () => {
     }
   });
 
-  it('keeps the draft, +, the model, dictation and Send in the card; the footer holds the rest (R3-1)', () => {
-    const { container } = render(<ChatComposerNew onSend={vi.fn()} />);
+  it('rests as one row of plus, field, microphone and voice, and holds no model', () => {
+    const { container } = render(<ChatComposerNew onSend={vi.fn()} onEnterVoiceMode={vi.fn()} />);
     const card = container.querySelector('#chat-composer') as HTMLElement;
     const row = container.querySelector('.chat-composer-row') as HTMLElement;
-    const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
-    expect(row).toHaveClass('min-w-0');
-
+    const field = container.querySelector('.chat-composer-field') as HTMLElement;
     const plus = screen.getByRole('button', { name: /add attachments and tools/i });
-    const send = screen.getByRole('button', { name: /send message/i });
-    const textarea = screen.getByRole('textbox', { name: /message input/i });
-    const dictation = screen.getByRole('button', { name: /voice input/i });
-    // Design revision 3, R3-1: the card holds the draft and a control row with
-    // +, the model, dictation and the primary action; the footer is outside it.
-    const controls = container.querySelector('.chat-composer-card-controls') as HTMLElement;
-    expect(row.contains(textarea)).toBe(true);
-    expect(card.contains(controls)).toBe(true);
-    expect(controls.contains(plus)).toBe(true);
-    expect(controls.contains(dictation)).toBe(true);
-    expect(controls.contains(send)).toBe(true);
-    expect(card.contains(footer)).toBe(false);
-    expect(footer.contains(plus)).toBe(false);
-    expect(footer.contains(dictation)).toBe(false);
+    const voice = screen.getByRole('button', { name: 'Start voice mode' });
+
+    expect(field).toHaveClass('basis-0', 'order-2');
+    expect(row.contains(screen.getByRole('button', { name: /voice input/i }))).toBe(true);
+    for (const control of [plus, voice]) {
+      expect(row.contains(control)).toBe(true);
+      expect(control).toHaveClass('h-8', 'w-8', 'text-muted-foreground');
+    }
+    expect(card.contains(screen.getByTestId('composer-footer'))).toBe(false);
   });
 
-  it('keeps the Project word at every width and the approvals word down to a 20rem composer', () => {
+  it('puts the text on top and turns voice into the blue Send as soon as there is text', async () => {
+    const { container } = render(<ChatComposerNew onSend={vi.fn()} onEnterVoiceMode={vi.fn()} />);
+    const field = container.querySelector('.chat-composer-field') as HTMLElement;
+    const textarea = screen.getByRole('textbox', { name: /message input/i });
+
+    await userEvent.type(textarea, 'h');
+    expect(field).toHaveClass('order-first', 'basis-full');
+    expect(screen.queryByRole('button', { name: 'Start voice mode' })).toBeNull();
+    expect(screen.getByRole('button', { name: /send message/i })).toBeInTheDocument();
+
+    await userEvent.clear(textarea);
+    expect(field).toHaveClass('basis-0');
+    expect(screen.getByRole('button', { name: 'Start voice mode' })).toBeInTheDocument();
+  });
+
+  it('keeps the words under the box until it is narrow, then a sign with the whole name', () => {
     render(
       <ChatComposerNew
         onSend={vi.fn()}
+        emptyState
         projectPicker={{
           projects: [{ id: 'p1', name: 'Quarterly planning' }],
           activeProjectId: 'p1',
@@ -412,93 +417,59 @@ describe('ChatComposerNew', () => {
     const project = screen.getByRole('button', { name: /Quarterly planning/ });
     expect(project).toHaveAttribute('title', 'Quarterly planning');
     expect(project.querySelector('svg')).not.toBeNull();
-    const projectLabel = within(project).getByText('Quarterly planning');
-    expect(projectLabel).toHaveClass('truncate');
-    expect(projectLabel).not.toHaveClass('@max-md/composer:hidden');
+    expect(within(project).getByText('Quarterly planning')).toHaveClass('truncate');
 
     const approvals = screen.getByTestId('composer-approval-mode');
     expect(approvals.getAttribute('aria-label')).toMatch(/approval/i);
-    expect(approvals.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2);
     const label = approvals.querySelector('span.whitespace-nowrap');
-    if (label) expect(label).toHaveClass('@max-xs/composer:hidden');
+    if (label) expect(label).toHaveClass('@max-[32.5rem]/composer:hidden');
   });
 
-  it('keeps the model and effort pickers in the card toolbar and Style out of the footer row', () => {
-    const { container } = render(<ChatComposerNew onSend={vi.fn()} />);
-    const controls = container.querySelector('.chat-composer-card-controls') as HTMLElement;
+  it('stands model, effort and permission at the end of the row under the box', () => {
+    const { container } = render(<ChatComposerNew onSend={vi.fn()} showMistakesReminder />);
     const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
-    expect(controls).not.toHaveClass('flex-wrap');
     const pickers = screen.getByTestId('composer-footer');
-    expect(controls.contains(pickers)).toBe(true);
-    expect(footer.contains(pickers)).toBe(false);
+    const approvals = screen.getByTestId('composer-approval-mode');
+    expect(footer.contains(pickers)).toBe(true);
     expect(pickers).toHaveAttribute('data-show-model-selector', 'true');
-  });
-
-  it('insets the footer row from the card padding token, not from a pixel value', () => {
-    const { container } = render(<ChatComposerNew onSend={vi.fn()} />);
-    const card = container.querySelector('#chat-composer') as HTMLElement;
-    const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
-    const controls = container.querySelector('.chat-composer-controls') as HTMLElement;
-    const cardContent = card.firstElementChild as HTMLElement;
-
-    expect(cardContent).toHaveClass('px-[var(--chat-composer-pad-x)]');
-    expect(card).toHaveClass('border-[length:var(--chat-composer-border-width)]');
-    expect(footer).toHaveClass('ps-[var(--chat-composer-inset-x)]');
-    expect(controls).toHaveClass('me-[var(--chat-composer-trailing-offset)]');
-    expect(footer.className).not.toMatch(/\bpx-1\b/);
-  });
-
-  it('gives the empty first-paint composer the same padding token', () => {
-    const { container } = render(<ChatComposerNew onSend={vi.fn()} emptyState />);
     expect(
-      (container.querySelector('#chat-composer') as HTMLElement).firstElementChild,
-    ).toHaveClass('px-[var(--chat-composer-pad-x)]');
+      screen.getByTestId('composer-mistakes-reminder').compareDocumentPosition(pickers) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      pickers.compareDocumentPosition(approvals) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
-  it('gives a draft that wraps the full width while the footer row stays put', () => {
-    const scrollHeight = vi
-      .spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get')
-      .mockReturnValue(72);
-    try {
-      const { container } = render(<ChatComposerNew onSend={vi.fn()} />);
-      const textarea = screen.getByRole('textbox', { name: /message input/i });
-      const field = container.querySelector('.chat-composer-field') as HTMLElement;
-      const controls = container.querySelector('.chat-composer-card-controls') as HTMLElement;
-      const plus = screen.getByRole('button', { name: /add attachments and tools/i });
-
-      fireEvent.change(textarea, {
-        target: { value: 'a draft long enough to wrap onto a second line' },
-      });
-      expect(field).toHaveClass('basis-full');
-      expect(controls.contains(plus)).toBe(true);
-      // R3-1: the primary action stays last in the card's control row.
-      expect(controls.lastElementChild).toBe(container.querySelector('.chat-composer-send'));
-
-      scrollHeight.mockReturnValue(36);
-      fireEvent.change(textarea, { target: { value: '' } });
-      expect(field).toHaveClass('basis-0');
-      expect(controls.contains(plus)).toBe(true);
-    } finally {
-      scrollHeight.mockRestore();
-    }
+  it('starts and ends the row on the text column by one shared value', () => {
+    const { container } = render(<ChatComposerNew onSend={vi.fn()} />);
+    expect(container.querySelector('.chat-composer-footer')).toHaveClass(
+      'mt-2',
+      'px-[var(--chat-composer-row-inset)]',
+    );
+    expect(container.querySelector('.chat-composer-controls')).toHaveClass('min-h-7');
   });
 
-  it('shows "AGI can make mistakes" only once a message has been sent (R3-3)', () => {
+  it('says that AGI can make mistakes under the box, once, and only in a chat', () => {
     const { rerender } = render(<ChatComposerNew onSend={vi.fn()} />);
-    expect(screen.queryByText('AGI can make mistakes')).not.toBeInTheDocument();
+    expect(screen.queryByText('AGI can make mistakes.')).not.toBeInTheDocument();
     rerender(<ChatComposerNew onSend={vi.fn()} showMistakesReminder />);
-    // One copy sits in the footer, the other above the card; a container query
-    // shows exactly one of them for the composer's width.
-    expect(screen.getByTestId('composer-mistakes-reminder')).toHaveTextContent(
-      'AGI can make mistakes',
+    expect(screen.getAllByText('AGI can make mistakes.')).toHaveLength(1);
+  });
+
+  it('offers the project before the first message and keeps it off the row of a chat', () => {
+    const projectPicker = {
+      projects: [{ id: 'p1', name: 'Planning' }],
+      activeProjectId: null,
+      onSelectProject: vi.fn(),
+      onCreateProject: vi.fn(),
+    };
+    const { rerender } = render(
+      <ChatComposerNew onSend={vi.fn()} emptyState projectPicker={projectPicker} />,
     );
-    expect(screen.getByTestId('composer-mistakes-reminder')).toHaveClass(
-      'hidden',
-      '@md/composer:block',
-    );
-    expect(screen.getByTestId('composer-mistakes-reminder-above')).toHaveClass(
-      '@md/composer:hidden',
-    );
+    expect(screen.getByTestId('composer-project-tab')).toBeInTheDocument();
+    rerender(<ChatComposerNew onSend={vi.fn()} projectPicker={projectPicker} />);
+    expect(screen.queryByTestId('composer-project-tab')).toBeNull();
   });
 
   it('makes voice conversation the primary action until there is something to send (R3-2)', async () => {
@@ -1525,6 +1496,7 @@ describe('ChatComposerNew', () => {
     const onSend = vi.fn();
     render(
       <ChatComposerNew
+        emptyState
         onSend={onSend}
         freeTrial={{ enabled: true, limitReached: false }}
         projectPicker={{
@@ -1565,6 +1537,7 @@ describe('ChatComposerNew', () => {
   it('shows the project control in the footer even with no project selected (R3-3)', () => {
     render(
       <ChatComposerNew
+        emptyState
         onSend={vi.fn()}
         freeTrial={{ enabled: true, limitReached: false }}
         projectPicker={{
@@ -1586,6 +1559,7 @@ describe('ChatComposerNew', () => {
       const [activeProjectId, setActiveProjectId] = useState<string | null>('proj-free');
       return (
         <ChatComposerNew
+          emptyState
           onSend={vi.fn()}
           freeTrial={{ enabled: true, limitReached: false }}
           projectPicker={{
@@ -1730,6 +1704,17 @@ describe('ChatComposerNew', () => {
       await waitFor(() =>
         expect(screen.queryByTestId('composer-council-pill')).not.toBeInTheDocument(),
       );
+    });
+
+    it('says its cost in the place the page gives it, so the box does not move', async () => {
+      const slot = document.body.appendChild(document.createElement('div'));
+      const view = render(composer({ noticeSlot: slot }));
+      await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      await userEvent.click(screen.getByRole('button', { name: /^Council/ }));
+
+      expect(slot).toContainElement(await screen.findByTestId('council-composer-cost'));
+      view.unmount();
+      slot.remove();
     });
 
     it('sends the limit that was shown, and none that was shown for another council', async () => {
@@ -2068,7 +2053,7 @@ describe('ChatComposerNew', () => {
     expect(screen.queryByText(/\d[\d,.]*\s*(tokens?|prompts?)/i)).not.toBeInTheDocument();
 
     const usageAlert = screen.getByRole('alert');
-    expect(usageAlert).toHaveClass('border-border', 'bg-card');
+    expect(usageAlert.closest('[data-notice-card]')).toHaveClass('border-border', 'bg-card');
     expect(document.getElementById('chat-composer')?.contains(usageAlert)).toBe(false);
 
     expect(screen.getByRole('textbox', { name: /message input/i })).toBeDisabled();
@@ -2497,7 +2482,7 @@ describe('ChatComposerNew', () => {
     });
   });
 
-  it('puts the text field on a row of its own above the control row at every width', () => {
+  it('puts the text field on a row of its own above the controls on the start page', () => {
     render(
       <ChatComposerNew
         onSend={vi.fn()}
@@ -2511,19 +2496,13 @@ describe('ChatComposerNew', () => {
       />,
     );
 
-    const row = document.querySelector('.chat-composer-row');
-    expect(row).not.toBeNull();
-    expect(row).not.toHaveClass('flex-nowrap');
-
     const field = document.querySelector('.chat-composer-field');
-    expect(field).not.toBeNull();
+    expect(field).toHaveClass('order-first', 'basis-full');
     expect(field?.contains(screen.getByRole('textbox', { name: /message input/i }))).toBe(true);
-
-    const plusButton = screen.getByRole('button', { name: /add attachments and tools/i });
-    const controls = plusButton.closest('.chat-composer-card-controls');
-    expect(controls).not.toBeNull();
     expect(
-      field!.compareDocumentPosition(controls!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      field!.compareDocumentPosition(
+        screen.getByRole('button', { name: /add attachments and tools/i }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
@@ -2547,12 +2526,6 @@ describe('ChatComposerNew', () => {
     expect(controls).toHaveClass('flex-nowrap');
     expect(controls).not.toHaveClass('flex-wrap');
     expect(controls).toHaveClass('flex-row');
-    const cardControls = document.querySelector('.chat-composer-card-controls');
-    expect(
-      cardControls?.contains(screen.getByRole('button', { name: /add attachments and tools/i })),
-    ).toBe(true);
-    expect(cardControls?.contains(screen.getByRole('button', { name: /voice input/i }))).toBe(true);
-    expect(cardControls?.lastElementChild).toBe(document.querySelector('.chat-composer-send'));
   });
 
   it('shows no Chat or Work control inside an existing chat', () => {
@@ -3019,7 +2992,7 @@ describe('ChatComposerNew', () => {
       expect(screen.queryByTestId('queued-followup')).not.toBeInTheDocument();
     });
 
-    it.each(['Cancel', 'Edit'])('revokes pending queued admission on %s', async (action) => {
+    it.each(['Remove', 'Edit'])('revokes pending queued admission on %s', async (action) => {
       let eligible!: () => boolean;
       let finish!: (value: false) => void;
       const onSend = vi.fn(
@@ -3084,7 +3057,7 @@ describe('ChatComposerNew', () => {
       fireEvent.keyDown(textarea, { key: 'Enter' });
       await waitFor(() => expect(onSend).toHaveBeenCalledTimes(2));
       expect(eligible()).toBe(true);
-      fireEvent.click(screen.getByRole('button', { name: /cancel queued message/i }));
+      fireEvent.click(screen.getByRole('button', { name: /remove queued message/i }));
       expect(eligible()).toBe(false);
       await act(async () => {
         finish(false);
@@ -3101,7 +3074,7 @@ describe('ChatComposerNew', () => {
       fireEvent.keyDown(textarea, { key: 'Enter' });
       expect(screen.getByTestId('queued-followup')).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: /cancel queued message/i }));
+      fireEvent.click(screen.getByRole('button', { name: /remove queued message/i }));
       expect(screen.queryByTestId('queued-followup')).not.toBeInTheDocument();
 
       rerender(<ChatComposerNew onSend={onSendMock} isLoading={false} isGenerating={false} />);
@@ -3109,63 +3082,6 @@ describe('ChatComposerNew', () => {
         await Promise.resolve();
       });
       expect(onSendMock).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('narrow composer', () => {
-    it('gives the textbox its own row when the chips leave it too little room, and back once the card grows', () => {
-      let report: ResizeObserverCallback = () => undefined;
-      const original = globalThis.ResizeObserver;
-      const originalRect = HTMLElement.prototype.getBoundingClientRect;
-      const widths = { card: 736, field: 120 };
-      globalThis.ResizeObserver = class {
-        constructor(callback: ResizeObserverCallback) {
-          report = callback;
-        }
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      } as unknown as typeof ResizeObserver;
-      HTMLElement.prototype.getBoundingClientRect = function rect(this: HTMLElement) {
-        const width =
-          this.id === 'chat-composer'
-            ? widths.card
-            : this.classList.contains('chat-composer-field')
-              ? widths.field
-              : 0;
-        return {
-          width,
-          height: 0,
-          top: 0,
-          left: 0,
-          right: width,
-          bottom: 0,
-          x: 0,
-          y: 0,
-          toJSON: () => ({}),
-        };
-      };
-      try {
-        const { container } = render(<ChatComposerNew onSend={vi.fn()} />);
-        const row = container.querySelector('.chat-composer-row') as HTMLElement;
-        const field = container.querySelector('.chat-composer-field') as HTMLElement;
-        expect(row).toHaveClass('flex-nowrap');
-
-        act(() => report([], {} as ResizeObserver));
-        expect(row).toHaveClass('flex-wrap');
-        expect(field).toHaveClass('basis-full');
-
-        widths.field = 736;
-        act(() => report([], {} as ResizeObserver));
-        expect(row).toHaveClass('flex-wrap');
-
-        widths.card = 900;
-        act(() => report([], {} as ResizeObserver));
-        expect(row).toHaveClass('flex-nowrap');
-      } finally {
-        globalThis.ResizeObserver = original;
-        HTMLElement.prototype.getBoundingClientRect = originalRect;
-      }
     });
   });
 
@@ -3185,10 +3101,10 @@ describe('ChatComposerNew', () => {
       expect(screen.getByText('Create video')).toBeInTheDocument();
     });
 
-    it('keeps the image model in the card toolbar and the other image chips on one row below it', () => {
+    it('keeps the image model and the other image chips on the row under the box', () => {
       const { container } = render(<ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} />);
       const controls = container.querySelector('.chat-composer-controls') as HTMLElement;
-      const toolbar = container.querySelector('.chat-composer-card-controls') as HTMLElement;
+      const card = container.querySelector('#chat-composer') as HTMLElement;
       const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
       expect(controls).not.toHaveClass('max-sm:flex-wrap');
 
@@ -3199,12 +3115,11 @@ describe('ChatComposerNew', () => {
 
       expect(controls).not.toHaveClass('max-sm:flex-wrap');
       const modelPicker = screen.getByRole('button', { name: /select image model/i });
-      expect(toolbar.contains(modelPicker)).toBe(true);
-      expect(footer.contains(modelPicker)).toBe(false);
+      expect(footer.contains(modelPicker)).toBe(true);
       for (const name of [/exit image generation mode/i, /add a style to the prompt/i]) {
         const chip = screen.getByRole('button', { name });
         expect(footer.contains(chip)).toBe(true);
-        expect(toolbar.contains(chip)).toBe(false);
+        expect(card.contains(chip)).toBe(false);
         expect(chip.closest('.max-sm\\:contents')).toBeNull();
       }
       const style = screen.getByRole('button', { name: /add a style to the prompt/i });
@@ -3219,6 +3134,7 @@ describe('ChatComposerNew', () => {
     it('keeps Project and the approvals control on the footer row in Image mode', () => {
       const { container } = render(
         <ChatComposerNew
+          emptyState
           onSend={vi.fn()}
           onGenerateImage={vi.fn()}
           projectPicker={{

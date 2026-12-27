@@ -128,7 +128,6 @@ describe('the collapsed sidebar is a preference of this device', () => {
   it('persists the width of the list and nothing else alongside it', () => {
     useUIStore.getState().setSidebarCollapsed(true);
     useUIStore.getState().dismissAgiWorkAutonomyNotice();
-    useUIStore.getState().setTaskDockOpen(true);
 
     expect(Object.keys(JSON.parse(window.localStorage.getItem(STORAGE_KEY)!).state)).toEqual([
       PREFERENCE,

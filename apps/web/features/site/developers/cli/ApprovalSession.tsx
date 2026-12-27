@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type KeyboardEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { RotateCcw } from 'lucide-react';
 import { Box, Row, StatusLine, Term, ToolRow } from '../Term';
 import { APPROVAL_CHOICES, APPROVAL_KEYS } from './approval-choices';
@@ -34,14 +35,16 @@ export function ApprovalSession({ label, home }: { label: string; home: string }
   const chosen = answer === null ? null : APPROVAL_CHOICES[answer];
 
   const decide = (index: number) => {
-    setAnswer(index);
-    requestAnimationFrame(() => again.current?.focus({ preventScroll: true }));
+    flushSync(() => setAnswer(index));
+    again.current?.focus({ preventScroll: true });
   };
 
   const ask = () => {
-    setAnswer(null);
-    setCursor(0);
-    requestAnimationFrame(() => buttons.current[0]?.focus({ preventScroll: true }));
+    flushSync(() => {
+      setAnswer(null);
+      setCursor(0);
+    });
+    buttons.current[0]?.focus({ preventScroll: true });
   };
 
   const onKeyDown = (event: KeyboardEvent) => {

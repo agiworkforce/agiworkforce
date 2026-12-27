@@ -24,15 +24,16 @@ function lookup(namespace: string, key: string): unknown {
 
 describe('WebChatPage header copy', () => {
   it('translates the share control instead of baking English into the header', () => {
-    expect(SOURCE).toContain("aria-label={t('chat:shareConversation')}");
-    expect(SOURCE).toContain("{t('common:share')}");
+    expect(SOURCE).toContain("label={t('chat:shareConversation', 'Share chat')}");
     expect(SOURCE).not.toContain('aria-label="Share conversation"');
     expect(SOURCE).not.toContain('<span className="hidden text-xs sm:inline">Share</span>');
   });
 
-  it('translates the narrow-viewport navigation control', () => {
-    expect(SOURCE).toContain("aria-label={t('chat:openNavigation')}");
-    expect(SOURCE).not.toContain('aria-label="Open navigation"');
+  it('names the list that opens over the page in the reader\u2019s language', () => {
+    expect(SOURCE).toContain(
+      '<SheetTitle className="sr-only">{t(\'chat:openNavigation\')}</SheetTitle>',
+    );
+    expect(SOURCE).not.toContain('"Open navigation"');
   });
 
   /**
@@ -45,9 +46,8 @@ describe('WebChatPage header copy', () => {
   it('renders the mobile drawer through the shared Sheet rather than a hand-rolled overlay', () => {
     expect(SOURCE).toContain('<Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>');
     expect(SOURCE).toContain('id={MOBILE_NAV_DRAWER_ID}');
-    expect(SOURCE).toContain('mobileNavTriggerRef.current?.focus()');
-    expect(SOURCE).toContain('aria-expanded={mobileNavOpen}');
-    expect(SOURCE).toContain('aria-controls={MOBILE_NAV_DRAWER_ID}');
+    expect(SOURCE).toContain("querySelector<HTMLElement>('[data-folded-list] button')?.focus()");
+    expect(SOURCE).toContain('{ open: mobileNavOpen, id: MOBILE_NAV_DRAWER_ID }');
     expect(SOURCE).not.toContain('chat-mobile-drawer');
     expect(SOURCE).not.toContain("document.addEventListener('keydown', handleKeyDown)");
   });

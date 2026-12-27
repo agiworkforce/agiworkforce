@@ -41,6 +41,17 @@ function setStreaming(content: string) {
   });
 }
 
+function addOnlyFile() {
+  useArtifactsStore
+    .getState()
+    .addArtifactForMessage(
+      MESSAGE_ID,
+      { id: 'only', type: 'html', language: 'html', title: 'Only', content: '<h1>x</h1>' },
+      CONVERSATION_ID,
+    );
+  useArtifactsStore.getState().selectArtifact('only');
+}
+
 describe('ArtifactsPanel · live artifact streaming', () => {
   beforeEach(() => {
     useArtifactsStore.getState().reset();
@@ -128,6 +139,7 @@ describe('ArtifactsPanel · live artifact streaming', () => {
   });
 
   it('shows when cloud artifact sync failed and is retrying', () => {
+    addOnlyFile();
     useArtifactsStore.getState().setCloudSyncStatus('error', 'network unavailable');
     render(<ArtifactsPanel />);
 
@@ -137,7 +149,7 @@ describe('ArtifactsPanel · live artifact streaming', () => {
     );
   });
 
-  it('folds the panel header into the file header and keeps its actions in More', () => {
+  it('keeps what concerns all files of the chat in More', () => {
     ['First', 'Second'].forEach((title, index) => {
       useArtifactsStore.getState().addArtifactForMessage(
         `msg-${index}`,
@@ -155,40 +167,15 @@ describe('ArtifactsPanel · live artifact streaming', () => {
 
     render(<ArtifactsPanel />);
 
-    expect(screen.queryByRole('heading', { name: 'Artifacts' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Second' })).toBeInTheDocument();
     const menu = screen.getByTestId('artifact-preview-menu');
     expect(menu).toHaveTextContent('Download all');
     expect(menu).toHaveTextContent('Privacy settings');
   });
 
-  it('keeps the Artifacts heading while no file is open', () => {
+  it('offers no download of all files for a single one', () => {
+    addOnlyFile();
     render(<ArtifactsPanel />);
 
-    expect(screen.getByRole('heading', { name: 'Artifacts' })).toBeInTheDocument();
-  });
-
-  it('keeps the Artifacts heading while a file is still being written', () => {
-    setStreaming('<!DOCTYPE html>');
-    render(<ArtifactsPanel />);
-
-    expect(screen.getByTestId('streaming-artifact')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Artifacts' })).toBeInTheDocument();
-  });
-
-  it('shows no tab strip for a single file', () => {
-    useArtifactsStore
-      .getState()
-      .addArtifactForMessage(
-        MESSAGE_ID,
-        { id: 'only', type: 'html', language: 'html', title: 'Only', content: '<h1>x</h1>' },
-        CONVERSATION_ID,
-      );
-    useArtifactsStore.getState().selectArtifact('only');
-
-    render(<ArtifactsPanel />);
-
-    expect(screen.queryByRole('button', { name: 'Only' })).toBeNull();
     expect(screen.getByTestId('artifact-preview')).toHaveTextContent('Only');
     expect(screen.getByTestId('artifact-preview-menu')).not.toHaveTextContent('Download all');
   });
@@ -221,8 +208,9 @@ describe('ArtifactsPanel · live artifact streaming', () => {
 
     render(<ArtifactsPanel />);
 
-    const notice = screen.getByRole('alert');
-    expect(notice).toHaveTextContent('Saved to your account');
+    const notice = screen
+      .getByText('Saved to your account')
+      .closest<HTMLElement>('[data-notice-card]')!;
     expect(notice).toHaveClass('shrink-0');
     expect(notice).not.toHaveClass('absolute');
     expect(notice).not.toHaveClass('fixed');
@@ -235,7 +223,7 @@ describe('ArtifactsPanel · live artifact streaming', () => {
 
     render(<ArtifactsPanel />);
 
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText('Saved to your account')).toBeNull();
   });
 
   it('does not show the saved-to-account notice in a chat that used a local model', () => {
@@ -251,42 +239,7 @@ describe('ArtifactsPanel · live artifact streaming', () => {
 
     render(<ArtifactsPanel />);
 
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('sizes the panel header to the panel, not the viewport', () => {
-    setStreaming('<p>');
-    ['First', 'Second'].forEach((title, index) => {
-      useArtifactsStore.getState().addArtifactForMessage(
-        `msg-${index}`,
-        {
-          id: `artifact-${index}`,
-          type: 'html',
-          language: 'html',
-          title,
-          content: '<h1>x</h1>',
-        },
-        CONVERSATION_ID,
-      );
-    });
-
-    render(<ArtifactsPanel />);
-
-    const label = screen.getByText('Download all');
-    expect(label.className).not.toMatch(/(?:^|\s)(?:sm|md|lg|xl|2xl):/);
-    expect(label.className).toContain('@[26rem]:inline');
-
-    let ancestor: HTMLElement | null = label.parentElement;
-    let containerRoot: HTMLElement | null = null;
-    while (ancestor) {
-      if (ancestor.classList.contains('@container')) {
-        containerRoot = ancestor;
-        break;
-      }
-      ancestor = ancestor.parentElement;
-    }
-    expect(containerRoot).not.toBeNull();
-    expect(containerRoot?.className).toContain('justify-between');
+    expect(screen.queryByText('Saved to your account')).toBeNull();
   });
 
   it('falls back to the first artifact in the active conversation when selection is stale', () => {

@@ -1,5 +1,5 @@
 import { TOGGLE_SIDEBAR_SHORTCUT } from '@agiworkforce/ui';
-import { OPEN_SEARCH_SHORTCUT } from '@agiworkforce/ui/search-shortcut';
+import { NEW_CHAT_SHORTCUT, OPEN_SEARCH_SHORTCUT } from '@agiworkforce/ui/search-shortcut';
 
 export type ShortcutCategory = 'navigation' | 'conversation' | 'message' | 'ui' | 'composer';
 
@@ -64,10 +64,7 @@ export const CHAT_SHORTCUTS: readonly ShortcutDefinition[] = [
   {
     // Cmd/Ctrl+N is a browser-reserved new-window accelerator the page never
     // receives; both ChatGPT and Claude bind new chat to Shift+Cmd/Ctrl+O.
-    key: 'O',
-    ctrl: true,
-    meta: true,
-    shift: true,
+    ...NEW_CHAT_SHORTCUT,
     id: 'new-conversation',
     firesInEditable: true,
     description: 'New chat',

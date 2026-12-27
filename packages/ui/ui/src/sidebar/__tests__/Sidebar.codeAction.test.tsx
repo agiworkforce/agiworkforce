@@ -52,19 +52,16 @@ describe('sidebar Code control', () => {
     expect(onOpenCode).toHaveBeenCalledTimes(1);
   });
 
-  // AGI Code draws the same switch on its side: 32 by 24 each, 2 between, 10 from the edge.
-  it('has the measures AGI Code uses and no box around it', () => {
+  it('is one control: two halves on one ground, the chosen one on a ground of its own', () => {
     renderSidebar({ onOpenCode: vi.fn() });
     const group = screen.getByRole('group', { name: 'Switch between Home and Code' });
-    expect(group.className).toContain('gap-0.5');
-    expect(group.closest('[data-sidebar-region="header-first-row"]')?.className).toContain(
-      'px-2.5',
+    expect(group.className.split(' ')).toEqual(
+      expect.arrayContaining(['h-7', 'p-0.5', 'rounded-md', 'bg-[var(--chat-switch-ground)]']),
     );
-    expect(group.className).not.toMatch(/border|bg-|rounded|shadow/);
-    for (const segment of screen.getAllByRole('button', { name: /^(Home|Code)$/ }))
-      expect(segment.className.split(' ')).toEqual(
-        expect.arrayContaining(['h-6', 'w-8', 'rounded-md']),
-      );
+    const [home, code] = screen.getAllByRole('button', { name: /^(Home|Code)$/ });
+    for (const half of [home!, code!]) expect(half.className.split(' ')).toContain('w-8');
+    expect(home!.className).toContain('bg-[var(--chat-switch-chosen)]');
+    expect(code!.className).not.toContain('bg-');
   });
 
   it('stands after what the app puts in the first row', () => {
@@ -101,21 +98,6 @@ describe('sidebar Code control', () => {
 
     screen.getByRole('button', { name: 'Home' }).click();
     expect(onNewChat).toHaveBeenCalledTimes(1);
-  });
-
-  it('renders in the collapsed icon rail, immediately after New chat', () => {
-    const onOpenCode = vi.fn();
-    renderSidebar({ collapsed: true, onOpenCode });
-
-    const code = screen.getByRole('button', { name: 'Code' });
-    const newChat = screen.getByRole('button', { name: 'New chat' });
-    const search = screen.getByRole('button', { name: 'Search' });
-
-    expect(newChat.compareDocumentPosition(code) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(code.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-
-    code.click();
-    expect(onOpenCode).toHaveBeenCalledTimes(1);
   });
 
   it('renders nothing when the surface has no Code destination', () => {

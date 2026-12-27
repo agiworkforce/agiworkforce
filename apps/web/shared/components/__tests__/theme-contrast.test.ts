@@ -1161,8 +1161,8 @@ describe('the two emitters of the --chat-* contract agree', () => {
     });
   }
 
-  it('rounds the user bubble at 18px, the leaders shared radius', () => {
-    expect(throughLadder(token(chatCssLight, '--chat-user-bubble-radius'))).toBe('18px');
+  it('rounds the user bubble and the message box alike, at 14px', () => {
+    expect(throughLadder(token(chatCssLight, '--chat-user-bubble-radius'))).toBe('14px');
   });
 
   const RUNGS = [1, 2, 3, 4] as const;
@@ -2096,21 +2096,53 @@ describe('the one look of every signed-in screen clears AA on every ground it pa
     });
   }
 
-  it('the dark page is pure black, with one surface step and one hairline', () => {
+  it('the dark page is pure black, with the list, one surface step and one hairline', () => {
     for (const ground of ['--background', '--chat-bg', '--chat-surface-base'])
       expect(colorToken(web.dark, ground), ground).toBe('#000000');
     for (const surface of [
       '--card',
       '--popover',
-      '--chat-sidebar-bg',
-      '--sidebar-background',
       '--chat-surface-elevated',
       '--chat-surface-overlay',
       '--chat-input-bg',
     ])
-      expect(colorToken(web.dark, surface), surface).toBe('#0f0f0f');
+      expect(colorToken(web.dark, surface), surface).toBe('#111111');
+    for (const list of ['--chat-sidebar-bg', '--sidebar-background'])
+      expect(colorToken(web.dark, list), list).toBe('#0b0b0b');
     for (const line of ['--border', '--chat-border', '--chat-border-subtle', '--chat-code-border'])
-      expect(colorToken(web.dark, line), line).toBe('#242424');
+      expect(colorToken(web.dark, line), line).toBe('#222222');
+  });
+
+  it('has no hue in any ground, line or ink, so Home and Code read as one app', () => {
+    const grey = /^#([0-9a-f]{2})\1\1$/;
+    for (const theme of ['light', 'dark'] as const) {
+      for (const name of [
+        '--background',
+        '--foreground',
+        '--border',
+        '--card',
+        '--popover',
+        '--muted',
+        '--muted-foreground',
+        '--accent',
+        '--input',
+        '--sidebar-background',
+        '--sidebar-foreground',
+        '--chat-sidebar-bg',
+        '--chat-surface-hover',
+        '--chat-surface-selected',
+        '--chat-switch-ground',
+        '--chat-switch-chosen',
+        '--chat-text-primary',
+        '--chat-text-secondary',
+        '--chat-text-muted',
+        '--chat-border',
+        '--chat-border-strong',
+        '--chat-code-bg',
+        '--chat-user-bubble-bg',
+      ])
+        expect(colorToken(web[theme], name), `${theme} ${name}`).toMatch(grey);
+    }
   });
 
   it('is the look of every page, not of the pages that ask for it', () => {
@@ -2145,7 +2177,7 @@ describe('the one look of every signed-in screen clears AA on every ground it pa
   it('names only faces layout.tsx registers, and turns joined characters off', () => {
     const layout = readFileSync(resolve(repoRoot, 'apps/web/app/layout.tsx'), 'utf8');
     for (const [name, face] of [
-      ['--chat-font-sans', '--font-mona'],
+      ['--chat-font-sans', '--font-mona-app'],
       ['--chat-font-mono', '--font-mona-mono'],
     ] as const) {
       expect(token(web.light, name)).toContain(`var(${face},`);

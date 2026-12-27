@@ -322,7 +322,7 @@ First run: to confirm
 | 35 | Session ends mid-action | Set up SIGN-IN lane-desktop | Write whether the comment is kept; nothing was sent | 30 s |
 | 36 | Input limits | Click a line number in "Review changes" | A box "What should change here?" is open under the line | 5 s |
 | 37 | Input limits | Type only spaces | "Add comment" is greyed out | 3 s |
-| 38 | Empty | Click "Review changes" in a session with no change | "No turn in this session has changed a file yet." | 10 s |
+| 38 | Empty | Click "Review changes" in a session with no change | "No turn in this chat has changed a file yet." | 10 s |
 | 39 | Error | Run `rm -rf ~/agi-qa-code/.git` | Terminal is ready for the next command | 5 s |
 | 40 | Error | Click "Changes" | "This folder is not a git repository, so there are no changes to show." | 10 s |
 | 41 | Error | Run `cd ~/agi-qa-code && git init -q && git add -A && git commit -qm again` | Terminal is ready for the next command | 10 s |

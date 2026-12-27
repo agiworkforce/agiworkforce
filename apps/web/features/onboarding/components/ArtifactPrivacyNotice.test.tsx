@@ -43,14 +43,17 @@ describe('ArtifactPrivacyNotice', () => {
     expect(await screen.findByText(ARTIFACT_STORAGE_NOTICE_TITLE)).toBeInTheDocument();
   });
 
-  it('says only where artifacts are saved, in one line that can truncate', async () => {
+  it('says only where artifacts are saved, on the one row every notice has', async () => {
     render(<ArtifactPrivacyNotice />);
 
-    const notice = await screen.findByRole('alert');
-    const sentence = notice.querySelector('p');
+    const sentence = await screen.findByText(ARTIFACT_STORAGE_NOTICE_TITLE);
+    const notice = sentence.closest<HTMLElement>('[data-notice-card]')!;
 
-    expect(sentence?.textContent).toBe(ARTIFACT_STORAGE_NOTICE_TITLE);
-    expect(sentence).toHaveClass('min-w-0', 'truncate');
+    expect(notice).toHaveClass('min-h-11', 'w-auto');
+    expect(notice).not.toHaveClass('w-full');
+    expect(notice.textContent).toBe(
+      `${ARTIFACT_STORAGE_NOTICE_TITLE}${ARTIFACT_STORAGE_NOTICE_SETTINGS_LABEL}`,
+    );
     expect(notice.textContent).not.toContain('leaves this device');
     expect(notice.textContent).not.toMatch(/BYOK|your (?:own )?key/iu);
   });

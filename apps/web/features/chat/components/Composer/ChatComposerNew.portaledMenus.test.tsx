@@ -50,11 +50,13 @@ function picker(): ComposerProjectPicker {
 // Escaping the render container is exactly the property the portal provides.
 describe('composer popovers are portalled (UI-16)', () => {
   it('renders the project picker outside the clipped composer column', () => {
-    const { container } = render(<ChatComposerNew onSend={vi.fn()} projectPicker={picker()} />);
+    const { container } = render(
+      <ChatComposerNew onSend={vi.fn()} emptyState projectPicker={picker()} />,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: /Launch$/ }));
 
-    expect(container.contains(screen.getByPlaceholderText('Search projects...'))).toBe(false);
+    expect(container.contains(screen.getByPlaceholderText('Search projects'))).toBe(false);
   });
 
   it('renders the @mention menu outside the clipped composer column', () => {

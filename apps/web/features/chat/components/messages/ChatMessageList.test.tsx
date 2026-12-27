@@ -343,12 +343,7 @@ describe('ChatMessageList rendering', () => {
     expect(screen.queryByTestId('follow-up-suggestions-shell')).toBeNull();
     await passFollowUpIdleDelay();
     vi.useRealTimers();
-    expect(await screen.findByTestId('follow-up-suggestions-shell')).toHaveClass(
-      'mx-auto',
-      'w-full',
-      'max-w-3xl',
-      'px-gutter-compact',
-    );
+    expect(await screen.findByTestId('follow-up-suggestions-shell')).toHaveClass('chat-column');
   });
 
   it.each([

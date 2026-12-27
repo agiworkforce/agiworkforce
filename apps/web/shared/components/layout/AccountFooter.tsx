@@ -1,17 +1,16 @@
 'use client';
 
-import { createContext, useContext, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { createContext, useContext, useRef, type ReactNode } from 'react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
+  useUiTranslation,
 } from '@agiworkforce/ui';
-import { NotificationBell } from '@/features/notifications/components/NotificationBell';
+import {
+  AccountNotificationsProvider,
+  useAccountNotifications,
+} from '@/features/notifications/components/NotificationBell';
 
 export interface AccountFooterProps {
   loading: boolean;
@@ -24,114 +23,109 @@ export interface AccountFooterProps {
   onFreePlanUpgrade: () => void;
 }
 
-/** One row of one height, whether the account is there yet or not: person, name, plan, bell. */
-export function AccountFooter({
-  loading,
+function AccountMenu({
   displayName,
   initial,
   tierLabel,
-  isFreeTier,
   menuItems,
-  onFreePlanUpgrade,
-}: AccountFooterProps) {
-  const { t } = useTranslation('common');
+  triggerRef,
+}: Pick<AccountFooterProps, 'displayName' | 'initial' | 'tierLabel' | 'menuItems'> & {
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
+}) {
+  const { t } = useUiTranslation('common');
+  const notifications = useAccountNotifications();
+  const unread = notifications?.unreadCount ?? 0;
   const nameAndPlan = tierLabel ? `${displayName}, ${tierLabel}` : displayName;
+  const label = t('navAccountMenuFor', 'Account menu for {{name}}', { name: nameAndPlan });
   return (
-    <div className="flex h-12 w-full items-center gap-0.5 pointer-coarse:h-14">
-      {loading ? (
-        <div
-          role="status"
-          aria-label="Loading account"
-          className="flex min-w-0 flex-1 items-center gap-2.5 px-1.5"
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          ref={triggerRef}
+          type="button"
+          aria-label={
+            unread > 0
+              ? `${label}, ${t('navNotificationsNew', 'Notifications, {{number}} new', { number: unread })}`
+              : label
+          }
+          title={nameAndPlan}
+          className="flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 text-start text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-focus-ring data-[state=open]:bg-accent pointer-coarse:h-11"
         >
           <span
-            className="h-6 w-6 shrink-0 motion-safe:animate-pulse rounded-full bg-muted"
-            aria-hidden
-          />
-          <span
-            className="h-3 w-24 motion-safe:animate-pulse rounded-compact bg-muted"
-            aria-hidden
-          />
-        </div>
-      ) : (
-        <>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label={`Account menu for ${nameAndPlan}`}
-                title={nameAndPlan}
-                className="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-md px-1.5 text-start text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-focus-ring data-[state=open]:bg-accent pointer-coarse:h-11"
-              >
-                <span
-                  aria-hidden="true"
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
-                >
-                  {initial}
-                </span>
-                {/* The plan gives way as a whole word where the name needs the room. */}
-                <span className="flex h-5 min-w-0 flex-1 flex-wrap gap-x-1.5 overflow-hidden leading-5">
-                  <span className="max-w-full truncate text-foreground">{displayName}</span>
-                  {tierLabel && <span className="text-muted-foreground">{tierLabel}</span>}
-                </span>
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align="start" className="mb-1 w-56">
-              {menuItems}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          {isFreeTier && tierLabel && (
-            <button
-              type="button"
-              onClick={onFreePlanUpgrade}
-              className="flex h-8 shrink-0 items-center rounded-md px-1.5 text-sm font-medium text-[var(--chat-accent-primary-text)] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:h-11"
-            >
-              {t('navUpgrade', { defaultValue: 'Upgrade' })}
-            </button>
-          )}
-        </>
-      )}
-      <NotificationBell />
-    </div>
+            aria-hidden="true"
+            className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--chat-surface-selected)] text-xs font-semibold text-foreground"
+          >
+            {initial}
+            {unread > 0 && (
+              <span
+                data-testid="account-news-dot"
+                className="absolute end-0 top-0 h-1.5 w-1.5 rounded-full bg-foreground"
+              />
+            )}
+          </span>
+          {/* The plan gives way as a whole word where the name needs the room. */}
+          <span className="flex h-5 min-w-0 flex-1 flex-wrap gap-x-2 overflow-hidden leading-5">
+            <span className="max-w-full truncate text-foreground">{displayName}</span>
+            {tierLabel && <span className="text-muted-foreground">{tierLabel}</span>}
+          </span>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        side="top"
+        align="start"
+        className="mb-1 w-60"
+        onCloseAutoFocus={(event) => {
+          if (notifications?.openIfAsked()) event.preventDefault();
+        }}
+      >
+        {menuItems}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
-/** The same two in the folded list: the bell, then the person. */
-export function AccountRail({
+/** One row of one height, whether the account is there yet or not: the person, then one thing to do. */
+export function AccountFooter({
   loading,
-  displayName,
-  initial,
-  menuItems,
-}: Pick<AccountFooterProps, 'loading' | 'displayName' | 'initial' | 'menuItems'>) {
+  isFreeTier,
+  tierLabel,
+  onFreePlanUpgrade,
+  ...account
+}: AccountFooterProps) {
+  const { t } = useUiTranslation('common');
+  const triggerRef = useRef<HTMLButtonElement>(null);
   return (
-    <>
-      <NotificationBell side="right" />
-      <TooltipProvider>
-        <DropdownMenu>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={`Account menu for ${displayName}`}
-                  aria-busy={loading}
-                  disabled={loading}
-                  className="flex h-8 w-9 shrink-0 items-center justify-center rounded-md outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-wait disabled:opacity-70 pointer-coarse:h-11 pointer-coarse:w-11"
-                >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-                    {initial}
-                  </span>
-                </button>
-              </DropdownMenuTrigger>
-            </TooltipTrigger>
-            <TooltipContent side="right">{displayName}</TooltipContent>
-          </Tooltip>
-          <DropdownMenuContent side="right" align="end" className="mb-1 w-56">
-            {menuItems}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </TooltipProvider>
-    </>
+    <div className="flex h-11 w-full items-center gap-0.5">
+      <AccountNotificationsProvider returnFocus={() => triggerRef.current?.focus()}>
+        {loading ? (
+          <div
+            role="status"
+            aria-label="Loading account"
+            className="flex min-w-0 flex-1 items-center gap-1.5 px-1.5"
+          >
+            <span
+              className="h-6 w-6 shrink-0 motion-safe:animate-pulse rounded-full bg-muted"
+              aria-hidden
+            />
+            <span
+              className="h-3 w-24 motion-safe:animate-pulse rounded-compact bg-muted"
+              aria-hidden
+            />
+          </div>
+        ) : (
+          <AccountMenu {...account} tierLabel={tierLabel} triggerRef={triggerRef} />
+        )}
+      </AccountNotificationsProvider>
+      {!loading && isFreeTier && tierLabel && (
+        <button
+          type="button"
+          onClick={onFreePlanUpgrade}
+          className="flex h-8 shrink-0 items-center rounded-md px-2 text-sm text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:h-11"
+        >
+          {t('navUpgrade', 'Upgrade')}
+        </button>
+      )}
+    </div>
   );
 }
 

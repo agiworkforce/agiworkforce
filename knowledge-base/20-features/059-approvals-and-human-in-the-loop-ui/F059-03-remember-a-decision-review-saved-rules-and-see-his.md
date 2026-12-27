@@ -2,7 +2,7 @@
 id: "F059-03"
 type: "feature"
 title: "Remember a decision, review saved rules, and see history"
-aliases: ["Per-session approval (S59.03)", "Per-application permission (S59.04)", "Persistent permission settings (S59.07)", "Approval history (S59.24)", "Revoke saved permission (S59.25)", "Allow for this chat", "Always allow", "Tool permissions panel", "Approval history panel"]
+aliases: ["Per-session approval (S59.03)", "Per-application permission (S59.04)", "Persistent permission settings (S59.07)", "Approval history (S59.24)", "Revoke saved permission (S59.25)", "Allow in this chat", "Always allow", "Tool permissions panel", "Approval history panel"]
 area: "59 Approvals and human-in-the-loop UI"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "built", chrome: "built"}
@@ -53,7 +53,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Use cases**
 
 - Allow Read-only tools of a connector once for all chats, keep Write and delete tools on Ask.
-- Press Allow for this chat on a mail tool for one conversation.
+- Press Allow in this chat on a mail tool for one conversation.
 - Open Approval history to see what was approved yesterday.
 - Reset a tool to default after changing one's mind.
 
@@ -61,14 +61,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web chat card (reviewed connector tools): 'Allow once', 'Allow for this chat', 'Always allow', 'Deny', note 'Conversation approvals last until you delete this chat or reset the tool in Settings, Plugins, Connectors for this workspace.' (ToolApprovalCard.tsx:43, tool-approval-presentation.ts:25-33).
-- Web plain card: 'Allow for this chat' is remembered only in the open page (apps/web/features/chat/stores/chat-tool-allowance-store.ts:10; apps/web/app/features/tools/page.tsx:149).
+- Web chat card (reviewed connector tools): 'Allow once', 'Allow in this chat', 'Always allow', 'Deny', note 'Conversation approvals last until you delete this chat or reset the tool in Settings, Plugins, Connectors for this workspace.' (ToolApprovalCard.tsx:43, tool-approval-presentation.ts:25-33).
+- Web plain card: 'Allow in this chat' is remembered only in the open page (apps/web/features/chat/stores/chat-tool-allowance-store.ts:10; apps/web/app/features/tools/page.tsx:149).
 - Web connectors: a dialog titled '<Connector> - ...' with 'Read-only tools' and 'Write and delete tools' groups and per-tool Allow / Ask / Deny buttons, a Reset action (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:56-57, :66, :246).
 - Web settings: 'Tool approvals' section and 'Approval history' panel, empty text 'No tool approvals yet.' (apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:104, apps/web/features/settings/components/ApprovalHistoryPanel.tsx:36, :64).
-- Mobile: chat row buttons 'Allow for this chat', 'Always allow'; Settings, Action approvals shows history 'No tool approvals yet.'; connector detail has per-tool Policy radio and 'Reset <tool> to default' (CloudToolApprovalControls.tsx:109, apps/mobile/src/features/settings/tool-approvals/ApprovalHistory.tsx:88, apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:295).
+- Mobile: chat row buttons 'Allow in this chat', 'Always allow'; Settings, Action approvals shows history 'No tool approvals yet.'; connector detail has per-tool Policy radio and 'Reset <tool> to default' (CloudToolApprovalControls.tsx:109, apps/mobile/src/features/settings/tool-approvals/ApprovalHistory.tsx:88, apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:295).
 - CLI: overlay 's Allow Session' and 'a Always allow'; saved rules in permissions.toml; '/permissions' shows them (approval_overlay.rs:100-110, apps/cli/src/permissions.rs:373, apps/cli/src/tui/tui_app.rs:6127).
 - VS Code: behind the arrow beside 'Allow', 'Allow all ... in this chat' and, when a saved allow is possible, 'Always allow'; command 'Show approval history' (webviewContent.ts:7035, :7220, apps/extension-vscode/src/features/permissions/approvalHistory.ts:33).
-- Chrome: 'Allow for this chat' button; Options has an approval history section and approved sites with 'Remove <origin>' (apps/extension/src/features/side-panel/bubbles.ts:1019, apps/extension/src/features/options/approval-history-section.ts:31, apps/extension/src/options.ts:1452).
+- Chrome: 'Allow in this chat' button; Options has an approval history section and approved sites with 'Remove <origin>' (apps/extension/src/features/side-panel/bubbles.ts:1019, apps/extension/src/features/options/approval-history-section.ts:31, apps/extension/src/options.ts:1452).
 - Desktop (Electron): device prompt 'Allow this session' or 'Always allow'; a review list of saved grants through permission_review, revoked with permission_revoke (permissionManager.ts:299, apps/desktop/electron/runtime/dispatcher.ts:2324).
 
 **Before you start**
@@ -143,7 +143,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. After Allow for this chat on a reviewed tool, the next call in that chat runs without a card; in another chat it asks.
+1. After Allow in this chat on a reviewed tool, the next call in that chat runs without a card; in another chat it asks.
 2. Always allow is not offered for a critical tool; PUT allow for a critical tool returns 422.
 3. After Reset or DELETE the next call asks.
 4. A per-tool Deny blocks the call even under Run actions without asking.
@@ -253,9 +253,9 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Test scenarios**
 
-- **Allow for this chat**
+- **Allow in this chat**
   1. Ask for a connector write
-  2. Press Allow for this chat (confirm)
+  2. Press Allow in this chat (confirm)
   3. Repeat the request in the same chat
   4. Repeat in a new chat
   - Expected: Second call runs unasked; new chat asks.
@@ -272,7 +272,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Open Settings, Approval history
   - Expected: Two rows, newest first.
 - **Reload**
-  1. Press Allow for this chat on a plain card
+  1. Press Allow in this chat on a plain card
   2. Reload
   3. Trigger the tool again
   - Expected: Asks again.
@@ -294,7 +294,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Two different meanings of 'Allow for this chat' on web; the plain card loses it on reload.** Affects: Web and Desktop (hosted web) users. Evidence: chat-tool-allowance-store.ts:10 versus tool-approval-presentation.ts:31. Work needed: Use one server grant or relabel.
+- **Two different meanings of 'Allow in this chat' on web; the plain card loses it on reload.** Affects: Web and Desktop (hosted web) users. Evidence: chat-tool-allowance-store.ts:10 versus tool-approval-presentation.ts:31. Work needed: Use one server grant or relabel.
 - **History covers only cloud decisions; CLI/Electron decisions not in it, and CLI history was not found.** Affects: CLI, Desktop device prompts. Evidence: approve/route.ts:631. Work needed: Add local history or state the limit.
 - **VS Code has no revoke control for cloud saved rules found; brief lists none.** Affects: VS Code. Evidence: approvalHistory.ts only reads history. Work needed: Confirm and add or mark n/a.
 - **Brief says Mobile 'Allow for chat' lives in MessageBubble.tsx:690/719; those lines are unrelated (sent file chips).** Affects: Brief accuracy. Evidence: apps/mobile/src/features/chat/components/MessageBubble.tsx:670-740. Work needed: Correct references.

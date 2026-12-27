@@ -64,9 +64,9 @@ describe('code surface approval copy', () => {
 
 describe('environmentChipLabel', () => {
   it('names the environment, and the network level only under Cloud', () => {
-    expect(environmentChipLabel('cloud', 'none')).toBe('Cloud, Isolated');
-    expect(environmentChipLabel('cloud', 'trusted')).toBe('Cloud, Trusted hosts');
-    expect(environmentChipLabel('cloud', 'full')).toBe('Cloud, Full internet');
+    expect(environmentChipLabel('cloud', 'none')).toBe('Cloud, no internet');
+    expect(environmentChipLabel('cloud', 'trusted')).toBe('Cloud, code sites only');
+    expect(environmentChipLabel('cloud', 'full')).toBe('Cloud, full internet');
   });
 
   it('reads Local alone, since the folder has its own chip', () => {

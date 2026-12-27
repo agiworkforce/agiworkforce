@@ -38,14 +38,14 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium` (Set up SIGN-IN premium), window 1280 by 800, gate on Normal.
 - State: "Send with Enter" is on in Settings, General. The message box is empty.
-- Anchors: a greeting in the middle of the page; under it the message box ("Message input") with the grey words "Ask AGI"; inside it at the bottom left a plus ("Add attachments and tools"); at the bottom right, from left to right, the model name, a microphone ("Start voice input") and a round button with sound bars ("Start voice mode").
+- Anchors: the question "What do you want to get done?" and under it the message box ("Message input") with the grey words "Ask AGI", together a little above the middle of the page; in the box at the bottom left a plus ("Add attachments and tools"), at the bottom right a microphone ("Start voice input") and sound bars ("Start voice mode"), all grey. In a row under the box: "Project" at the left; at the right the model name, its effort when it has one, and how AGI asks ("Routine actions"). In a chat the box is one row at the foot of the page and "AGI can make mistakes." stands where "Project" was.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Press Escape | The text cursor blinks in the message box | 1 s |
-| 2 | Type `QA short` | The words are in the box and the sound bars turned into an arrow pointing up ("Send message") | 1 s |
+| 2 | Type `QA short` | The words are on top in the box, the plus and the microphone stand under them, and the sound bars turned into a blue arrow pointing up ("Send message") | 1 s |
 | 3 | Press Shift Return | The cursor is on a new, empty line in the box. Nothing was sent | 1 s |
 | 4 | Press Delete | The cursor is back at the end of "QA short" | 1 s |
 | 5 | Press Return | The box is empty, "QA short" stands at the right of the transcript, and the round button is a turning ring ("Sending message…", "Sending…"), then a square, or already changed back | 2 s |
@@ -55,53 +55,59 @@ First run: to confirm
 | 9 | Click the message box | The cursor blinks in it | 1 s |
 | 10 | Type `QA long` | The arrow button is there | 1 s |
 | 11 | Click the arrow ("Send message"), bottom right of the box | Lines "Line 1 of 120" and on appear one after the other; the button is a square ("Stop generation", read aloud as "Stop the current response") | 5 s |
-| 12 | Type `QA short` | The words go into the message box without another click, and next to the square a wider button "Send update" appears ("Delivered when the current reply finishes") | 2 s |
+| 12 | Type `QA short` | The words go into the message box without another click; the blue arrow ("Send update", "Delivered when the current reply finishes") takes the place of the square; the square stands left of it, in grey | 2 s |
 | 13 | Press Command Shift Return | The update is taken the other way than Return would: it steers this reply or waits in a list above the box | 3 s |
 | 14 | Click the square ("Stop generation") | The lines stop. "Response stopped." stands below them and the text so far stays; "Stopping…" that stays is FAIL | 2 s |
 | 15 | Type `QA long` | The words are in the box | 1 s |
 | 16 | Press Return | New lines appear | 5 s |
 | 17 | Press Escape | The lines stop and "Response stopped." is shown | 2 s |
+| 18 | Type `QA long` | The words are in the box | 1 s |
+| 19 | Press Return | New lines appear | 5 s |
+| 20 | Click the title of the chat | Its menu is open and the lines go on | 2 s |
+| 21 | Press Escape | The menu is closed; the lines go on | 2 s |
+| 22 | Click into the lines of the answer | The text cursor has left the message box | 1 s |
+| 23 | Press Escape | The lines stop and "Response stopped." is shown | 2 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 18 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 19 | Loading | Reload | A turning ring in the middle ("Loading chat"), never a blank page; when the page comes, the greeting does not change its words | 20 s |
-| 20 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 21 | Loading | Open `http://localhost:3000/chat` | The greeting and the empty message box | 10 s |
-| 22 | Loading | Type `QA wait` | The words are in the box | 1 s |
-| 23 | Loading | Press Return | A sign of work under your message within 2 seconds, and the answer after about 10 | 15 s |
-| 24 | Repeated press | Type `QA echo once` | The arrow button is there | 1 s |
-| 25 | Repeated press | Rapid-click the arrow ("Send message") | "QA echo once" stands once in the transcript, "once" is answered once, and Terminal 1 prints one numbered line for it. A press on the square may stop it: then "Response stopped." is right too. No press starts live voice or dictation | 10 s |
-| 26 | Repeated press | Type `QA echo twice` | The arrow button is there | 1 s |
-| 27 | Repeated press | Double-click the arrow ("Send message") | One message, one line in Terminal 1 | 10 s |
-| 28 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself, which says "Your session ended. Sign in again to continue." | 75 s |
-| 29 | Session ends while idle | Look | No message box, chat or name of the account | 3 s |
-| 30 | Session ends while idle | Wait | The sign-in page still stands; "QA short" was not sent and Terminal 1 prints no new line | 10 s |
-| 31 | Session ends while idle | Set up SIGN-IN premium | Your chats again. In the one of step 27 the message box is empty: nothing was typed after the session ended | 15 s |
-| 32 | Session ends mid-action | Type `QA long` | The words are in the box | 1 s |
-| 33 | Session ends mid-action | Press Return | Lines appear | 5 s |
-| 34 | Session ends mid-action | Set up SESSION-END | In the first tab the lines end or go on to the end; then a sign-in page or words that say the session ended | 60 s |
-| 35 | Session ends mid-action | Set up SIGN-IN premium | The chat opens again and holds "QA long" once | 15 s |
-| 36 | Input limits | Type one space | The round button stays the sound bars ("Start voice mode"). Spaces alone cannot be sent | 1 s |
-| 37 | Input limits | Clear the message box | The grey words are back | 1 s |
-| 38 | Input limits | Type `QA echo <b>7 😀 سلام` | The characters stand as typed, nothing is bold | 1 s |
-| 39 | Input limits | Press Return | Your bubble shows the tag as typed; the answer shows "7 😀 سلام" in bold, with no "<b>" | 10 s |
-| 40 | Input limits | Run `head -c 100000 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 3 s |
-| 41 | Input limits | Press Command V in the message box | A card "Pasted text.txt" stands in the box instead of the text. After a click on "Put it back in the message" the letters are in the box, with "100,000 / 100,000 characters · limit reached" in red at its bottom right | 5 s |
-| 42 | Input limits | Type `b` | The number does not grow | 2 s |
-| 43 | Input limits | Clear the message box | The grey words are back and the number is gone | 2 s |
-| 44 | Empty | Open `http://localhost:3000/chat` | The greeting, no transcript, no "Response stopped." | 10 s |
-| 45 | Error | Type `QA error` | The words are in the box | 1 s |
-| 46 | Error | Press Return | "The model failed to produce a response. Try again, or pick a specific model from the model picker." with "Switch model" and "Retry"; no code, no English from the test model's settings; your message stays | 45 s |
-| 47 | Error | Click "Retry" in that row | The row is replaced by a new try, which fails the same way. The message is not doubled | 45 s |
-| 48 | Offline | Type `Kept while offline` | The words are in the box | 1 s |
-| 49 | Offline | Set up BROWSER-OFFLINE | The arrow is greyed out and the words stay in the box | 3 s |
-| 50 | Offline | Click the greyed out arrow | Nothing is sent | 2 s |
-| 51 | Offline | Set up BROWSER-ONLINE | The arrow is dark again and "Kept while offline" is still there, not sent by itself | 5 s |
-| 52 | Refresh | Reload | "Kept while offline" is in the box again and nothing was sent | 10 s |
-| 53 | Refresh | Clear the message box | The box is empty | 1 s |
+| 24 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 25 | Loading | Reload | A turning ring in the middle ("Loading chat"), never a blank page; when the page comes, the question at the top does not change its words | 20 s |
+| 26 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 27 | Loading | Open `http://localhost:3000/chat` | "What do you want to get done?" and the empty message box | 10 s |
+| 28 | Loading | Type `QA wait` | The words are in the box | 1 s |
+| 29 | Loading | Press Return | A sign of work under your message within 2 seconds, and the answer after about 10 | 15 s |
+| 30 | Repeated press | Type `QA echo once` | The arrow button is there | 1 s |
+| 31 | Repeated press | Rapid-click the arrow ("Send message") | "QA echo once" stands once in the transcript, "once" is answered once, and Terminal 1 prints one numbered line for it. A press on the square may stop it: then "Response stopped." is right too. No press starts live voice or dictation | 10 s |
+| 32 | Repeated press | Type `QA echo twice` | The arrow button is there | 1 s |
+| 33 | Repeated press | Double-click the arrow ("Send message") | One message, one line in Terminal 1 | 10 s |
+| 34 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself, which says "Your session ended. Sign in again to continue." | 75 s |
+| 35 | Session ends while idle | Look | No message box, chat or name of the account | 3 s |
+| 36 | Session ends while idle | Wait | The sign-in page still stands; "QA short" was not sent and Terminal 1 prints no new line | 10 s |
+| 37 | Session ends while idle | Set up SIGN-IN premium | Your chats again. In the one of step 33 the message box is empty: nothing was typed after the session ended | 15 s |
+| 38 | Session ends mid-action | Type `QA long` | The words are in the box | 1 s |
+| 39 | Session ends mid-action | Press Return | Lines appear | 5 s |
+| 40 | Session ends mid-action | Set up SESSION-END | In the first tab the lines end or go on to the end; then a sign-in page or words that say the session ended | 60 s |
+| 41 | Session ends mid-action | Set up SIGN-IN premium | The chat opens again and holds "QA long" once | 15 s |
+| 42 | Input limits | Type one space | The round button stays the sound bars ("Start voice mode"). Spaces alone cannot be sent | 1 s |
+| 43 | Input limits | Clear the message box | The grey words are back | 1 s |
+| 44 | Input limits | Type `QA echo <b>7 😀 سلام` | The characters stand as typed, nothing is bold | 1 s |
+| 45 | Input limits | Press Return | Your bubble shows the tag as typed; the answer shows "7 😀 سلام" in bold, with no "<b>" | 10 s |
+| 46 | Input limits | Run `head -c 100000 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 3 s |
+| 47 | Input limits | Press Command V in the message box | A card "Pasted text.txt" stands in the box instead of the text. After a click on "Put it back in the message" the letters are in the box, with "100,000 / 100,000 characters · limit reached" in red at its bottom right | 5 s |
+| 48 | Input limits | Type `b` | The number does not grow | 2 s |
+| 49 | Input limits | Clear the message box | The grey words are back and the number is gone | 2 s |
+| 50 | Empty | Open `http://localhost:3000/chat` | "What do you want to get done?", no transcript, no "Response stopped." | 10 s |
+| 51 | Error | Type `QA error` | The words are in the box | 1 s |
+| 52 | Error | Press Return | "The model failed to produce a response. Try again, or pick a specific model from the model picker." with "Switch model" and "Retry"; no code, no English from the test model's settings; your message stays | 45 s |
+| 53 | Error | Click "Retry" in that row | The row is replaced by a new try, which fails the same way. The message is not doubled | 45 s |
+| 54 | Offline | Type `Kept while offline` | The words are in the box | 1 s |
+| 55 | Offline | Set up BROWSER-OFFLINE | The arrow is greyed out and the words stay in the box | 3 s |
+| 56 | Offline | Click the greyed out arrow | Nothing is sent | 2 s |
+| 57 | Offline | Set up BROWSER-ONLINE | The arrow is dark again and "Kept while offline" is still there, not sent by itself | 5 s |
+| 58 | Refresh | Reload | "Kept while offline" is in the box again and nothing was sent | 10 s |
+| 59 | Refresh | Clear the message box | The box is empty | 1 s |
 
 ### Pass
 
@@ -209,7 +215,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: the model is "Auto". If another name shows, choose "Auto" first.
-- Anchors: bottom right in the message box, the word "Auto" with a small arrow (its name is "Auto, change model"); right of it the effort, such as "High", when the model has one ("Reasoning effort"), and "Fast mode" when the model offers it.
+- Anchors: in the row under the message box, at the right, the word "Auto" (its name is "Auto, change model"); right of it in grey the effort, such as "High", when the model has one ("Reasoning effort"), and "Fast mode" when the model offers it.
 
 ### Steps
 
@@ -288,7 +294,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: no connector, skill or plugin of your own, tool approvals as seeded, "Auto". Memory on: the seeded account has it off, so first turn on "Persistent memory" in Settings, Personalization.
-- Anchors: the plus ("Add attachments and tools") at the bottom left of the message box; to the right of the middle of the same row a warning triangle with "Tool approvals: Auto".
+- Anchors: the plus ("Add attachments and tools") at the bottom left of the message box; at the end of the row under the box the words "Routine actions" (read as "Tool approvals: Routine actions, Run actions without asking").
 
 ### Steps
 
@@ -324,8 +330,8 @@ First run: to confirm
 | 28 | Click "Exit incognito" | The page is a normal new chat again | 3 s |
 | 29 | Click the plus | The menu | 2 s |
 | 30 | Press Escape | The menu is closed and the cursor is in the message box or on the plus | 2 s |
-| 31 | Click "Tool approvals: Auto" | A list "Tool approvals": "Ask", "Ask for changes", "Auto" with a filled dot, and "Applies to every chat and session on this account." | 2 s |
-| 32 | Choose "Ask" | The list closes and the row reads "Tool approvals: Ask" | 5 s |
+| 31 | Click "Routine actions" | A list "Tool approvals": "Ask first", "Ask for changes", "Routine actions" with a grey tick, the numbers 1 to 3, and "Applies to every chat on this account." | 2 s |
+| 32 | Choose "Ask first" | The list closes and the row reads "Ask first" | 5 s |
 | 33 | Press Command Shift S | Dictation starts: a strip replaces the row, or Chrome asks for the microphone. It is the "Toggle dictation" key | 3 s |
 | 34 | Press Command Shift S | The strip is gone and nothing was sent | 5 s |
 
@@ -342,22 +348,22 @@ Small words at the end of a line, each in its state: "Checking" while the plan l
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 35 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 36 | Loading | Reload | The row of the message box keeps its height; "Tool approvals" is greyed out with a turning ring until it is known | 25 s |
+| 36 | Loading | Reload | The row of the message box keeps its height; how AGI asks is greyed out with a turning ring until it is known | 25 s |
 | 37 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 38 | Repeated press | Rapid-click the plus | The menu is open or closed at the end, never two menus, and nothing was attached | 3 s |
 | 39 | Repeated press | Click the plus ("Add attachments and tools") | The menu of the message box is open | 2 s |
 | 40 | Repeated press | Click "More" | "Memory" has its tick | 2 s |
 | 41 | Repeated press | Triple-click "Memory" | The menu closes at the first press and Memory changed once: opened again under "More", it has no tick, also after a reload | 5 s |
 | 42 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
-| 43 | Session ends while idle | Look | No message box and no "Tool approvals: Ask" of the account | 3 s |
+| 43 | Session ends while idle | Look | No message box and no "Ask first" of the account | 3 s |
 | 44 | Session ends while idle | Wait 70 seconds | The sign-in page still stands | 75 s |
 | 45 | Session ends while idle | Look | No list and no notice about tool approvals | 10 s |
-| 46 | Session ends while idle | Set up SIGN-IN premium | A new chat, "Tool approvals: Ask" | 15 s |
+| 46 | Session ends while idle | Set up SIGN-IN premium | A new chat, "Ask first" | 15 s |
 | 47 | Session ends mid-action | Type `Half a thought` | The words are in the box of the new chat | 1 s |
 | 48 | Session ends mid-action | Click the plus | The menu is open over the text | 2 s |
 | 49 | Session ends mid-action | Set up SESSION-END | The first tab shows "You are logged out" for a moment or goes to a sign-in page at once, without "Your session ended. Sign in again to continue.", because you logged out yourself | 10 s |
 | 50 | Session ends mid-action | Set up SIGN-IN premium | A new chat with an empty message box and no open menu: logging out throws away words never sent in a new chat, while the draft of a saved chat would come back | 15 s |
-| 51 | Input limits | Resize the window to 390 by 844 | The row fits: no control lies over another, "Tool approvals" may be its icon alone | 3 s |
+| 51 | Input limits | Resize the window to 390 by 844 | The row fits: no control lies over another, the effort and how AGI asks may be their icons alone, and the model name stays | 3 s |
 | 52 | Input limits | Click the plus | The whole menu is inside the window; the last line can be reached by scrolling | 2 s |
 | 53 | Input limits | Resize the window to 1280 by 800 | The row is as in the anchors | 3 s |
 | 54 | Empty | Look at the lines of steps 2, 3, 4 and 23 | Each empty list says so in a sentence and has a button that leads to where one is added | 2 s |
@@ -369,10 +375,10 @@ Small words at the end of a line, each in its state: "Checking" while the plan l
 | 60 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 61 | Error | Click "Try again" | The list, or "No plugins installed yet." | 5 s |
 | 62 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 63 | Offline | Click "Tool approvals: Ask" | The list opens | 2 s |
-| 64 | Offline | Choose "Auto" | "Could not change tool approvals. Try again." and the row still reads "Ask" | 15 s |
+| 63 | Offline | Click "Ask first" | The list opens | 2 s |
+| 64 | Offline | Choose "Routine actions" | "Could not change tool approvals. Try again." and the row still reads "Ask first" | 15 s |
 | 65 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 66 | Refresh | Reload | "Tool approvals: Ask" is still there | 10 s |
+| 66 | Refresh | Reload | "Ask first" is still there | 10 s |
 
 ### Pass
 
@@ -385,5 +391,5 @@ Take a screenshot with the menu open, and write the step number, the line you pr
 ### Reset
 
 1. Set up GATE-NORMAL and make the window 1280 by 800.
-2. Choose "Auto" in "Tool approvals", turn Memory on, and clear the message box.
+2. Choose "Routine actions" in the row under the box, turn Memory on, and clear the message box.
 3. Run `pnpm dev:accounts reset premium`.

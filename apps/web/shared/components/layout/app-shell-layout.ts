@@ -1,16 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 export const SHELL_TABLET_MIN_WIDTH = 768;
 export const SHELL_REGULAR_MIN_WIDTH = 1024;
+/** Narrower than this the list opens over the page instead of beside it. */
+export const SHELL_LIST_MIN_WIDTH = 900;
 /** The `short`, `cramped` and `roomy` variants in @agiworkforce/design-tokens use the same three numbers. */
 export const SHELL_SHORT_MAX_HEIGHT = 500;
 
 export type ShellLayoutTier = 'compact' | 'tablet' | 'regular';
 export type ShellOrientation = 'portrait' | 'landscape';
-/** drawer: header trigger only. rail: icons stay, expanding opens the drawer. */
-export type ShellSidebarMode = 'drawer' | 'rail' | 'persistent';
+/** drawer: the list opens as a sheet over the page. persistent: it stands beside it. */
+export type ShellSidebarMode = 'drawer' | 'persistent';
 
 export interface ShellViewport {
   width: number;
@@ -36,13 +38,10 @@ export function resolveShellLayout({ width, height }: ShellViewport): ShellLayou
   if (width >= SHELL_REGULAR_MIN_WIDTH) {
     return { tier: 'regular', orientation, sidebarMode: 'persistent' };
   }
-  // A tablet in portrait, and an iPad split view at the same width, cannot give
-  // 260px to navigation and still hold a readable column, so the sidebar keeps
-  // its icons there and expands over the content instead of beside it.
   return {
     tier: 'tablet',
     orientation,
-    sidebarMode: orientation === 'landscape' ? 'persistent' : 'rail',
+    sidebarMode: width >= SHELL_LIST_MIN_WIDTH ? 'persistent' : 'drawer',
   };
 }
 
@@ -57,7 +56,7 @@ const SERVER_LAYOUT = resolveShellLayout({
 export function useShellLayout(): ShellLayout {
   const [layout, setLayout] = useState<ShellLayout>(SERVER_LAYOUT);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const update = () => {
       const next = resolveShellLayout({ width: window.innerWidth, height: window.innerHeight });
       setLayout((current) =>

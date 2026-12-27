@@ -60,7 +60,7 @@ describe('ConversationTitleMenu', () => {
       />,
     );
     const trigger = screen.getByRole('button', { name: /conversation options/i });
-    expect(trigger).toHaveClass('text-foreground');
+    expect(trigger).toHaveClass('text-[var(--chat-text-primary)]');
     expect(trigger.textContent).toBe('Domain strategy');
     expect(trigger.lastElementChild?.querySelectorAll('circle')).toHaveLength(3);
   });
@@ -77,7 +77,8 @@ describe('ConversationTitleMenu', () => {
     );
 
     const wrapper = screen.getByRole('button', { name: /conversation options/i }).parentElement;
-    expect(wrapper).toHaveClass('min-w-0', 'flex-1');
+    expect(wrapper).toHaveClass('min-w-0');
+    expect(wrapper).not.toHaveClass('flex-1');
     expect(wrapper).not.toHaveClass('absolute');
   });
 
@@ -146,7 +147,7 @@ describe('ConversationTitleMenu', () => {
     expect(screen.queryByRole('menuitem', { name: 'Archive' })).toBeNull();
   });
 
-  it('copies the chat as Markdown from the public window title menu', async () => {
+  it('copies the chat as Markdown from Export', async () => {
     const user = userEvent.setup();
     const onCopyMarkdown = vi.fn();
     render(
@@ -159,7 +160,11 @@ describe('ConversationTitleMenu', () => {
       />,
     );
     await user.click(screen.getByRole('button', { name: /conversation options/i }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Copy as Markdown' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Export' }));
+    const copy = await screen.findByRole('menuitem', { name: 'Copy as Markdown' });
+    await act(async () => {
+      fireEvent.click(copy);
+    });
     expect(onCopyMarkdown).toHaveBeenCalledTimes(1);
   });
 
@@ -176,8 +181,103 @@ describe('ConversationTitleMenu', () => {
       />,
     );
     await user.click(screen.getByRole('button', { name: /conversation options/i }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Duplicate as branch' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Duplicate' }));
     expect(onFork).toHaveBeenCalledTimes(1);
+  });
+
+  it('groups its rows, with Delete last and red', async () => {
+    const user = userEvent.setup();
+    const noop = vi.fn();
+    render(
+      <ConversationTitleMenu
+        title="Domain strategy"
+        projects={projects}
+        onRename={noop}
+        onPinToggle={noop}
+        onUnreadToggle={noop}
+        onCopyLink={noop}
+        onMoveToProject={noop}
+        onEditInstructions={noop}
+        onFork={noop}
+        onShare={noop}
+        onExport={noop}
+        onArchiveToggle={noop}
+        onDelete={noop}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: /conversation options/i }));
+    const menu = await screen.findByRole('menu');
+    const rows = [...menu.querySelectorAll('[role="menuitem"], [role="separator"]')].map((row) =>
+      row.getAttribute('role') === 'separator' ? '-' : row.querySelector('span')?.textContent,
+    );
+
+    expect(rows).toEqual([
+      'Pin',
+      'Mark as unread',
+      'Rename',
+      'Copy link',
+      '-',
+      'Move to project',
+      'Add chat instructions',
+      'Duplicate',
+      '-',
+      'Share',
+      'Export',
+      '-',
+      'Archive',
+      'Delete',
+    ]);
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveClass('text-danger-text');
+  });
+
+  it('runs a row by its letter while the menu is open, and not while a submenu is', async () => {
+    const user = userEvent.setup();
+    const onPinToggle = vi.fn();
+    const onFork = vi.fn();
+    render(
+      <ConversationTitleMenu
+        title="Domain strategy"
+        projects={projects}
+        onRename={vi.fn()}
+        onPinToggle={onPinToggle}
+        onMoveToProject={vi.fn()}
+        onFork={onFork}
+        onDelete={vi.fn()}
+      />,
+    );
+    const trigger = screen.getByRole('button', { name: /conversation options/i });
+    await user.click(trigger);
+    await screen.findByRole('menuitem', { name: 'Pin' });
+    await user.keyboard('p');
+    expect(onPinToggle).toHaveBeenCalledOnce();
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+
+    await user.click(trigger);
+    await user.click(await screen.findByRole('menuitem', { name: 'Move to project' }));
+    (await screen.findByRole('menuitem', { name: 'Beta' })).focus();
+    await user.keyboard('d');
+    expect(onFork).not.toHaveBeenCalled();
+  });
+
+  it('starts the export with the format that was picked', async () => {
+    const user = userEvent.setup();
+    const onExport = vi.fn();
+    render(
+      <ConversationTitleMenu
+        title="Domain strategy"
+        projects={projects}
+        onRename={vi.fn()}
+        onExport={onExport}
+        onDelete={vi.fn()}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: /conversation options/i }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Export' }));
+    const pdf = await screen.findByRole('menuitem', { name: 'PDF' });
+    await act(async () => {
+      fireEvent.click(pdf);
+    });
+    expect(onExport).toHaveBeenCalledWith('pdf');
   });
 
   it('opens to Rename / Move to project / Delete when projects exist', async () => {
@@ -319,7 +419,7 @@ describe('ConversationTitleMenu', () => {
 
   it('keeps the title slot busy while the conversation is still loading', () => {
     render(<ConversationTitlePlaceholder />);
-    const slot = screen.getByRole('status', { name: /loading conversation title/i });
+    const slot = screen.getByRole('status', { name: 'Loading the chat name' });
     expect(slot).toHaveAttribute('aria-busy', 'true');
     expect(slot).toHaveClass('min-w-0', 'flex-1');
     expect(screen.queryByRole('button', { name: /conversation options/i })).toBeNull();
@@ -532,5 +632,46 @@ describe('ConversationTitleMenu', () => {
     await user.click(screen.getByRole('button', { name: /conversation options/i }));
     await user.click(await screen.findByText('Delete'));
     expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it('has the focus again after Rename, however it ends', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConversationTitleMenu
+        title="Domain strategy"
+        projects={projects}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    for (const end of ['{Escape}', ' two{Enter}']) {
+      act(() => screen.getByRole('button', { name: /conversation options/i }).focus());
+      await user.keyboard('{Enter}');
+      await user.click(await screen.findByRole('menuitem', { name: /rename/i }));
+      expect(screen.getByRole('textbox', { name: 'Rename conversation' })).toHaveFocus();
+      await user.keyboard(end);
+      expect(screen.getByRole('button', { name: /conversation options/i })).toHaveFocus();
+    }
+  });
+
+  it('has the focus before Delete or Share runs, so their window gives it back', async () => {
+    const user = userEvent.setup();
+    const focused: unknown[] = [];
+    const note = () => void focused.push(document.activeElement);
+    render(
+      <ConversationTitleMenu
+        title="Domain strategy"
+        projects={projects}
+        onRename={vi.fn()}
+        onDelete={note}
+        onShare={note}
+      />,
+    );
+    const title = screen.getByRole('button', { name: /conversation options/i });
+    await user.click(title);
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    await user.click(title);
+    await user.keyboard('s');
+    expect(focused).toEqual([title, title]);
   });
 });

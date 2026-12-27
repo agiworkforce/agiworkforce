@@ -1,4 +1,4 @@
-import type { BrowserWindowConstructorOptions } from 'electron';
+import type { BrowserWindowConstructorOptions, TitleBarOverlay } from 'electron';
 
 /**
  * Window chrome for the cloud shell.
@@ -28,6 +28,9 @@ const MACOS_WINDOW_BUTTON_LEADING_INSET = 13;
 const MACOS_WINDOW_BUTTON_DIAMETER = 12;
 const MACOS_WINDOW_BUTTON_PITCH = 23;
 
+/** Chromium draws minimise, maximise and close 46px wide each on Windows. */
+const WINDOWS_WINDOW_BUTTONS_WIDTH = 46 * 3;
+
 /**
  * Where the window buttons stop, so a page can be told where it may start.
  *
@@ -49,6 +52,10 @@ export function windowButtonsTrailingEdge(): number {
  */
 export function windowButtonsTrailingGutter(): number {
   return MACOS_WINDOW_BUTTON_LEADING_INSET;
+}
+
+export function windowsWindowButtonsWidth(): number {
+  return WINDOWS_WINDOW_BUTTONS_WIDTH;
 }
 
 export function titleStripHeight(): number {
@@ -112,15 +119,71 @@ export function trafficLightPosition(stripHeight: number): { x: number; y: numbe
   };
 }
 
+/** The window buttons of Windows, drawn over the page. One pixel less than the row, whose line runs on below them. */
+export function windowButtonsOverlay(prefersDark: boolean): TitleBarOverlay {
+  return {
+    color: '#00000000',
+    symbolColor: pagePalette(prefersDark).ink,
+    height: titleStripHeight() - 1,
+  };
+}
+
 /**
- * macOS hands the title strip back to the page and floats the window buttons
- * over it; every other platform keeps its native frame, where the page owns
- * nothing above the content area.
+ * macOS and Windows hand the title strip back to the page and draw their window
+ * buttons over its left and its right end. Linux keeps its native frame, where
+ * the page owns nothing above the content area.
  */
-export function titleBarChrome(platform: NodeJS.Platform): BrowserWindowConstructorOptions {
+export function titleBarChrome(
+  platform: NodeJS.Platform,
+  prefersDark: boolean,
+): BrowserWindowConstructorOptions {
+  if (platform === 'win32') {
+    return { titleBarStyle: 'hidden', titleBarOverlay: windowButtonsOverlay(prefersDark) };
+  }
   if (platform !== 'darwin') return {};
   return {
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: trafficLightPosition(titleStripHeight()),
+  };
+}
+
+export interface OverlaidWindow {
+  isDestroyed(): boolean;
+  setTitleBarOverlay(overlay: TitleBarOverlay): void;
+}
+
+/** Follows the appearance with the window buttons of Windows, which the page cannot colour. */
+export function paintWindowButtons(windows: Iterable<OverlaidWindow>, prefersDark: boolean): void {
+  for (const win of windows) {
+    if (!win.isDestroyed()) win.setTitleBarOverlay(windowButtonsOverlay(prefersDark));
+  }
+}
+
+export interface PressedKey {
+  type: string;
+  key: string;
+  control: boolean;
+  shift: boolean;
+  meta: boolean;
+}
+
+/**
+ * Alt pressed and let go with nothing in between, the way Windows opens the
+ * menu of a window. Without a native title bar there is no menu bar to answer it.
+ */
+export function altKeyWatcher(openMenu: () => void): (input: PressedKey) => void {
+  let alone = false;
+  return ({ type, key, control, shift, meta }) => {
+    if (key !== 'Alt') {
+      alone = false;
+      return;
+    }
+    if (type === 'keyDown') {
+      alone = !control && !shift && !meta;
+      return;
+    }
+    if (type !== 'keyUp') return;
+    if (alone) openMenu();
+    alone = false;
   };
 }
