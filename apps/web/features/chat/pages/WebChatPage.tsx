@@ -102,7 +102,7 @@ import {
   noteCorrectedQuestion,
   takeUnsentQuestions,
 } from '../lib/unsent-questions';
-import { readPersistedDraft } from '../components/Composer/composer-draft-storage';
+import { parkUnsentDraft } from '../lib/parked-draft';
 import { interactiveCardNeedsResume } from '@agiworkforce/cloud-contracts';
 import { useChatStreamRuntime } from '../components/ChatStreamRuntimeProvider';
 import {
@@ -180,7 +180,6 @@ import {
   PENDING_CONVERSATION_KEY,
   DEFAULT_COMPOSER_TOGGLES,
   AGI_WORK_MODE,
-  parkUnsentDraft,
   readMessageArrayPatch,
   type PendingImage,
 } from '@shared/stores/web-chat-store';
@@ -2283,9 +2282,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     if (!isRead) return;
     const words = takeUnsentQuestions(conversationId, isMessageHeld).join('\n\n');
     if (!words) return;
-    const writing = state.getDraftContent(conversationId) || readPersistedDraft(conversationId);
-    if (writing.trim()) setComposerPrefill(words);
-    else parkUnsentDraft(conversationId, words);
+    parkUnsentDraft(conversationId, words);
   }, []);
   const loadConversation = useCallback(
     async (id: string) => {
@@ -2295,11 +2292,14 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     },
     [readConversation, returnUnsentWords],
   );
+  const rereadsRef = useRef(0);
   const refreshOpenConversation = useCallback(
     async (...[id, ...rest]: Parameters<typeof rereadConversation>) => {
+      const reread = (rereadsRef.current += 1);
       const read = await rereadConversation(id, ...rest);
       if (read) returnUnsentWords(id);
-      announceTranscriptReread(id);
+      // One that a later read overtook brought nothing; the later one says so when it is done.
+      if (reread === rereadsRef.current) announceTranscriptReread(id);
       return read;
     },
     [rereadConversation, returnUnsentWords],

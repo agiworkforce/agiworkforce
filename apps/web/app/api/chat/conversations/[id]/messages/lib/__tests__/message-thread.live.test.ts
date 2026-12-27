@@ -1132,6 +1132,27 @@ describe.skipIf(!live)('a question taken back because another turn began first',
     },
   );
 
+  it('keeps the run that answers it when a phone syncs its own copy of it', async () => {
+    await withChat(LINEAR, null, async (chat) => {
+      await save(chat, 'late');
+      const admission = await admit(chat, 'late');
+      if (!admission.admitted) throw new Error('the turn was refused');
+      await chat.push([
+        {
+          id: chat.id('late'),
+          role: 'user',
+          content: 'late',
+          metadata: { requestedModel: 'qa-model' },
+          baseVersion: await chat.version('late'),
+        },
+      ]);
+      expect(await chat.metadata('late')).toEqual({
+        requestedModel: 'qa-model',
+        answeringRunId: admission.run.id,
+      });
+    });
+  });
+
   it('takes no word from a client about who answers it', async () => {
     await withChat(LINEAR, null, async (chat) => {
       await persistConversationMessage({

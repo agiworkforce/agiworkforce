@@ -208,6 +208,26 @@ With more than one version of an answer the menu has "Delete this response and w
 | 58 | Offline | Click "Delete message" | A notice that the message was not deleted, and the message is still there; no "Retry" that makes a new answer instead | 15 s |
 | 59 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 15 s |
 | 60 | Refresh | Reload | The versions and arrows as before; deleted messages stay deleted | 15 s |
+| 61 | Refresh | Type `QA long` | The words are in the box | 1 s |
+| 62 | Refresh | Press Return | Numbered lines appear | 5 s |
+| 63 | Refresh | Click the square ("Stop the current response") | "Response stopped." under the lines | 5 s |
+| 64 | Refresh | Click "Regenerate response" | "Try again" is on screen | 3 s |
+| 65 | Refresh | Click "Try again" | New lines appear, with "2/2" | 5 s |
+| 66 | Refresh | Reload | The new lines are there and go on, with the square stop button. The half answer from before is behind the left arrow | 15 s |
+| 67 | Refresh | Set up SECOND-TAB | The chat page opens in the second tab | 10 s |
+| 68 | Refresh | Open the same chat in the second tab | The same new lines go on there, with the stop button | 15 s |
+| 69 | Refresh | Click the stop button in the second tab | The lines end in both tabs | 15 s |
+| 70 | Refresh | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 71 | Refresh | Type `QA echo sent words` in the second tab | The words are in the box | 2 s |
+| 72 | Refresh | Switch to the first tab | The same chat with an empty box | 5 s |
+| 73 | Refresh | Type `QA long` | The words are in the box | 1 s |
+| 74 | Refresh | Press Return | Your message stands in the chat | 3 s |
+| 75 | Refresh | Switch to the second tab at once | Your words are still in the box | 1 s |
+| 76 | Refresh | Press Return | The box is empty | 2 s |
+| 77 | Refresh | Type `next words` in the second tab without waiting | The words are in the box | 2 s |
+| 78 | Refresh | Look at the second tab | "This conversation already has a response in progress. Stop it before sending a new message." and a row with a clock above the box: "Not sent: QA echo sent words" with "Put in the message box". "QA long" and its lines show. BLOCKED when the message was queued instead, because the tab had noticed the answer | 20 s |
+| 79 | Refresh | Reload the second tab | "next words" is in the box and the row "Not sent: QA echo sent words" is still above it | 30 s |
+| 80 | Refresh | Click "Put in the message box" | Both texts are in the box, one under the other, and the row is gone | 3 s |
 
 ### Pass
 
@@ -219,7 +239,7 @@ Take a screenshot, and write the step number, the version label on screen and th
 
 ### Reset
 
-1. Set up GATE-NORMAL. Delete the chats, and run `pnpm dev:accounts reset premium`.
+1. Set up GATE-NORMAL and close the second tab. Delete the chats, and run `pnpm dev:accounts reset premium`.
 
 ## Flow CHAT-TRANSCRIPT-03: Rate, report and use an answer
 

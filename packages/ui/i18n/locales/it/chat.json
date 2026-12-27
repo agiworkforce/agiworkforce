@@ -668,6 +668,8 @@
   },
   "followUps": {
     "sendNow": "Invia ora",
+    "notSent": "Non inviato",
+    "putBack": "Rimetti nella casella del messaggio",
     "editing": "In modifica",
     "attachAgain": "Allega di nuovo: {{files}}",
     "leftWaiting": "Un messaggio in coda è ancora in attesa nella chat che hai lasciato. Non verrà inviato finché non riapri quella chat."

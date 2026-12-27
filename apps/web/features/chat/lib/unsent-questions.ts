@@ -57,6 +57,35 @@ export function settleUnsentQuestion(questionId: string): void {
   }
 }
 
+/** The questions of this page whose words left the chat and are on their way back to the box. */
+const goingBack = new Set<string>();
+
+const paragraphs = (text: string): string => `\n\n${text.trim()}\n\n`;
+
+/** Whether `text` has these words as paragraphs of their own, as the box has them once they are back. */
+export function holdsWords(text: string, words: string): boolean {
+  return paragraphs(text).includes(paragraphs(words));
+}
+
+/** The chat no longer shows these words, and the box does not have them yet. */
+export function keepWordsGoingBack(conversationId: string | null, words: string): void {
+  const kept = readPersistedUnsent(conversationId);
+  if (kept.some(({ id, text }) => goingBack.has(id) && holdsWords(text, words))) return;
+  const id = crypto.randomUUID();
+  goingBack.add(id);
+  keepUnsentQuestion(conversationId, { id, text: words });
+}
+
+/** The box of this chat reads `text` now, so the words it has are its draft and wait no longer. */
+export function settleWordsGoingBack(conversationId: string | null, text: string): void {
+  if (goingBack.size === 0 || !text.trim()) return;
+  for (const question of readPersistedUnsent(conversationId)) {
+    if (!goingBack.has(question.id) || !holdsWords(text, question.text)) continue;
+    goingBack.delete(question.id);
+    forgetUnsentQuestion(question.id);
+  }
+}
+
 /**
  * Hands over the words of the questions an earlier page sent in this chat, once, leaving out
  * those the server holds after all.
@@ -78,4 +107,5 @@ export function takeUnsentQuestions(
 export function __resetUnsentQuestionsForTests(): void {
   keptHere.clear();
   corrections.clear();
+  goingBack.clear();
 }

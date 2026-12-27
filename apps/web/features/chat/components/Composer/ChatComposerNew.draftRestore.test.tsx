@@ -5,7 +5,8 @@ import type {
   ComposerEditorHandle,
   ComposerEditorProps,
 } from '@agiworkforce/unified-chat/composer-editor';
-import { useChatStore, parkUnsentDraft } from '@shared/stores/web-chat-store';
+import { useChatStore } from '@shared/stores/web-chat-store';
+import { parkUnsentDraft } from '@/features/chat/lib/parked-draft';
 import { noteConversationContinues } from '@shared/stores/conversation-continuity';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
 import {

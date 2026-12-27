@@ -1,6 +1,7 @@
 import { isBrowserCommand } from '@agiworkforce/types';
 
 import { COUNCIL_MESSAGE_METADATA_KEY } from './council';
+import { ANSWERING_RUN_METADATA_KEY } from './message-thread';
 
 /**
  * Tools whose result is outside content on some calls only: the executor
@@ -36,6 +37,7 @@ export const SERVER_OWNED_MESSAGE_METADATA_KEYS: readonly string[] = [
   OUTSIDE_CONTENT_METADATA_KEY,
   TOOL_INVOCATIONS_METADATA_KEY,
   COUNCIL_MESSAGE_METADATA_KEY,
+  ANSWERING_RUN_METADATA_KEY,
 ];
 
 /**

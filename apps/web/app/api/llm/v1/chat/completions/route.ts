@@ -455,7 +455,8 @@ async function beginCloudAgentRun(
       workMode,
       provider: processed.provider,
       model: processed.chatRequest.model,
-      questionId: processed.userMessageId,
+      // An answer asked again sends no question, but names the one it hangs from.
+      questionId: processed.userMessageId ?? processed.assistantParentId,
       planTier,
     });
     if (!admission.admitted) {
