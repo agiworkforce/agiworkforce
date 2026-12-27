@@ -735,6 +735,8 @@ interface StagedUpload {
   attachment?: Attachment;
   /** The server was asked to store the file, so a lost answer or a closed page can leave a copy. */
   mayBeStored: boolean;
+  /** An upload tried before this one, under the same draft id, may have left a copy. */
+  leftByEarlierTry: boolean;
   released: boolean;
   /** Set once an upload released while the server was storing it lets go of its copy. */
   discarded?: Promise<void>;
@@ -808,6 +810,13 @@ function stagedFor(
   );
 }
 
+function copyMayExist(entry: StagedUpload): boolean {
+  return entry.attachment !== undefined || entry.mayBeStored || entry.leftByEarlierTry;
+}
+
+/** Released uploads whose copy is not discarded yet, so leaving the page can still ask for it. */
+const releasedUploads = new Map<StagedUpload, File>();
+
 /** Without the attachment the copy is named by its draft alone, which only its own row carries. */
 async function letGoOfStoredCopy(
   file: File,
@@ -825,16 +834,21 @@ async function letGoOfStoredCopy(
  * server finishes storing a file it was asked to store whether or not the page still listens, so
  * that request is waited for and its copy discarded then.
  */
-function discardStaged(file: File, entry: StagedUpload): Promise<void> {
+async function discardStaged(file: File, entry: StagedUpload): Promise<void> {
   entry.released = true;
   retireDraftId(file, entry);
-  if (entry.attachment) return letGoOfStoredCopy(file, entry.attachment, entry);
-  if (!entry.mayBeStored) {
-    entry.controller.abort();
-    return Promise.resolve();
+  releasedUploads.set(entry, file);
+  try {
+    if (entry.attachment || entry.status.phase === 'failed') {
+      if (copyMayExist(entry)) await letGoOfStoredCopy(file, entry.attachment, entry);
+      return;
+    }
+    if (!entry.mayBeStored) entry.controller.abort();
+    await entry.settled;
+    await entry.discarded;
+  } finally {
+    releasedUploads.delete(entry);
   }
-  if (entry.status.phase === 'failed') return letGoOfStoredCopy(file, undefined, entry);
-  return entry.settled.then(() => entry.discarded);
 }
 
 interface HiddenStagedCopy {
@@ -848,16 +862,20 @@ let pageLifecycleWatched = false;
 
 /**
  * Leaving the page ends the draft, and no unmount runs then, so every copy
- * stored on attach that no send has taken is discarded with a request that
- * outlives the page. Best effort: the request leaves only when the CSRF and
+ * stored on attach that no send has taken, or that the person removed and that
+ * is not discarded yet, is discarded with a request that outlives the page. Best effort: the request leaves only when the CSRF and
  * session tokens are already cached. A page kept in the back-forward cache
  * uploads its files again when it is shown.
  */
 function releaseStagedOnPageHide(event: Event): void {
   const persisted = (event as PageTransitionEvent).persisted === true;
   let released = false;
+  for (const [entry, file] of releasedUploads) {
+    if (!copyMayExist(entry)) continue;
+    void letGoOfStoredCopy(file, entry.attachment, entry, true).catch(() => undefined);
+  }
   for (const [file, entry] of stagedUploads) {
-    if (!(entry.attachment || entry.mayBeStored) || entry.released) continue;
+    if (!copyMayExist(entry) || entry.released) continue;
     stagedUploads.delete(file);
     entry.released = true;
     released = true;
@@ -903,6 +921,15 @@ export function stageChatAttachment(
   context: ChatAttachmentStageContext,
   authority?: RequestAuthority,
 ): void {
+  startStaging(file, context, authority, false);
+}
+
+function startStaging(
+  file: File,
+  context: ChatAttachmentStageContext,
+  authority: RequestAuthority | undefined,
+  leftByEarlierTry: boolean,
+): void {
   if (!canStageChatAttachment(file) || (authority && !authority.isCurrent())) return;
   watchPageLifecycle();
   const ownerId = authority?.session.userId;
@@ -922,6 +949,7 @@ export function stageChatAttachment(
     status: { phase: 'preparing' },
     settled: Promise.resolve(null),
     mayBeStored: false,
+    leftByEarlierTry,
     released: false,
     draftId: draftIdOf(file),
   };
@@ -973,7 +1001,7 @@ export function stageChatAttachment(
       ) {
         entry.mayBeStored = false;
       }
-      if (entry.released && entry.mayBeStored) {
+      if (entry.released && copyMayExist(entry)) {
         entry.discarded = letGoOfStoredCopy(file, undefined, entry);
         entry.discarded.catch(() => undefined);
       }
@@ -1002,7 +1030,7 @@ export function retryStagedChatAttachment(
   const existing = stagedUploads.get(file);
   if (existing?.status.phase !== 'failed') return;
   stagedUploads.delete(file);
-  stageChatAttachment(file, context, authority);
+  startStaging(file, context, authority, copyMayExist(existing));
 }
 
 /** The person removed the file from the draft: stop its upload and discard what it stored. */
