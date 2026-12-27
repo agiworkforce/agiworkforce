@@ -7,6 +7,7 @@ import FeatureFlagsPanel from '@/features/admin/components/FeatureFlagsPanel';
 import FeedbackInboxPanel from '@/features/admin/components/FeedbackInboxPanel';
 import FlagMaintenancePanel from '@/features/admin/components/FlagMaintenancePanel';
 import FreeProgramPanel from '@/features/admin/components/FreeProgramPanel';
+import ImprovementSummaryPanel from '@/features/admin/components/ImprovementSummaryPanel';
 import KillSwitchesPanel from '@/features/admin/components/KillSwitchesPanel';
 import ModelRolloutPanel from '@/features/admin/components/ModelRolloutPanel';
 import OverviewStatsPanel from '@/features/admin/components/OverviewStatsPanel';
@@ -22,6 +23,7 @@ import SupportTicketQueuePanel from '@/features/admin/components/SupportTicketQu
 import TestAccountsPanel from '@/features/admin/components/TestAccountsPanel';
 import UpgradeAccessPanel from '@/features/admin/components/UpgradeAccessPanel';
 import UsagePromotionsPanel from '@/features/admin/components/UsagePromotionsPanel';
+import { staffAccountsPage } from '@/features/admin/lib/account-links';
 import { panelsForRole, type StaffPanelId } from '@/features/admin/lib/staff-role-panels';
 import { roleHasCapability, type StaffRole } from '@/features/admin/lib/staff-capabilities';
 
@@ -51,9 +53,11 @@ function panelFor(id: StaffPanelId, role: StaffRole): ReactNode {
     case 'accountLookup':
       return <AccountLookupPanel />;
     case 'feedbackInbox':
-      return <FeedbackInboxPanel />;
+      return <FeedbackInboxPanel accounts={staffAccountsPage(role)} />;
     case 'ticketQueue':
       return <SupportTicketQueuePanel />;
+    case 'improvement':
+      return <ImprovementSummaryPanel />;
     case 'economics':
       return <EconomicsSummaryPanel />;
     case 'routeEconomics':

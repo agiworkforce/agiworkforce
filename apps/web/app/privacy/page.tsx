@@ -396,12 +396,17 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
         excerpt of the message you are reporting), and support conversations, including what you
         write to the support assistant and the contact address you give when you ask for a person.
         <br />
-        <strong>Why, and how it is protected:</strong> answering you and fixing what you reported. A
-        support conversation is kept so you can come back to it: with your account while the account
-        exists, and deleted with it; if you were signed out, for 90 days after your last message. A
-        case you opened by asking for a person stays with its conversation until it is closed, and a
-        case opened while signed out is deleted 365 days after it closes. Support emails say that
-        there is an update and link to the conversation; they do not contain it.
+        <strong>Why, and how it is protected:</strong> answering you and fixing what you reported.
+        To find out which problem a report is about, an AI model from Anthropic may read the text of
+        your feedback, or of a support case about a fault, and what it says about your app. Secrets
+        we recognize are taken out first, and your screenshot is not sent to it. The note it writes
+        about the problem is meant to hold no personal details, is cleared of contact details, and
+        stays when your report is deleted, because it describes the product. A support conversation
+        is kept so you can come back to it: with your account while the account exists, and deleted
+        with it; if you were signed out, for 90 days after your last message. A case you opened by
+        asking for a person stays with its conversation until it is closed, and a case opened while
+        signed out is deleted 365 days after it closes. Support emails say that there is an update
+        and link to the conversation; they do not contain it.
       </>
     ),
   },

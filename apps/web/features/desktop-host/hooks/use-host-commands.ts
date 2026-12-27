@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import type { HostBridge, HostCommand } from '@agiworkforce/local-runtime-contract';
 import { useUIStore } from '@shared/stores/layout-store';
+import { accountIsCovered } from '@shared/lib/account-cover';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { emitAppCommand } from '@shared/lib/app-commands';
 import { openGrantedFolder } from '../lib/open-granted-folder';
@@ -27,13 +28,16 @@ function holdQueuedFollowUps(): void {
  * command and this is what honours it, through what the page already owns: the
  * layout store and the app commands its surfaces listen for, rather than a
  * second way to do the same thing. A shell newer than this page can send a
- * command it does not know; that one is ignored, not mistaken for another.
+ * command it does not know; that one is ignored, not mistaken for another. The
+ * menu knows nothing of the inactivity cover either, so while that is up every
+ * command is ignored.
  */
 export function useHostCommands(host: HostBridge | null): void {
   useEffect(() => {
     if (!host) return undefined;
 
     return host.onHostCommand((command: HostCommand) => {
+      if (accountIsCovered()) return;
       if (command === 'toggle-sidebar') {
         if (emitAppCommand('toggle-sidebar')) return;
         const { sidebarCollapsed, setSidebarCollapsed } = useUIStore.getState();

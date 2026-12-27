@@ -272,6 +272,22 @@ export const CONNECTOR_OAUTH_RESULT_STATUS_PARAM = 'status';
 /** Names which refusal a refused start was, when the status alone does not. */
 export const CONNECTOR_OAUTH_RESULT_REASON_PARAM = 'reason';
 
+/** Present when a sign-in replaced an account of the same connector not shown to be the same. */
+export const CONNECTOR_OAUTH_RESULT_PREVIOUS_ACCOUNT_PARAM = 'previous';
+
+/**
+ * What became of the replaced account at its provider: its access was removed, it may remain,
+ * or it was left because another connector still signs in with it. `unknown` is a provider that
+ * does not say which account signed in: nothing was revoked, and saved approvals were cleared.
+ */
+export const CONNECTOR_PREVIOUS_ACCOUNT_STATES = [
+  'removed',
+  'remains',
+  'in_use',
+  'unknown',
+] as const;
+export type ConnectorPreviousAccountState = (typeof CONNECTOR_PREVIOUS_ACCOUNT_STATES)[number];
+
 export const CONNECTOR_OAUTH_START_STATUSES = [
   'not_configured',
   'registration_rejected',
@@ -325,6 +341,7 @@ export type ConnectorOAuthCompleteRequest = z.infer<typeof ConnectorOAuthComplet
 export const ConnectorOAuthCompleteResponseSchema = z.object({
   connectorId: z.string(),
   status: z.enum(CONNECTOR_OAUTH_CALLBACK_STATUSES),
+  previousAccount: z.enum(CONNECTOR_PREVIOUS_ACCOUNT_STATES).optional(),
 });
 export type ConnectorOAuthCompleteResponse = z.infer<typeof ConnectorOAuthCompleteResponseSchema>;
 

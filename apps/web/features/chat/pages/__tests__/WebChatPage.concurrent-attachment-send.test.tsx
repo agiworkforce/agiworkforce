@@ -215,6 +215,7 @@ vi.mock('../../hooks/use-keyboard-shortcuts', () => ({
   checkShortcutBinding: vi.fn(),
   chordFromKeyboardEvent: vi.fn(),
   isRebindableShortcut: vi.fn(() => false),
+  shortcutClashes: vi.fn(() => new Map()),
   withShortcutBindings: vi.fn((docs: unknown) => docs),
 }));
 

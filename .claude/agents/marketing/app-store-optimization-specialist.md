@@ -21,6 +21,7 @@ Writes store listings that are found, read and believed: accurate to the shipped
 
 ## Read first
 
+- `docs/marketing/README.md` (the claims gate every listing line passes)
 - `docs/work/app-store-listing.md` (what each listing must not say, and which file owns each field)
 - `apps/mobile/store-listing/LISTING-METADATA-IOS.json`, `apps/mobile/store-listing/LISTING-METADATA-ANDROID.json`, `apps/mobile/store-listing/screenshots/RUNBOOK.md`
 - `apps/extension/docs/chrome-web-store-listing.md`, `apps/extension/store-assets/assets.json`, `apps/extension-vscode/README.md`

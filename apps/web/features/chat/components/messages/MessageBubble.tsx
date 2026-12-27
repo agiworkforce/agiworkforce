@@ -84,7 +84,6 @@ import {
   RESPONSE_RATING_SEND_FAILED,
   responseRatingFeedbackBody,
   responseRatingRemovePath,
-  FEEDBACK_PATH,
   FILE_PAGE_PREVIEW_MIME_TYPES,
   filePagePreviewPath,
 } from '@agiworkforce/cloud-contracts';
@@ -101,6 +100,9 @@ import { MessageContextChips } from './MessageContextChips';
 import { toast } from 'sonner';
 import { ReportResponseDialog } from './ReportResponseDialog';
 import { addCsrfHeaders } from '@/lib/client/csrf';
+import { describeReportingClient } from '@/lib/feedback/reporting-client';
+import { postFeedback } from '@/lib/feedback/post';
+import { pageReaderId } from '@shared/stores/page-account';
 import { toolApprovalLabel } from '@/lib/tool-copy';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useProjectAnswerSave } from '@/features/projects/components/project-answer-save';
@@ -417,6 +419,11 @@ export interface MessageInlineEditController {
   onEditRequestHandled?: () => void;
   /** True while the surface refuses every edit because a reply is streaming. */
   editPaused?: boolean;
+  /**
+   * The text of every open edit by message id. The transcript drops a row that
+   * is scrolled far away, so the row cannot be the only one that holds it.
+   */
+  editDrafts?: Map<string, string>;
 }
 
 const MessageInlineEditContext = React.createContext<MessageInlineEditController | null>(null);
@@ -1096,7 +1103,18 @@ const MessageBubbleComponent = function MessageBubble({
   // legacy `onEdit` (composer prefill) still runs, so no surface loses Edit.
   const inlineEdit = useMessageInlineEdit();
   const editPaused = inlineEdit?.editPaused === true;
-  const [isEditing, setIsEditing] = useState(false);
+  const editDrafts = inlineEdit?.editDrafts;
+  const [resumedDraft, setResumedDraft] = useState(() => editDrafts?.get(message.id));
+  const [isEditing, setIsEditing] = useState(resumedDraft !== undefined);
+  const openEditor = useCallback(() => {
+    if (!editDrafts?.has(message.id)) editDrafts?.set(message.id, message.content);
+    setIsEditing(true);
+  }, [editDrafts, message.content, message.id]);
+  const closeEditor = useCallback(() => {
+    editDrafts?.delete(message.id);
+    setResumedDraft(undefined);
+    setIsEditing(false);
+  }, [editDrafts, message.id]);
 
   useLayoutEffect(() => {
     if (!isUser || isEditing) return;
@@ -1113,31 +1131,30 @@ const MessageBubbleComponent = function MessageBubble({
 
   const handleBeginEdit = useCallback(() => {
     if (inlineEdit) {
-      if (inlineEdit.beginEdit(message.id)) setIsEditing(true);
+      if (inlineEdit.beginEdit(message.id)) openEditor();
       return;
     }
     onEdit?.(message.id);
-  }, [inlineEdit, message.id, onEdit]);
+  }, [inlineEdit, message.id, onEdit, openEditor]);
   const requestedEditMessageId = inlineEdit?.requestedEditMessageId ?? null;
   useEffect(() => {
     if (!isUser || requestedEditMessageId !== message.id) return;
     inlineEdit?.onEditRequestHandled?.();
-    if (inlineEdit?.beginEdit(message.id)) setIsEditing(true);
-  }, [inlineEdit, isUser, message.id, requestedEditMessageId]);
+    if (inlineEdit?.beginEdit(message.id)) openEditor();
+  }, [inlineEdit, isUser, message.id, openEditor, requestedEditMessageId]);
 
-  const handleCancelEdit = useCallback(() => setIsEditing(false), []);
   const handleSaveEdit = useCallback(
     (next: string) => {
-      setIsEditing(false);
+      closeEditor();
       inlineEdit?.submitEdit(message.id, next);
     },
-    [inlineEdit, message.id],
+    [closeEditor, inlineEdit, message.id],
   );
   // A streaming turn started elsewhere (queued follow-up, regenerate) makes an
   // open editor stale, close it rather than let Save race the live turn.
   useEffect(() => {
-    if (message.isStreaming) setIsEditing(false);
-  }, [message.isStreaming]);
+    if (message.isStreaming) closeEditor();
+  }, [closeEditor, message.isStreaming]);
 
   // Manual tool-approval wiring: an awaiting_approval tool card's approve/reject
   // buttons drive the resume request. The resolver comes from ToolApprovalContext
@@ -1360,14 +1377,14 @@ const MessageBubbleComponent = function MessageBubble({
     if (!projectAnswerSave || savingToProject) return;
     setSavingToProject(true);
     try {
-      await projectAnswerSave.save(message.content ?? '');
+      await projectAnswerSave.save({ messageId: message.id, content: message.content ?? '' });
       toast.success(`Saved to ${projectAnswerSave.projectName}`);
     } catch (error) {
       toast.error(toUserMessage(error, 'That answer could not be saved to the project'));
     } finally {
       setSavingToProject(false);
     }
-  }, [message.content, projectAnswerSave, savingToProject]);
+  }, [message.content, message.id, projectAnswerSave, savingToProject]);
   const [ratingState, setRatingState] = useState<'idle' | 'up' | 'down'>('idle');
 
   const handleReported = useCallback(() => {
@@ -1412,26 +1429,26 @@ const MessageBubbleComponent = function MessageBubble({
   }, []);
   const postResponseRating = useCallback(
     (rating: 'up' | 'down', details?: ResponseRatingDetailsInput): Promise<void> =>
-      queueRatingRequest(async () =>
-        fetch(FEEDBACK_PATH, {
-          method: 'POST',
-          headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
-          credentials: 'include',
-          body: JSON.stringify(
-            responseRatingFeedbackBody({
-              rating,
-              messageId: message.id,
-              surface: 'web',
-              platform: 'web',
-              version: 'web',
-              userAgent: typeof navigator === 'undefined' ? 'unknown' : navigator.userAgent,
-              ...(codeRunConversationId ? { conversationId: codeRunConversationId } : {}),
-              ...(details?.reason ? { reason: details.reason } : {}),
-              ...(details?.comment ? { comment: details.comment } : {}),
-            }),
-          ),
-        }),
-      ),
+      queueRatingRequest(async () => {
+        const origin = await describeReportingClient();
+        const body = responseRatingFeedbackBody({
+          rating,
+          messageId: message.id,
+          surface: origin.source,
+          platform: origin.platform,
+          version: origin.version,
+          userAgent: origin.userAgent,
+          ...(codeRunConversationId ? { conversationId: codeRunConversationId } : {}),
+          ...(details?.reason ? { reason: details.reason } : {}),
+          ...(details?.comment ? { comment: details.comment } : {}),
+        });
+        const author = pageReaderId();
+        return postFeedback({
+          ...body,
+          ...(author === null ? {} : { written_by: author }),
+          metadata: { ...body.metadata, client: origin.client },
+        });
+      }),
     [codeRunConversationId, message.id, queueRatingRequest],
   );
   const removeResponseRating = useCallback(
@@ -3365,8 +3382,10 @@ const MessageBubbleComponent = function MessageBubble({
             <div className="w-full min-w-0 text-start">
               <EditableMessage
                 message={{ id: message.id, content: message.content }}
+                {...(resumedDraft !== undefined ? { draft: resumedDraft } : {})}
+                onDraftChange={(draft) => editDrafts?.set(message.id, draft)}
                 onSave={handleSaveEdit}
-                onCancel={handleCancelEdit}
+                onCancel={closeEditor}
               />
             </div>
           )}

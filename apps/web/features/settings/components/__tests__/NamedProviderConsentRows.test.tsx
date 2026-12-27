@@ -71,6 +71,7 @@ describe('the named provider switch in Settings, Privacy', () => {
 
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(notice.title)).toBeInTheDocument();
+    expect(dialog).toHaveAttribute('lang', 'en');
     for (const statement of notice.statements) {
       expect(within(dialog).getByText(statement)).toBeInTheDocument();
     }

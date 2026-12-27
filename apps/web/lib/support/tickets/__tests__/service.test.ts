@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type ModuleLibLogger = typeof import('@/lib/logger');
 type ModuleLibServerNeonDb = typeof import('@/lib/server/neon-db');
 type ModuleLibServerIncidentDispatch = typeof import('@/lib/server/incident/dispatch');
+type ModuleIntake = typeof import('../intake');
 type ModuleStore = typeof import('../store');
 type ModuleCaseService = typeof import('@/lib/support/tickets/case-service');
 type ModuleConversation = typeof import('@/lib/support/conversation');
@@ -19,8 +20,10 @@ const mocks = vi.hoisted(() => ({
   listConversationMessages: vi.fn(),
   appendCustomerMessage: vi.fn(),
   lockConversation: vi.fn(),
+  findRepeatedCustomerSend: vi.fn(async (): Promise<string | null> => null),
   onCustomerMessage: vi.fn(),
   closeCaseForCustomer: vi.fn(),
+  alertStaffOfCase: vi.fn(async () => true),
 }));
 
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
@@ -31,7 +34,13 @@ vi.mock('@/lib/server/incident/dispatch', async (importOriginal) => ({
   ...(await importOriginal<ModuleLibServerIncidentDispatch>()),
   notifyIncident: vi.fn(),
 }));
-vi.mock('../intake', () => ({ openCaseFromIntake: mocks.openCaseFromIntake }));
+vi.mock('../staff-alert', () => ({
+  alertStaffOfCase: mocks.alertStaffOfCase,
+}));
+vi.mock('../intake', async (importOriginal) => ({
+  ...(await importOriginal<ModuleIntake>()),
+  openCaseFromIntake: mocks.openCaseFromIntake,
+}));
 vi.mock('../case-service', async (importOriginal) => ({
   ...(await importOriginal<ModuleCaseService>()),
   onCustomerMessage: mocks.onCustomerMessage,
@@ -42,6 +51,7 @@ vi.mock('@/lib/support/conversation', async (importOriginal) => ({
   appendCustomerMessage: mocks.appendCustomerMessage,
   listConversationMessages: mocks.listConversationMessages,
   lockConversation: mocks.lockConversation,
+  findRepeatedCustomerSend: mocks.findRepeatedCustomerSend,
 }));
 vi.mock('../store', async (importOriginal) => ({
   ...(await importOriginal<ModuleStore>()),
@@ -121,6 +131,19 @@ describe('openTicket', () => {
     expect(String(intake['message'])).not.toContain('sk-live-');
     expect(String(intake['message']).length).toBeLessThanOrEqual(MAX_TICKET_MESSAGE_CHARS + 20);
     expect(opened).toEqual({ ticket: TICKET, staffNotified: true });
+    expect(mocks.alertStaffOfCase).toHaveBeenCalledWith(expect.anything(), TICKET.id);
+  });
+
+  it('does not say the team was notified when the alert did not go out', async () => {
+    mocks.alertStaffOfCase.mockResolvedValueOnce(false);
+    const opened = await openTicket({
+      userId: USER,
+      name: 'Casey',
+      email: 'casey@example.com',
+      subject: 'Billing discrepancy',
+      message: 'The export is empty.',
+    });
+    expect(opened).toEqual({ ticket: TICKET, staffNotified: false });
   });
 
   it('uses one idempotency key for the same subject and text, so a double submit is one case', async () => {
@@ -176,8 +199,24 @@ describe('replyToTicket', () => {
     );
     expect(mocks.onCustomerMessage).toHaveBeenCalledWith(
       mocks.tx,
-      expect.objectContaining({ conversationId: TICKET.handoffSessionId, messageSeq: 9 }),
+      expect.objectContaining({
+        conversationId: TICKET.handoffSessionId,
+        messageSeq: 9,
+        needsPerson: true,
+      }),
     );
+  });
+
+  it('takes a reply on a closed case, which the case service reopens', async () => {
+    mocks.getTicketForUser.mockResolvedValue({ ...TICKET, status: 'closed' });
+    mocks.appendCustomerMessage.mockResolvedValue({
+      message: { seq: 9 },
+      replayed: false,
+      reopened: true,
+    });
+    mocks.listConversationMessages.mockResolvedValue([]);
+    await replyToTicket({ ticketId: TICKET.id, userId: USER, message: 'It broke again' });
+    expect(mocks.onCustomerMessage).toHaveBeenCalledTimes(1);
   });
 
   it('does not run the case reaction twice for a retried reply', async () => {

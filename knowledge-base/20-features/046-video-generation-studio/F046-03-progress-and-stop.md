@@ -90,7 +90,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Cancel messages from the server: 'Cancelled. This provider cannot stop a video it has started, so the result will not be delivered and you will not be charged for it.' (cancel/route.ts:57); for Runway acknowledgements: 'Runway acknowledged the task-management request...' (cancel route:59-60); for a terminal job: 'This video job is already terminal and cannot be cancelled.' (cancel route:62).
+- Cancel messages from the server: 'Cancelled. You are not charged and the video will not be delivered. The provider had already started it, so its seconds still count toward your monthly video limit.' for a video its provider had started (without the sentence about seconds on a plan that has no monthly video limit, or when the plan cannot be read), and 'Cancelled before the video was started. You are not charged and no video seconds were used.' for one it had not (cancel/route.ts); for Runway acknowledgements: 'Runway acknowledged the task-management request...' (cancel route:59-60); for a terminal job: 'This video job is already terminal and cannot be cancelled.' (cancel route:62).
 - Final status text in the chat for a cancelled job: 'Video generation was cancelled, so the result was not delivered or charged.' (video-job-reconciliation-service.ts:109-110).
 - Mobile after stop: content from the server message or 'Video generation stopped.'; status label 'Video generation stopped' (chatMessageStore.ts:1682-1687; VideoGenProgress.tsx:30).
 
@@ -258,7 +258,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Start a video on a google or openrouter model.
   2. Press 'Stop generating'.
   3. Read the message and poll status.
-  - Expected: Message says the provider cannot stop it and it will not be delivered or charged; the job ends failed with the cancelled text; no charge in the ledger.
+  - Expected: Message says it will not be delivered or charged and that its seconds still count toward the month; the job ends failed with the cancelled text; no charge in the ledger; the monthly video seconds in Settings, Usage keep the clip's length.
 - **Stop request failure**
   1. Block the cancel route in the browser network tool.
   2. Press Stop.

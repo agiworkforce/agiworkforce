@@ -11,6 +11,7 @@ export {
 export { SessionItem, type SessionItemProps, type SessionItemHandlers } from './SessionItem';
 export { Menu, MenuItem, MenuSeparator, type MenuProps, type MenuItemProps } from './Menu';
 export {
+  isBehindModalLayer,
   isInlineEditActive,
   isMenuPanelOpen,
   isTransientSidebarLayerOpen,

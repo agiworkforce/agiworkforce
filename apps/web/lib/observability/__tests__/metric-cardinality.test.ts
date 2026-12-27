@@ -184,7 +184,7 @@ describe('a label a caller writes names the closed set it is checked against', (
     }
     for (const series of CLIENT_VERSION_LABELS) {
       const admitted = labelsFor(CLIENT_VERSION_HEADER, `${series}.9`).clientVersion;
-      expect(admitted === UNKNOWN_CLIENT_VERSION_LABEL || admitted === series, series).toBe(true);
+      expect(CLIENT_VERSION_LABELS, series).toContain(admitted);
     }
   });
 
@@ -207,7 +207,7 @@ describe('a label a caller writes names the closed set it is checked against', (
   });
 
   it('admits the runtime line from the registry floor and the calendar line the apps ship', () => {
-    expect(CLIENT_VERSION_LABELS[0]).toBe(
+    expect(CLIENT_VERSION_LABELS).toContain(
       MINIMUM_SUPPORTED_RUNTIME_VERSION.split('.').slice(0, 2).join('.'),
     );
     const thisYear = new Date().getUTCFullYear();
@@ -215,18 +215,15 @@ describe('a label a caller writes names the closed set it is checked against', (
     expect(CLIENT_VERSION_LABELS).not.toContain(`${thisYear + 5}.9`);
   });
 
-  it('holds a runtime-line version to the floor and lets the calendar line through', () => {
-    const [major, minor, patch] = MINIMUM_SUPPORTED_RUNTIME_VERSION.split('.').map(Number);
-    const belowFloor = patch! > 0 ? `${major}.${minor}.${patch! - 1}` : `${major}.${minor! - 1}.99`;
-    expect(labelsFor(CLIENT_VERSION_HEADER, belowFloor).clientVersion, belowFloor).toBe(
-      UNKNOWN_CLIENT_VERSION_LABEL,
-    );
-    expect(labelsFor(CLIENT_VERSION_HEADER, MINIMUM_SUPPORTED_RUNTIME_VERSION).clientVersion).toBe(
-      MINIMUM_SUPPORTED_RUNTIME_VERSION.split('.').slice(0, 2).join('.'),
-    );
-    expect(
-      labelsFor(CLIENT_VERSION_HEADER, `${new Date().getUTCFullYear()}.9.1`).clientVersion,
-    ).toBe(`${new Date().getUTCFullYear()}.9`);
+  it('tells the first releases apart by patch, whichever of them is still served', () => {
+    for (const version of ['0.0.0', '0.0.1', '0.0.5', '0.0.11']) {
+      expect(labelsFor(CLIENT_VERSION_HEADER, version).clientVersion).toBe(version);
+    }
+    expect(labelsFor(CLIENT_VERSION_HEADER, '0.0.11-beta.1').clientVersion).toBe('0.0.11');
+    expect(labelsFor(CLIENT_VERSION_HEADER, '0.0.99999').clientVersion).toBe('0.0');
+    expect(labelsFor(CLIENT_VERSION_HEADER, '0.1.7').clientVersion).toBe('0.1');
+    const thisYear = new Date().getUTCFullYear();
+    expect(labelsFor(CLIENT_VERSION_HEADER, `${thisYear}.9.1`).clientVersion).toBe(`${thisYear}.9`);
   });
 
   it('opens at most one series for a version that reaches a recorder unchecked', () => {

@@ -317,13 +317,18 @@ function isSyncHostSessionCookie(cookie: chrome.cookies.Cookie, host: string): b
   return host === domain || host.endsWith(`.${domain}`);
 }
 
-/** Whether the sync host still has a Clerk session cookie. `unknown` is not a sign-out. */
+/** Clerk leaves the cookie at 0 when the last session ends, so its name alone proves none. */
+function isLiveSessionCookie(cookie: chrome.cookies.Cookie, host: string): boolean {
+  return isSyncHostSessionCookie(cookie, host) && Number(cookie.value) > 0;
+}
+
+/** Whether the sync host still has a signed-in Clerk session. `unknown` is not a sign-out. */
 export async function syncHostSessionCookieState(): Promise<'present' | 'absent' | 'unknown'> {
   if (!syncHost.origin || !chrome.cookies?.getAll) return 'unknown';
   try {
     const cookies = await chrome.cookies.getAll({ url: syncHost.origin });
     const host = new URL(syncHost.origin).hostname;
-    return cookies.some((cookie) => isSyncHostSessionCookie(cookie, host)) ? 'present' : 'absent';
+    return cookies.some((cookie) => isLiveSessionCookie(cookie, host)) ? 'present' : 'absent';
   } catch {
     return 'unknown';
   }

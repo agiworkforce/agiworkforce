@@ -5,9 +5,9 @@ import {
   appearanceDelta,
   fromAppearanceNamespace,
   readStoredLocale,
-  storedShortcuts,
+  storedEntries,
   toAppearanceNamespace,
-  withStoredShortcuts,
+  withStoredEntries,
   type AppearanceSettings,
 } from '@/features/settings/lib/appearance-namespace';
 
@@ -95,7 +95,7 @@ describe('the appearance namespace web and mobile share', () => {
     const stored = toAppearanceNamespace(settings);
     expect({
       ...fromAppearanceNamespace(stored),
-      ...withStoredShortcuts(WEB_DEFAULTS, storedShortcuts(stored)),
+      ...withStoredEntries(WEB_DEFAULTS, storedEntries(stored)),
     }).toEqual(settings);
   });
 
@@ -112,7 +112,6 @@ describe('the appearance namespace web and mobile share', () => {
         motion: 'full',
         voiceSpeed: 9,
         highContrast: 'yes',
-        hiddenNavIds: [1, 2],
         font: 'comic',
         codeTheme: 'solarized-light',
       }),
@@ -137,7 +136,10 @@ describe('the appearance namespace web and mobile share', () => {
     const acknowledged = toAppearanceNamespace({ ...WEB_DEFAULTS, hiddenNavIds: ['projects'] });
     const next = toAppearanceNamespace({ ...WEB_DEFAULTS, hiddenNavIds: ['schedules'] });
 
-    expect(appearanceDelta(acknowledged, next)).toEqual({ hiddenNavIds: ['schedules'] });
+    expect(appearanceDelta(acknowledged, next)).toEqual({
+      'hiddenNav.schedules': true,
+      'hiddenNav.projects': null,
+    });
   });
 
   it('sees no change in recorded keys that the database gives back in another order', () => {
@@ -179,17 +181,19 @@ describe('the appearance namespace web and mobile share', () => {
 
   it('puts the account’s shortcuts over those here and leaves the ones it does not name', () => {
     const here = {
+      hiddenNavIds: ['projects'],
       shortcutBindings: { 'copy-last-message': RECORDED, 'focus-composer': RECORDED },
       disabledShortcutIds: ['toggle-sidebar', 'toggle-voice'],
     };
 
     expect(
-      withStoredShortcuts(here, {
+      withStoredEntries(here, {
         'shortcutKeys.copy-last-message': null,
         'shortcutOff.toggle-sidebar': null,
         'shortcutOff.select-model': true,
       }),
     ).toEqual({
+      hiddenNavIds: ['projects'],
       shortcutBindings: { 'focus-composer': RECORDED },
       disabledShortcutIds: ['toggle-voice', 'select-model'],
     });
@@ -206,11 +210,11 @@ describe('the appearance namespace web and mobile share', () => {
       { ...RECORDED, alt: true },
     ]) {
       const stored = { ...local, 'shortcutKeys.copy-last-message': unreadable };
-      expect(storedShortcuts(stored)).toEqual({});
+      expect(storedEntries(stored)).toEqual({});
       expect(appearanceDelta(acknowledgedAppearance(stored as never, local), local)).toBeNull();
     }
-    expect(storedShortcuts({ 'shortcutOff.toggle-sidebar': 'yes' })).toEqual({});
-    expect(storedShortcuts(undefined)).toEqual({});
+    expect(storedEntries({ 'shortcutOff.toggle-sidebar': 'yes' })).toEqual({});
+    expect(storedEntries(undefined)).toEqual({});
   });
 
   it('seeds the whole projection into an account that has none', () => {

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
+import { pollWhileWatched } from '@agiworkforce/client-runtime';
 import type { AgentPresence, ManagedCloudAgent } from '@agiworkforce/cloud-contracts';
 
 import { useChatStore } from '@shared/stores/web-chat-store';
@@ -197,6 +198,9 @@ export function useAgentRoster(enabled = true): ManagedCloudAgent[] | null {
   const busy = useAgentRosterStore((state) =>
     (state.agents ?? []).some((agent) => agent.presence && BUSY_PRESENCES.has(agent.presence)),
   );
+  const working = useAgentRosterStore((state) =>
+    (state.agents ?? []).some((agent) => agent.presence === 'working'),
+  );
   const forgotten = useAgentRosterStore((state) => state.loadedAt === 0 && !state.inFlight);
   const session = useRosterSession();
 
@@ -235,11 +239,11 @@ export function useAgentRoster(enabled = true): ManagedCloudAgent[] | null {
 
   useEffect(() => {
     if (!enabled || !busy) return;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') refreshQuietly();
-    }, ROSTER_BUSY_POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [busy, enabled]);
+    return pollWhileWatched(() => refreshQuietly(), {
+      intervalMs: ROSTER_BUSY_POLL_MS,
+      selfAdvancing: working,
+    });
+  }, [busy, enabled, working]);
 
   return agents;
 }

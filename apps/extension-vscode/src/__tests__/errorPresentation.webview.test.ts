@@ -15,6 +15,7 @@ import { ACCOUNT_REFUSAL_TEXT_MAX_LENGTH } from '../utils/accountRefusal';
 import {
   presentChatError,
   presentTurnFailure,
+  presentUnfinishedTurn,
 } from '../features/sidebar-webview/errorPresentation';
 import { getWebviewContent } from '../features/sidebar-webview/webviewContent';
 import { vscodeApiStub } from './vscodeApiStub';
@@ -616,6 +617,94 @@ describe('the chat webview error block', () => {
       type: 'resolveTurnFailure',
       payload: { kind: 'sign-in-provider', provider: 'deepseek' },
     });
+  });
+
+  it('goes on with the work when the turn ran out of steps', () => {
+    const postMessage = boot();
+    deliver({
+      type: 'turnUnfinished',
+      payload: presentUnfinishedTurn({ message: 'Out of steps.', code: 'step_limit_reached' }),
+    });
+    const goOn = errorBlock()?.querySelector(
+      '[data-action="continue-turn"]',
+    ) as HTMLButtonElement | null;
+    expect(goOn?.textContent).toBe('Continue');
+
+    goOn?.click();
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'sendMessage',
+        payload: expect.objectContaining({ text: 'Continue' }),
+      }),
+    );
+    expect(errorBlock()).toBeNull();
+  });
+
+  const cutOffConversation = {
+    threadId: 'thread-1',
+    title: 'Developer session',
+    trustMode: 'byok',
+    transcriptTruncated: false,
+    messages: [
+      { role: 'user', text: 'Go' },
+      { role: 'assistant', text: 'Halfway' },
+    ],
+    unfinishedTurn: presentUnfinishedTurn({
+      message: 'Out of steps.',
+      code: 'step_limit_reached',
+    }),
+  };
+  const goOnButtons = () => document.querySelectorAll('[data-action="continue-turn"]');
+
+  it('offers to go on from a stored turn that ran out of steps, once', () => {
+    const postMessage = boot();
+    deliver({ type: 'conversationLoaded', payload: cutOffConversation });
+    expect(errorBlock()?.querySelector('.error-headline')?.textContent).toContain('step limit');
+    deliver({ type: 'turnUnfinished', payload: cutOffConversation.unfinishedTurn });
+    deliver({ type: 'transcriptRefreshed', payload: { conversation: cutOffConversation } });
+    expect(goOnButtons()).toHaveLength(1);
+
+    (goOnButtons()[0] as HTMLButtonElement).click();
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'sendMessage',
+        payload: expect.objectContaining({ text: 'Continue' }),
+      }),
+    );
+    expect(goOnButtons()).toHaveLength(0);
+  });
+
+  it.each([
+    ['a typed message', () => sendTurn('Do something else')],
+    [
+      'a queued message starting',
+      () =>
+        deliver({
+          type: 'turnStarted',
+          payload: { queued: true, queueRemaining: 0, clientMessageId: 'msg-9', text: 'Next' },
+        }),
+    ],
+    [
+      'a message the editor sent',
+      () => deliver({ type: 'sentContext', payload: { clientMessageId: 'msg-9', entries: [] } }),
+    ],
+    ['a running turn picked up again', () => deliver({ type: 'turnResumed' })],
+  ])('stops offering to go on after %s', (_what, happen) => {
+    boot();
+    deliver({ type: 'conversationLoaded', payload: cutOffConversation });
+    expect(goOnButtons()).toHaveLength(1);
+    happen();
+    expect(goOnButtons()).toHaveLength(0);
+  });
+
+  it('only says so when an answer was cut for a reason going on does not mend', () => {
+    boot();
+    deliver({
+      type: 'turnUnfinished',
+      payload: presentUnfinishedTurn({ message: 'Too long.', code: 'output_limit_reached' }),
+    });
+    expect(errorBlock()?.querySelector('.error-headline')?.textContent).toContain('maximum length');
+    expect(errorBlock()?.querySelector('button')).toBeNull();
   });
 
   it('offers no action button when the runtime named none', () => {

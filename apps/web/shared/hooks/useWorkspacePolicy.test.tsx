@@ -106,6 +106,29 @@ describe('useDisabledWorkspaceFeatures', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('stops asking on a visible page nobody touches, and asks again on the next touch', async () => {
+    vi.useRealTimers();
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(async () => policy(1, {}));
+
+    renderHook(() => useDisabledWorkspaceFeatures());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(12 * 60 * 60_000);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      document.dispatchEvent(new Event('keydown'));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('starts from the policy cached for this account while the network is away', async () => {
     localStorage.setItem(
       'agi.workspace-policy.user-1',

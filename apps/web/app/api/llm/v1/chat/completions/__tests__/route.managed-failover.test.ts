@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { listCanonicalModels, SAFETY_DECLINED_ANSWER } from '@agiworkforce/types';
-import { SAFETY_POLICY_REJECTION_CODE } from '@agiworkforce/provider-runtime';
+import { MAX_OVERLOAD_RETRIES, SAFETY_POLICY_REJECTION_CODE } from '@agiworkforce/provider-runtime';
 import { STABLE_TURN_TOOLS_ENV } from '../lib/stable-turn-tools';
 type ScanModule0 = typeof import('@/lib/server/terms');
 type ScanModule1 = typeof import('@/lib/server/neon-db');
@@ -112,6 +112,8 @@ vi.mock('@agiworkforce/routing', async (importOriginal) => ({
 const providerControl = vi.hoisted(() => ({
   anthropicChunks: [] as Array<Record<string, unknown>>,
   anthropicCalls: 0,
+  /** How many calls get the failing chunks before one answers; null for every call. */
+  anthropicFailures: null as number | null,
   openaiCalls: 0,
   openrouterRuns: [] as Array<Array<Record<string, unknown>>>,
   openrouterCalls: 0,
@@ -128,6 +130,13 @@ vi.mock('@agiworkforce/providers-anthropic', () => ({
     },
     async *stream() {
       providerControl.anthropicCalls += 1;
+      const { anthropicCalls, anthropicFailures } = providerControl;
+      if (anthropicFailures !== null && anthropicCalls > anthropicFailures) {
+        yield { type: 'text-delta', delta: 'Answered on the same route.' };
+        yield { type: 'usage', inputTokens: 10, outputTokens: 6 };
+        yield { type: 'stop', reason: 'end_turn' };
+        return;
+      }
       for (const chunk of providerControl.anthropicChunks) yield chunk;
     },
   })),
@@ -323,6 +332,14 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/request-processor', async (import
   };
 });
 
+const savedTurns = vi.hoisted(() => ({ question: vi.fn(), failure: vi.fn() }));
+vi.mock('@/app/api/chat/conversations/[id]/messages/lib/persist-message', () => ({
+  persistConversationMessage: savedTurns.question,
+}));
+vi.mock('@/app/api/llm/v1/chat/completions/lib/failed-turn-record', () => ({
+  recordFailedTurn: savedTurns.failure,
+}));
+
 import { POST } from '@/app/api/llm/v1/chat/completions/route';
 type ModelTiersModule = typeof import('@/lib/model-tiers');
 
@@ -377,6 +394,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   providerControl.anthropicChunks = [];
   providerControl.anthropicCalls = 0;
+  providerControl.anthropicFailures = null;
   providerControl.openaiCalls = 0;
   providerControl.openrouterRuns = [];
   providerControl.openrouterCalls = 0;
@@ -444,7 +462,7 @@ describe('managed failover, non-streaming', () => {
       choices?: Array<{ message?: { content?: string } }>;
       x_agi_workforce?: { provider?: string };
     };
-    expect(providerControl.anthropicCalls).toBe(1);
+    expect(providerControl.anthropicCalls).toBe(MAX_OVERLOAD_RETRIES);
     expect(providerControl.openaiCalls).toBe(1);
     expect(data.choices?.[0]?.message?.content).toBe('Fallback served this.');
     expect(data.model).toBe(FALLBACK);
@@ -504,6 +522,19 @@ describe('managed failover, non-streaming', () => {
     const response = await POST(makeRequest('auto', false));
     expect(response.status).toBe(200);
     expect(providerControl.openaiCalls).toBe(1);
+  });
+
+  it('asks the one route of a named model again when it is overloaded, as streaming does', async () => {
+    anthropicFailsWith('529', 'overloaded_error');
+    providerControl.anthropicFailures = 1;
+
+    const response = await POST(makeRequest(PRIMARY, false));
+
+    expect(response.status).toBe(200);
+    expect(providerControl.anthropicCalls).toBe(2);
+    expect(providerControl.openaiCalls).toBe(0);
+    expect(managedUsageMocks.reserve).toHaveBeenCalledTimes(1);
+    expect(managedUsageMocks.finalize).toHaveBeenCalledTimes(1);
   });
 
   it('explicit-never-rotates: an explicit selection with a 503 fails without rotation (the plan is structurally empty)', async () => {
@@ -719,3 +750,88 @@ type CompleteMockModule0 = typeof import('@/lib/api-auth');
 type RetainedMockModule1 = typeof import('@/lib/logger');
 type RetainedMockModule2 = typeof import('@/lib/cors');
 type RetainedMockModule3 = typeof import('@shared/utils/env');
+
+describe.each([true, false])('a turn that replaces an earlier one (streaming: %s)', (stream) => {
+  const CONVERSATION_ID = '0190a000-0000-7000-8000-0000000000ac';
+  const REPLACED = ['00000000-0000-4000-8000-0000000000a1'];
+  const replacing = (signal?: AbortSignal) =>
+    POST(
+      new NextRequest('http://localhost/api/llm/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer test-token',
+          'Content-Type': 'application/json',
+          'Idempotency-Key': `test-replacing-${stream}`,
+          'x-agi-surface': 'web',
+        },
+        ...(signal ? { signal } : {}),
+        body: JSON.stringify({
+          model: PRIMARY,
+          messages: [{ role: 'user', content: 'hi' }],
+          stream,
+          conversation_id: CONVERSATION_ID,
+          user_message: {
+            id: '00000000-0000-4000-8000-0000000000b1',
+            metadata: {},
+            replaces_message_ids: REPLACED,
+          },
+        }),
+      }),
+    );
+
+  beforeEach(() => {
+    vi.stubEnv(STABLE_TURN_TOOLS_ENV, '0');
+    savedTurns.question.mockReset();
+    savedTurns.question.mockResolvedValue({ id: 'saved', content: '' });
+    savedTurns.failure.mockReset();
+    const query = async (sql: string) =>
+      /web_conversations/i.test(sql) ? [{ id: CONVERSATION_ID, user_id: 'user-1' }] : [];
+    const tx = { query, execute: async () => 0 };
+    rlsMocks.getUserScopedDb.mockResolvedValue({
+      organizationId: null,
+      userId: 'user-1',
+      db: { ...tx, transaction: async (fn: (scoped: unknown) => unknown) => fn(tx) },
+    });
+    providerControl.anthropicChunks = [
+      { type: 'text-delta', delta: 'A new answer.' },
+      { type: 'usage', inputTokens: 10, outputTokens: 6 },
+      { type: 'stop', reason: 'end_turn' },
+    ];
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('keeps the earlier turn when no route answers', async () => {
+    anthropicFailsWith('503', 'upstream unavailable');
+
+    const response = await replacing();
+
+    expect(response.status).toBeGreaterThanOrEqual(500);
+    expect(savedTurns.question).not.toHaveBeenCalled();
+    expect(savedTurns.failure).not.toHaveBeenCalled();
+  });
+
+  it('replaces it once a route answers', async () => {
+    const response = await replacing();
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('A new answer.');
+    expect(savedTurns.question).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        message: expect.objectContaining({ replacesMessageIds: REPLACED }),
+      }),
+    );
+  });
+
+  it('gives the hold back when the question cannot be saved', async () => {
+    savedTurns.question.mockRejectedValue(new Error('database unavailable'));
+
+    const response = await replacing();
+
+    expect(response.status).toBe(503);
+    expect(managedUsageMocks.finalize).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ outcome: 'failed', actualCostCents: 0 }),
+    );
+  });
+});

@@ -7,10 +7,7 @@
 
 import { translateUiPlural } from '@agiworkforce/ui';
 import { useCallback, useEffect, useRef, type ReactElement } from 'react';
-import { useRouter } from 'next/navigation';
 import { confirmLogout } from '@shared/components/layout/LogoutConfirmation';
-import { signedOutRedirectUrl, useSignOut } from '@/lib/identity/client';
-import { isDesktopHost } from '@/features/desktop-host/lib/host';
 import { useEmbeddedSignInPath } from '@shared/components/layout/EmbeddedPage';
 import {
   useQuery,
@@ -28,6 +25,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { queryKeys } from '@shared/stores/query-client';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import { logOutOrOfferAgain } from '@shared/hooks/useLogOut';
 import settingsService, { type UserSettings, type APIKey } from '../services/user-preferences';
 import { toast } from 'sonner';
 import { logger } from '@shared/lib/logger';
@@ -58,7 +56,6 @@ import {
   type WorkspaceQueryScope,
 } from '@/features/workspaces/hooks/use-workspace-query';
 import type { RequestAuthority, SessionAuthority } from '@/lib/identity/request-authority';
-import { authService } from '@shared/services/authentication-manager';
 import {
   createAccountDeletionRequest,
   type OwnedAccountDeletionSnapshot,
@@ -513,8 +510,6 @@ export function useDeleteAccount(): UseMutationResult<
   stepUpDialog: ReactElement | null;
 } {
   const logout = useAuthStore((s) => s.logout);
-  const identitySignOut = useSignOut();
-  const router = useRouter();
   const embeddedSignInPath = useEmbeddedSignInPath();
   const { withStepUp, dialog } = useStepUp();
   const mounted = useRef(true);
@@ -588,29 +583,15 @@ export function useDeleteAccount(): UseMutationResult<
   const signOutNow = useCallback(async (): Promise<void> => {
     const session = receiptSession.current;
     if (!session?.isCurrent()) return;
-    // `signedOutRedirectUrl` is what decides where this lands: the marketing
-    // home in a browser, the sign-in route inside the desktop shell, which does
-    // not host the marketing site and would open it in a browser instead. The
-    // account page the phone app opens lands on its own sign-in page, because
-    // the marketing home leads to pricing.
-    const destination = embeddedSignInPath ?? signedOutRedirectUrl(SITE_HOME_PATH, isDesktopHost());
-    try {
-      await logout({ sessionId: session.sessionId });
-      if (authService.isSessionSuperseded(session.sessionId)) return;
-      await identitySignOut({ sessionId: session.sessionId, redirectUrl: destination });
-    } catch (err) {
-      // Account deletion is already scheduled server-side by the time this runs
-      // (it only fires after the mutation above succeeded), if
-      // logout()/identitySignOut() fail here (e.g. a network blip), fall back
-      // to a hard navigation instead of leaving the user stuck on a dead
-      // settings screen with no feedback and no way out.
-      console.warn('[useDeleteAccount] Post-deletion sign-out failed, forcing navigation:', err);
-    } finally {
-      if (!authService.isSessionSuperseded(session.sessionId)) {
-        router.replace(destination ?? SITE_HOME_PATH);
-      }
-    }
-  }, [embeddedSignInPath, logout, identitySignOut, router]);
+    // The account page the phone app opens lands on its own sign-in page, because the marketing
+    // home leads to pricing.
+    await logOutOrOfferAgain(() =>
+      logout({
+        sessionId: session.sessionId,
+        redirectUrl: embeddedSignInPath ?? SITE_HOME_PATH,
+      }),
+    );
+  }, [embeddedSignInPath, logout]);
 
   const signOutAfterDeletion = useCallback(
     (): Promise<void> => confirmLogout(signOutNow),
@@ -674,6 +655,8 @@ export interface OrganizationAccess {
 
 export interface OrganizationOverview {
   organization: OrganizationSettings | null;
+  /** Whether the member's roles open any page of the workspace console. */
+  opensConsole?: boolean;
   activeOrganizationId: string | null;
   workspaces: Array<{
     id: string;
@@ -700,6 +683,7 @@ const OrganizationOverviewSchema = z.object({
       currentUserRole: OrganizationRoleSchema,
     })
     .nullable(),
+  opensConsole: z.boolean().default(false),
   activeOrganizationId: z.string().uuid().nullable(),
   workspaces: z.array(
     z.object({

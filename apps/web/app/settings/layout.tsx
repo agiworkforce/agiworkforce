@@ -1,7 +1,8 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { requireCurrentTermsAcceptance } from '@/lib/server/require-current-terms';
+import { AccountDataOnlySettings } from '@/features/settings/components/AccountDataOnlySettings';
+import { openAccountPages } from '@/lib/server/require-adult-eligibility';
 import { getRequestIdentity } from '@/lib/server/identity';
 import { sessionExpiredRedirect } from '@/lib/server/session-expired';
 import { SettingsRuntimeProviders } from './SettingsRuntimeProviders';
@@ -17,7 +18,11 @@ export default async function SettingsLayout({ children }: { children: ReactNode
     return redirect(sessionExpiredRedirect(requestedPath));
   }
 
-  await requireCurrentTermsAcceptance(userId, requestedPath);
+  const accountDataOnly = await openAccountPages(userId, requestedPath);
 
-  return <SettingsRuntimeProviders>{children}</SettingsRuntimeProviders>;
+  return (
+    <SettingsRuntimeProviders>
+      <AccountDataOnlySettings enabled={accountDataOnly}>{children}</AccountDataOnlySettings>
+    </SettingsRuntimeProviders>
+  );
 }

@@ -194,7 +194,7 @@ First run: to confirm
 | 6 | Look at a link of a workspace on Shared Links | "Workspace only" instead of "Anyone with the link" | 5 s |
 | 7 | Look at a link past its date | "Expired, no longer opens", with "Revoke" and without "Share link" | 5 s |
 | 8 | Tap "Delete all chats" on Data controls, in Local mode with chats on the phone | "Delete all local chats?" with "Memory, settings, projects and downloaded models stay. This cannot be undone.", "Cancel" and "Delete all" | 3 s |
-| 9 | Tap "Delete all" | "Chats deleted" with the number and "deleted from this device."; the Cloud chats are still in Cloud mode | 20 s |
+| 9 | Tap "Delete all" | "Chats deleted" with the number and "deleted from this device."; the Cloud chats are still in Cloud mode, and "Artifacts" lists nothing those Local chats made | 20 s |
 
 ### Edge cases
 

@@ -372,7 +372,7 @@ impl CheckpointLog {
             .map(|(index, checkpoint)| CheckpointSummary {
                 index,
                 created_at: checkpoint.created_at.with_timezone(&Local),
-                prompt: checkpoint.prompt.clone(),
+                prompt: super::user_words(&checkpoint.prompt).to_string(),
                 tracked_files: self.tracked_files(index),
                 message_index: prompt_position_matches(messages, checkpoint)
                     .then(|| transcript_index(messages, checkpoint.message_count)),

@@ -12,6 +12,7 @@ import { recordAuditEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { getStripeClientOrNull } from '@/lib/server/stripe-client';
 import { keepCurrentPlan, readPlanChangeState } from '@/lib/server/stripe-plan-change';
+import { releaseFinishedSchedule } from '@/lib/server/stripe-subscription-schedule';
 import {
   requireManagedStripeSubscription,
   type ManagedStripeSubscription,
@@ -129,6 +130,7 @@ async function prepareCancel(
       ...(isPerSeatBillingPlan(state.plan)
         ? ['Everyone with a seat on this plan loses it on the same day.']
         : []),
+      ...((await reloadsAutomatically(context.db, context.userId)) ? [RELOAD_STILL_ON] : []),
       `You can resume the plan any time before ${ends}.`,
     ],
     facts,
@@ -185,6 +187,23 @@ async function prepareResume(
       scheduledPlan: state.scheduledChange?.plan ?? null,
     },
   };
+}
+
+/** Ending the plan leaves automatic credit reload as it is, and that charges the card on its own. */
+const RELOAD_STILL_ON =
+  'Automatic credit reload is on and can still charge your card until you turn it off in Settings, Billing.';
+
+async function reloadsAutomatically(db: DatabaseAdapter, userId: string): Promise<boolean> {
+  try {
+    const [row] = await db.query<{ enabled: boolean }>(
+      'select enabled from public.auto_reload_settings where user_id = $1',
+      [userId],
+    );
+    return row?.enabled === true;
+  } catch (error) {
+    logger.warn({ error, userId }, 'Could not read whether credits reload automatically');
+    return false;
+  }
 }
 
 async function storeCancellation(
@@ -250,6 +269,20 @@ async function executeCancel(
 ): Promise<ConversationActionResult> {
   const stripe = stripeOrRefuse();
   const subscriptionId = String(prepared.expectation['subscriptionId']);
+  // While a schedule holds the subscription, its end is the schedule's to set.
+  const scheduleClear = await releaseFinishedSchedule(
+    stripe,
+    await stripe.subscriptions.retrieve(subscriptionId),
+    `support-cancel:${context.proposalId}:release`,
+  );
+  if (!scheduleClear) {
+    throw new SupportActionRefusal(
+      'SUPPORT_ACTION_PROPOSAL_SPENT',
+      409,
+      'A plan change was scheduled since this was offered, so nothing was done. Remove it in billing settings first.',
+      { control: { label: 'Billing', href: BILLING_SETTINGS } },
+    );
+  }
   const updated = await stripe.subscriptions.update(
     subscriptionId,
     { cancel_at_period_end: true },
@@ -275,7 +308,8 @@ async function executeCancel(
   });
   const ends = dateOf(String(prepared.expectation['periodEnd']))!;
   const label = getBillingPlanPricing(String(prepared.expectation['plan'])).label;
-  const message = `Your ${label} plan is set to end on ${ends}. You keep it until then, and nothing more is charged. You can resume it before then.`;
+  const reloads = await reloadsAutomatically(context.db, context.userId);
+  const message = `Your ${label} plan is set to end on ${ends}. You keep it until then, and the plan is not charged again. You can resume it before then.${reloads ? ` ${RELOAD_STILL_ON}` : ''}`;
   const facts: SupportActionFact[] = [
     { label: 'Plan', value: label },
     { label: 'Plan ends', value: ends },

@@ -1,5 +1,6 @@
 import 'server-only';
 
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getClerkAuthUser } from '@/lib/api-auth';
@@ -15,6 +16,8 @@ import {
   requestVideoGenerationCancellation,
   type VideoGenerationJob,
 } from '@/lib/server/video-generation-jobs';
+import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
+import { getTierUnitAllowance } from '@/lib/services/tier-unit-quota-service';
 import {
   publicVideoJobStatus,
   reconcileVideoGenerationJob,
@@ -43,7 +46,23 @@ function isTerminalJob(job: VideoGenerationJob): boolean {
   return job.status === 'completed' || job.status === 'failed' || job.status === 'outcome_unknown';
 }
 
-function responseForCancellation(request: NextRequest, job: VideoGenerationJob, status: number) {
+/** False when the plan cannot be read: naming a limit that may not exist would be untrue. */
+async function planLimitsVideoSeconds(db: DatabaseAdapter, userId: string): Promise<boolean> {
+  try {
+    const { plan } = await resolveEntitlementBundle(db, userId);
+    return getTierUnitAllowance(plan, 'video_seconds').hardLimit !== null;
+  } catch (error) {
+    logger.warn({ error, userId }, 'The plan could not be read to describe a cancelled video');
+    return false;
+  }
+}
+
+function responseForCancellation(
+  request: NextRequest,
+  job: VideoGenerationJob,
+  status: number,
+  limitsVideoSeconds: boolean,
+) {
   const publicStatus = publicVideoJobStatus(job);
   return NextResponse.json(
     {
@@ -54,7 +73,13 @@ function responseForCancellation(request: NextRequest, job: VideoGenerationJob, 
       provider_cancellation: cancellationState(job),
       message:
         job.provider !== 'runway' && job.cancelRequestedAt
-          ? 'Cancelled. This provider cannot stop a video it has started, so the result will not be delivered and you will not be charged for it.'
+          ? (job.providerTaskId ?? job.providerStartedAt)
+            ? `Cancelled. You are not charged and the video will not be delivered.${
+                limitsVideoSeconds
+                  ? ' The provider had already started it, so its seconds still count toward your monthly video limit.'
+                  : ''
+              }`
+            : 'Cancelled before the video was started. You are not charged and no video seconds were used.'
           : job.providerCancelAcknowledgedAt
             ? 'Runway acknowledged the task-management request. AGI will verify the terminal provider state before settling the billing reservation.'
             : job.cancelRequestedAt
@@ -91,7 +116,9 @@ async function handleCancelVideo(request: NextRequest): Promise<NextResponse> {
   if (scoped.userId !== userId) throw createError.forbidden('Video job tenant mismatch.');
   const snapshot = await getVideoGenerationJob(scoped.db, parsed.data.task_id, userId);
   if (!snapshot) throw createError.notFound('Video generation task not found.');
-  if (isTerminalJob(snapshot)) return responseForCancellation(request, snapshot, 200);
+  const respond = async (job: VideoGenerationJob, status: number) =>
+    responseForCancellation(request, job, status, await planLimitsVideoSeconds(scoped.db, userId));
+  if (isTerminalJob(snapshot)) return respond(snapshot, 200);
 
   const requested = await requestVideoGenerationCancellation({
     db: scoped.db,
@@ -101,16 +128,16 @@ async function handleCancelVideo(request: NextRequest): Promise<NextResponse> {
   if (!requested) {
     const current = await getVideoGenerationJob(scoped.db, snapshot.id, userId);
     if (!current) throw createError.notFound('Video generation task not found.');
-    return responseForCancellation(request, current, 200);
+    return respond(current, 200);
   }
 
   try {
     const reconciled = await reconcileVideoGenerationJob(scoped.db, requested);
-    return responseForCancellation(request, reconciled, isTerminalJob(reconciled) ? 200 : 202);
+    return await respond(reconciled, isTerminalJob(reconciled) ? 200 : 202);
   } catch (error) {
     logger.warn({ error, jobId: requested.id }, 'Immediate video cancellation attempt deferred');
   }
-  return responseForCancellation(request, requested, 202);
+  return respond(requested, 202);
 }
 
 export const POST = withErrorHandler(handleCancelVideo);

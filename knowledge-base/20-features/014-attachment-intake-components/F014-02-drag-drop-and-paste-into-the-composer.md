@@ -135,7 +135,7 @@ From reading the code. Not a test result.
 
 - Dropping files onto the chat attaches them to the next message (S14.02). (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S14.02)
 - Pasting an image from the clipboard attaches it as an image (S14.03). (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S14.03)
-- Desktop: a screenshot is handed to the composer as a paste event without the clipboard; if the composer is not ready the image goes on the clipboard and the person is told (brief 'Should' lines for this feature). (source: apps/desktop/electron/screenshot.ts:109-140)
+- Desktop: a screenshot is put on the clipboard and pasted; if the composer is not ready the image stays on the clipboard and the person is told (brief 'Should' lines for this feature). (source: apps/desktop/electron/screenshot.ts:109-140)
 
 **Acceptance criteria**
 

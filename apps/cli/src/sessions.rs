@@ -318,9 +318,9 @@ fn write_locked_metadata(
 fn infer_title(messages: &[Message]) -> String {
     messages
         .iter()
-        .find(|message| message.role == "user")
+        .find(|message| crate::agent::is_prompt(message))
         .map(|message| {
-            let text = crate::agent::user_words(&message.text_content()).to_string();
+            let text = crate::agent::shown_text(message);
             let normalized = text.split_whitespace().collect::<Vec<_>>().join(" ");
             let truncated: String = normalized.chars().take(50).collect();
             if normalized.chars().count() > 50 {
@@ -754,6 +754,9 @@ pub fn adopt_hosted_conversation(
         session.workspace_root = copy.workspace_root;
     }
     account_copy.adopt(rows);
+    if let Some(owner) = &conversation.owner {
+        account_copy.is_shown_to(owner, conversation.project_id.clone());
+    }
     session.account_copy = account_copy;
     session.version = crate::platform::runtime::session::MANAGED_SESSION_VERSION;
     session.touch();
@@ -935,14 +938,14 @@ pub fn search_sessions(conn: &Connection, query: &str) -> Result<Vec<SessionSumm
         .filter_map(|(path, session, metadata)| {
             let summary = summary_from_session(&path, &session, metadata.as_ref());
             let title_matches = normalize_for_search(&summary.title).contains(&needle);
-            let content_matches = session
-                .messages
-                .iter()
-                .any(|message| normalize_for_search(&message.text_content()).contains(&needle));
+            let content_matches = session.messages.iter().any(|message| {
+                normalize_for_search(&crate::agent::shown_text(message)).contains(&needle)
+            });
             let pr_matches = !query_pr_keys.is_empty()
                 && (!github_pr_search_keys(&summary.title).is_disjoint(&query_pr_keys)
                     || session.messages.iter().any(|message| {
-                        !github_pr_search_keys(&message.text_content()).is_disjoint(&query_pr_keys)
+                        !github_pr_search_keys(&crate::agent::shown_text(message))
+                            .is_disjoint(&query_pr_keys)
                     }));
             (title_matches || content_matches || pr_matches).then_some(summary)
         })
@@ -966,6 +969,7 @@ pub fn fork_session(conn: &Connection, source_id: &str) -> Result<String> {
     let new_id = Uuid::new_v4().to_string();
     let forked = ManagedSession::forked_from(&source_session, new_id.clone(), Utc::now(), None);
     save_session_to_default_path(&conn.base_dir, &forked)?;
+    crate::plan_mode::copy_todos(&conn.base_dir, &source_session.session_id, &new_id)?;
 
     let source_metadata = read_metadata(&conn.base_dir, &source_session.session_id)?;
     let source_summary =
@@ -1269,6 +1273,7 @@ fn format_date_only(ms: i64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::runtime::account_copy::Whereabouts;
     use chrono::TimeZone;
     use tempfile::tempdir;
 
@@ -1280,6 +1285,7 @@ mod tests {
 
     fn account_conversation(turns: &[(&str, &str)]) -> crate::cloud::chat::HostedConversation {
         crate::cloud::chat::HostedConversation {
+            owner: Some("me".to_string()),
             id: "797344c5-5eb4-4e1c-a268-4a01d656c16d".to_string(),
             title: "Started on the web".to_string(),
             model: Some("auto".to_string()),
@@ -1315,7 +1321,8 @@ mod tests {
     fn a_web_conversation_becomes_a_thread_of_the_folder_that_opened_it() {
         let (_tempdir, conn) = temp_connection();
         let workspace = tempdir().unwrap();
-        let conversation = account_conversation(&[("user", "q"), ("assistant", "a")]);
+        let mut conversation = account_conversation(&[("user", "q"), ("assistant", "a")]);
+        conversation.project_id = Some("work".to_string());
 
         let adoption =
             adopt_hosted_conversation(&conn, &conversation, first_copy(workspace.path())).unwrap();
@@ -1337,6 +1344,9 @@ mod tests {
             ["system", "user", "assistant"]
         );
         assert_eq!(held_rows(&session), ["hosted-0", "hosted-1"]);
+        let copy = &session.account_copy;
+        assert_eq!(copy.project_kept_by("me"), Some("work"));
+        assert_eq!(copy.seen_from("another"), Whereabouts::Anothers);
         assert_eq!(
             session.require_routing_authority().unwrap().privacy_mode,
             crate::platform::runtime::session::PrivacyMode::Managed

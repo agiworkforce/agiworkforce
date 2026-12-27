@@ -125,7 +125,36 @@ describe('capability health checks', () => {
     vi.stubEnv('RESEND_API_KEY', 're_test_key');
     vi.stubEnv('AGI_NOTIFICATIONS_FROM_EMAIL', 'notices@agiworkforce.com');
 
+    vi.stubEnv('AGI_SUPPORT_FROM_EMAIL', 'support@agiworkforce.com');
+    vi.stubEnv('AGI_SUPPORT_FALLBACK_EMAIL', 'desk@agiworkforce.com');
+
     expect((await runHealthChecks()).checks.email).toEqual({ status: 'healthy' });
+    vi.unstubAllEnvs();
+  });
+
+  it.each(['AGI_SUPPORT_FROM_EMAIL', 'AGI_SUPPORT_FALLBACK_EMAIL'])(
+    'does not call email configured while %s, which every alert uses, is left to its default',
+    async (missing) => {
+      vi.stubEnv('RESEND_API_KEY', 're_test_key');
+      vi.stubEnv('AGI_NOTIFICATIONS_FROM_EMAIL', 'notices@agiworkforce.com');
+      vi.stubEnv('AGI_SUPPORT_FROM_EMAIL', 'support@agiworkforce.com');
+      vi.stubEnv('AGI_SUPPORT_FALLBACK_EMAIL', 'desk@agiworkforce.com');
+      vi.stubEnv(missing, '');
+
+      expect((await runHealthChecks()).checks.email).toEqual({
+        status: 'healthy',
+        message: NOT_CONFIGURED,
+      });
+      vi.unstubAllEnvs();
+    },
+  );
+
+  it('keeps sending support mail from the default address while its names are unset', async () => {
+    vi.stubEnv('RESEND_API_KEY', 're_test_key');
+    vi.stubEnv('AGI_SUPPORT_FROM_EMAIL', '');
+    vi.stubEnv('AGI_SUPPORT_FALLBACK_EMAIL', '');
+    const { getHandoffConfig } = await import('@/lib/support/handoff/config');
+    expect(getHandoffConfig().emailConfigured).toBe(true);
     vi.unstubAllEnvs();
   });
 

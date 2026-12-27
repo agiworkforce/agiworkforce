@@ -133,8 +133,8 @@
     "description": "Quota notice and composer gate while a paid plan's usage allowance has not been granted"
   },
   "spQuotaUsingPurchased": {
-    "message": "Plan limit reached. Your purchased credits are covering usage.",
-    "description": "Notice while every plan window is spent and purchased credits keep chat going"
+    "message": "Plan limit reached. Your credits are covering usage.",
+    "description": "Notice while a plan window is spent and bought or given credits keep chat going"
   },
   "spQuotaRecoveryTopUp": {
     "message": "Add credits",
@@ -2389,6 +2389,10 @@
     "message": "End and discard",
     "description": "Confirms ending and discarding the temporary chat"
   },
+  "spTemporaryChatEndFailed": {
+    "message": "This temporary chat could not be ended. Try again.",
+    "description": "Shown when the server could not delete the temporary chat, which stays open"
+  },
   "spTemporaryChatKeep": {
     "message": "Keep chatting",
     "description": "Keeps the temporary chat open"
@@ -3135,6 +3139,10 @@
     "message": "Couldn't confirm this chat's project setting. Try again before sending.",
     "description": "Error when the requested project binding has not been acknowledged; the turn is not sent without its intended project context"
   },
+  "spProjectChatNeedsAccount": {
+    "message": "This chat is in a project, and projects need chats saved to your account. Turn on \"Save Managed Cloud chats to my account\" in settings, or start a chat outside the project.",
+    "description": "Error when a project chat is sent while saving chats to the account is turned off; the turn is not sent without its project"
+  },
   "spWorkChatNotSaved": {
     "message": "This task couldn't start. Check your connection and try again.",
     "description": "A task was not sent because its account conversation could not be acknowledged"
@@ -3567,11 +3575,11 @@
     "description": "Composer notice when video mode has attachments"
   },
   "optLogoutHint": {
-    "message": "Sign out of AGI in this browser. This also signs you out of the AGI web app, and removes your saved autofill profile from this device.",
+    "message": "Sign out of AGI in this browser. This also signs you out of the AGI web app, and removes your saved autofill profile and unsent reports from this device.",
     "description": "Hint under the Log out row in Options"
   },
   "optLogoutAsk": {
-    "message": "Log out of AGI here and on the web app? Your saved autofill profile on this device is removed.",
+    "message": "Log out of AGI here and on the web app? Your saved autofill profile and any report you have not sent are removed from this device.",
     "description": "Question shown once before logging out in Options"
   },
   "optLogoutConfirm": {
@@ -5306,6 +5314,24 @@
       "name": {
         "content": "$1",
         "example": "setup.exe"
+      }
+    }
+  },
+  "cloudDeleteRefusedTitle": {
+    "message": "Not deleted from your account",
+    "description": "Chrome notification title when the account kept refusing to delete a chat that was removed from this browser"
+  },
+  "cloudDeleteRefusedBody_one": {
+    "message": "A chat you deleted here is still in your AGI account. If it is in a workspace you left, ask its admin to delete it. If not, delete it on the web.",
+    "description": "Chrome notification body when one chat could not be deleted from the account"
+  },
+  "cloudDeleteRefusedBody_other": {
+    "message": "$COUNT$ chats you deleted here are still in your AGI account. If they are in a workspace you left, ask its admin to delete them. If not, delete them on the web.",
+    "description": "Chrome notification body when several chats could not be deleted from the account",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
       }
     }
   },

@@ -41,7 +41,7 @@ beforeEach(() => {
 
 describe('console panels whose read failed', () => {
   it('offers to read the feedback inbox again instead of counting none', async () => {
-    render(<FeedbackInboxPanel />);
+    render(<FeedbackInboxPanel accounts={null} />);
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'New' })).toBeInTheDocument();
     expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
@@ -72,8 +72,12 @@ describe('console panels whose read failed', () => {
 
   it('offers to read today again instead of loading for good', async () => {
     render(<OperatorDashboardPage />);
-    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    // What needs the founder and the numbers are read apart, so each offers its own.
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(2),
+    );
     expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nothing needs you right now.')).not.toBeInTheDocument();
   });
 
   it('does not tell an owner they have no workspace', async () => {

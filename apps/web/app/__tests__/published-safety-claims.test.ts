@@ -564,13 +564,15 @@ describe('the privacy policy additions', () => {
   });
 
   it('says account deletion removes a feedback screenshot because erasure deletes the object', () => {
-    expect(read('app/api/feedback/route.ts')).toContain('screenshot_key: screenshotKey');
+    expect(read('lib/server/feedback-intake.ts')).toContain('screenshot_key: screenshotKey');
     const erasure = read('lib/server/account-erasure.ts');
     expect(erasure).toMatch(/\{ table: (?:'feedback'|FEEDBACK_TABLE), column: 'user_id' \}/u);
     expect(erasure).toContain("select metadata->>'screenshot_key' as screenshot_key");
     expect(erasure).toContain("return deleteObjectKeys(keys, 'feedback-screenshot', {");
     expect(erasure).toContain('deleteKey: deletePrivateObject,');
-    expect(read('app/api/mobile/feedback/route.ts')).toContain('screenshot_key: screenshotKey');
+    for (const route of ['app/api/feedback/route.ts', 'app/api/mobile/feedback/route.ts']) {
+      expect(read(route)).toContain('submitFeedbackReport(request, {');
+    }
     expect(read('lib/server/feedback-screenshot-store.ts')).toContain(
       "`${SCREENSHOT_KEY_PREFIX}/${userId ?? 'anonymous'}/",
     );

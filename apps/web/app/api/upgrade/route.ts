@@ -8,7 +8,10 @@ import { requireEnv } from '@shared/utils/env';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError, isAppError } from '@/lib/errors';
 import { withRateLimit } from '@/lib/rate-limit';
-import { assertPlanChangeAllowed } from '@/lib/services/billing-plan-change-gate';
+import {
+  assertPlanChangeAllowed,
+  assertWorkspacePurchaseAllowed,
+} from '@/lib/services/billing-plan-change-gate';
 import { logger } from '@/lib/logger';
 import { resolvePlanTier } from '@/lib/price-tier-mapping';
 import { UpgradeApplyRequestSchema, resolveCheckoutQuantity } from '@/lib/validations/checkout';
@@ -28,22 +31,29 @@ import {
   verifyUpgradePreviewToken,
 } from '@/lib/server/stripe-upgrade-preview-token';
 import { upgradeQuoteOf, upgradeQuoteStands } from '@/lib/server/stripe-upgrade-charge';
-import { UPGRADE_QUOTE_STALE_CODE } from '@/lib/validations/checkout';
+import {
+  PLAN_ENDING_CODE,
+  SCHEDULED_CHANGE_PENDING_CODE,
+  SCHEDULED_CHANGE_PENDING_MESSAGE,
+  UPGRADE_QUOTE_STALE_CODE,
+} from '@/lib/validations/checkout';
 import { recordAuditEvent } from '@/lib/security-audit';
 import {
   assertUpgradeBillingInterval,
   classifyPlanChange,
   immediateProrationBreakdown,
-  isUpgrade,
+  isSetToEnd,
   planChangeAnchor,
   planChangeApplied,
   planChangeItems,
   planChangeProration,
   seatChangeBasis,
   upgradeQuoteDriftCents,
+  upgradeRefusal,
   type SeatChangeBasis,
 } from '@/lib/server/stripe-plan-change';
-import { currentPlanKey, isPerSeatBillingPlan } from '@agiworkforce/types';
+import { releaseFinishedSchedule } from '@/lib/server/stripe-subscription-schedule';
+import { currentPlanKey } from '@agiworkforce/types';
 import {
   getSubscriptionBillingOwnerPolicy,
   stripeBillingOwnershipMessage,
@@ -81,6 +91,7 @@ async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
   }
   const { plan: targetPlan, billingInterval, previewToken, promotionCode } = parsed.data;
   const requestedSeats = resolveCheckoutQuantity(parsed.data);
+  await assertWorkspacePurchaseAllowed(db, userId, targetPlan);
 
   const stripe = getStripeClient();
 
@@ -128,12 +139,8 @@ async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
   }
 
   const currentTier = currentPlanKey(sub.plan_tier ?? 'free');
-  const sameTierSeatChange = currentTier === targetPlan && isPerSeatBillingPlan(targetPlan);
-  if (!sameTierSeatChange && !isUpgrade(currentTier, targetPlan)) {
-    throw createError.validation(
-      `Cannot upgrade from ${currentTier} to ${targetPlan}. Use the billing portal to change or downgrade your plan.`,
-    );
-  }
+  const refusal = upgradeRefusal(currentTier, targetPlan);
+  if (refusal) throw createError.validation(refusal);
 
   let stripeCustomerId = sub.stripe_customer_id;
   if (!isStripeCustomerId(stripeCustomerId)) {
@@ -158,7 +165,7 @@ async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
   let stripeItem: Stripe.SubscriptionItem | null = null;
   let seatBasis: SeatChangeBasis | null = null;
   let subscriptionCurrency = 'usd';
-  let cancelAtPeriodEnd = false;
+  let planEnding = false;
   let subscriptionEndsAt: number | null = null;
   let liveSubscription: Stripe.Subscription | null = null;
   try {
@@ -200,7 +207,7 @@ async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
     seatBasis = seatChangeBasis(stripeSub);
     stripeItem = seatBasis?.item ?? null;
     subscriptionCurrency = stripeSub.currency;
-    cancelAtPeriodEnd = stripeSub.cancel_at_period_end === true;
+    planEnding = isSetToEnd(stripeSub);
     subscriptionEndsAt = stripeSub.cancel_at ?? stripeItem?.current_period_end ?? null;
     liveSubscription = stripeSub;
   } catch (err) {
@@ -211,7 +218,7 @@ async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
     throw createError.internal('Subscription has no items');
   }
 
-  if (cancelAtPeriodEnd) {
+  if (planEnding) {
     return NextResponse.json(
       {
         error: {
@@ -219,7 +226,7 @@ async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
             'This plan is scheduled to end and cannot be changed while a cancellation is pending. ' +
             'No charge was made. Resume the subscription from billing, then change plans.',
           type: 'invalid_request_error',
-          code: 'subscription_pending_cancellation',
+          code: PLAN_ENDING_CODE,
           ...(subscriptionEndsAt ? { ends_at: subscriptionEndsAt } : {}),
         },
       },
@@ -248,16 +255,13 @@ async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
   // as credit. A webhook that never arrives makes the window permanent.
   const livePlanTier = resolvePlanTier(null, stripeItem.price.id);
   const effectiveCurrentTier = livePlanTier ?? currentTier;
-  const liveSameTierSeatChange =
-    effectiveCurrentTier === targetPlan && isPerSeatBillingPlan(targetPlan);
-  if (!liveSameTierSeatChange && !isUpgrade(effectiveCurrentTier, targetPlan)) {
+  const liveRefusal = upgradeRefusal(effectiveCurrentTier, targetPlan);
+  if (liveRefusal) {
     logger.warn(
       { userId, stripeSubId, dbTier: currentTier, livePlanTier, targetPlan },
       'Refused a plan change that is not an upgrade against the live Stripe price',
     );
-    throw createError.validation(
-      `Cannot upgrade from ${effectiveCurrentTier} to ${targetPlan}. Use the billing portal to change or downgrade your plan.`,
-    );
+    throw createError.validation(liveRefusal);
   }
 
   const planChange = classifyPlanChange({
@@ -378,25 +382,34 @@ async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const pendingScheduleId =
-    typeof liveSubscription.schedule === 'string'
-      ? liveSubscription.schedule
-      : (liveSubscription.schedule?.id ?? null);
-  if (pendingScheduleId) {
-    try {
-      await stripe.subscriptionSchedules.release(
-        pendingScheduleId,
-        {},
-        { idempotencyKey: `upgrade-release:${pendingScheduleId}` },
-      );
-    } catch (err) {
-      logger.error({ err, userId, stripeSubId }, 'Releasing the scheduled plan change failed');
-      throw createError
-        .serviceUnavailable(
-          'Your scheduled plan change could not be cleared. No charge was made; please retry.',
-        )
-        .asUserSafe();
-    }
+  // A change still to come is refused, not dropped: the payment below can fail, and the person
+  // would then renew at the price they had arranged to leave.
+  let scheduleClear: boolean;
+  try {
+    scheduleClear = await releaseFinishedSchedule(
+      stripe,
+      liveSubscription,
+      `upgrade-release:${stripeSubId}:${prorationDate}`,
+    );
+  } catch (err) {
+    logger.error({ err, userId, stripeSubId }, 'The plan change schedule could not be checked');
+    throw createError
+      .serviceUnavailable(
+        'Your scheduled plan change could not be checked. No charge was made; please retry.',
+      )
+      .asUserSafe();
+  }
+  if (!scheduleClear) {
+    return NextResponse.json(
+      {
+        error: {
+          message: SCHEDULED_CHANGE_PENDING_MESSAGE,
+          type: 'invalid_request_error',
+          code: SCHEDULED_CHANGE_PENDING_CODE,
+        },
+      },
+      { status: 409 },
+    );
   }
 
   let updatedSubscription: Stripe.Subscription;

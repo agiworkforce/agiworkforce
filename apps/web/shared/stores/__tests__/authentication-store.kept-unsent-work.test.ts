@@ -288,6 +288,22 @@ describe('a session that ends by itself', () => {
     expect(localStorage.getItem(KEPT_KEY)).toBeNull();
   });
 
+  it('gives back feedback that had not been sent, and none of what a visitor wrote', async () => {
+    const page = await openPage();
+    leaveWorkBehind(page);
+    const mine = JSON.stringify({ format: 'agi-feedback-report/1', accountId: 'user-1' });
+    const visitors = JSON.stringify({ format: 'agi-feedback-report/1', accountId: null });
+    localStorage.setItem('agi.feedback-report:mine', mine);
+    localStorage.setItem('agi.feedback-report:visitors', visitors);
+    await page.sessionEnds();
+    expect(appKeys()).toEqual([KEPT_KEY]);
+
+    signInCookies('user-1');
+    await openPage();
+    expect(localStorage.getItem('agi.feedback-report:mine')).toBe(mine);
+    expect(localStorage.getItem('agi.feedback-report:visitors')).toBeNull();
+  });
+
   it('gives it back into a page that was already open, beside what was typed since', async () => {
     const page = await endedSession();
     page.composer.writePersistedDraft(null, 'typed as a visitor');
@@ -374,9 +390,17 @@ describe('a session that ends by itself', () => {
   it('is what the inactivity limit is, too', async () => {
     const page = await openPage();
     leaveWorkBehind(page);
-    const signingOut = page.auth.getState().logout({ endedByItself: true });
-    expect(page.kept.hasKeptUnsentWork()).toBe(true);
-    await signingOut;
+    const saidSo = vi.fn(() => expect(page.kept.hasKeptUnsentWork()).toBe(true));
+    await page.auth.getState().logout({ endedByItself: true, onEnded: saidSo });
+    expect(saidSo).toHaveBeenCalledOnce();
+    expect(appKeys()).toEqual([KEPT_KEY]);
+  });
+
+  it('is that also on a page loaded again, which never learned whose session it was', async () => {
+    const page = await openPage();
+    leaveWorkBehind(page);
+    page.auth.setState({ user: null, isAuthenticated: false });
+    await page.auth.getState().logout({ endedByItself: true });
     expect(appKeys()).toEqual([KEPT_KEY]);
   });
 });
@@ -717,6 +741,7 @@ describe('what is remembered of the session', () => {
     const endsAt = Date.now() + HOUR;
     serverSession = { id: 'sess-1', endsAt };
     const page = await openPage();
+    await vi.waitFor(() => expect(localStorage.getItem('agi.session-note')).toContain(`${endsAt}`));
     leaveWorkBehind(page);
     const { noteSessionEnd } = await import('../session-note');
     noteSessionEnd();

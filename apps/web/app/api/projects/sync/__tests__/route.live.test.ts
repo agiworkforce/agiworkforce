@@ -60,7 +60,7 @@ vi.mock('@/lib/cors', async (importOriginal) => ({
   handleCorsPreflightRequest: vi.fn(() => null),
 }));
 
-const { POST } = await import('../route');
+const { GET, POST } = await import('../route');
 
 class RollBack extends Error {}
 
@@ -141,6 +141,43 @@ async function appliedVersion(response: Response, id: string): Promise<string> {
 
 // llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
 describe.skipIf(!live)('projects sync push against the real statement', () => {
+  it('sends no text of a deleted project, in a pull or in a conflict', async () => {
+    await inRolledBackTransaction(async (push) => {
+      const id = randomUUID();
+      const project = {
+        id,
+        name: 'Divorce',
+        description: 'About the house',
+        instructions: 'Never mention Sam',
+        metadata: { note: 'private' },
+      };
+      const created = await appliedVersion(await push({ ...project, baseVersion: '0' }), id);
+      const deletedVersion = await appliedVersion(
+        await push({ ...project, baseVersion: created, deletedAt: new Date().toISOString() }),
+        id,
+      );
+      const tombstone = {
+        id,
+        name: 'Deleted project',
+        description: null,
+        instructions: null,
+        metadata: null,
+        deleted_at: expect.any(String),
+        server_version: deletedVersion,
+      };
+
+      const pulled = await GET(
+        new NextRequest('https://agiworkforce.com/api/projects/sync?since=0'),
+      );
+      expect((await pulled.json()).projects).toEqual([expect.objectContaining(tombstone)]);
+
+      const refused = await push({ ...project, baseVersion: created });
+      expect((await refused.json()).conflicts).toEqual([
+        { id, current: expect.objectContaining(tombstone) },
+      ]);
+    });
+  });
+
   it('stores a new project, an edit to it and its deletion tombstone', async () => {
     await inRolledBackTransaction(async (push, stored) => {
       const id = randomUUID();

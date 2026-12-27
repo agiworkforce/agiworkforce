@@ -461,7 +461,7 @@ describe('Projects list pin and filter', () => {
 
       expect(Alert.alert).toHaveBeenCalledWith(
         'Delete project?',
-        '"Billing rewrite" and its sources are deleted from all your devices. Its chats move out of the project and stay in your chat list. It cannot be restored from the app.',
+        '"Billing rewrite" and its sources and memories are deleted from all your devices. Its chats move out of the project and stay in your chat list. It cannot be restored from the app.',
         expect.any(Array),
       );
       expect(

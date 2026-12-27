@@ -1,6 +1,9 @@
 import { Alert } from 'react-native';
 import { useAuthStore } from '@/src/features/auth/store';
+import i18n from '@/src/i18n';
+import { showToast } from '@/src/shared/components/Toast';
 import {
+  DeviceAccountError,
   activeDeviceAccount,
   deviceAccountErrorMessage,
   planSignOutHandover,
@@ -14,6 +17,49 @@ export function signOutMessage(accounts: DeviceAccounts, email: string | null | 
   return handover
     ? `Log out of ${ending} on this device? You will continue as ${handover.next.email}.`
     : `Log out of ${ending} on this device?`;
+}
+
+const SAY_IT_TAKES_TIME_MS = 1_000;
+
+/** Says that a log out failed, or that nobody could say what became of it, and offers another try. */
+export function reportLogOutFailure(error: unknown, onBusyChange?: (busy: boolean) => void): void {
+  const unknown = error instanceof DeviceAccountError && error.outcomeUnknown;
+  Alert.alert(
+    unknown ? i18n.t('auth:logOutUnconfirmedTitle') : 'Log out failed',
+    deviceAccountErrorMessage(error, 'sign-out'),
+    [
+      { text: 'Not now', style: 'cancel' },
+      {
+        text: 'Try again',
+        onPress: () => {
+          onBusyChange?.(true);
+          void logOutOrReport(useAuthStore.getState().finishSignOut(), onBusyChange).finally(() =>
+            onBusyChange?.(false),
+          );
+        },
+      },
+    ],
+  );
+}
+
+/**
+ * Waits for a log out the person asked for, says so when it takes a while, since the account stays
+ * on screen until its session is over, and offers another try when it fails. True once it worked.
+ */
+export async function logOutOrReport(
+  leaving: Promise<void>,
+  onBusyChange?: (busy: boolean) => void,
+): Promise<boolean> {
+  const slow = setTimeout(() => showToast(i18n.t('common:loggingOut')), SAY_IT_TAKES_TIME_MS);
+  try {
+    await leaving;
+    return true;
+  } catch (error) {
+    reportLogOutFailure(error, onBusyChange);
+    return false;
+  } finally {
+    clearTimeout(slow);
+  }
 }
 
 /**
@@ -33,8 +79,7 @@ export function confirmSignOut(
       text: 'Log out',
       style: 'destructive',
       onPress: () => {
-        const auth = useAuthStore.getState();
-        if (auth.clerkUserId !== askedFor) {
+        if (useAuthStore.getState().clerkUserId !== askedFor) {
           Alert.alert(
             'Account changed',
             'A different account is active now, so nothing was logged out.',
@@ -42,12 +87,9 @@ export function confirmSignOut(
           return;
         }
         onBusyChange?.(true);
-        void auth
-          .signOut()
-          .catch((error: unknown) => {
-            Alert.alert('Log out failed', deviceAccountErrorMessage(error, 'sign-out'));
-          })
-          .finally(() => onBusyChange?.(false));
+        void logOutOrReport(useAuthStore.getState().signOut(), onBusyChange).finally(() =>
+          onBusyChange?.(false),
+        );
       },
     },
   ]);

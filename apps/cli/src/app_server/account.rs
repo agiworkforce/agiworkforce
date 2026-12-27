@@ -822,6 +822,28 @@ pub async fn sign_out() -> Result<bool> {
 pub struct CliSignOut {
     pub providers: usize,
     pub revoked: bool,
+    /// Saved feedback reports of the account that left.
+    pub erased_reports: usize,
+}
+
+/// Only a sign-out someone asked for erases what the account had not sent yet.
+/// A session that ends by itself leaves it for the same account to come back to.
+fn erase_unsent_reports(entries: &std::collections::HashMap<String, AuthEntry>) -> usize {
+    let Ok(config_dir) = crate::config::CliConfig::config_dir() else {
+        return 0;
+    };
+    let queue = crate::feedback_queue::queue_dir(&config_dir);
+    MANAGED_AUTH_KEYS
+        .iter()
+        .filter_map(|key| {
+            let credential = match entries.get(*key)? {
+                AuthEntry::OAuth { access, .. } => access,
+                AuthEntry::ApiKey { key } => key,
+            };
+            crate::auth::jwt_subject(credential)
+        })
+        .map(|account| crate::feedback_queue::erase_account(&queue, &account))
+        .sum()
 }
 
 fn holds_managed_grant(store: &AuthStore) -> bool {
@@ -842,10 +864,12 @@ pub async fn sign_out_of_account() -> Result<CliSignOut> {
         },
         |_| forget_account_on_this_device(),
     )?;
+    let erased_reports = erase_unsent_reports(&entries);
     let revoked = revoke_snapshot(&base, &entries).await && !unread;
     Ok(CliSignOut {
         providers: usize::from(held || unread),
         revoked,
+        erased_reports,
     })
 }
 
@@ -856,6 +880,13 @@ impl CliSignOut {
             1 => "Logged out from 1 provider.".to_string(),
             count => format!("Logged out from {count} providers."),
         };
+        if self.erased_reports > 0 {
+            message.push_str(&format!(
+                " {} you had not sent yet {} erased.",
+                crate::feedback_queue::counted(self.erased_reports),
+                crate::feedback_queue::was_or_were(self.erased_reports)
+            ));
+        }
         if !self.revoked {
             message.push_str(
                 " AGI Cloud did not confirm the sign-out. The device session ends when it expires, or unlink it in Settings, Account, Linked devices.",
@@ -890,8 +921,13 @@ pub async fn sign_out_of_every_provider() -> Result<CliSignOut> {
             forget_account_on_this_device();
         },
     )?;
+    let erased_reports = erase_unsent_reports(&entries);
     let revoked = revoke_snapshot(&base, &entries).await && !unread;
-    Ok(CliSignOut { providers, revoked })
+    Ok(CliSignOut {
+        providers,
+        revoked,
+        erased_reports,
+    })
 }
 
 #[cfg(test)]
@@ -1294,11 +1330,100 @@ mod tests {
         assert!(store.entries.is_empty());
         assert_eq!(forget_every_provider(&mut store), 0);
 
-        let report = |providers, revoked| CliSignOut { providers, revoked }.message();
+        let signed_out = |providers, revoked, erased_reports| {
+            CliSignOut {
+                providers,
+                revoked,
+                erased_reports,
+            }
+            .message()
+        };
+        let report = |providers, revoked| signed_out(providers, revoked, 0);
         assert_eq!(report(0, true), "No active sessions to log out from.");
         assert_eq!(report(1, true), "Logged out from 1 provider.");
         assert_eq!(report(3, true), "Logged out from 3 providers.");
         assert!(report(1, false).contains("did not confirm the sign-out"));
+        assert_eq!(
+            signed_out(1, true, 1),
+            "Logged out from 1 provider. 1 saved report you had not sent yet was erased."
+        );
+        assert_eq!(
+            signed_out(1, true, 2),
+            "Logged out from 1 provider. 2 saved reports you had not sent yet were erased."
+        );
+    }
+
+    /// A deliberate sign-out erases what this account had not sent, refused
+    /// words included. The other account's reports stay, and so do this one's
+    /// when its session is only refused.
+    #[test]
+    fn signing_out_erases_the_unsent_reports_of_that_account_and_an_ended_session_keeps_them() {
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "app_server::account::tests::signing_out_erases_the_unsent_reports_of_that_account_and_an_ended_session_keeps_them",
+        ) {
+            return;
+        }
+        use crate::cloud::feedback::test_support::{client_for, report_written_at};
+        use crate::feedback_queue;
+
+        // Issued elsewhere, so that no sign-out here reaches a server.
+        let access = token("account-a", "session-a", 1);
+        let sign_in = || {
+            AuthStore::transaction(|store| {
+                let entry = AuthEntry::OAuth {
+                    access: access.clone(),
+                    refresh: String::new(),
+                    expires: 1,
+                    issuer: Some("https://elsewhere.example".to_string()),
+                };
+                store.entries.insert("agiworkforce".to_string(), entry);
+                Ok(())
+            })
+            .unwrap();
+        };
+        let queue = feedback_queue::queue_dir(&crate::config::CliConfig::config_dir().unwrap());
+        let save = |account: &str, message: &str| {
+            let client = client_for(account, "https://elsewhere.example");
+            let report = report_written_at(chrono::Utc::now(), message);
+            feedback_queue::save(&queue, &client, &report).unwrap();
+            report.report_id
+        };
+        let kept = || {
+            let mut words: Vec<String> = std::fs::read_dir(&queue)
+                .unwrap()
+                .map(|entry| std::fs::read_to_string(entry.unwrap().path()).unwrap())
+                .collect();
+            words.sort();
+            words
+        };
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        save("account-b", "of the other account");
+
+        for every_provider in [false, true] {
+            sign_in();
+            save("account-a", "waiting");
+            let refused = save("account-a", "refused");
+            feedback_queue::keep_refused(&queue, &refused).unwrap();
+
+            forget_refused_session(&access).unwrap();
+            assert!(!holds_managed_grant(&AuthStore::load().unwrap()));
+            assert_eq!(kept().len(), 3, "an ended session keeps every report");
+
+            sign_in();
+            let signed_out = runtime
+                .block_on(async {
+                    if every_provider {
+                        sign_out_of_every_provider().await
+                    } else {
+                        sign_out_of_account().await
+                    }
+                })
+                .unwrap();
+            assert_eq!(signed_out.erased_reports, 2);
+            let kept = kept();
+            assert_eq!(kept.len(), 1);
+            assert!(kept[0].contains("of the other account"));
+        }
     }
 
     #[test]

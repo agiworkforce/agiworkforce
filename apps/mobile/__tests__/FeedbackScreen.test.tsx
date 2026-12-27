@@ -3,6 +3,15 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { Alert, Dimensions, Linking, Platform, StyleSheet } from 'react-native';
 
 const mockPost = jest.fn();
+const mockStorage = new Map<string, string>();
+jest.mock('@/lib/mmkv', () => ({
+  ...jest.requireActual('@/lib/mmkv'),
+  storage: {
+    getString: (key: string) => mockStorage.get(key),
+    set: (key: string, value: string) => mockStorage.set(key, value),
+    delete: (key: string) => mockStorage.delete(key),
+  },
+}));
 const mockFocusEffects: Array<{ blur: () => void; focus: () => void }> = [];
 let mockSearchParams: Record<string, string> = {};
 
@@ -80,9 +89,25 @@ jest.mock('@/src/ui/theme', () => {
 });
 
 import { router } from 'expo-router';
+import '../src/i18n';
+import { ApiHttpError } from '../services/apiErrors';
+import { flushFeedbackQueue, resetFeedbackQueueForTests } from '../services/feedbackQueue';
+import {
+  __resetCloudAccountSessionForTests,
+  activateCloudAccount,
+  invalidateCloudAccount,
+} from '../src/features/auth/services/cloudAccountSession';
+import { clearUnsentFeedback } from '../src/features/feedback/draft';
 import FeedbackScreen from '../src/features/feedback';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { SUPPORT_EMAIL } from '../src/features/support/contact';
+
+function signInFresh() {
+  mockStorage.clear();
+  resetFeedbackQueueForTests();
+  __resetCloudAccountSessionForTests();
+  activateCloudAccount('user_a');
+}
 
 function leaveAndReturn() {
   act(() => {
@@ -98,6 +123,7 @@ describe('Report App Issue screen', () => {
     jest.clearAllMocks();
     mockFocusEffects.length = 0;
     mockSearchParams = {};
+    signInFresh();
     mockPost.mockResolvedValue({ success: true });
     useChatAppModeStore.setState({ appMode: 'cloud' });
     jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
@@ -175,19 +201,37 @@ describe('Report App Issue screen', () => {
     fireEvent.press(screen.getByLabelText('Send feedback'));
 
     await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
-    expect(mockPost).toHaveBeenCalledWith('/api/mobile/feedback', {
-      type: 'general',
-      message: 'The list froze',
-      client: {
-        appVersion: '0.0.1',
-        appBuild: Platform.OS === 'ios' ? '42' : null,
-        platform: Platform.OS,
-        osVersion: String(Platform.Version),
-        deviceClass: 'phone',
-        appMode: 'cloud',
-        deviceModel: 'iPhone Air',
+    expect(mockPost).toHaveBeenCalledWith(
+      '/api/feedback',
+      {
+        report_id: expect.stringMatching(/^[A-Za-z0-9_-]{16,64}$/),
+        occurred_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+        subject: 'General Feedback: The list froze',
+        message: 'The list froze',
+        metadata: {
+          source: 'mobile',
+          type: 'general',
+          platform: Platform.OS,
+          version: '0.0.1',
+          user_agent: expect.stringContaining('iPhone Air'),
+          client: {
+            appVersion: '0.0.1',
+            ...(Platform.OS === 'ios' ? { appBuild: '42' } : {}),
+            os: Platform.OS,
+            osVersion: String(Platform.Version),
+            deviceModel: 'iPhone Air',
+          },
+        },
+        diagnostics: expect.objectContaining({
+          surface: 'mobile',
+          appMode: 'cloud',
+          deviceClass: 'phone',
+          pagePath: 'feedback',
+          conversationId: null,
+        }),
       },
-    });
+      { accountEpoch: expect.objectContaining({ ownerId: 'user_a' }) },
+    );
   });
 
   it('calls a tablet-sized screen a tablet', async () => {
@@ -200,24 +244,111 @@ describe('Report App Issue screen', () => {
     fireEvent.press(screen.getByLabelText('Send feedback'));
 
     await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
-    const [, body] = mockPost.mock.calls[0] as [string, { client: { deviceClass: string } }];
-    expect(body.client.deviceClass).toBe('tablet');
+    expect(mockPost.mock.calls[0]?.[1]).toMatchObject({ diagnostics: { deviceClass: 'tablet' } });
   });
 
-  it('keeps a draft while the person is on the screen and drops it once they leave', () => {
+  it('sends the kind the person chose', async () => {
     render(<FeedbackScreen />);
 
     fireEvent.press(screen.getByLabelText('Bug'));
+    fireEvent.changeText(screen.getByLabelText('Bug description'), 'It froze');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    expect(mockPost.mock.calls[0]?.[1]).toMatchObject({
+      subject: 'Bug Report: It froze',
+      metadata: { type: 'bug' },
+    });
+  });
+
+  it('names what goes with the report and leaves the diagnostics out when they are turned off', async () => {
+    render(<FeedbackScreen />);
+
+    expect(screen.getByText(/^Sent with your report: 0\.0\.1.*iPhone Air\.$/)).toBeOnTheScreen();
+    const diagnostics = screen.getByRole('switch', { name: 'Attach diagnostics' });
+    expect(diagnostics).toBeChecked();
+    fireEvent(diagnostics, 'valueChange', false);
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'No diagnostics');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    expect(mockPost.mock.calls[0]?.[1]).not.toHaveProperty('diagnostics');
+  });
+
+  it('files an objection to a refused answer with the answer it is about', async () => {
+    mockSearchParams = {
+      appeal: 'safety_refusal',
+      messageId: 'message-1',
+      conversationId: 'chat-7',
+      finishReason: 'content_filter',
+    };
+    render(<FeedbackScreen />);
+
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'It was a cooking question');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    expect(mockPost.mock.calls[0]?.[1]).toMatchObject({
+      subject: 'Incorrect safety refusal · Mobile chat',
+      metadata: {
+        feedback_context: 'safety_refusal',
+        message_id: 'message-1',
+        conversation_id: 'chat-7',
+        finish_reason: 'content_filter',
+      },
+    });
+  });
+
+  it('keeps the draft when the person leaves, and after the app is closed', () => {
+    const view = render(<FeedbackScreen />);
+
+    fireEvent.press(screen.getByLabelText('Bug'));
     fireEvent.changeText(screen.getByLabelText('Bug description'), 'Half written');
+    leaveAndReturn();
     expect(screen.getByDisplayValue('Half written')).toBeTruthy();
 
-    leaveAndReturn();
+    view.unmount();
+    render(<FeedbackScreen />);
+    expect(screen.getByLabelText('Bug description').props.value).toBe('Half written');
+    expect(screen.getByLabelText('Bug').props.accessibilityState).toMatchObject({ selected: true });
+  });
 
-    expect(screen.queryByDisplayValue('Half written')).toBeNull();
-    expect(screen.getByLabelText('Feedback message').props.value).toBe('');
-    expect(screen.getByLabelText('General feedback').props.accessibilityState).toMatchObject({
-      selected: true,
+  it('never shows one account the words of another', () => {
+    render(<FeedbackScreen />);
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Written by A');
+
+    act(() => {
+      activateCloudAccount('user_b');
     });
+    expect(screen.getByLabelText('Feedback message').props.value).toBe('');
+
+    act(() => {
+      activateCloudAccount('user_a');
+    });
+    expect(screen.getByLabelText('Feedback message').props.value).toBe('Written by A');
+
+    act(() => {
+      invalidateCloudAccount();
+      clearUnsentFeedback('user_a');
+    });
+    act(() => {
+      activateCloudAccount('user_a');
+    });
+    expect(screen.getByLabelText('Feedback message').props.value).toBe('');
+  });
+
+  it('keeps an objection to one answer out of the next one and out of the draft', () => {
+    mockSearchParams = { appeal: 'safety_refusal', messageId: 'message-1' };
+    const view = render(<FeedbackScreen />);
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'About the first answer');
+
+    mockSearchParams = { appeal: 'safety_refusal', messageId: 'message-2' };
+    view.rerender(<FeedbackScreen />);
+    expect(screen.getByLabelText('Feedback message').props.value).toBe('');
+
+    mockSearchParams = {};
+    view.rerender(<FeedbackScreen />);
+    expect(screen.getByLabelText('Feedback message').props.value).toBe('');
   });
 
   it('clears the form once the feedback is sent', async () => {
@@ -256,17 +387,157 @@ describe('Report App Issue screen', () => {
     expect(mockPost).not.toHaveBeenCalled();
   });
 
-  it('keeps a draft whose send failed while the person is still on the screen', async () => {
-    mockPost.mockRejectedValue(new Error('offline'));
+  it('says a report that could not go is saved on the device, and sends it later', async () => {
+    mockPost.mockRejectedValue(new TypeError('Network request failed'));
     render(<FeedbackScreen />);
 
-    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Try again later');
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Written offline');
     fireEvent.press(screen.getByLabelText('Send feedback'));
 
     await waitFor(() =>
-      expect(Alert.alert).toHaveBeenCalledWith('Feedback not sent', expect.any(String)),
+      expect(Alert.alert).toHaveBeenCalledWith(
+        'Saved on this device',
+        expect.stringContaining('when the connection is back'),
+        expect.any(Array),
+      ),
     );
-    expect(screen.getByDisplayValue('Try again later')).toBeTruthy();
+    expect(screen.getByLabelText('Feedback message').props.value).toBe('');
+    expect(screen.getByText(/A report you wrote earlier is saved/)).toBeOnTheScreen();
+  });
+
+  it('names the hourly limit instead of blaming the connection', async () => {
+    mockPost.mockRejectedValue(new ApiHttpError('Too many requests', 429));
+    render(<FeedbackScreen />);
+
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'One too many');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+
+    await waitFor(() =>
+      expect(Alert.alert).toHaveBeenCalledWith(
+        'Hourly limit reached',
+        expect.stringContaining('last hour'),
+        expect.any(Array),
+      ),
+    );
+  });
+
+  it('keeps the id of a report that was not kept, so that the next press stores it once', async () => {
+    mockPost.mockRejectedValue(new ApiHttpError('Invalid feedback payload', 400));
+    render(<FeedbackScreen />);
+    for (const text of ['Same words', 'Same words', 'Other words']) {
+      const calls = mockPost.mock.calls.length;
+      fireEvent.changeText(screen.getByLabelText('Feedback message'), text);
+      fireEvent.press(screen.getByLabelText('Send feedback'));
+      await waitFor(() => expect(Alert.alert).toHaveBeenCalledTimes(calls + 1));
+      await screen.findByLabelText('Send feedback');
+    }
+    const ids = mockPost.mock.calls.map((call) => (call[1] as { report_id: string }).report_id);
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[0]);
+  });
+
+  it('sends one report when the person goes back while it is sending and sends it again', async () => {
+    let answer: (body: { success: boolean }) => void = () => undefined;
+    mockPost.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const first = render(<FeedbackScreen />);
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Still on its way');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    first.unmount();
+
+    render(<FeedbackScreen />);
+    expect(screen.getByLabelText('Feedback message').props.value).toBe('Still on its way');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+    answer({ success: true });
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledTimes(2));
+    const ids = mockPost.mock.calls.map((call) => (call[1] as { report_id: string }).report_id);
+    expect(new Set(ids).size).toBe(1);
+  });
+
+  it('shows a report the server refused later, with its words and what can be done', async () => {
+    mockPost.mockRejectedValueOnce(new TypeError('Network request failed'));
+    render(<FeedbackScreen />);
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Refused later');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledTimes(1));
+
+    mockPost.mockRejectedValue(new ApiHttpError('Invalid feedback payload', 422));
+    await act(() => flushFeedbackQueue());
+
+    expect(screen.getByText('Refused later')).toBeOnTheScreen();
+    expect(screen.getByText(/^AGI did not accept this report/)).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByLabelText('Delete'));
+    expect(screen.getByText('Refused later')).toBeOnTheScreen();
+    const [title, body, buttons] = (Alert.alert as jest.Mock).mock.calls.at(-1) as [
+      string,
+      string,
+      Array<{ text: string; onPress?: () => void }>,
+    ];
+    expect(title).toBe('Delete this report?');
+    expect(body).toContain('cannot be recovered');
+    act(() => buttons.find((button) => button.text === 'Delete')?.onPress?.());
+    expect(screen.queryByText('Refused later')).not.toBeOnTheScreen();
+  });
+
+  it('keeps an objection that is refused after its form was closed', async () => {
+    mockSearchParams = { appeal: 'safety_refusal', messageId: 'message-1' };
+    let refuse: (reason: unknown) => void = () => undefined;
+    mockPost.mockImplementationOnce(() => new Promise((_, reject) => (refuse = reject)));
+    const view = render(<FeedbackScreen />);
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'It was a recipe');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    view.unmount();
+    await act(async () => refuse(new ApiHttpError('Invalid feedback payload', 400)));
+
+    render(<FeedbackScreen />);
+    expect(screen.getByText('It was a recipe')).toBeOnTheScreen();
+  });
+
+  it('says on an objection that the ids of the answer and its chat go too', () => {
+    const view = render(<FeedbackScreen />);
+    expect(screen.queryByText(/ID of the refused answer/)).not.toBeOnTheScreen();
+    view.unmount();
+
+    mockSearchParams = { appeal: 'safety_refusal', messageId: 'm', conversationId: 'chat-7' };
+    render(<FeedbackScreen />);
+    expect(
+      screen.getByText(/^The ID of the refused answer and the ID of its chat go with your report/),
+    ).toBeOnTheScreen();
+  });
+
+  it('keeps the words on the screen when the server refuses the report', async () => {
+    mockPost.mockRejectedValue(new ApiHttpError('Invalid feedback payload', 400));
+    render(<FeedbackScreen />);
+
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Not accepted');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+
+    await waitFor(() =>
+      expect(Alert.alert).toHaveBeenCalledWith(
+        'Feedback not sent',
+        expect.stringContaining('was not accepted'),
+      ),
+    );
+    expect(screen.getByDisplayValue('Not accepted')).toBeTruthy();
+  });
+
+  it('sends nothing while no account can be confirmed', async () => {
+    invalidateCloudAccount();
+    render(<FeedbackScreen />);
+
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'No account');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+
+    await waitFor(() =>
+      expect(Alert.alert).toHaveBeenCalledWith(
+        'Feedback not sent',
+        'Could not confirm your account. Try again.',
+      ),
+    );
+    expect(mockPost).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue('No account')).toBeTruthy();
   });
 });
 
@@ -274,12 +545,13 @@ type ImportedReact = typeof import('react');
 
 describe('feedback picture, device model and conversation', () => {
   const CONVERSATION_ID = '01a26f76-53ca-7000-91e4-dc96a868fb07';
-  const CHOICE = { name: 'Let our team open this conversation' };
+  const CHOICE = { name: 'Send this conversation’s ID, not its messages' };
 
   beforeEach(() => {
     jest.clearAllMocks();
     mockFocusEffects.length = 0;
     mockSearchParams = {};
+    signInFresh();
     mockPost.mockResolvedValue({ success: true });
     useChatAppModeStore.setState({ appMode: 'cloud' });
     jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
@@ -305,11 +577,15 @@ describe('feedback picture, device model and conversation', () => {
     });
   });
 
-  it('refuses a picture over the 4 MB the server keeps', async () => {
+  it('refuses a picture that would not fit through the hosting', async () => {
     mockLaunchImageLibrary.mockResolvedValue({
       canceled: false,
       assets: [
-        { uri: 'file:///tmp/big.jpg', base64: 'A'.repeat(6_000_000), mimeType: 'image/jpeg' },
+        {
+          uri: 'file:///tmp/big.jpg',
+          base64: 'A'.repeat(4 * 1024 * 1024 + 4),
+          mimeType: 'image/jpeg',
+        },
       ],
     });
     render(<FeedbackScreen />);
@@ -317,7 +593,7 @@ describe('feedback picture, device model and conversation', () => {
     fireEvent.press(screen.getByLabelText('Add a screenshot or photo'));
 
     await waitFor(() =>
-      expect(Alert.alert).toHaveBeenCalledWith('Picture too large', expect.any(String)),
+      expect(Alert.alert).toHaveBeenCalledWith('Picture too large', 'Choose a picture under 3 MB.'),
     );
     expect(screen.queryByLabelText('Remove picture')).not.toBeOnTheScreen();
   });
@@ -337,7 +613,7 @@ describe('feedback picture, device model and conversation', () => {
     fireEvent.press(screen.getByLabelText('Send feedback'));
 
     await waitFor(() => expect(mockPost).toHaveBeenCalled());
-    expect(mockPost.mock.calls[0]?.[1]).not.toHaveProperty('conversation');
+    expect(mockPost.mock.calls[0]?.[1].metadata).not.toHaveProperty('conversation_id');
   });
 
   it('sends only a reference to the conversation once the person turns the choice on', async () => {
@@ -350,8 +626,20 @@ describe('feedback picture, device model and conversation', () => {
 
     await waitFor(() => expect(mockPost).toHaveBeenCalled());
     expect(mockPost.mock.calls[0]?.[1]).toMatchObject({
-      conversation: { id: CONVERSATION_ID, include: true },
+      metadata: { conversation_id: CONVERSATION_ID, client: { component: 'chat' } },
     });
+  });
+
+  it('does not carry the choice over to another conversation', () => {
+    mockSearchParams = { conversationId: CONVERSATION_ID };
+    const view = render(<FeedbackScreen />);
+    fireEvent(screen.getByRole('switch', CHOICE), 'valueChange', true);
+    expect(screen.getByRole('switch', CHOICE)).toBeChecked();
+
+    mockSearchParams = { conversationId: '01a26f76-53ca-7000-91e4-dc96a868fb08' };
+    view.rerender(<FeedbackScreen />);
+
+    expect(screen.getByRole('switch', CHOICE)).not.toBeChecked();
   });
 
   it('offers neither a picture nor the conversation in Local Mode, which sends by email', () => {
@@ -361,6 +649,51 @@ describe('feedback picture, device model and conversation', () => {
 
     expect(screen.queryByRole('switch', CHOICE)).not.toBeOnTheScreen();
     expect(screen.queryByLabelText('Add a screenshot or photo')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('switch', { name: 'Attach diagnostics' })).not.toBeOnTheScreen();
+    expect(screen.queryByText(/Sent with your report/)).not.toBeOnTheScreen();
+  });
+
+  it('leaves the picture to the queue when the person goes back while it is being sent', async () => {
+    const uri = 'file:///cache/ImagePicker/going.png';
+    mockLaunchImageLibrary.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri, base64: 'aGVsbG8=', mimeType: 'image/png' }],
+    });
+    let fail: (reason: unknown) => void = () => undefined;
+    mockPost.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    const view = render(<FeedbackScreen />);
+    fireEvent.press(screen.getByLabelText('Add a screenshot or photo'));
+    await screen.findByLabelText('Remove picture');
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'In a hurry');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+
+    view.unmount();
+    await act(async () => fail(new TypeError('Network request failed')));
+
+    expect(mockDiscardPickerCopy).not.toHaveBeenCalledWith(uri);
+    expect(mockStorage.get('feedback-queue:v1')).toContain(uri);
+  });
+
+  it('says that the picture could not be stored', async () => {
+    mockLaunchImageLibrary.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file:///tmp/shot.png', base64: 'aGVsbG8=', mimeType: 'image/png' }],
+    });
+    mockPost.mockResolvedValue({ success: true, screenshot_stored: false });
+    render(<FeedbackScreen />);
+    fireEvent.press(screen.getByLabelText('Add a screenshot or photo'));
+    await screen.findByLabelText('Remove picture');
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'With picture');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+
+    await waitFor(() =>
+      expect(Alert.alert).toHaveBeenCalledWith(
+        'Thank you',
+        expect.stringContaining('could not be stored'),
+        expect.any(Array),
+      ),
+    );
   });
 
   it('deletes the picker copy of a picture once it is sent or removed', async () => {

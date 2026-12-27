@@ -59,6 +59,7 @@ import {
   emitIdentitySecurityEvent,
   handleIdentitySecurityEvent,
   IDENTITY_SECURITY_EVENT_KEYS,
+  readLatestCompromiseOpenedAt,
   readOpenCompromiseResponse,
   resolveCompromiseResponse,
   respondToAccountCompromise,
@@ -262,6 +263,7 @@ describe('respondToAccountCompromise', () => {
         responseId: 'resp-1',
         sessionsRevoked: ended.length,
         sessionsFailed: failed.length,
+        sweepIncomplete: false,
         deviceCredentialsRevoked: 0,
         passwordResetRequired: true,
         supportPath: ACCOUNT_COMPROMISE_SUPPORT_PATH,
@@ -420,6 +422,34 @@ describe('respondToAccountCompromise', () => {
     expect(mocks.observe).not.toHaveBeenCalled();
   });
 
+  it('ends device sign-ins and tells the owner when the session list cannot be read', async () => {
+    mocks.revoke.mockRejectedValue(
+      Object.assign(new Error('Service Unavailable'), { status: 503 }),
+    );
+    query.mockImplementation(async (sql: string) =>
+      sql.includes('update public.account_compromise_responses')
+        ? [{ id: 'resp-1', user_id: 'user-1', sessions_revoked: 0, sessions_failed: 0 }]
+        : [{ id: 'resp-1' }],
+    );
+
+    const response = await respondToAccountCompromise(db, identity, {
+      userId: 'user-1',
+      trigger: 'impossible_travel',
+    });
+
+    expect(response).toMatchObject({ sessionsRevoked: 0, sweepIncomplete: true });
+    expect(
+      query.mock.calls.some(([sql]) => String(sql).includes('update device_refresh_tokens')),
+    ).toBe(true);
+    expect(mocks.compromiseNotice).toHaveBeenCalledWith(
+      db,
+      expect.objectContaining({ cleanupIncomplete: true }),
+    );
+    expect(mocks.audit).toHaveBeenCalledWith(
+      expect.objectContaining({ eventType: 'account_compromise_contained', outcome: 'failure' }),
+    );
+  });
+
   it('requests a sweep without excluding the session that asked', async () => {
     const response = await respondToAccountCompromise(db, identity, {
       userId: 'user-1',
@@ -563,6 +593,7 @@ describe('respondToAccountCompromise', () => {
         responseId: 'resp-1',
         sessionsRevoked: 2,
         sessionsFailed: failed.length,
+        sweepIncomplete: incomplete,
         deviceCredentialsRevoked: 0,
         passwordResetRequired: true,
         supportPath: ACCOUNT_COMPROMISE_SUPPORT_PATH,
@@ -760,6 +791,22 @@ describe('readOpenCompromiseResponse', () => {
   it('answers null when nothing is open', async () => {
     query.mockResolvedValueOnce([]);
     await expect(readOpenCompromiseResponse(db, 'user-1')).resolves.toBeNull();
+  });
+});
+
+describe('readLatestCompromiseOpenedAt', () => {
+  it('counts a response that has already been closed', async () => {
+    const openedAt = new Date('2026-09-18T12:00:00.000Z');
+    query.mockResolvedValueOnce([{ opened_at: openedAt.toISOString() }]);
+
+    await expect(readLatestCompromiseOpenedAt(db, 'user-1')).resolves.toEqual(openedAt);
+    expect(String(query.mock.calls[0]?.[0])).not.toMatch(/resolved_at/);
+    expect(query.mock.calls[0]?.[1]).toEqual(['user-1']);
+  });
+
+  it('answers null when there never was one', async () => {
+    query.mockResolvedValueOnce([]);
+    await expect(readLatestCompromiseOpenedAt(db, 'user-1')).resolves.toBeNull();
   });
 });
 

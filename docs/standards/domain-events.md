@@ -2,13 +2,51 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-09-20
+Last updated: 2026-12-26
 
-Every durable event the product raises, with the module that writes it, what its
-payload may carry, who reads it and how long the record is kept. The table is
-pinned by `packages/contracts/cloud-contracts/src/__tests__/domain-events.test.ts`
-against `DOMAIN_EVENTS`, so an event added to the catalogue without a row here
-fails that test rather than going undocumented.
+The catalogue of durable business events: how an event is named, what its payload may
+carry, who may read it and how long the record is kept. It is a contract. Part of it is
+in use today and part of it is not, and "What is emitted today" below says which.
+The test `packages/contracts/cloud-contracts/src/__tests__/domain-events.test.ts` compares this file
+with `DOMAIN_EVENTS` in `packages/contracts/cloud-contracts/src/domain-events.ts`, so an event added to
+the catalogue without a mention here fails that test rather than going undocumented.
+
+This page does not describe how work moves between parts of the system. That is jobs,
+schedules, triggers and webhooks, in `docs/architecture/background-work-and-events.md`.
+Product analytics events are a separate vocabulary with their own consent rules.
+
+## What is emitted today
+
+There is no event bus and no event table. One module emits catalogued events:
+`apps/web/lib/audit-domain-events.ts`. When server code records a security audit event with
+`recordAuditEvent` (`apps/web/lib/security-audit.ts`), a small map (`AUDITED_DOMAIN_EVENTS`) says
+whether that audit event is also a domain event. If it is, an envelope is built, and its name, its id
+and its data class are written into the audit record as `domain_event`, `domain_event_id` and
+`domain_event_data_class`. The rest of the envelope is not stored. A refused or failed action does not
+become an event unless the map allows that outcome.
+
+| Emitted now                                              | When                                                                         |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `identity.session.started`, `identity.session.completed` | sign in, sign out                                                            |
+| `identity.data.exported`                                 | a data export                                                                |
+| `workspace.member.granted`, `workspace.member.revoked`   | a member joins or is removed, by a person, by SSO or by a directory          |
+| `workspace.policy.changed`                               | a policy or setting is changed, by a workspace administrator or by our staff |
+| `billing.subscription.changed`                           | a plan change                                                                |
+| `billing.credits.exceeded`                               | a spending limit is reached                                                  |
+| `connector.grant.granted`, `connector.grant.revoked`     | a connector is added or removed                                              |
+| `skill.install.completed`                                | a skill is installed                                                         |
+| `trust.egress.denied`                                    | a request to a provider or host is refused                                   |
+
+Every other event in the catalogue is declared and not emitted. The list, with the reason for each, is
+`RECORDED_GAPS` in `scripts/check-domain-event-emitters.mjs`. The reason given for the consequential
+ones is that no audit event is written for them yet. Do not build anything that waits for one of them.
+
+`pnpm check:domain-event-emitters` keeps this honest. It fails when a module builds envelopes without
+being named as an emitter, when an emitter uses a name the catalogue lacks, when an event is neither
+emitted nor in the list of gaps, and when an event in that list is emitted after all.
+
+What follows is the contract every emitter and consumer must keep. Where a rule needs a store of
+events or a consumer that keeps keys, no code does it yet: today the audit record is the only sink.
 
 ## The name
 
@@ -35,7 +73,7 @@ subject it carries:
   an event supplies a key of its own so a retry and a re-raise are told apart.
 
 Producers mint envelopes with `createDomainEventEnvelope()`. Nothing else may
-build one: the builder is where the catalogue's retention and classification
+build one, and the guard above reads the source for it: the builder is where the catalogue's retention and classification
 reach the record.
 
 ## Immutability
@@ -45,11 +83,12 @@ of everything the envelope asserts, insensitive to key order and to absent
 optional fields, and `assertDomainEventUnchanged()` is what a store calls on a
 second delivery of an id it already holds. An identical fingerprint is a
 redelivery to drop; a different one is a producer bug and is refused rather than
-silently overwriting what consumers have already read.
+silently overwriting what consumers have already read. Both functions are tested; no
+product code calls them yet, because no store of events exists.
 
 ## Idempotent consumption
 
-A consumer keeps the `dedupeKey` of everything it has handled and drops a
+A consumer must keep the `dedupeKey` of everything it has handled and drop a
 repeat. The key is stable across redeliveries of the same event, which is what
 makes at-least-once delivery safe to build on. `apps/web/lib/server/idempotency.ts`
 is the same contract at the HTTP edge.
@@ -145,9 +184,23 @@ old rows cannot supply stays optional for as long as those rows are kept.
 | `trust.egress.approved`        | audit-event       | yes           | none       | none                                   | security    | audit-log, siem-export |
 | `trust.egress.denied`          | audit-event       | yes           | none       | none                                   | security    | audit-log, siem-export |
 
-Owners by namespace are in `DOMAIN_EVENT_OWNERS`: `chat`, `project`, `memory`,
-`schedule`, `skill`, `connector`, `artifact` and `workspace` are written by
-`apps/web/lib/services`, `billing` by `apps/web/lib/server/payments`, `identity`
-by `apps/web/lib/identity` and `trust` by `apps/web/lib/security`. Each is a
-path rather than a team name, so a rename fails the test instead of leaving a
-reader with a name nobody answers to.
+Owners by namespace are in `DOMAIN_EVENT_OWNERS`: `apps/web/lib/services` for
+`chat`, `project`, `memory`, `schedule`, `skill`, `connector`, `artifact` and
+`workspace`, `apps/web/lib/server/payments` for `billing`, `apps/web/lib/identity` for
+`identity` and `apps/web/lib/security` for `trust`. An owner is the code that decides
+when the event has happened. It is not the code that writes it today: that is the one
+module named above. Each owner is a path rather than a team name, so a rename fails the
+test instead of leaving a reader with a name nobody answers to.
+
+## Adding an event
+
+1. Add it to `DOMAIN_EVENTS` with its verb, data class, consumers and retention.
+2. Add its row to the table above.
+3. Emit it. If the action already records an audit event, map that event in
+   `AUDITED_DOMAIN_EVENTS`; if not, record the audit event first, because a consequential
+   event owes one. If nothing can emit it yet, do not add it: the list of gaps only shrinks.
+4. Run `pnpm check:domain-event-emitters` and the contract test.
+
+Whether the product will need a stored event stream, rather than events carried by the
+audit record, is not decided. Until it is, "consumer" in this page means a sink that
+is allowed to read the event, not a program that is subscribed to it.

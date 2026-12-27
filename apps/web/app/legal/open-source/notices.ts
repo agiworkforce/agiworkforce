@@ -3,7 +3,7 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 export type NoticeSource = 'web' | 'desktop' | 'cli';
 
 export interface NoticePackage {
-  ecosystem: 'npm' | 'cargo';
+  ecosystem: 'npm' | 'cargo' | 'derived';
   name: string;
   version: string;
   license: string;

@@ -234,3 +234,18 @@ describe('the log record an operator reads', () => {
     expect(attributes['hasSecret']).toBe(false);
   });
 });
+
+describe('the ids that tie log lines together', () => {
+  it('keeps an id of digits only, which reads like a payment card, and masks that number elsewhere', () => {
+    const ids = {
+      trace_id: '41111111111111114111111111111111',
+      span_id: '6089809087595665',
+      parent_span_id: '4111111111111111',
+    };
+    expect(redactLogRecord({ ...ids, inner: ids })).toEqual({ ...ids, inner: ids });
+    expect(redactLogRecord({ note: ids.parent_span_id })['note']).not.toContain('4111');
+    expect(redactLogRecord({ span_id: `${ids.parent_span_id} 12/29` })['span_id']).not.toContain(
+      '4111',
+    );
+  });
+});

@@ -6,10 +6,13 @@ basis: "code inspection and project documents"
 second_reader: "not challenged"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # API and shared contracts
 
-Every app talks to one hosted API (apps/web/app/api, 609 route files) through shared contract packages. cloud-contracts holds wire schemas, header names, the API version and typed clients. types holds shared types, the error taxonomy and TypeScript generated from Rust (crates/agiworkforce-protocol). An OpenAI-compatible gateway has a hand-written OpenAPI file. Rate limits and errors are centralized. Guards catch drift.
+Every app talks to one hosted API (apps/web/app/api) through shared contract packages. cloud-contracts holds wire schemas, header names, the API version and typed clients. types holds shared types, the error taxonomy and TypeScript generated from Rust (crates/agiworkforce-protocol). An OpenAI-compatible gateway has a hand-written OpenAPI file. Rate limits and errors are centralized. Guards catch drift.
+
+Which service calls which, how each call proves itself, and what we depend on outside: [services-and-dependencies.md](../../docs/architecture/services-and-dependencies.md). This page covers the HTTP surface and the contract packages.
 
 ## What it is and why it exists
 
@@ -33,7 +36,7 @@ Product requirements this serves: managed-cloud access is one AGI Subscription s
 
 ### 1. The API surface
 
-The web app has 609 `route.ts` files under `apps/web/app/api`, counted by `find`. [code] (apps/web/app/api). Top-level groups, with route-file counts:
+The web app has 662 route files under `apps/web/app/api`, 661 named `route.ts` and `og/route.tsx`, counted on 2026-12-26 with `git ls-files`. [code] (apps/web/app/api). The table shows the groups and their counts as read on 2026-11-24; new groups since then include `developers`, `models`, `ads` and `waitlist`:
 
 | Group | What it holds (inferred from folder names) | Route files |
 | --- | --- | --- |
@@ -49,7 +52,7 @@ The web app has 609 `route.ts` files under `apps/web/app/api`, counted by `find`
 | `support`, `feedback`, `help`, `telemetry`, `health`, `status`, `version`, `releases`, `download*` | Support, health and release info | 23, 1, 1, 1, 1, 1, 1, 5, 2 |
 | `v1/providers/[providerId]/stream` | A retired endpoint; it answers 410 `CANONICAL_COMPLETION_REQUIRED` for every caller | 1 |
 
-The `__tests__`, `og` folders hold no route file. [code] (apps/web/app/api/v1/providers/[providerId]/stream/route.ts:1-10; apps/web/lib/server/retired-managed-execution.ts:7-13). The group list above is read from the folder listing and counts. What each group does beyond its name is [inferred].
+The `__tests__` folder holds no route file; `og` holds one, `route.tsx`. [code] (apps/web/app/api/v1/providers/[providerId]/stream/route.ts:1-10; apps/web/lib/server/retired-managed-execution.ts:7-13). The group list above is read from the folder listing and counts. What each group does beyond its name is [inferred].
 
 Authentication coverage: `route-authentication.json` lists the routes that deliberately skip the account and tenant gate and says why; `check:route-account-gate` enforces it. [code] (packages/contracts/types/src/route-authentication.json:1-5).
 
@@ -70,7 +73,7 @@ Three scopes exist: `models:read`, `inference:write`, `usage:read`. A key issued
 
 ### 3. Public API description
 
-`apps/web/public/openapi.json` is OpenAPI 3.0.0, titled "AGI Workforce API", version 1.0.0, server `https://agiworkforce.com/api`. It documents 29 paths: the gateway and run-resume endpoints, voice live sessions, usage, checkout/upgrade, `/me`, organization members and invitations, schedule runs and connector permissions. It names three credential types: session bearer, AGI API key (`sk_live_`/`sk_test_`) and workspace key (`agiadm_`). [code] (apps/web/public/openapi.json, read with a script). It is hand-written, not generated from the routes [inferred: no generator found]. A test checks it against the code: every route an API key can reach is documented, scopes match, and the published rate-limit table matches `rateLimitConfigs`. [code] (apps/web/app/api/llm/v1/__tests__/developer-api-contract.test.ts:56-110, :233-262). It is public to signed-out callers. [code] (apps/web/e2e/public-openapi-bundle.spec.ts:18-24; a written test, run status [unknown]).
+`apps/web/public/openapi.json` is OpenAPI 3.0.0, titled "AGI Workforce API", version 1.0.0, server `https://agiworkforce.com/api`. It documents 35 paths with 41 operations (counted on 2026-12-26), among them: the gateway and run-resume endpoints, voice live sessions, usage, checkout/upgrade, `/me`, organization members and invitations, schedule runs and connector permissions. It names three credential types: session bearer, AGI API key (`sk_live_`/`sk_test_`) and workspace key (`agiadm_`). [code] (apps/web/public/openapi.json, read with a script). It is hand-written, not generated from the routes [inferred: no generator found]. A test checks it against the code: every route an API key can reach is documented, scopes match, and the published rate-limit table matches `rateLimitConfigs`. [code] (apps/web/app/api/llm/v1/__tests__/developer-api-contract.test.ts:56-110, :233-262). It is public to signed-out callers. [code] (apps/web/e2e/public-openapi-bundle.spec.ts:18-24; a written test, run status [unknown]).
 
 ### 4. Shared contracts and managed cloud clients
 
@@ -141,13 +144,13 @@ Limits are configuration in `rateLimitConfigs`; the doc table is pinned by test 
 
 The bucket is the verified user when the request carries a Clerk JWT or first-party device token; an `sk_live_`/`sk_test_` key is not verified locally, so it falls back to the client IP. [code] (rate-limit.ts:1034-1068). Chat completions passes an explicit `user:<id>` so it is per user for every credential. [code] (auth-gate.ts:274).
 
-Plan scaling: keys in `TIER_SCALED_KEYS` multiply the base by the plan's `maxConcurrentTurns`. `llm-completion`, `audio-transcription` and `chat-conversation` are in the set. [code] (rate-limit.ts:934-966). The doc says no developer route passes a plan tier today, so developer limits are flat. [requirement] (docs/standards/api-rate-limits.md:64-66). I did not verify the caller side of that claim for every route [unknown].
+Plan scaling: keys in `TIER_SCALED_KEYS` multiply the base by the plan's `maxConcurrentTurns`. `llm-completion`, `audio-transcription` and `chat-conversation` are in the set. [code] (rate-limit.ts:934-966). Which developer limits grow with the plan is in docs/standards/api-rate-limits.md, "Plans".
 
 A non-production env var can scale all ceilings up; production ignores it and logs an error. [code] (rate-limit.ts:40-77).
 
 ### Plans and quotas
 
-Request-rate limits are separate from spend limits. Managed usage over quota answers 402 `insufficient_quota`. [requirement] (docs/standards/api-rate-limits.md:105-111); the embeddings route maps 402 and 429 to `insufficient_quota` (embeddings/route.ts:52-58). Concurrent managed turns per plan come from `BILLING_PLAN_PRODUCT_LIMITS.maxConcurrentTurns`. [requirement] (api-rate-limits.md:109-111). Plan names are in billing-catalog.ts; I did not read it, so plan-by-plan numbers are [unknown] here (see SYS-subscription pages).
+Request-rate limits are separate from spend limits. A spent allowance answers 402 or 429, both of type `insufficient_quota`. [requirement] (docs/standards/api-rate-limits.md, "Related quotas"); the embeddings route maps 402 and 429 to `insufficient_quota` (embeddings/route.ts:52-58). Concurrent managed turns per plan come from `BILLING_PLAN_PRODUCT_LIMITS.maxConcurrentTurns`. [requirement] (api-rate-limits.md:109-111). Plan names are in billing-catalog.ts; I did not read it, so plan-by-plan numbers are [unknown] here (see SYS-subscription pages).
 
 ### Modes
 
@@ -198,15 +201,11 @@ How a new endpoint or a changed type reaches each app. Steps are what the reposi
 
 ### New endpoint
 
-1. Add `route.ts` under `apps/web/app/api/...`, wrapped in `withErrorHandler`. A route missing tests, observability or states fails `check:route-tests`, `check:route-observability`, `check:route-states`. [requirement] (docs/standards/http-api-surface.md:81-92).
-2. Put the request and response schemas in `packages/contracts/cloud-contracts/src`, export from `index.ts`, and register the module in the ownership guard's list. [code] (scripts/check-cloud-contract-ownership.mjs:14-40). `check:route-shared-contracts` fails a client-called route that does not import a shared contract unless it is in the shrinking baseline. [code] (scripts/check-route-shared-contracts.mjs:3-7).
-3. Add a rate-limit entry to `rateLimitConfigs` and choose fail open or closed; call `withRateLimit`. [code] (rate-limit.ts:79, :1234).
-4. If the route is public or skips the account gate, add it to `route-authentication.json` with a reason. [code] (route-authentication.json:1-5).
-5. If an API key may call it, add a scope check via `getUserScopedDb(request, { apiKeyScope })` and document it in `openapi.json`; the contract test fails on an undocumented key route. [code] (developer-api-contract.test.ts:93-110).
-6. Add the typed client method in the managed-cloud client and use it from each app. Each app passes its own fetch, so the same client works on Web, Desktop, Mobile, VS Code, Chrome. [code] (managedCloudChat.ts:1-6).
-7. For the CLI, add the Rust struct in `apps/cli/src/cloud/` and a golden fixture in `cloud-contracts/src/__fixtures__`; `check:cli-wire-parity` compares them. [code] (scripts/check-cli-wire-parity.mjs:12-30).
-8. Adding an endpoint or an optional field is compatible; removing or narrowing is breaking and follows the deprecation policy. [requirement] (docs/standards/http-api-surface.md:107-111).
-9. An app that needs the new endpoint and lacks it should check what it knows before calling; the version header and `CLIENT_UPDATE_REQUIRED` exist for forced updates. [code] (client-upgrade-refusals.json). Desktop (Electron) shows the hosted web app, so it gets web changes on deploy. [requirement] (AGENTS.md section 5). Store apps (Mobile, extensions) reach users only after a release. [inferred]
+The server steps, in order, are in `docs/standards/http-api-surface.md`, "Add a route". What follows is the client side.
+1. Add the typed client method in the managed-cloud client and use it from each app. Each app passes its own fetch, so the same client works on Web, Desktop, Mobile, VS Code, Chrome. [code] (managedCloudChat.ts:1-6).
+2. For the CLI, add the Rust struct in `apps/cli/src/cloud/` and a golden fixture in `cloud-contracts/src/__fixtures__`; `check:cli-wire-parity` compares them. [code] (scripts/check-cli-wire-parity.mjs:12-30).
+3. Adding an endpoint or an optional field is compatible; removing or narrowing is breaking and follows the deprecation policy. [requirement] (docs/standards/http-api-surface.md:107-111).
+4. An app that needs the new endpoint and lacks it should check what it knows before calling; the version header and `CLIENT_UPDATE_REQUIRED` exist for forced updates. [code] (client-upgrade-refusals.json). Desktop (Electron) shows the hosted web app, so it gets web changes on deploy. [requirement] (AGENTS.md section 5). Store apps (Mobile, extensions) reach users only after a release. [inferred]
 
 ### Changed Rust protocol type
 
@@ -224,7 +223,7 @@ Append to `API_CONTRACT_VERSIONS`; raise the floor only on purpose. The Rust CLI
 
 | Gap | Basis |
 | --- | --- |
-| The OpenAPI file covers 29 paths of 609 route files. Most first-party routes are undescribed publicly. | [code] (openapi.json paths; apps/web/app/api route count) |
+| The OpenAPI file covers a small part of the routes. Most first-party routes are undescribed publicly. | [code] (openapi.json paths; apps/web/app/api route count) |
 | The OpenAPI file is hand-kept; no generator was found. Only key-reachable routes and error statuses are tested against code. | [inferred] (developer-api-contract.test.ts:56-110) |
 | API-key traffic shares one bucket per client IP on `/models`, `/credits/balance` and others, so effective per-key limits are lower. | [requirement] (docs/standards/api-rate-limits.md:57-62), [code] (rate-limit.ts:1034-1068) |
 | `/embeddings` reuses the `chat-conversation` limit key, so it shares a bucket class with conversation operations; `/models` reuses the generic `default` key. | [code] (embeddings/route.ts:126; models/route.ts:233) |
@@ -256,7 +255,7 @@ Note from AGENTS.md section 12: `apps/web` runs its own Vitest major, so use the
 
 | Fact | Basis | Source |
 |---|---|---|
-| apps/web/app/api holds 609 route.ts files across about 90 top-level groups. | seen in a real run | `find apps/web/app/api -name route.ts | wc -l returned 609 in this session (a read-only listing, not a project run record)` (not found) |
+| apps/web/app/api held 662 route files across about 90 top-level groups on 2026-12-26. | read in the code | `apps/web/app/api` |
 | The developer gateway base is /api/llm/v1 and is OpenAI-compatible; an alias host maps five /v1 paths plus /health. | read in the code | `apps/web/lib/api-host-route-contract.ts:1-26`; `docs/standards/http-api-surface.md:16-23` |
 | Three API key scopes exist: models:read, inference:write, usage:read; a key with no scopes gets all three. | read in the code | `apps/web/lib/api-key-scopes.ts:1`; `apps/web/lib/api-key-scopes.ts:28-32` |
 | Embeddings accepts a session token only; an API key is refused because the route declares no scope. | read in the code | `apps/web/app/api/llm/v1/embeddings/route.ts:198`; `apps/web/lib/api-auth.ts:439-442`; `apps/web/public/openapi.json (/llm/v1/embeddings description)` |
@@ -268,12 +267,12 @@ Note from AGENTS.md section 12: `apps/web` runs its own Vitest major, so use the
 | The API contract version is 2026-09-17 and the minimum supported equals it; callers naming an older version get CLIENT_UPDATE_REQUIRED, callers naming none are served. | read in the code | `packages/contracts/cloud-contracts/src/client-handshake.ts:19-30`; `scripts/config/client-upgrade-refusals.json:3-8` |
 | Every surface sends x-agi-surface, x-agi-client-version and x-agi-api-version; each app has its own header builder, and the CLI's is a Rust copy. | read in the code | `packages/contracts/types/src/client-handshake-contract.json`; `scripts/config/client-sdk-contract.json:21-46`; `apps/cli/src/cloud/handshake.rs:6-9` |
 | Rust protocol types are exported by ts-rs through a test and a staging directory into packages/contracts/types/src/generated/protocol (654 files); pnpm generate:protocol-types writes and pnpm check:protocol-types compares. | read in the code | `scripts/generate-protocol-types.mjs:11-45`; `crates/agiworkforce-protocol/tests/export_bindings.rs:1-20`; `package.json:420-421` |
-| The public OpenAPI file is hand-kept, version 1.0.0, with 29 paths and three credential schemes (session bearer, sk_ API key, agiadm_ workspace key). | read in the code | `apps/web/public/openapi.json` |
+| The public OpenAPI file is hand-kept, version 1.0.0, with three credential schemes (session bearer, sk_ API key, agiadm_ workspace key). | read in the code | `apps/web/public/openapi.json` |
 | withErrorHandler wraps routes, assigns a request id, hides unsafe error text behind generic messages, and stamps API version headers. | read in the code | `apps/web/lib/error-handler.ts:44-110`; `apps/web/lib/error-handler.ts:237-290` |
 | Errors are classed once (authentication, entitlement, rate_limit, quota, provider_unavailable and others) with retryable and suggestedAction fields. | read in the code | `packages/contracts/types/src/error-taxonomy.ts:20-45`; `packages/contracts/types/src/error-taxonomy.json:1-30` |
 | Managed cloud clients are factories taking a fetch function; Web, Desktop, Mobile, VS Code and Chrome call them, while the CLI uses Rust clients guarded by golden fixtures. | read in the code | `packages/contracts/cloud-contracts/src/managed-cloud-chat-client.ts:250`; `apps/mobile/services/managedCloudChat.ts:1-6`; `apps/cli/src/cloud/contract_fixtures.rs:1-12` |
 | /api/v1/providers/{providerId}/stream is retired and answers 410 CANONICAL_COMPLETION_REQUIRED. | read in the code | `apps/web/app/api/v1/providers/[providerId]/stream/route.ts:1-10`; `apps/web/lib/server/retired-managed-execution.ts:7-13` |
-| Concurrent managed turns are capped per plan by BILLING_PLAN_PRODUCT_LIMITS.maxConcurrentTurns, separate from request-rate limits; usage over quota answers 402 insufficient_quota. | stated requirement | `docs/standards/api-rate-limits.md:105-111` |
+| Concurrent managed turns are capped per plan by BILLING_PLAN_PRODUCT_LIMITS.maxConcurrentTurns, separate from request-rate limits; a spent allowance answers 402 or 429 of type insufficient_quota. | stated requirement | `docs/standards/api-rate-limits.md:105-111` |
 | Routes that skip the account and tenant gate are listed with reasons in route-authentication.json and enforced by check:route-account-gate. | read in the code | `packages/contracts/types/src/route-authentication.json:1-5` |
 | Rate-limit ceilings can be scaled up only outside production; production ignores the env scale and logs an error. | read in the code | `apps/web/lib/rate-limit.ts:40-77` |
 | The public Desktop shows the hosted web app, so route changes reach it on web deploy; the Tauri build reaches Rust only through registered commands. | stated requirement | `AGENTS.md section 5` |
@@ -285,9 +284,7 @@ Note from AGENTS.md section 12: `apps/web` runs its own Vitest major, so use the
 ## Open questions
 
 - Which database tables store API keys, workspace keys and request audit data was not opened here.
-- Does the web route set a plan tier on any developer route, so that tier scaling applies? The doc says none do; each route was not checked.
 - How the OpenAPI file is kept in step with routes beyond the key-reachable ones: no generator found, process is unconfirmed.
-- What exact fields the OpenAI-style error body carries on every gateway route, and whether a single error shape is intended.
 - Whether the api.agiworkforce.com alias has been deployed and verified live; no run record was read.
 - Whether local-mode and own-key-mode users must sign in for any call to these routes (sync, entitlements); this is the account question the brief separates from payment.
 - Plan-by-plan concurrency and usage numbers in billing-catalog.ts were not read.
@@ -298,5 +295,3 @@ Note from AGENTS.md section 12: `apps/web` runs its own Vitest major, so use the
 ## Project documents found out of date
 
 - `packages/contracts/cloud-contracts/src/index.ts header comment`: Says the typed clients are shared by Web, Desktop, Mobile, and the Services compatibility facade, and omits VS Code and Chrome, which also use them. The code says: VS Code and Chrome extension files call createManagedCloud* factories, and no packages/services/src directory exists. (packages/contracts/cloud-contracts/src/index.ts:1-8; apps/extension-vscode/src/utils/managedCloudChat.ts; apps/extension/src/features/cloud-bridge/projectsClient.ts; ls packages/services/src failed)
-- `docs/standards/http-api-surface.md`: Describes run control as `runs/{runId}` carrying pause, resume, steer and archive, and does not name the extra `chat/completions/guest` route or the `resume/stream` and `steer/{steerId}` routes in the tree. The OpenAPI file lists only runs/{runId}/resume for run control. The code says: Route files exist for runs/[runId]/{pause,archive,resume,resume/stream,steer,steer/[steerId]} and chat/completions/guest. (find apps/web/app/api/llm; apps/web/public/openapi.json paths; docs/standards/http-api-surface.md:76-79)
-- `docs/standards/api-rate-limits.md`: No contradiction found in the limits table; the table matches rateLimitConfigs and is pinned by a test. Its Last updated date (2026-09-27) predates later rate-limit changes I could not date, so freshness is unverified. The code says: Limits and fail modes match rate-limit.ts at the cited lines. (apps/web/lib/rate-limit.ts:282-286, :354-363, :399-403, :836-840; developer-api-contract.test.ts:233-262)

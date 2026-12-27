@@ -1,14 +1,19 @@
 'use client';
 
 import { useId, useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import {
+  SUPPORT_REPORT_FIELDS,
+  SUPPORT_REPORT_FIELD_LABEL,
   SUPPORT_TICKET_MAX_TAGS,
   SUPPORT_TICKET_TAG_PATTERN,
   TICKET_STATUS_LABEL,
   describeDiagnostics,
   type SupportDeskCaseDetail,
+  type SupportDeskCaseReport,
 } from '@agiworkforce/cloud-contracts/support';
 
+import { feedbackScreenshotUrl } from '@/features/admin/services/founder-console-client';
 import {
   REFUND_ASSESSMENT_LABELS,
   REFUND_REQUEST_STATUS_LABELS,
@@ -132,6 +137,8 @@ export function DeskCasePanel({
           </div>
         ) : null}
       </section>
+
+      {detail.report ? <ReportSection report={detail.report} /> : null}
 
       <DeskCaseActions detail={detail} viewer={viewer} />
 
@@ -299,6 +306,55 @@ export function DeskCasePanel({
         </ol>
       </section>
     </div>
+  );
+}
+
+/** What the customer's app sent with the report this case answers, and the way back to it. */
+function ReportSection({ report }: { report: SupportDeskCaseReport }) {
+  const [missing, setMissing] = useState(false);
+  const screenshot = report.screenshotKey ? feedbackScreenshotUrl(report.screenshotKey) : null;
+  return (
+    <section className={SECTION} aria-labelledby="desk-report">
+      <h3 id="desk-report" className={HEADING}>
+        Report
+      </h3>
+      <dl className={DL}>
+        <Fact label="Sent">{formatDateTime(report.sentAt)}</Fact>
+        {report.writtenAt ? <Fact label="Written">{formatDateTime(report.writtenAt)}</Fact> : null}
+        {report.pagePath ? <Fact label="Page">{report.pagePath}</Fact> : null}
+        {SUPPORT_REPORT_FIELDS.map((field) => {
+          const value = report.context[field];
+          return value ? (
+            <Fact key={field} label={SUPPORT_REPORT_FIELD_LABEL[field]}>
+              {value}
+            </Fact>
+          ) : null;
+        })}
+      </dl>
+      {screenshot === null ? null : missing ? (
+        <p className="text-xs text-muted-foreground">Screenshot unavailable</p>
+      ) : (
+        <a
+          href={screenshot}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block overflow-hidden rounded-lg border border-border"
+        >
+          <img
+            src={screenshot}
+            alt="Screenshot attached to this report"
+            className="block w-full"
+            onError={() => setMissing(true)}
+          />
+        </a>
+      )}
+      <Link
+        href={`/admin/support?pane=feedback&report=${encodeURIComponent(report.feedbackId)}`}
+        className="self-start text-sm underline underline-offset-2"
+      >
+        Open the report
+      </Link>
+    </section>
   );
 }
 

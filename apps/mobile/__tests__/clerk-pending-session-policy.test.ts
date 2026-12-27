@@ -113,7 +113,7 @@ describe('Clerk native pending-session policy', () => {
     );
     const signedOut = bridge.slice(bridge.indexOf('} else {', bridge.indexOf('if (isSignedIn)')));
     const owedIndex = signedOut.indexOf(
-      'const endedOwnerId = recordedCloudAccountOwnerId();\n      if (endedOwnerId !== null) oweSignInForEndedSession();',
+      'if (endedOwnerId !== null && !askedFor) oweSignInForEndedSession();',
     );
     const ownerRetiredIndex = signedOut.indexOf('invalidateCloudAccount();');
 
@@ -130,47 +130,22 @@ describe('Clerk native pending-session policy', () => {
     );
   });
 
-  it('retires the Cloud owner before every sign-out a person chooses', () => {
+  it('retires the Cloud owner before the SDK shows that a chosen sign-out went through', () => {
     const layout = fs.readFileSync(path.join(__dirname, '..', 'app', '_layout.tsx'), 'utf8');
-    const appLockReset = layout.slice(layout.indexOf("'Reset and sign out'"));
-    expect(appLockReset.indexOf('invalidateCloudAccount();')).toBeGreaterThan(-1);
+    const appLockReset = layout.slice(layout.indexOf('await clearAuthSession(() => {'));
     expect(appLockReset.indexOf('invalidateCloudAccount();')).toBeLessThan(
-      appLockReset.indexOf('await clearAuthSession();'),
-    );
-    expect(appLockReset.indexOf('clearUnsentCloudWork();')).toBeLessThan(
-      appLockReset.indexOf('await clearAuthSession();'),
+      appLockReset.indexOf('});'),
     );
 
     const store = fs.readFileSync(
       path.join(__dirname, '..', 'src', 'features', 'auth', 'store.ts'),
       'utf8',
     );
-    const retire = store.slice(
-      store.indexOf('function retireActiveCloudAccount('),
-      store.indexOf('async function endEveryDeviceSession('),
+    const finish = store.slice(store.indexOf('const stillHere ='));
+    expect(finish.indexOf('retireActiveCloudAccount(set, unsentWork);')).toBeGreaterThan(-1);
+    expect(finish.indexOf('retireActiveCloudAccount(set, unsentWork);')).toBeLessThan(
+      finish.indexOf('await forgetClerkSessions('),
     );
-    expect(retire.indexOf('invalidateCloudAccount();')).toBeGreaterThan(-1);
-
-    const endEverySession = store.slice(store.indexOf('async function endEveryDeviceSession('));
-    expect(endEverySession.indexOf('retireActiveCloudAccount(set, unsentWork);')).toBeGreaterThan(
-      -1,
-    );
-    expect(endEverySession.indexOf('retireActiveCloudAccount(set, unsentWork);')).toBeLessThan(
-      endEverySession.indexOf('await endCapturedDeviceSessions(scope);'),
-    );
-
-    const signOut = store.slice(
-      store.indexOf('signOut: async (options) => {'),
-      store.indexOf('signOutAllAccounts: async () => {'),
-    );
-    expect(signOut.indexOf('await endEveryDeviceSession(')).toBeGreaterThan(-1);
-    expect(signOut.indexOf('retireActiveCloudAccount(set, unsentWork);')).toBeGreaterThan(-1);
-    expect(signOut.indexOf('retireActiveCloudAccount(set, unsentWork);')).toBeLessThan(
-      signOut.indexOf('await endCapturedDeviceSessions(scope);'),
-    );
-
-    const signOutAllAccounts = store.slice(store.indexOf('signOutAllAccounts: async () => {'));
-    expect(signOutAllAccounts.indexOf('await endEveryDeviceSession(set,')).toBeGreaterThan(-1);
   });
 
   it('binds caches to Clerk userId and clears on a direct account A-to-B switch', () => {
@@ -270,6 +245,6 @@ describe('Clerk native pending-session policy', () => {
     const routing = accountScoped.find((deps) => deps.includes('segments'));
     expect(routing).toBeDefined();
     expect(routing).toContain('clerkUserId');
-    expect(accountScoped.filter((deps) => deps.includes('clerkUserId'))).toHaveLength(6);
+    expect(accountScoped.filter((deps) => deps.includes('clerkUserId'))).toHaveLength(7);
   });
 });

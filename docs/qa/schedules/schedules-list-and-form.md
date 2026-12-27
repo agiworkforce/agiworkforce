@@ -155,7 +155,7 @@ First run: to confirm
 | 21 | Click "When It May Run, And What Happens If It Fails" | "Only run during" with "Any time", "Retries After A Failed Run" with 0, "First Retry After (Minutes)" with 5, "If A Run Is Missed" with "Run it once, late", and "Only run when this page changes" with grey words "https://example.com/status.json" | 2 s |
 | 22 | Click the list "Only run during" | "Any time", "Business hours (Mon to Fri, 09:00 to 17:00)", "Mornings (every day, 06:00 to 12:00)", "Evenings (every day, 18:00 to 23:00)" and "Weekends (Sat and Sun, 09:00 to 21:00)" | 2 s |
 | 23 | Press Escape | The list closes, the dialog stays | 1 s |
-| 24 | Click the list "If A Run Is Missed" | "Run it once, late" and "Skip it and wait for the next occurrence", and "A missed occurrence is recorded on the run history and written to the audit log either way." | 2 s |
+| 24 | Click the list "If A Run Is Missed" | "Run it once, late" and "Skip it and wait for the next occurrence", and "A missed occurrence is recorded on the run history and written to the audit log either way."; with "One time" chosen, "A one-time task that is more than a day late is paused instead of run." follows | 2 s |
 | 25 | Press Escape | The list closes | 1 s |
 | 26 | Scroll to "Routine notifications" | Switches "When completed", "When failed, skipped or paused", "When approval is needed", "Mobile push" and "Email", all on, under "Push and email also follow your account notification settings." | 2 s |
 | 27 | Click the switch "Email" | It is off | 1 s |
@@ -396,7 +396,10 @@ Take a screenshot of the whole window, and write the step number, the words you 
 | What | Why it cannot run here |
 | --- | --- |
 | A run that starts by itself at its time, "Skipped" rows, retries, "Run it once, late" | The local stack has no timer that starts scheduled runs. BLOCKED |
-| A run that pauses for approval: "Paused: a run needed your approval. Approve or deny it in Run History; if the request expired, resume the schedule to run it again.", "Review", "Waiting for your approval", "Needs approval" | It needs a tool that asks, from a connector, which is not released. BLOCKED |
+| An event schedule whose run waits for approval: "A run needs your approval. Approve or deny it in the run history. New events still start runs until the request expires; after that they are skipped until you resume the schedule. To stop them now, turn off its triggers.", "Review" | It needs an event from GitHub or Slack and a tool that asks. BLOCKED |
+| A run that pauses for approval: "Paused: a run needed your approval. Approve or deny it in Run History; if the request expired, resume the schedule to run it again. If it has triggers, new events still start runs until the request expires.", "Review", "Waiting for your approval", "Needs approval" | It needs a tool that asks, from a connector, which is not released. BLOCKED |
+| "Run now" pressed in a second window while the first run is still going: "This schedule is already running. Its result will be in the run history." on the card | It needs a run that lasts long enough to press twice, which spends usage. BLOCKED |
+| "Run now" pressed again after its answer was lost: "No new run started, because your earlier Run now already ran. Press Run now again to start another." above the list | The network must fail after the run started and before its answer. BLOCKED |
 | "Connect one", "Reading your connectors…", "Try again" under "Connectors" | Connectors are not released; the form only says "Connectors for scheduled runs are coming soon." BLOCKED |
 | "Load more schedules", "Loading More…", "Retry loading more schedules" | Needs more than 50 schedules on one account. BLOCKED |
 | "Load More Runs", "Retry Loading More Runs", "Show more results" | Needs more than 20 runs on the account. BLOCKED |

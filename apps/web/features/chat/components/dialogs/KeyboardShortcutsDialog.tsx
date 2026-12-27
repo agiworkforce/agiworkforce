@@ -22,8 +22,10 @@ import {
   chordFromKeyboardEvent,
   formatShortcutKeys,
   isRebindableShortcut,
+  shortcutClashes,
   withShortcutBindings,
   type KeyboardShortcutDoc,
+  type ShortcutClash,
 } from '../../hooks/use-keyboard-shortcuts';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { memoWhenClosed } from '@shared/lib/memo-when-closed';
@@ -91,20 +93,35 @@ function bindingMessage(
   return `${keys} is already used by ${check.by}.`;
 }
 
+function clashMessage({ other, runs }: ShortcutClash, keys: string): string {
+  return runs
+    ? `${keys} is also set for ${other}, which does not run while this one has it.`
+    : `${keys} already runs ${other}. Record other keys for one of them.`;
+}
+
 interface ShortcutRowProps {
   shortcut: KeyboardShortcutDoc;
   effective: readonly KeyboardShortcutDoc[];
   isMac: boolean;
+  clash: ShortcutClash | undefined;
   enabled: boolean;
   onEnabledChange: (enabled: boolean) => void;
 }
 
-function ShortcutRow({ shortcut, effective, isMac, enabled, onEnabledChange }: ShortcutRowProps) {
+function ShortcutRow({
+  shortcut,
+  effective,
+  isMac,
+  clash,
+  enabled,
+  onEnabledChange,
+}: ShortcutRowProps) {
   const setShortcutBinding = useSettingsStore((state) => state.setShortcutBinding);
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const errorId = useId();
+  const messageId = useId();
   const keys = formatShortcutKeys(shortcut, isMac);
+  const message = error ?? (clash ? clashMessage(clash, keys.join(' ')) : null);
 
   const cancelRecording = () => {
     setRecording(false);
@@ -154,9 +171,9 @@ function ShortcutRow({ shortcut, effective, isMac, enabled, onEnabledChange }: S
     const chord = chordFromKeyboardEvent(event.nativeEvent, isMac);
     if (!chord) return;
     const check = checkShortcutBinding(shortcut, chord, effective);
-    const message = bindingMessage(check, formatShortcutKeys(chord, isMac).join(' '), isMac);
-    if (message) {
-      setError(message);
+    const refusal = bindingMessage(check, formatShortcutKeys(chord, isMac).join(' '), isMac);
+    if (refusal) {
+      setError(refusal);
       return;
     }
     const original = findShortcut(shortcut.id);
@@ -179,7 +196,7 @@ function ShortcutRow({ shortcut, effective, isMac, enabled, onEnabledChange }: S
                 : `Change keys for ${shortcut.description}, now ${keys.join(' ')}`
             }
             aria-pressed={recording}
-            aria-describedby={error ? errorId : undefined}
+            aria-describedby={message ? messageId : undefined}
             {...(recording ? { [INLINE_EDIT_ATTRIBUTE]: '' } : {})}
             onClick={() => {
               setError(null);
@@ -214,9 +231,13 @@ function ShortcutRow({ shortcut, effective, isMac, enabled, onEnabledChange }: S
           />
         ) : null}
       </div>
-      {error ? (
-        <p id={errorId} role="alert" className="basis-full text-end text-sm text-destructive-text">
-          {error}
+      {message ? (
+        <p
+          id={messageId}
+          role={error ? 'alert' : undefined}
+          className="basis-full text-end text-sm text-destructive-text"
+        >
+          {message}
         </p>
       ) : null}
     </li>
@@ -245,6 +266,7 @@ export function KeyboardShortcutsPane({
   const restoreShortcutDefaults = useSettingsStore((state) => state.restoreShortcutDefaults);
 
   const effective = useMemo(() => withShortcutBindings(shortcuts, bindings), [shortcuts, bindings]);
+  const clashes = useMemo(() => shortcutClashes(effective, disabledIds), [effective, disabledIds]);
   const changedCount = effective.filter((doc, index) => doc !== shortcuts[index]).length;
   const atDefaults = disabledIds.length === 0 && changedCount === 0;
 
@@ -335,6 +357,7 @@ export function KeyboardShortcutsPane({
                 shortcut={shortcut}
                 effective={effective}
                 isMac={isMac}
+                clash={clashes.get(shortcut.id)}
                 enabled={!disabledIds.includes(shortcut.id)}
                 onEnabledChange={(next) => setShortcutEnabled(shortcut.id, next)}
               />

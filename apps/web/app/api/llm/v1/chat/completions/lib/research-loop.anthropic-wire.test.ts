@@ -69,7 +69,7 @@ vi.mock('./tool-loop-anthropic', async (importOriginal) => {
 
 import type Anthropic from '@anthropic-ai/sdk';
 import { translateAnthropicStream } from '@agiworkforce/providers-anthropic';
-import { requireProviderDefaultModel } from '@agiworkforce/types';
+import { requireProviderDefaultModel, type StreamChunk } from '@agiworkforce/types';
 import {
   buildToolLoopStream,
   chunksToOpenAiSse,
@@ -516,5 +516,155 @@ describe('research loop over the REAL Anthropic wire', () => {
       (message) => message.role === 'tool',
     );
     expect(toolResult?.content).toContain('Node.js 24 entered Active LTS');
+  });
+});
+
+describe('research loop when a provider-run search fails', () => {
+  const NOTHING_FOUND = textBlock(9, 'Notes.\nREADY_TO_REPORT');
+
+  function failedSearchBlocks(startIndex: number, errorCode: string): unknown[] {
+    const id = `srvtool_${startIndex}`;
+    return [
+      {
+        type: 'content_block_start',
+        index: startIndex,
+        content_block: { type: 'server_tool_use', id, name: 'web_search' },
+      },
+      { type: 'content_block_stop', index: startIndex },
+      {
+        type: 'content_block_start',
+        index: startIndex + 1,
+        content_block: {
+          type: 'web_search_tool_result',
+          tool_use_id: id,
+          content: { type: 'web_search_tool_result_error', error_code: errorCode },
+        },
+      },
+      { type: 'content_block_stop', index: startIndex + 1 },
+    ];
+  }
+
+  const roundOf = (...searches: unknown[][]): unknown[] => [
+    messageStart(),
+    ...searches.flat(),
+    ...NOTHING_FOUND,
+    ...messageEnd('end_turn'),
+  ];
+  const answered = (startIndex: number) =>
+    webSearchBlocks(startIndex, PLAN_QUERIES[0]!, [
+      { url: `https://nodejs.org/en/${startIndex}`, title: `Node.js ${startIndex}` },
+    ]);
+
+  async function runRounds(rounds: unknown[][], maxIterations: number) {
+    const turns = [PLAN_TURN, ...rounds, SYNTHESIS_TURN];
+    let call = 0;
+    streamMock.mockImplementation(async (_provider, _processed, _request, responseModel, sink) =>
+      anthropicWireStream(turns[Math.min(call++, turns.length - 1)]!, responseModel, sink),
+    );
+    const persisted: ResearchRunReport[] = [];
+    const run = await collectRun(
+      runResearchLoop(
+        makeProcessed(),
+        { userId: 'user-1', token: 'tok' },
+        {
+          maxIterations,
+          maxSearches: 12,
+          persistReport: async (report) => {
+            persisted.push(report);
+          },
+        },
+      ),
+    );
+    return { run, report: persisted[0]! };
+  }
+
+  it('closes one planned question per search that answered, and none for one that failed', async () => {
+    const { report } = await runRounds(
+      [roundOf(answered(1), failedSearchBlocks(3, 'unavailable'))],
+      3,
+    );
+
+    expect(report.steps.slice(0, 3)).toMatchObject([
+      { status: 'completed' },
+      { status: 'failed', note: expect.stringContaining('The search failed') },
+      { status: 'dropped', note: expect.stringContaining('not searched') },
+    ]);
+  });
+
+  it('asks again for the questions a failed search left open', async () => {
+    const { report } = await runRounds(
+      [
+        roundOf(answered(1), failedSearchBlocks(3, 'too_many_requests')),
+        roundOf(answered(5), answered(7)),
+      ],
+      5,
+    );
+
+    const secondRound = streamMock.mock.calls[2]?.[2] as { messages: Array<{ content: string }> };
+    expect(secondRound.messages.at(-1)?.content).toContain(PLAN_QUERIES[1]);
+    expect(secondRound.messages.at(-1)?.content).not.toContain(PLAN_QUERIES[0]);
+    expect(report.steps.slice(0, 3).map((step) => step.status)).toEqual([
+      'completed',
+      'completed',
+      'completed',
+    ]);
+  });
+
+  it('ends as an error when every provider-run search failed', async () => {
+    const { run, report } = await runRounds([roundOf(failedSearchBlocks(1, 'unavailable'))], 3);
+
+    expect(run.raw).toContain('Deep research could not search the web');
+    expect(run.raw).not.toContain(REPORT_TEXT);
+    expect(report.status).toBe('failed');
+  });
+
+  it('does not call a search refused for the turn allowance a failed one', async () => {
+    const { report } = await runRounds(
+      [roundOf(answered(1), failedSearchBlocks(3, 'max_uses_exceeded'))],
+      3,
+    );
+
+    expect(report.steps.slice(0, 3).map((step) => step.status)).toEqual([
+      'completed',
+      'dropped',
+      'dropped',
+    ]);
+  });
+
+  it('reads the failure a provider reports beside an empty result list', async () => {
+    const failedChunks = [
+      { type: 'server-tool-use', toolUseId: 'ws_1', name: 'web_search' },
+      { type: 'text-delta', delta: 'Notes.' },
+      {
+        type: 'server-tool-result',
+        toolUseId: 'ws_1',
+        isError: true,
+        payload: { type: 'web_search_tool_result', tool_use_id: 'ws_1', content: [] },
+      },
+      { type: 'stop', reason: 'end_turn' },
+    ] as StreamChunk[];
+    let call = 0;
+    streamMock.mockImplementation(async (_provider, _processed, _request, responseModel, sink) =>
+      call++ === 0
+        ? anthropicWireStream(PLAN_TURN, responseModel, sink)
+        : chunksToOpenAiSse(
+            (async function* () {
+              yield* failedChunks;
+            })(),
+            responseModel,
+            'openai-passthrough',
+            sink,
+          ),
+    );
+
+    const run = await collectRun(
+      runResearchLoop(
+        makeProcessed(),
+        { userId: 'user-1', token: 'tok' },
+        { maxIterations: 3, maxSearches: 12 },
+      ),
+    );
+
+    expect(run.raw).toContain('Deep research could not search the web');
   });
 });

@@ -57,6 +57,10 @@ vi.mock('../templates', async (importOriginal) => ({
 
 type EntitlementModule = typeof import('@/lib/services/entitlement-resolution');
 
+const resolveEntitlementBundle = vi.fn(async () => ({
+  entitled: true,
+  subscription: { plan_tier: 'premium' },
+}));
 vi.mock('@/lib/services/effective-subscription-service', async () => ({
   EntitlementBundle: vi.fn(),
   EntitlementResolutionOptions: vi.fn(),
@@ -66,10 +70,7 @@ vi.mock('@/lib/services/effective-subscription-service', async () => ({
   isSeatBearingBillingPlan: vi.fn(),
   provisionSeatMemberCreditAccounts: vi.fn(),
   resolveEntitledPlanTier: vi.fn(),
-  resolveEntitlementBundle: async () => ({
-    entitled: true,
-    subscription: { plan_tier: 'premium' },
-  }),
+  resolveEntitlementBundle: () => resolveEntitlementBundle(),
   resolveEffectiveSubscription: async () => ({ plan_tier: 'premium' }),
   usageAllowanceSubject: (
     await vi.importActual<EntitlementModule>('@/lib/services/entitlement-resolution')
@@ -246,6 +247,25 @@ describe('a refused sandbox provision is countable as a provision that failed', 
     }
 
     expect(wrong).toEqual([]);
+  });
+
+  it('never reports a billing or plan lookup outage as the plan being out of sandboxes', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    const causes: string[] = [];
+
+    reserveSandboxComputeInterval.mockResolvedValueOnce({
+      outcome: 'refused',
+      error: { status: 503, code: 'billing_unavailable' },
+    } as never);
+    expect(
+      await getE2BExecutor(chatScope('user-ledger-down') as never, (cause) => causes.push(cause)),
+    ).toBeNull();
+
+    resolveEntitlementBundle.mockRejectedValueOnce(new Error('the database did not answer'));
+    const { planTier: _unknown, ...withoutTier } = chatScope('user-plan-unread');
+    expect(await getE2BExecutor(withoutTier as never, (cause) => causes.push(cause))).toBeNull();
+
+    expect(causes).toEqual(['provider-error', 'provider-error']);
   });
 
   it('closes the span ok only when a sandbox was actually handed back', async () => {

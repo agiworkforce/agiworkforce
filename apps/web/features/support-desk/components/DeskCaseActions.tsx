@@ -115,6 +115,8 @@ export function DeskCaseActions({
       }
     });
 
+  const accountPage = userId ? viewer.accountHref(userId) : null;
+
   return (
     <section className={SECTION} aria-labelledby="desk-actions">
       {dialog}
@@ -123,9 +125,11 @@ export function DeskCaseActions({
         Actions
       </h3>
       {userId ? (
-        <a className={BUTTON} href={viewer.accountHref(userId)}>
-          Open the account
-        </a>
+        accountPage ? (
+          <a className={BUTTON} href={accountPage}>
+            Open the account
+          </a>
+        ) : null
       ) : (
         <p className="text-sm text-muted-foreground">
           A signed-out visitor has no account to open.
@@ -162,8 +166,9 @@ export function DeskCaseActions({
         <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
           <h4 className="text-sm font-medium">Restore access</h4>
           <p className="text-xs text-muted-foreground">
-            Only after you have verified the requester owns this account. Each action ends every
-            session signed in to it.
+            Only after you have verified the requester owns this account. Each action signs out
+            every browser, phone, app and command line. A new sign-in email must already be
+            confirmed on the account.
           </p>
           <button
             type="button"
@@ -173,7 +178,7 @@ export function DeskCaseActions({
               confirm({
                 title: 'Remove two-factor authentication?',
                 description:
-                  'The account signs in with its password or email code alone until the owner sets two-factor up again. Every signed-in session ends.',
+                  'The account signs in with its password or email code alone until the owner sets two-factor up again. Every signed-in session and device ends.',
                 confirmLabel: 'Remove two-factor',
                 destructive: true,
                 onConfirm: () => recover({ action: 'remove_second_factor' }),
@@ -199,7 +204,7 @@ export function DeskCaseActions({
               confirm({
                 title: `Make ${email.trim()} the sign-in email?`,
                 description:
-                  'The account signs in with this address from now on and every signed-in session ends. The old address stays on the account until the owner removes it.',
+                  'Every other email address is removed from the account, and so is any Google, Apple, Microsoft or GitHub sign-in that uses a different address. A passkey or a company sign-in already on the account keeps working. Every signed-in session and device ends.',
                 confirmLabel: 'Replace email',
                 destructive: true,
                 onConfirm: () => recover({ action: 'replace_email', email: email.trim() }),

@@ -3,6 +3,7 @@
 import { I18nextProvider } from 'react-i18next';
 import i18n from './i18n';
 import { WaitlistModalProvider } from '@/features/marketing/components/WaitlistModal';
+import { ScriptNonceProvider } from '@shared/components/AccountCoverScript';
 import { ThemeProvider } from '@shared/components/ThemeProvider';
 import { SonnerToaster } from '@agiworkforce/ui/sonner';
 import { configureArtifactSandboxOrigin } from '@agiworkforce/unified-chat/artifact-sandbox';
@@ -39,7 +40,7 @@ export default function Providers({
     <ThemeProvider nonce={nonce}>
       <I18nextProvider i18n={i18n}>
         <WaitlistModalProvider>
-          {children}
+          <ScriptNonceProvider nonce={nonce}>{children}</ScriptNonceProvider>
           <AppToaster />
         </WaitlistModalProvider>
       </I18nextProvider>

@@ -25,7 +25,10 @@ import {
   classifyError,
   toStreamErrorClassification,
   resolveValidatedBaseUrl,
+  endableRequest,
   withStreamIdleWatchdog,
+  PROVIDER_SDK_MAX_RETRIES,
+  withReconnect,
 } from '@agiworkforce/provider-runtime';
 import { translateChatRequest, translateOpenAIStream } from '@agiworkforce/providers-openai';
 
@@ -72,9 +75,10 @@ export function createVercelGatewayAdapter(
   );
 
   const sdk = new OpenAI({
+    maxRetries: PROVIDER_SDK_MAX_RETRIES,
     ...(config.apiKey ? { apiKey: config.apiKey } : {}),
     baseURL: baseUrl,
-    ...(config.fetch ? { fetch: config.fetch } : {}),
+    fetch: withReconnect(config.fetch),
   });
 
   return {
@@ -141,16 +145,17 @@ export function createVercelGatewayAdapter(
 
         const normalizer = createVercelGatewayUsageNormalizer();
 
+        const request = endableRequest(signal);
         const sdkStream = await sdk.chat.completions.create(
           params as unknown as Parameters<typeof sdk.chat.completions.create>[0],
-          { signal },
+          { signal: request.signal },
         );
         const normalizedSource = normalizer.normalizeSource(
           sdkStream as unknown as Parameters<typeof normalizer.normalizeSource>[0],
         );
         const translated = translateOpenAIStream(normalizedSource);
         const enriched = normalizer.enrichOutput(translated);
-        const watched = withStreamIdleWatchdog(enriched);
+        const watched = withStreamIdleWatchdog(enriched, { request });
         for await (const chunk of watched) {
           yield chunk;
         }

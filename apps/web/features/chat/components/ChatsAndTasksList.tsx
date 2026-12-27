@@ -29,6 +29,7 @@ import { useUnreadConversations } from '@shared/hooks/use-unread-conversations';
 import { AGI_WORK_MODE, useChatStore, type Conversation } from '@shared/stores/web-chat-store';
 import { useConversations } from '@/lib/hooks/useConversations';
 import { useManagedCloudProjects } from '@/features/projects';
+import { unarchivedProjects } from '@/features/projects/lib/unarchived-projects';
 import {
   conversationDeleteConfirm,
   conversationHref,
@@ -109,7 +110,8 @@ export function ChatsAndTasksList() {
   const workModeByConversation = useChatStore((state) => state.workModeByConversation);
   const loadingConversationIds = useChatStore((state) => state.loadingConversationIds);
   const streamingConversationIds = useChatStore((state) => state.streamingConversationIds);
-  const { projects } = useManagedCloudProjects();
+  const { projects: allProjects } = useManagedCloudProjects();
+  const projects = unarchivedProjects(allProjects);
   const { isUnread } = useUnreadConversations();
   const { confirm, dialog } = useConfirmAction();
 

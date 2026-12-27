@@ -4,11 +4,11 @@ import type { AccountUnavailableRefusal } from '@agiworkforce/cloud-contracts';
 
 const mockSignOut = jest.fn();
 jest.mock('../src/features/auth/store', () => ({
-  useAuthStore: (select: (state: { signOut: () => Promise<void> }) => unknown) =>
-    select({ signOut: () => mockSignOut() }),
+  useAuthStore: { getState: () => ({ signOut: () => mockSignOut() }) },
 }));
 
 jest.mock('../src/features/accounts/deviceAccounts', () => ({
+  DeviceAccountError: class DeviceAccountError extends Error {},
   deviceAccountErrorMessage: () => 'Could not log out. Try again.',
 }));
 
@@ -173,7 +173,11 @@ describe('AccountAccessNoticeHost', () => {
     });
 
     expect(mockSignOut).toHaveBeenCalledTimes(1);
-    expect(alert).toHaveBeenCalledWith('Log out failed', 'Could not log out. Try again.');
+    expect(alert).toHaveBeenCalledWith(
+      'Log out failed',
+      'Could not log out. Try again.',
+      expect.any(Array),
+    );
     alert.mockRestore();
   });
 

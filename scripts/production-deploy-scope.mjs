@@ -388,6 +388,8 @@ export const TEST_EXTERNAL_READS = {
     'docs/runbooks/desktop-macos-release.md',
     'docs/security/security.md',
     'docs/standards/domain-events.md',
+    'scripts/check-secrets.mjs',
+    'scripts/config/admin-route-guards-baseline.json',
     'scripts/lib/neon-migrations.mjs',
     'scripts/lib/object-store.mjs',
     'scripts/release/verify-cli-protocol-handshake.mjs',

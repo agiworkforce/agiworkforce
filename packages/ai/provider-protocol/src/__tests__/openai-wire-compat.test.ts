@@ -295,6 +295,23 @@ describe('OpenAIWireAssembler streaming', () => {
     });
   });
 
+  it('says a hosted search failed when its result list is empty for that reason', () => {
+    const assembler = new OpenAIWireAssembler({
+      model: FIXTURE_MODEL_ID,
+      now: NOW,
+      wireMode: 'openai-passthrough',
+    });
+    const payload = { type: 'web_search_tool_result', tool_use_id: 'ws_1', content: [] };
+    const chunk = { type: 'server-tool-result', toolUseId: 'ws_1', payload } as const;
+    const resultOf = (sent: unknown[]) =>
+      (sent.at(-1) as { choices: Array<{ delta: unknown }> }).choices[0]?.delta;
+
+    expect(resultOf(assembler.sseChunks({ ...chunk, isError: true }))).toEqual({
+      x_search_results: { ...payload, is_error: true },
+    });
+    expect(resultOf(assembler.sseChunks(chunk))).toEqual({ x_search_results: payload });
+  });
+
   it('closes a native web_fetch tool call with x_tool_result once the fetch result arrives', () => {
     const assembler = new OpenAIWireAssembler({
       model: FIXTURE_MODEL_ID,

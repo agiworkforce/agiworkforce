@@ -31,6 +31,8 @@ import { deleteMcpOAuthClient, getMcpOAuthClient } from '@/lib/connectors/mcp-oa
 import {
   createPendingAuthorization,
   upsertConnectorOAuthGrant,
+  type ReplacedConnectorAccount,
+  type ConnectorGrantWrite,
   type PendingAuthorization,
 } from '@/lib/connectors/oauth-store';
 import {
@@ -272,7 +274,12 @@ export async function beginMcpAuthorization(
 }
 
 export type McpAuthorizationCompletion =
-  | { status: 'connected'; connectorId: string; grantedScopes: string[] }
+  | {
+      status: 'connected';
+      connectorId: string;
+      grantedScopes: string[];
+      replaced: ReplacedConnectorAccount;
+    }
   | { status: 'superseded' }
   | { status: 'error'; reason: McpAuthorizationFailure; message: string };
 
@@ -281,6 +288,7 @@ export async function completeMcpAuthorization(input: {
   state: string;
   code: string;
   iss?: string | undefined;
+  onAccountReplaced?: Parameters<typeof upsertConnectorOAuthGrant>[5];
 }): Promise<McpAuthorizationCompletion> {
   const { pending } = input;
   const mcpUrl = pending.mcpUrl;
@@ -356,27 +364,41 @@ export async function completeMcpAuthorization(input: {
 
   const grantedScopes = tokens.scope ? tokens.scope.split(/\s+/).filter(Boolean) : [];
 
-  const stored = await upsertConnectorOAuthGrant(
-    pending.userId,
-    pending.connectorId,
-    {
-      accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token ?? null,
-      tokenType: tokens.token_type ?? 'Bearer',
-      grantedScopes,
-      accessTokenExpiresAt:
-        typeof tokens.expires_in === 'number'
-          ? new Date(Date.now() + tokens.expires_in * 1000)
-          : null,
-      tokenEndpoint: pending.tokenEndpoint ?? '',
-      issuer: provider.issuer ?? pending.issuer ?? null,
-      resourceUrl: pending.resourceUrl ?? null,
-      mcpUrl,
-    },
-    { accountLabel: accountLabelFromIdToken(tokens.id_token) },
-    pending.authorizationId,
-  );
-  if (!stored) {
+  let write: ConnectorGrantWrite;
+  try {
+    write = await upsertConnectorOAuthGrant(
+      pending.userId,
+      pending.connectorId,
+      {
+        accessToken: tokens.access_token,
+        refreshToken: tokens.refresh_token ?? null,
+        tokenType: tokens.token_type ?? 'Bearer',
+        grantedScopes,
+        accessTokenExpiresAt:
+          typeof tokens.expires_in === 'number'
+            ? new Date(Date.now() + tokens.expires_in * 1000)
+            : null,
+        tokenEndpoint: pending.tokenEndpoint ?? '',
+        issuer: provider.issuer ?? pending.issuer ?? null,
+        resourceUrl: pending.resourceUrl ?? null,
+        mcpUrl,
+      },
+      { accountLabel: accountLabelFromIdToken(tokens.id_token) },
+      pending.authorizationId,
+      input.onAccountReplaced,
+    );
+  } catch (error) {
+    logger.error(
+      { error, connectorId: pending.connectorId },
+      '[mcp-discovery] authorization could not be saved; nothing was stored',
+    );
+    return {
+      status: 'error',
+      reason: 'unexpected',
+      message: 'The connection could not be saved. Please connect again.',
+    };
+  }
+  if (!write.stored) {
     logger.warn(
       { connectorId: pending.connectorId },
       '[mcp-discovery] authorization was replaced or cancelled before it was saved; nothing was stored',
@@ -389,7 +411,12 @@ export async function completeMcpAuthorization(input: {
     '[mcp-discovery] connector authorized',
   );
 
-  return { status: 'connected', connectorId: pending.connectorId, grantedScopes };
+  return {
+    status: 'connected',
+    connectorId: pending.connectorId,
+    grantedScopes,
+    replaced: write.replaced,
+  };
 }
 
 export type McpRefreshOutcome =

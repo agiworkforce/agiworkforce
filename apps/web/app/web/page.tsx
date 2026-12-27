@@ -49,7 +49,7 @@ const FINAL_CTA_BODY = [
 
 const PROOF_NOTES = [
   'What a reply makes opens as an artifact, in a panel beside the chat with its version history.',
-  'Each reply names the model that answered it in its actions menu.',
+  'Each reply names the model that answered it in its actions menu, except in Research.',
   'Leave the model on Auto, or pick one. On Auto a chat keeps the model it started on, and when Auto moves it to another, that reply shows a receipt line.',
 ] as const;
 

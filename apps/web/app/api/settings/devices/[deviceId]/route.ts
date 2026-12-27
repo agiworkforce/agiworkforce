@@ -16,10 +16,16 @@ import { notifyDeviceDisconnected } from '@/lib/services/account-activity-notifi
 import { revokeSignedOutPushDelivery } from '@/lib/services/push-notification-service';
 import {
   revokeDeviceRefreshCredentials,
-  revokeEveryDeviceRefreshFamily,
+  revokeEveryDeviceRefreshCredential,
 } from '@/lib/server/refresh-token-family';
 import { revokeMobileIntentTokens } from '@/lib/server/mobile-intent-tokens';
-import { revokeEveryOtherSession } from '@/lib/server/session-revocation';
+import {
+  isAlreadyGone,
+  revokeEveryOtherSession,
+  revokeInBatches,
+  unfinishedSweep,
+} from '@/lib/server/session-revocation';
+import { ENDED_SESSION_STATUSES } from '@/lib/server/session-status';
 import {
   propagateDeviceRevocation,
   type DeviceRevocationReason,
@@ -83,6 +89,12 @@ async function handleUnlink(
       })
     : null;
   const remoteControlRevoked = revocation?.remoteWorkStopped ?? false;
+  // Before the delete as well: the registration is the only record of which
+  // session the device holds, so it stays until that session is known to be over.
+  const sessionOutcome = registered?.identitySessionId
+    ? await endIdentitySession(registered.identitySessionId, userId)
+    : 'none';
+  const stillSignedIn = sessionOutcome === 'failed';
   const result = await db.transaction(async (tx) => {
     const owned = registered
       ? [registered]
@@ -114,7 +126,7 @@ async function handleUnlink(
       await revokeMobileIntentTokens(tx, userId, registered?.installId ?? deviceId);
     }
 
-    if (registered) {
+    if (registered && !stillSignedIn) {
       await tx.execute(`delete from device_registrations where id = $1 and user_id = $2`, [
         deviceId,
         userId,
@@ -126,21 +138,22 @@ async function handleUnlink(
         ]);
       }
     }
-    await tx.execute(`delete from desktop_devices where id = $1 and user_id = $2`, [
-      deviceId,
-      userId,
-    ]);
-    await tx.execute(`delete from mobile_devices where id = $1 and user_id = $2`, [
-      deviceId,
-      userId,
-    ]);
+    if (!stillSignedIn) {
+      await tx.execute(`delete from desktop_devices where id = $1 and user_id = $2`, [
+        deviceId,
+        userId,
+      ]);
+      await tx.execute(`delete from mobile_devices where id = $1 and user_id = $2`, [
+        deviceId,
+        userId,
+      ]);
+    }
 
     return {
       kind: device.kind,
       name: device.name,
       revokedCredentialCount: revoked,
       compromiseRecorded,
-      identitySessionId: registered?.identitySessionId ?? null,
     };
   });
 
@@ -148,9 +161,7 @@ async function handleUnlink(
     throw createError.notFound('Device not found');
   }
 
-  const sessionRevoked = result.identitySessionId
-    ? await revokeIdentitySession(result.identitySessionId, userId)
-    : false;
+  const sessionRevoked = sessionOutcome === 'ended';
 
   const loggedOutEverywhere = options.logoutAll
     ? await endEverySession(db, userId, currentSessionId)
@@ -174,16 +185,19 @@ async function handleUnlink(
       lost: options.lost,
       logoutAll: options.logoutAll,
       signalingReachable: revocation?.signalingReachable ?? null,
+      sessionOutcome,
     },
-    'Linked device unlinked',
+    stillSignedIn ? 'Linked device kept: its session could not be ended' : 'Linked device unlinked',
   );
 
-  await notifyDeviceDisconnected(db, {
-    userId,
-    deviceId,
-    kind: result.kind,
-    name: result.name,
-  });
+  if (!stillSignedIn) {
+    await notifyDeviceDisconnected(db, {
+      userId,
+      deviceId,
+      kind: result.kind,
+      name: result.name,
+    });
+  }
 
   await recordAuditEvent({
     userId,
@@ -218,6 +232,7 @@ async function handleUnlink(
     userId,
     eventType: 'session_revoked',
     request,
+    ...(stillSignedIn ? { outcome: 'failure' as const } : {}),
     detail: {
       resourceType: `device:${result.kind}`,
       source,
@@ -227,6 +242,14 @@ async function handleUnlink(
         (loggedOutEverywhere?.ended ?? 0),
     },
   });
+
+  if (stillSignedIn) {
+    throw createError
+      .serviceUnavailable(
+        'This device could not be signed out just now, so it is still linked. Try again in a moment.',
+      )
+      .asUserSafe();
+  }
 
   return NextResponse.json({
     message: options.lost ? 'Device reported lost and unlinked' : 'Device unlinked',
@@ -433,8 +456,12 @@ async function endEverySession(
   userId: string,
   currentSessionId: string | null,
 ): Promise<LogoutEverywhereSweep> {
-  const sweep = await revokeEveryOtherSession(getIdentityProvider(), userId, currentSessionId);
-  await revokeEveryDeviceRefreshFamily(db, userId);
+  const sweep = await revokeEveryOtherSession(
+    getIdentityProvider(),
+    userId,
+    currentSessionId,
+  ).catch((error: unknown) => unfinishedSweep(error, userId));
+  await revokeEveryDeviceRefreshCredential(db, userId);
   const endedSessionIds = [...sweep.ended, ...sweep.alreadyGone];
 
   return {
@@ -445,16 +472,25 @@ async function endEverySession(
   };
 }
 
-async function revokeIdentitySession(sessionId: string, userId: string): Promise<boolean> {
+type SessionEndOutcome = 'ended' | 'already_gone' | 'failed';
+
+// A session that is not this account's is never ended, and never reported as ended either.
+async function endIdentitySession(sessionId: string, userId: string): Promise<SessionEndOutcome> {
   try {
     const identity = getIdentityProvider();
     const session = await identity.getSession(sessionId);
-    if (!session || session.id !== sessionId || session.userId !== userId) return false;
-    await identity.revokeSession(sessionId);
-    return true;
+    if (!session) return 'already_gone';
+    if (session.id !== sessionId || session.userId !== userId) return 'failed';
+    const outcome = await revokeInBatches(identity, [session]);
+    if (outcome.ended.length > 0) return 'ended';
+    if (outcome.alreadyGone.length > 0 || ENDED_SESSION_STATUSES.has(session.status)) {
+      return 'already_gone';
+    }
+    return 'failed';
   } catch (error) {
-    logger.warn({ error, userId }, 'Device identity session could not be revoked');
-    return false;
+    if (isAlreadyGone(error)) return 'already_gone';
+    logger.warn({ error, userId }, 'Device identity session could not be read');
+    return 'failed';
   }
 }
 

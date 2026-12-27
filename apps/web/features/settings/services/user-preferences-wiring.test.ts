@@ -326,7 +326,11 @@ describe('settingsService · getAPIKeys owned transport', () => {
 });
 
 describe('settingsService · uploadAvatar', () => {
-  const file = new File([new Uint8Array(8)], 'me.png', { type: 'image/png' });
+  const ONE_PIXEL_PNG = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  const file = new File([ONE_PIXEL_PNG], 'me.png', { type: 'image/png' });
   const presign = {
     uploadUrl: 'https://storage.example.com/put',
     publicUrl: 'https://cdn.example.com/me.png',
@@ -347,6 +351,63 @@ describe('settingsService · uploadAvatar', () => {
     const result = await settingsService.uploadAvatar(file);
 
     expect(result).toEqual({ data: presign.publicUrl });
+  });
+
+  it('uploads the photo without the place and camera written in it', async () => {
+    const ascii = (text: string) => [...Buffer.from(text, 'latin1')];
+    const segment = (marker: number, payload: number[]) => [
+      0xff,
+      marker,
+      0,
+      payload.length + 2,
+      ...payload,
+    ];
+    const photo = new Uint8Array([
+      0xff,
+      0xd8,
+      ...segment(0xe1, [...ascii('Exif'), 0, 0, ...ascii('MM GPS 37.46N Pixel')]),
+      ...segment(0xc0, [8, 0, 1, 0, 1, 1, 0x11, 0]),
+      ...segment(0xda, [1, 1, 0, 0, 0x3f, 0]),
+      ...ascii('pixels'),
+      0xff,
+      0xd9,
+    ]);
+    fetchMock
+      .mockResolvedValueOnce(makeResponse(presign))
+      .mockResolvedValueOnce(makeResponse({}))
+      .mockResolvedValueOnce(makeResponse({ id: 'u1' }));
+
+    const { settingsService } = await import('./user-preferences');
+    await settingsService.uploadAvatar(new File([photo], 'home.jpg', { type: 'image/jpeg' }));
+
+    const asked = JSON.parse(fetchMock.mock.calls[0]?.[1].body) as Record<string, unknown>;
+    const sent = fetchMock.mock.calls[1]?.[1].body as File;
+    const reader = new FileReader();
+    const text = await new Promise<string>((resolve) => {
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsText(sent, 'latin1');
+    });
+    expect(text).toContain('pixels');
+    expect(text).not.toMatch(/Exif|GPS|Pixel/);
+    expect(asked).toMatchObject({
+      kind: 'avatar',
+      fileName: 'home.jpg',
+      mimeType: 'image/jpeg',
+      byteCount: sent.size,
+    });
+  });
+
+  it('uploads nothing when the place and camera cannot be removed', async () => {
+    const { settingsService } = await import('./user-preferences');
+    const result = await settingsService.uploadAvatar(
+      new File([new Uint8Array(8)], 'broken.jpg', { type: 'image/jpeg' }),
+    );
+
+    expect(result).toEqual({
+      data: '',
+      error: expect.stringContaining('"broken.jpg" was not uploaded.'),
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('sends exactly the headers the server returned, encryption included', async () => {

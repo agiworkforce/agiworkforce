@@ -61,9 +61,9 @@ First run: to confirm
 | --- | --- | --- | --- | --- |
 | 24 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
 | 25 | Loading | Reload | A ring where the picture will be ("Loading image"), then the picture; no broken-picture icon | 40 s |
-| 26 | Loading | Set up MAKE-IMAGE `QA slow` | The waiting words and the square stay the whole time | 120 s |
+| 26 | Loading | Set up MAKE-IMAGE `QA slow` | The waiting words and the square stay the whole time, past a minute too, then the picture. After about six minutes without one: "This image is still being made. It will appear in your Library when it is ready. Use Try again to show it here." with "Try again" | 120 s |
 | 27 | Loading | Set up MAKE-IMAGE `QA stop` | The waiting words and the square button | 30 s |
-| 28 | Loading | Click the square ("Stop generation") while it works. A video has its own "Stop generating" button, which then reads "Stopping…" | "Image generation stopped before a result was received." with "Try again" | 30 s |
+| 28 | Loading | Click the square ("Stop generation") while it works. A video has its own "Stop generating" button, which then reads "Stopping…"; under the video it says "Cancelled. You are not charged and the video will not be delivered. The provider had already started it, so its seconds still count toward your monthly video limit." (Enterprise has no monthly limit, so it reads only "Cancelled. You are not charged and the video will not be delivered."), or "Cancelled before the video was started. You are not charged and no video seconds were used." | "Image generation stopped before a result was received." with "Try again" | 30 s |
 | 29 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 30 | Repeated press | Type `QA once` in a new chat in picture mode | The typed words stand in the field | 5 s |
 | 31 | Repeated press | Rapid-click "Send message" | The first press sends and the button becomes the square, so a later press stops it: one request, and either one picture or "Image generation stopped before a result was received.". Never two pictures | 60 s |
@@ -87,13 +87,16 @@ First run: to confirm
 | 49 | Error | Set up MAKE-IMAGE `QA fail` | Words that the picture could not be made, naming the server's answer, with "Try again" or "Retry" under the message | 30 s |
 | 50 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 51 | Error | Click "Try again" | A blue square, once | 60 s |
-| 52 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
-| 53 | Offline | Click the three dots, then nothing else | The list opens without a connection | 5 s |
-| 54 | Offline | Choose "Download" | A red toast "You appear to be offline. Check your connection.", or a file the browser still held | 15 s |
-| 55 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" in the Network tab | 5 s |
-| 56 | Offline | Click the three dots | The list opens | 3 s |
-| 57 | Offline | Choose "Download" | A file in Downloads | 15 s |
-| 58 | Refresh | Reload | Every picture and its versions are still there | 30 s |
+| 52 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 53 | Offline | Set up MAKE-IMAGE `QA unreachable` | Within about half a minute, words that the picture could not be made, with "Try again". If the picture itself lost its connection: "The connection was lost, so this image may not have started. Check your Library before you try again." | 60 s |
+| 54 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 55 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
+| 56 | Offline | Click the three dots, then nothing else | The list opens without a connection | 5 s |
+| 57 | Offline | Choose "Download" | A red toast "You appear to be offline. Check your connection.", or a file the browser still held | 15 s |
+| 58 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" in the Network tab | 5 s |
+| 59 | Offline | Click the three dots | The list opens | 3 s |
+| 60 | Offline | Choose "Download" | A file in Downloads | 15 s |
+| 61 | Refresh | Reload | Every picture and its versions are still there | 30 s |
 
 ### Pass
 
@@ -223,7 +226,7 @@ First run: to confirm
 | 15 | Click the picture | The large view "Image preview" is open | 5 s |
 | 16 | Press Escape | The view closes | 3 s |
 | 17 | Click "New chat", top of the sidebar | An empty chat | 5 s |
-| 18 | Click the plus ("More composer options") | The menu | 3 s |
+| 18 | Click the plus ("Add attachments and tools") | The menu | 3 s |
 | 19 | Click the line that adds a file | A file window | 5 s |
 | 20 | Choose `picture.png` from `agi-qa-files` | A card "picture.png" over the message box | 20 s |
 | 21 | Click the plus again | The menu | 3 s |

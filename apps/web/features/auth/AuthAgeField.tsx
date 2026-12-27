@@ -41,7 +41,7 @@ export function AuthAgeField({
         label={copy.text('flow.age.label', ACCOUNT_AGE_FIELD_LABEL)}
         type="text"
         inputMode="numeric"
-        pattern="[0-9]*"
+        pattern="\p{Nd}*"
         maxLength={3}
         autoComplete="off"
         aria-required

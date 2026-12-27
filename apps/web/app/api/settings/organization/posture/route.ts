@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { handleCorsPreflightRequest } from '@/lib/cors';
+import { getNeonDb } from '@/lib/server/neon-db';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { logAdminDataAccess } from '@/lib/server/admin-data-access';
 import {
@@ -47,7 +48,9 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     'Your workspace role does not allow viewing the workspace security posture.',
   );
 
-  const posture = await readWorkspacePosture(db, membership.organizationId);
+  // The overview counts rows each behind its own permission. Read through an auditor's handle, a
+  // control that is on would be reported as missing.
+  const posture = await readWorkspacePosture(getNeonDb(), membership.organizationId);
 
   await logAdminDataAccess(request, {
     userId,

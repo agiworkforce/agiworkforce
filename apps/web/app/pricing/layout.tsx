@@ -1,6 +1,6 @@
 import { BILLING_PLAN_PRICING, COMPANY_SITE_NAME } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
-import QueryRuntimeProvider from '../QueryRuntimeProvider';
+import AccountPageProviders from '../AccountPageProviders';
 
 const { free, premium, max, ultra, team } = BILLING_PLAN_PRICING;
 
@@ -11,5 +11,5 @@ export const metadata = buildMetadata({
 });
 
 export default function PricingLayout({ children }: { children: React.ReactNode }) {
-  return <QueryRuntimeProvider>{children}</QueryRuntimeProvider>;
+  return <AccountPageProviders>{children}</AccountPageProviders>;
 }

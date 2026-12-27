@@ -62,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web: button 'Conversation options' with items Rename, 'Edit chat instructions' or 'Add chat instructions', and a submenu 'Move to project' or 'Change project' (apps/web/features/chat/components/ConversationTitleMenu.tsx:137-175).
-- Desktop public (Electron): hosted web, same menus (doc: AGENTS.md section 5), plus a native right-click menu in the main window, Quick Ask, the browser pane and AGI Code (apps/desktop/electron/contextMenu.ts). Retained Tauri code: right-click file menu with New file, New folder, Rename, Delete (apps/desktop/src/features/code/FileTree.tsx:582-660) and tab context menu (apps/desktop/src/features/code/CodeWorkspace.tsx:279,601).
+- Desktop public (Electron): hosted web, same menus (doc: AGENTS.md section 5). Retained Tauri code: right-click file menu with New file, New folder, Rename, Delete (apps/desktop/src/features/code/FileTree.tsx:582-660) and tab context menu (apps/desktop/src/features/code/CodeWorkspace.tsx:279,601).
 - Mobile: long-press a project card opens project actions (apps/mobile/app/(app)/(tabs)/projects.tsx:149-154,401); filter menu 'Show projects' (projects.tsx:176-188); audio route picker (apps/mobile/src/features/voice/components/AudioRoutePicker.tsx).
 - CLI: slash popup opened by typing / and @ popup (apps/cli/src/tui/widgets/command_popup.rs, mention_popup.rs).
 - VS Code: the submenu 'AGI Code' in the editor right-click menu, with commands such as Explain Selection, Fix Issue and Refactor Code (apps/extension-vscode/package.json, agi-workforce.editorMenu).
@@ -110,7 +110,7 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- The Electron Desktop shows web, which has no custom context menu (search found only a default-prevent in SlackSection.tsx:657), and adds a native one of its own: spelling, Look Up, link, image and edit items, only those that apply (apps/desktop/electron/contextMenu.ts).
+- Brief says desktop context menu is missing; the retained Tauri code has one (FileTree.tsx), but Electron Desktop shows web, which has no custom context menu (search found only a default-prevent in SlackSection.tsx:657).
 - Nested menus exist on web only in the files read; mobile, CLI, VS Code and Chrome show none, matching the brief.
 
 **Present but disconnected or switched off**
@@ -257,7 +257,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **No custom context menu on web chat or sidebar items.** Affects: Web and Electron Desktop (whose native menu covers text, links and pictures, not chats). Evidence: search for onContextMenu in apps/web found only SlackSection.tsx:657. Work needed: Add one or mark n/a.
+- **No custom context menu on web chat or sidebar items.** Affects: Web and Electron Desktop. Evidence: search for onContextMenu in apps/web found only SlackSection.tsx:657. Work needed: Add one or mark n/a.
 - **Retained desktop FileTree menu has no test and the brief says missing.** Affects: Desktop Tauri code. Evidence: no FileTree test file in apps/desktop/src/features/code. Work needed: Add tests, correct the brief.
 - **Context menu has no keyboard open path.** Affects: Keyboard users. Evidence: FileTree.tsx:449 opens only on a mouse event. Work needed: Add Shift+F10 or menu key.
 - **Brief code references are stale (background.ts:4526, commandSetup.ts:965).** Affects: Documentation. Evidence: background.ts:4520-4535 is message handling. Work needed: Refresh.
@@ -276,6 +276,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
+- Whether the Electron Desktop adds any native context menu (electron/appMenu.ts exists, not read).
 - Exact chrome menu labels in English (they use translation keys).
 - What the mobile long-press list contains per item.
 - Whether the VS Code view/item menus exist beyond the lines read.

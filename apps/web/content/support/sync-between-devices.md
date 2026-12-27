@@ -5,7 +5,7 @@ path: /chat
 category: account
 tags: sync, devices, same account, other device, phone, chats missing, history, chrome side panel, local chats, temporary chats
 platforms: web, desktop, mobile, chrome
-updated: 2026-12-05
+updated: 2026-12-26
 description: How chats follow your account between the web, AGI Desktop, AGI Mobile and the Chrome side panel, and what stays on one device.
 scope: public
 ---
@@ -15,7 +15,8 @@ scope: public
 Sign in with the same account on each device and choose the workspace you used.
 Your Cloud chats, their messages and the artifacts they made follow the account
 across the web, AGI Desktop and AGI Mobile, so a chat you started on one device
-is there on the others. Sync is included with a {{PLAN.free}} account.
+is there on the others. AGI Desktop is {{STATUS.desktop}} and AGI Mobile is
+{{STATUS.mobile}}. Sync is included with a {{PLAN.free}} account.
 
 A conversation from the Chrome side panel joins that history only when every turn
 ran in Managed Cloud.

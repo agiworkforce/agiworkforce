@@ -269,7 +269,7 @@ describe('runToolLoop, a provider step that stops before any output', () => {
               usage.providerCalls += 1;
               usage.inputTokens += 5_000;
             }
-            controller.error(Object.assign(new Error('upstream overloaded'), { status: 529 }));
+            controller.error(Object.assign(new Error('request refused'), { status: 400 }));
           },
         }),
     );

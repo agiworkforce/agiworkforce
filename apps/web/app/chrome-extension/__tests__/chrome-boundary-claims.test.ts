@@ -194,7 +194,9 @@ describe('/chrome-extension, transmission claims', () => {
     expect(access).toMatch(/the page you are on goes with each message you send/u);
     expect(source).not.toMatch(/only when you ask/u);
     expect(access).toMatch(/press Continue/u);
-    expect(access).toMatch(/never completes a purchase/u);
+    // Until EXT-PURCHASE-SUBMISSION-COVERAGE-01 closes, some checkout forms are missed.
+    expect(access).toMatch(/built to stop before a purchase/u);
+    expect(access).not.toMatch(/never completes a purchase/u);
     expect(access).toMatch(/allow all websites again/u);
   });
 

@@ -559,7 +559,7 @@ export function MemorySection() {
         </p>
       </section>
 
-      <MemorySummaryCard memoryCount={memoryCount} />
+      <MemorySummaryCard memoryCount={memoryCount} memoryOn={!togglesDisabled && settings.memory} />
 
       {/* Exclusions sit ABOVE the memory list: the rule that governs what gets
           saved is more useful before you read what was. */}

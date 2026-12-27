@@ -50,6 +50,8 @@ interface HomeStartersProps {
    * arrive. The rows keep their reserved height hidden until then, so that notice never moves them.
    */
   composerNoticesSettled?: boolean;
+  /** Keeps the place of the starters without showing them, so what is above does not move. */
+  held?: boolean;
 }
 
 export function HomeStarters({
@@ -59,6 +61,7 @@ export function HomeStarters({
   onPrefill,
   onRequest,
   composerNoticesSettled = true,
+  held = false,
 }: HomeStartersProps) {
   const { t } = useTranslation('chat');
   const { openSettings } = useSettingsModal();
@@ -108,7 +111,11 @@ export function HomeStarters({
   }
 
   return (
-    <ul aria-label={t('homeStarters.label')} className={cn(listClass, FADE_IN_CLASS)}>
+    <ul
+      aria-label={t('homeStarters.label')}
+      aria-hidden={held || undefined}
+      className={cn(listClass, held ? 'invisible' : FADE_IN_CLASS)}
+    >
       {starters.map((starter) => {
         const Icon = ICONS[starter.iconName];
         return (

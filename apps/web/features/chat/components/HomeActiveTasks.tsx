@@ -7,7 +7,8 @@ import { toast } from 'sonner';
 import { ListChecks } from '@agiworkforce/icons';
 import { Button, Spinner } from '@agiworkforce/ui';
 import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';
-import { isLiveTaskState, taskStateLabel } from '@agiworkforce/unified-chat';
+import { pollWhileWatched } from '@agiworkforce/client-runtime';
+import { isLiveTaskState, isPausableState, taskStateLabel } from '@agiworkforce/unified-chat';
 import { useAuthStore } from '@shared/stores/authentication-store';
 import {
   useAccountReadFailed,
@@ -82,6 +83,7 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
   const [reloading, setReloading] = useState(false);
   const [clearing, setClearing] = useState(false);
   const mountedRef = useRef(true);
+  const changesRef = useRef(0);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -93,8 +95,14 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
   const load = useCallback(
     async (signal?: AbortSignal) => {
       try {
-        const page = await client.listRuns({ limit: HOME_ACTIVE_FETCH_LIMIT, signal });
-        if (signal?.aborted || !mountedRef.current) return;
+        let changes: number;
+        let page: Awaited<ReturnType<typeof client.listRuns>>;
+        // A list read before a clear or restore finished is older than what the person now sees.
+        do {
+          changes = changesRef.current;
+          page = await client.listRuns({ limit: HOME_ACTIVE_FETCH_LIMIT, signal });
+          if (signal?.aborted || !mountedRef.current) return;
+        } while (changesRef.current !== changes);
         setRuns(page.runs.filter(isTaskRun));
         setLoadFailed(false);
       } catch {
@@ -123,14 +131,15 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
   }, [load, rereadAccount, userId]);
 
   const hasLiveRun = runs?.some((run) => !isFinished(run)) ?? false;
+  const selfAdvancing = runs?.some((run) => isPausableState(runState(run))) ?? false;
 
   useEffect(() => {
     if (!hasLiveRun) return;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void load();
-    }, HOME_ACTIVE_POLL_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, [hasLiveRun, load]);
+    return pollWhileWatched(() => load(), {
+      intervalMs: HOME_ACTIVE_POLL_INTERVAL_MS,
+      selfAdvancing,
+    });
+  }, [hasLiveRun, load, selfAdvancing]);
 
   const restore = useCallback(
     async (runIds: readonly string[]) => {
@@ -139,6 +148,7 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
       );
       const failed = results.filter((result) => result.status === 'rejected').length;
       if (failed > 0) toast.error(failedRestoreMessage(failed));
+      changesRef.current += 1;
       await load();
     },
     [load],
@@ -158,6 +168,7 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
       .map((run) => run.id);
     const failed = finishedRuns.length - cleared.length;
     const clearedIds = new Set(cleared);
+    changesRef.current += 1;
     setRuns((current) => (current ?? []).filter((run) => !clearedIds.has(run.id)));
     setClearing(false);
     if (cleared.length > 0) {

@@ -46,16 +46,16 @@ First run: to confirm
 | 9 | Click "Cancel" | The list shows "Member role" again | 3 s |
 | 10 | Click the bin ("Remove" and the name) | "Remove team member?" with "Remove member" and "Cancel" | 3 s |
 | 11 | Click "Cancel" | Both people are still there | 3 s |
-| 12 | Scroll to "Workspace ownership" | "New owner" showing "Choose a member", "Your role afterwards" showing "Admin", and a greyed out "Transfer ownership"; the lists are read aloud as "Member to receive ownership" and "Your role after the transfer" | 3 s |
+| 12 | Scroll to "Workspace ownership" | "Billing stays with the person who bought the plan.", "New owner" showing "Choose a member", "Your role afterwards" showing "Admin", and a greyed out "Transfer ownership"; the lists are read aloud as "Member to receive ownership" and "Your role after the transfer" | 3 s |
 | 13 | Click the "New owner" list | The other person is in it | 2 s |
 | 14 | Choose the other person | "Transfer ownership" is dark | 2 s |
-| 15 | Click "Transfer ownership" | "Transfer ownership?" saying who gains and what you lose | 3 s |
+| 15 | Click "Transfer ownership" | "Transfer ownership?" saying who gains and what you lose, "Billing does not move." and "If you bought the plan, your card keeps being charged until you cancel it in Settings > Billing." | 3 s |
 | 16 | Click "Cancel" | Nothing changed | 3 s |
 | 17 | Scroll to "Delete this workspace" | A sentence that names 2 members, and "Delete workspace" | 3 s |
 | 18 | Scroll to "Workspace membership" | "Choose a successor. Ownership moves to them as you leave.", "New owner" and a greyed out "Transfer ownership and leave"; the list is read aloud as "New workspace owner" | 3 s |
 | 19 | Click the "Workspace membership" "New owner" list | "Choose a member" and the other person | 2 s |
 | 20 | Choose the other person | "Transfer ownership and leave" is dark | 2 s |
-| 21 | Click "Transfer ownership and leave" | "Transfer ownership and leave?" with "Transfer and leave" and "You cannot undo this yourself." at the end | 3 s |
+| 21 | Click "Transfer ownership and leave" | "Transfer ownership and leave?" with "Transfer and leave", "Billing does not move." and "You cannot undo this yourself." at the end | 3 s |
 | 22 | Click "Cancel" | You are still the owner | 3 s |
 | 23 | Click "Delete workspace" | The page where deletion is typed; nothing is deleted | 30 s |
 | 24 | Go back | The app again | 20 s |
@@ -306,10 +306,10 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look for Premium seats | BLOCKED: needs a paid seat subscription: "Premium seats", a "Seat type for" list, "Reduce to (seats)", "Reduce seats", "Pay the invoice" | 3 s |
-| 2 | Look for creating a workspace | BLOCKED: needs a Team plan with no workspace: "Create your workspace", "acme-team" in "Workspace slug", "Create workspace", "Creating…"; other plans see "Choose Team seats" | 3 s |
+| 1 | Look for Premium seats | BLOCKED: needs a paid seat subscription: "Premium seats", a "Seat type for" list, "Reduce to (seats)", "Reduce seats", "Pay the invoice". After a handover, while the previous owner still pays, the new owner sees the same seat lists and can give out paid Premium seats that are free; one more Premium seat is refused with "The plan that pays for this workspace belongs to someone who no longer owns it, so no Premium seat can be added to it." Once the plan has ended: "This workspace is on the Free plan. Workspace administration needs a Team or Enterprise workspace plan. You can still remove people and revoke invitations.", with the bin beside each member and "Revoke" beside each invitation, and no "Invite teammate", role list or "New link". An invitation opened then says "This workspace has no active plan, so nobody can join it right now." | 3 s |
+| 2 | Look for creating a workspace | BLOCKED: needs a Team plan with no workspace: "Create your workspace", "acme-team" in "Workspace slug", "Create workspace", "Creating…"; other plans see "Choose Team seats". Buying Team is refused with "Your workspace is scheduled for deletion." while yours is, and with "Someone else’s plan already pays for your workspace." after it was handed to you | 3 s |
 | 3 | Look for what follows a transfer or leaving | BLOCKED here, since it changes the seeded workspace: "Confirming workspace action", "Ownership transferred", "You left the workspace", "Continue", "Reload to check workspace", "Reload to resolve workspace status", "Refreshing…", "Transferring…", "Leaving…" | 3 s |
-| 4 | Look for a workspace switch | BLOCKED: needs a second workspace: "Active workspace" also offers "Personal", and unsaved work asks "Switch workspace?" | 3 s |
+| 4 | Look for a workspace switch | BLOCKED: needs a second workspace: "Active workspace" also offers "Personal", and unsaved work asks "Switch workspace?". A message sent from a new-chat page after a switch in another tab says "Your workspace changed after this page was opened, so this chat was not started. Reload this page, then send it again." and stays in the message box. The side chat, "Study" and a task sent to the desktop from the phone say the same words | 3 s |
 | 5 | Look for domain proof | BLOCKED: needs real DNS: "Verify domain", "OIDC client secret", "Activate", "Deactivate", "Retry" when SSO cannot load | 3 s |
 | 6 | Look for shared things | BLOCKED until something is shared: "Stop sharing", "Open", "Retry", "Project to share", "Who can open it", "Connector to share", "Sharing…" | 3 s |
 | 7 | Look for invitation mail | BLOCKED: needs a mail key, which stays empty here | 3 s |

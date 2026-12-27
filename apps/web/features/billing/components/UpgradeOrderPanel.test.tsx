@@ -144,7 +144,6 @@ const PRORATED_PREVIEW = {
     renewsAt: '2026-09-17T12:00:00.000Z',
   },
   promotion: null,
-  replacesScheduledChange: false,
 };
 
 function renderPanel() {
@@ -196,6 +195,15 @@ describe('UpgradeOrderPanel', () => {
     );
   });
 
+  it('marks its untranslated terms as English, whatever language the page is in', async () => {
+    document.documentElement.lang = 'es';
+    renderPanel();
+
+    const terms = await screen.findByRole('checkbox');
+    expect(terms.closest('[lang]')).toHaveAttribute('lang', 'en');
+    document.documentElement.lang = 'en';
+  });
+
   it('does not report an upgrade done while its payment still waits on Stripe’s page', async () => {
     paymentMocks.upgradePlanMidCycle.mockResolvedValue({
       activation: 'payment_handed_off',
@@ -215,6 +223,22 @@ describe('UpgradeOrderPanel', () => {
       expect(screen.getByRole('button', { name: /subscribe to/i })).toBeEnabled(),
     );
     expect(onUpgraded).not.toHaveBeenCalled();
+  });
+
+  it('links to Billing when the plan has a change or an end date to settle first', async () => {
+    paymentMocks.previewUpgrade.mockRejectedValue(
+      new actualErrors.PlanChangeBlockedError(
+        'You have a plan change scheduled for your renewal. Keep your current plan in Settings > Billing, then upgrade.',
+      ),
+    );
+    renderPanel();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('plan change scheduled');
+    expect(screen.getByRole('link', { name: 'Go to billing settings' })).toHaveAttribute(
+      'href',
+      '/settings/billing',
+    );
+    expect(screen.getByRole('button', { name: /subscribe to/i })).toBeDisabled();
   });
 
   it('says beside the price that the credit runs until the person confirms', async () => {

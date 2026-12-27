@@ -205,6 +205,7 @@ describe('LinkedDevicesPanel', () => {
         await screen.findByRole('button', { name: 'Unlink all other devices' }),
       );
       expect(await screen.findByText(/Those devices are signed out/)).toBeVisible();
+      expect(screen.getByRole('alertdialog')).toHaveAttribute('lang', 'en');
       await userEvent.click(screen.getByRole('button', { name: 'Unlink other devices' }));
     }
 

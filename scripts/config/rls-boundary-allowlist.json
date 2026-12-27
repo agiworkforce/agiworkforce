@@ -30,8 +30,12 @@
       "reason": "reached only from the platform-admin operator route, whose GET and POST call requirePlatformAdmin before any read; it looks up one named account's credits, subscription, tickets, feedback and flags and grants or applies that account's banked usage resets, cross-tenant on purpose, and the route writes each lookup and each reset action to the security audit log"
     },
     {
+      "path": "apps/web/features/admin/services/feedback-inbox.ts",
+      "reason": "reached only from the operator route, which admits the CEO or a role holding feedback.read before the read; the inbox lists every account's reports and the case each became by design, and the route writes each read to the security audit log with its row count"
+    },
+    {
       "path": "apps/web/features/admin/services/founder-feedback.ts",
-      "reason": "reached only from the platform-admin operator route, whose GET and POST call requirePlatformAdmin before any read; the feedback inbox reads every account's feedback and sets its triage status by design, and the route writes each inbox read and triage change to the security audit log"
+      "reason": "reached only from the operator route, which admits the platform admin, or a staff role holding feedback.triage (setting a status) or tickets.manage (opening a case), before the write; it sets the triage status of any account's report, or opens that account's case from it, by the report's id, and the route writes each change to the security audit log"
     },
     {
       "path": "apps/web/lib/connectors/bank-accounts.ts",
@@ -83,7 +87,7 @@
     },
     {
       "path": "apps/web/app/api/feedback/route.ts",
-      "reason": "feedback is reachable from Local mode with no cloud account, so user_id is nullable by design and a null owner cannot satisfy any WITH CHECK: a signed-out report is a plain insert with no user id that reads nothing back. A signed-in caller's report, and every response rating write and removal (a rating needs a signed-in caller), run under RLS through createClaimedUserScopedDb bound to the verified user id, and getNeonDb there is the schema-owner pool that SET ROLE app_rls needs"
+      "reason": "response ratings only: every rating write and removal needs a signed-in caller and runs under RLS through createClaimedUserScopedDb bound to the verified user id; getNeonDb there is the schema-owner pool that SET ROLE app_rls needs. Reports are stored by lib/server/feedback-intake.ts"
     },
     {
       "path": "apps/web/lib/github-install-app-return.ts",
@@ -111,7 +115,7 @@
     },
     {
       "path": "apps/web/app/api/mobile/feedback/route.ts",
-      "reason": "feedback is reachable from Local mode with no cloud account, so user_id is nullable by design and a null owner cannot satisfy any WITH CHECK; the insert carries the server-derived user id and reads nothing back"
+      "reason": "getNeonDb there only checks that a conversation the sender chose to include is theirs, constrained by the server-derived user id; the report is stored by lib/server/feedback-intake.ts"
     },
     {
       "path": "apps/web/app/api/mobile/iap/catalog/route.ts",
@@ -128,6 +132,10 @@
     {
       "path": "apps/web/app/api/share/route.ts",
       "reason": "shared_sessions gives app_rls no insert or delete policy, so the owner connection writes it; every statement here is bound to the authenticated owner_id, the GET list, the POST insert, the PUT refresh of the links the owner names, and the DELETE of a conversation's live links"
+    },
+    {
+      "path": "apps/web/app/api/user/delete-account/route.ts",
+      "reason": "before an account is deleted, asks which workspaces it alone owns and which workspace of someone else its plan pays for; both reads name the signed-in user, and the other owners' rows they compare are hidden from that user's own connection; every write runs on the user-scoped connection"
     },
     {
       "path": "apps/web/app/api/user/export/route.ts",
@@ -183,7 +191,15 @@
     },
     {
       "path": "apps/web/lib/developer-api/project-spend.ts",
-      "reason": "the project spend check runs in the gateway's auth gate before any request-scoped connection exists; every statement runs under RLS through createClaimedUserScopedDb bound to the key's owner, which needs a schema-owner pool to SET ROLE app_rls on; getNeonDb here is that pool, not an unscoped read"
+      "reason": "the project spend check runs in the gateway's auth gate for a verified API key; the key, its project and what it spent can lie in several workspaces, so under one workspace's row security the limit would not hold; both reads name the verified key's owner, and the webhook reads and writes run under RLS through createClaimedUserScopedDb bound to that owner"
+    },
+    {
+      "path": "apps/web/lib/services/managed-usage-attempts.ts",
+      "reason": "reads one account's own request rows by the Idempotency-Key it sent; the key belongs to the account but each attempt's row lies in the workspace that was open when it ran, so under one workspace's row security a retry misses the attempt that failed in another; the read names the caller's verified user id and the exact keys"
+    },
+    {
+      "path": "apps/web/lib/server/object-backup.ts",
+      "reason": "platform sweep reached only from api/cron/replicate-object-backups behind verifyCronRequest: before a backup copy is deleted it asks whether anybody at all still lists that stored object, and returns only the object keys it was given"
     },
     {
       "path": "apps/web/lib/feature-flags/flag-store.ts",
@@ -211,7 +227,7 @@
     },
     {
       "path": "apps/web/lib/server/content-report-triage.ts",
-      "reason": "moderation triage queue reached only from the admin content-reports route, reading every reporter is the purpose"
+      "reason": "moderation triage queue reached only from the admin content-reports route and the reviewer alerts, which read counts, reading every reporter is the purpose"
     },
     {
       "path": "apps/web/lib/server/developer-token.ts",
@@ -246,6 +262,10 @@
       "reason": "auto-reload runs after a settled charge and from the run-auto-reloads cron, neither of which carries a request connection; every statement on subscriptions and credit_transactions is keyed by the user_id the reload was started for, and only the sweep reads auto_reload_settings across accounts, by design"
     },
     {
+      "path": "apps/web/lib/services/billing-plan-change-gate.ts",
+      "reason": "asks whether another person's plan already pays for the workspace the buyer owns, constrained by the buyer's user_id as its owner; that subscription row is hidden from the buyer's own connection and only its status is read; every other read runs on the caller's connection"
+    },
+    {
       "path": "apps/web/lib/services/billing-refund-service.ts",
       "reason": "a customer files and reads their own refund requests on the caller connection; only the decision on a request and the operator console reach the owner connection, and every statement there is keyed by the request id, the Stripe customer or the account the operator looked up"
     },
@@ -256,6 +276,10 @@
     {
       "path": "apps/web/lib/services/cogs-ledger-service.ts",
       "reason": "operator cost reconciliation, deliberately cross-account: it reads settled managed_usage_requests rows for every account in a time window to compare them with provider cost events, so there is no single owner to bind a policy role to"
+    },
+    {
+      "path": "apps/web/lib/services/deprovision-service.ts",
+      "reason": "hands the agents a removed member shared to the workspace owner through handOverSharedAgents, for one user and one organization; the administrator who removes them cannot write another member's rows; credentials and connectors are revoked on the connection the caller passes"
     },
     {
       "path": "apps/web/lib/services/developer-webhook-service.ts",
@@ -380,6 +404,26 @@
     {
       "path": "apps/web/app/api/support/staff/conversations/[conversationId]/takeover/route.ts",
       "reason": "staff take-over behind requireDeskActor (tickets.manage, a 404 to anyone else): support work spans every account by design, and the support_tickets read is the version of the case the same transaction just opened or found"
+    },
+    {
+      "path": "apps/web/lib/server/managed-cloud-routing/policy-source.ts",
+      "reason": "background turns, reviews and support answers are routed with no request connection, so getNeonDb is the schema-owner pool createClaimedUserScopedDb needs to SET ROLE app_rls: every statement here runs under RLS as the account the turn names, and the chat's model is read by its id, that account's user_id and its workspace"
+    },
+    {
+      "path": "apps/web/lib/server/session-sightings.ts",
+      "reason": "runs no statement on notifications itself (the scanner matched the name of the notice module it imports): it hands the service connection to the sign-in notice writers for the account whose session was just verified, or whose one-time desktop code was just redeemed, and every row they read or write is bound by that user id"
+    },
+    {
+      "path": "apps/web/app/api/admin/improvement/reports/route.ts",
+      "reason": "staff list of the reports people sent about the product, behind requireStaffCapability feedback.read (a 404 to anyone else) and spanning every account by design; support case text is added only for tickets.manage, and each page that quotes a person is recorded as data_accessed"
+    },
+    {
+      "path": "apps/web/lib/server/feedback-intake.ts",
+      "reason": "the one writer of product feedback for /api/feedback and /api/mobile/feedback. A signed-in report is written under RLS through createClaimedUserScopedDb bound to the verified user id. A signed-out report has no owner to satisfy a WITH CHECK, so it is inserted on the owner connection with a null user id and reads back only the id of its own row, or of the signed-out row that carries the same client_report_id. The owner connection is also passed to queueReportAnalysis with that id"
+    },
+    {
+      "path": "apps/web/app/api/cron/drain-background-jobs/route.ts",
+      "reason": "the platform's job drain behind the cron secret; it reaches notifications only by importing the support alert dispatcher (lib/support/notifications), which sends alerts of every account's cases by design and reads each by its own id"
     }
   ]
 }

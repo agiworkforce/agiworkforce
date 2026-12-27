@@ -13,6 +13,7 @@ import {
 } from './lib/security/bot-protection';
 import { isPlatformHosted } from './lib/server/hosting';
 import { NEWEST_MIGRATION_ENV_VAR, newestMigrationIn } from './lib/server/newest-migration';
+import { builtWebVersion } from './lib/feedback/web-version';
 import { writeRouteIsolationCounts } from './lib/legal/route-isolation-counts';
 
 const configDir = path.dirname(fileURLToPath(import.meta.url));
@@ -29,6 +30,13 @@ const standaloneOutput = standaloneEnabled ? ({ output: STANDALONE_OUTPUT } as c
 const DIST_DIR_ENV_VAR = 'AGI_NEXT_DIST_DIR';
 const distDirOverride = process.env[DIST_DIR_ENV_VAR]?.trim();
 const distDir = distDirOverride ? { distDir: distDirOverride } : {};
+
+// A tab opened on an older deployment reloads when it meets this id changed, instead of asking for
+// page parts that are gone. The platform's own id wins. Unset, as in a local build, Next has none.
+const BUILD_MARK_ENV_VAR = 'AGI_BUILD_MARK';
+const buildMark = process.env[BUILD_MARK_ENV_VAR]?.trim();
+const deployment =
+  buildMark && !process.env['NEXT_DEPLOYMENT_ID'] ? { deploymentId: buildMark } : {};
 
 const TRACED_ROUTE_GLOB = '/**';
 const OPEN_SOURCE_ROUTE = '/legal/open-source';
@@ -58,8 +66,11 @@ const UNTRACED_TEST_FILES = [
 const botProtectionMode = resolveBotProtectionMode(process.env, isPlatformHosted(process.env));
 const botProtectionEnabled = botProtectionMode === BOT_PROTECTION_MODES.platform;
 
+const webVersion = builtWebVersion(process.env);
+
 const nextConfig: NextConfig = {
   env: {
+    ...(webVersion ? { NEXT_PUBLIC_APP_VERSION: webVersion } : {}),
     [NEWEST_MIGRATION_ENV_VAR]: newestMigrationIn(path.join(configDir, 'db/neon')),
     ...(process.env.NODE_ENV === 'development'
       ? { [BOT_PROTECTION_PUBLIC_ENV_VAR]: botProtectionMode }
@@ -67,6 +78,7 @@ const nextConfig: NextConfig = {
   },
   ...standaloneOutput,
   ...distDir,
+  ...deployment,
   devIndicators: false,
   poweredByHeader: false,
   outputFileTracingRoot: workspaceRoot,

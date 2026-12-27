@@ -3,12 +3,12 @@ import 'server-only';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { getNeonDb } from '@/lib/server/neon-db';
+import { TOOL_AUDIT_EVENT_TYPES } from '@/lib/server/slo/tool-audit-events';
 
 export const SERVICE_HEALTH_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const REMOTE_DEVICE_ONLINE_WINDOW_MS = 15 * 60 * 1000;
 export const SERVICE_HEALTH_CATEGORY_LIMIT = 50;
 
-const TOOL_AUDIT_EVENT_TYPES = ['tool_executed', 'browser_action', 'computer_use_action'];
 const BROWSER_AUDIT_EVENT_TYPES = ['browser_action'];
 
 type SqlScalar = string | number | null | undefined;

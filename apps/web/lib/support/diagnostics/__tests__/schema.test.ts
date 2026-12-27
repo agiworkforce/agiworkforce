@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { collectDiagnostics } from '../collect';
 import { normalizeDiagnostics } from '../schema';
 import {
   MAX_DIAGNOSTIC_EVENTS,
   MAX_DIAGNOSTIC_MESSAGE_CHARS,
   describeDiagnostics,
+  supportDiagnosticsSchema,
 } from '@agiworkforce/cloud-contracts/support';
 
 function bundle(overrides: Record<string, unknown> = {}) {
@@ -31,6 +33,27 @@ describe('normalizeDiagnostics', () => {
     const result = normalizeDiagnostics(bundle());
     expect(result?.surface).toBe('web');
     expect(result?.viewport).toEqual({ width: 1440, height: 900 });
+  });
+
+  it('cuts a long user agent and address instead of dropping the whole bundle', () => {
+    const result = normalizeDiagnostics(
+      bundle({
+        platform: `Mozilla/5.0 ${'x'.repeat(400)}`,
+        pagePath: `/chat?q=${'y'.repeat(900)}`,
+      }),
+    );
+    expect(result?.platform).toHaveLength(200);
+    expect(result?.pagePath).toBe('/chat');
+    expect(result?.locale).toBe('en-GB');
+  });
+
+  it('collects a bundle the server accepts from a browser with a long user agent', () => {
+    const userAgent = vi.spyOn(navigator, 'userAgent', 'get');
+    userAgent.mockReturnValue('x'.repeat(400));
+    const collected = collectDiagnostics({ surface: 'desktop', appBuild: 'web-3e54a1b2c3d4' });
+    userAgent.mockRestore();
+    expect(supportDiagnosticsSchema.safeParse(collected).success).toBe(true);
+    expect(collected.appBuild).toBe('web-3e54a1b2c3d4');
   });
 
   it('rejects an unknown surface rather than storing it', () => {

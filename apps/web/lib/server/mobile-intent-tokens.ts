@@ -75,6 +75,21 @@ export async function revokeMobileIntentTokens(
   );
 }
 
+export async function revokeMobileIntentTokensIssuedBefore(
+  db: DatabaseAdapter,
+  userId: string,
+  before: Date,
+): Promise<number> {
+  return db.execute(
+    `update public.mobile_intent_tokens
+        set revoked_at = now()
+      where user_id = $1
+        and revoked_at is null
+        and created_at < $2`,
+    [userId, before],
+  );
+}
+
 export async function revokeMobileIntentTokenById(
   db: DatabaseAdapter,
   userId: string,

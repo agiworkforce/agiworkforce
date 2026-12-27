@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Switch, useConfirmAction } from '@agiworkforce/ui';
 import { addCsrfHeaders } from '@/lib/client/csrf';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { openBillingPortal } from '@/features/billing/services/stripe-payments';
 import {
@@ -24,12 +25,13 @@ import {
   BillingPlanNotices,
   type OpenInvoiceLink,
 } from '@/features/billing/components/BillingPlanNotices';
+import { OwnPlanPanel } from '@/features/billing/components/OwnPlanPanel';
 import { BillingPaymentHistory } from '@/features/billing/components/BillingPaymentHistory';
 import { DowngradeReviewDialog } from '@/features/billing/components/DowngradeReviewDialog';
 import { TopUpPanel } from '@/features/billing/components/TopUpPanel';
 import { AutoReloadPanel } from '@/features/billing/components/AutoReloadPanel';
 import { useUpgradeWaitlistStatus } from '@/features/billing/hooks/use-upgrade-waitlist';
-import { upgradeNeedsWaitlist } from '@/features/billing/services/upgrade-waitlist';
+import { resolveUpgradeAccess } from '@/features/billing/services/upgrade-waitlist';
 import {
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   getBillingPlanPricing,
@@ -303,7 +305,7 @@ export function BillingSection() {
   const [planActionPending, setPlanActionPending] = useState(false);
   const [planActionError, setPlanActionError] = useState<string | null>(null);
   const [downgradeOpen, setDowngradeOpen] = useState(false);
-  const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
   const planStateRevision = useRef(0);
 
   function adoptPlanState(state: PlanChangeState) {
@@ -419,8 +421,11 @@ export function BillingSection() {
         : null;
 
   const isFreeTier = isFreeBillingPlanTier(tier);
-  const { status: upgradeWaitlistStatus } = useUpgradeWaitlistStatus({ enabled: isFreeTier });
-  const offersOnlyUpgradeWaitlist = isFreeTier && upgradeNeedsWaitlist(upgradeWaitlistStatus);
+  const { status: upgradeWaitlistStatus, checking: checkingUpgradeAccess } =
+    useUpgradeWaitlistStatus({ enabled: isFreeTier });
+  const hidesBillingTrouble =
+    isFreeTier &&
+    (checkingUpgradeAccess || resolveUpgradeAccess(upgradeWaitlistStatus) === 'waitlist');
 
   const billingSource = subscription?.subscription_source ?? null;
   const storeManagementUrl = isStoreBillingSource(billingSource)
@@ -464,6 +469,8 @@ export function BillingSection() {
     'Billing ownership is not verified. Refresh your account before changing plans.'
   );
   const hasStripeBilling = billingInitialized && billingSource === 'stripe';
+  const ownPlan = billingInitialized ? (subscription?.own_subscription ?? null) : null;
+  const paysThroughStripe = hasStripeBilling || ownPlan?.subscription_source === 'stripe';
   const canBuyTopUps =
     (isFreeTier && creditsSoldOnFree) ||
     (isManagedPaid &&
@@ -517,7 +524,7 @@ export function BillingSection() {
       .catch(() => {
         if (!cancelled) setOverageRead('failed');
       });
-    if (!hasStripeBilling) {
+    if (!paysThroughStripe) {
       setPaymentMethods({ status: 'ready', items: [] });
       setInvoices({ status: 'ready', items: [] });
       return;
@@ -564,11 +571,11 @@ export function BillingSection() {
     return () => {
       cancelled = true;
     };
-  }, [billingDetailsRefresh, billingInitialized, billingLoading, hasStripeBilling]);
+  }, [billingDetailsRefresh, billingInitialized, billingLoading, paysThroughStripe]);
 
   useEffect(() => {
     let cancelled = false;
-    if (!hasStripeBilling || billingLoading) {
+    if (!paysThroughStripe || billingLoading) {
       setDispute(null);
       setDisputeUnknown(false);
       return;
@@ -587,7 +594,7 @@ export function BillingSection() {
     return () => {
       cancelled = true;
     };
-  }, [billingDetailsRefresh, billingLoading, hasStripeBilling]);
+  }, [billingDetailsRefresh, billingLoading, paysThroughStripe]);
 
   useEffect(() => {
     let cancelled = false;
@@ -666,7 +673,10 @@ export function BillingSection() {
 
   if (!billingInitialized || billingLoading) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
+      <div
+        {...ENGLISH_ONLY}
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}
+      >
         <span role="status" aria-live="polite" className="sr-only">
           Loading your billing account…
         </span>
@@ -691,7 +701,10 @@ export function BillingSection() {
 
   if (billingUnauthenticated && !subscription) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+      <div
+        {...ENGLISH_ONLY}
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
+      >
         <h1 style={{ margin: 0, fontSize: 24, color: 'var(--text-1)' }}>Billing</h1>
         <p
           role="alert"
@@ -717,7 +730,10 @@ export function BillingSection() {
 
   if (!subscription) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+      <div
+        {...ENGLISH_ONLY}
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
+      >
         <h1 style={{ margin: 0, fontSize: 24, color: 'var(--text-1)' }}>Billing</h1>
         <p
           role="alert"
@@ -743,7 +759,10 @@ export function BillingSection() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+    <div
+      {...ENGLISH_ONLY}
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}
+    >
       <div>
         <h1
           style={{
@@ -764,7 +783,7 @@ export function BillingSection() {
         </div>
       </div>
 
-      {offersOnlyUpgradeWaitlist ? null : <ServiceNotices scope="billing" />}
+      {hidesBillingTrouble ? null : <ServiceNotices scope="billing" />}
 
       <EnterpriseCollectionBanner />
 
@@ -862,7 +881,9 @@ export function BillingSection() {
           >
             <Row label="Status">
               <span style={{ fontSize: 14, color: 'var(--text-2)' }}>
-                {dispute ? 'Payment disputed' : humanizeStatus(subscription.status ?? 'none')}
+                {dispute && !ownPlan
+                  ? 'Payment disputed'
+                  : humanizeStatus(subscription.status ?? 'none')}
               </span>
             </Row>
             {billingSource && billingSource !== 'none' && (
@@ -891,8 +912,8 @@ export function BillingSection() {
               catalogPriceLabel={planPriceLabel}
               paymentMethodLabel={defaultCard ? describeCard(defaultCard) : null}
               openInvoice={openInvoice}
-              dispute={dispute}
-              disputeUnknown={disputeUnknown}
+              dispute={ownPlan ? null : dispute}
+              disputeUnknown={ownPlan ? false : disputeUnknown}
               actionPending={planActionPending}
               actionError={planActionError}
               portalPending={portalPending}
@@ -971,6 +992,18 @@ export function BillingSection() {
             )}
           </div>
         ) : null}
+        {ownPlan ? (
+          <OwnPlanPanel
+            plan={ownPlan}
+            statusLabel={humanizeStatus(ownPlan.status)}
+            openInvoice={openInvoice}
+            disputed={dispute !== null}
+            disputeUnknown={disputeUnknown}
+            portalPending={portalPending}
+            onOpenPortal={() => void openPortal()}
+            onCancel={() => void openPortal('cancel')}
+          />
+        ) : null}
         {portalError && (
           <p
             role="alert"
@@ -986,7 +1019,7 @@ export function BillingSection() {
         )}
       </div>
 
-      {hasStripeBilling && (
+      {paysThroughStripe && (
         <div>
           <h2 style={SECTION_HEADING_STYLE}>Payment</h2>
           {paymentMethods.status === 'loading' || paymentMethods.status === 'idle' ? (

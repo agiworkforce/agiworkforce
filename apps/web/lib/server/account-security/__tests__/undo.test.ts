@@ -81,6 +81,7 @@ const containedResponse = {
   responseId: 'response-fixture',
   sessionsRevoked: 2,
   sessionsFailed: 0,
+  sweepIncomplete: false,
   deviceCredentialsRevoked: 1,
   passwordResetRequired: true,
   supportPath: '/support',
@@ -311,6 +312,23 @@ describe('turnOffFromEmailLink with a durable cleanup record', () => {
       sessionsSignedOut: 3,
       passwordReset: true,
     });
+    expect(store.record?.progress).not.toHaveProperty('containment');
+
+    await turnOffFromEmailLink(db, 'undo-token-fixture', request);
+    expect(mocks.respond).toHaveBeenCalledTimes(2);
+    expect(store.record).toBeNull();
+  });
+
+  it('keeps containment unfinished, and says so, when the sessions could not be read', async () => {
+    mocks.respond.mockResolvedValueOnce({
+      ...containedResponse,
+      sessionsRevoked: 0,
+      sweepIncomplete: true,
+    });
+
+    await expect(turnOffFromEmailLink(db, 'undo-token-fixture', request)).rejects.toThrow(
+      unfinished,
+    );
     expect(store.record?.progress).not.toHaveProperty('containment');
 
     await turnOffFromEmailLink(db, 'undo-token-fixture', request);

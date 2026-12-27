@@ -37,7 +37,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Captures an area, a window or the whole display (or, with its own key, the front window of another app on macOS) and attaches it to the chat composer, or to Quick Ask when that was open, without the clipboard. Also runs computer use: screenshots, pointer, keyboard and app-open steps requested by the model, with stop, take over and hand back. (screenshot.ts, areaPicker.ts, composerPicture.ts, computerUseSession.ts:200-394)
+**What it does.** Captures the display under the cursor (or the front window of another app on macOS) to the clipboard, pastes it into the chat composer and clears the clipboard. Also runs computer use: screenshots, pointer, keyboard and app-open steps requested by the model, with stop, take over and hand back. (screenshot.ts:142-243, computerUseSession.ts:200-394)
 
 **Why it exists.** Briefs S70.19 and S70.21: capture the screen into chat, and let the assistant see and control the computer after permission with stop and take-over. The product spec lists computer use for Desktop (doc: docs/product/requirements.md:80).
 
@@ -47,7 +47,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Attach a screenshot without saving a file.
 - Let an agent act in apps that have no API, with the user able to stop it at any moment.
-- Keep a screen picture off the clipboard, where every app can read it.
+- Prevent a screen picture from staying on the clipboard.
 
 **Use cases**
 
@@ -80,8 +80,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Screenshot: press the key. Quick Ask hides when it is open, otherwise the window used last does. On macOS the system's own picker opens: drag an area, press Space and click a window, press Return for the whole display, or Escape to cancel (areaPicker.ts). Windows and Linux take the display under the cursor.
-2. Quick Ask, or the window used last, is shown with its composer focused, and the picture is handed to the composer as a paste. The clipboard is not used. A picture macOS puts there because Control was held stays there, and a notification says that nothing was attached (attachToChat in screenshot.ts; areaPicker.ts; composerPicture.ts). A computer use run pauses for the capture until the person hands the screen back (lendScreen in computerUseSession.ts).
+1. Screenshot: press the key. The Quick Ask panel and main window hide for 300 ms, the display under the cursor is captured, written to the clipboard, the main window is shown and the composer focused, and a paste runs (screenshot.ts:190-243).
+2. After one second the clipboard is cleared, or the earlier text restored, if it still holds the capture (screenshot.ts:92-107, :235-238).
 3. Computer use: enable it in Settings; ask a task; the agent's screen step raises a native 'Allow for this task' prompt; a notification 'AGI is using your computer' says how to stop (computerUseSession.ts:213-218).
 4. While running, press Escape or the Stop button to stop; Take over pauses so the user can act; Hand back resumes (computerUseSession.ts:313-340).
 5. Moving the mouse or typing during a run pauses it automatically with a notice 'AGI paused' (computerUseSession.ts:231-238, :146-168).
@@ -105,7 +105,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Area, window, whole-display and front-window capture to chat or Quick Ask, with destination checks and without the clipboard (screenshot.ts, areaPicker.ts).
+- Full-screen and front-window capture to chat with clipboard cleanup and destination checks (screenshot.ts:142-243).
 - If the chat window is gone, the image stays on the clipboard with a notice (screenshot.ts:113-116).
 - The paste goes only into the same page and conversation that asked (screenshot.ts:59-72, :126-134).
 - Computer use session: active, paused, idle phases, stop shortcut, user-input pause, take over, hand back, quiet-run timeout 2 minutes, held-step limit 10 minutes (computerUseSession.ts:37-38, :200-340).
@@ -136,7 +136,7 @@ From reading the code. Not a test result.
 
 - The user can capture the screen or a chosen window into the chat from the desktop app. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S70.19)
 - The assistant can see the screen and move, click and type after permission, with stop and take-over. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S70.21)
-- Capture attaches to the chat or Quick Ask without touching the clipboard. (source: task Should list, changed 2026-12-26; screenshot.ts)
+- Capture copies to the clipboard, pastes into chat, then clears the clipboard if it still holds only the capture. (source: task Should list; screenshot.ts:89-107)
 - If the chat window is closed, the image stays on the clipboard and the user is told. (source: task Should list; screenshot.ts:113-116)
 - Missing screen recording permission produces a message naming it and asking for a relaunch. (source: task Should list; screenshot.ts:45-51)
 - Computer use can be stopped at any time; take-over pauses; hand-back resumes; revoke removes the grant. (source: task Should list; computerUseSession.ts:300-340)
@@ -144,8 +144,8 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. Press the screenshot chord with the app visible and drag an area: the composer receives that area and nothing else.
-2. Copy a picture first, capture: the copied picture is still on the clipboard.
+1. Press the screenshot chord with the app visible: the composer receives the image of the display under the cursor and the clipboard no longer holds it a second later.
+2. Copy text first, capture, wait: the text is back on the clipboard.
 3. Close the main window, capture: a notice says the image is on the clipboard.
 4. On Mac with Screen Recording denied, capture shows 'Screen recording permission needed' once.
 5. Enable computer use and run a task: a native prompt 'Allow for this task' appears before the first screen step; Cancel makes the agent stop trying.
@@ -166,7 +166,7 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| service | screenshot | `apps/desktop/electron/screenshot.ts` | Capture, destination checks and the clipboard fallback. The area picker is `areaPicker.ts`, the hand-over `composerPicture.ts`. |
+| service | screenshot | `apps/desktop/electron/screenshot.ts` | Capture, clipboard handling, paste and cleanup (screenshot.ts:142-243). |
 | service | computerUseSession | `apps/desktop/electron/runtime/computerUseSession.ts` | Phase, stop key, user-input watch, take over, hand back, enable. |
 | service | computerUseService | `apps/desktop/electron/runtime/computerUseService.ts` | Helper process, platform support, permission checks, front window (computerUseService.ts:226-401). |
 | service | computerUseRuns | `apps/desktop/electron/runtime/computerUseRuns.ts` | Per-task allowance with 5 minute idle end. |
@@ -201,7 +201,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Screen capture picture | composer attachment in memory; an area passes through a private temporary file that is removed at once; uploaded as an attachment when sent | yes once sent, as part of the conversation [inferred] | On the clipboard only when it could not be attached, which a notification says; retention of the sent image follows chat storage, unknown. |
+| Screen capture picture | clipboard for about a second, then composer attachment in memory; uploaded as an attachment when sent | yes once sent, as part of the conversation [inferred] | Clipboard cleaned (screenshot.ts:92-107); retention of the sent image follows chat storage, unknown. |
 | Computer-use grant and phase | memory (high-risk grants are not persisted) | no | Ends on stop, quit or per-task expiry. |
 | Computer-use telemetry counts | desktop telemetry (domain desktop_control) | unknown | unknown |
 
@@ -228,7 +228,7 @@ From reading the code. Not a test result.
 | No screen content | Notification 'Screenshot failed' with Mac permission advice. | screenshot.ts:216-224 |
 | Paste target changed | Not pasted; notice that the image is on the clipboard. | screenshot.ts:126-138 |
 | Chat window closed | Image stays on the clipboard with a notice. | screenshot.ts:113-116 |
-| User copied something earlier or meanwhile | Clipboard left alone when the picture was attached. | screenshot.ts |
+| User copied something after paste | Clipboard left alone. | screenshot.ts:96-100 |
 | Computer use off | Step refused with message naming Settings. | computerUseSession.ts:53, :165-168 |
 | Stopped | Further steps refused this reply. | computerUseSession.ts:46, :170-174 |
 | Paused by user input | Steps wait for hand back, up to 10 minutes, then expire. | computerUseSession.ts:184-194, :237-243 |
@@ -257,7 +257,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Open a chat in the desktop app.
   2. Press the screenshot chord from another app.
   3. Wait 2 seconds and paste in a text editor.
-  - Expected: Image is in the composer; the clipboard still holds what was copied before.
+  - Expected: Image is in the composer; the clipboard no longer holds the image.
 - **Closed window**
   1. Close the main window.
   2. Press the screenshot chord.

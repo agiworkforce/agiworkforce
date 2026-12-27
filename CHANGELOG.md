@@ -24,6 +24,8 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Fixed
 
+- Pressing Stop just as a reply asks to run a command or write a file on your computer reliably prevents it, and Stop also ends a step that was under way before the window was reloaded.
+- Signing out or switching accounts ends the steps chats are carrying out on your computer, closes their open questions and drops their results. A question nobody answers closes by itself after 15 minutes.
 - When a chat reads a file or runs a command on your computer, it stays at work until the answer is there. It says what it waits for, has a working Stop that also closes the open question and ends the command, and no longer claims that the model gave no response. A message you send meanwhile waits for its turn.
 - Reloading the window during such a step, or opening the chat in another one, goes on with the same question or command and does not ask or run it twice. Opening an old chat never runs a step whose time was over.
 - A chat that waits for another of your computers names it and goes on when that computer has answered. After 15 minutes without an answer it says so.
@@ -39,6 +41,34 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 ### Security
 
 - Another session of your account can no longer take over your computer's registration while the computer is signed in. If the app lost its sign-in without signing out, unlink the computer under Devices in Settings and it registers again.
+
+## [Unreleased, logging out, limits and busy providers], 2026-12-26
+
+### Changed
+
+- Logging out, on the web and on the phone, either ends your session or changes nothing. When the sign-in service cannot be reached you stay where you are with your words, and you can try again. It works when only our own server is down, and leaves no notifications switched on for the account you left. After a log out that failed they come back by themselves once it is clear that you are still signed in.
+- Once your inactivity limit is up, your account is hidden until you are logged out: on every page that shows it, after a reload, without a connection, and on the phone after you reopen the app. Menus, find, printing and notifications no longer reach it, and a voice call or dictation stops. What you had not sent is kept. Talking in a voice call counts as using the page.
+- "Log out everywhere" says when your other devices could not be confirmed as logged out, and the message stays until you close it.
+- When Free is paused for everyone for the day, the web app, the phone app and agi usage say so and say when it returns, instead of pointing at your own limit.
+- When a model provider is busy, the chat waits for it once and otherwise tells you at once how long to wait. Coding turns, scheduled runs, code reviews and research do the same instead of stopping at the first refusal. A request that a provider took and never answered is stopped and not sent a second time.
+- Workspace usage counts one request for one message. Naming a chat, suggesting follow-ups, saving memories and shortening a long chat are no longer counted; what they cost is still included.
+- Approval history, tool steps, shared chats, Slack approvals and notifications name tools in plain words, such as "Save a memory".
+- The Keyboard list says when two shortcuts have the same keys and which one they run.
+
+### Fixed
+
+- Logging out of one account on the phone no longer signs out the others, and removing Sign in with Apple logs out only the account that used it.
+- Resetting App Lock on the phone signs you out before the lock opens, also right after opening the app. When that is not possible the lock stays on, and your unsent messages and drafts stay.
+- App Lock stays above the inactivity screen, and "Continue in Local" opens a fresh Local chat.
+- Connecting Google or GitHub, and adding or removing a passkey, asks you to confirm it is you when you signed in a while ago, and then goes on.
+- A chat whose last message hit a usage limit no longer keeps the message box closed after you add credits, or while some usage is left. The limit and its reset time still show after a reload.
+- You can clear the seat counts on the pricing and teams pages and type a new number.
+- The memory summary is not written while memory is off for you or your workspace, and can be tried again right after a failure. Settings says so when the workspace's memory policy could not be read.
+- Archived projects no longer appear in the sidebar or in any project picker, and a project change that could not be saved no longer moves the project up the list.
+- Hidden sidebar items and custom commands changed in two open pages are both kept, and a removed command is fully removed from your account.
+- Closing a window that was opened from a menu puts the keyboard back on the menu's button. Escape and Command F act only on the window that is open.
+- Uploading a document while the search index provider is briefly busy no longer leaves it with keyword search only.
+- "Change password" works on the first click, and the code field of "Confirm it is you" is ready for typing.
 
 ## [Unreleased, chat history, research and artifacts], 2026-12-26
 
@@ -84,7 +114,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Fixed
 
-- Logging out says so when it did not work, for example because the connection dropped, and lets you try again. Before, the sign-in page could open while you were still signed in.
+- Logging out from Settings takes you to the sign-in page, as Settings says.
 - "Log out everywhere" and other account changes that ask you to confirm it is you no longer close that question on their own.
 - Signing in without a connection says that the server could not be reached, and no longer says that a code was sent. A wrong authenticator, text message or backup code is described as such.
 - "Sign in again" on the session-expired page goes straight to sign-in, and opening AGI Desktop from the browser after signing out no longer shows a technical error.
@@ -95,6 +125,35 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - The menu on a project card always shows all its actions, projects sort by the time they were really changed, and archived projects no longer show in the sidebar on the projects, library and tasks pages.
 - Settings opens at once on a slow connection, keeps its title and close button in view, and no longer passes the arrow keys and Return on to the chats behind it.
 - When the server cannot be reached, the memory settings say so instead of saying that your workspace has memory off.
+
+## [Unreleased, API keys and privacy], 2026-12-26
+
+### Changed
+
+- A request made with an API key no longer sees the apps connected to your account. Send `connector_tools_enabled: true` with a request that should use them. Keys that relied on the old behavior need that field.
+
+### Fixed
+
+- Ending a temporary chat on the website now deletes it from AGI Cloud too. Its reply log and files go with the next daily cleanup instead of after 30 days. In the browser extension, a chat that could not be deleted now stays open and says so.
+- The working record of an answer that belongs to no saved chat, such as an API request or an extension chat kept in the browser, is deleted after three days.
+- The coding agent refuses to open or change a credential file such as `.env` with its file tools, as it already did with commands.
+- The transcription endpoint accepts a recording sent as a file stream from OpenAI's Node library.
+- Signing in from the command line or a code editor is recorded as a sign-in in the audit log. Before, only the approval was.
+- Turning product analytics off for a whole workspace now also stops Google Analytics in members' browsers, and turning it off anywhere deletes its cookies.
+- Chat titles, follow-up suggestions and saved memories are made by the provider of the model you chose, where that provider has a small model for it.
+
+## [Unreleased, connected accounts], 2026-12-26
+
+### Changed
+
+- If you connected GitHub for an organization before this version, connect it again. If you connected it for your own account before December 8, 2026, connect it again too. Until you do, AGI cannot read the private repositories of that connection or write to any of its repositories, automatic pull request reviews stop, and schedules that start on a GitHub event in a private repository do not run.
+
+### Fixed
+
+- AGI asks GitHub what your account may do before it reads a private repository or pushes for you. If you left the organization or lost the repository, it stops, also for Code sessions a colleague shared with you.
+- Signing in to a connected app with another account disconnects the first account and clears the approvals you saved for it. Some apps, such as Linear and Notion, do not tell AGI which account signed in. For those, every new sign-in clears your saved approvals, and AGI does not remove the first account's access at the app. Tools you blocked stay blocked.
+- When an email was sent but no answer came back, AGI no longer sends it again. It asks you to check your sent mail.
+- Browser notifications stay on when their server cannot be found for a moment.
 
 ## [Unreleased, messages and the message box], 2026-12-26
 
@@ -132,6 +191,36 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A file you pick from your Library on your phone stays there when you take the same file off a message you were writing on the web.
 - If an upload had to be retried and you then remove the file without sending it, it no longer stays in your Library or counts toward your storage.
 
+## [Unreleased, answers after a tool step], 2026-12-26
+
+### Changed
+
+- After a step on your computer, the app's own notes to the model no longer look like a new message from you. This is meant to stop answers such as "Your message came through empty" in the CLI, VS Code and Chrome.
+
+## [Unreleased, support desk], 2026-12-26
+
+### Added
+
+- The support desk holds everything customers send in one place: every bug report and piece of feedback, however old, with its picture, diagnostics and the app it came from; every conversation, also those the assistant handled; and every case.
+- A report can be turned into a case with one press. The case keeps the picture, the diagnostics, the app and the category.
+
+### Changed
+
+- A resolved or closed request opens again for a person whenever the customer writes, in the messenger as well as on the ticket.
+- The team is alerted at once when a ticket is raised or reopened from the phone, instead of at the next daily check.
+- Raising a ticket or a usage report says that support can see it, and no longer claims that an email was sent.
+- The figure on the console's first page counts reports only, without answer ratings.
+
+### Fixed
+
+- A new message from a customer can no longer be closed over: if they write while a specialist finishes the case, the case stays open and the specialist sees the message first.
+- Tickets and reports record the app they were sent from, including iOS, Android and AGI Desktop.
+- A closed ticket can be answered on the phone, a ticket there shows what you wrote instead of its title twice, and the same reply sent again after an answer is delivered.
+- A reply you write on a ticket always reaches a person.
+- Keys, tokens and database addresses with a password that are pasted into a report are removed before it is stored, listed or used as a title.
+- Customer text is shown to staff only when the read has been recorded.
+- The reply button can be reached on small screens.
+
 ## [Unreleased, new look in VS Code], 2026-12-26
 
 ### Added
@@ -166,8 +255,26 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ## [Unreleased, VS Code and coding chats], 2026-12-25
 
+### Added
+
+- `/workflow <goal>` in VS Code plans a goal into steps and runs them as subagents, as in a terminal.
+
+### Changed
+
+- A Stop hook runs each time the agent finishes, not when you quit. It can send the agent back to work with a reason, up to 8 times in a row, and reads the answer and whether it already did so. A hook for quitting uses SessionEnd.
+- A `SubagentStop` hook runs when a subagent or teammate has finished, reads its answer, and can send it back to work with a reason. Before, it ran as the subagent started and its answer was ignored. The subagent's id is now in `agent_id`, no longer in `tool_output`.
+- Each coding chat keeps its own to-do list, and a branched chat starts with a copy. Lists from before this update belonged to a folder and are not carried over.
+
 ### Fixed
 
+- VS Code ticks off the agent's to-do list while it works, also while it carries out a plan you approved. The list and the plan each have their own card, and one no longer hides the other.
+- A long coding task no longer stops without a word after 25 steps. It can take 200, and if it reaches that limit it says so. VS Code offers Continue, in the sidebar and in its own Chat view, and the sidebar still does after a reload, until you send something. In a terminal you can say "continue". A run from a script that is cut off this way exits with status 1.
+- What a hook, a teammate or a plan note tells the agent no longer shows as something you wrote: not when a chat is opened with `agi --resume`, not in an export, in search, in memory or in the copy in your account.
+- When a hook sends an agent back to work and that extra round fails or runs out of time, the answer it had already given is kept and passed on with the reason. An answer shown before a Stop hook is also saved when the turn then ends in an error.
+- `/workflow` is no longer refused with "The task tool is turned off" after you change a chat's tools or after a message was refused. `/workflows` works in VS Code too.
+- A subagent that runs out of steps no longer looks like the end of your own turn, a teammate that runs out of steps says so to the lead, and a subagent that could not start says why.
+- A very long reason from a hook can no longer fail a turn or stop a chat from being saved.
+- An approval from a subagent names its task instead of a long id, and the transcript of a subagent that failed says why.
 - A coding chat you rename keeps its new name after you press Stop, start a subagent or reopen it.
 - Summarizing, reverting or rewinding a coding chat first reads what you added to it in a terminal. VS Code shows those messages before it asks, and a copy of the chat is kept when messages it had not read are cut.
 - A coding chat renamed in an earlier version gets that name back.
@@ -177,9 +284,20 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A message you delete on the website stays deleted when you go on with the chat in VS Code or a terminal, and going on in both at once keeps the messages of both.
 - Messages you take back leave your account even if you close the app right after, or are offline: the next time it starts, it goes on.
 - A terminal no longer rewinds, or sends to your account, an older copy of a chat that went on in VS Code. It shows the saved version and asks you to choose the point again.
+- A coding chat that your account does not show, could not save, or keeps in another project, now says so, and so does a project that is archived or deleted. VS Code marks the project as "Instructions only", keeps following its instructions and offers a copy where that helps; the terminal points to `/fork`. Before, the project's instructions and files were left out without a word, or the chat stopped answering.
+- A coding chat you move to another project, or take out of one, on the website stays where you put it.
+- A coding chat you began in one account is not saved to another account you sign in to later, unless you continue in a copy.
+- Opening a terminal in a folder with a project and closing it again no longer adds an empty chat to your account.
 - In VS Code you can choose any reasoning effort for the first message of a new chat, not only from the second one.
 - VS Code no longer says that a chat continued in another app after you summarize it, and the line that says what was summarized stays.
 - VS Code says in plain words when a plan limit is reached, and no longer asks for an OpenAI key above models of other providers.
+- A coding chat stays with its project when you switch to another workspace on the website and back, and one you took out of a project stays out.
+- A coding chat follows the project of its folder also after you rename it or reply to it on the website.
+- When a project is deleted, its coding chats say so instead of saying that they were moved.
+- After you restore an archived project, coding chats use its files again when you open the chat again, or within a minute.
+- VS Code follows an account project's instructions as they are now on the website, up to the full length the website allows. If your account cannot be reached, it goes on with the copy it has.
+- With an older AGI CLI, a cloud coding chat in VS Code still gets the instructions of the project you applied.
+- The offer to continue in a copy comes back after the next reply if the copy could not be made.
 
 ## [Unreleased, attaching tabs in Chrome], 2026-12-25
 

@@ -133,6 +133,13 @@ describe('the proxy refuses the countries and regions where AGI is not offered',
       ['/api/webhooks/slack', 'POST'],
       ['/api/github/webhook', 'POST'],
       ['/api/cron/run-schedules', 'GET'],
+      ['/api/privacy/requests', 'POST'],
+      ['/api/consent', 'GET'],
+      ['/api/consent', 'POST'],
+      ['/api/csrf', 'GET'],
+      ['/trial/cancel', 'GET'],
+      ['/api/trial/cancel', 'POST'],
+      ['/api/email/unsubscribe', 'POST'],
     ] as const) {
       const response = await proxy(from('CU', path, { method }), EVENT);
       expect(response?.status, path).toBe(200);
@@ -150,6 +157,9 @@ describe('the proxy refuses the countries and regions where AGI is not offered',
       '/terms/extra',
       '/supported-countries-x',
       '/region-unavailable/x',
+      '/api/privacy/requests/x',
+      '/api/consent/x',
+      '/api/csrf/x',
     ]) {
       const response = await proxy(from('IR', path), EVENT);
       expect(response?.status, path).toBe(451);

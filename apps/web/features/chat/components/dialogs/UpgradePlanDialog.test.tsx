@@ -137,7 +137,11 @@ function priceEntry(cents: number | null, ready: boolean) {
 }
 
 function localizedCatalog(
-  overrides: { notReady?: SelfServePaidPlanTier[]; teamYearlyReady?: boolean } = {},
+  overrides: {
+    notReady?: SelfServePaidPlanTier[];
+    teamYearlyReady?: boolean;
+    checkoutOpen?: boolean;
+  } = {},
 ) {
   const entry = (plan: SelfServePaidPlanTier | 'team_premium', interval: 'monthly' | 'yearly') =>
     priceEntry(
@@ -149,6 +153,7 @@ function localizedCatalog(
   return {
     country: 'US',
     requestedCurrency: 'usd',
+    checkoutOpen: overrides.checkoutOpen ?? true,
     plans: {
       premium: { monthly: entry('premium', 'monthly') },
       max: { monthly: entry('max', 'monthly') },
@@ -209,7 +214,12 @@ beforeEach(() => {
   waitlistState.status = { joinedPlans: [], upgradeGateEnabled: false, accessGranted: true };
   waitlistState.checking = false;
   waitlistState.enabled = [];
-  useAuthStore.setState({ user: null, isLoading: false });
+  useAuthStore.setState({
+    user: null,
+    isLoading: false,
+    initialized: true,
+    unconfirmedSession: null,
+  });
   fetchState.pricing = localizedCatalog();
   fetchState.pricingOk = true;
   vi.stubGlobal(
@@ -228,6 +238,30 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe('UpgradePlanDialog with the checkout state the server reports', () => {
+  it.each(['free', 'premium'])(
+    'blocks the paid buttons of a %s account while checkout is closed, and says so',
+    async (tier) => {
+      fetchState.pricing = localizedCatalog({ checkoutOpen: false });
+      renderDialog({ currentTier: tier });
+
+      expect(await screen.findByText(/Checkout is temporarily unavailable/)).toBeVisible();
+      expect(screen.getByRole('button', { name: planCtaLabel('max', t()) })).toBeDisabled();
+    },
+  );
+
+  it.each(['free', 'premium'])(
+    'lets a %s account pay as soon as the server says checkout is open',
+    async (tier) => {
+      renderDialog({ currentTier: tier });
+      await pricingSettled();
+
+      expect(screen.queryByText(/Checkout is temporarily unavailable/)).toBeNull();
+      expect(screen.getByRole('button', { name: planCtaLabel('max', t()) })).toBeEnabled();
+    },
+  );
 });
 
 describe('UpgradePlanDialog default offer', () => {
@@ -724,9 +758,9 @@ describe('UpgradePlanDialog while paid upgrades open in stages', () => {
     expect(screen.queryByRole('button', { name: /waitlist/i })).toBeNull();
   });
 
-  it('keeps checking while the account itself is still being read', async () => {
+  it('keeps checking while the account itself is still being read, however long that takes', async () => {
     waitlistState.status = null;
-    useAuthStore.setState({ user: null, isLoading: true });
+    useAuthStore.setState({ user: null, isLoading: true, initialized: false });
     renderDialog({ waitlistApplies: true });
     await pricingSettled();
 
@@ -737,8 +771,17 @@ describe('UpgradePlanDialog while paid upgrades open in stages', () => {
     ).toBeDisabled();
     expect(screen.queryByText(CHECKOUT_AVAILABILITY_ERROR_NOTICE)).toBeNull();
     expect(screen.queryByText(STAGED_UPGRADES)).toBeNull();
-    act(() => useAuthStore.setState({ isLoading: false }));
 
+    act(() =>
+      useAuthStore.setState({
+        isLoading: false,
+        initialized: true,
+        unconfirmedSession: 'checking',
+      }),
+    );
+    expect(screen.queryByText(CHECKOUT_AVAILABILITY_ERROR_NOTICE)).toBeNull();
+
+    act(() => useAuthStore.setState({ unconfirmedSession: 'unavailable' }));
     expect(screen.getByText(CHECKOUT_AVAILABILITY_ERROR_NOTICE)).toBeVisible();
   });
 

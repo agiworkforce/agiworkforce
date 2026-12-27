@@ -50,6 +50,7 @@ vi.mock('@/lib/services/push-notification-service', async (importOriginal) => ({
 vi.mock('@/lib/services/notification-email-service', () => ({
   sendScheduleCompletionEmail: mocks.sendScheduleCompletionEmail,
   sendDataExportReadyEmail: vi.fn(),
+  sendWorkspaceDeletionEmail: vi.fn(),
   isNotificationEmailConfigured: vi.fn(() => false),
 }));
 vi.mock('@/lib/services/audit-streaming-service', () => ({
@@ -77,18 +78,19 @@ vi.mock('../job-service', async (importOriginal) => {
 import { QuietHoursUnreadableError } from '@/lib/services/quiet-hours-service';
 import { BACKGROUND_JOB_HANDLERS } from '../job-handlers';
 import { PermanentJobError, type BackgroundJob } from '../job-service';
-import type { JobHandlerContext } from '../job-drain';
+import type { TimedJobHandlerContext } from '../job-drain';
 
 const db = {} as DatabaseAdapter;
 
 function context(
   payload: Record<string, unknown>,
   overrides: Partial<BackgroundJob> = {},
-): JobHandlerContext {
+): TimedJobHandlerContext {
   return {
     db,
     signal: new AbortController().signal,
     isFinalAttempt: false,
+    timeoutMs: 25_000,
     job: {
       id: 'job-1',
       queue: 'notifications',
@@ -220,6 +222,7 @@ describe('notifications.schedule-completed', () => {
     ['skipped', 'secret_handling_blocked', 'schedule-email:run-1'],
     // A schedule past the plan's allowance is skipped and paused by schedule-service.
     ['skipped', 'plan_schedule_limit', 'schedule-email:run-1'],
+    ['skipped', 'missed_by_over_a_day', 'schedule-email:run-1'],
   ] as const)(
     'tells the person a schedule was %s, as a failure, with its own email',
     async (status, reason, emailKey) => {
@@ -309,6 +312,25 @@ describe('email.schedule-completed', () => {
     expect(mocks.sendScheduleCompletionEmail.mock.calls.at(-1)?.[0]).toMatchObject({
       scheduleUrl: expect.stringMatching(/\/open\/schedule\/[^/]+$/),
     });
+  });
+
+  it('passes on that events still start runs, for the approval email', async () => {
+    mocks.sendScheduleCompletionEmail.mockResolvedValue({
+      delivered: true,
+      providerMessageId: 'm3',
+    });
+    mocks.loadSchedulePreferences.mockResolvedValue({
+      push: false,
+      email: true,
+      email_address: 'user@example.test',
+      startsOnEvents: true,
+    });
+
+    await handler(context({ ...notice, status: 'awaiting_approval' }));
+
+    expect(mocks.sendScheduleCompletionEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'awaiting_approval', startsOnEvents: true }),
+    );
   });
 
   it('does nothing for an account that turned the email off after the run', async () => {
@@ -642,14 +664,18 @@ describe('the registry', () => {
         'data-deletion.scheduled-account-erasure',
         'data-export.build-archive',
         'data-export.expire-archive',
+        'email.content-report',
         'email.data-export-ready',
         'email.schedule-completed',
         'event-triggers.fire',
         'file-processing.purge-upload-object',
+        'improvement.analyze-report',
+        'improvement.notify-reporter',
         'media-generation.image-attempt',
         'mcp-tasks.poll',
         'notifications.deferred-push',
         'notifications.product-update',
+        'notifications.workspace-deletion',
         'notifications.schedule-completed',
         'research.settle-report-cost',
         'voice.funding-check',

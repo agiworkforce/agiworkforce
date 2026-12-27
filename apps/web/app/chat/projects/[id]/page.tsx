@@ -159,6 +159,7 @@ export default function ProjectDetailPage() {
     loadMore: loadMoreProjectChats,
   } = useProjectConversations(projectId);
   const updateProject = useProjectStore((s) => s.updateProject);
+  const revertProject = useProjectStore((s) => s.revertProject);
   const addProject = useProjectStore((s) => s.addProject);
   const removeProject = useProjectStore((s) => s.removeProject);
   const setActiveProject = useProjectStore((s) => s.setActiveProject);
@@ -223,14 +224,15 @@ export default function ProjectDetailPage() {
       try {
         await webManagedCloudProjects.updateProject(project.id, patch);
       } catch (error) {
-        updateProject(project.id, {
+        revertProject(project.id, {
           iconEmoji: project.iconEmoji ?? undefined,
           accentColor: project.accentColor ?? undefined,
+          updatedAt: project.updatedAt,
         });
         toast.error(toUserMessage(error, 'Could not update the project appearance'));
       }
     },
-    [project, updateProject],
+    [project, revertProject, updateProject],
   );
 
   useEffect(() => {

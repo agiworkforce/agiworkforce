@@ -129,6 +129,7 @@ export {
   AppError,
   createError,
   isAppError,
+  isMissingPagePartError,
   toAppError,
   getFriendlyError,
   formatErrorForChat,

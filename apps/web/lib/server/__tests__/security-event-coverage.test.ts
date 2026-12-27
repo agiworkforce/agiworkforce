@@ -34,6 +34,7 @@ const RAISE_ENTRY_POINTS = [
   'emitIdentitySecurityEvent',
   'handleIdentitySecurityEvent',
   'announceTwoFactorChange',
+  'notifyIdentitySecurityEvent',
 ] as const;
 
 const ENTRY_POINT_CALL = new RegExp(`\\b(?:${RAISE_ENTRY_POINTS.join('|')})\\(`);
@@ -54,12 +55,11 @@ function raisedEvents(): Set<string> {
  * entry here is a debt with an address, and a new one is a failure.
  */
 const UNRAISED: Readonly<Record<string, string>> = {
-  new_device: 'device_registrations is written by the device registration route without a notice',
+  new_device:
+    'notifyDeviceSignInApproved announces and emails an approved device sign-in in its own words',
   new_location: 'nothing compares the request location against previous sessions',
   passkey_added: 'passkeys are created by the provider SDK in the browser, with no server call',
   passkey_removed: 'passkeys are deleted by the provider SDK in the browser, with no server call',
-  api_key_created: 'app/api/settings/api-keys/route.ts mints the key and raises no notice',
-  api_key_revoked: 'the api-keys delete route revokes the key and raises no notice',
   identity_linked:
     'lib/server/identity-account.ts audits the link at the authentication boundary, where no notification transport is available',
   sso_connection_changed: 'no route edits an enterprise connection',

@@ -501,6 +501,7 @@ export {
   taskStateTone,
   isCancellableState,
   isLiveTaskState,
+  isPausableState,
   TASK_TONE_BADGE_CLASS,
 } from './components/tasks/task-display';
 export type { AgentTaskState, TaskStateTone } from './components/tasks/task-display';

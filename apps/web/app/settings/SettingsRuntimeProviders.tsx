@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { CapabilityProvider } from '@agiworkforce/unified-chat/capabilities';
+import { AccountCoverScript } from '@shared/components/AccountCoverScript';
 import { AppearancePreferences } from '@shared/components/AppearancePreferences';
 import { OfflineIndicator } from '@shared/components/OfflineIndicator';
 import { SessionTimeoutGuard } from '@shared/components/SessionTimeoutGuard';
@@ -23,6 +24,7 @@ function EmbeddedAccountRuntimeProviders({ children }: { children: ReactNode }) 
   return (
     <CapabilityProvider platform="web" document={capabilityDocument}>
       <QueryProvider>
+        <AccountCoverScript />
         <AppearancePreferences />
         <TelemetryConsentSync />
         <CloudSettingsSync />

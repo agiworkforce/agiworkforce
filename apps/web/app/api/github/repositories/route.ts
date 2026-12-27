@@ -160,6 +160,13 @@ async function loadCatalogue(
       );
       repositories.push(...listed.repositories);
       truncated ||= listed.truncated;
+      if (listed.reconnectRequired) {
+        unreachable.push({
+          installationId: installation.installationId,
+          accountLogin: installation.accountLogin,
+        });
+        failures.push('reauthorize');
+      }
     } catch (err) {
       logger.warn(
         { err, installationId: installation.installationId },

@@ -29,6 +29,7 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/github-app', () => ({
+  assertLinkedAccountHolds: vi.fn(async () => undefined),
   GitHubWriteOutcomeUnknownError: class GitHubWriteOutcomeUnknownError extends Error {},
   describeGitHubTokenFailure: vi.fn(() => null),
   issueCommentPostedSince: vi.fn(() => false),

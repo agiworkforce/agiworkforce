@@ -35,7 +35,11 @@
     {
       "id": "api",
       "label": "API",
-      "pages": [{ "slug": "openai-sdks" }, { "slug": "reference", "generated": "api-reference" }]
+      "pages": [
+        { "slug": "openai-sdks" },
+        { "slug": "errors-and-limits" },
+        { "slug": "reference", "generated": "api-reference" }
+      ]
     },
     {
       "id": "playbooks",

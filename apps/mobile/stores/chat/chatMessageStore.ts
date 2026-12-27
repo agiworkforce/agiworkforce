@@ -70,6 +70,7 @@ import {
 import {
   deriveAndMapToMobileArtifacts,
   generatedImageToMobileArtifact,
+  provideChatLookup,
   useArtifactStore,
 } from '@/src/features/artifacts/store';
 import type { MobileArtifactProvenance } from '@/src/features/artifacts/types';
@@ -315,6 +316,8 @@ interface MessageState {
   pinConversation: (id: string) => Promise<void>;
   moveConversationToProject: (id: string, projectId: string | null) => Promise<boolean>;
   makeConversationPermanent: (id: string) => void;
+  /** The server still has, or finished, the job of a picture or video shown as failed. */
+  reopenMediaGeneration: (conversationId: string, messageId: string) => void;
   keepTemporaryConversation: (id: string) => Promise<void>;
   markConversationRead: (id: string) => void;
   markConversationUnread: (id: string) => void;
@@ -744,7 +747,11 @@ export const useChatMessageStore = create<MessageState>()(
             onCloudDeleteStarted?.();
             let deleted = false;
             try {
-              deleted = await deleteCloudConversationWithRetry(id, account);
+              deleted = await deleteCloudConversationWithRetry(
+                id,
+                account,
+                cloudConversation?.organizationId,
+              );
             } finally {
               if (!deleted) releaseUnsentOfflinePrompts(id);
             }
@@ -758,6 +765,7 @@ export const useChatMessageStore = create<MessageState>()(
             }
           }
           cloudStore.getState().removeCloudConversation(id);
+          useArtifactStore.getState().removeConversationArtifacts(id);
           discardUnsentOfflinePrompts(id);
           releaseUnsentOfflinePrompts(id);
           set((state) => ({
@@ -780,6 +788,10 @@ export const useChatMessageStore = create<MessageState>()(
               state.currentConversationId === id ? null : state.currentConversationId,
           };
         });
+        useArtifactStore.getState().removeConversationArtifacts(
+          id,
+          deletedMessages.map((message) => message.id),
+        );
         await releaseDeletedConversationAttachments(deletedMessages, {
           ...getCloudStore().getState().messages,
           ...get().messages,
@@ -803,7 +815,7 @@ export const useChatMessageStore = create<MessageState>()(
           state.currentConversationId === id ? { currentConversationId: null } : state,
         );
         if (account && shouldSyncConversationRemote(cloudConversation)) {
-          await deleteCloudConversationWithRetry(id, account);
+          await deleteCloudConversationWithRetry(id, account, cloudConversation.organizationId);
         }
       },
 
@@ -1094,6 +1106,7 @@ export const useChatMessageStore = create<MessageState>()(
         } else {
           getCloudStore().getState().patchCloudConversation(id, { temporary: false });
         }
+        useArtifactStore.getState().keepConversationArtifacts(id);
       },
 
       keepTemporaryConversation: async (id) => {
@@ -1413,6 +1426,7 @@ export const useChatMessageStore = create<MessageState>()(
           useArtifactStore.getState().addArtifacts([
             generatedImageToMobileArtifact({
               messageId: assistantMessageId,
+              conversationId,
               imagePath: durableImagePath,
               prompt: result.revisedPrompt,
               createdAt: now,
@@ -1427,6 +1441,30 @@ export const useChatMessageStore = create<MessageState>()(
           markMessageForSync(conversationId, assistantMessageId);
           void syncNow();
         }
+      },
+
+      reopenMediaGeneration: (conversationId, messageId) => {
+        const message = videoGenerationMessage(conversationId, messageId);
+        if (!message) return;
+        patchGenerationMessage(
+          conversationId,
+          messageId,
+          message.videoTaskId
+            ? {
+                content: '',
+                isGeneratingVideo: true,
+                videoGenStatus: 'processing',
+                videoGenError: undefined,
+              }
+            : {
+                content: '',
+                isGeneratingImage: true,
+                imageGenStatus: 'generating',
+                imageGenProgress: undefined,
+                imageGenError: undefined,
+                imageGenRetryAt: undefined,
+              },
+        );
       },
 
       failImageGeneration: (conversationId, assistantMessageId, errorMessage, retryAt) => {
@@ -1840,6 +1878,20 @@ export const useChatMessageStore = create<MessageState>()(
   ),
 );
 
+provideChatLookup({
+  isTemporary: (id) =>
+    [
+      ...useChatMessageStore.getState().conversations,
+      ...getCloudStore().getState().conversations,
+    ].some((conversation) => conversation.id === id && conversation.temporary === true),
+  holdsLocalAnswer: ({ conversationId, messageId }) => {
+    const { conversations, messages } = useChatMessageStore.getState();
+    return conversationId
+      ? conversations.some((conversation) => conversation.id === conversationId)
+      : Object.values(messages).some((rows) => rows.some((message) => message.id === messageId));
+  },
+});
+
 subscribeCloudHistoryLoading((isLoadingMessages) => {
   if (useChatMessageStore.getState().isLoadingMessages === isLoadingMessages) return;
   useChatMessageStore.setState({ isLoadingMessages });
@@ -1958,6 +2010,7 @@ async function knownOffline(): Promise<boolean> {
 async function deleteCloudConversationWithRetry(
   id: string,
   account: CloudAccountEpoch,
+  organizationId: string | null | undefined,
 ): Promise<boolean> {
   const controller = new AbortController();
   const stop = subscribeCloudAccountEpochChange(() => controller.abort());
@@ -1966,7 +2019,10 @@ async function deleteCloudConversationWithRetry(
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       if (!isCloudAccountEpochCurrent(account)) return false;
       try {
-        await managedCloudChat.deleteConversation(id, { signal: controller.signal });
+        await managedCloudChat.deleteConversation(id, {
+          signal: controller.signal,
+          ...(organizationId === undefined ? {} : { organizationId }),
+        });
         return isCloudAccountEpochCurrent(account);
       } catch (error) {
         if (!isCloudAccountEpochCurrent(account)) return false;

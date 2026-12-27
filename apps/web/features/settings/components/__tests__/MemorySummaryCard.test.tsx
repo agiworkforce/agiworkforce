@@ -64,7 +64,7 @@ describe('Unexecuted cloud MemorySummaryCard', () => {
       );
     const user = userEvent.setup();
 
-    render(<MemorySummaryCard memoryCount={3} />, { wrapper: cloud.wrapper });
+    render(<MemorySummaryCard memoryCount={3} memoryOn />, { wrapper: cloud.wrapper });
 
     const write = await screen.findByRole('button', { name: 'Summarise my memories' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -85,12 +85,22 @@ describe('Unexecuted cloud MemorySummaryCard', () => {
     expect(init.credentials).toBe('omit');
   });
 
+  it('does not offer to write while memory is off or its policy is not known', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ summary: { about: [], preferences: [] }, memoryCount: 3, generatedAt: null }),
+    );
+
+    render(<MemorySummaryCard memoryCount={3} memoryOn={false} />, { wrapper: cloud.wrapper });
+
+    expect(await screen.findByRole('button', { name: 'Summarise my memories' })).toBeDisabled();
+  });
+
   it('says there is nothing to summarise when no memory is saved', async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({ summary: { about: [], preferences: [] }, memoryCount: 0, generatedAt: null }),
     );
 
-    render(<MemorySummaryCard memoryCount={0} />, { wrapper: cloud.wrapper });
+    render(<MemorySummaryCard memoryCount={0} memoryOn />, { wrapper: cloud.wrapper });
 
     expect(
       await screen.findByText('Nothing is saved yet, so there is nothing to summarise.'),
@@ -112,7 +122,7 @@ describe('Unexecuted cloud MemorySummaryCard', () => {
       );
     const user = userEvent.setup();
 
-    render(<MemorySummaryCard memoryCount={2} />, { wrapper: cloud.wrapper });
+    render(<MemorySummaryCard memoryCount={2} memoryOn />, { wrapper: cloud.wrapper });
     await user.click(await screen.findByRole('button', { name: 'Summarise my memories' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Busy, try later.');

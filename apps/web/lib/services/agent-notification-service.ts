@@ -13,7 +13,7 @@ import {
 import { logger } from '@/lib/logger';
 import type { NotificationSeverity } from '@/features/notifications/lib/notification-target';
 import { recordNotification } from './notification-service';
-import { toolApprovalLabel } from '@/lib/tool-copy';
+import { readableToolName } from '@/lib/tool-copy';
 import { sendPushToUser } from './push-notification-service';
 import { trackProductAnalyticsEvent } from '@/lib/server/product-analytics';
 
@@ -123,9 +123,7 @@ function failedRunNotice(workMode: string | undefined): { title: string; body: s
 function describeAgentRunEvent(notice: AgentRunNotice): { title: string; body: string } {
   // The notice carries the tool's id (execute_code); the person knows the
   // label the approval card shows (Run code).
-  const tool = notice.toolName
-    ? shortLabel(toolApprovalLabel(notice.toolName) ?? notice.toolName)
-    : null;
+  const tool = notice.toolName ? shortLabel(readableToolName(notice.toolName)) : null;
   switch (notice.event) {
     case 'approval_required':
       return {

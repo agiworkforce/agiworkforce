@@ -154,6 +154,80 @@ describe.skipIf(!connectionString)(
       expect(again.alreadyOpen).toBe(true);
     });
 
+    describe('what a customer types when they ask for a person', () => {
+      const secrets = [
+        'AKIAABCDEFGHIJ123456',
+        `ghp_${'a1B2'.repeat(9)}`,
+        'postgres://user:password@db.example.com:5432/x',
+        `sk-proj-${'a1'.repeat(20)}`,
+      ];
+      const details = `My keys ${secrets.join(' and ')} fail`;
+      const ask = async (id: string, owner: string, words: string) => {
+        const { service } = await modules();
+        const { conversation } = await service.escalateConversation({
+          conversationId: id,
+          ownerSessionKey: owner,
+          userId: owner,
+          reason: 'user_requested',
+          details: words,
+          contactEmail: null,
+          category: 'technical',
+          diagnostics: null,
+        });
+        return conversation.ticket_id!;
+      };
+      const stored = async (ticketId: string) => {
+        const { readDeskCase } = await import('@/lib/support/tickets/desk-store');
+        const [row] = await db.query<{ message: string; handover: { issue: string } }>(
+          'select message, handover from public.support_tickets where id = $1',
+          [ticketId],
+        );
+        return { row: row!, shown: (await readDeskCase(db, ticketId, true))!.handover.issue };
+      };
+
+      it('is stored and shown to staff without its secrets, on a new case and an open one', async () => {
+        const { id, owner } = await start({ signedIn: true });
+        await send(id, owner, 'It fails.');
+        const ticketId = await ask(id, owner, details);
+        await ask(id, owner, `Again: ${details}`);
+        const { row, shown } = await stored(ticketId);
+        for (const secret of secrets) {
+          expect(JSON.stringify([row, shown])).not.toContain(secret);
+        }
+        expect(JSON.stringify(row)).not.toContain('user:password');
+        expect(shown).toMatch(/^Again: My keys .+ fail$/);
+      });
+
+      it('is cleared when staff read a case stored before it was', async () => {
+        const { id, owner } = await start({ signedIn: true });
+        await send(id, owner, 'It fails.');
+        const ticketId = await ask(id, owner, 'It fails.');
+        await db.execute(
+          `update public.support_tickets
+              set handover = jsonb_set(handover, '{issue}', to_jsonb($2::text)) where id = $1`,
+          [ticketId, details],
+        );
+        const { shown } = await stored(ticketId);
+        expect(shown).toMatch(/^My keys .+ fail$/);
+        for (const secret of secrets) expect(shown).not.toContain(secret);
+      });
+
+      it('opens the case whatever characters it or the assistant’s last answer holds', async () => {
+        const { id, owner } = await start({ signedIn: true });
+        await send(id, owner, 'It fails.');
+        // The handover keeps the start of each answer, and this one is cut inside the emoji.
+        await db.execute(
+          `with s as (update public.support_handoff_sessions set message_seq = message_seq + 1
+                       where id = $1 returning id, message_seq)
+           insert into public.support_handoff_messages (session_id, seq, author, kind, body)
+           select id, message_seq, 'ai', 'message', $2 from s`,
+          [id, `${'a'.repeat(299)}\u{1F600} done`],
+        );
+        const ticketId = await ask(id, owner, `Half a pair \uD83D and a zero \u0000 here`);
+        expect((await stored(ticketId)).shown).toBe('Half a pair \uFFFD and a zero  here');
+      });
+    });
+
     it('a customer message into a person-held case starts no assistant turn', async () => {
       const { service } = await modules();
       const { id, owner } = await start({ signedIn: true });
@@ -323,7 +397,6 @@ describe.skipIf(!connectionString)(
             isSignedIn: signedIn,
             userId: signedIn ? owner : null,
             organizationId: null,
-            planTier: null,
           },
           lease: sent.lease!,
         });

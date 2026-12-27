@@ -10,6 +10,7 @@ import {
   buildServerProviderAdapter,
   toGenericUpstreamError,
 } from '@/lib/services/provider-adapter-service';
+import { withShortCallRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import {
   reserveBackgroundUsage,
   type BackgroundUsageLease,
@@ -244,7 +245,10 @@ export async function generateFollowUpSuggestions(
   try {
     await lease.providerStarted();
     response = await drainToLlmResponse(
-      buildServerProviderAdapter(dispatchProvider).stream(chatRequest, controller.signal),
+      withShortCallRetry(buildServerProviderAdapter(dispatchProvider)).stream(
+        chatRequest,
+        controller.signal,
+      ),
       route.modelKey,
       (chunk) => toGenericUpstreamError(dispatchProvider, chunk),
       resolveWireMode(dispatchProvider),

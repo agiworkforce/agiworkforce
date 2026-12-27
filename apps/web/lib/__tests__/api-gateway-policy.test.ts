@@ -82,6 +82,66 @@ describe('gateway versioning', () => {
     );
   });
 
+  describe('with a minimum build set for some surfaces', () => {
+    const ok = async (_request: Request) => NextResponse.json({ ok: true });
+
+    beforeEach(() => {
+      vi.stubEnv('AGI_MINIMUM_CLIENT_VERSIONS', 'cli=0.0.11, chrome=0.0.6, vscode=0.0.2');
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it.each([
+      [{ 'x-agi-surface': 'cli', 'x-agi-client-version': '0.0.1' }, '0.0.11'],
+      [{ 'x-agi-surface': 'chrome', 'x-agi-client-version': '0.0.5' }, '0.0.6'],
+      [
+        {
+          'x-client': 'vscode-extension',
+          'x-agi-surface': 'web',
+          'x-agi-client-version': '0.0.1',
+        },
+        '0.0.2',
+      ],
+    ])('tells an older build of that surface to update', async (headers, minimum) => {
+      const inner = vi.fn(ok);
+      const response = await withErrorHandler(inner)(request('POST', headers as never));
+      const error = await errorOf(response);
+
+      expect(response.status).toBe(426);
+      expect(error.code).toBe('CLIENT_UPDATE_REQUIRED');
+      expect(error.message).toContain(`Update to ${minimum}`);
+      expect(inner).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { 'x-agi-surface': 'cli', 'x-agi-client-version': '0.0.11' },
+      { 'x-agi-surface': 'cli', 'x-agi-client-version': '0.1.0' },
+      { 'x-agi-surface': 'mobile', 'x-agi-client-version': '0.0.1' },
+      { 'x-agi-surface': 'web', 'x-agi-client-version': '0.0.1' },
+      { 'x-agi-surface': 'cli' },
+    ])('serves %o', async (headers) => {
+      expect((await withErrorHandler(ok)(request('GET', headers as never))).status).toBe(200);
+    });
+
+    it('still answers an old build on the route it learns about its update from', async () => {
+      const handler = withErrorHandler(ok, { answersOutdatedClients: true });
+      const old = { 'x-agi-surface': 'cli', 'x-agi-client-version': '0.0.1' };
+
+      expect((await handler(request('GET', old))).status).toBe(200);
+      expect((await handler(request('GET', { 'x-agi-api-version': '1999-01-01' }))).status).toBe(
+        200,
+      );
+    });
+  });
+
+  it('serves every build while no minimum is set', async () => {
+    const handler = withErrorHandler(async (_request: Request) => NextResponse.json({ ok: true }));
+    const old = { 'x-agi-surface': 'cli', 'x-agi-client-version': '0.0.1' };
+    expect((await handler(request('GET', old))).status).toBe(200);
+  });
+
   it('refuses no surface that ships today, including the one that keeps its own copy', async () => {
     const repoRoot = path.resolve(__dirname, '../../../..');
     const contract = JSON.parse(

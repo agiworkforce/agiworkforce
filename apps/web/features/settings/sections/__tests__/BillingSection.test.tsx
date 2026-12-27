@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { MeOwnSubscription } from '@agiworkforce/cloud-contracts';
 import { COMPANY_SITE_NAME, getBillingPlanPricing } from '@agiworkforce/types';
 
 const billingMocks = vi.hoisted(() => ({
@@ -20,12 +21,14 @@ const upgradeWaitlist = vi.hoisted(() => ({
     upgradeGateEnabled: boolean;
     accessGranted: boolean;
   },
+  checking: false,
 }));
 
 vi.mock('@/features/billing/hooks/use-upgrade-waitlist', () => ({
   resolveUpgradeWaitlistStatus: vi.fn(),
   useUpgradeWaitlistStatus: () => ({
     status: upgradeWaitlist.status,
+    checking: upgradeWaitlist.checking,
     recordJoined: vi.fn(),
     recordAccessGranted: vi.fn(),
   }),
@@ -39,6 +42,7 @@ interface MockSubscription {
   subscription_source?: string;
   billing_owner?: string;
   cancel_at_period_end?: boolean;
+  own_subscription?: MeOwnSubscription;
 }
 
 const PLAN_LABEL = {
@@ -87,6 +91,7 @@ beforeEach(() => {
   mockBillingLoading = false;
   mockBillingError = null;
   upgradeWaitlist.status = { joinedPlans: [], upgradeGateEnabled: true, accessGranted: false };
+  upgradeWaitlist.checking = false;
 });
 
 afterEach(() => {
@@ -112,6 +117,10 @@ describe('BillingSection', () => {
     render(<BillingSection />);
 
     expect(screen.getByTestId('service-notices')).toHaveAttribute('data-scope', 'billing');
+    expect(screen.getByRole('heading', { name: 'Billing' }).closest('[lang]')).toHaveAttribute(
+      'lang',
+      'en',
+    );
   });
 
   it('keeps billing trouble off a Free account whose only upgrade is the waitlist', () => {
@@ -141,6 +150,25 @@ describe('BillingSection', () => {
 
     render(<BillingSection />);
 
+    expect(screen.getByTestId('service-notices')).toHaveAttribute('data-scope', 'billing');
+  });
+
+  it('shows billing trouble to a Free account whose upgrade access was never read, once the read is over', () => {
+    mockSubscription = {
+      tier: 'free',
+      display_name: 'Free',
+      status: 'active',
+      current_period_end: null,
+    };
+    upgradeWaitlist.status = null;
+    upgradeWaitlist.checking = true;
+    global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({}) }) as Response);
+
+    const view = render(<BillingSection />);
+    expect(screen.queryByTestId('service-notices')).toBeNull();
+
+    upgradeWaitlist.checking = false;
+    view.rerender(<BillingSection />);
     expect(screen.getByTestId('service-notices')).toHaveAttribute('data-scope', 'billing');
   });
 
@@ -1071,5 +1099,81 @@ describe('BillingSection section order and invoice table', () => {
       expect(heading.style.fontSize).toBe('16px');
       expect(heading.style.color).toBe('var(--text-1)');
     }
+  });
+
+  describe('a seat holder who still pays for a plan of their own', () => {
+    const seatWith = (own: Partial<MeOwnSubscription>): MockSubscription => ({
+      tier: 'team',
+      display_name: 'Team',
+      status: 'active',
+      current_period_end: 1_800_000_000,
+      subscription_source: 'manual',
+      billing_owner: 'organization',
+      own_subscription: {
+        tier: 'premium',
+        display_name: PLAN_LABEL.premium,
+        status: 'past_due',
+        current_period_end: 1_800_000_000,
+        cancel_at_period_end: false,
+        subscription_source: 'stripe',
+        ...own,
+      },
+    });
+    const ownPlan = () =>
+      screen.getByRole('region', { name: `Your own ${PLAN_LABEL.premium} plan` });
+
+    beforeEach(() => {
+      global.fetch = vi.fn(
+        async () => ({ ok: true, json: async () => ({ dispute: null }) }) as Response,
+      );
+    });
+
+    it('says the payment failed and lets them fix the card or cancel', async () => {
+      mockSubscription = seatWith({});
+      billingMocks.openBillingPortal.mockResolvedValue('handed-off');
+
+      render(<BillingSection />);
+
+      expect(screen.getByText('Team plan')).toBeVisible();
+      const panel = within(ownPlan());
+      expect(panel.getByText('Past due')).toBeVisible();
+      expect(await panel.findByRole('button', { name: 'Update payment method' })).toBeVisible();
+
+      fireEvent.click(panel.getByRole('button', { name: 'Cancel plan' }));
+      await waitFor(() =>
+        expect(billingMocks.openBillingPortal).toHaveBeenCalledWith(undefined, 'cancel'),
+      );
+      await waitFor(() =>
+        expect(panel.getByRole('button', { name: 'Manage billing' })).toBeEnabled(),
+      );
+      fireEvent.click(panel.getByRole('button', { name: 'Manage billing' }));
+      await waitFor(() =>
+        expect(billingMocks.openBillingPortal).toHaveBeenLastCalledWith(undefined, undefined),
+      );
+    });
+
+    it('sends a store plan to the store and offers no web billing', () => {
+      mockSubscription = seatWith({ subscription_source: 'apple' });
+
+      render(<BillingSection />);
+
+      const panel = within(ownPlan());
+      expect(panel.getByRole('link', { name: 'Manage in the App Store' })).toHaveAttribute(
+        'href',
+        'https://apps.apple.com/account/subscriptions',
+      );
+      expect(panel.queryByRole('button')).toBeNull();
+      expect(screen.queryByText('Add payment method')).toBeNull();
+    });
+
+    it('offers no second cancel once the plan is set to end', () => {
+      mockSubscription = seatWith({ cancel_at_period_end: true });
+
+      render(<BillingSection />);
+
+      const panel = within(ownPlan());
+      expect(panel.getByText(/This plan ends on/)).toBeVisible();
+      expect(panel.queryByRole('button', { name: 'Cancel plan' })).toBeNull();
+    });
   });
 });

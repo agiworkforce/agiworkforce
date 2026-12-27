@@ -451,13 +451,13 @@ async function verifyBearerToken(
   };
 }
 
-async function verifyApiKey(
+async function callerOfKey(
   token: string,
 ): Promise<(AuthResult & { scopes: readonly string[] }) | null> {
   try {
-    const apiKey = await ApiKeyService.verifyKey(token);
-    if (!apiKey) return null;
-    return { userId: apiKey.user_id, apiKeyId: apiKey.id, scopes: apiKey.scopes };
+    const record = await ApiKeyService.verifyKey(token);
+    if (!record) return null;
+    return { userId: record.user_id, apiKeyId: record.id, scopes: record.scopes };
   } catch (error) {
     logger.error({ error }, 'API key verification failed');
     return null;
@@ -474,7 +474,7 @@ export async function getClerkAuthUser(
     const token = authHeader.substring(7);
 
     if (token.startsWith('sk_live_') || token.startsWith('sk_test_')) {
-      const result = await verifyApiKey(token);
+      const result = await callerOfKey(token);
       if (result) {
         if (!options.apiKeyScope) {
           throw new ApiKeyScopeError('API keys are not permitted for this endpoint');
@@ -603,7 +603,12 @@ export async function getOptionalAuthUser(
   }
 }
 
-export async function getSuspendedAccountUser(request: NextRequest): Promise<{ userId: string }> {
+/**
+ * Whose session this is, with none of the account or workspace gates applied. Only for acts that
+ * take access away or ask for it back: a suspended account, or one that still owes a second factor
+ * or a passkey, is refused everywhere else.
+ */
+export async function getSessionHolder(request: NextRequest): Promise<{ userId: string }> {
   const { subject, sessionId } = await getRequestIdentity();
   const account = subject === null ? null : await accountForSubject(subject, request);
   if (!account) throw createError.unauthorized();
@@ -611,9 +616,14 @@ export async function getSuspendedAccountUser(request: NextRequest): Promise<{ u
     subject: account.subject,
     sessionId,
   });
-  const decision = accountAccessDecision(await readAccountStatus(account.accountId));
+  return { userId: account.accountId };
+}
+
+export async function getSuspendedAccountUser(request: NextRequest): Promise<{ userId: string }> {
+  const { userId } = await getSessionHolder(request);
+  const decision = accountAccessDecision(await readAccountStatus(userId));
   if (decision.allowed || decision.reason !== 'suspended') {
     throw createError.forbidden('Only a suspended account can appeal its suspension.');
   }
-  return { userId: account.accountId };
+  return { userId };
 }

@@ -100,6 +100,37 @@ describe('the capabilities namespace reports the workspace memory gate', () => {
     expect(await response.json()).toMatchObject({ organizationMemoryAllowed: false });
   });
 
+  it('reports no answer, not a closed gate, when the workspace policy cannot be read', async () => {
+    h.resolveActiveOrganizationId.mockResolvedValue('org-1');
+    h.query.mockImplementation(async (sql: string) => {
+      if (sql.includes('organization_admin_policies')) throw new Error('connection terminated');
+      if (sql.includes('from public.user_settings'))
+        return [{ settings: { capabilities: { memory: true } } }];
+      throw new Error(`Unexpected gate query: ${sql}`);
+    });
+
+    const response = await GET(capabilitiesRequest());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      organizationMemoryAllowed: null,
+      availableSwitches: [TOOL_ACCESS_SETTING_KEY],
+    });
+  });
+
+  it('reports the gate shut to someone who is not an active member of the workspace', async () => {
+    h.resolveActiveOrganizationId.mockResolvedValue('org-1');
+    h.query.mockImplementation(async (sql: string) => {
+      if (sql.includes('organization_admin_policies')) return [];
+      if (sql.includes('from public.user_settings')) return [{ settings: {} }];
+      throw new Error(`Unexpected gate query: ${sql}`);
+    });
+
+    const response = await GET(capabilitiesRequest());
+
+    expect(await response.json()).toMatchObject({ organizationMemoryAllowed: false });
+  });
+
   it('reports the gate open when the workspace policy allows memory', async () => {
     h.resolveActiveOrganizationId.mockResolvedValue('org-1');
     h.query.mockImplementation(async (sql: string) => {

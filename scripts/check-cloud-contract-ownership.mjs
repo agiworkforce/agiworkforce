@@ -108,6 +108,7 @@ const cloudModules = [
   'bank-accounts',
   'billing-dispute',
   'billing-refunds',
+  'billing-resync',
   'waitlist',
   'operator-console',
   'localized-pricing',
@@ -141,6 +142,7 @@ const cloudModules = [
   'work-mode-headers',
   'staff-console',
   'ads',
+  'feedback-report',
 ];
 
 const cloudMovedFiles = [

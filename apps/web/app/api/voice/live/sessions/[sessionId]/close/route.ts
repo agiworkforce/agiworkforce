@@ -1,6 +1,8 @@
 import 'server-only';
 
 export const runtime = 'nodejs';
+/** Long enough for the invocation to hear what a reply still being written used. */
+export const maxDuration = 300;
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -12,10 +14,8 @@ import { logger } from '@/lib/logger';
 import { handleCorsPreflightRequest, getCorsHeaders, getSecurityHeaders } from '@/lib/cors';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { voiceJsonError } from '../../lib/voice-session-budget';
-import { settleVoiceSession } from '@/app/api/voice/live/sessions/lib/voice-session-settlement';
 import { scheduleVoiceSessionFinish } from '@/app/api/voice/live/sessions/lib/voice-session-schedule';
 import { LiveVoiceCloseRequestSchema } from '@agiworkforce/cloud-contracts';
-import { voiceSessionSettlementBackend } from '@/app/api/voice/live/sessions/lib/voice-session-backend';
 import {
   closeVoiceSession,
   getVoiceSessionByProviderId,
@@ -127,30 +127,15 @@ async function handleCloseLiveSession(
   }
 
   // The tab's word that it hung up is not proof the call ended: the server
-  // ends the provider session itself, and retries the settlement below if it
-  // fails, so a closed row is never left unbilled or still talking.
-  await scheduleVoiceSessionFinish({ db: scoped.db, record: closedRecord });
-
-  const settlement = await settleVoiceSession({
+  // ends the provider session itself, which also tells it what a reply still
+  // being written used, and only then settles. No figure is known before that.
+  await scheduleVoiceSessionFinish({
     db: scoped.db,
     record: closedRecord,
-    backendModelId: await voiceSessionSettlementBackend(scoped.db, closedRecord),
-    reason: body.reason ?? 'close_requested',
-    reportedSeconds,
-    backend: body.backend ?? null,
+    report: { reportedSeconds, backend: body.backend ?? null },
   });
-
-  logger.info(
-    {
-      userId,
-      sessionId,
-      billedSeconds: settlement.billedSeconds,
-      actualCostMicrousd: settlement.actualCostMicrousd,
-      reason: body.reason,
-    },
-    'Live voice session settled',
-  );
-  return NextResponse.json({ billedSeconds: settlement.billedSeconds }, { headers });
+  logger.info({ userId, sessionId, reason: body.reason }, 'Live voice session closed by its tab');
+  return NextResponse.json({ billedSeconds: null }, { headers });
 }
 
 export const POST = withErrorHandler(handleCloseLiveSession);

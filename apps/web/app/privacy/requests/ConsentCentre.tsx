@@ -12,7 +12,9 @@ import {
 import {
   ANALYTICS_CONSENT_PURPOSE,
   accountDecisionCoversCookieNotice,
+  analyticsWithheldByWorkspace,
   applyAnalyticsConsentLocally,
+  applyWorkspaceAnalyticsBlock,
 } from '@shared/lib/cookie-consent';
 import { Terms, type LedgerRow } from '@/features/site/reading/Paper';
 import form from '@/features/site/reading/form.module.css';
@@ -29,6 +31,7 @@ interface ConsentState {
   noticeVersion: string;
   purposes: ConsentPurpose[];
   consents: ConsentRecord[];
+  withheldByWorkspace?: string[];
 }
 
 type LoadState =
@@ -79,11 +82,13 @@ export function ConsentCentre({ optedOutBySignal: signalledByRequest }: ConsentC
       // Opening this page is not a decision: a withdrawal always reaches this
       // browser, but a grant does only when it was given under the current
       // cookie notice, so a recipient that notice added is asked about first.
-      if (
+      if (analyticsWithheldByWorkspace(data)) {
+        applyWorkspaceAnalyticsBlock();
+      } else if (
         analytics &&
         (!analytics.granted || accountDecisionCoversCookieNotice(analytics.recordedAt))
       ) {
-        applyAnalyticsConsentLocally(analytics.granted);
+        void applyAnalyticsConsentLocally(analytics.granted);
       }
       setState({ kind: 'ready', data });
     } catch {
@@ -122,7 +127,7 @@ export function ConsentCentre({ optedOutBySignal: signalledByRequest }: ConsentC
           return;
         }
 
-        if (purpose === ANALYTICS_CONSENT_PURPOSE) applyAnalyticsConsentLocally(granted);
+        if (purpose === ANALYTICS_CONSENT_PURPOSE) await applyAnalyticsConsentLocally(granted);
         setNotice(granted ? 'Consent recorded.' : 'Withdrawal recorded.');
         await load();
       } catch {

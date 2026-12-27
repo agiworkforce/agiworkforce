@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 
 type NextServerModule = typeof import('next/server');
 type EscalationEmailModule = typeof import('@/lib/support/handoff/escalation-email');
@@ -66,14 +66,22 @@ vi.mock('@clerk/nextjs/server', () => ({
   auth: mockAuth,
 }));
 
-vi.mock('@/lib/server/neon-db', () => ({
-  getNeonDb: vi.fn(() => ({
+const { fakeDb, claimScope, queueReportAnalysis } = vi.hoisted(() => {
+  const fakeDb = {
     query: (...args: unknown[]) => mockNeonQuery(...args),
     execute: (...args: unknown[]) => mockNeonExecute(...args),
-    transaction: async (run: (tx: { execute: typeof mockNeonExecute }) => Promise<unknown>) =>
-      run({ execute: mockNeonExecute }),
-  })),
-}));
+    transaction: async (run: (tx: unknown) => Promise<unknown>) => run(fakeDb),
+  };
+  return {
+    fakeDb,
+    claimScope: vi.fn((..._args: unknown[]) => fakeDb),
+    queueReportAnalysis: vi.fn(async (..._args: unknown[]) => undefined),
+  };
+});
+
+vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: vi.fn(() => fakeDb) }));
+vi.mock('@/lib/server/claimed-user-scope-db', () => ({ createClaimedUserScopedDb: claimScope }));
+vi.mock('@/lib/improvement/intake', () => ({ queueReportAnalysis }));
 
 vi.mock('@/lib/support/handoff/escalation-email', async (importOriginal) => ({
   ...(await importOriginal<EscalationEmailModule>()),
@@ -81,6 +89,21 @@ vi.mock('@/lib/support/handoff/escalation-email', async (importOriginal) => ({
 }));
 
 import { POST } from '../route';
+
+const STORED_ID = '00000000-0000-4000-8000-000000000001';
+
+/** Answers an insert with the row it made, as the database does. */
+async function answerInsert(sql: string): Promise<unknown[]> {
+  return /^\s*insert into public\.feedback\s/.test(sql) ? [{ id: STORED_ID }] : [];
+}
+
+function insertedParams(): unknown[] {
+  const insert = mockNeonQuery.mock.calls.find(([sql]) =>
+    /^\s*insert into public\.feedback\s/.test(String(sql)),
+  );
+  if (!insert) throw new Error('No report was stored');
+  return insert[1] as unknown[];
+}
 
 function makeRequest(body: unknown) {
   return new Request('http://localhost:3000/api/mobile/feedback', {
@@ -90,11 +113,18 @@ function makeRequest(body: unknown) {
   }) as never;
 }
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 beforeEach(() => {
+  // CI names its own commit, which the server would store as the release that served a report.
+  for (const name of ['AGI_RELEASE_SHA', 'VERCEL_GIT_COMMIT_SHA', 'GITHUB_SHA'])
+    vi.stubEnv(name, '');
   vi.clearAllMocks();
   afterResponse.splice(0);
   mockOptionalUser.mockResolvedValue(null);
-  mockNeonQuery.mockResolvedValue([]);
+  mockNeonQuery.mockImplementation(answerInsert);
 });
 
 describe('POST /api/mobile/feedback', () => {
@@ -104,10 +134,32 @@ describe('POST /api/mobile/feedback', () => {
     const res = await POST(makeRequest({ type: 'bug', message: 'The app crashed on launch' }));
 
     expect(res.status).toBe(200);
-    expect(mockNeonQuery).toHaveBeenCalledWith(
-      expect.stringContaining('insert into public.feedback'),
-      ['user-1', 'bug', 'The app crashed on launch', expect.stringContaining('"type":"bug"')],
-    );
+    expect(insertedParams()).toEqual([
+      'user-1',
+      'Bug report · Mobile',
+      'The app crashed on launch',
+      expect.stringContaining('"type":"bug"'),
+      null,
+      null,
+    ]);
+    expect(claimScope).toHaveBeenCalledWith(fakeDb, { userId: 'user-1', organizationId: null });
+  });
+
+  it.each([
+    ['an API key', `sk-proj-${'a1'.repeat(20)}`],
+    ['an AWS key', 'AKIAABCDEFGHIJ123456'],
+    ['a GitHub token', `ghp_${'a1B2'.repeat(9)}`],
+    ['a database address with a password', 'postgres://user:password@db.example.com:5432'],
+  ])('stores and mails a report without %s it holds', async (_what, secret) => {
+    mockOptionalUser.mockResolvedValue({ userId: 'user-1' });
+
+    await POST(makeRequest({ type: 'bug', message: `my key ${secret} fails` }));
+    await runAfterResponse();
+
+    const params = mockNeonQuery.mock.calls.flatMap(([, values]) => values as unknown[]);
+    expect(params).toContainEqual(expect.stringMatching(/^my key .+ fails$/));
+    expect(JSON.stringify(params)).not.toContain(secret);
+    expect(JSON.stringify(mockNotify.mock.calls)).not.toContain(secret);
   });
 
   it('accepts anonymous feedback with a null user_id when not signed in', async () => {
@@ -116,12 +168,12 @@ describe('POST /api/mobile/feedback', () => {
     const res = await POST(makeRequest({ type: 'general', message: 'Love the app!' }));
 
     expect(res.status).toBe(200);
-    expect(mockNeonQuery).toHaveBeenCalledWith(expect.any(String), [
+    expect(insertedParams().slice(0, 3)).toEqual([
       null,
-      'general',
+      'General feedback · Mobile',
       'Love the app!',
-      expect.any(String),
     ]);
+    expect(claimScope).not.toHaveBeenCalled();
   });
 
   it('400s on an invalid feedback type', async () => {
@@ -162,8 +214,7 @@ describe('POST /api/mobile/feedback', () => {
     };
 
     function storedMetadata(): Record<string, unknown> {
-      const params = mockNeonQuery.mock.calls[0]?.[1] as unknown[];
-      return JSON.parse(String(params[3])) as Record<string, unknown>;
+      return JSON.parse(String(insertedParams()[3])) as Record<string, unknown>;
     }
 
     it('keeps app version and build, platform and OS version, device class and app mode', async () => {
@@ -172,7 +223,13 @@ describe('POST /api/mobile/feedback', () => {
       const res = await POST(makeRequest({ type: 'bug', message: 'It froze', client: CLIENT }));
 
       expect(res.status).toBe(200);
-      expect(storedMetadata()).toEqual({ type: 'bug', source: 'mobile', client: CLIENT });
+      expect(storedMetadata()).toEqual({
+        type: 'bug',
+        source: 'mobile',
+        platform: 'ios',
+        version: '0.0.1',
+        client: { ...CLIENT, os: 'ios' },
+      });
     });
 
     it('drops a client description carrying anything beyond those fields and keeps the feedback', async () => {
@@ -256,7 +313,6 @@ describe('POST /api/mobile/feedback', () => {
 
       expect(res.status).toBe(200);
       expect(mockNeonQuery).toHaveBeenCalledTimes(1);
-      expect(afterResponse).toHaveLength(1);
     });
 
     it('keeps the report and skips the email when the mail ceiling refuses it', async () => {
@@ -324,11 +380,7 @@ describe('POST /api/mobile/feedback with a screenshot, device model and conversa
   };
 
   function insertedMetadata(): Record<string, unknown> {
-    const insert = [...mockNeonQuery.mock.calls, ...mockNeonExecute.mock.calls].find(([sql]) =>
-      String(sql).includes('insert into public.feedback ('),
-    );
-    const params = insert?.[1] as unknown[];
-    return JSON.parse(String(params[3])) as Record<string, unknown>;
+    return JSON.parse(String(insertedParams()[3])) as Record<string, unknown>;
   }
 
   it('keeps the device model the app reports', async () => {
@@ -341,13 +393,17 @@ describe('POST /api/mobile/feedback with a screenshot, device model and conversa
     );
 
     expect(res.status).toBe(200);
-    expect(insertedMetadata()['client']).toEqual({ ...CLIENT, deviceModel: 'iPhone Air' });
+    expect(insertedMetadata()['client']).toEqual({
+      ...CLIENT,
+      deviceModel: 'iPhone Air',
+      os: 'ios',
+    });
   });
 
   it('stores a reference to a conversation the person owns and chose to include, never its content', async () => {
     mockOptionalUser.mockResolvedValue({ userId: 'user-1' });
     mockNeonQuery.mockImplementation(async (sql: string) =>
-      String(sql).includes('from web_conversations') ? [{ '?column?': 1 }] : [],
+      String(sql).includes('from web_conversations') ? [{ '?column?': 1 }] : answerInsert(sql),
     );
 
     const res = await POST(
@@ -426,5 +482,51 @@ describe('POST /api/mobile/feedback with a screenshot, device model and conversa
 
     expect(res.status).toBe(400);
     expect(mockPutObject).not.toHaveBeenCalled();
+  });
+
+  it('says whether the picture was kept, and keeps the report when it was not', async () => {
+    const withPicture = { type: 'general', message: 'See', screenshot: { data_url: PNG } };
+    await expect((await POST(makeRequest(withPicture))).json()).resolves.toMatchObject({
+      success: true,
+      screenshot_stored: true,
+    });
+
+    mockNeonQuery.mockClear();
+    mockPutObject.mockRejectedValueOnce(new Error('storage down'));
+    const res = await POST(makeRequest(withPicture));
+
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toMatchObject({ success: true, screenshot_stored: false });
+    expect(insertedMetadata()).not.toHaveProperty('screenshot_key');
+  });
+
+  it('clears what the person wrote of secrets and names the deploy that served it', async () => {
+    vi.stubEnv('AGI_RELEASE_SHA', '3e54a1b2c3d4e5f60718293a4b5c6d7e8f901234');
+    const apiKey = `sk-${'A'.repeat(40)}`;
+    await POST(makeRequest({ type: 'bug', message: `It refused my key ${apiKey}` }));
+
+    expect(insertedParams()[2]).toBe('It refused my key [redacted:api-key]');
+    expect(insertedMetadata()['server_release']).toBe('3e54a1b2c3d4e5f60718293a4b5c6d7e8f901234');
+  });
+
+  it('stores the id and the time of a report an app kept until it could send it', async () => {
+    const writtenAt = new Date(Date.now() - 60 * 60_000).toISOString();
+    await POST(
+      makeRequest({
+        type: 'bug',
+        message: 'It froze in the tunnel',
+        report_id: 'mobile-report-000001',
+        occurred_at: writtenAt,
+      }),
+    );
+
+    expect(insertedParams().slice(4)).toEqual(['mobile-report-000001', writtenAt]);
+  });
+
+  it('queues the stored report for analysis once the answer is out', async () => {
+    await POST(makeRequest({ type: 'bug', message: 'It froze' }));
+    expect(queueReportAnalysis).not.toHaveBeenCalled();
+    await runAfterResponse();
+    expect(queueReportAnalysis).toHaveBeenCalledWith(fakeDb, { feedbackId: STORED_ID });
   });
 });

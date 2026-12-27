@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-11
+Last updated: 2026-12-26
 
 A gateway is any OpenAI Chat Completions, OpenAI Responses, or Anthropic
 Messages compatible endpoint: a self-hosted proxy, an aggregator, a corporate
@@ -79,23 +79,37 @@ A gateway provider also has to be credentialed to be selected.
 
 ## Admitting a gateway route to managed traffic
 
-A gateway route ships `commercialStatus: "experimental_only"`, which the
-resolver refuses for managed traffic and admits for a trust mode where the
-customer brings the key. Moving one to `agi_direct` or
-`authorized_marketplace` asserts that a reseller agreement exists, so it needs
-a reseller agreement confirmed by the founder, not an engineering judgement.
-That single field is the last step between a cheaper route and live managed
-traffic; everything above it is already wired.
+Four separate answers must all be yes. Any one of them refuses the route for
+managed traffic.
 
-The live examples: `cheaperinference`, `cheaperinference_anthropic`,
-`experientiallabs`, `experientiallabs_anthropic`, `deepinfra`, `together`,
-`novita` and `workers_ai` are gateway-backed harnesses in the `managed-text`
-group. The first four ship their routes as `authorized_marketplace`, and
-`workers_ai` ships `agi_direct`: Cloudflare Workers AI is the company's own
-account on a first-party cloud. For those five, only the flag and the env names
-stand between the route and managed traffic. `deepinfra`, `together` and
-`novita` still ship `experimental_only`, so the commercial field refuses them as
-well.
+1. **Commercial terms.** A gateway route ships
+   `commercialStatus: "experimental_only"`, which the resolver refuses for
+   managed traffic and admits for a trust mode where the customer brings the
+   key. Moving one to `agi_direct` or `authorized_marketplace` asserts that a
+   reseller agreement exists, so it needs an agreement confirmed by the founder,
+   not an engineering judgement.
+2. **Data review.** `qualification` in
+   `packages/ai/model-registry/catalog/provider-governance.json` must not hold
+   the gateway or any operator behind it. The resolver admits only routes that
+   compile as `qualified`. A gateway with no record compiles as `qualified`, so
+   write the record before you raise the commercial status, not after.
+3. **Named hosts.** A gateway whose location depends on the host it picks
+   (`inferenceLocation.scope` is `route_pin`) needs an `upstreamPin` with
+   `endpoints` on every route, and a harness that sends the pin.
+4. **The deployment.** The flag above and both environment names.
+
+The gateway-backed harnesses in the `managed-text` group, read on 2026-12-26:
+
+| Harness provider                                 | Commercial status        | Qualification                                  | What still holds it                       |
+| ------------------------------------------------ | ------------------------ | ---------------------------------------------- | ----------------------------------------- |
+| `cheaperinference`, `cheaperinference_anthropic` | `authorized_marketplace` | `disabled` (location, retention, terms, funds) | The data review, then the deployment      |
+| `experientiallabs`, `experientiallabs_anthropic` | `authorized_marketplace` | `disabled` (training, location, retention)     | The data review, then the deployment      |
+| `deepinfra`, `together`, `novita`                | `experimental_only`      | No hold recorded                               | A reseller agreement, then the deployment |
+| `workers_ai`                                     | `agi_direct`             | No hold recorded                               | Only the flag and the environment names   |
+
+Lifting a data hold takes two steps: the catalog edit, and a platform admin
+lifting the stored restriction in the console, because the first server that ran
+the held catalog saved it as a mandatory restriction.
 
 ## Discount policies
 
@@ -257,3 +271,12 @@ itself, so it stays safe to import from any runtime. It takes only the
 dispatch fields (`GatewayEndpointDefinition`), which is why the compiled
 registry can carry those and leave the sync-time and governance fields in the
 catalog.
+
+## Related documents
+
+- [`model-registry.md`](../architecture/model-registry.md): what a gateway, an
+  operator and a qualification are.
+- [`provider-routing.md`](../architecture/provider-routing.md): how a route is
+  chosen, limited and moved.
+- [`model-lifecycle.md`](../runbooks/model-lifecycle.md): approvals, checks and
+  what customers are told when a provider is added.

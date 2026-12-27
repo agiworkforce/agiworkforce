@@ -19,6 +19,7 @@ vi.mock('@/lib/api-auth', () => ({
   getCookieSessionAuthUser: vi.fn(),
   getOptionalAuthUser: vi.fn(),
   getSuspendedAccountUser: vi.fn(),
+  getSessionHolder: vi.fn(),
 }));
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: mocks.getNeonDb,

@@ -1,6 +1,7 @@
 'use client';
 
 import { isSelfServePaidPlanTier, type SelfServePaidPlanTier } from '@agiworkforce/types';
+import { accountIsCovered } from './account-cover';
 
 /**
  * Commands one part of the app asks another to carry out.
@@ -87,9 +88,13 @@ export function upgradeDialogArgsFrom(
   ];
 }
 
-/** Whether a mounted surface carried the command out. */
+/**
+ * Whether a mounted surface carried the command out. One given while the account is covered is
+ * dropped, and counts as done so that nothing falls back to another way.
+ */
 export function emitAppCommand(command: AppCommand, detail?: UpgradeCommandDetail): boolean {
   if (typeof window === 'undefined') return false;
+  if (accountIsCovered()) return true;
   const event =
     detail === undefined || Object.keys(detail).length === 0
       ? new Event(eventName(command), { cancelable: true })

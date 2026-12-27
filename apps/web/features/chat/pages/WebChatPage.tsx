@@ -514,6 +514,7 @@ import { UnavailableModelNotice } from '../components/UnavailableModelNotice';
 import { LocalByokHandoffDialog, type ChatMessage } from '@agiworkforce/unified-chat';
 import { useFreeTrialStore } from '../stores/freeTrialStore';
 import { useFreeLimitHydration } from '../hooks/use-free-limit-hydration';
+import { useSavedUsageRefusal } from '../hooks/use-saved-usage-refusal';
 import { cn } from '@shared/lib/utils';
 import {
   useManagedCloudProjects,
@@ -528,6 +529,7 @@ import {
   readProjectChatHandoff,
 } from '@features/projects/lib/project-chat-handoff';
 import { projectSourceAccess } from '@features/projects/lib/project-source-access';
+import { unarchivedProjects } from '@features/projects/lib/unarchived-projects';
 import { takeStagedLibraryAttachments } from '@features/library/lib/library-chat-handoff';
 import type { ChatAttachmentStageTarget } from '@features/chat/hooks/use-staged-chat-attachments';
 import {
@@ -535,6 +537,7 @@ import {
   cancelImageGenerations,
   IMAGE_CONTENT_POLICY_CODE,
   IMAGE_GENERATION_CANCELLED_CODE,
+  IMAGE_JOB_IN_PROGRESS_CODE,
   MediaGenerationApiError,
   type GeneratedImageResult,
   type GenerateVideoOptions,
@@ -1842,7 +1845,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   // Map store Project[] -> SidebarProject[] (no starred->pinned: use starred as pinned proxy)
   const sidebarProjects = useMemo<SidebarProject[]>(
     () =>
-      storeProjects.map((p) => ({
+      unarchivedProjects(storeProjects).map((p) => ({
         id: p.id,
         name: p.name,
         color: p.color,
@@ -2055,12 +2058,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     refresh: refreshManagedUsageSummary,
   } = useManagedUsageSummary();
   const managedUsageRead = managedUsageSummary !== null || Boolean(managedUsageError);
+  const usageLimitsBindModel =
+    localModelSelection === null &&
+    !freeQuotaSelection(activeModelId) &&
+    activeModelId !== freeModelPromotion?.modelId;
   useFreeLimitHydration(managedUsageSummary, {
-    enabled:
-      isWebsiteFreeTrial &&
-      localModelSelection === null &&
-      !freeQuotaSelection(activeModelId) &&
-      activeModelId !== freeModelPromotion?.modelId,
+    enabled: isWebsiteFreeTrial && usageLimitsBindModel,
   });
   /*
    * The one limit worth warning about, named in prose above the composer, so
@@ -2456,8 +2459,31 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       }
 
       if (displayedConversation?.model !== savedModelId) {
+        // A message sent while the save runs must already use the choice. It
+        // counts as the person's pick only once it is saved.
+        const previous = useModelStore.getState();
+        selectWithoutPicking(() => {
+          setSelectedModelId(modelId);
+          if (isAutoModeModelId(nextModelId)) {
+            previous.setRoutingProfile(routingProfileChoiceForAlias(nextModelId) ?? 'auto');
+          }
+        });
+        const applied = useModelStore.getState();
         const saved = await updateConversation(targetConversationId, { model: savedModelId });
-        if (!saved) return false;
+        if (!saved) {
+          const current = useModelStore.getState();
+          if (
+            displayedConversationIdRef.current === targetConversationId &&
+            current.selectedModelId === applied.selectedModelId &&
+            current.routingProfile === applied.routingProfile
+          ) {
+            selectWithoutPicking(() => {
+              setSelectedModelId(previous.selectedModelId, previous.selectedRouteId);
+              previous.setRoutingProfile(previous.routingProfile);
+            });
+          }
+          return false;
+        }
       }
       if (displayedConversationIdRef.current === targetConversationId) {
         setSelectedModelId(modelId);
@@ -3507,7 +3533,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       const content =
         storedPaywall || keepsPicture
           ? ''
-          : cancelled || refused
+          : cancelled || refused || apiError?.code === IMAGE_JOB_IN_PROGRESS_CODE
             ? raw
             : `Image generation failed: ${raw}`;
       const metadata: MessageMetadata = {
@@ -5628,20 +5654,18 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     [confirmKeepTemporaryChat, displayedConversationId, displayedMessages, updateConversation],
   );
 
+  const composerProjectId = conversationProjectId ?? activeProjectId;
   const composerProjectPicker = useMemo(
     () => ({
-      projects: storeProjects.map((p) => ({ id: p.id, name: p.name })),
-      activeProjectId: conversationProjectId ?? activeProjectId,
+      projects: unarchivedProjects(storeProjects, composerProjectId).map((p) => ({
+        id: p.id,
+        name: p.name,
+      })),
+      activeProjectId: composerProjectId,
       onSelectProject: setActiveProject,
       onCreateProject: handleComposerCreateProject,
     }),
-    [
-      storeProjects,
-      conversationProjectId,
-      activeProjectId,
-      setActiveProject,
-      handleComposerCreateProject,
-    ],
+    [storeProjects, composerProjectId, setActiveProject, handleComposerCreateProject],
   );
 
   useEffect(() => {
@@ -5943,8 +5967,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       try {
         const committed = await runReplacingSend(
           {
-            // Snapshot and restore this conversation's transcript only, so a
-            // restore-on-failure cannot write over another conversation.
+            // Snapshot and restore this conversation's rows only, so a
+            // restore-on-failure cannot write over another conversation. Other
+            // variants and the reader's place in the thread come back with them.
             snapshot: () => rowsBefore,
             removeLocal: (id) => deleteMessage(id, conversationId),
             restore: (messages) => {
@@ -5965,6 +5990,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             }),
         );
         await serverDeletePromise;
+        // The server may have replaced the rows before its answer was lost.
+        if (!committed && !serverRowsDeleted) {
+          void refreshOpenConversation(conversationId, mutationIds);
+        }
         if (serverRowsDeleted) removeImageTranscriptRecoveriesForMessages(mutationIds);
         return committed;
       } finally {
@@ -5975,6 +6004,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       displayedConversationId,
       deleteMessage,
       deleteServerMessages,
+      refreshOpenConversation,
       releaseImageTranscriptMutation,
       removeImageTranscriptRecoveriesForMessages,
       tryAcquireImageTranscriptMutation,
@@ -6340,7 +6370,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           ...replayOptions,
           ...replacing,
         }),
-      );
+      ).then((sent) => {
+        if (!sent) parkUnsentDraft(conversationId, next);
+      });
     },
 
     [
@@ -6401,6 +6433,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   messageInlineEditHandlersRef.current = messageInlineEditHandlers;
   const [requestedEditMessageId, setRequestedEditMessageId] = useState<string | null>(null);
   const clearEditRequest = useCallback(() => setRequestedEditMessageId(null), []);
+  const [editDrafts] = useState(() => new Map<string, string>());
   const messageInlineEdit = useMemo<MessageInlineEditController>(
     () => ({
       beginEdit: (id) => messageInlineEditHandlersRef.current.beginEdit(id),
@@ -6408,8 +6441,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       requestedEditMessageId,
       onEditRequestHandled: clearEditRequest,
       editPaused: isStreaming,
+      editDrafts,
     }),
-    [clearEditRequest, isStreaming, requestedEditMessageId],
+    [clearEditRequest, editDrafts, isStreaming, requestedEditMessageId],
   );
 
   const editLastUserMessage = useCallback(() => {
@@ -6945,11 +6979,15 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     }
     return {
       projectName: conversationProject.name,
-      save: async (content) => {
-        const file = new File([content], projectAnswerFileName(conversationTitle), {
+      save: async ({ messageId, content }) => {
+        const file = new File([content], projectAnswerFileName(conversationTitle, messageId), {
           type: 'text/markdown',
         });
-        await uploadProjectKnowledgeFile({ projectId: conversationProject.id, file });
+        await uploadProjectKnowledgeFile({
+          projectId: conversationProject.id,
+          file,
+          onNotice: (notice) => toast.info(notice),
+        });
       },
     };
   }, [conversationProject, conversationTitle]);
@@ -7565,7 +7603,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     !threadAgent &&
     !temporaryChatActive &&
     !composerToggles?.taskRerun &&
-    !isUserTyping &&
+    !(isUserTyping && isNarrowViewport) &&
     !cloudUsageBlock;
   const homeStarters = showHomeStarters ? (
     <HomeStarters
@@ -7575,6 +7613,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       onPrefill={setComposerPrefill}
       onRequest={handleStarterRequest}
       composerNoticesSettled={!isNarrowViewport || managedUsageRead}
+      held={isUserTyping}
     />
   ) : null;
   // On a phone the rows sit directly on the composer block, so the active list goes above them.
@@ -7590,6 +7629,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         {canUseAgiWorkHome && <HomeActiveTasks />}
       </>
     );
+  // The block of a wide empty chat is centred, so anything that joins it moves the composer. The
+  // usage line can arrive after typing has started, so there it hangs under the block instead.
+  const usageBannerHangs = isEmptyChat && !isNarrowViewport && !compact && !voiceModeActive;
   const voiceFocusMode = useVoiceSessionStore((state) => state.focusMode);
   const voiceActivityMessageId = useVoiceSessionStore((state) => state.activityMessageId);
   const setVoiceActivityMessageId = useVoiceSessionStore((state) => state.setActivityMessageId);
@@ -7821,6 +7863,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     paywallOwnsTurn: showsInlinePaywall,
   });
   const lastChatMessage = chatMessages[chatMessages.length - 1];
+  const savedUsageRefusalReason = useSavedUsageRefusal(lastChatMessage, {
+    usage: managedUsageSummary,
+    usageFailed: Boolean(managedUsageError),
+    enabled: usageLimitsBindModel && !creditsPay,
+  });
   const linkedFrom = displayedConversation?.continuedFrom ?? null;
   const continuationSummary = displayedConversation?.continuationSummary ?? null;
   const continuedFromHeader = useMemo(() => {
@@ -7893,7 +7940,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         tone="danger"
         icon={CircleAlert}
         className="mb-2"
-        message={turnErrorNotice}
+        message={savedUsageRefusalReason ?? turnErrorNotice}
         {...(imageFailureRetry !== undefined || needsProviderConfiguration
           ? {
               actionSlot: (
@@ -8222,7 +8269,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         onClose={draftConflict.closeConflict}
       />
       <GlobalSearchDialog open={searchDialogOpen} onOpenChange={setSearchDialogOpen} />
-      <ComposerFeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} hideTrigger />
+      <ComposerFeedbackDialog
+        open={feedbackOpen}
+        onOpenChange={setFeedbackOpen}
+        conversationId={displayedConversationId}
+        hideTrigger
+      />
       <KeyboardShortcutsDialog
         open={keyboardShortcutsOpen}
         onOpenChange={setKeyboardShortcutsOpen}
@@ -8800,7 +8852,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                       : 'shrink-0 pb-4 max-md:pb-[env(safe-area-inset-bottom,0px)]'
                   }
                 >
-                  <div className="mx-auto w-full max-w-3xl px-gutter-compact">
+                  <div
+                    className={cn(
+                      'mx-auto w-full max-w-3xl px-gutter-compact',
+                      usageBannerHangs && 'relative',
+                    )}
+                  >
                     {isEmptyChat && isNarrowViewport && (
                       <div className="mb-3 flex flex-col gap-6 empty:hidden">
                         {emptyStateExtras}
@@ -8815,7 +8872,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                     {isEmptyChat && continuedFromHeader}
                     {!isEmptyChat && contextWindowFullNotice}
                     {!isEmptyChat && turnErrorNoticeElement}
-                    {usageBanner}
+                    {!usageBannerHangs && usageBanner}
                     {voiceModeActive ? (
                       <VoiceModeSurface
                         variant={
@@ -8867,6 +8924,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                         projectPicker={composerProjectPicker}
                         chatSlashActions={chatSlashActions}
                         onSetTemporaryChat={handleSetTemporaryChat}
+                        onEndTemporaryChat={deleteConversation}
                         freeTrial={{
                           enabled: isWebsiteFreeTrial,
                           limitReached: freeUsageLimitReached,
@@ -8876,6 +8934,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                       />
                     )}
                     {isEmptyChat && !isNarrowViewport && emptyStateExtras}
+                    {usageBannerHangs && (
+                      <div className="absolute inset-x-0 top-full px-gutter-compact pt-4 empty:hidden">
+                        {usageBanner}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

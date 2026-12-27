@@ -17,6 +17,20 @@ export class StreamIdleTimeoutError extends Error {
   }
 }
 
+/** One request to a provider, which its caller or the idle watchdog can end. */
+export interface EndableRequest {
+  readonly signal: AbortSignal;
+  end(reason: unknown): void;
+}
+
+export function endableRequest(callerSignal: AbortSignal): EndableRequest {
+  const own = new AbortController();
+  return {
+    signal: AbortSignal.any([callerSignal, own.signal]),
+    end: (reason) => own.abort(reason),
+  };
+}
+
 export interface WatchdogHooks {
   onHalfTimeWarning?: (elapsedMs: number) => void;
   onChunk?: () => void;
@@ -27,6 +41,11 @@ export interface WatchdogOptions {
   warningMs?: number | null;
   onTimeout?: (idleMs: number) => never | Error;
   hooks?: WatchdogHooks;
+  /**
+   * Ended when the watchdog gives up. Closing the source alone only queues behind the read that
+   * never settles, so the provider would go on working on, and billing, an answer nobody reads.
+   */
+  request?: Pick<EndableRequest, 'end'>;
 }
 
 export function withStreamIdleWatchdog<T>(
@@ -61,16 +80,20 @@ export function withStreamIdleWatchdog<T>(
               }
               timeoutTimer = setTimeout(() => {
                 timeoutTimer = null;
+                const giveUp = (reason: unknown) => {
+                  reject(reason);
+                  options.request?.end(reason);
+                };
                 if (options.onTimeout) {
                   try {
                     const result = options.onTimeout(idleMs);
-                    if (result instanceof Error) reject(result);
-                    else reject(new StreamIdleTimeoutError(idleMs));
+                    if (result instanceof Error) giveUp(result);
+                    else giveUp(new StreamIdleTimeoutError(idleMs));
                   } catch (e) {
-                    reject(e);
+                    giveUp(e);
                   }
                 } else {
-                  reject(new StreamIdleTimeoutError(idleMs));
+                  giveUp(new StreamIdleTimeoutError(idleMs));
                 }
               }, idleMs);
 

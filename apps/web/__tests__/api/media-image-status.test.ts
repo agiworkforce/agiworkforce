@@ -57,6 +57,8 @@ const mocks = vi.hoisted(() => ({
   authUser: vi.fn(),
   scoped: vi.fn(),
   getJob: vi.fn(),
+  getJobByKey: vi.fn(),
+  closeAbandoned: vi.fn(),
   assetIds: vi.fn(),
   runAttempt: vi.fn(),
   delivered: vi.fn(),
@@ -104,6 +106,8 @@ vi.mock('@/lib/server/image-generation-jobs', async () => {
   return {
     ...actual,
     getImageGenerationJob: (...args: unknown[]) => mocks.getJob(...args),
+    getImageGenerationJobByIdempotencyKey: (...args: unknown[]) => mocks.getJobByKey(...args),
+    closeAbandonedImageGenerationJob: (...args: unknown[]) => mocks.closeAbandoned(...args),
     listImageGenerationJobAssetIds: (...args: unknown[]) => mocks.assetIds(...args),
     closeCancelledImageGenerationJob: (...args: unknown[]) => mocks.closeCancelled(...args),
     closeExhaustedImageGenerationJob: (...args: unknown[]) => mocks.closeExhausted(...args),
@@ -404,6 +408,95 @@ describe('GET /api/media/image/status', () => {
     expect(response.status).toBe(200);
     expect(mocks.closeCancelled).toHaveBeenCalledOnce();
     expect(afterCallbacks).toHaveLength(0);
+  });
+
+  it('closes an interrupted edit nothing can replay, releasing its reservation', async () => {
+    const interrupted = job({
+      operation: 'edit',
+      status: 'processing',
+      claimToken: 'claim-token-1234',
+      claimExpiresAt: new Date(Date.now() - 120_000).toISOString(),
+    });
+    mocks.getJob.mockResolvedValue(interrupted);
+    mocks.closeAbandoned.mockImplementation(async (input: { publicError: string }) => ({
+      ...interrupted,
+      status: 'failed',
+      retryable: false,
+      publicError: input.publicError,
+      claimToken: null,
+      claimExpiresAt: null,
+      terminalAt: new Date().toISOString(),
+    }));
+
+    const response = await GET(statusRequest(JOB_ID));
+    const body = (await response.json()) as Record<string, unknown>;
+
+    expect(body).toMatchObject({ status: 'failed', retryable: false });
+    expect(body['error']).toContain('not charged');
+    expect(mocks.finalize).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: 'failed', actualCostMicrousd: 0 }),
+    );
+    expect(afterCallbacks).toHaveLength(0);
+  });
+
+  it('promises no refund for an interrupted edit whose charge was already recorded', async () => {
+    const interrupted = job({
+      operation: 'edit',
+      status: 'processing',
+      claimExpiresAt: new Date(Date.now() - 120_000).toISOString(),
+    });
+    mocks.getJob.mockResolvedValue(interrupted);
+    mocks.finalize.mockResolvedValue({ settlementStatus: 'succeeded', requestStatus: 'completed' });
+    mocks.closeAbandoned.mockResolvedValue(null);
+
+    await GET(statusRequest(JOB_ID));
+
+    const closed = mocks.closeAbandoned.mock.calls[0]?.[0] as { publicError: string };
+    expect(closed.publicError).not.toContain('not charged');
+    expect(closed.publicError).toContain('Library');
+  });
+
+  it('starts no attempt for a failure that was already reported, however long ago', async () => {
+    mocks.getJob.mockResolvedValue(
+      job({ status: 'failed', retryable: true, publicError: 'the provider was busy' }),
+    );
+
+    const body = (await (await GET(statusRequest(JOB_ID))).json()) as Record<string, unknown>;
+
+    expect(body).toMatchObject({ status: 'failed', retryable: true });
+    expect(afterCallbacks).toHaveLength(0);
+  });
+
+  it('offers no retry once the reservation every attempt runs on has lapsed', async () => {
+    mocks.getJob.mockResolvedValue(
+      job({
+        status: 'failed',
+        retryable: true,
+        publicError: 'the provider was busy',
+        createdAt: new Date(Date.now() - 2 * 60 * 60_000).toISOString(),
+      }),
+    );
+
+    const body = (await (await GET(statusRequest(JOB_ID))).json()) as Record<string, unknown>;
+
+    expect(body['retryable']).toBe(false);
+  });
+
+  it('finds the job by the key its submitter still holds', async () => {
+    const key = 'agi.media.web.image.operation-123';
+    const byKey = () =>
+      new NextRequest(`https://app.test/api/media/image/status?idempotency_key=${key}`);
+    mocks.getJobByKey.mockResolvedValue(
+      job({ status: 'processing', claimExpiresAt: new Date(Date.now() + 60_000).toISOString() }),
+    );
+
+    const response = await GET(byKey());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ job_id: JOB_ID, status: 'processing' });
+    expect(mocks.getJobByKey).toHaveBeenCalledWith({}, 'user-1', key);
+
+    mocks.getJobByKey.mockResolvedValue(null);
+    expect((await GET(byKey())).status).toBe(404);
   });
 
   it('returns the delivered candidates and marks them delivered once completed', async () => {

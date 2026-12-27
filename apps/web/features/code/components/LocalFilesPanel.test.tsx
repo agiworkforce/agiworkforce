@@ -119,6 +119,7 @@ describe('the files panel of a local coding session', () => {
 
     const confirmDialog = await screen.findByRole('alertdialog');
     expect(confirmDialog).toHaveTextContent('Delete file?');
+    expect(confirmDialog).toHaveTextContent('README.md moves to the Trash.');
     expect(deleteWorkspaceFile).not.toHaveBeenCalled();
     await userEvent.click(within(confirmDialog).getByRole('button', { name: 'Delete file' }));
 

@@ -4,9 +4,11 @@ export {
   BROWSER_ACTIVITY_IDLE_MS,
   createBrowserActivityTracker,
   isBrowserUserActive,
+  isBrowserUserWatching,
+  pollWhileWatched,
   subscribeBrowserActivity,
 } from './browserActivity';
-export type { BrowserActivityTracker } from './browserActivity';
+export type { BrowserActivityTracker, WatchedPollOptions } from './browserActivity';
 
 export { resolveClientChatExecutionMode } from './mode';
 

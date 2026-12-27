@@ -15,6 +15,13 @@ vi.mock('@/lib/api-auth', async () => ({
   getClerkAuthUser: (...args: unknown[]) => mockGetClerkAuthUser(...args),
 }));
 
+vi.mock('@/lib/server/identity', async () => ({
+  ...(await vi.importActual<IdentityModule>('@/lib/server/identity')),
+  getIdentityProvider: () => ({
+    getSession: async (id: string) => ({ id, userId: 'user_clerk_123', status: 'active' }),
+  }),
+}));
+
 vi.mock('@/lib/csrf', async () => ({
   ...(await vi.importActual<CsrfModule>('@/lib/csrf')),
 
@@ -86,6 +93,7 @@ vi.mock('@/lib/server/neon-db', () => ({
 
 import { POST } from '@/app/api/auth/device/approve/route';
 type ApiAuthModule = typeof import('@/lib/api-auth');
+type IdentityModule = typeof import('@/lib/server/identity');
 type CsrfModule = typeof import('@/lib/csrf');
 type DeviceSigninPolicyModule = typeof import('@/lib/server/device-signin-policy');
 type SecurityAuditModule = typeof import('@/lib/security-audit');
@@ -103,7 +111,10 @@ describe('Device code approve compatibility API', () => {
     mockExecute.mockReset();
     mockGetClerkAuthUser.mockReset();
     mockHasAcceptedCurrentTerms.mockReset().mockResolvedValue(true);
-    mockGetClerkAuthUser.mockResolvedValue({ userId: 'user_clerk_123' });
+    mockGetClerkAuthUser.mockResolvedValue({
+      userId: 'user_clerk_123',
+      sessionIdentity: { subject: 'user_clerk_123', sessionId: 'sess_1' },
+    });
     mockExecute.mockResolvedValue(1);
   });
 

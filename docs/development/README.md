@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-19
+Last updated: 2026-12-26
 
 How to work in this repository: setup, commands, testing, debugging, migrations,
 CI, and the agent and parallel-agent workflows.
@@ -13,12 +13,16 @@ the process, not the rules.
 ## Read first
 
 Agents start at [`../agent-context/README.md`](../agent-context/README.md), which routes each question;
-the workflow is [`agent-workflow.md`](./agent-workflow.md), the service rule [`service-layer.md`](../standards/service-layer.md).
+the workflow is [`agent-workflow.md`](./agent-workflow.md), including how to tell merged from
+deployed from switched on, the service rule [`service-layer.md`](../standards/service-layer.md) and
+the documentation rule [`documentation.md`](../standards/documentation.md).
 
 ## How-to guides
 
 - [`docs/MAC_STUDIO_SETUP.md`](../MAC_STUDIO_SETUP.md), a new Mac to production: tools and
   versions, every program and port, every setting, the switch, restarts and checks.
+- [`agent-workflow.md`](./agent-workflow.md), working with agents and with other people's branches:
+  lanes, worktrees, the verification ladder, the merge gates, unmerged work and commit ids.
 - [`audit/README.md`](../../audit/README.md), the index of open work: blockers,
   gaps, the plan and the live-validation queue.
 - [`audit/prior-audits/product-gaps-register.md`](../../audit/prior-audits/product-gaps-register.md), the product completeness

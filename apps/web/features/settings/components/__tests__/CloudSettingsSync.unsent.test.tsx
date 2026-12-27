@@ -88,6 +88,29 @@ async function changeWhileOffline(change: () => void) {
   });
 }
 
+/** What another browser signed in to the same account saves, through the same merging route. */
+function savedElsewhere(change: Record<string, unknown>, namespace = 'appearance') {
+  account[namespace] = { ...account[namespace], ...structuredClone(change) };
+}
+
+/** The account after another browser made this change from a clean start. */
+async function changedInAnotherBrowser(change: () => void, namespace = 'appearance') {
+  const before = structuredClone(account[namespace]);
+  const view = await loadPage();
+  act(change);
+  await settle();
+  const after = account[namespace]!;
+  account[namespace] = before!;
+  view.unmount();
+  window.localStorage.clear();
+  useSettingsStore.setState(useSettingsStore.getInitialState(), true);
+  return Object.fromEntries(
+    Object.entries(after).filter(
+      ([key, value]) => JSON.stringify(value) !== JSON.stringify(before![key]),
+    ),
+  );
+}
+
 const command = { id: 'c1', name: 'brief', description: '', template: 'Brief {{input}}' };
 
 beforeEach(() => {
@@ -161,7 +184,9 @@ describe('a change that did not reach the account', () => {
     await loadPage();
 
     expect(useSettingsStore.getState().customCommands).toEqual([]);
-    expect(account['custom_commands']).toEqual({ commands: [] });
+    useSettingsStore.setState({ customCommands: [], customCommandsOwner: null });
+    await loadPage();
+    expect(useSettingsStore.getState().customCommands).toEqual([]);
   });
 
   it('keeps a language picked while the settings could not be read', async () => {
@@ -226,29 +251,6 @@ describe('the notice under a setting', () => {
 describe('recorded shortcuts', () => {
   const recorded = { key: 'E', ctrl: true, meta: true, shift: true, alt: false };
   const other = { ...recorded, key: 'P' };
-
-  /** What another browser signed in to the same account saves, through the same merging route. */
-  function savedElsewhere(change: Record<string, unknown>) {
-    account['appearance'] = { ...account['appearance'], ...structuredClone(change) };
-  }
-
-  /** The account after another browser made this change from a clean start. */
-  async function changedInAnotherBrowser(change: () => void) {
-    const before = structuredClone(account['appearance']);
-    const view = await loadPage();
-    act(change);
-    await settle();
-    const after = account['appearance']!;
-    account['appearance'] = before!;
-    view.unmount();
-    window.localStorage.clear();
-    useSettingsStore.setState(useSettingsStore.getInitialState(), true);
-    return Object.fromEntries(
-      Object.entries(after).filter(
-        ([key, value]) => JSON.stringify(value) !== JSON.stringify(before![key]),
-      ),
-    );
-  }
 
   it('come back from the account after a sign-out has cleared this browser', async () => {
     const view = await loadPage();
@@ -437,5 +439,153 @@ describe('recorded shortcuts', () => {
 
     expect(useSettingsStore.getState().shortcutBindings).toEqual({});
     expect(JSON.stringify(account['appearance'])).not.toContain('copy-last-message');
+  });
+});
+
+describe('sidebar items', () => {
+  const hidden = () => [...useSettingsStore.getState().hiddenNavIds].sort();
+
+  it('hidden on two open pages are both hidden on the next load', async () => {
+    const elsewhere = await changedInAnotherBrowser(() =>
+      useSettingsStore.getState().setNavItemVisible('projects', false),
+    );
+    const view = await loadPage();
+    savedElsewhere(elsewhere);
+
+    act(() => useSettingsStore.getState().setNavItemVisible('schedules', false));
+    await settle();
+    reloadWith(view);
+    await loadPage();
+
+    expect(hidden()).toEqual(['projects', 'schedules']);
+  });
+
+  it('hidden before each had its own entry stay hidden, and can be shown again', async () => {
+    account['appearance'] = { ...account['appearance'], hiddenNavIds: ['projects', 'schedules'] };
+    const view = await loadPage();
+    expect(hidden()).toEqual(['projects', 'schedules']);
+    expect(JSON.stringify(preferences.save.mock.calls)).not.toContain('hiddenNav');
+
+    act(() => useSettingsStore.getState().setNavItemVisible('projects', true));
+    await settle();
+    reloadWith(view);
+    window.localStorage.clear();
+    useSettingsStore.getState().reset();
+    await loadPage();
+
+    expect(hidden()).toEqual(['schedules']);
+  });
+
+  it('shown again elsewhere before each had its own entry do not come back from here', async () => {
+    account['appearance'] = { ...account['appearance'], hiddenNavIds: ['schedules'] };
+    useSettingsStore.setState({
+      appearanceOwner: 'user-1',
+      hiddenNavIds: ['projects', 'schedules'],
+    });
+
+    await loadPage();
+
+    expect(hidden()).toEqual(['schedules']);
+  });
+
+  it('changed without a connection before each had its own entry are still sent', async () => {
+    account['appearance'] = { ...account['appearance'], hiddenNavIds: ['projects'] };
+    window.localStorage.setItem(
+      UNSENT_SETTINGS_STORAGE_KEY,
+      JSON.stringify({
+        account: 'user-1',
+        marks: {
+          'appearance.hiddenNavIds': { value: ['schedules'], base: ['projects'], at: 1 },
+        },
+      }),
+    );
+    useSettingsStore.setState({ appearanceOwner: 'user-1', hiddenNavIds: ['schedules'] });
+
+    const view = await loadPage();
+    expect(hidden()).toEqual(['schedules']);
+    expect(window.localStorage.getItem(UNSENT_SETTINGS_STORAGE_KEY)).toBeNull();
+
+    reloadWith(view);
+    window.localStorage.clear();
+    useSettingsStore.getState().reset();
+    await loadPage();
+    expect(hidden()).toEqual(['schedules']);
+  });
+
+  it('never pass from one account to the next', async () => {
+    const view = await loadPage();
+    act(() => useSettingsStore.getState().setNavItemVisible('projects', false));
+    await settle();
+    reloadWith(view);
+    session.userId = 'user-2';
+    account['appearance'] = { sendWithEnter: true };
+    await loadPage();
+
+    expect(hidden()).toEqual([]);
+    expect(JSON.stringify(account['appearance'])).not.toContain('projects');
+  });
+});
+
+describe('custom commands', () => {
+  const names = () => useSettingsStore.getState().customCommands.map(({ name }) => name);
+  const add = (name: string) =>
+    useSettingsStore.getState().addCustomCommand({ name, description: '', template: name });
+
+  it('added on two open pages are both there on the next load', async () => {
+    const elsewhere = await changedInAnotherBrowser(() => add('from-there'), 'custom_commands');
+    const view = await loadPage();
+    savedElsewhere(elsewhere, 'custom_commands');
+
+    act(() => add('from-here'));
+    await settle();
+    reloadWith(view);
+    await loadPage();
+
+    expect(names()).toEqual(['brief', 'from-there', 'from-here']);
+  });
+
+  it('removed on one open page stay removed when the other page saves another', async () => {
+    const elsewhere = await changedInAnotherBrowser(
+      () => useSettingsStore.getState().deleteCustomCommand('c1'),
+      'custom_commands',
+    );
+    const view = await loadPage();
+    savedElsewhere(elsewhere, 'custom_commands');
+
+    act(() => add('from-here'));
+    await settle();
+    reloadWith(view);
+    await loadPage();
+
+    expect(names()).toEqual(['from-here']);
+  });
+
+  it('saved before each had its own entry are read as they are and keep their place', async () => {
+    const second = { ...command, id: 'c2', name: 'second' };
+    account['custom_commands'] = { commands: [command, second] };
+    const view = await loadPage();
+    expect(names()).toEqual(['brief', 'second']);
+    expect(preferences.save).not.toHaveBeenCalledWith('custom_commands', expect.anything());
+
+    act(() => useSettingsStore.getState().updateCustomCommand('c1', { name: 'first' }));
+    await settle();
+    reloadWith(view);
+    window.localStorage.clear();
+    useSettingsStore.getState().reset();
+    await loadPage();
+
+    expect(names()).toEqual(['first', 'second']);
+  });
+
+  it('refused by the server are taken back without touching the others', async () => {
+    await loadPage();
+    preferences.save.mockRejectedValueOnce(
+      Object.assign(new Error('Settings are too large.'), { status: 413 }),
+    );
+    act(() => add('too-long'));
+    await settle();
+
+    expect(names()).toEqual(['brief']);
+    expect(window.localStorage.getItem(UNSENT_SETTINGS_STORAGE_KEY)).toBeNull();
   });
 });

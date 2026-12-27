@@ -3,6 +3,7 @@
 import * as React from 'react';
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 import { cn } from '../cn';
+import { useFocusReturn } from './focusReturn';
 
 const AlertDialog = AlertDialogPrimitive.Root;
 
@@ -49,43 +50,16 @@ function AlertDialogContent({
   ref,
   opener,
   getRestoreTarget,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: AlertDialogContentProps) {
-  // The same two things DialogContent already does, which this sibling was
-  // missing. An alert dialog is the destructive-confirmation surface, so losing
-  // your place on close costs more here than anywhere: measured on the delete
-  // account confirmation, Escape dropped focus onto <body> while the settings
-  // modal it was opened from stayed open behind it.
-  // Captured in onOpenAutoFocus, which Radix fires before it moves focus into
-  // the content - at that moment document.activeElement is still whatever
-  // opened this. Reading it during the first render is a beat too late here:
-  // measured on the delete-account confirmation, that path left focus on <body>
-  // after close while the settings modal it came from stayed open, so a
-  // keyboard reader was dropped out of the modal entirely.
-  const openerRef = React.useRef<HTMLElement | null>(null);
-  const { onOpenAutoFocus } = props;
-
-  const captureOpener = React.useCallback(
-    (event: Event) => {
-      const active = document.activeElement;
-      openerRef.current = opener ?? (active instanceof HTMLElement ? active : null);
-      onOpenAutoFocus?.(event as never);
-    },
-    [onOpenAutoFocus, opener],
-  );
-
-  const restoreFocus = React.useCallback(
-    (event: Event) => {
-      if (event.defaultPrevented) return;
-      const preferred = getRestoreTarget?.();
-      const target = preferred?.isConnected ? preferred : openerRef.current;
-      if (target?.isConnected) {
-        event.preventDefault();
-        target.focus();
-      }
-    },
-    [getRestoreTarget],
-  );
+  const focusReturn = useFocusReturn({
+    opener,
+    getRestoreTarget,
+    onOpenAutoFocus,
+    onCloseAutoFocus,
+  });
 
   return (
     <AlertDialogPortal>
@@ -93,8 +67,7 @@ function AlertDialogContent({
       <AlertDialogPrimitive.Content
         ref={ref}
         aria-modal="true"
-        onOpenAutoFocus={captureOpener}
-        onCloseAutoFocus={restoreFocus}
+        {...focusReturn}
         className={cn(
           // The height cap without a scroll path is what put a dialog's own
           // actions outside it: at 667x375 the feedback dialog ended at y=359

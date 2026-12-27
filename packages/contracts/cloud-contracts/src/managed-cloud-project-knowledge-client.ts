@@ -34,6 +34,8 @@ export interface ManagedCloudProjectKnowledgeClientConfig {
 
 export interface ManagedCloudProjectKnowledgeUploadOptions {
   onNotice?: (notice: string) => void;
+  /** See `replacesFileId` on the register request. */
+  replacesFileId?: string | null;
 }
 
 export interface ManagedCloudProjectKnowledgeClient {
@@ -129,6 +131,7 @@ export function createManagedCloudProjectKnowledgeClient(
     file: File,
     mimeType: string,
     checksumSha256: string,
+    options: ManagedCloudProjectKnowledgeUploadOptions | undefined,
   ): Promise<ManagedCloudProjectKnowledgeFile | null> {
     try {
       const completed = await resumable.upload({
@@ -141,6 +144,9 @@ export function createManagedCloudProjectKnowledgeClient(
           byteCount: file.size,
           checksumSha256,
           sourceSurface: config.sourceSurface,
+          ...(options?.replacesFileId === undefined
+            ? {}
+            : { replacesFileId: options.replacesFileId }),
         },
       });
       if (completed.kind !== 'knowledge-file') {
@@ -148,6 +154,7 @@ export function createManagedCloudProjectKnowledgeClient(
           'Managed Cloud project knowledge completion contract violation: expected a knowledge file.',
         );
       }
+      if (completed.notice) options?.onNotice?.(completed.notice);
       return completed.file;
     } catch (error) {
       if (isResumableUploadUnavailable(error)) return null;
@@ -194,7 +201,7 @@ export function createManagedCloudProjectKnowledgeClient(
       const checksumSha256 = await sha256HexOfBlob(file);
 
       if (shouldUploadInParts(file.size)) {
-        const registered = await uploadInParts(projectId, file, mimeType, checksumSha256);
+        const registered = await uploadInParts(projectId, file, mimeType, checksumSha256, options);
         if (registered) return assertRegisteredAsSent(registered, projectId, file, checksumSha256);
       }
 
@@ -240,6 +247,9 @@ export function createManagedCloudProjectKnowledgeClient(
         checksumSha256,
         sourceSurface: config.sourceSurface,
         storageUri: presign.storageKey,
+        ...(options?.replacesFileId === undefined
+          ? {}
+          : { replacesFileId: options.replacesFileId }),
       });
       const registrationResponse = await request(managedCloudProjectKnowledgePath(projectId), {
         method: 'POST',

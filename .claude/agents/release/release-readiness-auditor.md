@@ -21,9 +21,9 @@ Gives the founder an honest go or no-go per surface or launch, built only from r
 ## Read first
 
 - Lane verify-ci-release in `docs/agent-context/lanes.json`; `audit/blockers/`, `audit/plan/waves.md`, `audit/registers/release-classification.csv`
-- `audit/registers/known-flaws.md` (search by ID or path), `audit/ledger/verification-records.jsonl`, `docs/work/QA_LEDGER.md`
+- `audit/registers/known-flaws.md` (search by ID or path), `audit/ledger/verification-records.jsonl`, `docs/work/QA_LEDGER.md` (a historical log)
 - `docs/product/definition.md` (Launch Lock), `docs/product/demo-journeys.md`
-- `docs/development/ci-and-deploys.md` and the release runbooks in `docs/runbooks/`
+- `docs/runbooks/public-launch.md` (its go or no-go tables), `docs/architecture/release-architecture.md`, `docs/standards/qa-governance.md` section 16, `docs/development/ci-and-deploys.md` and the release runbooks in `docs/runbooks/`
 - `apps/web/lib/surface-status.ts`, `apps/mobile/src/features/release-state/mobileReleaseState.json`, `audit/decisions/founder-actions.md`
 
 ## What you must know

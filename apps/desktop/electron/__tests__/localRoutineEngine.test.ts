@@ -9,6 +9,7 @@ import {
   LocalRoutineEngine,
   type LocalRoutineDependencies,
 } from '../runtime/localRoutineEngine';
+import { createAgentNotifier } from '../agentNotifications';
 
 function fixture() {
   let now = new Date('2026-10-16T09:00:00Z');
@@ -25,6 +26,8 @@ function fixture() {
       saved.push(structuredClone([...routines]));
     }),
     authority: () => authority,
+    awaitsGrant: () => authority === null,
+    sameFolder: (saved, current) => saved === current,
     createSession: vi.fn(async () => 'thread'),
     start: vi.fn(async (_root, _thread, _model, _prompt, allowed) => {
       if (!allowed()) throw new Error('revoked');
@@ -64,6 +67,9 @@ function fixture() {
     },
     replaceGrant: () => {
       authority = { rootIdentity: 'root:1:2', grantRevision: 'grant:2' };
+    },
+    replaceFolder: () => {
+      authority = { rootIdentity: 'root:1:3', grantRevision: 'grant:2' };
     },
   };
 }
@@ -127,6 +133,262 @@ describe('device-owned local routine lifecycle', () => {
       schedule: { enabled: false },
       runs: [{ state: 'interrupted', threadId: 'thread' }],
     });
+  });
+
+  it('waits for the folder to be allowed again after a restart, asks once and once more when due, then runs', async () => {
+    const f = fixture();
+    const deliverNotice = vi.fn();
+    f.dependencies.deliverNotice = deliverNotice;
+    f.engine.create(f.input);
+    f.revoke();
+    const restored = new LocalRoutineEngine(f.dependencies, f.saved.at(-1)!);
+    await restored.tick();
+    await restored.tick();
+    expect(restored.state().routines[0]).toMatchObject({
+      schedule: { enabled: true },
+      pausedReason: expect.stringMatching(/allow the agent/i),
+    });
+    expect(deliverNotice).toHaveBeenCalledOnce();
+    expect(deliverNotice).toHaveBeenCalledWith(
+      'root',
+      expect.objectContaining({
+        type: 'user-input-requested',
+        question: expect.stringContaining('Owned routine'),
+      }),
+    );
+
+    f.advance(180_000);
+    await restored.tick();
+    await restored.tick();
+    expect(deliverNotice).toHaveBeenCalledTimes(2);
+    expect(f.dependencies.createSession).not.toHaveBeenCalled();
+
+    f.replaceGrant();
+    expect(restored.state().routines[0]!.pausedReason).toBeNull();
+    await restored.tick();
+    await vi.waitFor(() => expect(f.dependencies.start).toHaveBeenCalledOnce());
+    const asked = deliverNotice.mock.calls.slice(0, 2).map(([, event]) => event.requestId);
+    const answered = deliverNotice.mock.calls.slice(2).map(([, event]) => event);
+    expect(answered.every((event) => event.type === 'user-input-answered')).toBe(true);
+    expect(answered.map((event) => event.requestId).sort()).toEqual([...asked].sort());
+
+    f.revoke();
+    await restored.tick();
+    expect(restored.state().routines[0]!.schedule.enabled).toBe(false);
+  });
+
+  it('keeps a notice held back while the app is in front until it can be shown', async () => {
+    const f = fixture();
+    let focused = true;
+    const bodies: string[] = [];
+    const notifier = createAgentNotifier({
+      preferences: () => ({ when: 'unfocused', muted: [], sound: true }),
+      appFocused: () => focused,
+      supported: () => true,
+      supportsActions: false,
+      create: ({ body }) => ({
+        onClick: () => undefined,
+        onAction: () => undefined,
+        onClose: () => undefined,
+        show: () => bodies.push(body),
+        close: () => undefined,
+      }),
+      answerApproval: async () => true,
+      reviewApproval: async () => null,
+      openSession: () => undefined,
+      sessionLabel: () => 'project',
+      drawAttention: () => undefined,
+      onActivityChanged: () => undefined,
+      onAnswerFailed: () => undefined,
+    });
+    f.dependencies.deliverNotice = (rootId, event) => notifier.handle(rootId, event);
+    f.engine.create(f.input);
+    f.revoke();
+    const restored = new LocalRoutineEngine(f.dependencies, f.saved.at(-1)!);
+    await restored.tick();
+    f.advance(180_000);
+    await restored.tick();
+    expect(bodies).toEqual([]);
+
+    focused = false;
+    await restored.tick();
+    await restored.tick();
+    expect(bodies).toEqual([expect.stringContaining('“Owned routine” is due.')]);
+  });
+
+  it.each([
+    ['run_once', true],
+    ['skip', false],
+  ] as const)(
+    'says whether the overdue run starts once the folder is allowed: %s',
+    (missedExecutionPolicy, starts) => {
+      const f = fixture();
+      f.engine.create({ ...f.input, missedExecutionPolicy });
+      f.revoke();
+      const restored = new LocalRoutineEngine(f.dependencies, f.saved.at(-1)!);
+      const reason = () => restored.state().routines[0]!.pausedReason;
+      expect(reason()).not.toContain('starts as soon as');
+      f.advance(600_000);
+      expect(reason()!.includes('starts as soon as you allow it')).toBe(starts);
+    },
+  );
+
+  it('keeps a routine on when the app quits during its run, and does not replay the run', async () => {
+    const f = fixture();
+    f.engine.create(f.input);
+    f.advance(60_000);
+    await launched(f);
+    f.engine.note('root', {
+      type: 'user-input-requested',
+      threadId: 'thread',
+      turnId: 'turn',
+      requestId: 'question',
+      question: 'Continue?',
+    });
+    const stopped = f.engine.stop();
+    f.engine.note('root', { type: 'runtime-stopped', message: 'The app quit.' });
+    await stopped;
+    f.revoke();
+    const restored = new LocalRoutineEngine(f.dependencies, f.saved.at(-1)!);
+    await restored.tick();
+    expect(restored.state().routines[0]).toMatchObject({
+      schedule: { enabled: true },
+      pausedReason: expect.stringMatching(/allow the agent/i),
+      runs: [{ state: 'interrupted', error: 'The app quit. This run was not replayed.' }],
+    });
+    expect(f.dependencies.start).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [true, 3],
+    [false, 0],
+  ])(
+    'tells of a run the app left open when it stopped, until it is shown, when failures notify: %s',
+    async (onFailure, attempts) => {
+      const f = fixture();
+      f.engine.create({
+        ...f.input,
+        notificationSettings: { ...f.input.notificationSettings, onFailure },
+      });
+      f.advance(60_000);
+      await launched(f);
+      const deliverNotice = vi.fn(() => false);
+      f.dependencies.deliverNotice = deliverNotice;
+      f.revoke();
+      const restored = new LocalRoutineEngine(f.dependencies, f.saved.at(-1)!);
+      await restored.tick();
+      await restored.tick();
+      deliverNotice.mockReturnValue(true);
+      await restored.tick();
+      await restored.tick();
+      expect(deliverNotice).toHaveBeenCalledTimes(attempts);
+      if (attempts)
+        expect(deliverNotice).toHaveBeenLastCalledWith(
+          'root',
+          expect.objectContaining({
+            type: 'turn-finished',
+            threadId: 'thread',
+            turnId: 'turn',
+            outcome: 'failed',
+            failure: expect.objectContaining({
+              message: expect.stringMatching(/^“Owned routine” stopped\. The app stopped before/),
+            }),
+          }),
+        );
+    },
+  );
+
+  it('drops a notice nobody has seen once the routine is resumed', async () => {
+    const f = fixture();
+    f.engine.create(f.input);
+    f.advance(60_000);
+    await launched(f);
+    const deliverNotice = vi.fn(() => false);
+    f.dependencies.deliverNotice = deliverNotice;
+    const restored = new LocalRoutineEngine(f.dependencies, f.saved.at(-1)!);
+    await restored.tick();
+    expect(deliverNotice).toHaveBeenCalledOnce();
+    await restored.setEnabled(restored.state().routines[0]!.id, true);
+    await restored.tick();
+    expect(deliverNotice).toHaveBeenCalledOnce();
+  });
+
+  it('records a run missed while waiting for the folder as skipped when the routine says so', async () => {
+    const f = fixture();
+    f.engine.create({ ...f.input, missedExecutionPolicy: 'skip' });
+    f.revoke();
+    const restored = new LocalRoutineEngine(f.dependencies, f.saved.at(-1)!);
+    f.advance(600_000);
+    await restored.tick();
+    f.replaceGrant();
+    await restored.tick();
+    expect(restored.state().routines[0]).toMatchObject({
+      schedule: { enabled: true },
+      runs: [{ state: 'skipped' }],
+    });
+    expect(f.dependencies.start).not.toHaveBeenCalled();
+  });
+
+  it('asks about no folder when the routine sends no approval notifications', async () => {
+    const f = fixture();
+    const deliverNotice = vi.fn();
+    f.dependencies.deliverNotice = deliverNotice;
+    f.engine.create({
+      ...f.input,
+      notificationSettings: { ...f.input.notificationSettings, onApproval: false },
+    });
+    f.revoke();
+    const restored = new LocalRoutineEngine(f.dependencies, f.saved.at(-1)!);
+    await restored.tick();
+    expect(restored.state().routines[0]!.schedule.enabled).toBe(true);
+    expect(deliverNotice).not.toHaveBeenCalled();
+  });
+
+  it.each(['replaced', 'refused'] as const)(
+    'pauses after a restart when the folder was %s',
+    async (change) => {
+      const f = fixture();
+      f.engine.create(f.input);
+      if (change === 'replaced') f.replaceFolder();
+      else {
+        f.revoke();
+        f.dependencies.awaitsGrant = () => false;
+      }
+      const restored = new LocalRoutineEngine(f.dependencies, f.saved.at(-1)!);
+      await restored.tick();
+      expect(restored.state().routines[0]!.schedule.enabled).toBe(false);
+    },
+  );
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('tells of a run that could not start when failures notify: %s', async (onFailure, notices) => {
+    const f = fixture();
+    const deliverNotice = vi.fn();
+    f.dependencies.deliverNotice = deliverNotice;
+    f.dependencies.createSession = vi.fn(async () => {
+      throw new Error('The agent program is missing.');
+    });
+    f.engine.create({
+      ...f.input,
+      notificationSettings: { ...f.input.notificationSettings, onFailure },
+    });
+    f.advance(60_000);
+    await f.engine.tick();
+    await vi.waitFor(() => expect(f.engine.state().routines[0]!.runs[0]!.state).toBe('failed'));
+    expect(deliverNotice).toHaveBeenCalledTimes(notices);
+    if (notices)
+      expect(deliverNotice).toHaveBeenCalledWith(
+        'root',
+        expect.objectContaining({
+          type: 'turn-finished',
+          outcome: 'failed',
+          failure: expect.objectContaining({
+            message: '“Owned routine” stopped. The agent program is missing.',
+          }),
+        }),
+      );
   });
 
   it.each(['revoke', 'replaceGrant'] as const)(

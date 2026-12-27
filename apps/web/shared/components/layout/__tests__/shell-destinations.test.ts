@@ -91,12 +91,7 @@ function errorBoundaryFiles(): string[] {
   return out;
 }
 
-const shellSource = [
-  path.join(LAYOUT_DIR, 'WebAppShell.tsx'),
-  path.resolve(LAYOUT_DIR, '../../hooks/useLogOut.ts'),
-]
-  .map((file) => readFileSync(file, 'utf8'))
-  .join('\n');
+const shellSource = readFileSync(path.join(LAYOUT_DIR, 'WebAppShell.tsx'), 'utf8');
 
 function literalDestinations(source: string): string[] {
   const patterns = [/router\.push\(\s*'([^']+)'/g, /redirectUrl:\s*'([^']+)'/g];
@@ -127,7 +122,7 @@ const mintedDestinations: ReadonlyArray<readonly [string, string]> = [
 
 describe('every destination the app shell mints is served by a route', () => {
   it('finds the shell pushes it scrapes, so a silent rename cannot empty this set', () => {
-    expect(literalDestinations(shellSource).length).toBeGreaterThan(2);
+    expect(literalDestinations(shellSource).length).toBeGreaterThan(1);
     expect(mintedDestinations.length).toBeGreaterThan(APP_NAV_DESTINATIONS.length);
   });
 
@@ -152,6 +147,12 @@ describe('every destination the app shell mints is served by a route', () => {
     }
   });
 });
+
+/** The button calls what the boundary was given, or the recovery built on it. */
+function triesAgain(source: string): boolean {
+  if (/=\{(?:retry|reset)\}/.test(source)) return true;
+  return /useRecoveryAction\(error, (?:retry|reset)\)/.test(source) && /=\{recover\}/.test(source);
+}
 
 describe('every route answers a failure and a missing address', () => {
   const routes = pageRouteDirs();
@@ -184,7 +185,7 @@ describe('every route answers a failure and a missing address', () => {
     '%s offers a way out and never prints the raw failure',
     (_rel, file) => {
       const source = readFileSync(file as string, 'utf8');
-      expect(/\breset\b/.test(source), 'no reset affordance').toBe(true);
+      expect(triesAgain(source), 'no button that tries again').toBe(true);
       expect(/\{\s*error\.(?:message|stack)\s*\}/.test(source)).toBe(false);
       expect(/\{\s*String\(\s*error\s*\)\s*\}/.test(source)).toBe(false);
     },

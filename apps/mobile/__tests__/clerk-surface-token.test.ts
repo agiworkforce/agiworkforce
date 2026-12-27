@@ -4,15 +4,23 @@ import {
   getClerkSurfaceToken,
   getClerkToken,
   getClerkTokenFresh,
+  getClerkUserId,
   getSessionToken,
   getSurfaceToken,
   holdTokensUntilClerkAnswers,
   setClerkTokenMinter,
 } from '../src/integrations/clerk';
+import { markClerkSessionsLoggedOut } from '../src/features/auth/services/clerkSessionRecord';
 import { withSurfaceProof } from '../services/surfaceProof';
 import { API_URL } from '../lib/constants';
 
-jest.mock('@clerk/expo', () => ({ getClerkInstance: jest.fn(() => ({ session: null })) }));
+let mockSession: { id: string; getToken: jest.Mock } | null = null;
+jest.mock('@clerk/expo', () => ({
+  getClerkInstance: jest.fn(() => ({
+    session: mockSession,
+    user: mockSession && { id: 'user-1' },
+  })),
+}));
 
 function minter() {
   return jest.fn(async (options?: { template?: string; skipCache?: boolean }) =>
@@ -57,6 +65,18 @@ describe('mobile Cloud credential', () => {
       expect(mint).toHaveBeenCalledWith({ template: MOBILE_SESSION_TOKEN_TEMPLATE });
     } finally {
       warning.mockRestore();
+    }
+  });
+
+  it('hands out nothing from a session the person logged out of', async () => {
+    mockSession = { id: 'sess_logged_out', getToken: minter() };
+    try {
+      await expect(getClerkToken()).resolves.toBe('session-token');
+      await markClerkSessionsLoggedOut(['sess_logged_out']);
+      await expect(getClerkToken()).resolves.toBeNull();
+      expect(getClerkUserId()).toBeNull();
+    } finally {
+      mockSession = null;
     }
   });
 

@@ -400,25 +400,54 @@ export async function deleteCustomConnectorRows(
   );
 }
 
+async function deleteConnectorToolPermissions(
+  db: DatabaseAdapter,
+  userId: string,
+  connectorId: string,
+  options: { keepBlocked: boolean },
+): Promise<void> {
+  await db.transaction(async (transaction) => {
+    await advanceConnectorPermissionGeneration(transaction, userId, connectorId);
+    await revokeConnectorSessionGrants(transaction, connectorId, null);
+    await transaction.execute(
+      `delete from public.connector_tool_permissions where user_id = $1 and connector_id = $2${
+        options.keepBlocked ? ` and level <> 'blocked'` : ''
+      }`,
+      [userId, connectorId],
+    );
+  });
+}
+
+/**
+ * Drops what was approved for an account another one replaces, inside the service transaction
+ * that stores the new credential, so no approval outlives the account it was given to. Rejects
+ * when it cannot. Nothing else may follow in that transaction: it now runs as the user.
+ */
+export async function clearReplacedAccountApprovals(
+  tx: DatabaseAdapter,
+  userId: string,
+  connectorId: string,
+): Promise<void> {
+  await deleteConnectorToolPermissions(
+    createClaimedUserScopedDb({ transaction: (run) => run(tx) }, { userId, organizationId: null }),
+    userId,
+    connectorId,
+    { keepBlocked: true },
+  );
+}
+
 export async function clearConnectorToolPermissions(
   db: DatabaseAdapter,
   userId: string,
   connectorId: string,
 ): Promise<boolean> {
   try {
-    await db.transaction(async (transaction) => {
-      await advanceConnectorPermissionGeneration(transaction, userId, connectorId);
-      await revokeConnectorSessionGrants(transaction, connectorId, null);
-      await transaction.execute(
-        `delete from public.connector_tool_permissions where user_id = $1 and connector_id = $2`,
-        [userId, connectorId],
-      );
-    });
+    await deleteConnectorToolPermissions(db, userId, connectorId, { keepBlocked: false });
     return true;
   } catch (error) {
     logger.warn(
       { userId, connectorId, error },
-      '[mcp-custom-connections] tool permissions could not be cleared on disconnect',
+      '[mcp-custom-connections] tool permissions could not be cleared',
     );
     return false;
   }

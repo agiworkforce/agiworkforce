@@ -3,6 +3,7 @@
 import type { SupportDeskView } from '@agiworkforce/cloud-contracts/support';
 
 import { DESK_VIEW_LABEL, DESK_VIEW_ORDER } from '../lib/desk-format';
+import { DESK_PANES, DESK_PANE_LABEL, type DeskPane } from '../lib/desk-panes';
 
 const ATTENTION: ReadonlySet<SupportDeskView> = new Set(['overdue', 'new', 'refund_review']);
 
@@ -11,23 +12,15 @@ export function DeskViewNav({
   active,
   counts,
   onSelect,
-  liveActive,
-  onLive,
-  metricsActive,
-  onMetrics,
-  reviewActive,
-  onReview,
+  activePane,
+  onPane,
   refundReviewHref,
 }: {
   active: SupportDeskView | null;
   counts: Readonly<Record<SupportDeskView, number>> | null;
   onSelect: (view: SupportDeskView) => void;
-  liveActive: boolean;
-  onLive: () => void;
-  metricsActive: boolean;
-  onMetrics: () => void;
-  reviewActive: boolean;
-  onReview: () => void;
+  activePane: DeskPane | null;
+  onPane: (pane: DeskPane) => void;
   /** Shown to a viewer who may read refund reviews, which live on their own page. */
   refundReviewHref: string | null;
 }) {
@@ -67,42 +60,21 @@ export function DeskViewNav({
         );
       })}
       <div className="my-2 border-t border-border" />
-      <button
-        type="button"
-        aria-current={liveActive ? 'page' : undefined}
-        onClick={onLive}
-        className={`flex min-h-9 items-center rounded-lg px-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-          liveActive
-            ? 'bg-muted font-medium text-foreground'
-            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-        }`}
-      >
-        With the assistant now
-      </button>
-      <button
-        type="button"
-        aria-current={reviewActive ? 'page' : undefined}
-        onClick={onReview}
-        className={`flex min-h-9 items-center rounded-lg px-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-          reviewActive
-            ? 'bg-muted font-medium text-foreground'
-            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-        }`}
-      >
-        Review
-      </button>
-      <button
-        type="button"
-        aria-current={metricsActive ? 'page' : undefined}
-        onClick={onMetrics}
-        className={`flex min-h-9 items-center rounded-lg px-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-          metricsActive
-            ? 'bg-muted font-medium text-foreground'
-            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-        }`}
-      >
-        Metrics
-      </button>
+      {DESK_PANES.map((pane) => (
+        <button
+          key={pane}
+          type="button"
+          aria-current={activePane === pane ? 'page' : undefined}
+          onClick={() => onPane(pane)}
+          className={`flex min-h-9 items-center rounded-lg px-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            activePane === pane
+              ? 'bg-muted font-medium text-foreground'
+              : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+          }`}
+        >
+          {DESK_PANE_LABEL[pane]}
+        </button>
+      ))}
       {refundReviewHref ? (
         <a
           href={refundReviewHref}

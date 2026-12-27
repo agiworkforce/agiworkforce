@@ -83,6 +83,14 @@ export const RAW_SUBSCRIPTION_READERS = Object.freeze([
     why: 'billing management reads the Stripe and store ids on the subscription the payer owns',
   },
   {
+    path: 'apps/web/lib/services/billing-account-email.ts',
+    why: 'finds the Stripe customer the person pays through; it reads no plan',
+  },
+  {
+    path: 'apps/web/app/api/me/route.ts',
+    why: 'beside a seat, names the plan the person also pays for; the plan in effect comes from the bundle',
+  },
+  {
     path: 'apps/web/lib/services/auto-reload-service.ts',
     why: 'auto-reload charges the Stripe customer on the subscription the payer owns',
   },
@@ -124,6 +132,14 @@ export const RAW_SUBSCRIPTION_READERS = Object.freeze([
     why: 'undoing a deletion restores renewal on the subscription the user owns',
   },
   {
+    path: 'apps/web/lib/server/organization-erasure.ts',
+    why: 'erasing a workspace ends the Stripe subscription attached to it, and stops while that row is live',
+  },
+  {
+    path: 'apps/web/lib/services/billing-plan-change-gate.ts',
+    why: 'asks only whether another person’s live subscription row already pays for the buyer’s workspace',
+  },
+  {
     path: 'apps/web/lib/server/spendable-credits.ts',
     why: 'purchased credits and the overage opt-in live on the payer’s own row',
   },
@@ -150,6 +166,14 @@ export const RAW_SUBSCRIPTION_READERS = Object.freeze([
   {
     path: 'apps/web/lib/services/stripe-settlement-reconciliation-service.ts',
     why: 'settlement reconciliation compares rows with Stripe',
+  },
+  {
+    path: 'apps/web/lib/services/paid-subscription-recovery-service.ts',
+    why: 'asks only which of the subscription ids Stripe lists are stored here',
+  },
+  {
+    path: 'apps/web/lib/support/actions/resync-subscription.ts',
+    why: 'asks only whether another account already holds this Stripe customer',
   },
   {
     path: 'apps/web/lib/services/enterprise-billing-service.ts',

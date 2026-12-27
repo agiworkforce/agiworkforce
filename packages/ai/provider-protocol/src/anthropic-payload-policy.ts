@@ -240,22 +240,17 @@ function acceptsMessageBreakpoint(type: unknown): boolean {
   return type === 'text' || type === 'image' || type === 'tool_result';
 }
 
-function isTurnContextBlock(block: unknown): boolean {
+function looksLikeTurnContextBlock(block: unknown): boolean {
   if (!block || typeof block !== 'object') return false;
   const record = block as Record<string, unknown>;
   return record['type'] === 'text' && isTurnContextText(record['text']);
-}
-
-function isEffortMessage(record: Record<string, unknown>): boolean {
-  const content = record['content'];
-  return record['role'] === 'system' && Array.isArray(content) && content.length === 0;
 }
 
 function isPersonTurnBlock(block: unknown): boolean {
   if (typeof block === 'string') return !isTurnContextText(block);
   if (!block || typeof block !== 'object') return false;
   const type = (block as Record<string, unknown>)['type'];
-  return (type === 'text' || type === 'image') && !isTurnContextBlock(block);
+  return (type === 'text' || type === 'image') && !looksLikeTurnContextBlock(block);
 }
 
 /**
@@ -308,8 +303,8 @@ function applyAnthropicCacheControlToMessages(
     const message: unknown = messages[index];
     if (!message || typeof message !== 'object') return;
     const record = message as Record<string, unknown>;
-    // An effort message carries no content and cannot hold a breakpoint.
-    if (isEffortMessage(record)) continue;
+    // A system message in the history sets effort or carries turn context; neither is cached.
+    if (record['role'] === 'system') continue;
     if (record['role'] !== 'user') return;
 
     const content = record['content'];
@@ -323,7 +318,7 @@ function applyAnthropicCacheControlToMessages(
 
     for (let blockIndex = content.length - 1; blockIndex >= 0; blockIndex -= 1) {
       const block: unknown = content[blockIndex];
-      if (isTurnContextBlock(block)) continue;
+      if (looksLikeTurnContextBlock(block)) continue;
       if (!block || typeof block !== 'object') return;
       const blockRecord = block as Record<string, unknown>;
       if (acceptsMessageBreakpoint(blockRecord['type'])) {

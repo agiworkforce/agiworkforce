@@ -488,6 +488,11 @@ export interface MessageMetadata {
    */
   paywall?: PaywallSlot;
   /**
+   * On a question the account's usage limit refused: the limit as the refusal
+   * stated it, so a reload names it again instead of offering Retry.
+   */
+  usageRefusal?: PaywallSlot;
+  /**
    * How the assistant turn ended, for the Continue Generation affordance.
    * Values: OpenAI-wire finish reasons ('stop' | 'length' | 'tool_calls' | ...),
    * the legacy Anthropic passthrough 'max_tokens', or the client-only marker

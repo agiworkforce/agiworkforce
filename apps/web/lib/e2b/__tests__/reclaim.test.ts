@@ -40,20 +40,23 @@ interface FakeSession {
   sandboxId: string;
   activeSinceMs?: number;
   templateId?: string;
+  computeReservation?: { idempotencyKey: string };
 }
 
 const sessions = new Map<string, FakeSession>();
-const getE2BSession = vi.fn(
-  async (scope: { userId: string; resource?: { id: string } }) =>
-    sessions.get(scope.resource?.id ?? scope.userId) ?? null,
-);
+let storeUnreadable = false;
 const deleteE2BSession = vi.fn(async (_scope?: unknown) => {});
+const saveE2BSession = vi.fn(async (_scope: unknown, _session: unknown) => {});
 vi.mock('../session-store', async (importOriginal) => ({
   ...(await importOriginal<SessionStoreModule>()),
   AGENT_HOME_METADATA_KEY: 'agentHome',
   MANAGED_CLOUD_E2B_TENANT_ID: 'managed-cloud',
-  getE2BSession: (scope: unknown) =>
-    getE2BSession(scope as { userId: string; resource?: { id: string } }),
+  lookupE2BSession: async (scope: { userId: string; resource?: { id: string } }) => {
+    if (storeUnreadable) return { status: 'unreadable' };
+    const session = sessions.get(scope.resource?.id ?? scope.userId);
+    return session ? { status: 'found', session } : { status: 'missing' };
+  },
+  saveE2BSession: (scope: unknown, session: unknown) => saveE2BSession(scope, session),
   deleteE2BSession: (scope: unknown) => deleteE2BSession(scope),
 }));
 
@@ -86,10 +89,7 @@ beforeEach(() => {
   listedSandboxes = [];
   meterSandboxComputeInterval.mockResolvedValue(5);
   templateComputeShape.mockResolvedValue({ vcpuCount: null, memoryGib: null });
-  getE2BSession.mockImplementation(
-    async (scope: { userId: string; resource?: { id: string } }) =>
-      sessions.get(scope.resource?.id ?? scope.userId) ?? null,
-  );
+  storeUnreadable = false;
 });
 
 describe('reclaimAbandonedE2BSandboxes', () => {
@@ -233,24 +233,24 @@ describe('reclaimAbandonedE2BSandboxes', () => {
 describe('paused sandboxes give up their slot sooner', () => {
   const HOUR_MS = 60 * 60 * 1000;
 
-  it('reclaims a paused sandbox past the paused window a running one would keep', async () => {
+  it('reclaims a paused chat sandbox past the paused window a running one would keep', async () => {
     const now = new Date(20 * HOUR_MS);
     listedSandboxes = [
       {
         sandboxId: 'sbx-paused',
         startedAt: new Date(now.getTime() - 3 * HOUR_MS),
-        metadata: { userId: 'user-1', codeSessionId: 'cs-1' },
+        metadata: { userId: 'user-1', chatRunId: 'run-1' },
         state: 'paused',
       },
       {
         sandboxId: 'sbx-running',
         startedAt: new Date(now.getTime() - 3 * HOUR_MS),
-        metadata: { userId: 'user-1', codeSessionId: 'cs-2' },
+        metadata: { userId: 'user-1', chatRunId: 'run-2' },
         state: 'running',
       },
     ];
-    sessions.set('cs-1', { sandboxId: 'sbx-paused' });
-    sessions.set('cs-2', { sandboxId: 'sbx-running' });
+    sessions.set('run-1', { sandboxId: 'sbx-paused' });
+    sessions.set('run-2', { sandboxId: 'sbx-running' });
 
     const { reclaimAbandonedE2BSandboxes } = await import('../reclaim');
     const report = await reclaimAbandonedE2BSandboxes({ now });
@@ -259,6 +259,142 @@ describe('paused sandboxes give up their slot sooner', () => {
     expect(report.retained).toBe(1);
     expect(kill).toHaveBeenCalledWith('sbx-paused');
     expect(kill).not.toHaveBeenCalledWith('sbx-running');
+  });
+
+  it('keeps a paused Code session, whose files exist nowhere else, for the full age cap', async () => {
+    const now = new Date(40 * HOUR_MS);
+    const pausedFor = (sandboxId: string, codeSessionId: string, ageMs: number) => {
+      sessions.set(codeSessionId, { sandboxId });
+      return {
+        sandboxId,
+        startedAt: new Date(now.getTime() - ageMs),
+        metadata: { userId: 'user-1', codeSessionId },
+        state: 'paused' as const,
+      };
+    };
+    listedSandboxes = [
+      pausedFor('sbx-lunch', 'cs-lunch', 3 * HOUR_MS),
+      pausedFor('sbx-overnight', 'cs-overnight', 23 * HOUR_MS),
+      pausedFor('sbx-stale', 'cs-stale', 24 * HOUR_MS),
+    ];
+
+    const { reclaimAbandonedE2BSandboxes } = await import('../reclaim');
+    const report = await reclaimAbandonedE2BSandboxes({ now });
+
+    expect(kill.mock.calls).toEqual([['sbx-stale']]);
+    expect(report).toMatchObject({ reclaimed: 1, retained: 2 });
+  });
+
+  it('settles the interval a kept Code session left open once the paused window has passed', async () => {
+    const now = new Date(40 * HOUR_MS);
+    const computeReservation = { idempotencyKey: 'agi.e2b.compute.1' };
+    sessions.set('cs-open', {
+      sandboxId: 'sbx-open',
+      activeSinceMs: now.getTime() - 3 * HOUR_MS,
+      templateId: 'claude',
+      computeReservation,
+    });
+    sessions.set('cs-fresh', {
+      sandboxId: 'sbx-fresh',
+      activeSinceMs: now.getTime() - HOUR_MS,
+    });
+    listedSandboxes = [
+      {
+        sandboxId: 'sbx-open',
+        startedAt: new Date(now.getTime() - 3 * HOUR_MS),
+        metadata: { userId: 'user-1', codeSessionId: 'cs-open' },
+        state: 'paused',
+      },
+      {
+        sandboxId: 'sbx-fresh',
+        startedAt: new Date(now.getTime() - 3 * HOUR_MS),
+        metadata: { userId: 'user-1', codeSessionId: 'cs-fresh' },
+        state: 'paused',
+      },
+    ];
+
+    const { reclaimAbandonedE2BSandboxes } = await import('../reclaim');
+    const report = await reclaimAbandonedE2BSandboxes({ now });
+
+    expect(kill).not.toHaveBeenCalled();
+    expect(meterSandboxComputeInterval).toHaveBeenCalledTimes(1);
+    expect(meterSandboxComputeInterval).toHaveBeenCalledWith(
+      expect.objectContaining({ sandboxId: 'sbx-open', reservation: computeReservation }),
+    );
+    expect(saveE2BSession.mock.calls).toEqual([
+      [
+        expect.objectContaining({ resource: { kind: 'code_session', id: 'cs-open' } }),
+        { sandboxId: 'sbx-open', templateId: 'claude' },
+      ],
+    ]);
+    expect(report).toMatchObject({ retained: 2, meteredCents: 5 });
+  });
+
+  it('leaves the interval a person opened while the sweep was settling the old one', async () => {
+    const now = new Date(40 * HOUR_MS);
+    const resumed = {
+      sandboxId: 'sbx-race',
+      activeSinceMs: now.getTime() + 1,
+      computeReservation: { idempotencyKey: 'agi.e2b.compute.2' },
+    };
+    sessions.set('cs-race', {
+      sandboxId: 'sbx-race',
+      activeSinceMs: now.getTime() - 3 * HOUR_MS,
+      computeReservation: { idempotencyKey: 'agi.e2b.compute.1' },
+    });
+    listedSandboxes = [
+      {
+        sandboxId: 'sbx-race',
+        startedAt: new Date(now.getTime() - 3 * HOUR_MS),
+        metadata: { userId: 'user-1', codeSessionId: 'cs-race' },
+        state: 'paused',
+      },
+    ];
+    saveE2BSession.mockImplementationOnce(async (_scope, session) => {
+      sessions.set('cs-race', session as FakeSession);
+    });
+    meterSandboxComputeInterval.mockImplementationOnce(async () => {
+      sessions.set('cs-race', resumed);
+      return 5;
+    });
+
+    const { reclaimAbandonedE2BSandboxes } = await import('../reclaim');
+    const report = await reclaimAbandonedE2BSandboxes({ now });
+
+    expect(sessions.get('cs-race')).toEqual(resumed);
+    expect(report).toMatchObject({ retained: 1, reclaimed: 0, meteredCents: 5 });
+  });
+
+  it('kills nothing it could not look up, because an unreadable store says nothing about the mapping', async () => {
+    storeUnreadable = true;
+    const now = new Date(20 * HOUR_MS);
+    const startedAt = new Date(now.getTime() - 30 * 60 * 1000);
+    listedSandboxes = [
+      {
+        sandboxId: 'sbx-code',
+        startedAt,
+        metadata: { userId: 'user-1', codeSessionId: 'cs-1' },
+        state: 'paused',
+      },
+      {
+        sandboxId: 'sbx-home',
+        startedAt: new Date(0),
+        metadata: { userId: 'user-1', agentHome: 'agent-1' },
+        state: 'paused',
+      },
+      {
+        sandboxId: 'sbx-chat',
+        startedAt,
+        metadata: { userId: 'user-1', conversationId: 'conv-1' },
+        state: 'running',
+      },
+    ];
+
+    const { reclaimAbandonedE2BSandboxes } = await import('../reclaim');
+    const report = await reclaimAbandonedE2BSandboxes({ now });
+
+    expect(kill).not.toHaveBeenCalled();
+    expect(report).toMatchObject({ inspected: 3, retained: 3, reclaimed: 0 });
   });
 
   it('keeps a paused sandbox that is still inside the paused window', async () => {

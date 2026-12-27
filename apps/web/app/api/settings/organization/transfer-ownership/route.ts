@@ -2,6 +2,7 @@ import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { ManagedCloudWorkspaceOwnershipTransferSchema } from '@agiworkforce/cloud-contracts';
+import { OWNERSHIP_BILLING_NOTICE } from '@/lib/billing/ownership-billing-notice';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { createError } from '@/lib/errors';
@@ -122,7 +123,7 @@ async function handleTransfer(request: NextRequest) {
   });
 
   return NextResponse.json({
-    message: 'Ownership transferred',
+    message: `Ownership transferred. Billing did not move. ${OWNERSHIP_BILLING_NOTICE}`,
     organizationId,
     ownerUserId: toUserId,
     previousOwnerRole: outgoingOwnerRole,

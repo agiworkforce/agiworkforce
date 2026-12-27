@@ -5,16 +5,20 @@ import { isMissingRelation } from '@/lib/ads/missing-relation';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { readBillingOwnerRow, resolveBillingCustomerId } from '@/lib/server/billing-owner-row';
 import { logger } from '@/lib/logger';
+import { ABANDONED_IMAGE_JOB } from '@/lib/server/image-generation-jobs';
 import { deleteStoredMediaObjects } from '@/lib/server/media-storage';
 import {
   deleteObject,
   deletePrivateObject,
+  deletePublicObjectsUnderPrefix,
   isObjectStorageConfigured,
   isPrivateObjectStorageConfigured,
   objectKeyFromStorageUri,
 } from '@/lib/server/object-storage';
 import { eraseBackupCopies } from '@/lib/server/object-backup-erasure';
-import { ownAvatarObjectKey } from '@/lib/server/avatar-url';
+import { handOverSharedAgents, handOverSharedProjects } from '@/lib/server/shared-content-handover';
+import { organizationHoldReachesOwnerSql } from '@/lib/services/legal-hold-gate';
+import { avatarKeyPrefix, ownAvatarObjectKey } from '@/lib/server/avatar-url';
 import { chatFileTableOutcome, eraseChatFiles } from '@/lib/server/chat-file-intake/erasure';
 import {
   deleteProjectKnowledgeObject,
@@ -228,6 +232,8 @@ const PROFILE_TABLE = 'profiles';
 const VOICE_SESSIONS_TABLE = 'voice_sessions';
 const VOICE_SESSION_ERASED_CLOSE_REASON = 'conversation_deleted';
 const KNOWLEDGE_LEDGER_TABLE = 'project_knowledge_objects';
+const SHARED_PROJECT_TABLES = new Set(['user_projects', 'retrieval_documents', 'retrieval_chunks']);
+const SHARED_AGENT_TABLES = new Set(['user_agents', 'user_agent_files', 'user_agent_access']);
 const TOMBSTONE_TABLE = 'erasure_tombstones';
 const ORGANIZATION_USAGE_LEDGER_TABLE = 'organization_usage_ledger';
 
@@ -403,6 +409,12 @@ export const ANONYMIZED_USER_COLUMNS: ReadonlyArray<{
     reason:
       'A chargeback is a financial record the card network and the processor keep as well; the dispute and its outcome survive, the subject does not.',
   },
+  {
+    table: 'improvement_issues',
+    column: 'assignee_user_id',
+    reason:
+      'A product problem belongs to the company; it loses the colleague who had it in charge and waits for another. Who decided or changed what stays in its history, as in the audit log.',
+  },
 ];
 
 /**
@@ -443,6 +455,8 @@ export const UNDELETED_USER_TABLES: Readonly<Record<string, string>> = {
   staff_roles:
     'Cascades from profiles (0470). granted_by and revoked_by name the platform operator who acted, not the subject, and stay as text; the grant itself stays in security_audit_logs.',
   staff_limit_usage: 'Cascades from profiles (0470).',
+  improvement_tasks:
+    'Engineering work on the product (0490), about no customer. cancel_requested_by names the colleague who stopped it, not the subject, as in the audit log.',
   test_accounts: 'Cascades from profiles (0470).',
   web_push_subscriptions: 'Cascades from profiles.',
   admin_account_actions:
@@ -571,6 +585,19 @@ async function releaseDataVideoErasureFence(userId: string, fenceToken: string):
 const VIDEO_JOB_TABLE = 'video_generation_jobs';
 const IMAGE_JOB_TABLE = 'image_generation_jobs';
 
+/** An interrupted image is not work in flight: left open, it would hold the erasure for good. */
+const CLOSE_ABANDONED_IMAGE_JOBS = `
+  update public.image_generation_jobs
+     set status = 'failed',
+         retryable = false,
+         public_error = coalesce(public_error, 'Erased with the account data.'),
+         claim_token = null,
+         claim_expires_at = null,
+         terminal_at = now(),
+         updated_at = now()
+   where user_id = $1
+     and ${ABANDONED_IMAGE_JOB}`;
+
 const IMAGE_JOB_BLOCKING = `
          exists (
            select 1
@@ -663,6 +690,8 @@ async function sealAndCheckMediaJobsForErasure(
         error: FENCE_REFUSALS[scope],
       };
     }
+
+    await db.query(CLOSE_ABANDONED_IMAGE_JOBS, [userId]);
 
     const videoBlocking = `
          exists (
@@ -836,28 +865,59 @@ async function deleteObjectKeys(
   return { deleted, failed };
 }
 
-async function eraseUserKnowledgeObjects(userId: string): Promise<{
+interface KnowledgeErasure {
   deleted: number;
   failed: number;
   backupObjectsDeleted: number;
   backupObjectsFailed: number;
   erasedKeys: string[];
-}> {
+}
+
+const NO_KNOWLEDGE_ERASED: KnowledgeErasure = {
+  deleted: 0,
+  failed: 0,
+  backupObjectsDeleted: 0,
+  backupObjectsFailed: 0,
+  erasedKeys: [],
+};
+
+/** How many live sources of this person's own projects use each stored file. */
+const OWN_KNOWLEDGE_REFERENCES = `
+  with own as (
+    select k.storage_uri, count(*) filter (where k.deleted_at is null) as live
+      from public.project_knowledge_files k
+      join public.user_projects p on p.id = k.project_id
+     where p.user_id = $1
+       and k.storage_uri is not null
+     group by k.storage_uri
+  )`;
+
+/**
+ * A copy of a project shares its stored sources with the original. The ledger
+ * counts every live use of a stored file, so a count above this person's own
+ * means somebody else's project still needs it, whoever the ledger names.
+ */
+async function eraseUserKnowledgeObjects(userId: string): Promise<KnowledgeErasure> {
   const rows = await getNeonDb().query<{ storage_uri: string | null }>(
-    `select k.storage_uri
-       from public.project_knowledge_files k
-       join public.user_projects p on p.id = k.project_id
-      where p.user_id = $1
-        and k.storage_uri is not null`,
+    `${OWN_KNOWLEDGE_REFERENCES}
+     select own.storage_uri
+       from own
+       left join public.${KNOWLEDGE_LEDGER_TABLE} object
+         on object.object_key = own.storage_uri and object.state = 'referenced'
+      where object.reference_count is null
+         or object.reference_count <= own.live`,
     [userId],
   );
   const untrackedLedgerKeys = await getNeonDb().query<{ object_key: string }>(
-    `select ledger.object_key
+    `${OWN_KNOWLEDGE_REFERENCES}
+     select ledger.object_key
        from public.${KNOWLEDGE_LEDGER_TABLE} ledger
+       left join own on own.storage_uri = ledger.object_key
       where ledger.user_id = $1
         and not ledger.origin_known
         and ledger.state <> 'deleted'
-        and ledger.object_key is not null`,
+        and ledger.object_key is not null
+        and ledger.reference_count <= coalesce(own.live, 0)`,
     [userId],
   );
 
@@ -933,7 +993,23 @@ async function settleUntrackedKnowledgeLedger(
   }
 }
 
-async function eraseUserAvatarObject(userId: string): Promise<{ deleted: number; failed: number }> {
+/**
+ * Every photo the account ever uploaded, not only the one on the profile: no row
+ * records the earlier ones, and each stays readable at its public address.
+ */
+async function eraseUserAvatarObjects(
+  userId: string,
+): Promise<{ deleted: number; failed: number }> {
+  const prefix = avatarKeyPrefix(userId);
+  if (isObjectStorageConfigured() && prefix) {
+    try {
+      const swept = await deletePublicObjectsUnderPrefix(prefix);
+      return { deleted: swept.deleted, failed: swept.supported ? swept.failed : 1 };
+    } catch (error) {
+      logger.warn({ kind: 'avatar', userId, error }, 'Stored avatars could not be listed');
+      return { deleted: 0, failed: 1 };
+    }
+  }
   const rows = await getNeonDb().query<{ avatar_url: string | null }>(
     `select avatar_url from public.profiles where id = $1`,
     [userId],
@@ -966,6 +1042,11 @@ async function eraseUserFeedbackScreenshots(
   });
 }
 
+/**
+ * A person who left keeps the chats and files they made in the workspace, so a
+ * hold on the whole workspace reaches them through those rows as well as through
+ * a membership.
+ */
 async function isSubjectUnderLegalHold(userId: string): Promise<{ held: boolean; error?: string }> {
   try {
     const rows = await getNeonDb().query<{ held: boolean }>(
@@ -986,10 +1067,13 @@ async function isSubjectUnderLegalHold(userId: string): Promise<{ held: boolean;
               )
               or (
                 hold.scope = 'organization'
-                and hold.organization_id in (
-                  select organization_id
-                    from public.organization_members
-                   where user_id = $1
+                and (
+                  hold.organization_id in (
+                    select organization_id
+                      from public.organization_members
+                     where user_id = $1
+                  )
+                  or ${organizationHoldReachesOwnerSql('hold', '$1')}
                 )
               )
             )
@@ -1041,19 +1125,23 @@ function heldReport(userId: string, error: string | undefined): AccountErasureRe
 /**
  * The person's cloud computers go before their sandbox mappings: every home of
  * a `computer` agent they own (members' homes included, since the agent goes
- * with them), then every home of theirs on anyone's agent. A failure here does
+ * with them; none while a shared agent still waits for its handover), then every
+ * home of theirs on anyone's agent. A failure here does
  * not hold the erasure open: the mappings are deleted next, and the reclaim
  * sweep kills any unmapped home on its next run.
  */
 async function destroyCloudComputersOf(
   db: ReturnType<typeof getNeonDb>,
   userId: string,
+  agentsHandedOver: boolean,
 ): Promise<void> {
   try {
-    const agents = await db.query<{ id: string }>(
-      `select id from public.user_agents where user_id = $1 and environment = 'computer'`,
-      [userId],
-    );
+    const agents = agentsHandedOver
+      ? await db.query<{ id: string }>(
+          `select id from public.user_agents where user_id = $1 and environment = 'computer'`,
+          [userId],
+        )
+      : [];
     for (const agent of agents) await destroyAgentHomesForAgent(agent.id);
     await destroyAgentHomesForUser(userId);
   } catch (error) {
@@ -1157,11 +1245,15 @@ export async function eraseUserAccountData(
     // this media erasure still finds; afterwards it finds no intake and cleans up.
     const chatFiles = await eraseChatFiles(db, { userId });
     const media = await eraseUserMedia(userId);
-    const knowledge = await eraseUserKnowledgeObjects(userId);
+    const projectsHandedOver = await handOverSharedProjects(db, userId);
+    const agentsHandedOver = await handOverSharedAgents(db, userId);
+    const knowledge = projectsHandedOver
+      ? await eraseUserKnowledgeObjects(userId)
+      : NO_KNOWLEDGE_ERASED;
     const exportArchives = await eraseUserDataExportArchives(db, userId);
-    const avatar = await eraseUserAvatarObject(userId);
+    const avatar = await eraseUserAvatarObjects(userId);
     const feedbackScreenshots = await eraseUserFeedbackScreenshots(userId);
-    await destroyCloudComputersOf(db, userId);
+    await destroyCloudComputersOf(db, userId, agentsHandedOver);
     const voiceSessionsUnfinished = await finishVoiceSessionsOf(db, userId);
     const cache = await deleteE2BSessionsForUser(userId);
     const tables: AccountErasureReport['tables'] = {};
@@ -1215,10 +1307,18 @@ export async function eraseUserAccountData(
         recordTableOutcome(tables, table, chatFileTable);
         continue;
       }
+      if (SHARED_PROJECT_TABLES.has(table) && !projectsHandedOver) {
+        tables[table] = { deleted: false, retainedForRetry: true };
+        continue;
+      }
       if (
         table === 'user_projects' &&
         (knowledge.failed > 0 || knowledge.backupObjectsFailed > 0)
       ) {
+        tables[table] = { deleted: false, retainedForRetry: true };
+        continue;
+      }
+      if (SHARED_AGENT_TABLES.has(table) && !agentsHandedOver) {
         tables[table] = { deleted: false, retainedForRetry: true };
         continue;
       }

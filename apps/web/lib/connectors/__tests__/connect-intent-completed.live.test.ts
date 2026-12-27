@@ -43,8 +43,10 @@ import {
   spendCompletedConnectIntent,
   consumePendingAuthorization,
   createPendingAuthorization,
+  listConnectorAccounts,
   upsertConnectorOAuthGrant,
 } from '../oauth-store';
+import { clearReplacedAccountApprovals } from '../mcp-custom-connections';
 
 const USER = 'connect_intent_fixture_user';
 const CONNECTOR = 'notion';
@@ -68,7 +70,10 @@ afterAll(async () => {
 async function rolledBack(check: () => Promise<void>): Promise<void> {
   await expect(
     db.transaction(async (tx) => {
-      current.db = tx;
+      // The store opens its own transaction, which joins the one rolled back here.
+      current.db = Object.create(tx, {
+        transaction: { value: (run: (inner: DatabaseAdapter) => Promise<unknown>) => run(tx) },
+      }) as DatabaseAdapter;
       try {
         await check();
       } finally {
@@ -126,6 +131,87 @@ describe.skipIf(!connectionString)('spendCompletedConnectIntent over the real st
       expect(await spendCompletedConnectIntent(USER, CONNECTOR, NONCE)).toBe(false);
     });
   });
+
+  it('hands back the credential a sign-in with another account overwrote, once', async () => {
+    const signIn = async (state: string, accountLabel: string) => {
+      await start(state, '/connectors');
+      const pending = await consumePendingAuthorization(state, USER);
+      return upsertConnectorOAuthGrant(
+        USER,
+        CONNECTOR,
+        {
+          accessToken: `access-${accountLabel}`,
+          refreshToken: `refresh-${accountLabel}`,
+          tokenType: 'Bearer',
+          grantedScopes: [],
+          accessTokenExpiresAt: null,
+          tokenEndpoint: 'https://api.notion.com/v1/oauth/token',
+        },
+        { accountLabel },
+        pending?.authorizationId,
+      );
+    };
+    await rolledBack(async () => {
+      expect(await signIn(CARD_STATE, 'work')).toEqual({ stored: true, replaced: null });
+      expect(await signIn(SETTINGS_STATE, 'personal')).toEqual({
+        stored: true,
+        replaced: {
+          tokens: [expect.objectContaining({ token: 'refresh-work', accountLabel: 'work' })],
+          incomplete: false,
+        },
+      });
+      expect(await signIn('c'.repeat(64), 'Personal')).toEqual({ stored: true, replaced: null });
+    });
+  });
+
+  it.each([
+    ['another account', 'work', 'personal', ['erase']],
+    ['an account the provider names neither time', null, null, ['erase']],
+    ['an account the provider names no longer', 'work', null, ['erase']],
+    ['the same account', 'work', 'Work', ['erase', 'send']],
+  ])(
+    'settles saved approvals in the write for %s, and keeps blocks',
+    async (_, first, then, left) => {
+      const signIn = async (state: string, accountLabel: string | null) => {
+        await start(state, '/connectors');
+        const pending = await consumePendingAuthorization(state, USER);
+        await upsertConnectorOAuthGrant(
+          USER,
+          CONNECTOR,
+          {
+            accessToken: 'access',
+            refreshToken: null,
+            tokenType: 'Bearer',
+            grantedScopes: [],
+            accessTokenExpiresAt: null,
+            tokenEndpoint: 'https://api.notion.com/v1/oauth/token',
+          },
+          { accountLabel },
+          pending?.authorizationId,
+          (tx) => clearReplacedAccountApprovals(tx, USER, CONNECTOR),
+        );
+      };
+      await rolledBack(async () => {
+        await current.db?.execute('insert into public.profiles (id) values ($1)', [USER]);
+        await signIn(CARD_STATE, first);
+        await current.db?.execute(
+          `insert into public.connector_tool_permissions (user_id, connector_id, tool_name, level)
+         values ($1, $2, 'send', 'always-allow'), ($1, $2, 'erase', 'blocked')`,
+          [USER, CONNECTOR],
+        );
+        await signIn(SETTINGS_STATE, then);
+        const kept = await current.db?.query<{ tool_name: string }>(
+          `select tool_name from public.connector_tool_permissions
+          where user_id = $1 and connector_id = $2 order by tool_name`,
+          [USER, CONNECTOR],
+        );
+        expect(kept?.map((row) => row.tool_name)).toEqual(left);
+        await current.db?.execute('reset role');
+        const [account] = await listConnectorAccounts(USER, CONNECTOR);
+        expect(account?.accountLabel).toBe(then);
+      });
+    },
+  );
 
   it('is false for another user holding the same nonce', async () => {
     await rolledBack(async () => {

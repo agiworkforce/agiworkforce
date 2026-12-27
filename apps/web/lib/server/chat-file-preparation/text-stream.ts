@@ -5,6 +5,8 @@ import { isUtf8 } from 'node:buffer';
 import { readObjectRange, type PreparationStorage } from './derived-keys';
 import { PreparationRefusedError } from './progress-store';
 
+export { storableText } from '@/lib/storable-text';
+
 const BYTE_ORDER_MARK = '\uFEFF';
 const CARRIAGE_RETURN = 0x0d;
 const UTF8_CONTINUATION_MASK = 0xc0;
@@ -16,14 +18,6 @@ const JSON_OPEN_ARRAY = 0x5b;
 
 function isHighSurrogate(code: number): boolean {
   return code >= 0xd800 && code <= 0xdbff;
-}
-
-/**
- * Text Postgres can hold in jsonb: a NUL or an unpaired surrogate escape is
- * rejected there, so a file holding one would fail its step on every retry.
- */
-export function storableText(text: string): string {
-  return text.replaceAll('\u0000', '').toWellFormed();
 }
 
 /** The longest prefix of `text` with at most `maxChars` characters that ends on a whole code point. */

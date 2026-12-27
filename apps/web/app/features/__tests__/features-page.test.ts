@@ -54,7 +54,7 @@ describe('/features page', () => {
     expect(pageSource).toContain("CONNECTORS_RELEASED ? 'Tools and connectors' : 'Tools'");
     expect(pageSource).toContain("CONNECTORS_RELEASED ? '' : ` ${connectorsAvailabilityNote()}`");
     expect(pageSource).not.toContain('CONNECTORS_COMING_SOON_MESSAGE');
-    expect(pageSource).toContain('with a default of asking first.${CONNECTORS_NOTE}');
+    expect(pageSource).toContain('payments and unknown tools ask first.${CONNECTORS_NOTE}');
     expect(pageSource).not.toContain('Connectors are coming soon');
   });
 

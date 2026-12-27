@@ -9,6 +9,7 @@ import type { MessageResearchState } from '@shared/stores/web-chat-store';
 
 import {
   RESEARCH_STOPPED_STEP_NOTE,
+  approvedResearchSteps,
   completedResearchSteps,
   elapsedAtStop,
   messagesAfterCount,
@@ -26,6 +27,25 @@ const WIRE_STEP = {
   description: 'query one',
   status: 'running',
 };
+
+describe('approvedResearchSteps', () => {
+  it('runs a planned search that failed again on a retry, and nothing else that failed', () => {
+    const step = (id: string, type: 'search' | 'read', status: 'pending' | 'failed') => ({
+      id,
+      type,
+      description: id,
+      status,
+    });
+    const owed = approvedResearchSteps([
+      step('plan-1', 'search', 'failed'),
+      step('plan-2', 'search', 'pending'),
+      step('round-1', 'search', 'failed'),
+      step('saved-files', 'read', 'failed'),
+    ]);
+
+    expect(owed.map(({ id }) => id)).toEqual(['plan-1', 'plan-2']);
+  });
+});
 
 describe('parseResearchPlanEvent', () => {
   it('maps the snake_case wire payload onto ResearchStep', () => {
@@ -166,6 +186,24 @@ describe('a stopped run', () => {
     );
     expect(steps?.map((step) => step.status)).toEqual(['completed', 'dropped', 'dropped']);
     expect(steps?.[1]?.note).toBe(RESEARCH_STOPPED_STEP_NOTE);
+  });
+
+  it('still owes its planned searches when resumed, one being tried again included', () => {
+    const steps = stoppedResearchSteps(
+      [
+        { id: 'plan-1', type: 'search', description: 'done', status: 'completed' },
+        {
+          id: 'plan-2',
+          type: 'search',
+          description: 'again',
+          status: 'running',
+          note: 'The search failed, so this was not researched',
+        },
+        { id: 'plan-3', type: 'search', description: 'queued', status: 'pending' },
+      ],
+      RESEARCH_STOPPED_STEP_NOTE,
+    );
+    expect(approvedResearchSteps(steps).map((step) => step.id)).toEqual(['plan-2', 'plan-3']);
   });
 
   it('keeps the time the run had been going', () => {

@@ -22,6 +22,7 @@ Keeps the production database inside its plan and healthy, by advising on allowa
 
 ## Read first
 
+- `docs/architecture/infrastructure.md`, "Where production runs today" (which database serves production, whether it answers, and how far it is migrated; the move to our own Postgres is decided)
 - `audit/live-check/neon-free-plan-readiness.md`, `docs/runbooks/database-backup-restore.md`, `knowledge-base/40-systems/data-model-and-migrations.md`
 - `apps/web/lib/server/neon-db.ts`, `apps/web/lib/server/db-pool-tuning.ts`, `packages/platform/data-layer/src/adapters/neon.ts`
 - `scripts/neon-migrate.mjs`, `scripts/lib/neon-migrations.mjs`, `scripts/lib/neon-branch-api.mjs`, `apps/web/db/neon/CORRECTIONS.md`

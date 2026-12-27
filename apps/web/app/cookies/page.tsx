@@ -168,7 +168,7 @@ const STORAGE: StorageRow[] = [
     key: 'agi.unsent-work-kept:v1',
     store: 'Local storage',
     holds:
-      'Only when your session came to its own end, by your inactivity limit or because its time was up: the messages, drafts and artifact changes you had not sent, the id of your account, when the session ended and the latest time seen since. It is not shown to anyone else who uses this browser, and comes back when you sign in again.',
+      'Only when your session came to its own end, by your inactivity limit or because its time was up: the messages, drafts, artifact changes and feedback you had not sent, with any screenshot and diagnostics of that feedback, the id of your account, when the session ended and the latest time seen since. It is not shown to anyone else who uses this browser, and comes back when you sign in again.',
     clearedBy:
       'Signing in again, another account signing in, logging out, or clearing site data. After seven days it is removed the next time the app is opened here.',
     source: 'shared/stores/kept-unsent-work.ts',
@@ -177,7 +177,7 @@ const STORAGE: StorageRow[] = [
     key: 'agi.session-note',
     store: 'Local storage',
     holds:
-      'The ids of your account and of your session, when that session is due to end and your inactivity limit, to tell a session that ran out from one that was ended.',
+      'The ids of your account and of your session, when that session is due to end, your inactivity limit and whether it has been reached, to tell a session that ran out from one that was ended and to keep your account hidden once your limit is up.',
     clearedBy: 'Signing out, another account signing in, or clearing site data.',
     source: 'shared/stores/session-note.ts',
   },
@@ -297,6 +297,15 @@ const STORAGE: StorageRow[] = [
       'Nothing readable. It is written and removed again in the same breath, to find out whether this browser allows local storage at all before anything tries to use it.',
     clearedBy: 'Removed immediately by the check that wrote it.',
     source: 'shared/utils/browser-utils.ts',
+  },
+  {
+    key: 'agi.feedback-report',
+    store: 'Local storage',
+    holds:
+      'Feedback you sent that has not reached us yet: your text, a screenshot if it was small enough, the diagnostics you attached, what your report says about your app and device, and the id of your account, so that it is sent and shown for nobody else. The key ends with the id of the report.',
+    clearedBy:
+      'Reaching us, deleting it in the feedback form, signing out, or clearing site data. Fourteen days after you wrote it, or after we refused it, your text is removed the next time the app is opened here. A note with the date, the id of the report and the id of your account then stays until you have read it.',
+    source: 'lib/feedback/unsent-reports.ts',
   },
   {
     key: 'Everything else, under an agi or agiworkforce prefix',

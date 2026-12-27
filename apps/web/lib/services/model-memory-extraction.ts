@@ -26,6 +26,7 @@ import {
   buildServerProviderAdapter,
   toGenericUpstreamError,
 } from '@/lib/services/provider-adapter-service';
+import { withShortCallRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import { fingerprintManagedUsageRequest } from '@/lib/services/managed-usage-request-service';
 import {
   reserveBackgroundUsage,
@@ -88,6 +89,8 @@ export interface ModelAutoMemoryExtractionInput {
   organizationId: string | null;
   planTier: string;
   forceNoTraining?: boolean;
+  /** The model that answered the turn. */
+  turnModel?: string;
   /** The rules the chat turn already read; absent when the turn did not carry them. */
   turnPolicy?: ManagedCloudPolicySnapshot;
   includeSensitiveTopics?: boolean;
@@ -138,6 +141,7 @@ export async function extractAutoMemoryFactsWithModel(
     account: { db: input.db, userId: input.userId, organizationId: input.organizationId },
     need: {
       keepOutOfTraining: input.forceNoTraining === true,
+      ...(input.turnModel ? { besideModel: input.turnModel } : {}),
       ...(input.turnPolicy ? { turnPolicy: input.turnPolicy } : {}),
     },
   });
@@ -209,7 +213,7 @@ export async function extractAutoMemoryFactsWithModel(
           stream: false,
         });
         disableUtilityCallThinking(chatRequest, route.modelKey);
-        const adapter = buildServerProviderAdapter(dispatchProvider);
+        const adapter = withShortCallRetry(buildServerProviderAdapter(dispatchProvider));
         const response = await drainToLlmResponse(
           adapter.stream(chatRequest, signal),
           route.modelKey,

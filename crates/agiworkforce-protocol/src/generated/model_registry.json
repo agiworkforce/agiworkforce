@@ -26496,6 +26496,7 @@
         "coding_fast": ["reasoning_economy"]
       },
       "jurisdictionFallbackSlots": { "free": ["workhorse_general"] },
+      "tierFallbackSlots": { "free": ["fast_anthropic"] },
       "tierMaximumProfiles": {
         "free": "economy",
         "premium": "balanced",
@@ -27156,6 +27157,6 @@
         }
       }
     ],
-    "release": { "policyVersion": 82 }
+    "release": { "policyVersion": 89 }
   }
 }

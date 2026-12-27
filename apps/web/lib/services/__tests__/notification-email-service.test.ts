@@ -116,6 +116,24 @@ describe('scheduled task email for a pause or a skip', () => {
     expect(sent.text).toContain('used its credit cap and is paused. Raise the cap');
   });
 
+  it.each([true, false])(
+    'says whether new events still start runs while an approval waits (triggers on: %s)',
+    async (startsOnEvents) => {
+      await sendScheduleCompletionEmail({
+        to: 'owner@example.test',
+        taskName: 'Daily brief',
+        status: 'awaiting_approval',
+        approvalSummary: 'send a message',
+        startsOnEvents,
+      });
+
+      const sent = mocks.send.mock.calls[0]![0] as TransactionalEmailInput;
+      expect(sent.text).toContain('approve or deny its next step: send a message.');
+      expect(sent.text.includes('New events still start runs')).toBe(startsOnEvents);
+      expect(sent.text.includes('is paused')).toBe(!startsOnEvents);
+    },
+  );
+
   it('names a skipped run and why', async () => {
     await sendScheduleCompletionEmail({
       to: 'owner@example.test',

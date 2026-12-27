@@ -64,13 +64,18 @@ import {
   CredentialFailoverState,
   MAX_SAME_PROVIDER_RETRIES_FOR_GROUNDED_REQUEST,
 } from '@agiworkforce/provider-runtime';
-import { resilienceScopeForCategory, type ResilienceScope } from '@agiworkforce/routing';
+import {
+  resilienceScopeForCategory,
+  routeOutcomeClassForCategory,
+  type ResilienceScope,
+} from '@agiworkforce/routing';
 import { getModelMetadataById, getRegistryRoute, isAutoModeModelId } from '@agiworkforce/types';
 import { canAccessModel } from '@/lib/model-tiers';
 import { FREE_TRIAL_MODEL } from '@/lib/free-trial-config';
 import { resolveProviderFromModel } from '@/lib/services/provider-adapter-service';
 import { logger } from '@/lib/logger';
 import { nextFreeLaneRoute } from '@/lib/services/free-lane/plan';
+import { fitFreeTrialFallback } from '@/lib/services/free-trial-service';
 import type { RouteAccessPolicy } from '@/lib/services/model-policy-evaluator';
 import {
   explainManagedHopAdmission,
@@ -247,6 +252,16 @@ export function isNeverRotateCategory(category: string): boolean {
  */
 type BillingRotationScope = 'none' | 'same_model' | 'any_model';
 
+/**
+ * Whether the turn was left to Auto. A Free Auto turn names the plan's own model
+ * from admission on, so its record says so instead of its requested model.
+ */
+export function turnIsAuto(
+  processed: Pick<ProcessedRequest, 'requestedModel' | 'freeAuto'>,
+): boolean {
+  return processed.freeAuto === true || isAutoModeModelId(processed.requestedModel);
+}
+
 function billingRotationScope(
   processed: ProcessedRequest,
   category: string,
@@ -254,14 +269,41 @@ function billingRotationScope(
 ): BillingRotationScope {
   if (category !== BILLING_EXHAUSTED_CATEGORY) return 'none';
   if (processed.pinnedRouteId) return 'none';
-  return isAutoModeModelId(processed.requestedModel) && !crossModelUsed
-    ? 'any_model'
-    : 'same_model';
+  return turnIsAuto(processed) && !crossModelUsed ? 'any_model' : 'same_model';
 }
 
 export interface FailoverStepContext {
   step: number;
   sameRouteRetrySafe?: boolean;
+  /** The step's own request when it differs from the turn's, which a Free hold is measured on. */
+  request?: ProcessedRequest['llmRequest'];
+  /** What the turn has already spent of its Free hold. */
+  spentMicrousd?: number;
+}
+
+export interface FailoverRequestContext extends Partial<FailoverStepContext> {
+  /** This step has already told the shared health data of this kind of failure on this route. */
+  alreadyObserved?: boolean;
+}
+
+/**
+ * However often one step asks one route, it is one piece of evidence of each kind of failure: a
+ * person's own repeats must not be enough to close the route, or its account, to everybody else.
+ * Returns whether this failure has been counted for the step before.
+ */
+export function countFailuresOncePerStep(): (
+  route: { provider: string; model: string },
+  error: unknown,
+) => boolean {
+  const counted = new Set<string>();
+  return ({ provider, model }, error) => {
+    const { category } = classifyError(error);
+    const kind = routeOutcomeClassForCategory(category) ?? category;
+    const key = JSON.stringify([provider, model, kind]);
+    if (counted.has(key)) return true;
+    counted.add(key);
+    return false;
+  };
 }
 
 /**
@@ -286,7 +328,7 @@ function isRotatableRequestRejection(
   if (!context || context.step > FIRST_PROVIDER_STEP) return false;
   if (classified.category !== REQUEST_REJECTION_CATEGORY) return false;
   if (classified.status !== REQUEST_REJECTION_STATUS) return false;
-  if (isAutoModeModelId(processed.requestedModel)) return true;
+  if (turnIsAuto(processed)) return true;
   return isGatewayBackedHarness(servingHarnessId);
 }
 
@@ -298,7 +340,7 @@ function isRotatableAutoModelRefusal(
   return (
     context !== undefined &&
     context.step <= FIRST_PROVIDER_STEP &&
-    isAutoModeModelId(processed.requestedModel) &&
+    turnIsAuto(processed) &&
     classified.category === 'invalid_model' &&
     getModelMetadataById(processed.chatRequest.model) !== null
   );
@@ -327,7 +369,8 @@ export function isFailoverEligibleError(error: unknown, signal?: AbortSignal): b
 
 export function isFreePostToolSameRouteRetryEligible(error: unknown): boolean {
   if (isOwnDeadlineExpiry(error)) return false;
-  const { category, retryAfterSeconds } = classifyError(error);
+  const { category, retryAfterSeconds, sameRouteSpent } = classifyError(error);
+  if (sameRouteSpent) return false;
   if (retryAfterSeconds !== undefined && retryAfterSeconds > 0) return false;
   return (
     category === 'connection' ||
@@ -573,13 +616,14 @@ export function createFailoverPlan(
     isCandidateBreakerOpen?: (candidate: { modelKey: string; provider: string }) => boolean;
     isCredentialCooling?: (candidate: { modelKey: string; provider: string }) => boolean;
   },
-): { next: (error: unknown, context?: FailoverStepContext) => FailoverAttempt | null } {
+): { next: (error: unknown, context?: FailoverRequestContext) => FailoverAttempt | null } {
   const remaining = plannedCandidates(processed);
   const attemptedRoutes = new Set<string>([
     candidateIdentity(processed.provider, processed.chatRequest.model),
   ]);
   const tier = processed.creditFunded ? CREDIT_MODEL_TIER : processed.subscriptionTier;
   let mustStayOnProvider = true;
+  let stepContext: FailoverStepContext | undefined;
   const isGroundedRequest = (processed.llmRequest.tools ?? []).some(
     (tool) => nativeSearchToolName(tool) !== '',
   );
@@ -632,6 +676,35 @@ export function createFailoverPlan(
       `${label} candidate skipped: the hop is not admitted for this turn`,
     );
     return true;
+  };
+
+  /**
+   * The attempt with its output fitted to the turn's Free hold, or null when the
+   * hold cannot cover the call. A turn without a metered Free hold passes as it is.
+   */
+  const withinFreeHold = (view: ProcessedRequest): ProcessedRequest | null => {
+    const reservation = processed.freeTrial;
+    if (!reservation) return view;
+    const model = view.chatRequest.model;
+    const sent = stepContext?.request ?? latestView.llmRequest;
+    const from = stepContext?.request ? processed : latestView;
+    const fitted = fitFreeTrialFallback({
+      reservation,
+      provider: view.provider,
+      request: {
+        ...sent,
+        model,
+        messages: retargetMessagesToModel(sent.messages, from, model),
+        tools: retargetToolsToProvider(sent.tools, from.provider, view.provider, model),
+      },
+      priorCostMicrousd: stepContext?.spentMicrousd ?? 0,
+    });
+    return (
+      fitted && {
+        ...view,
+        llmRequest: { ...view.llmRequest, max_tokens: fitted.max_tokens },
+      }
+    );
   };
 
   const nextAdmissibleCandidate = (
@@ -751,7 +824,14 @@ export function createFailoverPlan(
         );
         continue;
       }
-      const attemptView = buildFailoverAttemptView(latestView, candidate, provider);
+      const attemptView = withinFreeHold(buildFailoverAttemptView(latestView, candidate, provider));
+      if (!attemptView) {
+        logger.warn(
+          { requestId: processed.requestId, model: candidate, provider },
+          'Managed failover candidate skipped: the call could cost more than the turn holds on Free',
+        );
+        continue;
+      }
       latestView = attemptView;
       latestHarnessId = planned.harnessId;
       attemptedRoutes.add(identity);
@@ -984,8 +1064,10 @@ export function createFailoverPlan(
   };
 
   return {
-    next: (error: unknown, context?: FailoverStepContext): FailoverAttempt | null => {
+    next: (error: unknown, given?: FailoverRequestContext): FailoverAttempt | null => {
       if (options.signal.aborted) return null;
+      const context = given?.step === undefined ? undefined : { ...given, step: given.step };
+      const observed = given?.alreadyObserved === true;
       if (isOwnDeadlineExpiry(error)) {
         logger.warn(
           {
@@ -1021,22 +1103,25 @@ export function createFailoverPlan(
         return fallback;
       }
       mustStayOnProvider = toolStateBindsProvider(processed, context);
+      stepContext = context;
       const classified = classifyError(error);
       const category = classified.category;
       // Reported before any rotation branch, so a class that must never rotate
       // still records why the route stopped serving.
-      options.onAttemptFailure?.({
-        provider: latestView.provider,
-        model: latestView.chatRequest.model,
-        routeId: latestRouteId,
-        category,
-        code: classified.code,
-        ...(classified.retryAfterSeconds !== undefined
-          ? { retryAfterSeconds: classified.retryAfterSeconds }
-          : {}),
-      });
+      if (!observed) {
+        options.onAttemptFailure?.({
+          provider: latestView.provider,
+          model: latestView.chatRequest.model,
+          routeId: latestRouteId,
+          category,
+          code: classified.code,
+          ...(classified.retryAfterSeconds !== undefined
+            ? { retryAfterSeconds: classified.retryAfterSeconds }
+            : {}),
+        });
+      }
       const resilienceScope = resilienceScopeForCategory(category);
-      if (resilienceScope) {
+      if (resilienceScope && !observed) {
         options.onResilienceObservation?.({
           scope: resilienceScope,
           provider: latestView.provider,
@@ -1113,7 +1198,9 @@ export function createFailoverPlan(
         return viaFreeLane;
       }
 
-      const viaSameRoute = sameRouteRetryAttempt(category, classified.retryAfterSeconds, context);
+      const viaSameRoute = classified.sameRouteSpent
+        ? null
+        : sameRouteRetryAttempt(category, classified.retryAfterSeconds, context);
       if (viaSameRoute) {
         logger.warn(
           {

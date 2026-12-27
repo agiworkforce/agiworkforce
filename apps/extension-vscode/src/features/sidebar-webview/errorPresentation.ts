@@ -85,6 +85,32 @@ export interface ChatErrorPresentation {
   action?: ChatErrorAction;
   /** `onDevice` marks a model the local runtime serves, which needs no sign-in or key. */
   alternative?: { model: string; label: string; onDevice?: boolean };
+  /** Sends this message to go on from where the turn stopped. */
+  continuation?: { label: string };
+}
+
+const UNFINISHED_HEADLINES: Readonly<Record<string, MessageKey>> = Object.freeze({
+  output_limit_reached: 'chatError.outputLimit',
+  step_limit_reached: 'chatError.stepLimit',
+});
+
+/**
+ * A turn that ended normally with work or words missing. The answer above it is
+ * real, so this says what is missing instead of failing the turn.
+ */
+export function presentUnfinishedTurn(cause: {
+  message: string;
+  code?: string | undefined;
+}): ChatErrorPresentation {
+  const headline = cause.code === undefined ? undefined : UNFINISHED_HEADLINES[cause.code];
+  return {
+    category: 'runtime',
+    headline: headline === undefined ? cause.message : t(headline),
+    retryable: false,
+    ...(cause.code === 'step_limit_reached'
+      ? { continuation: { label: t('chatError.continue') } }
+      : {}),
+  };
 }
 
 /**

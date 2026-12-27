@@ -98,6 +98,7 @@
   "logOutLosesArtifactChanges": "Ainda não salvo na sua conta: {{titles}}. Ao sair, essas alterações são apagadas deste navegador e não podem ser recuperadas.",
   "logOutAnyway": "Sair mesmo assim",
   "logOutFailed": "Não foi possível sair da sua conta. Verifique sua conexão e tente novamente.",
+  "loggingOut": "Saindo da sua conta…",
   "untitledArtifact": "Sem título",
   "navProjects": "Projetos",
   "navLibrary": "Biblioteca",

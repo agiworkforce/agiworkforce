@@ -69,6 +69,8 @@ export const NOT_BLOCK_KIND_READERS = Object.freeze({
     'Reads the phase and the steps of one Deep Research run from its journal (progress-update, lifecycle, stop) into the research card of a reply. Which block an event becomes is decided elsewhere.',
   'apps/web/lib/ads/classifier/index.ts':
     'Reads a provider StreamChunk stream (text-delta, usage, error) into one JSON reply for the topic check. It renders and stores no message block.',
+  'apps/web/lib/improvement/platform-model-call.ts':
+    'Reads a provider StreamChunk stream (text-delta, usage, error) into one JSON reply for the feedback analyst. It renders and stores no message block.',
   'apps/web/lib/guest-chat/guest-chat-service.ts':
     'Reads a provider StreamChunk stream (text-delta, usage, error) to count tokens, word a failure and know whether an answer had begun. The wire assembler makes what the browser renders.',
   'apps/extension/src/features/side-panel/chat-state.ts':

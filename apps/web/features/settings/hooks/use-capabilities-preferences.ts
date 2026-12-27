@@ -205,14 +205,18 @@ export function useCapabilitiesPreferences(): UseCapabilitiesPreferencesResult {
           availableSwitches?: unknown;
         };
         authority.assertCurrent();
-        if (typeof data.organizationMemoryAllowed !== 'boolean') {
+        const allowed = data.organizationMemoryAllowed;
+        if (typeof allowed !== 'boolean' && allowed !== null) {
           throw new Error('The workspace memory policy was not in the answer');
         }
         setPolicy({
           current: policyCurrent,
-          allowed: data.organizationMemoryAllowed,
+          allowed,
           switches: reportedSwitches(data.availableSwitches),
         });
+        if (allowed === null) {
+          noteFailedRead(new Error('The server could not read the workspace memory policy'));
+        }
       })
       .catch((error: unknown) => {
         if (authority.isCurrent()) {

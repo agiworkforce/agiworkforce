@@ -70,7 +70,7 @@ export const STEP_UP_ACTIONS = {
   },
   'session.revoke_all': {
     freshnessSeconds: 300,
-    consequence: 'Every other signed-in device is signed out.',
+    consequence: 'Every signed-in device is signed out, including this one.',
   },
   'security.compromise_resolve': {
     freshnessSeconds: 300,
@@ -158,6 +158,16 @@ export const STEP_UP_ACTIONS = {
     freshnessSeconds: 300,
     consequence:
       'The named account is suspended, banned or restored: it loses or regains the use of every app.',
+  },
+  'admin.improvement_approval': {
+    freshnessSeconds: 300,
+    consequence:
+      'An agent’s change is allowed to start, to merge into the product, or to go live for every customer.',
+  },
+  'admin.improvement_agent': {
+    freshnessSeconds: 300,
+    consequence:
+      'What an AI employee may do or spend changes, or autonomous work resumes in an area where it was stopped.',
   },
   'admin.support_access': {
     freshnessSeconds: 300,

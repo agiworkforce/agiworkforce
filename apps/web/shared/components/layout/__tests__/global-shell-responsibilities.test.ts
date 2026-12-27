@@ -51,6 +51,11 @@ const RESPONSIBILITIES: readonly ShellResponsibility[] = [
   { concern: 'accessibility preferences', host: 'runtimeMounts', symbol: 'AppearancePreferences' },
   { concern: 'skip links', host: 'rootLayout', symbol: 'SkipLinks' },
   { concern: 'session expiry', host: 'runtimeMounts', symbol: 'SessionTimeoutGuard' },
+  {
+    concern: 'session expiry before first paint',
+    host: 'productProviders',
+    symbol: 'AccountCoverScript',
+  },
 ] as const;
 
 const sourceCache = new Map<string, string>();

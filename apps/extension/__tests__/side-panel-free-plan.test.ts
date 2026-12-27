@@ -110,6 +110,7 @@ const account = vi.hoisted(() => ({
   tier: 'free',
   sessionUsedPercent: 0,
   hasUsageRemaining: true,
+  givenCredits: 0,
   onChange: undefined as (() => void) | undefined,
   owner: { accountId: 'account-fixture', authIncarnation: 'session-fixture' },
 }));
@@ -153,6 +154,11 @@ vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) =
           has_usage_remaining: account.hasUsageRemaining,
           usage_allocation: 'provisioned',
           subscription_status: 'active',
+          prepaid_credits: {
+            purchased: { remaining: 0, overage_enabled: false },
+            bonus: { remaining: account.givenCredits, next_expiry_at: null },
+            purchase_expiry: null,
+          },
         }),
       }
     ),
@@ -266,6 +272,24 @@ describe('a Free account in the side panel', () => {
     expect(document.getElementById('sp-quota-badge')).toBeNull();
     expect(byId('sp-usage-warning-text').textContent).toContain('80%');
   });
+
+  it.each([true, false])(
+    'keeps chat open for a paid plan whose given credits pay, with usage remaining %s',
+    async (hasUsageRemaining) => {
+      await refreshAs({
+        tier: 'premium',
+        sessionUsedPercent: 100,
+        hasUsageRemaining,
+        givenCredits: 500,
+      });
+
+      expect(byId('sp-cloud-gate').classList.contains('visible')).toBe(false);
+      expect(byId('sp-usage-warning-text').textContent).toBe(
+        'Plan limit reached. Your credits are covering usage.',
+      );
+      account.givenCredits = 0;
+    },
+  );
 
   it('gets no near-limit warning from a running Free reply', async () => {
     await refreshAs({ tier: 'free', sessionUsedPercent: 0, hasUsageRemaining: true });

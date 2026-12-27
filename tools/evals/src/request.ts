@@ -17,10 +17,10 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { buildHaystack } from './haystack';
-import type { EvalCase, EvalToolDef } from './types';
+import type { EvalCase, EvalToolDef, EvalTurn } from './types';
 
 export type EvalContentBlock =
-  | { readonly type: 'text'; readonly text: string }
+  | { readonly type: 'text'; readonly text: string; readonly turnContext?: true }
   | {
       readonly type: 'image';
       readonly source: {
@@ -119,11 +119,8 @@ function finalUserContent(evalCase: EvalCase): string | EvalContentBlock[] {
   return [...blocks, { type: 'text', text }];
 }
 
-export function buildRequest(
-  evalCase: EvalCase,
-  maxOutputTokens: number = DEFAULT_MAX_OUTPUT_TOKENS,
-): EvalRequest {
-  const messages: EvalMessage[] = [];
+/** Appends the turns; results no later turn has taken up yet are returned, not sent. */
+function appendTurns(messages: EvalMessage[], turns: readonly EvalTurn[]): EvalContentBlock[] {
   let pendingResults: EvalContentBlock[] = [];
   const flushResults = () => {
     if (pendingResults.length === 0) return;
@@ -131,7 +128,7 @@ export function buildRequest(
     pendingResults = [];
   };
 
-  for (const turn of evalCase.turns ?? []) {
+  for (const turn of turns) {
     if (turn.role === 'tool') {
       const content =
         turn.fixture === undefined
@@ -157,17 +154,31 @@ export function buildRequest(
     }
     messages.push({ role: turn.role, content: turn.content });
   }
+  return pendingResults;
+}
+
+export function buildRequest(
+  evalCase: EvalCase,
+  maxOutputTokens: number = DEFAULT_MAX_OUTPUT_TOKENS,
+): EvalRequest {
+  const messages: EvalMessage[] = [];
+  const pendingResults = appendTurns(messages, evalCase.turns ?? []);
 
   const ownContent = finalUserContent(evalCase);
-  // The chat route appends the turn context to the latest user message.
-  const finalContent: string | EvalContentBlock[] =
+  const context: EvalContentBlock[] =
     evalCase.turnContext === undefined
+      ? []
+      : [{ type: 'text', text: evalCase.turnContext, turnContext: true }];
+  // The chat route appends the turn context to the latest user message, or sends
+  // it on its own after the results a request ends in.
+  const finalContent: string | EvalContentBlock[] =
+    context.length === 0 || evalCase.steps !== undefined
       ? ownContent
       : [
           ...(typeof ownContent === 'string'
             ? [{ type: 'text' as const, text: ownContent }]
             : ownContent),
-          { type: 'text' as const, text: evalCase.turnContext },
+          ...context,
         ];
   if (pendingResults.length > 0) {
     const tail: EvalContentBlock[] =
@@ -175,6 +186,11 @@ export function buildRequest(
     messages.push({ role: 'user', content: [...pendingResults, ...tail] });
   } else {
     messages.push({ role: 'user', content: finalContent });
+  }
+  if (evalCase.steps !== undefined) {
+    const results = appendTurns(messages, evalCase.steps);
+    messages.push({ role: 'user', content: results });
+    if (context.length > 0) messages.push({ role: 'user', content: context });
   }
 
   return {

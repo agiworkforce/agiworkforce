@@ -14,6 +14,7 @@ import {
 } from '@agiworkforce/types';
 import { Text } from '@/components/ui/Text';
 import { ApiHttpError } from '@/services/apiErrors';
+import { freeProgramStopMessage } from '@/services/failureCopy';
 import { useAuthStore } from '@/src/features/auth/store';
 import {
   requestUsageResetReminder,
@@ -53,6 +54,15 @@ export function usageReadingsFromSnapshot(snapshot: UsageSnapshot): ManagedUsage
 }
 
 export function usageWarningFromSnapshot(snapshot: UsageSnapshot): ManagedUsageWarning | null {
+  if (snapshot.programStop) {
+    return {
+      bucket: 'session',
+      severity: 'critical',
+      percentRemaining: 0,
+      headline: freeProgramStopMessage(snapshot.programStop),
+      resetLabel: null,
+    };
+  }
   return selectUsageWarning(usageReadingsFromSnapshot(snapshot), Date.now(), {
     planTier: snapshot.planTier,
   });
@@ -88,7 +98,16 @@ const USAGE_RESET_REMINDER_REFUSED: Readonly<
   not_allowed: 'Notifications are not allowed yet. Tap again to be asked.',
 };
 
+function remindableTime(at: number, now: number): string | null {
+  const ahead = at - now;
+  if (!(ahead > 0 && ahead <= USAGE_RESET_REMINDER_MAX_AHEAD_MS)) return null;
+  return new Date(at).toISOString();
+}
+
 export function usageResumesAt(snapshot: UsageSnapshot, now: number = Date.now()): string | null {
+  if (snapshot.programStop) {
+    return remindableTime(Date.parse(snapshot.programStop.resets_at ?? ''), now);
+  }
   const exhausted = usageReadingsFromSnapshot(snapshot).filter(
     (reading) => Number.isFinite(reading.percentRemaining) && reading.percentRemaining <= 0,
   );
@@ -100,9 +119,7 @@ export function usageResumesAt(snapshot: UsageSnapshot, now: number = Date.now()
     if (!Number.isFinite(at)) return null;
     latest = Math.max(latest, at);
   }
-  const ahead = latest - now;
-  if (ahead <= 0 || ahead > USAGE_RESET_REMINDER_MAX_AHEAD_MS) return null;
-  return new Date(latest).toISOString();
+  return remindableTime(latest, now);
 }
 
 type ResetReminder =

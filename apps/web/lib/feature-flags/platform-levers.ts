@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
+import type { Capability } from '@/features/admin/lib/staff-capabilities';
 import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
 
@@ -19,12 +20,14 @@ export const SOFT_DELETED_PURGE_LEVER = 'platform.soft_deleted_purge';
 export const CHECKOUT_LEVER = 'platform.checkout';
 export const SUPPORT_AGENT_LEVER = 'platform.support_agent';
 export const PAY_PER_USE_LEVER = 'platform.pay_per_use';
+export const PRODUCT_IMPROVEMENT_LEVER = 'platform.product_improvement';
 
 export type PlatformLeverKey =
   | typeof SOFT_DELETED_PURGE_LEVER
   | typeof CHECKOUT_LEVER
   | typeof SUPPORT_AGENT_LEVER
-  | typeof PAY_PER_USE_LEVER;
+  | typeof PAY_PER_USE_LEVER
+  | typeof PRODUCT_IMPROVEMENT_LEVER;
 
 export type LeverSetting = 'on' | 'off';
 
@@ -49,6 +52,8 @@ export interface PlatformLever {
   offEffect: string;
   /** A phrase the operator types, checked by the server, for the direction that does harm. */
   typedPhrase: Partial<Record<LeverSetting, string>>;
+  /** What a direction needs beyond managing levers, and who that leaves, in the words of the refusal. */
+  needs?: Partial<Record<LeverSetting, { capability: Capability; refusal: string }>>;
 }
 
 const OFF_WORDS = new Set(['0', 'false', 'off', 'no']);
@@ -93,8 +98,8 @@ export const PLATFORM_LEVERS: readonly PlatformLever[] = [
     envVar: 'STRIPE_CHECKOUT_ENABLED',
     envValue: () => process.env['STRIPE_CHECKOUT_ENABLED'],
     readEnv: readBooleanish,
-    unsetDefault: 'on',
-    storeUnavailable: 'bootstrap',
+    unsetDefault: 'off',
+    storeUnavailable: 'off',
     onEffect: 'Accounts can start a paid checkout, buy a top-up and be auto-reloaded.',
     offEffect:
       'Every new checkout, top-up and auto-reload is refused for every account. Existing subscriptions keep renewing.',
@@ -126,6 +131,27 @@ export const PLATFORM_LEVERS: readonly PlatformLever[] = [
     offEffect:
       'Credits are sold only with a paid plan. A balance bought on Free stays, but pays for nothing until this is on again.',
     typedPhrase: {},
+  },
+  {
+    key: PRODUCT_IMPROVEMENT_LEVER,
+    label: 'Product improvement agents',
+    envVar: 'PRODUCT_IMPROVEMENT_ENABLED',
+    envValue: () => process.env['PRODUCT_IMPROVEMENT_ENABLED'],
+    readEnv: readBooleanish,
+    unsetDefault: 'off',
+    storeUnavailable: 'off',
+    onEffect:
+      'Reports are read by an AI analyst, grouped into problems and, as far as the settings allow, investigated and fixed.',
+    offEffect:
+      'No report is analysed, no engineering task starts, running ones are told to stop, and nothing merges or deploys. Reports are still stored.',
+    typedPhrase: {},
+    needs: {
+      on: {
+        capability: 'improvement.configure',
+        refusal:
+          'Only the CEO can switch the product improvement agents on. You can switch them off at any time.',
+      },
+    },
   },
 ];
 
@@ -208,14 +234,21 @@ export async function readStoredLever(
   }
 }
 
-/** Reads the store on every call: a lever change applies to the next request on every instance. */
+/**
+ * Reads the store on every call, so a lever change applies to the next request on every instance.
+ * A lever the deployment holds off is answered without it: public pages ask, and every read wakes a
+ * database that suspends.
+ */
 export async function readPlatformLever(
   key: PlatformLeverKey,
   db: DatabaseAdapter = getNeonDb(),
 ): Promise<LeverResolution> {
   const lever = LEVERS_BY_KEY.get(key);
   if (!lever) throw new Error(`Unknown platform lever ${key}`);
-  return resolveLever(lever, lever.envValue(), await readStoredLever(key, db));
+  const envRaw = lever.envValue();
+  const pinned = resolveLever(lever, envRaw, 'absent');
+  if (pinned.pinnedByEnv) return pinned;
+  return resolveLever(lever, envRaw, await readStoredLever(key, db));
 }
 
 export async function platformLeverOn(key: PlatformLeverKey): Promise<boolean> {

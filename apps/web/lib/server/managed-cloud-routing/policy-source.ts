@@ -46,6 +46,8 @@ export interface ManagedCloudPolicySource {
   workspaceModelPolicy(account: ManagedCloudAccount): Promise<RouteAccessPolicy | null>;
   workspaceRegion(account: ManagedCloudAccount): Promise<string | null>;
   usOnly(account: ManagedCloudAccount): Promise<boolean>;
+  /** The model the conversation is on; null when there is none or it cannot be read. */
+  conversationModel(account: ManagedCloudAccount): Promise<string | null>;
   /**
    * What an operator has switched off for this caller. Read for every call,
    * never carried in a turn's snapshot, so a switch closes the next call.
@@ -111,6 +113,26 @@ export const productionPolicySource: ManagedCloudPolicySource = {
   },
   async usOnly(account) {
     return (await resolveUserRoutingPreferences(scopedDb(account), account.userId)).usOnly;
+  },
+  async conversationModel(account) {
+    if (!account.conversationId) return null;
+    try {
+      const [row] = await scopedDb(account).query<{ model: string | null }>(
+        `select model from public.web_conversations
+          where id = $1 and user_id = $2
+            and organization_id is not distinct from $3::uuid
+            and deleted_at is null
+          limit 1`,
+        [account.conversationId, account.userId, account.organizationId],
+      );
+      return row?.model ?? null;
+    } catch (error) {
+      logger.warn(
+        { error, userId: account.userId },
+        '[managed-cloud-routing] conversation model unreadable; using the usual order',
+      );
+      return null;
+    }
   },
   killSwitches: (account) =>
     readInferenceKillSwitches({

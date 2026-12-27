@@ -16,9 +16,11 @@ vi.mock('../notification-service', async (importOriginal) => ({
 
 const {
   notifyAccountCompromiseContained,
+  notifyDeviceCredentialCompromised,
   notifyDeviceDisconnected,
   notifyDeviceSignInApproved,
   notifyIdentitySecurityEvent,
+  notifyNewDeviceRegistered,
 } = await import('../account-activity-notifications');
 const { IDENTITY_SECURITY_EVENT_KEYS, IDENTITY_SECURITY_EVENTS } =
   await import('../identity-events/catalogue');
@@ -51,6 +53,46 @@ describe('account activity notifications', () => {
       target: { kind: 'settings', id: 'account' },
       dedupeKey: 'device-sign-in:abc123def456',
     });
+  });
+
+  it('emails the account holder once when a device sign-in is approved', async () => {
+    const holder = dbWithAddress('holder@example.com');
+    await notifyDeviceSignInApproved(holder, { userId: 'user-1', deviceRef: 'abc123def456' });
+    await notifyNewDeviceRegistered(holder, {
+      userId: 'user-1',
+      deviceId: 'dev-1',
+      surface: 'cli',
+      name: null,
+      os: 'Linux',
+    });
+
+    expect(mocks.email).toHaveBeenCalledTimes(1);
+    expect(mocks.email.mock.calls[0]![0]).toMatchObject({
+      to: 'holder@example.com',
+      title: 'A new device signed in to your account',
+      settingsUrl: expect.stringMatching(/settings/),
+      idempotencyKey: 'user-1:device-sign-in:abc123def456',
+    });
+  });
+
+  it('emails the account holder when a stolen credential or a compromise signed devices out', async () => {
+    const holder = dbWithAddress('holder@example.com');
+    await notifyDeviceCredentialCompromised(holder, {
+      userId: 'user-1',
+      sessionRef: 'session-9',
+      deviceName: null,
+    });
+    await notifyAccountCompromiseContained(holder, {
+      userId: 'user-1',
+      responseId: 'resp-1',
+      sessionsRevoked: 1,
+      cleanupIncomplete: false,
+    });
+
+    expect(mocks.email.mock.calls.map(([email]) => email.idempotencyKey)).toEqual([
+      'user-1:device-credential-compromised:session-9',
+      'user-1:account-compromise:resp-1',
+    ]);
   });
 
   it('names the disconnected device, or its kind when it has no name', async () => {

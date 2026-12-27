@@ -1,6 +1,6 @@
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -41,9 +41,11 @@ import {
   useEndedSessionNotice,
 } from '@/src/features/auth/services/endedSession';
 import { KEPT_UNSENT_WORK_DAYS } from '@/src/features/auth/services/keptUnsentWork';
+import { isLoggedOutClerkSession } from '@/src/features/auth/services/clerkSessionRecord';
+import { logOutOrReport } from '@/src/features/accounts/confirmSignOut';
 import {
   activeDeviceAccount,
-  deviceAccountErrorMessage,
+  activeDeviceSessionId,
   getDeviceAccountsClerk,
   readDeviceAccounts,
 } from '@/src/features/accounts/deviceAccounts';
@@ -74,7 +76,9 @@ export default function LoginScreen() {
   const leaving = useRef(false);
   const router = useRouter();
   const colors = useThemeColors();
-  const { isLoaded, isSignedIn, userId } = useAuth(CLERK_NATIVE_AUTH_OPTIONS);
+  const clerkAuth = useAuth(CLERK_NATIVE_AUTH_OPTIONS);
+  const { isLoaded, userId } = clerkAuth;
+  const isSignedIn = clerkAuth.isSignedIn && !isLoggedOutClerkSession(clerkAuth.sessionId);
   const cloudUnlocked = useWaitlistStore((state) => state.cloudUnlocked);
   const subscriptionTier = useTierStore((state) => state.tier);
   const termsUserId = useTermsAcceptanceStore((state) => state.userId);
@@ -197,13 +201,13 @@ export default function LoginScreen() {
   };
 
   const handleSignOut = () => {
-    handleDismiss();
-    void useAuthStore
-      .getState()
-      .signOut()
-      .catch((error: unknown) => {
-        Alert.alert('Log out failed', deviceAccountErrorMessage(error, 'sign-out'));
-      });
+    void logOutOrReport(useAuthStore.getState().signOut()).then((left) => {
+      if (!left) return;
+      // Another account of this device may have taken over, with its own way on staged.
+      const clerk = getDeviceAccountsClerk();
+      if (clerk && activeDeviceSessionId(clerk)) router.replace('/(app)');
+      else handleDismiss();
+    });
   };
 
   if (!FEATURES.auth) return <Redirect href="/(app)" />;

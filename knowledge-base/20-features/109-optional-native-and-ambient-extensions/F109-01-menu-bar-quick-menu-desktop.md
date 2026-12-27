@@ -74,7 +74,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Screens and controls**
 
 - Top items: 'Open Desktop', 'New Chat' (tray.ts:169-170; the product name comes from PRODUCT_NAMES.desktop, packages/contracts/types/src/product-names.ts:10).
-- Activity block: heading 'Waiting for Approval' and 'Running' (each lists sessions, label cut at 60 characters), 'Stop All Agents…' (enabled only when a turn, or a chat or task in a window, is running), 'Hand Back Screen Control' (only while the screen is taken over), 'Stop Computer Use and Revoke Access…' (only while computer use is granted) (tray.ts:46,141-164).
+- Activity block: heading 'Waiting for Approval' and 'Running' (each lists sessions, label cut at 60 characters), 'Stop All Agents…' (enabled only when a turn is running), 'Hand Back Screen Control' (only while the screen is taken over), 'Stop Computer Use and Revoke Access…' (only while computer use is granted) (tray.ts:46,141-164).
 - Action items with the current key shown: 'Quick Ask', 'Screenshot to Chat', 'Window to Chat', 'Dictation' (tray.ts:173-196; labels in apps/desktop/electron/garnishCore.ts:86-93).
 - 'Shortcuts' submenu: for each of six shortcuts a disabled heading plus radio choices (tray.ts:110-119). The six are Quick Ask, New Chat Window, Screenshot to Chat, Window to Chat, Dictation, Stop Agents.
 - 'Check for Updates…' and 'Quit Desktop' (tray.ts:203-205).

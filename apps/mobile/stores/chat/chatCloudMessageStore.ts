@@ -87,6 +87,19 @@ function resolveInterruptedMedia(message: ChatMessage): ChatMessage {
   return message;
 }
 
+/**
+ * A picture, or a video the server gave a task, goes on being made while the app is closed, so in
+ * a Cloud chat it stays open and `resumeGeneratedMedia` asks the server how it ended.
+ */
+function goesOnWithoutTheApp(message: ChatMessage): boolean {
+  return (
+    message.isGeneratingImage === true ||
+    (message.isGeneratingVideo === true &&
+      Boolean(message.videoTaskId) &&
+      message.videoGenCancelRequested !== true)
+  );
+}
+
 function stripEphemeralGeneratedImage(message: ChatMessage): ChatMessage {
   if (message.imageGenPersisted !== false) return message;
   return {
@@ -405,7 +418,13 @@ export const useChatCloudMessageStore = create<CloudMessageState>()(
                 dirtyMessageIds?.has(message.id) === true && !selectedIds.has(message.id),
             );
             messages[id] = [...dirtyOutsideCap, ...selected].map((message) =>
-              storableMessage(stripEphemeralGeneratedImage(resolveInterruptedGeneration(message))),
+              storableMessage(
+                stripEphemeralGeneratedImage(
+                  goesOnWithoutTheApp(message)
+                    ? settleRunningSteps(message)
+                    : resolveInterruptedGeneration(message),
+                ),
+              ),
             );
           }
         }

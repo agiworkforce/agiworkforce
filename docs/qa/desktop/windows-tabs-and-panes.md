@@ -156,7 +156,7 @@ First run: to confirm
 | 10 | Press Return | The answer "big" | 20 s |
 | 11 | Click "Open full chat" | The panel closes and the main window shows that chat with the sidebar | 15 s |
 | 12 | Press Option Shift Space | An empty panel again, not the chat that moved | 10 s |
-| 13 | Click the plus ("More composer options") in the panel | The menu fits inside the panel or can be scrolled | 3 s |
+| 13 | Click the plus ("Add attachments and tools") in the panel | The menu fits inside the panel or can be scrolled | 3 s |
 | 14 | Press Escape | The menu closes, or the whole panel. Write which | 2 s |
 
 ### Edge cases
@@ -415,7 +415,7 @@ First run: to confirm
 | 17 | Choose "Stop All Agents…" in the AGI symbol | "This stops every agent working on this computer, and every chat and task working in its windows." with "1 chat or task still working", "Cancel" and "Stop All" | 5 s |
 | 18 | Click "Stop All" | The answer stops where it is. A notification comes only when something did not confirm that it stopped: "Still stopping" or "Check your chats". Write which | 10 s |
 | 19 | Press Command N | A new chat | 15 s |
-| 20 | Click the plus ("More composer options") | The menu | 3 s |
+| 20 | Click the plus ("Add attachments and tools") | The menu | 3 s |
 | 21 | Click "Run a local command" | The dialog "Run a local command" with "agi-qa-code" | 5 s |
 | 22 | Type `sleep 120` in "Command" | The words are there | 2 s |
 | 23 | Press Return | The question of the program about `sleep` with "Run once" | 5 s |

@@ -708,6 +708,42 @@ describe('withdrawal when the local write fails', () => {
   });
 });
 
+describe('a choice already stored in this browser', () => {
+  it('follows a later withdrawal from the account once the visitor is signed in', async () => {
+    storeDecision(ALL_ACCEPTED_PREFERENCES);
+    setSignedInCookie(true);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          consents: [
+            {
+              purpose: 'product_analytics',
+              granted: false,
+              recordedAt: new Date(Date.now() + 60_000).toISOString(),
+            },
+          ],
+        }),
+      ),
+    );
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<CookieConsent />);
+      await act(async () => {
+        vi.advanceTimersByTime(1200);
+      });
+
+      await waitFor(() =>
+        expect(readCookiePreferences()).toEqual({ necessary: true, analytics: false }),
+      );
+      expect(screen.queryByRole('region', { name: 'Cookie consent' })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe('account lookup retry', () => {
   it('adopts the account decision when the session becomes ready after the first lookup', async () => {
     const fetchMock = vi.fn(async () =>

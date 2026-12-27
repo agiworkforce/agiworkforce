@@ -9,9 +9,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AccountSection } from './AccountSection';
 import { ACCOUNT_DELETION_CANCELLATION_WINDOW_HOURS } from '@/lib/account-deletion-window';
 
-const { mockRouterReplace, mockSignOut, mockLogout, mockAddCsrfHeaders } = vi.hoisted(() => ({
+const { mockRouterReplace, mockNoticeError, mockLogout, mockAddCsrfHeaders } = vi.hoisted(() => ({
   mockRouterReplace: vi.fn(),
-  mockSignOut: vi.fn(),
+  mockNoticeError: vi.fn(),
   mockLogout: vi.fn(),
   mockAddCsrfHeaders: vi.fn(async (headers: HeadersInit = {}) => ({
     ...(headers as Record<string, string>),
@@ -19,12 +19,16 @@ const { mockRouterReplace, mockSignOut, mockLogout, mockAddCsrfHeaders } = vi.ho
   })),
 }));
 
+vi.mock('sonner', () => ({
+  toast: { error: mockNoticeError, dismiss: vi.fn(), success: vi.fn(), info: vi.fn() },
+}));
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: mockRouterReplace }),
 }));
 
 vi.mock('@clerk/nextjs', () => ({
-  useClerk: () => ({ signOut: mockSignOut }),
+  useClerk: () => ({}),
 }));
 
 vi.mock('@/lib/identity/useSessionSnapshot', async (importOriginal) => ({
@@ -80,7 +84,6 @@ describe('AccountSection · delete account (useDeleteAccount, real hook)', () =>
   beforeEach(() => {
     vi.clearAllMocks();
     mockLogout.mockResolvedValue(undefined);
-    mockSignOut.mockResolvedValue(undefined);
   });
 
   it('signs the user out only after Continue, and surfaces the real scheduledFor date, not a hardcoded duration', async () => {
@@ -133,17 +136,11 @@ describe('AccountSection · delete account (useDeleteAccount, real hook)', () =>
 
     // Sign-out must not fire before the user acknowledges the dialog.
     expect(mockLogout).not.toHaveBeenCalled();
-    expect(mockSignOut).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByTestId('delete-account-success-continue'));
 
     await waitFor(() => expect(mockLogout).toHaveBeenCalledOnce());
-    expect(mockLogout).toHaveBeenCalledWith({ sessionId: 'session-1' });
-    expect(mockSignOut).toHaveBeenCalledWith(expect.any(Function), {
-      sessionId: 'session-1',
-      redirectUrl: '/',
-    });
-    await waitFor(() => expect(mockRouterReplace).toHaveBeenCalledWith('/'));
+    expect(mockLogout).toHaveBeenCalledWith({ sessionId: 'session-1', redirectUrl: '/' });
   });
 
   it('says how long the person has to cancel and what a workspace they solely own does, before they confirm', async () => {
@@ -172,8 +169,14 @@ describe('AccountSection · delete account (useDeleteAccount, real hook)', () =>
       `You have ${ACCOUNT_DELETION_CANCELLATION_WINDOW_HOURS} hours to cancel`,
     );
     expect(dialog).not.toHaveTextContent('shown after scheduling');
+    // Neither has a Spanish text, so each says it is English on a Spanish page.
+    expect(dialog.closest('[lang]')).toHaveAttribute('lang', 'en');
+    expect(screen.getByTestId('delete-account-trigger').closest('[lang]')).toHaveAttribute(
+      'lang',
+      'en',
+    );
     expect(screen.getByTestId('delete-account-workspace-note')).toHaveTextContent(
-      'only owner of a workspace, deletion is blocked until you make someone else an owner or delete the workspace in Settings > Workspace',
+      'only owner of a workspace, deletion is blocked until you make someone else an owner or delete the workspace in Settings > Workspace. Projects and agents you shared with a workspace stay with it, and its owner takes them over.',
     );
   });
 
@@ -213,7 +216,7 @@ describe('AccountSection · delete account (useDeleteAccount, real hook)', () =>
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  it('still forces navigation home if sign-out itself fails after a successful deletion', async () => {
+  it('stays, and offers the log out again, if that fails after the deletion was scheduled', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input);
       if (url === '/api/settings/sessions' && init?.method === 'GET') {
@@ -246,8 +249,9 @@ describe('AccountSection · delete account (useDeleteAccount, real hook)', () =>
     expect(await screen.findByTestId('delete-account-success-title')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('delete-account-success-continue'));
 
-    await waitFor(() => expect(mockLogout).toHaveBeenCalledOnce());
-    await waitFor(() => expect(mockRouterReplace).toHaveBeenCalledWith('/'));
+    await waitFor(() => expect(mockNoticeError).toHaveBeenCalledOnce());
+    expect(mockLogout).toHaveBeenCalledOnce();
+    expect(mockRouterReplace).not.toHaveBeenCalled();
   });
 
   it('surfaces a server error on the confirm dialog without touching sign-out', async () => {
@@ -282,7 +286,6 @@ describe('AccountSection · delete account (useDeleteAccount, real hook)', () =>
     ).toBeInTheDocument();
     expect(screen.queryByTestId('delete-account-success-title')).not.toBeInTheDocument();
     expect(mockLogout).not.toHaveBeenCalled();
-    expect(mockSignOut).not.toHaveBeenCalled();
     expect(mockRouterReplace).not.toHaveBeenCalled();
   });
 
@@ -333,7 +336,6 @@ describe('AccountSection · delete account (useDeleteAccount, real hook)', () =>
       expect(screen.queryByTestId('delete-account-success-title')).not.toBeInTheDocument();
       expect(screen.queryByTestId('delete-account-success-continue')).not.toBeInTheDocument();
       expect(mockLogout).not.toHaveBeenCalled();
-      expect(mockSignOut).not.toHaveBeenCalled();
       expect(mockRouterReplace).not.toHaveBeenCalled();
     },
   );

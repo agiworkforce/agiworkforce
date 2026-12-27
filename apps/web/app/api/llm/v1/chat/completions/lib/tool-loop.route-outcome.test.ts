@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 type ScanModule0 = typeof import('@/lib/services/managed-usage-request-service');
 type ScanModule1 = typeof import('@agiworkforce/model-registry');
 
@@ -22,6 +22,12 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
   };
 });
 
+const reportProviderAccountWorks = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/server/incident/provider-account', () => ({
+  reportProviderAccountWorks,
+  reportProviderAccountFault: vi.fn(),
+}));
+
 const mockRecordRouteOutcome = vi.fn(async (..._args: unknown[]) => undefined);
 const mockRecordServedRouteAffinity = vi.fn(async (..._args: unknown[]) => undefined);
 vi.mock('@/lib/services/free-lane/runtime-state-service', () => ({
@@ -41,7 +47,8 @@ vi.mock('@agiworkforce/model-registry', async (importOriginal) => {
   return { ...actual, getRoutePricing: () => ({ cacheClass: 'gateway_prompt_cache' }) };
 });
 
-import { runToolLoop } from './tool-loop';
+import { PROVIDER_FIRST_TOKEN_DEADLINE_MS } from '@/lib/deadline-policy';
+import { runToolLoop, type ToolLoopFailoverPlan } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
@@ -120,6 +127,21 @@ describe('runToolLoop, route outcome recording', () => {
       expect.objectContaining({ class: 'success', durationMs: expect.any(Number) }),
       expect.any(Number),
     );
+  });
+
+  it('says the account works, unless another credential on the same provider paid', async () => {
+    mockBuildToolLoopStream.mockImplementation(async () => textStream('Hi.'));
+    reportProviderAccountWorks.mockClear();
+
+    const promoted = {
+      ...makeProcessed(),
+      freeTrial: { promotion: { isolated: true } },
+    } as unknown as ProcessedRequest;
+    await drain(runToolLoop(promoted, { approvalMode: 'auto' }));
+    expect(reportProviderAccountWorks).not.toHaveBeenCalled();
+
+    await drain(runToolLoop(makeProcessed(), { approvalMode: 'auto' }));
+    expect(reportProviderAccountWorks).toHaveBeenCalledExactlyOnceWith('openrouter');
   });
 
   it('records affinity for the served route only when the turn has a conversation', async () => {
@@ -201,5 +223,80 @@ describe('runToolLoop, route outcome recording', () => {
     await drain(runToolLoop(makeProcessed(), { approvalMode: 'auto' }));
 
     expect(mockRecordRouteOutcome).not.toHaveBeenCalled();
+  });
+
+  describe('on the only route for the step', () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    const runToTheEnd = async (failover: ToolLoopFailoverPlan) => {
+      const startedAt = Date.now();
+      let endedAt = startedAt;
+      const pending = drain(runToolLoop(makeProcessed(), { approvalMode: 'auto', failover })).then(
+        (output) => {
+          endedAt = Date.now();
+          return output;
+        },
+      );
+      await vi.runAllTimersAsync();
+      return { output: await pending, elapsedMs: endedAt - startedAt };
+    };
+
+    it('counts one busy step as one failure, however often it asked', async () => {
+      mockBuildToolLoopStream.mockRejectedValue(providerRejection(529, 'busy'));
+      const next = vi.fn((_error: unknown, _context?: { alreadyObserved?: boolean }) => null);
+
+      await runToTheEnd({ next });
+
+      expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(3);
+      expect(mockRecordRouteOutcome).toHaveBeenCalledOnce();
+      expect(next.mock.calls.map(([, context]) => context?.alreadyObserved)).toEqual([
+        undefined,
+        true,
+        true,
+      ]);
+    });
+
+    it('counts the repeat failover chose among its tries, so a busy route is asked three times', async () => {
+      mockBuildToolLoopStream.mockRejectedValue(providerRejection(529, 'busy'));
+      const processed = makeProcessed();
+      const next = vi
+        .fn<ToolLoopFailoverPlan['next']>(() => null)
+        .mockReturnValueOnce({ provider: processed.provider, processed });
+
+      await runToTheEnd({ next });
+
+      expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(3);
+    });
+
+    it('refuses a named wait that would outlast its first-token limit', async () => {
+      mockBuildToolLoopStream.mockRejectedValue(
+        Object.assign(providerRejection(429, 'busy'), { retryAfterSeconds: 24 }),
+      );
+
+      const { elapsedMs } = await runToTheEnd({ next: () => null });
+
+      expect(mockBuildToolLoopStream).toHaveBeenCalledOnce();
+      expect(elapsedMs).toBeLessThan(1_000);
+    });
+
+    it('gives the repeat what is left of the first-token limit, not a fresh one', async () => {
+      mockBuildToolLoopStream
+        .mockRejectedValueOnce(
+          Object.assign(providerRejection(429, 'busy'), { retryAfterSeconds: 15 }),
+        )
+        .mockImplementation(
+          (...args: unknown[]) =>
+            new Promise((_resolve, reject) => {
+              const signal = args[5] as AbortSignal;
+              signal.addEventListener('abort', () => reject(signal.reason));
+            }),
+        );
+
+      const { elapsedMs } = await runToTheEnd({ next: () => null });
+
+      expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(2);
+      expect(elapsedMs).toBeLessThanOrEqual(PROVIDER_FIRST_TOKEN_DEADLINE_MS);
+    });
   });
 });

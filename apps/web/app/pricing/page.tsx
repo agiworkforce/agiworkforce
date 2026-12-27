@@ -36,6 +36,7 @@ import { toast } from 'sonner';
 import type { FreeQuotaMediaCategory } from '@agiworkforce/cloud-contracts';
 import {
   BILLING_PLAN_PRICING,
+  getBillingPlanPricing,
   canAccessModelForSubscriptionTier,
   canUseBillingPlanCapability,
   connectorsReleased,
@@ -86,6 +87,7 @@ import {
   UpgradeConfirmDialog,
   type UpgradeConfirmRequest,
 } from '@features/billing/components/UpgradeConfirmDialog';
+import { SeatCountInput } from '@features/billing/components/SeatCountInput';
 import { UpgradeWaitlistDialog } from '@features/billing/components/UpgradeWaitlistDialog';
 import { DowngradeReviewDialog } from '@features/billing/components/DowngradeReviewDialog';
 import { fetchPlanChangeState } from '@features/billing/services/billing-account';
@@ -105,7 +107,7 @@ import {
   CHECKOUT_AVAILABILITY_ERROR_NOTICE,
   CHECKOUT_AVAILABILITY_LOADING_NOTICE,
   CHECKOUT_DISABLED_NOTICE,
-  CHECKOUT_ENABLED,
+  checkoutState,
   checkoutUnavailableNotice,
   formatLocalizedAmount,
   formatPlanAmount,
@@ -118,6 +120,7 @@ import {
 import {
   INDIVIDUAL_PLAN_CARDS,
   BUSINESS_PLAN_CARDS,
+  enterpriseGovernanceFeatures,
   individualPlanFeatures,
   planCtaLabel,
   planFeatureLead,
@@ -332,6 +335,7 @@ export default function PricingPage() {
   }, [billing?.plan, refetchBilling]);
 
   const { localizedPricing, pricingStatus } = useLocalizedPricing();
+  const checkout = checkoutState(localizedPricing);
   const mounted = useMounted();
   const priceLocale = mounted ? undefined : SERVER_RENDER_PRICE_LOCALE;
   const [pendingPlan, setPendingPlan] = useState<CheckoutPlan | null>(null);
@@ -487,7 +491,7 @@ export default function PricingPage() {
     !accountKnown ||
     (Boolean(user) && billingLoading) ||
     (Boolean(user) && hasActivePaidPlan && !billingPolicyReady) ||
-    !CHECKOUT_ENABLED ||
+    (Boolean(user) && checkout === 'closed') ||
     (Boolean(user) && !hasActivePaidPlan && pricingStatus !== 'ready');
   const showsCheckoutAvailability =
     Boolean(user) && !hasActivePaidPlan && !paymentOverdue && !upgradesWaitlisted;
@@ -506,7 +510,7 @@ export default function PricingPage() {
       ? SELF_SERVE_PAID_PLAN_TIERS.filter((plan) => !isPlanCheckoutReady(plan))
       : [];
 
-  function planRelationship(plan: CheckoutPlan): 'upgrade' | 'current' | 'lower' {
+  function planRelationship(plan: CheckoutPlan): 'upgrade' | 'current' | 'lower' | 'separate-plan' {
     if (!hasActivePaidPlan || !held) return 'upgrade';
 
     // An owned per-seat plan still offers more seats through the upgrade path.
@@ -516,9 +520,8 @@ export default function PricingPage() {
     // Leaving a per-seat plan for an individual one would strand the other seats.
     if (isPerSeatBillingPlan(held.plan)) return 'lower';
 
-    // Team has no rank on the individual ladder, but it IS reachable from any
-    // individual plan: the upgrade route accepts premium/max/ultra -> team.
-    if (isPerSeatBillingPlan(plan)) return 'upgrade';
+    // The upgrade route refuses a personal plan -> Team: Team is its own subscription.
+    if (isPerSeatBillingPlan(plan)) return 'separate-plan';
 
     const currentIndex = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.indexOf(
       held.plan as SelfServeIndividualPlanTier,
@@ -622,6 +625,20 @@ export default function PricingPage() {
         </Link>
       );
     }
+    if (relationship === 'separate-plan' && held) {
+      return (
+        <>
+          <p>
+            {t('teamFromPersonalPlan', {
+              plan: getBillingPlanPricing(held.plan).label,
+            })}
+          </p>
+          <Link href="/contact-sales" className="s-btn" data-kind="line">
+            {t('contactSalesCta')}
+          </Link>
+        </>
+      );
+    }
     const selectionDisabled = upgradesWaitlisted
       ? waitlistSelectionDisabled
       : paidPlanSelectionDisabled || !isPlanCheckoutReady(plan);
@@ -695,7 +712,7 @@ export default function PricingPage() {
       }
     }
 
-    if (!CHECKOUT_ENABLED) {
+    if (checkout === 'closed') {
       toast.error('Checkout is temporarily unavailable. Please try again later.');
       return;
     }
@@ -834,7 +851,7 @@ export default function PricingPage() {
   function comparisonAction(plan: ComparedPlan): PlanComparisonPlan['action'] {
     if (isEnterprisePlanTier(plan)) return { href: '/contact-sales', label: t('contactSalesCta') };
     if (isFreeBillingPlanTier(plan)) return freePlanLink() ?? undefined;
-    if (!accountKnown || paymentOverdue || !CHECKOUT_ENABLED) return undefined;
+    if (!accountKnown || paymentOverdue || (user && checkout === 'closed')) return undefined;
     if (planRelationship(plan) !== 'upgrade' || upgradesWaitlisted) return undefined;
     if (hasActivePaidPlan && accountSubscription?.subscription_source !== 'stripe')
       return undefined;
@@ -852,9 +869,7 @@ export default function PricingPage() {
   }));
 
   const enterpriseFeatures = [
-    ...(planCapabilityReleased('enterprise_controls')
-      ? [t('enterpriseIncludesSso'), t('enterpriseIncludesAudit'), t('enterpriseIncludesRetention')]
-      : []),
+    ...(planCapabilityReleased('enterprise_controls') ? enterpriseGovernanceFeatures(t) : []),
     t('enterpriseIncludesContract'),
   ];
 
@@ -1182,7 +1197,7 @@ export default function PricingPage() {
                   ]}
                 />
               </div>
-              {!CHECKOUT_ENABLED ? (
+              {checkout === 'closed' ? (
                 <p role="status" className={styles['notice']}>
                   {CHECKOUT_DISABLED_NOTICE}
                 </p>
@@ -1307,28 +1322,13 @@ export default function PricingPage() {
                   <div className={styles['order']}>
                     <div className={styles['count']}>
                       <label htmlFor="team-seat-count">{t('seatCountLabel')}</label>
-                      <input
+                      <SeatCountInput
                         id="team-seat-count"
                         className="s-input"
-                        type="number"
-                        inputMode="numeric"
                         min={MIN_PURCHASABLE_SEATS}
                         max={MAX_PURCHASABLE_SEATS}
-                        step={1}
                         value={teamSeats}
-                        onChange={(event) => {
-                          const parsed = Number.parseInt(event.target.value, 10);
-                          if (!Number.isFinite(parsed)) {
-                            setTeamSeats(MIN_PURCHASABLE_SEATS);
-                            return;
-                          }
-                          setTeamSeats(
-                            Math.min(
-                              Math.max(parsed, MIN_PURCHASABLE_SEATS),
-                              MAX_PURCHASABLE_SEATS,
-                            ),
-                          );
-                        }}
+                        onChange={setTeamSeats}
                       />
                     </div>
                     {premiumSeatsOffered ? (
@@ -1336,23 +1336,13 @@ export default function PricingPage() {
                         <label htmlFor="team-premium-seat-count">
                           {t('premiumSeatCountLabel')}
                         </label>
-                        <input
+                        <SeatCountInput
                           id="team-premium-seat-count"
                           className="s-input"
-                          type="number"
-                          inputMode="numeric"
                           min={0}
                           max={teamSeats}
-                          step={1}
                           value={teamPremiumSeats}
-                          onChange={(event) => {
-                            const parsed = Number.parseInt(event.target.value, 10);
-                            setTeamPremiumSeatsChoice(
-                              Number.isFinite(parsed)
-                                ? Math.min(Math.max(parsed, 0), teamSeats)
-                                : 0,
-                            );
-                          }}
+                          onChange={setTeamPremiumSeatsChoice}
                         />
                       </div>
                     ) : (

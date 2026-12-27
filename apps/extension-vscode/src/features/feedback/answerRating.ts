@@ -1,4 +1,5 @@
-import { PRODUCT_NAMES } from '@agiworkforce/types';
+import { RESPONSE_RATING_RATE_LIMITED } from '@agiworkforce/cloud-contracts';
+import { PRODUCT_NAMES, type ThreadSummary } from '@agiworkforce/types';
 import { createHash } from 'node:crypto';
 import * as vscode from 'vscode';
 import { modelDisplayLabel } from '../model-picker/modelConstants';
@@ -16,6 +17,16 @@ interface RatedAnswer {
   messageId: string;
   conversationId?: string;
   model?: string;
+  /**
+   * The boundary the thread ran in, as the CLI reports it. Only a managed
+   * thread's rating may leave the machine; a Local or own-key thread, and one
+   * whose boundary is not named, keeps its rating here.
+   */
+  trustMode?: ThreadSummary['trustMode'];
+}
+
+function mayRateInCloud(answer: RatedAnswer): boolean {
+  return answer.trustMode === 'managed';
 }
 
 function ratedAnswerFields(answer: RatedAnswer): Parameters<typeof submitAnswerRating>[2] {
@@ -68,7 +79,9 @@ async function reportRatingOutcome(
     return;
   }
   void vscode.window.showErrorMessage(
-    `${PRODUCT_NAMES.code}: your rating was not ${action}, ${outcome.reason}. Try again in a moment.`,
+    outcome.status === 'rate-limited'
+      ? `${PRODUCT_NAMES.code}: your rating was not ${action}. ${RESPONSE_RATING_RATE_LIMITED}`
+      : `${PRODUCT_NAMES.code}: your rating was not ${action}, ${outcome.reason}. Try again in a moment.`,
   );
 }
 
@@ -80,6 +93,10 @@ export async function applyAnswerRating(
 ): Promise<AnswerRating | null> {
   const previous = rememberedAnswerRating(state, answer.messageId) ?? null;
   if (rating === previous) return previous;
+  if (!mayRateInCloud(answer)) {
+    await rememberAnswerRating(state, answer.messageId, rating);
+    return rating;
+  }
   const outcome =
     rating === null
       ? await removeAnswerRating(secrets, answer.messageId)
@@ -106,7 +123,7 @@ export async function rateParticipantAnswer(
 ): Promise<void> {
   const metadata = feedback.result.metadata;
   const turnId = stringField(metadata, 'localTurnId');
-  if (turnId === undefined) return;
+  if (turnId === undefined || metadata?.localThreadTrustMode !== 'managed') return;
   const conversationId = stringField(metadata, 'localThreadId');
   const model = stringField(metadata, 'localThreadModel');
   const outcome = await submitAnswerRating(

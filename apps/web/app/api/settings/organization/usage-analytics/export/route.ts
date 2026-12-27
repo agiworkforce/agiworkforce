@@ -6,6 +6,7 @@ import { withErrorHandler } from '@/lib/error-handler';
 import { SETTINGS_API_ROUTE_DEADLINE_MS } from '@/lib/deadline-policy';
 import { withRateLimit } from '@/lib/rate-limit';
 import { handleCorsPreflightRequest } from '@/lib/cors';
+import { getNeonDb } from '@/lib/server/neon-db';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { logAdminDataAccess } from '@/lib/server/admin-data-access';
 import {
@@ -111,7 +112,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
   const window = resolveUsageWindow(params.get('from'), params.get('to'));
   const dimension = resolveDimension(params.get('dimension'));
 
-  const usage = await readOrganizationUsage(db, membership.organizationId, window);
+  const usage = await readOrganizationUsage(getNeonDb(), membership.organizationId, window);
 
   await logAdminDataAccess(request, {
     userId,

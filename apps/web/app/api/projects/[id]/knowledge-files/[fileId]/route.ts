@@ -4,6 +4,7 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
+import { isProjectNotesFile } from '@/lib/project-notes';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { objectKeyFromStorageUri } from '@/lib/server/object-storage';
@@ -13,18 +14,17 @@ import { selectWritableProject } from '@/lib/server/project-write-access';
 import { refuseHeldDeletion } from '@/lib/services/legal-hold-gate';
 import { serializeDestructionWithHolds } from '@/lib/services/legal-hold-placement';
 import { servedByteHeaders } from '@/lib/security/served-bytes';
-import {
-  findReadableProjectKnowledgeFile,
-  type ReadableProjectKnowledgeFile,
-} from '@/lib/server/project-knowledge-files';
+import { findReadableProjectKnowledgeFile } from '@/lib/server/project-knowledge-files';
+import { resolveProductAnalyticsSurface } from '@/lib/server/product-analytics';
+import { recordEgressBytes } from '@/lib/services/infrastructure-cost';
+import { assertDownloadAllowance } from '@/lib/services/tier-unit-quota-service';
 import { MAX_PLAN_ATTACHMENT_BYTES } from '@agiworkforce/types';
 
 type RouteContext = { params: Promise<{ id: string; fileId: string }> };
 
-async function readableKnowledgeFile(
-  request: NextRequest,
-  context: RouteContext,
-): Promise<ReadableProjectKnowledgeFile> {
+async function handleGetKnowledgeFile(request: NextRequest, context: RouteContext) {
+  const rateLimitResponse = await withRateLimit(request, 'files-serve');
+  if (rateLimitResponse) return rateLimitResponse;
   const { db, userId, organizationId } = await getUserScopedDb(request);
   const { id: projectId, fileId } = await context.params;
   const file = await findReadableProjectKnowledgeFile(
@@ -34,17 +34,19 @@ async function readableKnowledgeFile(
     fileId,
   );
   if (!file) throw createError.notFound('Knowledge file not found');
-  return file;
-}
-
-async function handleGetKnowledgeFile(request: NextRequest, context: RouteContext) {
-  const rateLimitResponse = await withRateLimit(request, 'files-serve');
-  if (rateLimitResponse) return rateLimitResponse;
-  const file = await readableKnowledgeFile(request, context);
   const objectKey = objectKeyFromStorageUri(file.storageUri);
   if (!objectKey) throw createError.notFound('Knowledge file not found');
+  const spendsAllowance = !isProjectNotesFile(file);
+  if (spendsAllowance) await assertDownloadAllowance({ db, userId, bytes: file.byteCount });
   const object = await getProjectKnowledgeObject(objectKey, MAX_PLAN_ATTACHMENT_BYTES);
   if (!object) throw createError.notFound('Knowledge file not found');
+  recordEgressBytes({
+    userId,
+    bytes: object.data.byteLength,
+    surface: resolveProductAnalyticsSurface(request),
+    provider: 'object_storage',
+    downloadAllowanceExempt: !spendsAllowance,
+  });
   const wantsDownload = request.nextUrl.searchParams.get('download') === 'true';
   const served = servedByteHeaders({
     contentType: object.contentType || file.mimeType,

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, StyleSheet, TextInput, View } from 'react-native';
+import { toAsciiDigits } from '@agiworkforce/types';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { dialogPadding, typeScale } from '@/src/ui/theme/tokens';
 import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
+import { logOutOrReport } from '@/src/features/accounts/confirmSignOut';
 import { useAuthStore } from '@/src/features/auth/store';
 import { usePromptHold } from '@/src/features/onboarding/promptCoordinator';
 import { requestStepUpGrant, type StepUpChallenge, type StepUpSession } from '../services/stepUp';
@@ -82,7 +84,7 @@ export function StepUpModal(props: StepUpModalProps) {
   const { challenge, onCancel, onSatisfied } = binding;
   usePromptHold(true, 'step-up');
   const colors = useThemeColors();
-  const signOutAllAccounts = useAuthStore((state) => state.signOutAllAccounts);
+  const signOut = useAuthStore((state) => state.signOut);
   const [prompt, setPrompt] = useState<Prompt>({ kind: 'loading' });
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -189,7 +191,7 @@ export function StepUpModal(props: StepUpModalProps) {
       current() && lifecycle.current.operation === renderedOperation && !lifecycle.current.locked,
     [current, renderedOperation],
   );
-  const entered = value.trim();
+  const entered = toAsciiDigits(value.trim());
   const submit = useCallback(() => {
     if (!interactionCurrent() || !entered) return;
     if (prompt.kind === 'second_factor') {
@@ -369,9 +371,7 @@ export function StepUpModal(props: StepUpModalProps) {
                   onPress={() => {
                     if (!interactionCurrent()) return;
                     cancel();
-                    void signOutAllAccounts().catch((err: unknown) => {
-                      console.warn('[StepUpModal] sign-out for a fresh sign-in failed:', err);
-                    });
+                    void logOutOrReport(signOut());
                   }}
                 />
               ) : prompt.kind === 'retry' ? (

@@ -6,6 +6,7 @@ import { getNextUpgradeTier } from '@agiworkforce/types';
 import { useVoiceInputStore, type AllowanceRefusal } from '@features/chat/stores/voice-input-store';
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
+import { whenAccountCovered } from '@shared/lib/account-cover';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import type { MeDisabledFeature } from '@agiworkforce/cloud-contracts';
@@ -235,6 +236,7 @@ export function useDictation(options: UseDictationOptions): DictationController 
     [deliver],
   );
   const stop = useCallback(() => finish(DICTATION_INTENT.insert), [finish]);
+  useEffect(() => whenAccountCovered(stop), [stop]);
   // A recording that reaches what one request can carry is stopped here and
   // transcribed, rather than left to grow into a request that is refused whole.
   useEffect(() => {

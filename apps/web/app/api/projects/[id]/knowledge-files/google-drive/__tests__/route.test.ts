@@ -202,7 +202,7 @@ describe('POST /api/projects/[id]/knowledge-files/google-drive', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     db.query.mockReset();
-    db.query.mockResolvedValueOnce([]);
+    db.query.mockResolvedValue([]);
     writableProject.mockReset().mockResolvedValue({
       id: 'p-1',
       ownerUserId: 'user-1',

@@ -812,6 +812,31 @@ describe('Clerk Chrome Extension auth', () => {
     },
   );
 
+  it.each([
+    ['a live session', [['__client_uat', '1792370668']], 'present'],
+    [
+      'a live session under the suffixed name',
+      [
+        ['__client_uat', '0'],
+        ['__client_uat_x', '17'],
+      ],
+      'present',
+    ],
+    ['a session that was ended', [['__client_uat', '0']], 'absent'],
+    ['no cookie', [], 'absent'],
+  ] as const)('tells %s from the value of the site cookie', async (_case, cookies, state) => {
+    process.env['CLERK_PUBLISHABLE_KEY'] = 'pk_test_example';
+    process.env['CLERK_SYNC_HOST'] = 'https://agiworkforce.com';
+    Object.assign(chrome, {
+      cookies: {
+        getAll: async () =>
+          cookies.map(([name, value]) => ({ name, value, domain: '.agiworkforce.com' })),
+      },
+    });
+    const auth = await importClerkAuth();
+    await expect(auth.syncHostSessionCookieState()).resolves.toBe(state);
+  });
+
   it('refreshes once per real sign-in change, not on same-value cookie rewrites', async () => {
     vi.useFakeTimers();
     process.env['CLERK_PUBLISHABLE_KEY'] = 'pk_test_example';

@@ -280,10 +280,29 @@ impl SubagentResult {
         }
     }
 
+    /// A subagent that had answered and whose turn then ended for `reason`.
+    fn cut_short(
+        id: String,
+        answer: String,
+        reason: &str,
+        usage: Option<SubagentUsage>,
+        mut transcript: Vec<String>,
+    ) -> Self {
+        transcript.push(stopped_line(reason));
+        Self {
+            id,
+            files_modified: extract_modified_files(&answer),
+            usage: usage.unwrap_or_default(),
+            incomplete: Some(reason.to_string()),
+            output: answer,
+            transcript,
+        }
+    }
+
     pub(crate) fn incomplete_line(&self) -> Option<String> {
         self.incomplete
             .as_ref()
-            .map(|notice| format!("Incomplete answer: {notice}"))
+            .map(|notice| incomplete_line(notice))
     }
 
     pub(crate) fn tool_output(&self) -> String {
@@ -302,7 +321,15 @@ impl SubagentResult {
     }
 }
 
+pub(crate) fn incomplete_line(notice: &str) -> String {
+    format!("Incomplete answer: {notice}")
+}
+
 const TRANSCRIPT_LINE_CHARS: usize = 400;
+
+pub(crate) fn stopped_line(reason: &str) -> String {
+    format!("Stopped: {}", clipped(reason))
+}
 
 fn clipped(text: &str) -> String {
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -322,8 +349,11 @@ pub(crate) fn transcript_lines(messages: &[crate::models::Message]) -> Vec<Strin
     for message in messages.iter().filter(|message| message.role != "system") {
         let blocks = match &message.content {
             MessageContent::Text(text) => {
-                if !text.trim().is_empty() {
-                    lines.push(format!("{}: {}", message.role, clipped(text)));
+                if let Some(note) = crate::agent::host_note_words(message) {
+                    lines.push(format!("note: {}", clipped(note)));
+                } else if !text.trim().is_empty() {
+                    let shown = crate::agent::shown_text(message);
+                    lines.push(format!("{}: {}", message.role, clipped(&shown)));
                 }
                 continue;
             }
@@ -365,6 +395,7 @@ struct SubagentEntry {
     /// What the child's provider requests cost, kept however the child ended.
     spent: Arc<RwLock<Option<SubagentUsage>>>,
     unfinished_transcript: Arc<RwLock<Vec<String>>>,
+    last_answer: crate::agent::LastAnswer,
     /// OS thread handle, each subagent gets its own tokio runtime on a
     /// dedicated thread, avoiding the `Send` constraint of `tokio::spawn`.
     handle: Option<thread::JoinHandle<()>>,
@@ -492,6 +523,44 @@ pub struct SubagentManager {
     workspace_authority: Option<crate::path_security::WorkspaceFileAuthority>,
 }
 
+/// The chat and the call that started a subagent, for the hooks that run when
+/// it stops.
+#[derive(Debug, Clone)]
+pub(crate) struct StartedBy {
+    pub session_id: String,
+    pub tool_name: String,
+    pub tool_args: serde_json::Value,
+}
+
+impl StartedBy {
+    pub(crate) fn identity(
+        &self,
+        id: &str,
+        agent_type: Option<&str>,
+        description: &str,
+    ) -> crate::hooks::SubagentIdentity {
+        crate::hooks::SubagentIdentity {
+            parent_session_id: Some(self.session_id.clone()),
+            started_by: Some((self.tool_name.clone(), self.tool_args.clone())),
+            ..subagent_identity(id, agent_type, description)
+        }
+    }
+}
+
+fn subagent_identity(
+    id: &str,
+    agent_type: Option<&str>,
+    description: &str,
+) -> crate::hooks::SubagentIdentity {
+    crate::hooks::SubagentIdentity {
+        agent_id: id.to_string(),
+        agent_type: agent_type.unwrap_or(GENERAL_PURPOSE_ROLE).to_string(),
+        parent_session_id: None,
+        started_by: None,
+        label: approval_label(id, description),
+    }
+}
+
 struct SubagentRunConfig {
     config: CliConfig,
     route: InheritedRoute,
@@ -508,7 +577,8 @@ struct SubagentRunConfig {
     named_agent: Option<crate::agents::AgentDefinition>,
     approval: Option<crate::agent::ToolApprovalSink>,
     workspace_authority: Option<crate::path_security::WorkspaceFileAuthority>,
-    label: String,
+    identity: crate::hooks::SubagentIdentity,
+    last_answer: crate::agent::LastAnswer,
 }
 
 impl SubagentManager {
@@ -578,7 +648,8 @@ impl SubagentManager {
 
     /// Spawn a new subagent task. Returns the subagent ID.
     pub async fn spawn(&self, description: &str, prompt: &str) -> Result<String> {
-        self.spawn_inner(description, prompt, None, None).await
+        self.spawn_inner(description, prompt, None, None, None)
+            .await
     }
 
     /// Spawn an installed named agent through the same bounded foreground
@@ -589,7 +660,7 @@ impl SubagentManager {
         prompt: &str,
     ) -> Result<String> {
         let description = format!("agent {}", definition.name);
-        self.spawn_inner(&description, prompt, Some(definition), None)
+        self.spawn_inner(&description, prompt, Some(definition), None, None)
             .await
     }
 
@@ -599,8 +670,9 @@ impl SubagentManager {
         description: &str,
         prompt: &str,
         definition: Option<crate::agents::AgentDefinition>,
+        started_by: StartedBy,
     ) -> Result<String> {
-        self.spawn_inner(description, prompt, definition, Some(id))
+        self.spawn_inner(description, prompt, definition, Some(id), Some(started_by))
             .await
     }
 
@@ -610,6 +682,7 @@ impl SubagentManager {
         prompt: &str,
         named_agent: Option<crate::agents::AgentDefinition>,
         owned_id: Option<&str>,
+        started_by: Option<StartedBy>,
     ) -> Result<String> {
         // Enforce recursion-depth limit before doing any work. The child would
         // run at `self.depth + 1`; refuse once that would exceed the cap so a
@@ -672,6 +745,7 @@ impl SubagentManager {
         let result: Arc<RwLock<Option<SubagentResult>>> = Arc::new(RwLock::new(None));
         let spent: Arc<RwLock<Option<SubagentUsage>>> = Arc::new(RwLock::new(None));
         let unfinished_transcript = Arc::new(RwLock::new(Vec::new()));
+        let last_answer = crate::agent::LastAnswer::default();
         let cancelled = Arc::new(std::sync::atomic::AtomicBool::new(false));
 
         // Clone values for the spawned thread
@@ -697,7 +771,11 @@ impl SubagentManager {
             named_agent,
             approval: self.approval.clone(),
             workspace_authority: self.workspace_authority.clone(),
-            label: format!("{id}: {description}"),
+            identity: match started_by {
+                Some(started_by) => started_by.identity(&id, agent_name.as_deref(), description),
+                None => subagent_identity(&id, agent_name.as_deref(), description),
+            },
+            last_answer: last_answer.clone(),
         };
         let task_status = Arc::clone(&status);
         let task_result = Arc::clone(&result);
@@ -807,13 +885,31 @@ impl SubagentManager {
                         Err(failure) => {
                             let err_msg = format!("{:#}", failure.error);
                             let failed = SubagentStatus::Failed(err_msg.clone());
-                            audit(&failed, None, failure.usage.as_ref());
+                            let kept = task_run_config.last_answer.get().map(|answer| {
+                                SubagentResult::cut_short(
+                                    task_id.clone(),
+                                    answer,
+                                    &err_msg,
+                                    failure.usage.clone(),
+                                    failure.transcript.clone(),
+                                )
+                            });
+                            let answered = kept.is_some();
+                            audit(&failed, kept.as_ref(), failure.usage.as_ref());
                             *task_spent.write().await = failure.usage;
                             *task_transcript.write().await = failure.transcript;
-                            *terminal_status = failed;
+                            *task_result.write().await = kept;
+                            *terminal_status = if answered {
+                                SubagentStatus::Completed
+                            } else {
+                                failed
+                            };
 
                             if !crate::tui::tui_active() {
-                                eprintln!("{}", subagent_failure_line(&task_id, &err_msg));
+                                eprintln!(
+                                    "{}",
+                                    subagent_failure_line(&task_id, &err_msg, answered)
+                                );
                             }
                         }
                     }
@@ -832,6 +928,7 @@ impl SubagentManager {
             result,
             spent,
             unfinished_transcript,
+            last_answer,
             handle: Some(handle),
             cancelled,
             abandoned: false,
@@ -870,7 +967,10 @@ impl SubagentManager {
         if let Some(result) = entry.result.read().await.as_ref() {
             return result.transcript.clone();
         }
-        let transcript = entry.unfinished_transcript.read().await.clone();
+        let mut transcript = entry.unfinished_transcript.read().await.clone();
+        if let SubagentStatus::Failed(reason) = &*entry.status.read().await {
+            transcript.push(stopped_line(reason));
+        }
         transcript
     }
 
@@ -1003,8 +1103,9 @@ impl SubagentManager {
     }
 
     /// Cancel every child whose thread is still running past `limit` and
-    /// report it to the parent as timed out. Its handle stays in `entries`;
-    /// the thread exits once it sees the flag.
+    /// report it to the parent as timed out, with the answer it had already
+    /// given if there is one. Its handle stays in `entries`; the thread exits
+    /// once it sees the flag.
     async fn abandon_unfinished(&self, limit: std::time::Duration) {
         self.mark_abandoned(limit).await;
         let deadline = std::time::Instant::now() + ABANDONED_SETTLE_LIMIT;
@@ -1024,6 +1125,28 @@ impl SubagentManager {
             }
             tokio::time::sleep(SUBAGENT_JOIN_POLL_INTERVAL).await;
         }
+        self.keep_timed_out_answers().await;
+    }
+
+    async fn keep_timed_out_answers(&self) {
+        let entries = self.entries.read().await;
+        for entry in entries.values().filter(|entry| entry.abandoned) {
+            let mut status = entry.status.write().await;
+            let SubagentStatus::Failed(reason) = &*status else {
+                continue;
+            };
+            let Some(answer) = entry.last_answer.get() else {
+                continue;
+            };
+            *entry.result.write().await = Some(SubagentResult::cut_short(
+                entry.id.clone(),
+                answer,
+                reason,
+                entry.spent.read().await.clone(),
+                entry.unfinished_transcript.read().await.clone(),
+            ));
+            *status = SubagentStatus::Completed;
+        }
     }
 
     async fn mark_abandoned(&self, limit: std::time::Duration) {
@@ -1036,7 +1159,11 @@ impl SubagentManager {
             entry
                 .cancelled
                 .store(true, std::sync::atomic::Ordering::Release);
-            *entry.status.write().await = SubagentStatus::Failed(format!(
+            let mut status = entry.status.write().await;
+            if !matches!(*status, SubagentStatus::Running) {
+                continue;
+            }
+            *status = SubagentStatus::Failed(format!(
                 "Timed out after {}s and was cancelled while still running",
                 limit.as_secs()
             ));
@@ -1104,6 +1231,8 @@ async fn run_subagent(
         );
     }
     session.subagent_depth = run_config.depth;
+    session.subagent = Some(run_config.identity.clone());
+    session.last_answer = run_config.last_answer.clone();
     session.max_budget_usd = run_config.max_budget_usd;
     session.allowed_tools = run_config.allowed_tools.clone();
     session
@@ -1114,7 +1243,7 @@ async fn run_subagent(
     session.on_tool_approval = run_config
         .approval
         .clone()
-        .map(|sink| crate::teams::named_approval(sink, &run_config.label));
+        .map(|sink| crate::teams::named_approval(sink, &run_config.identity.label));
     if let Some(definition) = run_config.named_agent.as_ref() {
         definition.apply_to_subagent_session(&mut session);
     }
@@ -1143,13 +1272,17 @@ async fn run_subagent(
             }
             r = &mut send_fut => r,
         }
-    };
+    }
+    .map(|turn| session.with_last_answer(turn));
 
     if cancelled.load(std::sync::atomic::Ordering::Acquire) {
         if let Some(children) = session.take_subagent_manager() {
             Box::pin(children.shutdown_all()).await;
         }
+    } else {
+        session.tell_stop_hooks_it_ended(&result).await;
     }
+    crate::plan_mode::forget_ended_child(&session.runtime_session_id);
 
     match result {
         Ok(turn) => {
@@ -1251,7 +1384,7 @@ pub(crate) fn workflow_blocker(session: &crate::agent::AgentSession) -> Option<&
     ) && !session.plan_approved
     {
         return Some(
-            "Plan mode is on. Approve the plan with /plan accept or turn it off with /plan off, then run /workflow again.",
+            "Plan mode is on. Approve the plan or leave Plan mode, then run /workflow again.",
         );
     }
     if !session.can_own_child_tasks() {
@@ -1289,11 +1422,25 @@ pub(crate) fn workflow_prompt(goal: &str) -> String {
     )
 }
 
-fn subagent_failure_line(task_id: &str, message: &str) -> String {
+/// Names the subagent on the approval cards it raises. The id is for the
+/// model and the audit; a person is told what the subagent was asked to do.
+fn approval_label(id: &str, description: &str) -> String {
+    match description.trim() {
+        "" => format!("Subagent {id}"),
+        task => format!("Subagent \"{task}\""),
+    }
+}
+
+fn subagent_failure_line(task_id: &str, message: &str, answered: bool) -> String {
     format!(
-        "  {} Subagent {} failed: {}",
+        "  {} Subagent {} {}: {}",
         ts::danger_header("[task]"),
         task_id.bold(),
+        if answered {
+            "answered, then failed"
+        } else {
+            "failed"
+        },
         crate::terminal_text::sanitize_terminal_text(message).dimmed()
     )
 }
@@ -1302,11 +1449,47 @@ fn subagent_failure_line(task_id: &str, message: &str) -> String {
 mod tests {
     use super::*;
 
+    #[tokio::test]
+    async fn an_approval_from_a_subagent_names_its_task_and_not_its_id() {
+        use crate::tui::approval_broker::{ApprovalDecision, ApprovalRequest, ApprovalRequestKind};
+
+        let shown = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let record = shown.clone();
+        let inner = crate::agent::ToolApprovalSink(std::sync::Arc::new(move |request| {
+            record.lock().unwrap().push(request.summary);
+            Box::pin(async { ApprovalDecision::Deny })
+        }));
+        for (id, description) in [
+            ("subagent_2b333d49", "Write docs/tax.md"),
+            ("subagent_4", " "),
+        ] {
+            let sink =
+                crate::teams::named_approval(inner.clone(), &approval_label(id, description));
+            let request = ApprovalRequest::new(
+                ApprovalRequestKind::Exec {
+                    command: "npm test".to_string(),
+                },
+                "Allow this command?",
+                Vec::new(),
+            );
+            sink.0(request).await;
+        }
+
+        assert_eq!(
+            *shown.lock().unwrap(),
+            [
+                "Subagent \"Write docs/tax.md\": Allow this command?",
+                "Subagent subagent_4: Allow this command?",
+            ]
+        );
+    }
+
     #[test]
     fn a_failed_subagent_line_carries_no_terminal_escape_from_the_provider() {
         let line = subagent_failure_line(
             "task-1",
             "upstream said \u{1b}]52;c;cm0gLXJmIC8=\u{7}\u{1b}[2Jpwned",
+            false,
         );
         assert!(!line.contains('\u{7}'), "{line:?}");
         assert!(!line.contains("\u{1b}]"), "{line:?}");
@@ -1342,6 +1525,7 @@ mod tests {
                 }],
             ),
             Message::text("assistant", "parser_test times out."),
+            crate::agent::host_note("fix it too"),
         ];
         assert_eq!(
             transcript_lines(&messages),
@@ -1351,6 +1535,7 @@ mod tests {
                 "tool read_file: {\"path\":\"ci.log\"}",
                 "tool result: timeout in parser_test",
                 "assistant: parser_test times out.",
+                "note: fix it too",
             ]
         );
     }
@@ -1655,6 +1840,7 @@ mod tests {
                 result: Arc::new(RwLock::new(None)),
                 spent: Arc::new(RwLock::new(None)),
                 unfinished_transcript: Arc::new(RwLock::new(Vec::new())),
+                last_answer: Default::default(),
                 handle: None,
                 cancelled: Arc::new(std::sync::atomic::AtomicBool::new(false)),
                 abandoned: false,
@@ -1709,6 +1895,36 @@ mod tests {
         assert!(manager.get_result("failed-child").await.is_none());
         assert_eq!(manager.get_spent("failed-child").await, Some(spent));
         assert_eq!(manager.get_spent("never-spawned").await, None);
+    }
+
+    #[tokio::test]
+    async fn a_failed_child_s_transcript_ends_with_why_it_stopped() {
+        let manager = root_manager();
+        seed_entry(
+            &manager,
+            "failed-child",
+            SubagentStatus::Failed("You have reached a usage limit".to_string()),
+        )
+        .await;
+        seed_entry(&manager, "stopped-child", SubagentStatus::Cancelled).await;
+        for id in ["failed-child", "stopped-child"] {
+            *manager.entries.read().await[id]
+                .unfinished_transcript
+                .write()
+                .await = vec!["user: write the tax page".to_string()];
+        }
+
+        assert_eq!(
+            manager.get_transcript("failed-child").await,
+            [
+                "user: write the tax page",
+                "Stopped: You have reached a usage limit",
+            ]
+        );
+        assert_eq!(
+            manager.get_transcript("stopped-child").await,
+            ["user: write the tax page"]
+        );
     }
 
     #[tokio::test]
@@ -1817,6 +2033,7 @@ mod tests {
                 result: Arc::new(RwLock::new(None)),
                 spent: Arc::new(RwLock::new(None)),
                 unfinished_transcript: Arc::new(RwLock::new(Vec::new())),
+                last_answer: Default::default(),
                 handle: Some(handle),
                 cancelled: cancelled.clone(),
                 abandoned: false,
@@ -1864,6 +2081,7 @@ mod tests {
                 result: Arc::new(RwLock::new(None)),
                 spent: Arc::new(RwLock::new(None)),
                 unfinished_transcript: Arc::new(RwLock::new(Vec::new())),
+                last_answer: Default::default(),
                 handle: Some(handle),
                 cancelled: cancelled.clone(),
                 abandoned: false,
@@ -1928,6 +2146,7 @@ mod tests {
                 result: Arc::new(RwLock::new(None)),
                 spent: Arc::new(RwLock::new(None)),
                 unfinished_transcript: Arc::new(RwLock::new(Vec::new())),
+                last_answer: Default::default(),
                 handle: Some(handle),
                 cancelled: cancelled.clone(),
                 abandoned: false,
@@ -1956,6 +2175,50 @@ mod tests {
         );
 
         release.store(true, std::sync::atomic::Ordering::Release);
+    }
+
+    /// Only the answer of the child nobody stopped may come back.
+    #[tokio::test]
+    async fn a_child_that_had_answered_keeps_its_answer_at_the_limit_unless_it_was_stopped() {
+        let manager = root_manager();
+        for (id, status) in [
+            ("late", SubagentStatus::Running),
+            ("stopped", SubagentStatus::Cancelled),
+        ] {
+            seed_entry(&manager, id, status).await;
+            let mut entries = manager.entries.write().await;
+            let entry = entries.get_mut(id).unwrap();
+            entry.last_answer.keep("the page is written");
+            let cancelled = entry.cancelled.clone();
+            entry.handle = Some(thread::spawn(move || {
+                while !cancelled.load(std::sync::atomic::Ordering::Acquire) {
+                    thread::sleep(std::time::Duration::from_millis(5));
+                }
+            }));
+        }
+
+        let outcomes = manager
+            .wait_all_within(std::time::Duration::from_millis(50))
+            .await;
+
+        assert!(
+            matches!(
+                outcomes.as_slice(),
+                [
+                    (_, SubagentStatus::Completed),
+                    (_, SubagentStatus::Cancelled)
+                ]
+            ),
+            "{outcomes:?}"
+        );
+        let told = manager.get_result("late").await.unwrap().tool_output();
+        assert!(
+            told.contains("the page is written\n\nIncomplete answer: Timed out"),
+            "{told}"
+        );
+        let transcript = manager.get_transcript("late").await;
+        assert!(transcript.last().unwrap().starts_with("Stopped: Timed out"));
+        assert!(manager.get_result("stopped").await.is_none());
     }
 
     #[test]
@@ -2016,6 +2279,7 @@ mod tests {
                 result: Arc::new(RwLock::new(None)),
                 spent,
                 unfinished_transcript: Arc::new(RwLock::new(Vec::new())),
+                last_answer: Default::default(),
                 handle: Some(handle),
                 cancelled: cancelled.clone(),
                 abandoned: false,

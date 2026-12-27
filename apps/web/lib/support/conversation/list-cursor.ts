@@ -35,9 +35,15 @@ function isRealInstant(sortValue: string): boolean {
   );
 }
 
+/** A cursor a list keyed on a timestamp and an id could have issued, or null. */
+export function readInstantCursor(raw: string): KeysetCursor | null {
+  const cursor = decodeKeysetCursor(raw);
+  return cursor && isTimestampUuidCursor(cursor) && isRealInstant(cursor.sortValue) ? cursor : null;
+}
+
 /** The cursor a support list issued; any other value is a validation error. */
 export function decodeListCursor(raw: string): KeysetCursor {
-  const cursor = decodeKeysetCursor(raw);
-  if (cursor && isTimestampUuidCursor(cursor) && isRealInstant(cursor.sortValue)) return cursor;
+  const cursor = readInstantCursor(raw);
+  if (cursor) return cursor;
   throw new SupportConversationError('invalid_cursor', 'That page link is not valid.');
 }

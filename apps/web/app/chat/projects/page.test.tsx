@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { emitAppCommand } from '@shared/lib/app-commands';
@@ -50,6 +50,8 @@ vi.mock('@/features/projects/services/managed-cloud-projects', () => ({
   },
 }));
 
+import { useProjectStore } from '@features/projects';
+import { webManagedCloudProjects } from '@/features/projects/services/managed-cloud-projects';
 import ProjectsPage from './page';
 
 describe('Projects page create path', () => {
@@ -174,5 +176,76 @@ describe('Projects page archive', () => {
 
     expect(screen.queryByText('No archived projects.')).toBeNull();
     expect(screen.queryByTestId('projects-show-archived-btn')).toBeNull();
+  });
+});
+
+describe('Projects page change that could not be saved', () => {
+  const changed = '2026-01-01T00:00:00.000Z';
+  const project = { id: 'p-1', name: 'Roadmap', createdAt: changed, updatedAt: changed };
+
+  beforeEach(() => {
+    listState.projects = [project];
+    listState.hasMore = false;
+    listState.isLoadingMore = false;
+    useProjectStore.setState({ projects: [project] });
+    vi.mocked(webManagedCloudProjects.updateProject).mockRejectedValueOnce(
+      new TypeError('Failed to fetch'),
+    );
+  });
+
+  const stored = () => useProjectStore.getState().projects[0];
+
+  it('puts an unsaved star back without a new time on the card', async () => {
+    const user = userEvent.setup();
+    render(<ProjectsPage />);
+    await user.click(screen.getByRole('button', { name: 'Star project' }));
+
+    await waitFor(() => expect(stored()?.starred).toBe(false));
+    expect(stored()?.updatedAt).toBe(changed);
+  });
+
+  it('puts an unsaved archive back without a new time on the card', async () => {
+    const user = userEvent.setup();
+    render(<ProjectsPage />);
+    await user.click(screen.getByRole('button', { name: 'Project options' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Archive' }));
+
+    await waitFor(() => expect(stored()?.isArchived).toBe(false));
+    expect(stored()?.updatedAt).toBe(changed);
+  });
+
+  it.each([
+    ['keeps the project chosen for the next chat when the archive was not saved', false],
+    ['stops using a project for the next chat once it is archived', true],
+  ])('%s', async (_label, saved) => {
+    if (saved) {
+      vi.mocked(webManagedCloudProjects.updateProject).mockReset().mockResolvedValue(project);
+    }
+    useProjectStore.setState({ activeProjectId: project.id });
+    const user = userEvent.setup();
+    render(<ProjectsPage />);
+    await user.click(screen.getByRole('button', { name: 'Project options' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Archive' }));
+
+    await waitFor(() => expect(stored()?.isArchived).toBe(saved));
+    await waitFor(() =>
+      expect(useProjectStore.getState().activeProjectId).toBe(saved ? null : project.id),
+    );
+    useProjectStore.setState({ activeProjectId: null });
+  });
+
+  it('puts an unsaved return from the archive back without a new time on the card', async () => {
+    const archived = { ...project, isArchived: true };
+    listState.projects = [archived];
+    useProjectStore.setState({ projects: [archived] });
+    const user = userEvent.setup();
+    render(<ProjectsPage />);
+    await user.click(screen.getByTestId('projects-show-archived-btn'));
+    await user.click(screen.getByRole('button', { name: 'Project options' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Unarchive' }));
+
+    await waitFor(() => expect(webManagedCloudProjects.updateProject).toHaveBeenCalled());
+    await waitFor(() => expect(stored()?.isArchived).toBe(true));
+    expect(stored()?.updatedAt).toBe(changed);
   });
 });

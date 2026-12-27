@@ -21,6 +21,7 @@ Keeps the product sounding, reading and looking like one brand everywhere it app
 
 ## Read first
 
+- `docs/marketing/README.md` (the claims gate every draft passes), `docs/standards/product-copy.md` (how we write)
 - `packages/contracts/types/src/product-names.ts`, `packages/contracts/types/src/terminology.json`, `docs/standards/naming-conventions.md`
 - `.agents/skills/agiworkforce-design/SKILL.md`, `docs/standards/ui-colour-and-interaction.md`, `docs/product/experience-contract.md`
 - Visual identity sources: `apps/web/public/agi-symbol.png`, `apps/web/app/icon.png`, `apps/web/app/og-image.svg`, `apps/web/app/manifest.ts`, `apps/web/app/brand-assets.test.ts`

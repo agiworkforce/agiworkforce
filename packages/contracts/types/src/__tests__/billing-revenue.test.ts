@@ -1,3 +1,4 @@
+import { getProviderPurchaseRates, modelRegistry } from '@agiworkforce/model-registry';
 import { describe, expect, it } from 'vitest';
 
 import { getPlanPriceUsd, type BillingPlanTier } from '../billing-catalog';
@@ -117,6 +118,22 @@ describe('channel sellability', () => {
     const enterprise = MANAGED_USAGE_LIMITS.enterprise.monthlyCredits;
     expect(includedUsageCostUsd('enterprise')).toBeCloseTo(
       (enterprise * MICROUSD_PER_CREDIT) / MICROUSD_PER_USD,
+      9,
+    );
+  });
+
+  it('requires what paying the dearest provider adds, on top of the allowance and the buffer', () => {
+    const paid = Object.keys(modelRegistry.governance).map((provider) => {
+      const { fee, salesTax } = getProviderPurchaseRates(provider);
+      return (1 + fee) * (1 + salesTax);
+    });
+    const dearest = Math.max(...paid);
+    expect(dearest).toBeGreaterThan(1);
+    const { requiredUsd } = channelSellability('premium', 'web');
+    expect(requiredUsd).toBeCloseTo(
+      includedUsageCostUsd('premium')! *
+        dearest *
+        (1 + PAYMENT_COST_POLICY.providerFailureBufferShare),
       9,
     );
   });

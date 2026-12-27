@@ -41,6 +41,7 @@ const waitlistAccessMocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/billing/checkout-switch', () => ({ checkoutChargesEnabled: async () => true }));
 const adultEligibilityMock = vi.hoisted(() => ({
   readAdultEligibilityState: vi.fn(async () => 'confirmed'),
 }));
@@ -809,6 +810,21 @@ describe('POST /api/checkout', () => {
           line_items: [{ price: 'price_ultra_monthly', quantity: 25 }],
         }),
       );
+    });
+
+    it('sells no Team plan to the owner of a workspace scheduled for deletion', async () => {
+      dbMocks.query.mockImplementation(async (sql: string) =>
+        sql.includes('from public.organizations workspace') ? [{ deletion_scheduled: true }] : [],
+      );
+
+      const response = await POST(
+        teamRequest({ plan: 'team', billingInterval: 'monthly', seats: 3 }),
+      );
+
+      expect(response.status).toBe(409);
+      expect(JSON.stringify(await response.json())).toContain('Cancel the workspace deletion');
+      expect(stripeMocks.createCheckoutSession).not.toHaveBeenCalled();
+      expect((await POST(makeRequest())).status).toBe(200);
     });
 
     it('records the requested seat count in metadata for reconciliation', async () => {

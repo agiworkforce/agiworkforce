@@ -348,6 +348,13 @@ First run: to confirm
 | 61 | Refresh | Set up PHONE-SEND `QA short` | The answer arrives in a temporary chat | 20 s |
 | 62 | Refresh | Set up PHONE-KILL | AGI Mobile is gone from the list of open apps | 10 s |
 | 63 | Refresh | Tap the menu button | The temporary chat is not in the list | 10 s |
+| 64 | Refresh | Tap "New chat" | An empty chat | 3 s |
+| 65 | Refresh | Tap the temporary icon ("Enable temporary chat") | "Turn on temporary chat?" | 3 s |
+| 66 | Refresh | Tap "Turn on" | "Temporary chat active" | 3 s |
+| 67 | Refresh | Set up PHONE-SEND `QA html` | The card "Test page" under the answer; it opens as usual | 20 s |
+| 68 | Refresh | Set up PHONE-KILL | AGI Mobile is gone from the list of open apps | 10 s |
+| 69 | Refresh | Tap the AGI icon | AGI Mobile opens | 15 s |
+| 70 | Refresh | Run `xcrun simctl openurl booted agiworkforce:///artifacts` (on Android `adb shell am start -a android.intent.action.VIEW -d agiworkforce:///artifacts`) | The page made in the temporary chat is not listed | 10 s |
 
 ### Pass
 

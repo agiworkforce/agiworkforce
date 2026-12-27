@@ -455,6 +455,11 @@
           "date": "2026-12-25",
           "digest": "ef7516fc68401a0e",
           "note": "Substantive, section 01 and What survives a deletion, recorded 2026-12-25. The live site printed the 2026-12-21 version on 2026-12-24 (publications), so this is a version of its own; the date moves to the day it ships. The extension shares the open page by default since 81a09edb88 (pageSharingEnabled in apps/extension/src/side_panel.ts); the text named only attaching a page and page commands. The kept number is erasure_tombstones (apps/web/db/neon/0103_erasure_tombstones.sql), the code is the keyed hash list of infrastructure/self-host/erasures.mjs, which drops an entry after 60 days once no older backup is stored. No recipient is added. Not legal advice; no counsel is retained (D-2026-12-02-24). Its public summary stands on the first entry for this date, the one /changelog lists."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "1bb6a025be1c2b1f",
+          "note": "Substantive, section 01 (Things you send us on purpose), recorded 2026-12-26. An AI model may read feedback and support cases about a fault to group them by problem (apps/web/lib/improvement/intake). What it is sent is built in report-text.ts: the text with secrets redacted, the app and its version, system and device, the first part of the page and the last error messages; no account, conversation or screenshot. What is kept is cleared in sanitize.ts and stands in improvement_issues, which outlives the report by design (0490). The engine is off until the founder switches it on, and must not be switched on before this version is live. The 2026-12-25 version has not been published yet (publications), so this change belongs to it and the date moves to the day it ships. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
     },
@@ -654,6 +659,16 @@
           "digest": "0f33d7dd5b7b58d9",
           "summary": "The table of what your browser stores is complete now. It names your unsent messages, text on its way between screens, settings that have not reached your account, and what is kept for up to seven days when your session runs out, so that your words come back to you and to nobody else. It no longer says that everything else holds no personal data.",
           "note": "Substantive, Device storage table, recorded 2026-12-25. New rows: agi-composer-draft (features/chat/components/Composer/composer-draft-storage.ts), the session storage handoffs (support, schedules, projects, connectors), agi.unsent-work-kept:v1 and agi.logging-out (shared/stores/kept-unsent-work.ts), agi.session-note (shared/stores/session-note.ts). Changed rows: artifacts and their drafts, agiworkforce-web-settings with its unsent mark, and the last row, which said the remaining entries hold no personal data although some stand under an account or chat id. Keeping words after a session ran out is new behaviour of the same release; an explicit log out, Log out everywhere and an account deletion erase them. The proof is device-storage-table.test.ts. The date is the day it was written and moves to the day the release ships. Not legal advice; no counsel is retained (D-2026-12-02-24). Also in this version: Editorial, recorded 2026-12-24. The local storage row said a chat is marked as an AGI Chat or an AGI Work thread. D-2026-12-24-01 retired that product name, so the row now says the entry holds whether a chat ran a multi-step task. The same entry holds the same value for the same time and nothing is collected, read or kept differently, so the date does not move and no visitor is asked to choose again."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "6b8f25a3edbb9fe9",
+          "note": "Substantive, Device storage table, recorded 2026-12-26. New row agi.feedback-report (apps/web/lib/feedback/unsent-reports.ts): feedback that has not reached us waits in local storage for up to 14 days, for its author only. Changed row agi.unsent-work-kept:v1: unsent feedback moves there too when a session ends by itself (shared/stores/kept-unsent-work.ts). The 2026-12-25 version has not been published yet (publications), so this change belongs to it and the date moves to the day it ships. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "efca82da226290a0",
+          "note": "Substantive, one cell of the Device storage table, recorded 2026-12-26. The row agi.feedback-report now says that a report we refused stays for fourteen days from the refusal, and that a note with the date, the id of the report and the id of the account, and none of the words, stays until its author has read it (apps/web/lib/feedback/unsent-reports.ts). The 2026-12-25 version has not been published yet (publications), so this change belongs to it. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
     },
@@ -952,6 +967,35 @@
           "digest": "47df14edd48006bc",
           "summary": "Upstash and Fly.io are removed, because the request-limit store and the signaling server run on our own server. The Neon, Vercel and Cloudflare entries say what each does after the move, and a new section says what runs on our own server. No company is added. The list now also says who receives a request for an image or a video, OpenAI or Google, and that Runway receives nothing today.",
           "note": "Substantive, recorded 2026-12-25. The live site printed the 2026-12-21 version on 2026-12-24 (publications), so this is a version of its own; the date moves to the day it ships. True only from the day the service runs on our own server, so it must not ship before. Evidence: infrastructure/self-host/compose.yaml (app, database, cache, relay), Caddyfile (the gateway behind Cloudflare and the location headers it passes on) and backup-store.mjs (encrypted copies in R2). Neon stays listed because docs/runbooks/self-host.md keeps the project as the way back. Vercel stays for the vercel_gateway routes the registry admits. The artifact address is Cloudflare's only once docs/runbooks/artifact-sandbox-cloudflare.md is done, step 5 of docs/MAC_STUDIO_SETUP.md; if it is not, the Vercel row must say Vercel still serves it. The outside alarm (apps/web/lib/observability/uptime-heartbeat.ts) sends no body, so it is not a subprocessor. The file storage wording follows apps/web/lib/server/media-storage.ts. Not legal advice; no counsel is retained (D-2026-12-02-24). Image and video generation were missing from the model providers row: the image adapters are OpenAI's and Google's (apps/web/lib/services/media-model-availability-service.ts), and a Gemini video model can be picked since the catalog gained it. Runway is withheld by apps/web/lib/server/video-provider-release-policy.ts, with or without a key.",
+          "subprocessorNames": [
+            "Cheaper Inference (operated by Keak)",
+            "Clerk",
+            "Cloudflare",
+            "E2B",
+            "Experiential Labs (operated by Resolute Labs AI, Inc.)",
+            "Expo",
+            "GitHub",
+            "Google (Places API)",
+            "Google (Play Android Publisher)",
+            "Google Analytics",
+            "Model providers (Cloud)",
+            "Neon",
+            "OpenAI (dictation and Voice Mode)",
+            "OpenRouter",
+            "OpenStreetMap Foundation (Nominatim)",
+            "Perplexity",
+            "Qwen (Alibaba) and Zhipu",
+            "Resend",
+            "Runway",
+            "Sentry",
+            "Stripe",
+            "Vercel"
+          ]
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "10e67848b0090bed",
+          "note": "Substantive, Model providers (Cloud) row, recorded 2026-12-26. The row names a new use of a listed recipient: Anthropic reads feedback and fault reports for the improvement engine (apps/web/lib/improvement/platform-model-call.ts, the Anthropic slots of analyst.ts). No recipient is added. Off until the founder switches it on. The 2026-12-25 version has not been published yet (publications), so this change belongs to it and the date moves to the day it ships. Not legal advice; no counsel is retained (D-2026-12-02-24).",
           "subprocessorNames": [
             "Cheaper Inference (operated by Keak)",
             "Clerk",
@@ -1690,6 +1734,12 @@
           "digest": "e099c5e935d99d99",
           "summary": "What you store in Cloud is now in a database on a server we run ourselves in the United States. Cloudflare carries all traffic to it and stores your files and our encrypted backups. Backups are kept for up to 35 days, so deleted data can stay in one for that long. Server logs are limited by size, not by days.",
           "note": "Substantive, sections 04, 05 and 06, recorded 2026-12-25. The live site printed the 2026-12-21 version on 2026-12-24 (publications), so this is a version of its own; the date moves to the day it ships. True only from the day the service runs on our own server, so it must not ship before. The privacy policy's entry of the same day names the evidence and the lifecycle rule the 35 days rest on. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "b77f764d061e4885",
+          "copySources": ["apps/web/lib/consent-purposes.ts"],
+          "note": "Same-date correction, recorded 2026-12-26, of the 2026-12-25 version before it ships. The consent purposes this page prints come from apps/web/lib/consent-purposes.ts, now listed in copySources. The Enterprise waitlist purpose said SSO was already live for entitled workspaces; the server refuses it (packages/contracts/types/src/sso-release.ts), so the word is removed. What is collected, why and for how long is unchanged. A consent given on the published site names the 2026-12-21 notice, whose archived text keeps the earlier wording."
         }
       ]
     },
@@ -1975,6 +2025,17 @@
           ],
           "note": "Editorial, recorded 2026-12-25. A shared module the page renders its rows from (copySources) names multi-step tasks as part of chat instead of AGI Work (D-2026-12-24-01), and the page gained the reading frame with Contents, Print and Copy link. No rule about what an agent may do changed, so the date does not move.",
           "summary": "Adds a row for Combine connector reads in a script: the assistant can run one script in a cloud sandbox of its own, with network access turned off, that makes read calls to your connected apps, each checked like a direct call, while any call that needs your approval or would change, send or delete something is refused. It runs without asking under Run read-only actions without asking and Run actions without asking, and asks under Ask before every action; no existing approval rule changes."
+        },
+        {
+          "date": "2026-12-26",
+          "digest": "ffcc7748344eda41",
+          "copySources": [
+            "packages/contracts/types/src/tool-approval-policy.ts",
+            "apps/web/lib/tool-approval-view.ts",
+            "apps/web/lib/tool-copy.ts"
+          ],
+          "summary": "The Chrome extension row about purchases no longer says a purchase is never completed. It says the extension is built to stop before one and hand the page back, that it can miss an unusual checkout page, and that you should watch it on any page with your card.",
+          "note": "Substantive, recorded 2026-12-26: it corrects an assurance the code does not fully keep. EXT-PURCHASE-SUBMISSION-COVERAGE-01 in audit/registers/known-flaws.md lists checkout forms the purchase check misses. No approval rule changed. The 2026-12-21 version was published, so this is a version of its own; the date moves to the day it ships."
         }
       ]
     },

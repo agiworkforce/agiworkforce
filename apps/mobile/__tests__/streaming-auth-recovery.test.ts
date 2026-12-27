@@ -51,7 +51,9 @@ function refused(status: number, body = '{}') {
   return { ok: false, status, text: async () => body } as unknown as Response;
 }
 
-async function send() {
+async function send(
+  chat: { conversation_id: string; organizationId: string | null } | null = null,
+) {
   const { streamChat } = await loadStreamingService();
   return async () => {
     const callbacks = { onDelta: jest.fn(), onDone: jest.fn(), onError: jest.fn() };
@@ -61,6 +63,7 @@ async function send() {
         messages: [{ role: 'user', content: 'hi' }],
         stream: true,
         operationId: '0190a000-0000-7000-8000-000000000401',
+        ...chat,
       },
       callbacks,
     );
@@ -91,6 +94,20 @@ describe('the chat stream keeps the account rules every other request follows', 
     expect(recoverStreamSessionMock).toHaveBeenCalledTimes(1);
     expect(guardedFetchMock).toHaveBeenCalledTimes(2);
     expect(callbacks.onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a turn in the workspace its chat belongs to', async () => {
+    const run = await send({
+      conversation_id: '0190a000-0000-7000-8000-000000000402',
+      organizationId: null,
+    });
+    guardedFetchMock.mockResolvedValue(refused(503, '{"error":{"message":"busy"}}'));
+
+    await run();
+
+    const request = guardedFetchMock.mock.calls[0]?.[1];
+    expect(request.headers).toMatchObject({ 'x-agi-organization-id': 'personal' });
+    expect(JSON.parse(request.body)).not.toHaveProperty('organizationId');
   });
 
   it('does not resend when the session cannot be refreshed', async () => {

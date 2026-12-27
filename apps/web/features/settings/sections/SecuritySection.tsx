@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm, type Resolver } from 'react-hook-form';
-import { useRouter } from 'next/navigation';
 import { ChevronRight, LogOut } from 'lucide-react';
 import { useConfirmAction } from '@agiworkforce/ui';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useUserSettings, useUpdateSettings } from '@features/settings/hooks/use-settings-queries';
 import {
@@ -25,12 +25,20 @@ import { SignInMethodsPanel } from '@features/settings/components/Settings/SignI
 import { AuditLogPanel } from '@features/settings/components/AuditLogPanel';
 import { DeviceSignInToggle } from '@features/settings/components/DeviceSignInToggle';
 import { useMfaStatus } from '@features/settings/hooks/use-mfa-readers';
-import { useCurrentUser, useSignOut } from '@/lib/identity/client';
+import { useCurrentUser, useSessionEndCheck } from '@/lib/identity/client';
 import { artifactWorkLostOnLogOut } from '@/features/chat/lib/unsaved-artifact-work';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import { createRequestAuthority } from '@/lib/identity/request-authority';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import {
+  forgetOtherDevicesNotice,
+  keepOtherDevicesNotice,
+  showOtherDevicesNotice,
+  type OtherDevices,
+} from '@shared/components/OtherDevicesNotice';
+import { closeFailedNotice, logOutOrOfferAgain } from '@shared/hooks/useLogOut';
+import { TimeoutPresets } from '@shared/lib/error-utils';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@features/settings/hooks/useStepUp';
@@ -52,25 +60,31 @@ const sessionRowStyle = {
 const sessionLabelStyle = { margin: 0, fontSize: 14, color: 'var(--text-1)' } as const;
 const sessionHintStyle = { margin: 0, fontSize: 12, color: 'var(--text-3)' } as const;
 
+/** The route's own account of a run that stopped part way: this session is alive, and it says so. */
+function saysHowFarItCame(data: unknown): boolean {
+  return data !== null && typeof data === 'object' && 'currentSessionRevoked' in data;
+}
+
 function SessionsPanel() {
-  const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
   const { withStepUp, dialog: stepUpDialog } = useStepUp();
   const logout = useAuthStore((s) => s.logout);
-  const identitySignOut = useSignOut();
-  const router = useRouter();
+  const sessionHasEnded = useSessionEndCheck();
   const signedOutPath = useEmbeddedSignInPath() ?? '/login';
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const captureSession = useSessionSnapshot();
   const mounted = useRef(true);
+  const offeredAgain = useRef(false);
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      if (offeredAgain.current) closeFailedNotice();
     };
   }, []);
 
-  const handleLogOutAll = useCallback(async () => {
+  const endEverySession = useCallback(async () => {
     setLoggingOut(true);
     setLogoutError(null);
     // The step-up proof belongs to the session that confirmed this action, so
@@ -85,33 +99,61 @@ function SessionsPanel() {
       return;
     }
     const authority = createRequestAuthority(session, () => mounted.current);
-    let sessionsRevoked = false;
+    const request: { is: 'unsent' | 'sent' | 'answered' } = { is: 'unsent' };
+    /** What can be said of the other devices, should this session turn out to be over. */
+    let others: OtherDevices | null = null;
+    const leave = () => logout({ alreadyEnded: true, redirectUrl: signedOutPath });
     try {
       const response = await withStepUp(
-        async (stepUpHeaders) =>
-          fetch('/api/settings/sessions', {
+        async (stepUpHeaders) => {
+          request.is = 'unsent';
+          const headers = { ...(await addCsrfHeaders()), ...stepUpHeaders };
+          request.is = 'sent';
+          const response = await fetch('/api/settings/sessions', {
             method: 'DELETE',
-            headers: { ...(await addCsrfHeaders()), ...stepUpHeaders },
-          }),
+            headers,
+            signal: AbortSignal.timeout(TimeoutPresets.LONG_RUNNING),
+          });
+          request.is = 'answered';
+          return response;
+        },
         null,
         { authority },
       );
       const data: unknown = await response.json().catch(() => ({}));
+      // It ends this session last but one step, so an error after that comes from a session that is over.
+      if (response.status === 401) others = 'still-in';
+      else if (response.status >= 500 && !saysHowFarItCame(data)) others = 'unconfirmed';
       if (!response.ok) throw new Error(readApiError(data, 'Unable to log out every device.'));
-      sessionsRevoked = true;
-      await logout();
-      await identitySignOut({ redirectUrl: signedOutPath });
+      await leave();
     } catch (err) {
-      if (sessionsRevoked) {
-        router.replace(signedOutPath);
+      const cancelled = isStepUpCancelled(err);
+      const unanswered = !cancelled && request.is !== 'answered';
+      if (unanswered) others = request.is === 'sent' ? 'unconfirmed' : 'still-in';
+      if (others !== null && (await sessionHasEnded(session.sessionId))) {
+        // This session can be over for a reason of its own, which says nothing about the others.
+        keepOtherDevicesNotice(others);
+        try {
+          await leave();
+        } catch (error) {
+          forgetOtherDevicesNotice();
+          throw error;
+        }
+        showOtherDevicesNotice(others);
         return;
       }
-      if (!isStepUpCancelled(err)) setLogoutError(toUserMessage(err, 'Sign out failed.'));
       setLoggingOut(false);
+      if (unanswered) throw err;
+      if (!cancelled) setLogoutError(toUserMessage(err, 'Sign out failed.'));
     } finally {
       authority.retire();
     }
-  }, [captureSession, identitySignOut, logout, router, signedOutPath, withStepUp]);
+  }, [captureSession, logout, sessionHasEnded, signedOutPath, withStepUp]);
+
+  const handleLogOutAll = useCallback(async () => {
+    offeredAgain.current = !(await logOutOrOfferAgain(endEverySession));
+    if (offeredAgain.current && !mounted.current) closeFailedNotice();
+  }, [endEverySession]);
 
   return (
     <section
@@ -166,7 +208,7 @@ function SessionsPanel() {
                 .filter(Boolean)
                 .join(' '),
               confirmLabel: 'Log out everywhere',
-              onConfirm: () => handleLogOutAll(),
+              onConfirm: handleLogOutAll,
             })
           }
           disabled={loggingOut}
@@ -254,7 +296,10 @@ export function SecuritySection({
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
+    <div
+      {...ENGLISH_ONLY}
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}
+    >
       <div>
         <h1
           style={{

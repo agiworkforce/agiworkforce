@@ -28,6 +28,7 @@ import { cn } from '@shared/lib/utils';
 import { ServiceNotices } from '@shared/components/ServiceNotices';
 import { useUpgradeWaitlistStatus } from '@features/billing/hooks/use-upgrade-waitlist';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import { sessionStanding } from '@shared/stores/session-standing';
 import {
   resolveUpgradeAccess,
   type UpgradeAccess,
@@ -38,12 +39,13 @@ import {
   CHECKOUT_AVAILABILITY_ERROR_NOTICE,
   CHECKOUT_AVAILABILITY_LOADING_NOTICE,
   CHECKOUT_DISABLED_NOTICE,
-  CHECKOUT_ENABLED,
+  checkoutState,
   checkoutUnavailableNotice,
   localizedFreePrice,
   localizedPricePerMonth,
   planCheckoutReady,
   teamBillingInterval,
+  type CheckoutState,
   type LocalizedPlanPrices,
   type LocalizedPricingStatus,
 } from '@features/billing/lib/localized-pricing';
@@ -172,9 +174,10 @@ function buildPlanCard(
 function checkoutNotices(
   hasPaidPlan: boolean,
   pricingStatus: LocalizedPricingStatus,
+  checkout: CheckoutState,
   plans: LocalizedPlanPrices | undefined,
 ): string[] {
-  if (!CHECKOUT_ENABLED) return [CHECKOUT_DISABLED_NOTICE];
+  if (checkout === 'closed') return [CHECKOUT_DISABLED_NOTICE];
   if (hasPaidPlan) return [];
   if (pricingStatus === 'loading') return [CHECKOUT_AVAILABILITY_LOADING_NOTICE];
   if (pricingStatus === 'error') return [CHECKOUT_AVAILABILITY_ERROR_NOTICE];
@@ -376,6 +379,7 @@ export function UpgradePlanDialog({
   const [audienceChoice, setAudienceChoice] = useState<Audience | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { localizedPricing, pricingStatus } = useLocalizedPricing(open);
+  const checkout = checkoutState(localizedPricing);
   const plans = localizedPricing?.plans;
 
   const currentTier = isFreeOfChargePlanTier(reportedTier)
@@ -388,7 +392,7 @@ export function UpgradePlanDialog({
   const { status: waitlistStatus, checking: checkingAccess } = useUpgradeWaitlistStatus({
     enabled: open && waitlistApplies,
   });
-  const resolvingAccount = useAuthStore((state) => state.isLoading && state.user === null);
+  const resolvingAccount = useAuthStore((state) => sessionStanding(state) === 'checking');
   const upgradeAccess: DialogUpgradeAccess = !waitlistApplies
     ? 'checkout'
     : !waitlistStatus && (checkingAccess || resolvingAccount)
@@ -431,7 +435,7 @@ export function UpgradePlanDialog({
     tierKnown || targetTier ? (offerCards[0]?.id ?? null) : null;
 
   const checkoutBlocked = (plan: PlanCard) =>
-    !CHECKOUT_ENABLED ||
+    checkout === 'closed' ||
     upgradeAccess === 'unknown' ||
     (!hasPaidPlan &&
       (pricingStatus !== 'ready' ||
@@ -440,9 +444,9 @@ export function UpgradePlanDialog({
         )));
   const notices =
     upgradeAccess === 'unknown'
-      ? checkoutNotices(false, 'error', plans)
+      ? checkoutNotices(false, 'error', checkout, plans)
       : upgradeAccess === 'checkout'
-        ? checkoutNotices(hasPaidPlan, pricingStatus, plans)
+        ? checkoutNotices(hasPaidPlan, pricingStatus, checkout, plans)
         : [];
   const focusedPlanLabel = targetTier ? BILLING_PLAN_PRICING[targetTier].label : null;
   const title = focusedPlanLabel ? `Upgrade to ${focusedPlanLabel}` : 'Upgrade your plan';

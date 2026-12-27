@@ -18,7 +18,12 @@ export interface RollingUsage {
    * half a cent, summing rounded deltas drifts by half a cent per request.
    */
   usedCents: number;
-  oldestAt: string | null;
+  /**
+   * The spend whose leaving frees half of the window. A window counts a sliding
+   * sum, so when its first small spend leaves, almost nothing is free again. This
+   * moment plus the window's length is when it is said to reset. Null with no usage.
+   */
+  halfUsedAt: string | null;
 }
 
 /** Round-half-up, matching the SQL `microusd_to_cents_mirror`. */
@@ -38,31 +43,54 @@ export function centsMirrorOfMicrousd(microusd: number): number {
  * `is_overage` were paid from usage credits and never enter a plan window.
  * Deductions at or before the account's latest `reset` row (an operator's
  * "Reset usage") are cleared from every window, as admission clears them (0396).
+ *
+ * `capMicrousd` is what the window is held to. Spend above it (the turn that
+ * crossed it, or a plan since lowered) has to leave as well before half is free.
  */
 export async function getRollingUsage(
   db: DatabaseAdapter,
   userId: string,
   windowHours: number,
   flagshipOnly: boolean,
+  capMicrousd: number | null = null,
 ): Promise<RollingUsage> {
   try {
     const windowStart = new Date(Date.now() - windowHours * 60 * 60 * 1000).toISOString();
     const flagshipFilter = flagshipOnly ? `and metadata->>'is_flagship' = 'true'` : '';
     const [row] = await db.query<{
       used_microusd: string | number | null;
-      oldest_at: string | null;
+      half_used_at: string | null;
     }>(
-      `select coalesce(sum(amount_microusd), 0)::bigint as used_microusd,
-              min(created_at)::text as oldest_at
-       from credit_transactions
-       where user_id = $1 and transaction_type = 'deduction' and created_at >= $2
-         and metadata->>'is_overage' is distinct from 'true' ${flagshipFilter}
-         and created_at > coalesce(
-           (select max(reset_row.created_at) from credit_transactions reset_row
-             where reset_row.user_id = $1 and reset_row.transaction_type = 'reset'),
-           '-infinity'::timestamptz
-         )`,
-      [userId, windowStart],
+      // One request is a hold, its adjustment and any release, so it is netted first
+      // and leaves the window with its last row.
+      `with request_spend as (
+         select coalesce(metadata->>'managed_usage_request_id', id::text) as request_key,
+                sum(amount_microusd) as microusd,
+                max(created_at) as spent_at
+         from credit_transactions
+         where user_id = $1 and transaction_type = 'deduction' and created_at >= $2
+           and metadata->>'is_overage' is distinct from 'true' ${flagshipFilter}
+           and created_at > coalesce(
+             (select max(reset_row.created_at) from credit_transactions reset_row
+               where reset_row.user_id = $1 and reset_row.transaction_type = 'reset'),
+             '-infinity'::timestamptz
+           )
+         group by 1
+       ), running as (
+         select spent_at,
+                sum(microusd) over () as total,
+                coalesce(sum(microusd) over (
+                  order by spent_at desc, request_key desc
+                  rows between unbounded preceding and 1 preceding
+                ), 0) as spent_later
+         from request_spend
+       )
+       select coalesce(max(total), 0)::bigint as used_microusd,
+              (min(spent_at) filter (
+                where total > 0 and spent_later * 2 <= least(total, $3::bigint)
+              ))::text as half_used_at
+       from running`,
+      [userId, windowStart, capMicrousd],
     );
     // bigint arrives as a string on the wire; Number is exact well past any
     // realistic window total (2^53 microUSD is ~$9 billion).
@@ -70,7 +98,7 @@ export async function getRollingUsage(
     return {
       usedMicrousd,
       usedCents: centsMirrorOfMicrousd(usedMicrousd),
-      oldestAt: row?.oldest_at ?? null,
+      halfUsedAt: row?.half_used_at ?? null,
     };
   } catch (error) {
     logger.warn(
@@ -82,7 +110,7 @@ export async function getRollingUsage(
       },
       '[getRollingUsage] Failed to fetch rolling usage · treating as 0 used',
     );
-    return { usedMicrousd: 0, usedCents: 0, oldestAt: null };
+    return { usedMicrousd: 0, usedCents: 0, halfUsedAt: null };
   }
 }
 

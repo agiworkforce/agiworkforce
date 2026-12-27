@@ -237,7 +237,8 @@
         "shortcut:web/set-custom-instructions",
         "shortcut:web/delete-conversation",
         "file:apps/web/features/chat/components/dialogs/ConversationInstructionsDialog*",
-        "file:apps/web/features/chat/components/Composer/ComposerFeedbackDialog*"
+        "file:apps/web/features/chat/components/Composer/ComposerFeedbackDialog*",
+        "file:apps/web/features/chat/components/Composer/UnsentFeedbackReports*"
       ]
     },
     {
@@ -735,7 +736,8 @@
         "file:apps/web/features/slack/*",
         "web:/slack/link",
         "outside:slack/app-install",
-        "outside:browser/notification-permission"
+        "outside:browser/notification-permission",
+        "file:apps/web/features/settings/sections/HelpSection*"
       ]
     },
     {
@@ -763,6 +765,7 @@
         "file:apps/web/app/billing/Upgrade*",
         "file:apps/web/features/billing/components/Upgrade*",
         "file:apps/web/features/billing/components/UpgradePromotion*",
+        "file:apps/web/features/billing/components/SeatCount*",
         "file:apps/web/features/site/pricing/*",
         "outside:stripe/checkout"
       ]
@@ -1252,6 +1255,19 @@
       ]
     },
     {
+      "file": "admin/console-improvement.md",
+      "title": "Console: product improvement, approvals, AI employees",
+      "slot": 5,
+      "risk": 1,
+      "accounts": ["staff"],
+      "run": "signed-in",
+      "parts": [
+        "web:/admin/improvement",
+        "file:apps/web/features/improvement/*",
+        "file:apps/web/features/admin/components/Improvement*"
+      ]
+    },
+    {
       "file": "admin/console-people-and-money.md",
       "title": "Console: accounts, staff, refunds, feedback, plans",
       "slot": 5,
@@ -1542,7 +1558,8 @@
         "file:apps/extension/src/options.ts",
         "file:apps/extension/src/features/options/*",
         "window:chrome/options",
-        "window:chrome/managed-site-policy"
+        "window:chrome/managed-site-policy",
+        "file:apps/extension/src/features/feedback/*"
       ]
     },
     {
@@ -1641,12 +1658,13 @@
     },
     {
       "file": "vscode/commands-cloud-work.md",
-      "title": "VS Code commands: cloud tasks, schedules, AGI Code sessions",
+      "title": "VS Code commands: cloud tasks, schedules, AGI Code sessions, Cloud models",
       "slot": 6,
       "risk": 2,
       "accounts": ["lane-vscode"],
       "run": "mac",
       "parts": [
+        "command:vscode/code-review",
         "command:vscode/show-cloud-tasks",
         "command:vscode/refresh-cloud-tasks",
         "command:vscode/open-cloud-tasks-on-web",

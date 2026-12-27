@@ -32,7 +32,17 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe('checkoutChargesEnabled', () => {
-  it('is open by default when Stripe is configured', async () => {
+  it('is closed until someone opens it, even when Stripe is configured', async () => {
+    await expect(checkoutChargesEnabled()).resolves.toBe(false);
+  });
+
+  it('opens when the founder console turns checkout on', async () => {
+    store.getFlagDefinition.mockResolvedValue(stored('on'));
+    await expect(checkoutChargesEnabled()).resolves.toBe(true);
+  });
+
+  it('opens when the deployment says on and the console stored nothing', async () => {
+    vi.stubEnv('STRIPE_CHECKOUT_ENABLED', 'true');
     await expect(checkoutChargesEnabled()).resolves.toBe(true);
   });
 
