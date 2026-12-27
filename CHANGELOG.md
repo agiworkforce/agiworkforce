@@ -65,6 +65,12 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - After a crash, asking for the output of a command that was kept running, such as a development server, says that it may still be running instead of that there is none.
 - After a crash, Running on this Mac shows a command of the crashed app that still runs, or says that one may still be running, instead of that nothing runs. The line goes once the command has ended.
 - Settings in the app menu and Command comma open over the chat you are in, and closing them leaves you there. The chat no longer loads again or gives way to a new one, also when Settings cannot load without a connection.
+- Settings opened just after you clicked another page no longer cancels that click: the page you asked for still arrives under Settings. This also holds for Settings in the account menu on the web.
+- Settings chosen on the screen Can't reach AGI opens over your chat once the connection is back, instead of over a new chat.
+- After signing out and in again, your computer is always taken over by the new sign-in, so chats can run commands on it again without unlinking it first.
+- Under Linked devices, computers whose sign-in has ended are folded under Signed out, and the desktop app marks the computer you are on as This device.
+- The app now names the real way to pair Chrome: Extension settings in the menu of the side panel, then Account, then Pair with Desktop.
+- A sign-in that has just finished is no longer sent back to the screen Sign in to AGI when the first answer about your account is late.
 - Manage beside Chrome in Computer use settings goes to the pairing with Chrome, not to the top of Capabilities.
 - When you sign out while a chat asks to run something, the chat says later that it did not start, not that it may have run.
 - Under Running on this Mac, a command goes from the list as soon as it has ended, also when you press Stop.
