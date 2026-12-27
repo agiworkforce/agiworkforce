@@ -1194,10 +1194,7 @@ describe('managed turn slot age-out', () => {
     const routeMaxDurationSeconds = Number(
       /export const maxDuration = (\d+)/.exec(routeSource)?.[1],
     );
-    const limiterSource = readFileSync(resolve(process.cwd(), 'lib/rate-limit.ts'), 'utf8');
-    const ttlSeconds = Number(
-      /const MANAGED_TURN_SLOT_TTL_SECONDS = (\d+)/.exec(limiterSource)?.[1],
-    );
+    const { MANAGED_TURN_SLOT_TTL_SECONDS: ttlSeconds } = await import('../managed-turn-slots');
 
     expect(routeMaxDurationSeconds).toBeGreaterThan(0);
     expect(ttlSeconds).toBeGreaterThan(routeMaxDurationSeconds);

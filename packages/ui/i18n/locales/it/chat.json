@@ -261,7 +261,10 @@
     "changeModel": "{{name}}, cambia modello",
     "effort": "Livello di ragionamento",
     "autoGuidance": "Sceglie un modello per ogni messaggio",
-    "fileUpload": "Carica file"
+    "fileUpload": "Carica file",
+    "leftChatUnsent": "Il messaggio non è stato inviato perché hai lasciato la chat durante il caricamento dei file. Il testo e i file sono di nuovo nella casella del messaggio di quella chat.",
+    "leftNewChatUnsent": "Il messaggio non è stato inviato perché hai lasciato la chat durante il caricamento dei file. Il testo e i file sono di nuovo nella casella del messaggio di una nuova chat.",
+    "openLeftChat": "Apri"
   },
   "bubble": {
     "assistantSaid": "AGI ha detto:",
@@ -332,7 +335,8 @@
     "searching": "Ricerca sul web",
     "sourceMany": "{{n}} fonti",
     "sourceOne": "{{n}} fonte",
-    "synthesizing": "Scrittura del report"
+    "synthesizing": "Scrittura del report",
+    "planNotCancelled": "Non è stato possibile annullare il piano. Controlla la connessione e riprova."
   },
   "stats": {
     "billableTotal": "Totale fatturabile",

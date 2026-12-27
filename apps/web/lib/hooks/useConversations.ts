@@ -28,9 +28,14 @@ import {
 import { readPersistedSendEffort } from '@/features/chat/lib/persisted-send-effort';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { hasPendingDraftClear } from '@/features/chat/lib/pending-draft-clear';
-import { parkUnsentWords, withdrawSentWords } from '@/features/chat/lib/parked-draft';
+import {
+  parkDraftFromElsewhere,
+  parkUnsentWords,
+  withdrawSentWords,
+} from '@/features/chat/lib/parked-draft';
 import { observeConversationDraftRevision } from '@/features/chat/services/conversation-draft';
 import {
+  isNewsOnServer,
   noteDraftOnServer,
   readNewerDraft,
   writePersistedDraft,
@@ -382,6 +387,7 @@ function fromWire(wire: ManagedCloudConversationWire): Conversation {
     isTemporary: conversation.isTemporary,
     ...(conversation.workMode ? { workMode: conversation.workMode } : {}),
     ...(conversation.needsYou ? { needsYou: true } : {}),
+    ...(conversation.isAnswering ? { isAnswering: true } : {}),
     ...(wire.instructions ? { instructions: wire.instructions } : {}),
     ...(conversation.continuedFrom !== undefined
       ? { continuedFrom: conversation.continuedFrom }
@@ -861,7 +867,7 @@ export function useConversations(): UseConversationsReturn {
         }
         const loadedConversation = toWebConversation(loadedConversationWire);
         upsertConversation(loadedConversation);
-        observeConversationDraftRevision(
+        const isLatestDraft = observeConversationDraftRevision(
           id,
           loadedConversationWire.draft_updated_at,
           authority.session,
@@ -872,24 +878,28 @@ export function useConversations(): UseConversationsReturn {
         // parked locally wins, because it is what the person in front of this
         // composer typed most recently. Between the words this browser kept when
         // the page went away and the server's, the ones written last win, and the
-        // others wait above the box.
+        // others wait above the box. Words another tab saved wait there too when this box holds
+        // words already: the next save from here counts as up to date and would write over them.
         const serverDraft = loadedConversationWire.draft?.trim() ?? '';
-        if (hasPendingDraftClear(id) && !useChatStore.getState().getDraftContent(id)) {
-          useChatStore.getState().clearDraftContent(id);
-        } else if (serverDraft && !useChatStore.getState().getDraftContent(id)) {
-          const { draft, other, otherAgeMs } = readNewerDraft(
-            id,
-            serverDraft,
-            ageByServerClock(loadedConversationWire.draft_updated_at, serverTime),
-          );
+        const readAt = Date.parse(serverTime ?? '');
+        const serverDraftAgeMs = ageByServerClock(
+          loadedConversationWire.draft_updated_at,
+          serverTime,
+        );
+        const waitingSince = (ageMs: number | null) =>
+          ageMs === null || Number.isNaN(readAt) ? {} : { since: readAt - ageMs };
+        const inBox = useChatStore.getState().getDraftContent(id);
+        if (hasPendingDraftClear(id)) {
+          if (!inBox) useChatStore.getState().clearDraftContent(id);
+        } else if (serverDraft && !inBox) {
+          const { draft, other, otherAgeMs } = readNewerDraft(id, serverDraft, serverDraftAgeMs);
           if (draft === serverDraft) writePersistedDraft(id, serverDraft);
           noteDraftOnServer(id, serverDraft);
           useChatStore.getState().setDraftContent(draft, id);
-          const readAt = Date.parse(serverTime ?? '');
-          const isDated = otherAgeMs !== null && !Number.isNaN(readAt);
-          parkUnsentWords(id, [
-            { text: other, ...(isDated ? { since: readAt - otherAgeMs } : {}) },
-          ]);
+          parkUnsentWords(id, [{ text: other, ...waitingSince(otherAgeMs) }]);
+        } else if (serverDraft && isLatestDraft && isNewsOnServer(id, serverDraft)) {
+          noteDraftOnServer(id, serverDraft);
+          parkDraftFromElsewhere(id, { text: serverDraft, ...waitingSince(serverDraftAgeMs) });
         }
 
         const messages: Message[] = loadedMessageWires.map((m) => {

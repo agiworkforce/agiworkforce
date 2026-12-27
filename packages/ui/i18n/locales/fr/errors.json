@@ -341,7 +341,8 @@
       "minutes_other": "environ {{count}} minutes",
       "hours_one": "environ {{count}} heure",
       "hours_other": "environ {{count}} heures"
-    }
+    },
+    "openRunningChat": "Ouvrir cette discussion"
   },
   "friendly": {
     "pageOutdated": {

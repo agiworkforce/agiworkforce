@@ -26,7 +26,7 @@ import {
 import { logger } from '@/lib/logger';
 import type { getUserScopedDb } from '@/lib/server/rls-db';
 import type { AuthGateSuccess } from './auth-gate';
-import { withManagedTurnSlot } from './turn-slot';
+import { resumedTurnKey, withManagedTurnSlot } from './turn-slot';
 import { processRequest, type ProcessedRequest } from './request-processor';
 import { settleRefusedFreeTrial } from './settle-refused-free-trial';
 import { loadMcpToolDefs, type ResumeApproval } from './tool-loop';
@@ -112,7 +112,11 @@ export async function admitToolResultResume(
   action: () => Promise<NextResponse | Response>,
 ): Promise<NextResponse | Response> {
   return withManagedTurnSlot(
-    { userId: authResult.userId, planTier: authResult.subscription.plan_tier },
+    {
+      userId: authResult.userId,
+      planTier: authResult.subscription.plan_tier,
+      turnKey: await resumedTurnKey(request),
+    },
     async () => {
       const { userId, subscription } = authResult;
 

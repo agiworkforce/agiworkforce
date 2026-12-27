@@ -330,7 +330,8 @@
       "minutes_other": "約 {{count}} 分",
       "hours_one": "約 {{count}} 時間",
       "hours_other": "約 {{count}} 時間"
-    }
+    },
+    "openRunningChat": "そのチャットを開く"
   },
   "friendly": {
     "pageOutdated": {

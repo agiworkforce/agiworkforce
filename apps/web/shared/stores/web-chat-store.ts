@@ -49,7 +49,7 @@ import type { ChatOutputFormat } from '@/lib/chat-output-format';
 import type { AgentEventSource, CloudWorkMode, ManagedMemoryCitations } from '@agiworkforce/types';
 import type { ManagedMediaImageAspectRatio } from '@agiworkforce/cloud-contracts';
 import type { QueuedFollowUp } from '@/features/chat/lib/queued-follow-ups';
-import type { ContextWindowNotice } from '@agiworkforce/cloud-contracts';
+import type { ContextWindowNotice, RunningChatReference } from '@agiworkforce/cloud-contracts';
 import type { ConnectorOffer } from '@agiworkforce/cloud-contracts';
 import { noteConversationContinues } from './conversation-continuity';
 import type {
@@ -341,6 +341,10 @@ export interface MessageMetadata {
   workWithheld?: WorkWithheldReason;
   /** The router read this turn as research; the answer offers a Deep Research run. */
   researchOffer?: boolean;
+  /** On a turn the plan refused because another answer runs: the chat to open and stop it in. */
+  runningChat?: RunningChatReference;
+  /** Set by the server on the message of a research plan the person cancelled. */
+  researchPlanCancelled?: boolean;
   /** The chat passed the share of its plan budget at which a new chat is offered; it still takes messages. */
   contextWindow?: ContextWindowNotice;
   /** The apps this reply offers to connect, from `X-AGI-Connector-Offer`. */
@@ -722,6 +726,8 @@ export interface Conversation {
    */
   workMode?: CloudAgentWorkMode;
   needsYou?: boolean;
+  /** An answer was being written here when the list was read, whichever page asked for it. */
+  isAnswering?: boolean;
   /** Pinned to top of sidebar. Persisted in web_conversations.pinned. */
   isPinned?: boolean;
   /** Starred by the user. Client-side only (no DB column in v1). */
@@ -1450,10 +1456,12 @@ export const useChatStore = create<ChatState>()(
                 return { conversations: [conversation, ...state.conversations] };
               }
               const conversations = [...state.conversations];
-              conversations[existingIndex] = keepContinuation(
-                conversation,
-                state.conversations[existingIndex],
-              );
+              const known = state.conversations[existingIndex];
+              conversations[existingIndex] = {
+                ...keepContinuation(conversation, known),
+                // Only a list says whether a chat is being answered.
+                ...(known?.isAnswering ? { isAnswering: true } : {}),
+              };
               return { conversations };
             },
             undefined,

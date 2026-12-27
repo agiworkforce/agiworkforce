@@ -31,6 +31,7 @@ export type ChatConversationRow = {
   active_leaf_message_id?: string | null;
   work_mode?: string | null;
   needs_you?: boolean;
+  answering?: boolean;
   draft?: string | null;
   draft_updated_at?: string | null;
   instructions?: string | null;

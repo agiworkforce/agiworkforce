@@ -14,9 +14,11 @@ import {
   withCorsRoute,
 } from '@/lib/cors';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { noteTurnRead } from '@/lib/managed-turn-slots';
 import { recordAuditEvent } from '@/lib/security-audit';
 import {
   CloudAgentRunNotFoundError,
+  EXECUTOR_HELD_TASK_STATES,
   cancelHumanHeldCloudAgentRun,
   getCloudAgentRun,
   isCloudAgentRunHumanHeld,
@@ -58,6 +60,10 @@ async function handleGet(request: NextRequest, context: RouteContext) {
     limit,
   });
   if (!snapshot) throw createError.notFound('Cloud agent run not found');
+  // Only a silent answer can be ended for want of a reader, so only then is the reader noted.
+  if (snapshot.events.length === 0 && EXECUTOR_HELD_TASK_STATES.includes(snapshot.run.state)) {
+    await noteTurnRead(userId, snapshot.run.requestId);
+  }
   const nextAfterSequence = snapshot.events.at(-1)?.sequence ?? afterSequence;
 
   const page: CloudAgentRunSnapshotReply = { ...snapshot, nextAfterSequence };

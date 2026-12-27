@@ -64,6 +64,29 @@ describe('transcript turn-failure notice', () => {
     vi.useRealTimers();
   });
 
+  it('leads from a refusal to the chat that is running', () => {
+    const running = '0190a000-0000-4000-8000-0000000000c1';
+    const [question, answer] = answeredTurn();
+    renderTranscript({
+      messages: [
+        question!,
+        {
+          ...answer!,
+          content: 'Error: Your plan allows 1 response at a time.',
+          error: true,
+          metadata: {
+            errorCode: 'concurrent_turn_limit_reached',
+            runningChat: { conversationId: running },
+          },
+        } as typeof answer & object,
+      ],
+    });
+    expect(screen.getByRole('link', { name: 'Open that chat' })).toHaveAttribute(
+      'href',
+      `/chat/${running}`,
+    );
+  });
+
   it('offers follow-up questions on a turn no notice owns', async () => {
     vi.useFakeTimers();
     renderTranscript({ messages: answeredTurn() });

@@ -483,6 +483,29 @@ describe('the place a message names', () => {
     expect(savedQuestion(sent)).not.toHaveProperty('continues');
   });
 
+  it('keeps the way to the chat that takes the plan’s place on the refused reply', async () => {
+    const running = '0190a000-0000-4000-8000-0000000000c1';
+    open(VERSIONS, A1B);
+    serve(() =>
+      json(
+        {
+          error: {
+            code: 'concurrent_turn_limit_reached',
+            message: 'One at a time.',
+            running_chat: { conversation_id: running, title: 'Tea prices' },
+          },
+        },
+        429,
+      ),
+    );
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('go on', { conversationId: CHAT.id });
+    });
+    const refused = useChatStore.getState().messagesByConversation[CHAT.id]?.at(-1);
+    expect(refused?.metadata?.runningChat).toEqual({ conversationId: running });
+  });
+
   it('is only the last one shown for a message whose turn was stopped before it was answered', async () => {
     open(VERSIONS, A1B);
     let refuse = (_error: unknown): void => undefined;

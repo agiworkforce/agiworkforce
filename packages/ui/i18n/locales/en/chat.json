@@ -261,7 +261,10 @@
     "changeModel": "{{name}}, change model",
     "effort": "Reasoning effort",
     "autoGuidance": "Picks a model for each message",
-    "fileUpload": "File upload"
+    "fileUpload": "File upload",
+    "leftChatUnsent": "Your message was not sent because you left while its files were uploading. The words and files are back in the message box of that chat.",
+    "leftNewChatUnsent": "Your message was not sent because you left while its files were uploading. The words and files are back in the message box of a new chat.",
+    "openLeftChat": "Open"
   },
   "bubble": {
     "assistantSaid": "Assistant said:",
@@ -332,7 +335,8 @@
     "searching": "Searching the web",
     "sourceMany": "{{n}} sources",
     "sourceOne": "{{n}} source",
-    "synthesizing": "Writing report"
+    "synthesizing": "Writing report",
+    "planNotCancelled": "The plan could not be cancelled. Check your connection and try again."
   },
   "stats": {
     "billableTotal": "Billable total",

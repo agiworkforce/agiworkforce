@@ -341,7 +341,8 @@
       "minutes_other": "circa {{count}} minuti",
       "hours_one": "circa {{count}} ora",
       "hours_other": "circa {{count}} ore"
-    }
+    },
+    "openRunningChat": "Apri quella chat"
   },
   "friendly": {
     "pageOutdated": {

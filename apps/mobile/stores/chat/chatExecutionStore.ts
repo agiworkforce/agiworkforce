@@ -204,6 +204,7 @@ import {
   getModelMetadataById,
   isAutoModeModelId,
   thinkingOnByDefault,
+  isCancelledResearchPlan,
   isTerminalToolStatus,
   messageKindForAgentEvent,
   type ResearchDeliverableSpec,
@@ -266,7 +267,11 @@ import {
   describeCloudRunError,
 } from '@/src/features/tasks/service';
 import { managedCloudChat } from '@/services/managedCloudChat';
-import { ManagedCloudChatHttpError } from '@agiworkforce/cloud-contracts';
+import {
+  ManagedCloudChatHttpError,
+  readRunningChat,
+  RESEARCH_PLAN_CANCELLED_LABEL,
+} from '@agiworkforce/cloud-contracts';
 import {
   canUseBillingPlanCapability,
   classifyManagedQuotaErrorCode,
@@ -293,7 +298,10 @@ import { getConversationMessageStore } from './conversationRepository';
 import { persistedAttachmentMetadata } from './messageAttachments';
 import { ensureLocalSystemPrompt } from './localSystemPrompt';
 import { useChatCloudMessageStore } from './chatCloudMessageStore';
-import { deleteCloudMessagesRemote } from '@/src/features/chat/services/cloudMessageMutations';
+import {
+  cancelResearchPlanRemote,
+  deleteCloudMessagesRemote,
+} from '@/src/features/chat/services/cloudMessageMutations';
 import { readAgentActivityState } from '@/src/features/chat/utils/agentActivityState';
 import {
   hasUnfinishedRun,
@@ -389,6 +397,10 @@ export interface SendMessageOptions {
     deliverable?: ResearchDeliverableSpec;
     guidance?: string;
     runId?: string;
+    /** The message of the plan this starts; the server refuses one that was decided elsewhere. */
+    planMessageId?: string;
+    /** The person tried a cancelled plan again. */
+    restartsCancelledPlan?: boolean;
   };
   researchSources?: ResearchSourceRequest;
   research?: boolean;
@@ -3635,6 +3647,12 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                       ...(options.researchResume.runId
                         ? { run_id: options.researchResume.runId }
                         : {}),
+                      ...(options.researchResume.planMessageId
+                        ? { plan_message_id: options.researchResume.planMessageId }
+                        : {}),
+                      ...(options.researchResume.restartsCancelledPlan
+                        ? { restarts_cancelled_plan: true as const }
+                        : {}),
                     },
                   }
                 : {}),
@@ -4362,6 +4380,8 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                     : { message: GENERIC_TURN_FAILURE, code: null };
             const resetsAt =
               error instanceof ApiHttpError ? refusalResetsAt(error.body) : undefined;
+            const runningChat =
+              error instanceof ApiHttpError ? readRunningChat(error.body?.['error']) : undefined;
             const turnFailure: StreamFailure =
               error instanceof ApiHttpError
                 ? {
@@ -4372,6 +4392,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                       : {}),
                     ...(error.requestId ? { requestId: error.requestId } : {}),
                     ...(resetsAt ? { resetsAt } : {}),
+                    ...(runningChat ? { runningChat } : {}),
                     ...contextWindowFullFailureDetails(error),
                   }
                 : connectionLost
@@ -6069,22 +6090,47 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
 
     if (decision === 'cancel') {
       if (research.phase !== 'awaiting_approval') return;
-      const cancelled: ResearchRunState = {
+      let cancelled: ResearchRunState = {
         ...research,
         phase: 'interrupted',
-        label: 'Research plan cancelled',
+        label: RESEARCH_PLAN_CANCELLED_LABEL,
       };
-      const cancelledRows = rows.map((m) =>
-        m.id === assistantMessageId
-          ? { ...m, metadata: { ...m.metadata, research: cancelled } }
-          : m,
-      );
-      msgStore.setState((s) => ({
-        messages: { ...s.messages, [conversationId]: cancelledRows },
-      }));
-      if (conversation && executionModeForConversation(conversation) === 'cloud') {
-        pushCloudAssistantUpdate(conversationId, cancelledRows, assistantMessageId);
+      const kept =
+        conversation !== undefined &&
+        executionModeForConversation(conversation) === 'cloud' &&
+        !isConversationTemporary(conversation);
+      if (kept) {
+        const accountEpoch = captureCloudAccountEpoch();
+        try {
+          const saved = await cancelResearchPlanRemote(
+            conversationId,
+            assistantMessageId,
+            accountEpoch,
+          );
+          if (!isCloudAccountEpochCurrent(accountEpoch)) return;
+          cancelled = { ...cancelled, ...readResearchRunState(saved) };
+        } catch (error) {
+          if (!isCloudAccountEpochCurrent(accountEpoch)) return;
+          set({
+            error:
+              error instanceof ApiHttpError && error.status === 409
+                ? error.message
+                : 'The plan could not be cancelled. Check your connection and try again.',
+          });
+          void syncNow();
+          return;
+        }
       }
+      msgStore.setState((s) => ({
+        messages: {
+          ...s.messages,
+          [conversationId]: (s.messages[conversationId] ?? rows).map((m) =>
+            m.id === assistantMessageId
+              ? { ...m, metadata: { ...m.metadata, research: cancelled } }
+              : m,
+          ),
+        },
+      }));
       return;
     }
 
@@ -6105,6 +6151,11 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       ...researchResumePayload(steps ? { ...research, steps } : research),
       ...(choices ? { deliverable: choices.deliverable } : {}),
       ...(decision === 'start' && answers?.trim() ? { guidance: answers.trim() } : {}),
+      // A chat without versions deletes the turn before it asks again, so only its run id is left.
+      ...(branches && (decision === 'start' || isCancelledResearchPlan(research))
+        ? { planMessageId: assistantMessageId }
+        : {}),
+      ...(isCancelledResearchPlan(research) ? { restartsCancelledPlan: true } : {}),
     };
     const runSources = choices?.sources ?? research.runConfig?.sources;
     const researchSources =

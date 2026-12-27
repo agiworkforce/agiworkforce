@@ -14,6 +14,7 @@ import {
 } from './redis-outage-policy';
 import { GUEST_CHAT_CONFIG } from './guest-chat/config';
 import type { KeyValueProvider } from '@agiworkforce/key-value';
+import { MANAGED_TURN_SLOT_TTL_SECONDS, managedTurnSlotKey } from './managed-turn-slots';
 import { getKeyValueProvider, getKeyValueRateLimiter, getKeyValueStore } from './server/key-value';
 import { BLOCK_APPEAL_PATH, logRateLimitExceeded } from './security-audit';
 
@@ -1542,22 +1543,6 @@ export async function withRateLimit(
   return null;
 }
 
-/**
- * The age-out for a slot whose owner never released it.
- *
- * This is a backstop, not a budget: the slot is normally released by the stream
- * pipe's `finally`. What runs no `finally` is the platform killing the function
- * at its `maxDuration`, an OOM, or an instance eviction, and at the previous
- * fifteen minutes, a free user (`maxConcurrentTurns: 1`) whose tab closed
- * mid-stream was refused a brand-new conversation for fifteen minutes, with
- * retrying making it worse and only waiting making it better.
- *
- * Sized just above the chat route's own `maxDuration` of 300s, which is the
- * longest a slot's holder can legally live: nothing can still be running at
- * 360s, so ageing out then cannot release a slot that is genuinely in use.
- */
-const MANAGED_TURN_SLOT_TTL_SECONDS = 360;
-
 const MANAGED_TURN_SLOT_OLDEST_SCORE = 0;
 const MILLISECONDS_PER_SECOND = 1_000;
 
@@ -1576,10 +1561,6 @@ export interface ManagedTurnSlotResult {
 }
 
 const NOOP_SLOT: ManagedTurnSlot = { release: async () => {} };
-
-function managedTurnSlotKey(userId: string): string {
-  return `agi-turns:${userId}`;
-}
 
 /**
  * What a turn does when the slot store cannot answer. `policy` follows the

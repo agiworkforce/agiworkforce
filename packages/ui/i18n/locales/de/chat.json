@@ -261,7 +261,10 @@
     "changeModel": "{{name}}, Modell wechseln",
     "effort": "Denkaufwand",
     "autoGuidance": "Wählt für jede Nachricht ein Modell",
-    "fileUpload": "Dateien hochladen"
+    "fileUpload": "Dateien hochladen",
+    "leftChatUnsent": "Ihre Nachricht wurde nicht gesendet, weil Sie den Chat verlassen haben, während die Dateien hochgeladen wurden. Text und Dateien stehen wieder im Eingabefeld dieses Chats.",
+    "leftNewChatUnsent": "Ihre Nachricht wurde nicht gesendet, weil Sie den Chat verlassen haben, während die Dateien hochgeladen wurden. Text und Dateien stehen wieder im Eingabefeld eines neuen Chats.",
+    "openLeftChat": "Öffnen"
   },
   "bubble": {
     "assistantSaid": "AGI hat gesagt:",
@@ -332,7 +335,8 @@
     "searching": "Websuche",
     "sourceMany": "{{n}} Quellen",
     "sourceOne": "{{n}} Quelle",
-    "synthesizing": "Bericht wird geschrieben"
+    "synthesizing": "Bericht wird geschrieben",
+    "planNotCancelled": "Der Plan konnte nicht abgebrochen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
   },
   "stats": {
     "billableTotal": "Abrechenbare Gesamtsumme",

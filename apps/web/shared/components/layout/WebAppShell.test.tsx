@@ -489,6 +489,7 @@ const temporaryChatState = vi.hoisted(() => ({
 vi.mock('@shared/stores/web-chat-store', () => {
   const state = {
     updateConversation: vi.fn(),
+    conversations: [],
     loadingConversationIds: [],
     streamingConversationIds: [],
     workModeByConversation: {},

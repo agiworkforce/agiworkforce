@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/managed-turn-slots', async (importOriginal) => ({
+  ...(await importOriginal<ManagedTurnSlotsModule>()),
+  releaseManagedTurnSlotsOf: vi.fn(async () => undefined),
+}));
 // Pause and terminal boundaries now announce to mobile. The wiring itself is
 // covered in cloud-agent-run-notifications.test.ts; stub it here so these
 // cases keep asserting storage behaviour against a mocked database only.
@@ -13,6 +17,7 @@ vi.mock('./agent-notification-service', async (importOriginal) => ({
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { TERMINAL_AGENT_TASK_STATES, AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
+import { releaseManagedTurnSlotsOf } from '@/lib/managed-turn-slots';
 import { checkToolApprovalActions } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-action';
 import {
   APPROVAL_CHECKPOINT_TTL_HOURS,
@@ -43,6 +48,8 @@ import {
 } from './cloud-agent-run-service';
 
 type AgentNotificationServiceModule = typeof import('./agent-notification-service');
+
+type ManagedTurnSlotsModule = typeof import('@/lib/managed-turn-slots');
 
 const TERMINAL_STATE_VALUES = [...TERMINAL_AGENT_TASK_STATES];
 
@@ -875,6 +882,10 @@ describe('cloud agent run service', () => {
     });
 
     expect(cancelled.state).toBe('running');
+    expect(releaseManagedTurnSlotsOf).toHaveBeenCalledWith('user-1', [
+      RUN_ROW.request_id,
+      RUN_ROW.id,
+    ]);
     expect(cancelled.cancellationRequestedAt).toBe('2026-07-17T20:00:02.000Z');
     expect(failed.state).toBe('failed');
     expect(db.query).toHaveBeenNthCalledWith(

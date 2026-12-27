@@ -258,7 +258,10 @@
     "changeModel": "{{name}}, 모델 변경",
     "effort": "추론 강도",
     "autoGuidance": "메시지마다 모델을 고릅니다",
-    "fileUpload": "파일 업로드"
+    "fileUpload": "파일 업로드",
+    "leftChatUnsent": "파일을 업로드하는 동안 채팅을 나가서 메시지가 전송되지 않았습니다. 글과 파일은 해당 채팅의 입력란에 다시 있습니다.",
+    "leftNewChatUnsent": "파일을 업로드하는 동안 채팅을 나가서 메시지가 전송되지 않았습니다. 글과 파일은 새 채팅의 입력란에 다시 있습니다.",
+    "openLeftChat": "열기"
   },
   "bubble": {
     "assistantSaid": "AGI의 답변:",
@@ -329,7 +332,8 @@
     "searching": "웹 검색 중",
     "sourceMany": "출처 {{n}}개",
     "sourceOne": "출처 {{n}}개",
-    "synthesizing": "보고서 작성 중"
+    "synthesizing": "보고서 작성 중",
+    "planNotCancelled": "계획을 취소할 수 없습니다. 연결을 확인하고 다시 시도하세요."
   },
   "stats": {
     "billableTotal": "청구 가능 합계",

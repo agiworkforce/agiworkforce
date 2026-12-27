@@ -31,6 +31,11 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - On a phone, a notice moves up with the message box when the keyboard opens, and closing the list no longer opens a hint about a keyboard shortcut.
 - A new chat that was saved while the next page was still opening is there when you go back, instead of an empty new chat. A chat you left with New chat no longer comes back by itself when a page never opens, or because it was saved only after you pressed New chat, also in a project or while its files were still being sent. It is in your list, and you can send in the new chat at once.
 - A chat sent at once from a link that fills the message box keeps its own address, so a reload shows it again.
+- A research plan you cancel stays cancelled, after a reload, in other tabs and on your phone, and never starts later. A plan starts by itself only in the page that asked for it.
+- On Free, a message you queued is sent as soon as you stop the answer from another tab. When another answer is still running, the notice names that chat and leads to it, also on the phone, and the list marks chats that are being answered after a reload too. An answer nobody reads ends sooner when nothing more comes. A message sent while the same chat is still being answered is no longer refused as a limit of your plan.
+- When you come back to a tab and type at once, the words you left in another tab are kept above the message box as Not sent.
+- Opening another chat while files are being sent no longer loses your message: the words and files go back to the message box, and a notice says so.
+- Under Linked devices, Signed out has an arrow that shows it opens, computers that signed out are folded also on accounts with more than 100 sign-ins, and a computer is no longer said to have no local capabilities.
 - Without a connection the start page says so once and no longer offers a Retry that cannot work.
 
 ## [Unreleased, Council], 2026-12-26

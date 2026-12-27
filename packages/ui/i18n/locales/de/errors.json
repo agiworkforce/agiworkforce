@@ -341,7 +341,8 @@
       "minutes_other": "etwa {{count}} Minuten",
       "hours_one": "etwa {{count}} Stunde",
       "hours_other": "etwa {{count}} Stunden"
-    }
+    },
+    "openRunningChat": "Diesen Chat öffnen"
   },
   "friendly": {
     "pageOutdated": {

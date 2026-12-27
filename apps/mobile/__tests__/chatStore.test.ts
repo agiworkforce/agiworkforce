@@ -37,6 +37,7 @@ jest.mock('../services/api', () => {
       post: jest.fn(),
       put: jest.fn(),
       delete: jest.fn(),
+      patch: jest.fn(),
       uploadFile: jest.fn(),
     },
     ApiPaywallError: MockApiPaywallError,
@@ -138,6 +139,7 @@ jest.mock('../lib/mmkv', () => ({
 
 import { useChatStore } from '../stores/chatStore';
 import { api } from '../services/api';
+import { managedCloudChat } from '../services/managedCloudChat';
 import { useChatMessageStore } from '../stores/chat/chatMessageStore';
 import { useArtifactStore } from '../src/features/artifacts/store';
 import { useChatCloudMessageStore } from '../stores/chat/chatCloudMessageStore';
@@ -1244,6 +1246,72 @@ describe('chatStore, streaming state', () => {
 
         expect(bodies).toHaveLength(1);
         expect(bodies[0]?.research_resume?.run_id).toBe('research-run-1');
+      });
+
+      describe('a plan the person cancels', () => {
+        const cancel = () =>
+          act(async () => {
+            await getState().resumeResearch(CONV_ID, 'research-assistant', 'cancel');
+          });
+        const shown = () =>
+          getState().messages[CONV_ID]?.find((message) => message.id === 'research-assistant')
+            ?.metadata?.research as { phase?: string } | undefined;
+
+        it('is cancelled on the server before it is shown so', async () => {
+          seedResearchRun('awaiting_approval', 'research-run-1');
+          let answer: (reply: unknown) => void = () => undefined;
+          jest
+            .mocked(api.patch)
+            .mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)) as never);
+
+          const cancelling = cancel();
+          expect(shown()?.phase).toBe('awaiting_approval');
+          answer({ research: { ...shown(), phase: 'interrupted' } });
+          await cancelling;
+
+          expect(api.patch).toHaveBeenCalledWith(
+            expect.stringContaining('/messages/research-assistant'),
+            { researchPlan: { decision: 'cancel' } },
+          );
+          expect(shown()?.phase).toBe('interrupted');
+        });
+
+        it('stays a plan when the server did not cancel it, and says so', async () => {
+          seedResearchRun('awaiting_approval', 'research-run-1');
+          jest.mocked(api.patch).mockRejectedValueOnce(new Error('offline'));
+          await cancel();
+          expect(shown()?.phase).toBe('awaiting_approval');
+          expect(getState().error).toMatch(/could not be cancelled/);
+        });
+
+        it('says so when it is tried again', async () => {
+          const { bodies } = seedResearchRun('interrupted', 'research-run-2');
+          await act(async () => {
+            await getState().resumeResearch(CONV_ID, 'research-assistant', 'retry');
+          });
+          expect(bodies[0]?.research_resume).toMatchObject({ restarts_cancelled_plan: true });
+        });
+      });
+
+      it('names the plan it starts in a chat that keeps versions', async () => {
+        const { bodies } = seedResearchRun('awaiting_approval', 'research-run-1');
+        const saveMessage = jest
+          .spyOn(managedCloudChat, 'saveMessage')
+          .mockResolvedValue({ id: 'research-user' } as never);
+        useChatStore.setState((state) => ({
+          conversations: state.conversations.map((conversation) => ({
+            ...conversation,
+            activeLeafMessageId: null,
+          })),
+        }));
+        await act(async () => {
+          await getState().resumeResearch(CONV_ID, 'research-assistant', 'start', steps);
+        });
+        expect(bodies[0]?.research_resume).toMatchObject({
+          plan_message_id: 'research-assistant',
+        });
+        expect(bodies[0]?.research_resume).not.toHaveProperty('restarts_cancelled_plan');
+        saveMessage.mockRestore();
       });
 
       it('sends the server run id when an interrupted run is retried', async () => {

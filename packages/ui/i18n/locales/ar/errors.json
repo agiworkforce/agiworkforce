@@ -322,7 +322,8 @@
       "hours_few": "نحو {{count}} ساعات",
       "hours_many": "نحو {{count}} ساعة",
       "hours_other": "نحو {{count}} ساعة"
-    }
+    },
+    "openRunningChat": "فتح تلك المحادثة"
   },
   "friendly": {
     "pageOutdated": {

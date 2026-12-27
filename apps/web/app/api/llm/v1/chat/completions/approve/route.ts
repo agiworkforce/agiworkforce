@@ -34,7 +34,7 @@ import { logger } from '@/lib/logger';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { runAuthGate, type AuthGateSuccess } from '../lib/auth-gate';
-import { withManagedTurnSlot, type ManagedTurnSlotHold } from '../lib/turn-slot';
+import { resumedTurnKey, withManagedTurnSlot, type ManagedTurnSlotHold } from '../lib/turn-slot';
 import { resumedTurnLimitResponse } from '../lib/conversation-turn-admission';
 import { processRequest, type ProcessedRequest } from '../lib/request-processor';
 import { settleRefusedFreeTrial } from '../lib/settle-refused-free-trial';
@@ -823,7 +823,11 @@ async function admitAndDispatchApproval(request: NextRequest): Promise<NextRespo
   if (!authResult.ok) return authResult.response;
 
   return withManagedTurnSlot(
-    { userId: authResult.userId, planTier: authResult.subscription.plan_tier },
+    {
+      userId: authResult.userId,
+      planTier: authResult.subscription.plan_tier,
+      turnKey: await resumedTurnKey(request),
+    },
     (slotHold) => handleToolApproval(request, authResult, slotHold),
   );
 }

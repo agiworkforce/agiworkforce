@@ -103,6 +103,7 @@ import { useAgentNavPins } from '@/features/agents/hooks/use-agent-nav-pins';
 import { resolveAccountIdentity, type AccountIdentity } from './account-identity';
 import { AccountFooter, AccountFooterProvider } from './AccountFooter';
 import { useFailedConversationIds } from './use-failed-conversations';
+import { useRunningConversationIds } from './use-running-conversations';
 
 // A stable empty list, so the nav memoization below keeps its identity.
 const EMPTY_NAV_IDS: string[] = [];
@@ -264,13 +265,8 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
   const setStoreProjects = useProjectStore((s) => s.setProjects);
 
   const { isUnread, toggleUnread } = useUnreadConversations();
-  const loadingConversationIds = useChatStore((state) => state.loadingConversationIds);
-  const streamingConversationIds = useChatStore((state) => state.streamingConversationIds);
   const workModeByConversation = useChatStore((state) => state.workModeByConversation);
-  const runningConversationIds = useMemo(
-    () => new Set([...loadingConversationIds, ...streamingConversationIds]),
-    [loadingConversationIds, streamingConversationIds],
-  );
+  const runningConversationIds = useRunningConversationIds();
 
   const failedConversationIds = useFailedConversationIds();
   const sidebarSessions = useMemo<SidebarSession[]>(

@@ -4,6 +4,12 @@ import { CLOUD_AGENT_CANCELLATION_POLL_MS } from '@/lib/deadline-policy';
 import { withCloudAgentRunCancellation } from './cloud-agent-run-cancellation';
 
 vi.mock('server-only', () => ({}));
+const readers = vi.hoisted(() => ({ unreadSince: vi.fn<() => Promise<number | null>>() }));
+vi.mock('@/lib/managed-turn-slots', async (importOriginal) => ({
+  ...(await importOriginal<ManagedTurnSlotsModule>()),
+  turnUnreadSince: readers.unreadSince,
+  releaseManagedTurnSlotsOf: vi.fn(async () => undefined),
+}));
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
@@ -25,6 +31,8 @@ function waiting(signal: AbortSignal) {
     yield* [];
   })();
 }
+
+type ManagedTurnSlotsModule = typeof import('@/lib/managed-turn-slots');
 
 describe('managed run streaming cancellation watcher', () => {
   it('aborts the provider signal using a query scoped to the exact run and user', async () => {
@@ -102,5 +110,55 @@ describe('managed run streaming cancellation watcher', () => {
     await vi.advanceTimersByTimeAsync(CLOUD_AGENT_CANCELLATION_POLL_MS * 5);
     expect(query).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('an answer that nobody reads', () => {
+  const SILENCE_MS = 40_000;
+
+  /** Watches a provider that sends one chunk every `everyMs` and then nothing. */
+  async function watched(options: { chunks: number; everyMs: number }, forMs: number) {
+    const query = vi.fn(async () => [{ cancellation_requested: false }]);
+    const scope = {
+      ...input(query),
+      unread: { requestId: 'agi.chat.web.send.turn-1', silenceMs: SILENCE_MS },
+    };
+    const { signal } = scope.controller;
+    const provider = (async function* () {
+      for (let sent = 0; sent < options.chunks; sent += 1) {
+        await new Promise((resolve) => setTimeout(resolve, options.everyMs));
+        yield 'text';
+      }
+      yield* waiting(signal);
+    })();
+    const reading = (async () => {
+      for await (const _chunk of withCloudAgentRunCancellation(provider, scope)) void _chunk;
+    })();
+    await vi.advanceTimersByTimeAsync(forMs);
+    const ended = signal.aborted;
+    scope.controller.abort();
+    await reading;
+    return ended;
+  }
+
+  beforeEach(() => readers.unreadSince.mockReset());
+
+  it('is ended once it has been silent and unread for the time allowed', async () => {
+    readers.unreadSince.mockResolvedValue(Date.now());
+    expect(await watched({ chunks: 1, everyMs: 1_000 }, SILENCE_MS - 1_000)).toBe(false);
+    readers.unreadSince.mockResolvedValue(Date.now());
+    expect(await watched({ chunks: 1, everyMs: 1_000 }, SILENCE_MS + 3_000)).toBe(true);
+  });
+
+  it('goes on while it still writes', async () => {
+    readers.unreadSince.mockResolvedValue(Date.now());
+    expect(await watched({ chunks: 15, everyMs: 10_000 }, SILENCE_MS * 4)).toBe(false);
+  });
+
+  it('goes on while somebody reads it, or did a moment ago', async () => {
+    readers.unreadSince.mockResolvedValue(null);
+    expect(await watched({ chunks: 0, everyMs: 0 }, SILENCE_MS * 3)).toBe(false);
+    readers.unreadSince.mockImplementation(async () => Date.now() - 1_000);
+    expect(await watched({ chunks: 0, everyMs: 0 }, SILENCE_MS * 3)).toBe(false);
   });
 });

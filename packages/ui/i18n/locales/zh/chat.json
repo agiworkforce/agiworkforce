@@ -258,7 +258,10 @@
     "changeModel": "{{name}}，更换模型",
     "effort": "推理强度",
     "autoGuidance": "为每条消息选择模型",
-    "fileUpload": "上传文件"
+    "fileUpload": "上传文件",
+    "leftChatUnsent": "您在文件上传期间离开了对话，因此消息未发送。文字和文件已放回该对话的输入框。",
+    "leftNewChatUnsent": "您在文件上传期间离开了对话，因此消息未发送。文字和文件已放回新对话的输入框。",
+    "openLeftChat": "打开"
   },
   "bubble": {
     "assistantSaid": "AGI 说：",
@@ -329,7 +332,8 @@
     "searching": "正在搜索网络",
     "sourceMany": "{{n}} 个来源",
     "sourceOne": "{{n}} 个来源",
-    "synthesizing": "正在撰写报告"
+    "synthesizing": "正在撰写报告",
+    "planNotCancelled": "无法取消该计划。请检查网络连接后重试。"
   },
   "stats": {
     "billableTotal": "可计费合计",

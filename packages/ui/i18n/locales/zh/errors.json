@@ -274,7 +274,8 @@
       "minutes_other": "约 {{count}} 分钟",
       "hours_one": "约 {{count}} 小时",
       "hours_other": "约 {{count}} 小时"
-    }
+    },
+    "openRunningChat": "打开该对话"
   },
   "friendly": {
     "pageOutdated": {

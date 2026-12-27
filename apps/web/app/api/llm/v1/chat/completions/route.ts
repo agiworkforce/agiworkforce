@@ -68,6 +68,7 @@ import { createObservedProviderUsage } from '@/lib/services/managed-usage-accoun
 import {
   firstTokenDeadlineMs,
   firstTokenDeadlinesFor,
+  unreadSilenceMs,
   hasFirstTokenBudgetLeft,
   startProviderStreamWithinTurnDeadlines,
 } from './lib/provider-deadlines';
@@ -140,7 +141,12 @@ import {
   readRefusedQuestion,
   type RefusedQuestion,
 } from './lib/conversation-run-conflict';
-import { admitConversationTurn, admitRunlessTurn } from './lib/conversation-turn-admission';
+import {
+  admitConversationTurn,
+  admitRunlessTurn,
+  findRunningChat,
+} from './lib/conversation-turn-admission';
+import { refusalNamingRunningAnswer } from './lib/turn-place-refusal';
 import { requestCancelledResponse } from './lib/request-cancelled';
 import {
   hostedToolRunsUnasked,
@@ -159,6 +165,7 @@ import {
   managedUsageFailure,
   markManagedUsageProviderStarted,
 } from '@/lib/services/managed-usage-request-service';
+import { isManagedUsageIdempotencyKey } from '@/lib/services/managed-usage-key-format';
 import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
 import {
   findActiveCloudAgentRunForConversation,
@@ -416,6 +423,7 @@ async function conversationRunConflictResponse(
 async function concurrentTurnLimitResponse(
   userId: string,
   processed: ProcessedRequest,
+  db: DatabaseAdapter,
   turns: { limit: number; active: number },
 ): Promise<NextResponse> {
   await refundFailedReservation(
@@ -424,13 +432,18 @@ async function concurrentTurnLimitResponse(
     'request_failure',
     'concurrent_turn_limit_reached',
   );
-  return managedTurnSlotExhaustedResponse({
-    admitted: false,
-    limit: turns.limit,
-    active: turns.active,
-    slot: null,
-    denial: 'ceiling-reached',
-  });
+  return managedTurnSlotExhaustedResponse(
+    {
+      admitted: false,
+      limit: turns.limit,
+      active: turns.active,
+      slot: null,
+      denial: 'ceiling-reached',
+    },
+    resolveAgentOriginSurface(processed.chatSurface) === 'api'
+      ? null
+      : await findRunningChat(db, userId),
+  );
 }
 
 async function beginCloudAgentRun(
@@ -476,7 +489,7 @@ async function beginCloudAgentRun(
     });
     if (!admission.admitted) {
       return 'concurrentTurns' in admission
-        ? await concurrentTurnLimitResponse(userId, processed, admission.concurrentTurns)
+        ? await concurrentTurnLimitResponse(userId, processed, db, admission.concurrentTurns)
         : await conversationRunConflictResponse(
             userId,
             processed,
@@ -533,7 +546,7 @@ async function runlessTurnRefusal(
     });
     return admission.admitted
       ? null
-      : await concurrentTurnLimitResponse(userId, processed, admission.concurrentTurns);
+      : await concurrentTurnLimitResponse(userId, processed, db, admission.concurrentTurns);
   } catch (error) {
     logger.error(
       { error, userId, requestId: processed.requestId },
@@ -1686,6 +1699,18 @@ async function dispatchChatCompletions(
           userId,
           runId: run.id,
           controller: toolLoopCancellation,
+          ...(readerCanReattach && !isAgiWorkTurn
+            ? {
+                unread: {
+                  requestId: processed.requestId,
+                  silenceMs: unreadSilenceMs({
+                    model: processed.llmRequest.model,
+                    effort: processed.llmRequest.effort,
+                    usesTools,
+                  }),
+                },
+              }
+            : {}),
         }),
         processed,
         usage: toolLoopUsage,
@@ -2039,9 +2064,19 @@ async function admitAndDispatchTurn(request: NextRequest): Promise<NextResponse 
   if (!authResult.ok) return authResult.response;
 
   const { userId } = authResult;
+  const idempotencyKey = request.headers.get('idempotency-key')?.trim();
   const response = await timePhase(CHAT_TURN_PHASE.turnSlot, () =>
-    withManagedTurnSlot({ userId, planTier: authResult.subscription.plan_tier }, () =>
-      dispatchChatCompletions(request, authResult),
+    withManagedTurnSlot(
+      {
+        userId,
+        planTier: authResult.subscription.plan_tier,
+        turnKey:
+          idempotencyKey && isManagedUsageIdempotencyKey(idempotencyKey)
+            ? idempotencyKey
+            : undefined,
+      },
+      () => dispatchChatCompletions(request, authResult),
+      (slot) => refusalNamingRunningAnswer(request, authResult, slot),
     ),
   );
   if (authResult.termsNotice) attachHeaders(response, authResult.termsNotice);
