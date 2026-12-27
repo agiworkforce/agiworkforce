@@ -1,19 +1,34 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ModuleLibClientCsrf = typeof import('@/lib/client/csrf');
+type ModuleNavigation = typeof import('next/navigation');
+type ModuleReact = typeof import('react');
 import type {
   SupportDeskCaseDetail,
   SupportDeskInboxPage,
 } from '@agiworkforce/cloud-contracts/support';
 
-const navigation = vi.hoisted(() => ({ search: '', replace: vi.fn() }));
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: navigation.replace }),
-  usePathname: () => '/admin/support',
-  useSearchParams: () => new URLSearchParams(navigation.search),
-}));
+/** As Next does: the hook follows the address, whoever changed it and however. */
+const ADDRESS_CHANGED = 'test:address-changed';
+vi.mock('next/navigation', async (importOriginal) => {
+  const { useMemo, useSyncExternalStore } = await vi.importActual<ModuleReact>('react');
+  const subscribe = (changed: () => void) => {
+    window.addEventListener('popstate', changed);
+    window.addEventListener('test:address-changed', changed);
+    return () => {
+      window.removeEventListener('popstate', changed);
+      window.removeEventListener('test:address-changed', changed);
+    };
+  };
+  return {
+    ...(await importOriginal<ModuleNavigation>()),
+    useSearchParams: () => {
+      const search = useSyncExternalStore(subscribe, () => window.location.search);
+      return useMemo(() => new URLSearchParams(search), [search]);
+    },
+  };
+});
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
   ...(await importOriginal<ModuleLibClientCsrf>()),
   addCsrfHeaders: async (headers: Record<string, string>) => ({ ...headers, 'x-csrf-token': 't' }),
@@ -168,9 +183,19 @@ function renderDesk() {
 
 let fetchMock: ReturnType<typeof vi.fn>;
 
+const openAt = (search: string) =>
+  window.history.replaceState(null, '', `/admin/support${search ? `?${search}` : ''}`);
+
 beforeEach(() => {
   window.sessionStorage.clear();
-  navigation.search = `case=${TICKET}`;
+  for (const how of ['pushState', 'replaceState'] as const) {
+    const original = window.history[how].bind(window.history);
+    vi.spyOn(window.history, how).mockImplementation((...args) => {
+      original(...args);
+      window.dispatchEvent(new Event(ADDRESS_CHANGED));
+    });
+  }
+  openAt(`case=${TICKET}`);
   fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url.startsWith('/api/support/staff/tickets?')) return json(INBOX);
     if (url === `/api/support/staff/tickets/${TICKET}`) return json(DETAIL);
@@ -213,6 +238,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('SupportDesk', () => {
@@ -492,7 +518,7 @@ describe('SupportDesk', () => {
   });
 
   it('opens the reports pane on the one report a case links to', async () => {
-    navigation.search = `pane=feedback&report=${REPORT}`;
+    openAt(`pane=feedback&report=${REPORT}`);
     renderDesk();
     expect(await screen.findByRole('region', { name: 'Reports and feedback' })).toBeTruthy();
     await waitFor(() =>
@@ -502,8 +528,122 @@ describe('SupportDesk', () => {
     );
   });
 
+  describe('going back', () => {
+    const heading = () =>
+      screen.getByRole('region', { name: / cases$/ }).getAttribute('aria-label');
+    const rail = () => screen.getByRole('navigation', { name: 'Support views' });
+    const back = async () => {
+      const arrived = new Promise((resolve) =>
+        window.addEventListener('popstate', resolve, { once: true }),
+      );
+      act(() => window.history.back());
+      await act(async () => void (await arrived));
+    };
+
+    it('returns from a case to its list, and from a view to the one before', async () => {
+      openAt('');
+      renderDesk();
+      fireEvent.click(within(rail()).getByRole('button', { name: /^Resolved/ }));
+      expect(heading()).toBe('Resolved cases');
+      fireEvent.click(await screen.findByRole('button', { name: /AGI-20261213-ABCDEF12/ }));
+      await screen.findByRole('log', { name: 'Conversation with the customer' });
+
+      await back();
+      expect(screen.queryByRole('log')).toBeNull();
+      expect(heading()).toBe('Resolved cases');
+      await back();
+      expect(heading()).toBe('All open cases');
+    });
+
+    it('steps over filters, and adds nothing for a view that is already open', async () => {
+      openAt('');
+      renderDesk();
+      fireEvent.click(within(rail()).getByRole('button', { name: /^Closed/ }));
+      const entries = window.history.length;
+      fireEvent.click(within(rail()).getByRole('button', { name: /^Closed/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      fireEvent.change(screen.getByLabelText('Priority'), { target: { value: 'high' } });
+      expect(window.location.search).toBe('?view=closed&priority=high');
+      expect(window.history.length).toBe(entries);
+      await back();
+      expect(heading()).toBe('All open cases');
+    });
+  });
+
+  it('says a chosen view is loading instead of showing the cases of the one before', async () => {
+    openAt('');
+    let answer: (response: Response) => void = () => undefined;
+    const served = fetchMock.getMockImplementation() as (url: string) => Promise<Response>;
+    fetchMock.mockImplementation((url: string) =>
+      url.includes('view=closed')
+        ? new Promise<Response>((resolve) => {
+            answer = resolve;
+          })
+        : served(url),
+    );
+    renderDesk();
+    expect(await screen.findByText('AGI-20261213-ABCDEF12')).toBeTruthy();
+    const rail = screen.getByRole('navigation', { name: 'Support views' });
+    fireEvent.click(within(rail).getByRole('button', { name: /^Closed/ }));
+    expect(screen.getByText('Loading cases')).toBeTruthy();
+    expect(screen.queryByText('AGI-20261213-ABCDEF12')).toBeNull();
+    // The numbers beside the views stay while the list loads.
+    expect(within(rail).getByRole('button', { name: /^All open/ }).textContent).toBe('All open1');
+    await act(async () => answer(json({ ...INBOX, cases: [] })));
+    expect(await screen.findByText('Nothing in closed.')).toBeTruthy();
+  });
+
+  it('shows in History at once what this window changed', async () => {
+    const served = fetchMock.getMockImplementation() as (
+      url: string,
+      init?: RequestInit,
+    ) => Promise<Response>;
+    const changed = { ...DETAIL.case, priority: 'high', version: 4 };
+    let written = false;
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'PATCH') {
+        written = true;
+        return json({
+          case: changed,
+          conversation: DETAIL.conversation,
+          messages: [],
+          nextAfter: 0,
+          replayed: false,
+        });
+      }
+      if (written && url === `/api/support/staff/tickets/${TICKET}`) {
+        const event = {
+          id: 'e1',
+          actorKind: 'staff',
+          actor: { userId: 'user_support', displayName: 'Sam' },
+          eventType: 'priority_changed',
+          detail: {},
+          createdAt: ROW.createdAt,
+        };
+        return json({ ...DETAIL, case: changed, events: [event] });
+      }
+      return served(url, init);
+    });
+    renderDesk();
+    await screen.findByRole('log', { name: 'Conversation with the customer' });
+    fireEvent.change(screen.getByLabelText('Priority'), { target: { value: 'high' } });
+    const history = screen.getByRole('region', { name: 'History' });
+    expect(await within(history).findByText('Priority changed')).toBeTruthy();
+  });
+
+  it('goes back to waiting for the customer after a reply that resolved the case', async () => {
+    renderDesk();
+    const box = await screen.findByLabelText('Reply to the customer');
+    const then = screen.getByLabelText('After sending') as HTMLSelectElement;
+    fireEvent.change(box, { target: { value: 'All done.' } });
+    fireEvent.change(then, { target: { value: 'resolved' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
+    await waitFor(() => expect((box as HTMLTextAreaElement).value).toBe(''));
+    expect(then.value).toBe('awaiting_customer');
+  });
+
   it('offers every pane in the rail and in the narrow-screen view list', async () => {
-    navigation.search = '';
+    openAt('');
     renderDesk();
     const rail = screen.getByRole('navigation', { name: 'Support views' });
     const select = await screen.findByLabelText('View');

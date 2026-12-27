@@ -120,6 +120,8 @@ function ReplyBox({ detail }: { detail: SupportDeskCaseDetail }) {
       });
       await applyMutation(client, ticketId, response);
       draft.clear();
+      // A choice for this answer only: kept, it would resolve the case again with the next one.
+      setThen('awaiting_customer');
     } catch (sendError) {
       if (isUnseenMessage(sendError)) {
         const reloaded = await reloadCase(client, ticketId).catch(() => detail);

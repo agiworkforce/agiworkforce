@@ -395,6 +395,8 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - An answer from a specialist always shows in the open support window, also when you write, ask for a person or close the conversation just as it arrives.
 - The words of somebody who is not signed in are never shown as the customer's. A request to recover an account and an appeal sent while signed out are marked as not verified on the support desk, in its lists, its history and its alert e-mails, with the sender's address apart from the account they name, and the account holder does not see them as their own.
 - All conversations, the assistant's conversations, Review and Metrics on the support desk offer Try again when they cannot load, and offline they no longer claim that something was not sent.
+- Back in the browser closes a case and returns to the last view of the support desk instead of leaving it. A chosen view shows at once, and says that it loads instead of showing the cases of the view before.
+- History on a case shows your own change at once, and the choice Send and resolve counts for one answer only, so the next answer to a reopened case no longer resolves it again.
 
 ## [Unreleased, new look in VS Code], 2026-12-26
 
