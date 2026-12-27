@@ -100,7 +100,7 @@ export const HIGH_RISK_PATHS: readonly ImprovementRiskRule[] = [
     reason: 'a part of the product that manages access, money or private data',
   },
   {
-    pattern: /\/(CalculationCard|JsonLd|FilePreviewModal)\.tsx$/,
+    pattern: /\/(CalculationCard|JsonLd|FilePreviewModal|ServedListRow)\.tsx$/,
     reason: 'markup that is put into the page as it is',
   },
   { pattern: /\/(WebAppShell|WebSettingsModal)\.tsx$/, reason: 'where people sign out' },
