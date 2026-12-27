@@ -387,6 +387,7 @@ import {
   conversationHref,
   conversationShareHref,
   projectDeleteConfirm,
+  loadMoreChats,
   runSessionRowAction,
   toggleConversationArchive,
 } from '@shared/components/layout/sidebar-session-actions';
@@ -2483,10 +2484,18 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     },
     [displayedConversation?.model, displayedConversationId, setSelectedModelId, updateConversation],
   );
+  const changeModelOrSaySo = useCallback(
+    async (modelId: string): Promise<boolean> => {
+      const saved = await handleConversationModelChange(modelId);
+      if (!saved) toast.error('Could not save this conversation’s model. Try again.');
+      return saved;
+    },
+    [handleConversationModelChange],
+  );
   const unavailableModelNotice = (
     <UnavailableModelNotice
       substitution={modelSubstitution ?? planReplacedModel.notice}
-      onUseSuccessor={(modelId) => void handleConversationModelChange(modelId)}
+      onUseSuccessor={(modelId) => void changeModelOrSaySo(modelId)}
       onDismiss={() => {
         setModelSubstitution(null);
         planReplacedModel.dismiss();
@@ -2509,18 +2518,13 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             ...composerUsageBlock,
             actionLabel: `Use ${usageBlockAlternative.name}`,
             onRecover: () => {
-              void handleConversationModelChange(usageBlockAlternative.id).then((switched) => {
+              void changeModelOrSaySo(usageBlockAlternative.id).then((switched) => {
                 if (switched) setAccountUsageBlock(null);
               });
             },
           }
         : composerUsageBlock,
-    [
-      composerUsageBlock,
-      usageBlockAlternative,
-      handleConversationModelChange,
-      setAccountUsageBlock,
-    ],
+    [composerUsageBlock, usageBlockAlternative, changeModelOrSaySo, setAccountUsageBlock],
   );
   const cloudUsageBlock =
     localModelSelection === null ? composerUsageBlockWithAlternative : undefined;
@@ -5587,10 +5591,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
 
   const handleUseAutoInsteadOfProvider = useCallback(() => {
     handleDeclineProviderNotice();
-    void handleConversationModelChange(getBestAutoModeForTier(subscriptionTier)).then((saved) => {
-      if (!saved) toast.error('Could not save this conversation’s model. Try again.');
-    });
-  }, [handleConversationModelChange, handleDeclineProviderNotice, subscriptionTier]);
+    void changeModelOrSaySo(getBestAutoModeForTier(subscriptionTier));
+  }, [changeModelOrSaySo, handleDeclineProviderNotice, subscriptionTier]);
 
   useEffect(() => {
     if (!pendingByokHandoff) return;
@@ -6943,10 +6945,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     async (id: string, modelId: string) => {
       const targetModelId = resolveSelectableModelId(modelId);
       const limitCard = displayedMessages.find((message) => message.id === id)?.metadata?.paywall;
-      if (limitCard && !(await handleConversationModelChange(targetModelId))) return;
+      if (limitCard && !(await changeModelOrSaySo(targetModelId))) return;
       await handleRegenerateMessage(id, targetModelId);
     },
-    [displayedMessages, handleConversationModelChange, handleRegenerateMessage],
+    [changeModelOrSaySo, displayedMessages, handleRegenerateMessage],
   );
 
   const lastAssistantMessage = useMemo(
@@ -8517,7 +8519,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     onRetryLoad: () => void fetchConversations(),
     hasMoreSessions: hasMoreConversations,
     isLoadingMoreSessions: isLoadingMoreConversations,
-    onLoadMoreSessions: () => void loadMoreConversations(),
+    onLoadMoreSessions: () =>
+      void loadMoreChats(
+        loadMoreConversations,
+        t('chat:sidebar.loadFailed', "Couldn't load chats"),
+      ),
     mode: 'cloud' as const,
     headerSlot: <SidebarWordmark />,
     onNewChat: handleSidebarNewChat,

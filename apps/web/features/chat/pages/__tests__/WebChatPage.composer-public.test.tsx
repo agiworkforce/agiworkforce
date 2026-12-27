@@ -6,6 +6,7 @@ import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import type { ReactNode } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
@@ -28,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   exitVoiceSession: vi.fn(),
   enterVoiceSession: vi.fn(),
   sendMessage: vi.fn(),
+  useSuccessor: null as ((modelId: string) => void) | null,
   connectors: {
     connectedIds: new Set<string>(),
     sources: {} as Record<string, string>,
@@ -266,6 +268,12 @@ vi.mock('@features/billing/components/UpgradeConfirmDialog', () => ({
 vi.mock('@/features/time-focus/TimeFocusReminder', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   TimeFocusReminder: () => null,
+}));
+vi.mock('../../components/UnavailableModelNotice', () => ({
+  UnavailableModelNotice: ({ onUseSuccessor }: { onUseSuccessor: (modelId: string) => void }) => {
+    mocks.useSuccessor = onUseSuccessor;
+    return null;
+  },
 }));
 vi.mock('../../components/ConversationTitleMenu', async (importOriginal) => ({
   ...(await importOriginal<ScanModule7>()),
@@ -696,6 +704,21 @@ describe('the public chat window composer', () => {
       await act(async () => finishSave(true));
       expect(useModelStore.getState().selectedModelId).toBe(next.id);
       expect(getLastPick()?.modelId).toBe(next.id);
+    });
+
+    it('says so when the model that follows a retired one cannot be saved', async () => {
+      const said = vi.spyOn(toast, 'error');
+      mocks.updateConversation.mockResolvedValueOnce(false);
+      openConversation();
+      render(<WebChatPage />, { wrapper: PublicComposer });
+
+      await act(async () => mocks.useSuccessor!(next.id));
+
+      expect(said).toHaveBeenCalledExactlyOnceWith(
+        'Could not save this conversation’s model. Try again.',
+      );
+      expect(useModelStore.getState().selectedModelId).toBe('auto');
+      said.mockRestore();
     });
 
     it('goes back to the previous model when the choice cannot be saved', async () => {

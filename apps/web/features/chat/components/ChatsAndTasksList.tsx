@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
   Archive,
@@ -36,6 +37,7 @@ import { unarchivedProjects } from '@/features/projects/lib/unarchived-projects'
 import {
   conversationDeleteConfirm,
   conversationHref,
+  loadMoreChats,
 } from '@shared/components/layout/sidebar-session-actions';
 import { TASK_LABEL } from '@/features/chat/lib/agi-work';
 import {
@@ -98,6 +100,7 @@ function isPlainClick(event: React.MouseEvent): boolean {
 }
 
 export function ChatsAndTasksList() {
+  const { t } = useTranslation('chat');
   const router = useGuardedRouter();
   const {
     conversations,
@@ -499,7 +502,14 @@ export function ChatsAndTasksList() {
               variant="ghost"
               className={cn(PILL, 'gap-1.5')}
               disabled={loadingMore}
-              onClick={() => (searching ? search.loadMore() : void loadMoreConversations())}
+              onClick={() =>
+                searching
+                  ? search.loadMore()
+                  : void loadMoreChats(
+                      loadMoreConversations,
+                      t('sidebar.loadFailed', "Couldn't load chats"),
+                    )
+              }
             >
               {loadingMore && <Spinner size="sm" />}
               {loadingMore ? 'Loading more' : 'Load more'}
