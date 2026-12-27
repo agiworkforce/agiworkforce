@@ -489,7 +489,7 @@ function RenderedDeck({ fileId, title, manifest, className }: Omit<RenderedPages
                 height={entry.height}
                 label={`${title}, slide ${entry.page}`}
                 lazy
-                className="rounded-lg border border-border/40"
+                className="rounded-lg border border-border"
               />
             </li>
           ))}
@@ -531,12 +531,12 @@ function RenderedStack({ fileId, title, manifest, className }: Omit<RenderedPage
 
   return (
     <div
-      className={cn('flex h-full w-full flex-col bg-muted/20', className)}
+      className={cn('flex h-full w-full flex-col bg-muted', className)}
       data-testid="rendered-pages"
     >
       <div className="flex items-center justify-between gap-2 border-b border-border bg-background px-3 py-1">
         <span
-          className="rounded-full bg-muted px-2.5 py-0.5 text-xs tabular-nums text-muted-foreground"
+          className="rounded-compact bg-muted px-2.5 py-0.5 text-xs tabular-nums text-muted-foreground"
           data-testid="rendered-page-indicator"
         >
           Page {view.current} / {manifest.totalPages}
@@ -557,7 +557,7 @@ function RenderedStack({ fileId, title, manifest, className }: Omit<RenderedPage
                 height={entry.height}
                 label={`${title}, page ${entry.page}`}
                 lazy
-                className="rounded-sm border border-border/40 shadow-sm"
+                className="rounded-sm border border-border "
               />
             </li>
           ))}

@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The messages of a chat: reading, copying, editing, retrying, versions and branches, rating, reporting, and the notices under an answer. Tables, code, maps and cards inside an answer are in `chat/answer-blocks.md`; tools and approvals in `chat/tools-approvals-and-tasks.md`.
 
@@ -262,6 +262,8 @@ First run: to confirm
 | 24 | Click "Branch conversation from here" | "Creating branch…", then a new chat that ends at this answer; the first chat is unchanged | 15 s |
 
 A line "Previous chats this answer used" appears when the answer drew on earlier chats; each link reads "Open the source conversation" with its title and date, and opens that chat. BLOCKED on the test model. "Sources" (read aloud "Show sources") is there when the answer has sources.
+
+A request for approval that was set aside with "Write a message instead" has a button "Answer" beside its line; `chat/tools-approvals-and-tasks.md` tests it.
 
 ### Edge cases
 

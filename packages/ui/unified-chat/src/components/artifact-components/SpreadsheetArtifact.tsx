@@ -120,7 +120,7 @@ function SheetTabs({
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             index === activeIndex
               ? 'bg-muted font-medium text-foreground'
-              : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+              : 'text-muted-foreground hover:bg-muted hover:text-foreground',
           )}
         >
           {sheet.name}

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { act, render } from '@testing-library/react';
 import type { ChatMessage } from '@agiworkforce/unified-chat';
+import { ApprovalDockProvider } from '../approvals/ApprovalDock';
 import { ChatMessageList } from './ChatMessageList';
 
 const scrollToRow = vi.fn();
@@ -136,5 +137,31 @@ describe('the first question of a new chat', () => {
     });
 
     expect(scrollToRow).not.toHaveBeenCalledWith(expect.objectContaining({ align: 'end' }));
+  });
+});
+
+describe('a permission question at the message box', () => {
+  beforeEach(() => scrollToRow.mockClear());
+
+  it('lets go of the pinned question, so the lines above the box say why AGI asks', () => {
+    const messages = [
+      userMessage('u1', 'Round the prices and tell Lena.'),
+      streamingAnswer('a1', 'I would like to tell her.'),
+    ];
+    const list = (shownKey: string | null) => (
+      <ApprovalDockProvider
+        value={{ holds: () => true, holdsTurn: () => true, shownKey, resume: null }}
+      >
+        <ChatMessageList messages={messages} conversationId="chat" isConversationStreaming />
+      </ApprovalDockProvider>
+    );
+    vi.useFakeTimers();
+    const view = render(list(null));
+    act(() => vi.runOnlyPendingTimers());
+    scrollToRow.mockClear();
+    view.rerender(list('a1:call_1'));
+    act(() => vi.runOnlyPendingTimers());
+    vi.useRealTimers();
+    expect(scrollToRow).toHaveBeenCalledWith(expect.objectContaining({ align: 'end' }));
   });
 });

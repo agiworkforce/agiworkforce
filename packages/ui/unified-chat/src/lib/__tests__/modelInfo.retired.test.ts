@@ -24,7 +24,7 @@ describe('a turn answered by a model that has since been retired', () => {
   it('keeps the free-pool disclosure on a retired model', () => {
     const record = preserved[0]!;
     expect(getManagedModelPresentationLabel(record.id, { freePool: true })).toBe(
-      `${record.displayName} · via free pool`,
+      `${record.displayName}, via free pool`,
     );
   });
 });

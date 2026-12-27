@@ -87,11 +87,11 @@ export function ArtifactVersionHistory({
                 <span className="text-sm font-medium text-[var(--chat-text-primary)]">
                   Version {summary.index + 1}
                   {isLatest ? (
-                    <span className="font-normal text-[var(--chat-text-muted)]"> · Latest</span>
+                    <span className="font-normal text-[var(--chat-text-muted)]">, latest</span>
                   ) : null}
                 </span>
                 <span className="w-full truncate text-xs text-[var(--chat-text-muted)]">
-                  {summary.when ? `${summary.when} · ${summary.change}` : summary.change}
+                  {summary.when ? `${summary.when}, ${summary.change}` : summary.change}
                 </span>
               </button>
               {canRestore ? (

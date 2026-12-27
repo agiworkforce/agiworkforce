@@ -61,7 +61,7 @@ export function BrowserNotificationStatus({ id }: { id: string }) {
               href={ALLOW_NOTIFICATIONS_HREF}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[var(--text-1)] underline underline-offset-4"
+              className="text-[var(--chat-accent-primary-text)] underline underline-offset-4"
             >
               How to allow
             </a>

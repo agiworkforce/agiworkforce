@@ -20,7 +20,7 @@ describe('StreamingArtifactView · progressive render from a simulated stream', 
     render(<StreamingArtifactView artifact={makeArtifact('<!DOCTYPE html>\n<html>')} />);
 
     expect(screen.getByText('Emoji Popper')).toBeInTheDocument();
-    expect(screen.getByText('· HTML')).toBeInTheDocument();
+    expect(screen.getByText('HTML')).toBeInTheDocument();
     expect(screen.getByText('Writing…')).toBeInTheDocument();
     expect(screen.getByTestId('streaming-artifact-code').textContent).toContain(
       '<!DOCTYPE html>\n<html>',

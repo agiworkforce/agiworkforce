@@ -20,6 +20,7 @@ const sendMessage = z.object({
     browseWeb: z.boolean().optional(),
     standalone: z.boolean().optional(),
     added: z.array(z.string().max(MAX_SEND_MESSAGE_CHARS)).max(MAX_ADDED_PARTS).optional(),
+    retryOf: z.string().min(1).max(200).optional(),
     followUpBehavior: z.enum(['queue', 'steer']).optional(),
     clientMessageId: z
       .string()

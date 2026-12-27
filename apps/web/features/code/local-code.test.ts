@@ -207,14 +207,14 @@ describe('local code surface', () => {
 
   it('reads the folder, branch, model and trust into one line', () => {
     expect(localSessionContext({ ...session, model: catalogModelId }, group())).toBe(
-      `qa-project · main · ${catalogModelName} · Your key`,
+      `qa-project, main, ${catalogModelName}, Your key`,
     );
   });
 
   it('drops a branch a folder does not have rather than printing its absence', () => {
     expect(
       localSessionContext({ ...session, model: catalogModelId }, group({ branch: null })),
-    ).toBe(`qa-project · ${catalogModelName} · Your key`);
+    ).toBe(`qa-project, ${catalogModelName}, Your key`);
   });
 
   it('says a missing key in the desktop\u2019s own words, naming the terminal command', () => {
@@ -915,7 +915,6 @@ describe('why an approval is on screen', () => {
   it('does not say a change stays in the folder, only where the session works', () => {
     expect(localApprovalFacts(approval, 'C:\\work\\orders-api\\')).toEqual([
       'The session works in orders-api.',
-      'Medium risk.',
     ]);
   });
 

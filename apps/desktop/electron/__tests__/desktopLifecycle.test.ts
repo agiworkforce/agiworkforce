@@ -38,6 +38,7 @@ const createdWindows: Array<{ hide: ReturnType<typeof vi.fn>; show: ReturnType<t
 let loading = true;
 let pageUrl = 'https://agiworkforce.com/chat';
 let zoomFactor = 1;
+const unsavedWindows = new Set<number>();
 
 vi.mock('electron', () => {
   class BrowserWindow {
@@ -59,6 +60,7 @@ vi.mock('electron', () => {
       setZoomLevel: vi.fn(),
       getZoomFactor: () => zoomFactor,
       focus: vi.fn(),
+      executeJavaScript: vi.fn(async () => unsavedWindows.has(this.id)),
     };
     constructor(public options: unknown) {
       createdWindows.push(this);
@@ -138,7 +140,7 @@ vi.mock('electron', () => {
     },
     clipboard: { writeText: vi.fn() },
     desktopCapturer: { getSources: vi.fn(async () => []) },
-    dialog: { showMessageBox: vi.fn() },
+    dialog: { showMessageBox: vi.fn(), showMessageBoxSync: vi.fn(() => 0) },
     ipcMain: {
       handle: vi.fn((channel: string, handler: Listener) => ipcHandlers.set(channel, handler)),
       on: vi.fn(),
@@ -185,6 +187,7 @@ const agiCode = vi.hoisted(() => ({
   running: false,
   turns: 0 as number | null,
   halt: vi.fn(),
+  stop: vi.fn(async () => undefined),
   configuration: null as AgiCodeConfiguration | null,
 }));
 vi.mock('../agiCode', async (importOriginal) => ({
@@ -195,6 +198,7 @@ vi.mock('../agiCode', async (importOriginal) => ({
   agiCodeIsRunning: () => agiCode.running,
   agiCodeRunningTurns: async () => agiCode.turns,
   haltAgiCode: agiCode.halt,
+  stopAgiCode: agiCode.stop,
 }));
 
 let trayHandlers: Record<string, unknown> | null = null;
@@ -361,6 +365,22 @@ function beforeQuit(): { preventDefault: ReturnType<typeof vi.fn> } {
   if (!handler) throw new Error('no before-quit handler');
   const event = { preventDefault: vi.fn() };
   handler(event);
+  return event;
+}
+
+function menuActions(): import('../appMenu').AppMenuActions {
+  appHandlers.get('browser-window-focus')?.();
+  const actions = vi.mocked(installAppMenu).mock.calls.at(-1)?.[0];
+  if (!actions) throw new Error('the menu was never installed');
+  return actions;
+}
+
+function leaveUnsavedPage(answer: 'stay' | 'leave'): { preventDefault: ReturnType<typeof vi.fn> } {
+  const listener = windowHandlers.get('will-prevent-unload')?.[0];
+  if (!listener) throw new Error('nothing asks about unsaved changes');
+  vi.mocked(electron.dialog.showMessageBoxSync).mockReturnValueOnce(answer === 'leave' ? 1 : 0);
+  const event = { preventDefault: vi.fn() };
+  listener(event);
   return event;
 }
 
@@ -758,6 +778,142 @@ describe('quitting with work in flight', () => {
 
     expect(quit).toHaveBeenCalledTimes(1);
     expect(beforeQuit().preventDefault).not.toHaveBeenCalled();
+  });
+});
+
+describe('leaving a page with unsaved changes', () => {
+  beforeEach(() => {
+    showMessageBox.mockReset();
+    vi.mocked(electron.dialog.showMessageBoxSync).mockClear();
+    quit.mockClear();
+    shellRuns = 0;
+    remoteStatus = 'idle';
+    pageUrl = 'https://agiworkforce.com/chat';
+    emit({ type: 'runtime-stopped', message: 'reset' });
+  });
+
+  afterEach(() => {
+    shellRuns = 0;
+    downloadedVersion = null;
+    pageUrl = 'https://agiworkforce.com/chat';
+  });
+
+  it('asks in front of the page and stays unless the person chooses to leave', () => {
+    createdWindows[0]?.show.mockClear();
+
+    expect(leaveUnsavedPage('stay').preventDefault).not.toHaveBeenCalled();
+
+    expect(vi.mocked(electron.dialog.showMessageBoxSync).mock.calls).toEqual([
+      [
+        createdWindows[0],
+        {
+          type: 'question',
+          title: 'Unsaved changes',
+          message: 'Discard unsaved changes?',
+          detail: 'Your changes have not been saved. If you leave now, they will be lost.',
+          buttons: ['Keep editing', 'Discard'],
+          defaultId: 0,
+          cancelId: 0,
+          noLink: true,
+        },
+      ],
+    ]);
+    expect(createdWindows[0]?.show).toHaveBeenCalledTimes(1);
+    expect(leaveUnsavedPage('leave').preventDefault).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for every window before it stops AGI Code, so one refusal keeps everything', async () => {
+    const dialogSync = vi.mocked(electron.dialog.showMessageBoxSync);
+    menuActions().newWindow();
+    const second = createdWindows.at(-1) as unknown as {
+      id: number;
+      isDestroyed: () => boolean;
+    };
+    agiCode.stop.mockClear();
+    agiCode.running = true;
+    unsavedWindows.add(second.id);
+    try {
+      dialogSync.mockReturnValueOnce(0);
+      expect(beforeQuit().preventDefault).toHaveBeenCalledTimes(1);
+      await settle();
+      expect(dialogSync).toHaveBeenCalledTimes(1);
+      expect(showMessageBox).not.toHaveBeenCalled();
+      expect(agiCode.stop).not.toHaveBeenCalled();
+      expect(quit).not.toHaveBeenCalled();
+
+      dialogSync.mockReturnValueOnce(1);
+      beforeQuit();
+      await settle();
+      expect(agiCode.stop).toHaveBeenCalledTimes(1);
+      expect(quit).toHaveBeenCalledTimes(1);
+    } finally {
+      leaveUnsavedPage('stay');
+      agiCode.running = false;
+      unsavedWindows.clear();
+      second.isDestroyed = () => true;
+    }
+  });
+
+  it('asks about running work again at the next quit after Stay', async () => {
+    shellRuns = 1;
+    showMessageBox.mockResolvedValue({ response: 1, checkboxChecked: false });
+    beforeQuit();
+    await settle();
+    expect(quit).toHaveBeenCalledTimes(1);
+    expect(beforeQuit().preventDefault).not.toHaveBeenCalled();
+
+    leaveUnsavedPage('stay');
+
+    expect(beforeQuit().preventDefault).toHaveBeenCalledTimes(1);
+    await settle();
+    expect(showMessageBox).toHaveBeenCalledTimes(2);
+
+    leaveUnsavedPage('leave');
+    expect(beforeQuit().preventDefault).not.toHaveBeenCalled();
+    leaveUnsavedPage('stay');
+  });
+
+  it('asks about running work again after Stay stopped the restart into an update', async () => {
+    const restart = ipcHandlers.get(ELECTRON_IPC_CHANNELS.restartToUpdate);
+    const frame = { url: 'https://agiworkforce.com/chat' };
+    downloadedVersion = '1.3.0';
+    await restart?.({ senderFrame: frame, sender: { mainFrame: frame } });
+
+    leaveUnsavedPage('stay');
+
+    shellRuns = 1;
+    showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+    expect(beforeQuit().preventDefault).toHaveBeenCalledTimes(1);
+    await settle();
+  });
+
+  it('hides the window on a Mac again after Stay', () => {
+    const realPlatform = process.platform;
+    Object.defineProperty(process, 'platform', { value: 'darwin', configurable: true });
+    try {
+      beforeQuit();
+      leaveUnsavedPage('stay');
+
+      const event = { preventDefault: vi.fn() };
+      for (const listener of windowOwnHandlers.get('close') ?? []) listener(event);
+      expect(event.preventDefault).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(process, 'platform', { value: realPlatform, configurable: true });
+    }
+  });
+
+  it('opens the same page again after Stay refused it once', () => {
+    const open = trayHandlers?.['onOpenSession'] as (rootId: string, threadId: string) => void;
+    loadedUrls.length = 0;
+    open('root-1', 'thread-unsaved');
+    expect(loadedUrls).toHaveLength(1);
+
+    leaveUnsavedPage('stay');
+    open('root-1', 'thread-unsaved');
+
+    expect(loadedUrls).toHaveLength(2);
+    expect(loadedUrls[1]).toBe(loadedUrls[0]);
+    leaveUnsavedPage('stay');
   });
 });
 
@@ -1284,13 +1440,6 @@ describe('the update buttons', () => {
 });
 
 describe('menu commands with a second window open', () => {
-  function menuActions(): import('../appMenu').AppMenuActions {
-    appHandlers.get('browser-window-focus')?.();
-    const actions = vi.mocked(installAppMenu).mock.calls.at(-1)?.[0];
-    if (!actions) throw new Error('the menu was never installed');
-    return actions;
-  }
-
   it('opens New Chat and Settings in the window in front, not the first one', () => {
     menuActions().newWindow();
     const [first, second] = createdWindows as unknown as Array<{
@@ -1326,13 +1475,6 @@ describe('menu commands with a second window open', () => {
 });
 
 describe('Help > Troubleshooting > Clear Cache and Restart', () => {
-  function menuActions(): import('../appMenu').AppMenuActions {
-    appHandlers.get('browser-window-focus')?.();
-    const actions = vi.mocked(installAppMenu).mock.calls.at(-1)?.[0];
-    if (!actions) throw new Error('the menu was never installed');
-    return actions;
-  }
-
   function cloudSession() {
     return electron.session.fromPartition('persist:agi-cloud') as unknown as Record<
       'clearCache' | 'clearCodeCaches' | 'clearStorageData',
@@ -1376,7 +1518,25 @@ describe('Help > Troubleshooting > Clear Cache and Restart', () => {
     expect(cloudSession().clearStorageData).toHaveBeenCalledWith({
       storages: ['shadercache', 'cachestorage'],
     });
-    expect(electron.app.relaunch).toHaveBeenCalledTimes(1);
     expect(quit).toHaveBeenCalledTimes(1);
+    appHandlers.get('will-quit')?.();
+    expect(electron.app.relaunch).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not start again at a later quit once the person stayed on an unsaved page', async () => {
+    showMessageBox.mockReset();
+    showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+    vi.mocked(electron.app.relaunch).mockClear();
+    quit.mockClear();
+
+    menuActions().clearCacheAndRestart();
+    await settle();
+    await settle();
+    expect(quit).toHaveBeenCalledTimes(1);
+
+    leaveUnsavedPage('stay');
+    appHandlers.get('will-quit')?.();
+
+    expect(electron.app.relaunch).not.toHaveBeenCalled();
   });
 });

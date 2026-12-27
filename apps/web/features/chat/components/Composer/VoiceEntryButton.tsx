@@ -31,10 +31,10 @@ export function VoiceEntryButton({
       title={LABEL}
       aria-label={LABEL}
       className={cn(
-        'relative flex h-9 min-h-0 w-9 shrink-0 touch-manipulation items-center justify-center rounded-full transition-colors',
+        'relative flex h-9 min-h-0 w-9 shrink-0 touch-manipulation items-center justify-center rounded-md transition-colors',
         primary
           ? 'bg-[var(--chat-text-primary)] text-[var(--chat-bg)] hover:opacity-80'
-          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
         PHONE_TOUCH_HIT_AREA_CLASS,
         disabled && 'cursor-not-allowed opacity-50',
         className,

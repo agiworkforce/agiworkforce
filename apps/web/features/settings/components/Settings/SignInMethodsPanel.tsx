@@ -609,7 +609,7 @@ function OwnedSignInMethodsPanel({
                       used ? `Last used ${used}` : 'Not used yet',
                     ]
                       .filter(Boolean)
-                      .join(' · ')}
+                      .join(', ')}
                   >
                     {identity.removable ? (
                       <button

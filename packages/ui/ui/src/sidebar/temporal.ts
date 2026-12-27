@@ -1,41 +1,23 @@
-import type { SidebarTemporalGroup } from './types';
+const MINUTE_MS = 60_000;
 
-export const TEMPORAL_LABELS: Record<SidebarTemporalGroup, string> = {
-  today: 'Today',
-  yesterday: 'Yesterday',
-  thisWeek: 'This Week',
-  last7Days: 'Last 7 Days',
-  last30Days: 'Last 30 Days',
-  older: 'Older',
-};
+const AGO_UNITS: ReadonlyArray<[Intl.RelativeTimeFormatUnit, number]> = [
+  ['year', 525_600],
+  ['month', 43_200],
+  ['week', 10_080],
+  ['day', 1_440],
+  ['hour', 60],
+  ['minute', 1],
+];
 
-export function getTemporalGroup(date: Date): SidebarTemporalGroup {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-  const thisWeekStart = new Date(today);
-  thisWeekStart.setDate(thisWeekStart.getDate() - today.getDay());
-  const sevenDaysAgo = new Date(today);
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-  const thirtyDaysAgo = new Date(today);
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-  const conversationDate = new Date(date);
-
-  if (conversationDate >= today) {
-    return 'today';
-  } else if (conversationDate >= yesterday && conversationDate < today) {
-    return 'yesterday';
-  } else if (conversationDate >= thisWeekStart && conversationDate < yesterday) {
-    return 'thisWeek';
-  } else if (conversationDate >= sevenDaysAgo) {
-    return 'last7Days';
-  } else if (conversationDate >= thirtyDaysAgo) {
-    return 'last30Days';
-  } else {
-    return 'older';
-  }
+/** How long ago a chat was used, short enough for its row, in the reader's language. */
+export function compactAgo(date: Date, now: number = Date.now(), locale?: string): string {
+  const minutes = Math.max(0, Math.floor((now - date.getTime()) / MINUTE_MS));
+  const [unit, size] = AGO_UNITS.find(([, each]) => minutes >= each) ?? ['minute', 1];
+  const numeric = minutes === 0 ? 'auto' : 'always';
+  return new Intl.RelativeTimeFormat(locale, { numeric, style: 'narrow' }).format(
+    -Math.floor(minutes / size),
+    unit,
+  );
 }
 
 export function toSafeDate(raw: Date | string | undefined): Date {

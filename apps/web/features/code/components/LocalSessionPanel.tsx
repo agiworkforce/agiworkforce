@@ -185,7 +185,7 @@ function subagentCounts(tasks: readonly DeveloperChildTask[]): string {
     return count > 0 ? `${count} ${DEVELOPER_CHILD_TASK_STATE_LABELS[state].toLowerCase()}` : null;
   })
     .filter((part): part is string => part !== null)
-    .join(' · ');
+    .join(', ');
 }
 
 function LocalSubagents({ tasks }: { tasks: readonly DeveloperChildTask[] }) {
@@ -197,15 +197,15 @@ function LocalSubagents({ tasks }: { tasks: readonly DeveloperChildTask[] }) {
   return (
     <details className={styles['notice']} data-testid="local-subagents" open={active}>
       <summary>
-        Subagents ({tasks.length}) · {subagentCounts(tasks)}
+        Subagents ({tasks.length}), {subagentCounts(tasks)}
       </summary>
       <ul className="space-y-2">
         {tasks.map((task) => (
           <li key={task.id} id={`local-child-${task.id}`} data-state={task.state}>
             <span>{task.title}</span>
             <span className="text-muted-foreground">
-              {' '}
-              · {DEVELOPER_CHILD_TASK_STATE_LABELS[task.state]}
+              {', '}
+              {DEVELOPER_CHILD_TASK_STATE_LABELS[task.state]}
             </span>
             {task.state === 'paused' && (
               <p className="text-muted-foreground">

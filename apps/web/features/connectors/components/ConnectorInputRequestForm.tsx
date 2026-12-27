@@ -183,7 +183,7 @@ function ConnectorInputFieldControl({
           onChange={(event) => onChange(event.target.value)}
           className={cn(
             'h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:h-11',
-            error && 'border-destructive',
+            error && 'border-border',
           )}
         >
           {field.required ? (

@@ -68,7 +68,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     this._view = webviewView;
 
     const nonce = getNonce();
-    const initialMode = this._stateManager.mode ?? Config.agentMode();
+    const initialMode = this._stateManager.sessionAgentMode();
     const initialEffort = this._stateManager.effort ?? Config.agentEffort();
     const initialModel = normalizeConfiguredModelId(Config.model());
     const supportsEffort = this._stateManager.modelSupportsEffort(initialModel);
@@ -266,8 +266,8 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   }
 
   /**
-   * Resending through the composer is what makes the retried turn carry the
-   * model, mode and browse setting the composer holds now.
+   * Resending through the chat is what makes the retried turn carry the model
+   * and mode it shows now.
    */
   public resendInChat(
     text: string,
@@ -299,6 +299,12 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
 
   public get onDidChangeActiveModel(): vscode.Event<string> {
     return this._stateManager.onDidChangeActiveModel;
+  }
+
+  public get onDidChangeAgentMode(): vscode.Event<
+    ReturnType<ChatStateManager['sessionAgentMode']>
+  > {
+    return this._stateManager.onDidChangeAgentMode;
   }
 
   public selectModel(modelId: string): Promise<'conversation' | 'default'> {

@@ -260,7 +260,7 @@ export class ChatEditorPanel {
       this.panel.webview,
       extensionUri,
       getNonce(),
-      Config.agentMode(),
+      this.stateManager.sessionAgentMode(),
       Config.agentEffort(),
       this.stateManager.modelSupportsEffort(model),
       this.stateManager.meterCollapsed,
@@ -320,6 +320,10 @@ export class ChatEditorPanel {
 
   exportConversation(): Promise<void> {
     return this.stateManager.exportConversation();
+  }
+
+  sessionAgentMode(): ReturnType<ChatStateManager['sessionAgentMode']> {
+    return this.stateManager.sessionAgentMode();
   }
 
   editsAutomatically(): boolean {

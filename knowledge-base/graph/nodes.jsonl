@@ -4899,7 +4899,6 @@
 {"id": "test:apps/web/features/notifications/components/__tests__/NotificationBell.test.tsx", "type": "test", "title": "apps/web/features/notifications/components/__tests__/NotificationBell.test.tsx", "path": "apps/web/features/notifications/components/__tests__/NotificationBell.test.tsx"}
 {"id": "test:apps/web/features/notifications/hooks/__tests__/useNotificationFeed.test.tsx", "type": "test", "title": "apps/web/features/notifications/hooks/__tests__/useNotificationFeed.test.tsx", "path": "apps/web/features/notifications/hooks/__tests__/useNotificationFeed.test.tsx"}
 {"id": "test:apps/web/app/api/notifications/__tests__/route.test.ts", "type": "test", "title": "apps/web/app/api/notifications/__tests__/route.test.ts", "path": "apps/web/app/api/notifications/__tests__/route.test.ts"}
-{"id": "test:apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx", "type": "test", "title": "apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx", "path": "apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx"}
 {"id": "api:PATCH", "type": "endpoint", "title": "", "path": ""}
 {"id": "table:notifications", "type": "table", "title": "", "path": ""}
 {"id": "api:GET /api/notifications", "type": "endpoint", "title": "", "path": ""}

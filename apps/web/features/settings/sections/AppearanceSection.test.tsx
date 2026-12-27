@@ -130,7 +130,7 @@ describe('AppearanceSection page', () => {
     render(<AppearanceSection />);
 
     expect(screen.queryAllByRole('heading', { level: 2 })).toEqual([]);
-    for (const name of ['Theme', 'Accent colour', 'Motion']) {
+    for (const name of ['Theme', 'Accent color', 'Motion']) {
       expect(screen.getByRole('group', { name })).toBeVisible();
     }
     for (const name of ['Contrast', 'Chat font', 'Chat text size', 'Code theme']) {
@@ -182,7 +182,7 @@ describe('AppearanceSection accent, contrast and code controls', () => {
   it('offers every registered accent and marks the active one', () => {
     render(<AppearanceSection />);
 
-    const group = screen.getByRole('group', { name: 'Accent colour' });
+    const group = screen.getByRole('group', { name: 'Accent color' });
     expect(group).toBeVisible();
     for (const accent of ACCENT_COLORS) {
       expect(screen.getByRole('button', { name: `${accent.label} accent` })).toBeVisible();

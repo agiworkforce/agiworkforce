@@ -25,22 +25,22 @@ function renderSidebar(overrides: Partial<SidebarSession>[] = []) {
 }
 
 describe('Sidebar empty state', () => {
-  it('keeps the conversation count and hides the empty state when a group is collapsed', async () => {
+  it('keeps the conversation count and hides the empty state when the heading is folded', async () => {
     renderSidebar();
 
-    expect(screen.queryByText('No conversations yet')).toBeNull();
+    expect(screen.queryByText('No chats yet')).toBeNull();
     const group = screen.getByRole('button', { expanded: true });
     await userEvent.click(group);
 
     expect(group.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByText('No conversations yet')).toBeNull();
+    expect(screen.queryByText('No chats yet')).toBeNull();
   });
 
-  it('names the temporal group without a trailing conversation count', () => {
+  it('names the heading without a trailing conversation count', () => {
     renderSidebar();
 
     const group = screen.getByRole('button', { expanded: true });
-    expect(group.textContent).toBe('Today');
+    expect(group.textContent).toBe('Recents');
   });
 
   it('still reports an account with nothing in it as empty', () => {
@@ -57,7 +57,7 @@ describe('Sidebar empty state', () => {
       />,
     );
 
-    expect(screen.getByText('No conversations yet')).not.toBeNull();
+    expect(screen.getByText('No chats yet')).not.toBeNull();
   });
 
   it('gives the empty-state call to action a 24px target', () => {

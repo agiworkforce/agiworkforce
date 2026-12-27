@@ -147,12 +147,12 @@ button.file:hover {
 
 .stepFailed,
 button.stepFailed:hover {
-  background: color-mix(in srgb, var(--chat-destructive) 9%, transparent);
+  background: color-mix(in srgb, var(--chat-destructive) 9%, var(--chat-bg));
 }
 
 :global(html.dark) .stepFailed,
 :global(html.dark) button.stepFailed:hover {
-  background: color-mix(in srgb, var(--chat-destructive) 18%, transparent);
+  background: color-mix(in srgb, var(--chat-destructive) 18%, var(--chat-bg));
 }
 
 .glyph {

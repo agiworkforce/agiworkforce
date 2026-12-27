@@ -27,18 +27,15 @@ describe('hiding sidebar destinations', () => {
     expect(ids).toContain('projects');
   });
 
-  it('refuses to hide Chat even when asked directly', () => {
-    // A rail without Chat has no way back to the conversation list.
-    expect(build(['chat-home']).map((i) => i.id)).toContain('chat-home');
+  it('draws no row for Chat, which the Home button and New chat lead to, hidden or not', () => {
+    expect(build([]).map((i) => i.id)).not.toContain('chat-home');
+    expect(build(['chat-home'])).toHaveLength(build([]).length);
   });
 
-  it('leaves at least Chat standing when every id is hidden', () => {
+  it('can hide every row, because Home and New chat are not among them', () => {
     const everything = APP_NAV_DESTINATIONS.map((d) => d.id);
-    const ids = build(everything, true).map((i) => i.id);
-
-    expect(ids).toEqual(['chat-home']);
+    expect(build(everything, true)).toEqual([]);
   });
-
   it('ignores an unknown id rather than throwing', () => {
     expect(() => build(['not-a-destination'])).not.toThrow();
     expect(build(['not-a-destination']).length).toBe(build([]).length);
@@ -49,9 +46,10 @@ describe('hiding sidebar destinations', () => {
     expect(build([], true).map((i) => i.id)).toContain('admin');
   });
 
-  it('marks Chat as the only non-hideable destination', () => {
+  it('marks Chat as the only destination that is no choice', () => {
     const notHideable = APP_NAV_DESTINATIONS.filter((d) => !d.hideable).map((d) => d.id);
     expect(notHideable).toEqual(['chat-home']);
+    expect(APP_NAV_DESTINATIONS.filter((d) => d.onSwitch).map((d) => d.id)).toEqual(notHideable);
   });
 });
 

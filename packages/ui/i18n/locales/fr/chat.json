@@ -111,13 +111,11 @@
     "chats": "Conversations",
     "closeSearch": "Fermer la recherche",
     "cloud": "Cloud",
-    "collapseProject": "Réduire le projet {{name}}",
     "collapseProjects": "Réduire les projets",
     "collapseSidebar": "Réduire la barre latérale",
     "conversationActions": "Actions de la conversation",
     "delete": "Supprimer",
     "deleteProject": "Supprimer le projet",
-    "expandProject": "Développer le projet {{name}}",
     "expandProjects": "Développer les projets",
     "expandSidebar": "Développer la barre latérale",
     "inProject": "dans {{name}}",
@@ -129,7 +127,9 @@
     "moreOptionsFor": "Plus d'options pour {{name}}",
     "moveToProject": "Déplacer vers un projet",
     "removeFromProject": "Retirer du projet",
-    "codeAction": "Code AGI",
+    "codeAction": "Code",
+    "home": "Accueil",
+    "surfaceSwitch": "Basculer entre Accueil et Code",
     "newChatAction": "Nouvelle conversation",
     "newChatInProject": "Nouvelle conversation dans le projet",
     "newChatInProjectNamed": "Nouvelle conversation dans {{name}}",
@@ -153,6 +153,7 @@
     "rename": "Renommer",
     "renameProject": "Renommer le projet",
     "restore": "Restaurer",
+    "resize": "Largeur de la liste",
     "running": "En cours d'exécution",
     "unread": "Non lu",
     "noPinnedChats": "Aucune discussion épinglée pour l'instant",
@@ -672,7 +673,12 @@
     "leftWaiting": "Un message en attente se trouve encore dans la discussion que vous avez quittée. Il ne sera pas envoyé tant que vous n’aurez pas rouvert cette discussion."
   },
   "question": {
-    "sendFailed": "Votre réponse n’a pas été envoyée. Réessayez."
+    "sendFailed": "Votre réponse n’a pas été envoyée. Réessayez.",
+    "position": "Question {{position}} sur {{count}}",
+    "writeInstead": "Écrire plutôt un message",
+    "writeInsteadHint": "L'envoyer ferme cette question.",
+    "answer": "Répondre",
+    "waiting": "En attente de votre réponse"
   },
   "editMessageTooLong": "Trop long de {{over}}. Un message peut contenir {{limit}} caractères. Raccourcissez-le pour l’enregistrer.",
   "reportResponse": {

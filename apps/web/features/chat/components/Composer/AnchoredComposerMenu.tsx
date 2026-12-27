@@ -263,7 +263,7 @@ export function AnchoredComposerMenu({
       }}
       onScroll={updateMoreBelow}
       className={cn(
-        'z-[var(--z-popover)] overflow-y-auto overscroll-contain rounded-xl border border-border/60 bg-popover shadow-e3',
+        'z-[var(--z-popover)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-popover shadow-e3',
         className,
       )}
     >

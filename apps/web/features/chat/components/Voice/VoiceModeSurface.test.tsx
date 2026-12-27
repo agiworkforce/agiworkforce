@@ -590,7 +590,7 @@ describe('VoiceModeSurface call clock and agent status', () => {
 describe('VoiceModeSurface tool approvals and results', () => {
   const live = { ...INITIAL_VOICE_SESSION_STATE, status: VOICE_SESSION_STATUS.listening };
 
-  it('asks on the same approval card a typed turn uses, with its risk review', () => {
+  it('asks on the same approval card a typed turn uses, with two answers', () => {
     const decideToolApproval = vi.fn();
     controller.current = session({
       state: live,
@@ -609,17 +609,18 @@ describe('VoiceModeSurface tool approvals and results', () => {
     renderSurface();
 
     const card = screen.getByTestId('voice-tool-approval');
-    expect(within(card).getByText('Critical risk')).toBeInTheDocument();
+    expect(card).toHaveTextContent('its effect may not be reversible');
+    expect(card).not.toHaveTextContent(/risk/i);
     expect(within(card).getByText('draft_id')).toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: 'Always allow' })).toBeNull();
 
-    fireEvent.click(within(card).getByRole('button', { name: 'Allow once' }));
+    fireEvent.click(within(card).getByRole('button', { name: 'Allow' }));
     expect(decideToolApproval).toHaveBeenCalledWith('call-1', 'approved');
     fireEvent.click(within(card).getByRole('button', { name: 'Deny' }));
     expect(decideToolApproval).toHaveBeenCalledWith('call-1', 'rejected');
   });
 
-  it('treats an approval with no review as high risk and destructive', () => {
+  it('treats an approval with no review as one that cannot be undone', () => {
     controller.current = session({
       state: live,
       toolApprovals: [
@@ -635,7 +636,8 @@ describe('VoiceModeSurface tool approvals and results', () => {
     renderSurface();
 
     const card = screen.getByTestId('voice-tool-approval');
-    expect(within(card).getByText('High risk')).toBeInTheDocument();
+    expect(card).toHaveTextContent('its effect may not be reversible');
+    expect(card).not.toHaveTextContent(/risk/i);
   });
 
   it('shows an image a tool returned in place, and other files as links', () => {

@@ -87,7 +87,7 @@ const TOPIC_FOLLOW_UPS: TopicEntry[] = [
   {
     pattern: /\b(invest|budget|savings?|tax|portfolio|income|expense|financial)\b/i,
     followUps: [
-      { text: 'What is the risk level of this approach?', type: 'deeper' },
+      { text: 'What could go wrong with this approach?', type: 'deeper' },
       { text: 'How should I adjust this based on my income?', type: 'alternative' },
       { text: 'Are there any tax implications?', type: 'discover' },
     ],

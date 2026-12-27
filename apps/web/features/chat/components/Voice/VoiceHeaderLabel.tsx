@@ -26,7 +26,7 @@ export function VoiceHeaderLabel() {
   // thinking run on, as the server applied it; before one, the voice model.
   const modelName =
     (backendModel ? modelDisplayNameById(backendModel) : null) ?? liveVoiceModelName();
-  const detail = [voiceName, modelName].filter(Boolean).join(' · ');
+  const detail = [voiceName, modelName].filter(Boolean).join(', ');
 
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2">

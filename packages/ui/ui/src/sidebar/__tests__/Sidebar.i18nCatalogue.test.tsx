@@ -62,8 +62,6 @@ describe('Sidebar resolves sidebar.* keys from the real catalogue', () => {
       />,
     );
 
-    expect(screen.getByTestId('sidebar-usage-label').textContent).toBe(
-      'Cette semaine : 30 % utilisé',
-    );
+    expect(screen.getByRole('button', { name: 'Cette semaine : 30 % utilisé' })).toBeTruthy();
   });
 });

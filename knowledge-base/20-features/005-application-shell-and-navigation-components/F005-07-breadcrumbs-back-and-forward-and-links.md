@@ -62,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web: browser Back and Forward; the /open/<target>/<id> address (apps/web/app/open/[target]/[id]/page.tsx:1). No in-app Back/Forward control for a plain browser was found [inferred].
-- Desktop: menu 'History' with items 'Back' and 'Forward' (apps/desktop/electron/appMenu.ts:417-422); on macOS, back, forward and new-chat buttons in the title strip (apps/web/features/desktop-host/components/DesktopHistoryControls.tsx:62-80).
+- Desktop: menu 'History' with items 'Back' and 'Forward' (apps/desktop/electron/appMenu.ts:417-422); on macOS, back and forward buttons in the title strip (apps/web/features/desktop-host/components/DesktopHistoryControls.tsx:62-80).
 - Mobile: header back action built on useGoBack (apps/mobile/src/shared/hooks/useGoBack.ts:1-16); 'Page Not Found' screen with a 'Go Home' button (apps/mobile/app/+not-found.tsx:15-27).
 - VS Code: a session receipt item 'Copy a link to this session' (apps/extension-vscode/src/features/sidebar-webview/sessionReceipt.ts:74-79).
 - CLI and Chrome: not applicable per the brief; nothing opened.
@@ -167,7 +167,7 @@ From reading the code. Not a test result.
 | other | product link helpers | `packages/contracts/types/src/product-links.ts` | Targets list, id rules, path builder and parser |
 | screen | ChatLoading | `apps/web/app/chat/loading.tsx` | Route loading screen for chat |
 | screen | ChatNotFound | `apps/web/app/chat/not-found.tsx` | Not-found screen for chat |
-| component | DesktopHistoryControls | `apps/web/features/desktop-host/components/DesktopHistoryControls.tsx` | Back, forward and new chat buttons in the desktop title strip |
+| component | DesktopHistoryControls | `apps/web/features/desktop-host/components/DesktopHistoryControls.tsx` | Back and forward buttons in the desktop title strip |
 | command | historyMenu | `apps/desktop/electron/appMenu.ts` | History menu with Back and Forward |
 | service | goBack/goForward | `apps/desktop/electron/main.ts` | Calls window history back and forward |
 | service | deep link queue | `apps/desktop/electron/deepLinkQueue.ts` | Holds links until the window can receive them |

@@ -110,7 +110,7 @@ describe('shared chat entries in the mobile runtime', () => {
         priceLevel: 'moderate',
         category: 'Cafe',
       }),
-    ).toBe('$$ · Cafe');
+    ).toBe('$$, Cafe');
     expect(assistantNoteForPlace('Blue Bottle pours well. Others too.', 'Blue Bottle')).toBe(
       'Blue Bottle pours well.',
     );
@@ -295,7 +295,7 @@ describe('shared chat entries in the mobile runtime', () => {
         memoryMB: 4096,
         needsUserCredential: false,
       }),
-    ).toBe('Droid, A software engineering agent · 2 vCPU, 4 GB RAM');
+    ).toBe('Droid, A software engineering agent, 2 vCPU, 4 GB RAM');
     expect(
       isDeclinedWebSearchError({
         code: 'web_search_not_performed',

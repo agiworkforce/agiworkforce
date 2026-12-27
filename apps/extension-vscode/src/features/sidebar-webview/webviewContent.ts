@@ -1060,8 +1060,8 @@ export function getWebviewContent(
       align-items: center;
     }
     .error-retry {
-      min-height: var(--control-md);
-      padding: 4px 12px;
+      height: var(--control-md);
+      padding: 0 12px;
       border: 1px solid var(--control-border);
       border-radius: var(--corner-control);
       background: var(--bg-overlay);
@@ -2607,14 +2607,11 @@ export function getWebviewContent(
     }
     .turn-changes__head {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      justify-content: flex-end;
       gap: 8px;
       min-height: 38px;
       padding: 0 6px 0 12px;
     }
-    .turn-changes__head > :is(.turn-changes__undo, .turn-changes__undone, .turn-changes__review) { flex-shrink: 0; white-space: nowrap; }
     .turn-changes__summary { font-weight: 600; }
     .turn-changes__head .change-counts { margin-inline-start: 0; }
     .turn-changes__head > :nth-last-child(2):not(.turn-changes__undo, .turn-changes__undone) { margin-inline-end: auto; }
@@ -3325,8 +3322,6 @@ export function getWebviewContent(
     @media (max-width: 340px) {
       /* Effort is one click away in the mode chip's popover; the model name is not. */
       .model-pill-effort { display: none; }
-      .model-pill { padding: 0 4px; }
-      .model-pill::after, .controls-summary::after { display: none; }
     }
 
     @media (max-width: 400px) {
@@ -5493,6 +5488,7 @@ export function getWebviewContent(
         }
       }
       delete retryPayload.followUpBehavior;
+      retryPayload.retryOf = lastSendPayload.clientMessageId;
       if (model) retryPayload.model = model;
       retryPayload.clientMessageId = 'msg-' + Date.now() + '-' + (++clientMessageSeq);
       lastSendPayload = retryPayload;
@@ -6913,7 +6909,7 @@ export function getWebviewContent(
           if (b.classList.contains('explain-btn')) {
             var language = getCodeLanguage(codeEl) || '';
             var fenced = '\\u0060\\u0060\\u0060' + language + '\\n' + text + '\\n' + '\\u0060\\u0060\\u0060';
-            sendMessage(undefined, 'Explain this code:\\n\\n' + fenced, [fenced]);
+            sendMessage(undefined, 'Explain this code:\\n\\n' + fenced, [], [fenced]);
             return;
           }
           if (b.classList.contains('apply-btn')) {
@@ -6950,7 +6946,7 @@ export function getWebviewContent(
       if (typeof window.agiBindSurfaces === 'function') {
         window.agiBindSurfaces(rootEl, {
           onFollowUp: function(text) {
-            sendMessage(undefined, text, [text]);
+            sendMessage(undefined, text, [], [text]);
           },
           copy: function(text) {
             if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
@@ -7223,8 +7219,8 @@ export function getWebviewContent(
       });
     }
 
-    function sendMessage(oneTurnBehavior, generatedText, generatedAdded) {
-      if (composerBlocked() || awaitingComposerThread) return;
+    function sendMessage(oneTurnBehavior, generatedText, generatedReferences, generatedAdded) {
+      if (composerBlocked() || awaitingComposerThread) return false;
       const generated = typeof generatedText === 'string';
       var isFollowUp = streaming;
       const added = generated ? generatedAdded || [] : composerAdded;
@@ -7232,19 +7228,19 @@ export function getWebviewContent(
       const aside = generated ? null : asideCommand(typedText);
       if (aside) {
         aside();
-        return;
+        return true;
       }
       const text = generated ? typedText : typedText || (pendingAttachmentCount === 1
         ? 'Please analyze the attached file.'
         : pendingAttachmentCount > 1
           ? 'Please analyze the attached files.'
           : '');
-      if (!text) return;
+      if (!text) return false;
       if (text.length > MAX_SEND_MESSAGE_CHARS) {
         refuseOverLimit('Too long to send', text.length, MAX_SEND_MESSAGE_CHARS, 'characters');
-        return;
+        return false;
       }
-      var activeFileReferences = generated ? [] : pendingFileReferences
+      var activeFileReferences = (generated ? generatedReferences || [] : pendingFileReferences)
         .filter(function(ref) { return text.indexOf(ref.token) !== -1; })
         .map(function(ref) { return ref.reference; });
       if (activeFileReferences.length > MAX_SEND_MESSAGE_REFERENCES) {
@@ -7254,7 +7250,7 @@ export function getWebviewContent(
           MAX_SEND_MESSAGE_REFERENCES,
           'files'
         );
-        return;
+        return false;
       }
       if (!generated) clearComposerLimit();
 
@@ -7306,7 +7302,16 @@ export function getWebviewContent(
       }
       lastSendPayload = sendPayload;
       vscode.postMessage({ type: 'sendMessage', payload: sendPayload });
-      if (generated) return;
+      if (generated) {
+        if (activeFileReferences.length > 0) {
+          sentComposerState = {
+            clientMessageId: clientMessageId,
+            references: generatedReferences,
+            browseWeb: browseWebEnabled
+          };
+        }
+        return true;
+      }
       sentComposerState = {
         clientMessageId: clientMessageId,
         references: pendingFileReferences,
@@ -7314,6 +7319,7 @@ export function getWebviewContent(
       };
       pendingFileReferences = [];
       setBrowseWebEnabled(false);
+      return true;
     }
 
     // ── Event listeners ───────────────────────────────────────────────────────
@@ -9133,7 +9139,7 @@ export function getWebviewContent(
       allowGroup.className = 'approval-card__allow';
       var allow = approvalButton(L10N.allow, 'once', true);
       entry.allowKey = payload.riskLevel !== 'high';
-      allow.title = L10N.allowOnce + (entry.allowKey ? ' (' + MOD_KEY_LABEL + '+Enter)' : '');
+      allow.title = L10N.allowOnce;
       if (describedBy) allow.setAttribute('aria-describedby', describedBy);
       allow.addEventListener('click', function() { sendApprovalAnswer(entry, { decision: 'once' }); });
       allowGroup.appendChild(allow);
@@ -9154,7 +9160,7 @@ export function getWebviewContent(
       addWiderWaysToAllow(entry, allowGroup, ways);
       var deny = approvalButton(L10N.deny, 'deny', false);
       deny.title = L10N.denyHint;
-      entry.keys = (entry.allowKey ? [allow.title] : []).concat(deny.title)
+      entry.keys = (entry.allowKey ? [L10N.allowOnce + ' (' + MOD_KEY_LABEL + '+Enter)'] : []).concat(deny.title)
         .map(function(key) { return key + '.'; });
       deny.addEventListener('click', function() { sendApprovalAnswer(entry, { decision: 'deny' }); });
       entry.actions.append(allowGroup, deny);
@@ -9211,7 +9217,7 @@ export function getWebviewContent(
       var skip = approvalButton(L10N.skipQuestion, 'deny', false);
       skip.classList.add('approval-card__action--quiet');
       skip.title = L10N.skipQuestionHint;
-      entry.keys = [L10N.skipQuestion + ': ' + skip.title];
+      entry.keys = [L10N.skipQuestion + ' (Esc): ' + skip.title];
       skip.addEventListener('click', function() { sendApprovalAnswer(entry, { decision: 'deny' }); });
       entry.actions.appendChild(skip);
       showApprovalEntry(entry);
@@ -10271,28 +10277,25 @@ export function getWebviewContent(
               composerMove.to === composerBinding.revision)) ||
           expectedComposer.epoch !== sessionBinding.epoch
         )) return;
-        var keptText = msg.payload.keepsDraft && userInput.value.trim() !== '' ? userInput.value : '';
-        composerAdded = (msg.payload.added || []).concat(keptText === '' ? [] : composerAdded);
-        userInput.value = [msg.payload.text || '', keptText]
-          .filter(function(part) { return part.trim() !== ''; })
-          .join('\\n\\n');
-        saveComposerDraft();
-        syncSendState();
-        var keptReferences = msg.payload.keepsDraft ? pendingFileReferences : [];
-        pendingFileReferences = (msg.payload.references || []).map(function(reference) {
+        const draftText = msg.payload.text || '';
+        const draftReferences = (msg.payload.references || []).map(function(reference) {
           var range = reference.range;
           var endLine = range && range.endCharacter === 0 && range.endLine > range.startLine
             ? range.endLine
             : range ? range.endLine + 1 : 0;
           var suffix = range ? '#L' + (range.startLine + 1) + '-L' + endLine : '';
           return { token: '@' + reference.path + suffix, reference: reference };
-        }).concat(keptReferences);
-        autoResize();
+        });
+        const maySubmit = msg.payload.submit && (!expectedComposer || (
+          pendingAttachmentCount === 0 && Object.keys(pendingAttachmentChips).length === 0
+        ));
+        const draftAdded = msg.payload.added || [];
+        if (!maySubmit || !sendMessage(undefined, draftText, draftReferences, draftAdded)) {
+          if (msg.payload.before === true && /^\\/\\S+ $/.test(draftText)) placeStarter(draftText, draftAdded);
+          else addToComposer(draftText, draftReferences, msg.payload.before === true, draftAdded);
+        }
         if (msg.payload.restored) focusUnasked(userInput);
         else userInput.focus();
-        if (msg.payload.submit && (!expectedComposer || (
-          pendingAttachmentCount === 0 && Object.keys(pendingAttachmentChips).length === 0
-        ))) sendMessage();
       }
 
       else if (msg.type === 'composerThreadStarted') {
@@ -10437,10 +10440,17 @@ export function getWebviewContent(
 
       else if (msg.type === 'addUserMessage') {
         hideEmptyState();
-        var hostMessageEl = addMessage('user', msg.payload.text);
-        hostMessageEl.setAttribute('data-client-message-id', msg.payload.clientMessageId);
-        hostMessageEl.setAttribute('data-delivery-state', streaming ? 'queued' : 'sending');
+        const addedMessage = addMessage('user', msg.payload.text);
+        addedMessage.setAttribute('data-client-message-id', msg.payload.clientMessageId);
+        addedMessage.setAttribute('data-delivery-state', streaming ? 'queued' : 'sending');
         if (!streaming) sendingClientMessageId = msg.payload.clientMessageId;
+        lastSendPayload = {
+          text: msg.payload.text,
+          browseWeb: false,
+          clientMessageId: msg.payload.clientMessageId,
+          standalone: true
+        };
+        if (msg.payload.added) lastSendPayload.added = msg.payload.added;
       }
 
       else if (msg.type === 'turnEnded') {
@@ -11771,6 +11781,43 @@ export function getWebviewContent(
       userInput.setSelectionRange(text.length, text.length);
     }
 
+    // What of the text the person did not write is given in the order it stands there.
+    function addToComposer(text, references, before, added) {
+      const written = userInput.value;
+      if (written.trim() === '') {
+        pendingFileReferences = [];
+        composerAdded = added;
+        userInput.value = text;
+      } else if (before) {
+        composerAdded = added.concat(composerAdded);
+        userInput.value = text + (/\\s$/.test(text) ? '' : '\\n\\n') + written;
+      } else {
+        composerAdded = composerAdded.concat(added);
+        userInput.value = written.replace(/\\s+$/, '') + '\\n\\n' + text;
+      }
+      references.forEach(function(reference) {
+        if (!pendingFileReferences.some(function(ref) { return ref.token === reference.token; })) {
+          pendingFileReferences.push(reference);
+        }
+      });
+      autoResize();
+      saveComposerDraft();
+      syncSendState();
+      userInput.setSelectionRange(userInput.value.length, userInput.value.length);
+    }
+
+    var placedStarter = '';
+    function placeStarter(starter, added) {
+      if (placedStarter && userInput.value.indexOf(placedStarter) === 0) {
+        var othersAdded = composerAdded[0] === placedStarter ? composerAdded.slice(1) : composerAdded;
+        prefillComposer(starter + userInput.value.slice(placedStarter.length), added.concat(othersAdded));
+      } else {
+        addToComposer(starter, [], true, added);
+        userInput.focus();
+      }
+      placedStarter = starter;
+    }
+
     function buildSuggestionRow(label, detail, onPick) {
       var row = document.createElement('button');
       row.type = 'button';
@@ -11813,13 +11860,13 @@ export function getWebviewContent(
       appendSuggestionGroup(block, 'Skills', startSuggestions.skills.map(function (skill) {
         return buildSuggestionRow(skill.name, skill.description, function () {
           var useSkill = 'Use the ' + skill.name + ' skill to ';
-          prefillComposer(useSkill, [useSkill]);
+          placeStarter(useSkill, [useSkill]);
         });
       }));
       appendSuggestionGroup(block, 'Connected apps', startSuggestions.connectors.map(function (connector) {
         return buildSuggestionRow(connector.name, 'Ask with it', function () {
           var useConnector = 'Using ' + connector.name + ', ';
-          prefillComposer(useConnector, [useConnector]);
+          placeStarter(useConnector, [useConnector]);
         });
       }));
       emptyStateEl.classList.toggle(

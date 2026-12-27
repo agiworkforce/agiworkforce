@@ -7,7 +7,7 @@ import { cn } from '@shared/lib/utils';
 type Mode = QuizCardBody['initialMode'];
 
 const BUTTON =
-  'min-h-9 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11';
+  'min-h-9 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11';
 
 function correctText(question: QuizQuestion): string {
   return question.options.find((option) => option.id === question.correctOptionId)?.text ?? '';
@@ -102,13 +102,11 @@ function QuizMode({ body, progress }: { body: QuizCardBody; progress: QuizProgre
                 'min-h-11 rounded-xl border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
                 !answered && 'border-[var(--chat-border)] hover:bg-[var(--chat-border)]',
                 answered && 'cursor-default',
-                answered &&
-                  isCorrect &&
-                  'border-[var(--chat-success-text)] text-[color:var(--chat-success-text)]',
+                answered && isCorrect && 'border-border text-[color:var(--chat-success-text)]',
                 answered &&
                   isChosen &&
                   !isCorrect &&
-                  'border-[var(--chat-destructive-text)] text-[color:var(--chat-destructive-text)]',
+                  'border-border text-[color:var(--chat-destructive-text)]',
                 answered && !isCorrect && !isChosen && 'border-[var(--chat-border)] opacity-60',
               )}
             >
@@ -139,7 +137,7 @@ function QuizMode({ body, progress }: { body: QuizCardBody; progress: QuizProgre
         <div
           data-testid="quiz-feedback"
           role="status"
-          className="mt-3 rounded-xl bg-[var(--chat-border)]/40 p-3 text-sm"
+          className="mt-3 rounded-xl bg-[var(--chat-surface-hover)] p-3 text-sm"
         >
           <p
             className={cn(
@@ -220,7 +218,7 @@ function FlashcardMode({ body, progress }: { body: QuizCardBody; progress: Flash
         type="button"
         data-testid="flashcard"
         onClick={() => setFlipped((f) => !f)}
-        className="mt-2 flex min-h-40 w-full flex-col items-center justify-center rounded-xl border border-[var(--chat-border)] p-4 text-center transition-colors hover:bg-[var(--chat-border)]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
+        className="mt-2 flex min-h-40 w-full flex-col items-center justify-center rounded-xl border border-[var(--chat-border)] p-4 text-center transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
       >
         {flipped ? (
           <>
@@ -297,7 +295,7 @@ export function QuizCard({ body }: { body: QuizCardBody }) {
               data-testid={`quiz-mode-${option}`}
               onClick={() => setMode(option)}
               className={cn(
-                'min-h-8 rounded-full px-2.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11',
+                'min-h-8 rounded-md px-2.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11',
                 mode === option
                   ? 'bg-[var(--chat-text-primary)] text-[color:var(--chat-surface-elevated)]'
                   : 'text-[color:var(--chat-text-secondary)] hover:bg-[var(--chat-border)]',

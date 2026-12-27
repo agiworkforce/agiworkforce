@@ -42,9 +42,9 @@ export function AuditLogPanel() {
   return (
     <section
       aria-labelledby="security-audit-log-heading"
-      className="overflow-hidden rounded-xl border border-border/60 bg-card/30"
+      className="overflow-hidden rounded-xl border border-border bg-card"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/60 px-5 py-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
         <div>
           <h2 id="security-audit-log-heading" className="text-h5 text-foreground">
             Security activity
@@ -113,7 +113,7 @@ export function AuditLogPanel() {
           {action ? 'No activity matches this filter.' : 'No security activity recorded yet.'}
         </div>
       ) : (
-        <ul className="divide-y divide-border/50" aria-label="Security activity entries">
+        <ul className="divide-y divide-border" aria-label="Security activity entries">
           {entries.map((entry) => (
             <li key={entry.id} className="flex items-start justify-between gap-4 px-5 py-3">
               <div className="min-w-0">
@@ -133,7 +133,7 @@ export function AuditLogPanel() {
         </ul>
       )}
 
-      <div className="flex items-center justify-between border-t border-border/60 px-5 py-3">
+      <div className="flex items-center justify-between border-t border-border px-5 py-3">
         <span className="text-xs text-muted-foreground">Page {page}</span>
         <div className="flex items-center gap-1">
           <button

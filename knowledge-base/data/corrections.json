@@ -3179,6 +3179,150 @@
      ]
     }
    ]
+  },
+  "20-features/005-application-shell-and-navigation-components/F005-07-breadcrumbs-back-and-forward-and-links.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Desktop: menu 'History' with items 'Back' and 'Forward' (apps/desktop/electron/appMenu.ts:417-422); on macOS, back, forward and new-chat buttons in the title strip (apps/web/features/desktop-host/components/DesktopHistoryControls.tsx:62-80)."
+     ],
+     "to": [
+      "- Desktop: menu 'History' with items 'Back' and 'Forward' (apps/desktop/electron/appMenu.ts:417-422); on macOS, back and forward buttons in the title strip (apps/web/features/desktop-host/components/DesktopHistoryControls.tsx:62-80)."
+     ]
+    },
+    {
+     "from": [
+      "| component | DesktopHistoryControls | `apps/web/features/desktop-host/components/DesktopHistoryControls.tsx` | Back, forward and new chat buttons in the desktop title strip |"
+     ],
+     "to": [
+      "| component | DesktopHistoryControls | `apps/web/features/desktop-host/components/DesktopHistoryControls.tsx` | Back and forward buttons in the desktop title strip |"
+     ]
+    }
+   ]
+  },
+  "20-features/005-application-shell-and-navigation-components/F005-09-notification-center.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Web and Desktop: bell button in the sidebar brand row, label 'Notifications' or 'Notifications, N unread' (apps/web/features/notifications/components/NotificationBell.tsx:36-39; apps/web/shared/components/layout/SidebarBrandRow.tsx)."
+     ],
+     "to": [
+      "- Web and Desktop: bell button in the row of the account at the foot of the sidebar, label 'Notifications' or 'Notifications, N unread' (apps/web/features/notifications/components/NotificationBell.tsx:36-39; apps/web/shared/components/layout/SidebarBrandRow.tsx)."
+     ]
+    },
+    {
+     "from": [
+      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Hosts the bell |"
+     ],
+     "to": [
+      "| component | AccountFooter | `apps/web/shared/components/layout/AccountFooter.tsx` | Hosts the bell |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx` (not found): Brand row with bell"
+     ],
+     "to": [
+      "- `apps/web/shared/components/layout/AccountFooter.test.tsx`: Foot of the sidebar with the bell"
+     ]
+    }
+   ]
+  },
+  "20-features/006-visual-foundations-and-spacing-conventions/F006-12-brand-marks-and-app-icons.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Web: sidebar wordmark with the AGI mark, browser tab icon, install-to-home-screen icon. (apps/web/shared/components/layout/SidebarBrandRow.tsx:6-17; apps/web/app/manifest.ts)"
+     ],
+     "to": [
+      "- Web: sidebar wordmark with the AGI mark, browser tab icon, install-to-home-screen icon. (apps/web/shared/components/agi/SidebarWordmark.tsx; apps/web/app/manifest.ts)"
+     ]
+    },
+    {
+     "from": [
+      "- Web sidebar shows AgiMark with the wordmark. (SidebarBrandRow.tsx:5-17; shared/components/agi/SidebarWordmark.tsx:5,14)"
+     ],
+     "to": [
+      "- Web sidebar shows AgiMark with the wordmark. (shared/components/agi/SidebarWordmark.tsx:5,14)"
+     ]
+    },
+    {
+     "from": [
+      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Sidebar wordmark and bell. |"
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "| Narrow sidebar (web) | Brand row is the container the wordmark measures so the name steps aside before the bell. | SidebarBrandRow.test.tsx:11 |"
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- `apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx` (not found): Wordmark container measuring."
+     ],
+     "to": []
+    }
+   ]
+  },
+  "20-features/009-compound-interface-components/F009-11-activity-feed-notification-inbox-command-palette-a.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Web bell: top of the sidebar beside the wordmark (apps/web/shared/components/layout/SidebarBrandRow.tsx:4-10)."
+     ],
+     "to": [
+      "- Web bell: foot of the sidebar beside the account (apps/web/shared/components/layout/AccountFooter.tsx)."
+     ]
+    },
+    {
+     "from": [
+      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Places the bell. |"
+     ],
+     "to": [
+      "| component | AccountFooter | `apps/web/shared/components/layout/AccountFooter.tsx` | Places the bell. |"
+     ]
+    }
+   ]
+  },
+  "20-features/035-research-workspace/F035-10-schedule-and-notify.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Web: notification bell in the sidebar header (apps/web/shared/components/layout/SidebarBrandRow.tsx:10; apps/web/features/notifications/components/NotificationBell.tsx)."
+     ],
+     "to": [
+      "- Web: notification bell at the foot of the sidebar (apps/web/shared/components/layout/AccountFooter.tsx; apps/web/features/notifications/components/NotificationBell.tsx)."
+     ]
+    },
+    {
+     "from": [
+      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Places the bell |"
+     ],
+     "to": [
+      "| component | AccountFooter | `apps/web/shared/components/layout/AccountFooter.tsx` | Places the bell |"
+     ]
+    }
+   ]
+  },
+  "20-features/069-web-application/F069-02-responsive-layout.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Brand row inside the sidebar. |"
+     ],
+     "to": [
+      "| component | SidebarWordmark | `apps/web/shared/components/agi/SidebarWordmark.tsx` | Brand mark in the top row of the sidebar. |"
+     ]
+    }
+   ]
   }
  }
 }

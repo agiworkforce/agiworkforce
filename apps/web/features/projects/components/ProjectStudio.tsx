@@ -148,7 +148,7 @@ export function ProjectStudio({ onCreate }: { onCreate: (request: ProjectStudioR
               gap: 'var(--space-2)',
               minHeight: 36,
               padding: 'var(--space-2) var(--space-3)',
-              borderRadius: 'var(--corner-pill)',
+              borderRadius: 'var(--corner-control)',
               border: '1px solid var(--agi-rule-strong)',
               background: 'transparent',
               color: 'var(--agi-ink)',

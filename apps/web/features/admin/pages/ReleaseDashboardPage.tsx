@@ -3,6 +3,8 @@
 import { Spinner } from '@agiworkforce/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { responseErrorMessage } from '@/shared/utils/api-error';
+import { PageTitle } from '@shared/components/PaneTitle';
+import { shortDateTime } from '@shared/utils/format';
 
 interface ReleaseEvent {
   id: number;
@@ -60,7 +62,7 @@ const DRILL_STALE_AFTER_DAYS = 35;
 function formatTimestamp(value: string | null): string {
   if (!value) return 'Never';
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? 'Unknown' : parsed.toLocaleString();
+  return Number.isNaN(parsed.getTime()) ? 'Unknown' : shortDateTime(parsed);
 }
 
 function shortSha(value: string | null): string {
@@ -69,7 +71,7 @@ function shortSha(value: string | null): string {
 
 function Claim({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
-    <div className="rounded-compact border border-border p-3">
+    <div className="rounded-md border border-border p-3">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className={warn ? 'mt-1 text-sm text-danger-text' : 'mt-1 text-sm text-foreground'}>
         {value}
@@ -114,7 +116,7 @@ export default function ReleaseDashboardPage() {
     <div className="min-h-screen bg-background text-foreground">
       <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12">
         <header>
-          <h1 className="text-h1 text-foreground">Releases</h1>
+          <PageTitle>Releases</PageTitle>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             What production is serving, what the migration ledger recorded for it, and every
             promotion, rollback and rollback drill the audit trail holds. Each claim on this page is
@@ -124,7 +126,7 @@ export default function ReleaseDashboardPage() {
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="mt-4 rounded-compact border border-input px-3 py-1 text-sm text-foreground disabled:opacity-50"
+            className="mt-4 rounded-md border border-input px-3 py-1 text-sm text-foreground disabled:opacity-50"
           >
             Refresh
           </button>
@@ -133,7 +135,7 @@ export default function ReleaseDashboardPage() {
         {error ? (
           <p
             role="alert"
-            className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-danger-text"
+            className="rounded-md border border-border bg-card p-3 text-sm text-danger-text"
           >
             {error}
           </p>
@@ -148,7 +150,7 @@ export default function ReleaseDashboardPage() {
 
         {data ? (
           <>
-            <section className="rounded-md border border-border bg-card p-5">
+            <section className="rounded-xl border border-border bg-card p-5">
               <h2 className="text-h4 text-foreground">Serving now</h2>
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Claim label="Commit" value={shortSha(data.serving.commit)} />
@@ -180,7 +182,7 @@ export default function ReleaseDashboardPage() {
               </div>
             </section>
 
-            <section className="rounded-md border border-border bg-card p-5">
+            <section className="rounded-xl border border-border bg-card p-5">
               <h2 className="text-h4 text-foreground">Rollback readiness</h2>
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Claim
@@ -212,7 +214,7 @@ export default function ReleaseDashboardPage() {
               </p>
             </section>
 
-            <section className="rounded-md border border-border bg-card p-5">
+            <section className="rounded-xl border border-border bg-card p-5">
               <h2 className="text-h4 text-foreground">Migration ledger</h2>
               {data.ledger.length === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">
@@ -225,15 +227,15 @@ export default function ReleaseDashboardPage() {
                   {data.ledger.map((entry) => (
                     <li
                       key={`${entry.surface}-${entry.commitSha}`}
-                      className="rounded-compact border border-border p-3"
+                      className="rounded-md border border-border p-3"
                     >
                       <p className="text-sm text-foreground">
                         {entry.surface} at {shortSha(entry.commitSha)}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        {formatTimestamp(entry.verifiedAt)} · migration {entry.headFilename} ·{' '}
+                        {formatTimestamp(entry.verifiedAt)}, migration {entry.headFilename},{' '}
                         {entry.appliedCount} applied
-                        {entry.deploymentRef ? ` · ${entry.deploymentRef}` : ''}
+                        {entry.deploymentRef ? `, ${entry.deploymentRef}` : ''}
                       </p>
                     </li>
                   ))}
@@ -241,7 +243,7 @@ export default function ReleaseDashboardPage() {
               )}
             </section>
 
-            <section className="rounded-md border border-border bg-card p-5">
+            <section className="rounded-xl border border-border bg-card p-5">
               <h2 className="text-h4 text-foreground">Release audit trail</h2>
               {data.events.length === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">
@@ -252,17 +254,17 @@ export default function ReleaseDashboardPage() {
               ) : (
                 <ul className="mt-4 flex flex-col gap-3">
                   {data.events.map((event) => (
-                    <li key={event.id} className="rounded-compact border border-border p-3">
+                    <li key={event.id} className="rounded-md border border-border p-3">
                       <p className="text-sm text-foreground">
-                        {EVENT_LABELS[event.event]} · {event.surface} · {event.environment}
+                        {EVENT_LABELS[event.event]}, {event.surface}, {event.environment}
                         {event.outcome === 'failed' ? (
                           <span className="ms-2 text-danger-text">failed</span>
                         ) : null}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        {formatTimestamp(event.recordedAt)} · {event.actor} via {event.source} ·{' '}
+                        {formatTimestamp(event.recordedAt)}, {event.actor} via {event.source},{' '}
                         {shortSha(event.commitSha)}
-                        {event.previousDeploymentId ? ` · from ${event.previousDeploymentId}` : ''}
+                        {event.previousDeploymentId ? `, from ${event.previousDeploymentId}` : ''}
                       </p>
                       {event.reason ? (
                         <p className="mt-1 text-sm text-muted-foreground">{event.reason}</p>
@@ -272,7 +274,7 @@ export default function ReleaseDashboardPage() {
                           href={event.runUrl}
                           rel="noreferrer noopener"
                           target="_blank"
-                          className="mt-1 inline-block text-sm text-foreground underline"
+                          className="mt-1 inline-block text-sm text-[var(--chat-accent-primary-text)] underline"
                         >
                           Workflow run
                         </a>

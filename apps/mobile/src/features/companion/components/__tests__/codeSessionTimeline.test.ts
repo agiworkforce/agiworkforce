@@ -224,9 +224,9 @@ describe('labels and counts', () => {
 
   it('names approval risk the way every other surface does', () => {
     expect(CODE_SESSION_COPY.approvalRisk).toEqual({
-      low: 'Low risk',
-      medium: 'Medium risk',
-      high: 'High risk',
+      low: 'Minor action',
+      medium: 'Check it first',
+      high: 'Check it carefully',
     });
   });
 });

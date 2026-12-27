@@ -100,7 +100,7 @@ export function ResearchStatusChip({ status }: { status: MessageResearchStatus }
       aria-label={t('research.aria', 'Deep research: {{label}}', { label })}
       className={cn(
         'mb-2 flex items-center gap-2 rounded-lg border px-3 py-2 text-xs',
-        failed ? 'border-[color:var(--chat-destructive)]/30' : 'border-[color:var(--chat-border)]',
+        'border-[color:var(--chat-border)]',
       )}
       style={{
         background: 'var(--chat-surface-elevated)',
@@ -116,7 +116,7 @@ export function ResearchStatusChip({ status }: { status: MessageResearchStatus }
       </span>
       {counts.length > 0 && (
         <span className="ms-auto shrink-0 tabular-nums" data-testid="research-status-counts">
-          {counts.join(' · ')}
+          {counts.join(', ')}
         </span>
       )}
     </div>

@@ -1,16 +1,14 @@
-import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { isImeComposingKey } from '@agiworkforce/ui/ime-composition';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@agiworkforce/utils';
 import { localSessionPath, sessionTitleMatches } from '@agiworkforce/local-runtime-contract';
 import {
-  Badge,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  Input,
   Button,
   ScrollArea,
   SectionErrorBoundary,
@@ -26,21 +24,16 @@ import { cn } from '@shared/lib/utils';
 import { toast } from 'sonner';
 import {
   Search,
-  X,
   MessageSquare,
   FolderOpen,
   Calendar as CalendarIcon,
-  Filter,
+  ListFilter,
   FileText,
-  User,
-  Bot,
   Clock,
-  History,
-  TrendingUp,
-  Trash2,
   Shapes,
   Telescope,
   SquareTerminal,
+  type LucideIcon,
 } from 'lucide-react';
 import {
   globalSearchResultHref,
@@ -52,9 +45,6 @@ import {
   type PopularSearch,
 } from '../../services/global-search-service';
 import { useAuthStore } from '@shared/stores/authentication-store';
-import { useSettingsStore } from '@shared/stores/web-settings-store';
-import { safePlatform } from '@shared/utils/browser-utils';
-import { findShortcutDoc, formatShortcutKeys } from '../../hooks/use-keyboard-shortcuts';
 import { format } from 'date-fns';
 import { memoWhenClosed } from '@shared/lib/memo-when-closed';
 import { listDeveloperSessions, useDesktopHost } from '@/features/desktop-host';
@@ -68,7 +58,6 @@ interface GlobalSearchDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const EMPTY_SHORTCUT_IDS: string[] = [];
 const LOCAL_CODE_CATEGORY = { id: 'local-code', label: 'Local Code' } as const;
 
 const ROLE_LABELS: Readonly<Record<string, string>> = {
@@ -77,10 +66,11 @@ const ROLE_LABELS: Readonly<Record<string, string>> = {
   system: 'System',
 };
 const SEARCH_RESULT_LIMIT = 50;
+const MIN_QUERY_LENGTH = 2;
 type SearchCategory = GlobalSearchCategory | typeof LOCAL_CODE_CATEGORY.id;
 
-const FOOTER_KEY_CLASS =
-  'rounded-compact border border-border bg-muted px-1.5 py-0.5 text-xs font-semibold text-foreground';
+const SUGGESTION_ROW_CLASS =
+  'flex h-8 w-full items-center gap-3 rounded-md px-2 text-start text-sm text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring pointer-coarse:h-11';
 
 const RESULT_TYPE_LABELS: Partial<Record<SearchResult['type'], string>> = {
   project: 'Project',
@@ -92,6 +82,28 @@ const RESULT_TYPE_LABELS: Partial<Record<SearchResult['type'], string>> = {
   project_knowledge: 'Project source',
   schedule: 'Scheduled',
 };
+
+const RESULT_ICONS: Partial<Record<SearchResult['type'], LucideIcon>> = {
+  project: FolderOpen,
+  artifact: Shapes,
+  research_report: Telescope,
+  developer_session: SquareTerminal,
+  schedule: Clock,
+  file: FileText,
+  project_knowledge: FileText,
+};
+
+function resultIcon(result: SearchResult): LucideIcon {
+  return RESULT_ICONS[result.type] ?? MessageSquare;
+}
+
+function resultTypeLabel(result: SearchResult, localCode: boolean): string {
+  if (localCode) return LOCAL_CODE_CATEGORY.label;
+  return (
+    RESULT_TYPE_LABELS[result.type] ??
+    (result.role ? (ROLE_LABELS[result.role] ?? result.role) : 'Message')
+  );
+}
 
 function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps) {
   const { plural } = useUiTranslation('chat');
@@ -116,9 +128,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
 
   const router = useRouter();
   const desktopHost = useDesktopHost();
-  const { user } = useAuthStore();
-  const disabledShortcutIds =
-    useSettingsStore((state) => state.disabledShortcutIds) ?? EMPTY_SHORTCUT_IDS;
+  const { user, isLoading: accountLoading } = useAuthStore();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<SearchCategory>('all');
   const localCode = category === LOCAL_CODE_CATEGORY.id;
@@ -305,7 +315,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
   useEffect(() => {
     searchAbortRef.current?.abort();
     searchAbortRef.current = null;
-    if (!query.trim() || query.length < 2) {
+    if (!query.trim() || query.length < MIN_QUERY_LENGTH) {
       setIsSearching(false);
       setAnsweredQuery(null);
       setResults([]);
@@ -388,7 +398,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
       setShowSuggestions(true);
       searchInputRef.current?.focus();
     } else {
-      setIsSearching(Boolean(user?.id) && query.trim().length >= 2);
+      setIsSearching(Boolean(user?.id) && query.trim().length >= MIN_QUERY_LENGTH);
     }
   };
 
@@ -400,6 +410,9 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
     setShowSuggestions(true);
     handleClearFilters();
   };
+
+  const readyToSearch = query.trim().length >= MIN_QUERY_LENGTH;
+  const waitingForAccount = readyToSearch && !localCode && accountLoading && !user?.id;
 
   const highlightMatch = (text: string, match: string) => {
     if (!match) return text;
@@ -413,7 +426,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
             part.toLowerCase() === match.toLowerCase() ? (
               <mark
                 key={`highlight-${partIndex}-${part.slice(0, 10)}`}
-                className="bg-warning-fill/30 font-semibold text-foreground"
+                className="bg-muted font-semibold text-foreground"
               >
                 {part}
               </mark>
@@ -428,26 +441,6 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
       return text;
     }
   };
-
-  const getRoleIcon = (role: string) => {
-    switch (role) {
-      case 'user':
-        return <User className="h-3.5 w-3.5" />;
-      case 'assistant':
-        return <Bot className="h-3.5 w-3.5" />;
-      case 'system':
-        return <FileText className="h-3.5 w-3.5" />;
-      default:
-        return <MessageSquare className="h-3.5 w-3.5" />;
-    }
-  };
-
-  // A binding the user switched off in Settings is not a binding to advertise.
-  const openShortcutKeys = useMemo(() => {
-    if (disabledShortcutIds.includes('open-search')) return [];
-    const doc = findShortcutDoc('open-search');
-    return doc ? formatShortcutKeys(doc, safePlatform.isMac()) : [];
-  }, [disabledShortcutIds]);
 
   const activeFilterCount = [
     roleFilter !== 'all',
@@ -471,7 +464,6 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
               <DialogDescription>Close search and try again.</DialogDescription>
             </DialogHeader>
             <div className="flex flex-col items-center justify-center p-8 text-center">
-              <Search className="mb-3 h-12 w-12 text-muted-foreground opacity-30" />
               <p className="text-sm font-medium">Search unavailable</p>
               <p className="mt-1 text-xs text-muted-foreground">Close search and try again.</p>
             </div>
@@ -481,7 +473,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
     >
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
-          className="top-[10dvh] max-h-[80dvh] max-w-3xl translate-y-0 p-0"
+          className="top-[10dvh] max-h-[80dvh] max-w-3xl translate-y-0 gap-0 p-0"
           onOpenAutoFocus={(event) => {
             // React applies `autoFocus` during commit, before DialogContent
             // reads what to restore on close, so the field autofocused itself
@@ -492,91 +484,94 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
             searchInputRef.current?.select();
           }}
         >
-          <DialogHeader className="border-b px-6 pb-4 pt-6">
-            <DialogTitle className="flex items-center gap-2">
-              <Search className="h-5 w-5" />
-              Search
-            </DialogTitle>
-            {/* a11y: gives Radix DialogContent an aria-describedby target and
-                describes the dialog for assistive tech (silences the Radix
-                "Missing Description" warning). */}
-            <DialogDescription className="sr-only">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Search</DialogTitle>
+            <DialogDescription>
               Search chats, code, artifacts, projects and schedules.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="border-b bg-muted/30 px-6 py-4">
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  ref={searchInputRef}
-                  aria-label={
-                    localCode ? 'Search Local Code session titles' : 'Search your workspace'
+          <div className="border-b">
+            <div className="flex h-16 items-center gap-2 ps-4 pe-14">
+              <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                aria-label={
+                  localCode ? 'Search Local Code session titles' : 'Search your workspace'
+                }
+                placeholder={
+                  localCode ? 'Search Local Code session titles' : 'Search your workspace'
+                }
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !isImeComposingKey(event.nativeEvent)) {
+                    event.preventDefault();
+                    void handleSearch();
                   }
-                  placeholder={
-                    localCode ? 'Search Local Code session titles' : 'Search your workspace'
-                  }
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' && !isImeComposingKey(event.nativeEvent)) {
-                      event.preventDefault();
-                      void handleSearch();
-                    }
-                  }}
-                  className="ps-9 pe-9"
-                />
-                {query && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="absolute end-1 top-1/2 h-7 w-7 -translate-y-1/2"
-                    onClick={handleClear}
-                    aria-label="Clear search"
-                  >
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Button>
-                )}
-              </div>
+                }}
+                autoComplete="off"
+                className="chat-quiet-field h-full min-w-0 flex-1 bg-transparent text-base text-foreground placeholder:text-muted-foreground"
+              />
+              {query && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="shrink-0 px-2 text-muted-foreground hover:text-foreground"
+                  onClick={handleClear}
+                  aria-label="Clear search"
+                >
+                  Clear
+                </Button>
+              )}
               {canFilterConversations && (
                 <Button
-                  variant={showFilters ? 'default' : 'outline'}
+                  variant="ghost"
                   size="sm"
+                  aria-expanded={showFilters}
                   onClick={() => setShowFilters(!showFilters)}
-                  className="relative"
+                  className={cn(
+                    'shrink-0 gap-1.5 px-2',
+                    showFilters || activeFilterCount > 0
+                      ? 'bg-[var(--chat-surface-selected)] text-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
                 >
-                  <Filter className="me-2 h-4 w-4" />
+                  <ListFilter className="h-4 w-4" aria-hidden="true" />
                   Filters
                   {activeFilterCount > 0 && (
-                    <Badge
-                      variant="destructive"
-                      className="absolute -end-2 -top-2 flex h-5 w-5 items-center justify-center p-0 text-xs"
-                    >
-                      {activeFilterCount}
-                    </Badge>
+                    <span className="tabular-nums">{activeFilterCount}</span>
                   )}
                 </Button>
               )}
             </div>
 
-            <div role="group" aria-label="Search category" className="mt-3 flex flex-wrap gap-1">
+            <div
+              role="group"
+              aria-label="Search category"
+              className="flex flex-wrap items-center gap-1 px-3 pb-2"
+            >
               {categories.map((option) => (
-                <Button
+                <button
                   key={option.id}
                   type="button"
-                  variant={category === option.id ? 'secondary' : 'ghost'}
-                  size="sm"
                   aria-pressed={category === option.id}
                   onClick={() => handleCategoryChange(option.id)}
+                  className={cn(
+                    'h-8 rounded-md px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11',
+                    category === option.id
+                      ? 'bg-[var(--chat-surface-selected)] text-foreground'
+                      : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                  )}
                 >
                   {option.label}
-                </Button>
+                </button>
               ))}
             </div>
 
             {canFilterConversations && showFilters && (
-              <div className="mt-4 space-y-4 rounded-lg border bg-background p-4">
+              <div className="space-y-4 border-t px-4 py-4">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                   <div className="space-y-2">
                     <Label className="text-xs">Message type</Label>
@@ -599,7 +594,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs">From Date</Label>
+                    <Label className="text-xs">From date</Label>
                     <Popover>
                       <PopoverTrigger asChild>
                         <Button
@@ -609,7 +604,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                             !startDate && 'text-muted-foreground',
                           )}
                         >
-                          <CalendarIcon className="me-2 h-3.5 w-3.5" />
+                          <CalendarIcon className="h-3.5 w-3.5" />
                           {startDate ? format(startDate, 'MMM d, yyyy') : 'Select date'}
                         </Button>
                       </PopoverTrigger>
@@ -625,7 +620,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs">To Date</Label>
+                    <Label className="text-xs">To date</Label>
                     <Popover>
                       <PopoverTrigger asChild>
                         <Button
@@ -635,7 +630,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                             !endDate && 'text-muted-foreground',
                           )}
                         >
-                          <CalendarIcon className="me-2 h-3.5 w-3.5" />
+                          <CalendarIcon className="h-3.5 w-3.5" />
                           {endDate ? format(endDate, 'MMM d, yyyy') : 'Select date'}
                         </Button>
                       </PopoverTrigger>
@@ -651,7 +646,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t pt-2">
+                <div className="flex items-center justify-between">
                   <label className="flex cursor-pointer items-center gap-2">
                     <input
                       type="checkbox"
@@ -663,7 +658,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                   </label>
                   {activeFilterCount > 0 && (
                     <Button variant="ghost" size="sm" onClick={handleClearFilters}>
-                      Clear Filters
+                      Clear filters
                     </Button>
                   )}
                 </div>
@@ -672,7 +667,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
           </div>
 
           {stats && (
-            <div className="border-b bg-muted/20 px-6 py-2 text-xs text-muted-foreground">
+            <div className="px-4 pt-3 text-xs text-muted-foreground">
               Found {stats.totalResults} {stats.totalResults === 1 ? 'result' : 'results'}
               {canFilterConversations && (
                 <>
@@ -700,87 +695,71 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
             </div>
           )}
 
-          <ScrollArea className="flex-1 max-h-[400px] px-6 py-4">
-            {isSearching ? (
-              <div className="flex items-center justify-center py-12">
+          <ScrollArea className="max-h-[min(400px,55dvh)] flex-1 px-2 py-2">
+            {isSearching || waitingForAccount ? (
+              <div className="flex items-center justify-center py-8">
                 <Spinner aria-label="Searching workspace…" />
               </div>
             ) : results.length === 0 && !query.trim() && showSuggestions && !localCode ? (
-              <div className="space-y-6">
+              <div className="space-y-4">
                 {recentSearches.length > 0 && (
                   <div>
-                    <div className="mb-3 flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                        <History className="h-4 w-4" />
-                        Recent Searches
-                      </div>
+                    <div className="flex h-8 items-center justify-between ps-2 text-sm text-muted-foreground">
+                      Recent searches
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={requestClearHistory}
-                        className="h-7 px-2 text-xs text-muted-foreground hover:text-danger"
+                        className="px-2 text-muted-foreground hover:text-foreground"
                       >
-                        <Trash2 className="me-1 h-3 w-3" />
                         Clear
                       </Button>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {recentSearches.map((search, index) => (
-                        <button
-                          key={`recent-${index}-${search.query}`}
-                          onClick={() => handleSuggestionClick(search.query)}
-                          className="group flex items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-sm transition-colors hover:bg-accent hover:border-primary/20"
-                        >
-                          <Clock className="h-3 w-3 text-muted-foreground group-hover:text-primary" />
-                          <span className="max-w-[150px] truncate">{search.query}</span>
-                          {search.resultCount > 0 && (
-                            <Badge variant="secondary" className="ms-1 px-1.5 py-0 text-caption">
-                              {search.resultCount}
-                            </Badge>
-                          )}
-                        </button>
-                      ))}
-                    </div>
+                    {recentSearches.map((search, index) => (
+                      <button
+                        key={`recent-${index}-${search.query}`}
+                        type="button"
+                        onClick={() => handleSuggestionClick(search.query)}
+                        className={SUGGESTION_ROW_CLASS}
+                      >
+                        <span className="min-w-0 flex-1 truncate">{search.query}</span>
+                        {search.resultCount > 0 && (
+                          <span className="shrink-0 text-xs text-muted-foreground">
+                            {search.resultCount} {search.resultCount === 1 ? 'result' : 'results'}
+                          </span>
+                        )}
+                      </button>
+                    ))}
                   </div>
                 )}
 
                 {popularSearches.length > 0 && (
                   <div>
-                    <div className="mb-3 flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                      <TrendingUp className="h-4 w-4" />
+                    <p className="flex h-8 items-center ps-2 text-sm text-muted-foreground">
                       Your frequent searches
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {popularSearches.map((search, index) => (
-                        <button
-                          key={`popular-${index}-${search.query}`}
-                          onClick={() => handleSuggestionClick(search.query)}
-                          className="group flex items-center gap-1.5 rounded-full border border-primary/10 bg-primary/5 px-3 py-1.5 text-sm transition-colors hover:bg-primary/10 hover:border-primary/30"
-                        >
-                          <TrendingUp className="h-3 w-3 text-primary" />
-                          <span className="max-w-[150px] truncate">{search.query}</span>
-                          <Badge
-                            variant="outline"
-                            className="ms-1 border-primary/20 px-1.5 py-0 text-caption text-muted-foreground"
-                          >
-                            {search.searchCount} searches
-                          </Badge>
-                        </button>
-                      ))}
-                    </div>
+                    </p>
+                    {popularSearches.map((search, index) => (
+                      <button
+                        key={`popular-${index}-${search.query}`}
+                        type="button"
+                        onClick={() => handleSuggestionClick(search.query)}
+                        className={SUGGESTION_ROW_CLASS}
+                      >
+                        <span className="min-w-0 flex-1 truncate">{search.query}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {search.searchCount} {search.searchCount === 1 ? 'search' : 'searches'}
+                        </span>
+                      </button>
+                    ))}
                   </div>
                 )}
 
                 {recentSearches.length === 0 &&
                   popularSearches.length === 0 &&
                   !isLoadingHistory && (
-                    <div className="flex flex-col items-center justify-center py-8 text-center">
-                      <Search className="mb-3 h-12 w-12 text-muted-foreground opacity-30" />
-                      <p className="text-sm text-muted-foreground">Start typing to search</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Your search history will appear here
-                      </p>
-                    </div>
+                    <p className="py-8 text-center text-sm text-muted-foreground">
+                      Start typing to search. Your recent searches will be listed here.
+                    </p>
                   )}
 
                 {isLoadingHistory && (
@@ -792,9 +771,8 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
             ) : searchFailed ? (
               <div
                 role="alert"
-                className="flex flex-col items-center justify-center gap-3 py-12 text-center"
+                className="flex flex-col items-center justify-center gap-3 py-8 text-center"
               >
-                <Search className="h-12 w-12 text-muted-foreground opacity-30" />
                 <p className="text-sm text-muted-foreground">Search could not be completed</p>
                 <Button
                   type="button"
@@ -806,9 +784,8 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                 </Button>
               </div>
             ) : results.length === 0 && query.trim() && answeredQuery === query.trim() ? (
-              <div className="flex flex-col items-center justify-center py-12 text-center">
-                <Search className="mb-3 h-12 w-12 text-muted-foreground opacity-30" />
-                <p className="text-sm text-muted-foreground">No results found</p>
+              <div className="py-8 text-center">
+                <p className="text-sm text-foreground">No results found</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {localCode
                     ? 'Try a different session title'
@@ -816,91 +793,47 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                 </p>
               </div>
             ) : results.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 text-center">
-                <Search className="mb-3 h-12 w-12 text-muted-foreground opacity-30" />
-                <p className="text-sm text-muted-foreground">Start typing to search</p>
-              </div>
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                {readyToSearch
+                  ? 'Sign in to search your workspace'
+                  : 'Type two letters or more to search'}
+              </p>
             ) : (
-              <div className="space-y-2">
-                {results.map((result) => (
+              results.map((result) => {
+                const ResultIcon = resultIcon(result);
+                return (
                   <button
                     key={`search-result-${result.type}-${result.href ?? result.sessionId}-${result.messageId || result.matchedText.slice(0, 20)}`}
+                    type="button"
                     onClick={() => handleResultClick(result)}
-                    className="group w-full rounded-lg border p-3 text-start transition-colors hover:bg-accent"
+                    className="flex w-full items-start gap-2.5 rounded-md px-2 py-2 text-start transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
-                    <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="flex min-w-0 flex-1 items-center gap-2">
-                        {result.type === 'project' ? (
-                          <FolderOpen className="h-4 w-4 shrink-0 text-primary" />
-                        ) : result.type === 'artifact' ? (
-                          <Shapes className="h-4 w-4 shrink-0 text-primary" />
-                        ) : result.type === 'research_report' ? (
-                          <Telescope className="h-4 w-4 shrink-0 text-primary" />
-                        ) : result.type === 'developer_session' ? (
-                          <SquareTerminal className="h-4 w-4 shrink-0 text-primary" />
-                        ) : result.type === 'schedule' ? (
-                          <Clock className="h-4 w-4 shrink-0 text-primary" />
-                        ) : result.type === 'file' || result.type === 'project_knowledge' ? (
-                          <FileText className="h-4 w-4 shrink-0 text-primary" />
-                        ) : result.type === 'session' ? (
-                          <MessageSquare className="h-4 w-4 shrink-0 text-primary" />
-                        ) : (
-                          getRoleIcon(result.role || 'assistant')
-                        )}
-                        <span className="line-clamp-2 break-words text-sm font-medium">
+                    <ResultIcon
+                      className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline gap-3 text-sm">
+                        <span className="min-w-0 flex-1 truncate text-foreground">
                           {result.sessionTitle}
                         </span>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1">
-                        <Clock className="h-3 w-3 text-muted-foreground" />
-                        <span className="text-xs text-muted-foreground">
+                        <span className="shrink-0 text-xs text-muted-foreground">
                           {format(result.createdAt, 'MMM d, yyyy')}
                         </span>
-                      </div>
-                    </div>
-
-                    <div className="line-clamp-2 text-xs text-muted-foreground">
-                      {result.contextBefore && (
-                        <span className="opacity-70">...{result.contextBefore}</span>
-                      )}
-                      {highlightMatch(result.matchedText, query.trim())}
-                      {result.contextAfter && (
-                        <span className="opacity-70">{result.contextAfter}...</span>
-                      )}
-                    </div>
-
-                    <div className="mt-2 flex items-center gap-2">
-                      <Badge variant="outline" className="px-1.5 py-0 text-caption">
-                        {localCode
-                          ? LOCAL_CODE_CATEGORY.label
-                          : (RESULT_TYPE_LABELS[result.type] ??
-                            (result.role ? (ROLE_LABELS[result.role] ?? result.role) : 'Message'))}
-                      </Badge>
-                    </div>
+                      </span>
+                      <span className="mt-0.5 line-clamp-2 break-words text-xs text-muted-foreground">
+                        {`${resultTypeLabel(result, localCode)}: `}
+                        {result.contextBefore && `…${result.contextBefore}`}
+                        {highlightMatch(result.matchedText, query.trim())}
+                        {result.contextAfter && `${result.contextAfter}…`}
+                      </span>
+                    </span>
                   </button>
-                ))}
-              </div>
+                );
+              })
             )}
           </ScrollArea>
 
-          <div className="border-t bg-muted/20 px-6 py-3">
-            <p className="text-center text-xs text-muted-foreground">
-              Press <kbd className={FOOTER_KEY_CLASS}>Enter</kbd> to search,{' '}
-              <kbd className={FOOTER_KEY_CLASS}>Esc</kbd> to close
-              {openShortcutKeys.length > 0 && (
-                <>
-                  , and{' '}
-                  {openShortcutKeys.map((key, index) => (
-                    <span key={key}>
-                      {index > 0 && ' '}
-                      <kbd className={FOOTER_KEY_CLASS}>{key}</kbd>
-                    </span>
-                  ))}{' '}
-                  to reopen search
-                </>
-              )}
-            </p>
-          </div>
           {clearHistoryDialog}
         </DialogContent>
       </Dialog>

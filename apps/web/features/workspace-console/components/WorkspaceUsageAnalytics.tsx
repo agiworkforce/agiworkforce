@@ -1,6 +1,6 @@
 'use client';
 
-import { translateUiPlural } from '@agiworkforce/ui';
+import { tabClass, translateUiPlural } from '@agiworkforce/ui';
 import { useState } from 'react';
 import { BarChart3, Download } from 'lucide-react';
 import { formatCredits, getProviderDisplayLabel, usageWorkloadLabel } from '@agiworkforce/types';
@@ -14,6 +14,7 @@ import {
 } from '../hooks/use-workspace-usage';
 import { useTeamMembers } from '@/features/settings/hooks/use-settings-queries';
 import { toUserMessage } from '@/lib/user-error-message';
+import { shortDateTime } from '@shared/utils/format';
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -126,7 +127,7 @@ function BreakdownTable({
           Nothing in this window.
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-start text-xs" style={{ borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ color: 'var(--text-3)' }}>
@@ -258,18 +259,14 @@ export function WorkspaceUsageAnalytics() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1">
           {WINDOWS.map((window) => (
             <button
               key={window.days}
               type="button"
               aria-pressed={days === window.days}
               onClick={() => setDays(window.days)}
-              className="rounded-md border px-3 py-1.5 text-xs transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              style={{
-                borderColor: days === window.days ? 'currentColor' : 'var(--settings-border)',
-                color: days === window.days ? 'var(--text-1)' : 'var(--text-3)',
-              }}
+              className={tabClass(days === window.days)}
             >
               {window.label}
             </button>
@@ -314,7 +311,7 @@ export function WorkspaceUsageAnalytics() {
           <p>
             Updated{' '}
             <time dateTime={usage.freshness.asOf}>
-              {new Date(usage.freshness.asOf).toLocaleString()}
+              {shortDateTime(new Date(usage.freshness.asOf))}
             </time>
           </p>
           {usage.freshness.unsettledRequests > 0 ? (

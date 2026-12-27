@@ -507,7 +507,7 @@ export function renderClassifiedFenceHtml(
     const items = fence.spec.items
       .map(
         (item) =>
-          `<dt>${escapeHtml(item.label)}</dt><dd>${escapeHtml([item.value, item.caption, item.tag].filter(Boolean).join(' · '))}</dd>`,
+          `<dt>${escapeHtml(item.label)}</dt><dd>${escapeHtml([item.value, item.caption, item.tag].filter(Boolean).join(', '))}</dd>`,
       )
       .join('');
     return `${sectionOpen(mode, 'stats', fence.spec.title || 'Statistics')}<h3>${escapeHtml(fence.spec.title)}</h3><dl>${items}</dl></section>`;

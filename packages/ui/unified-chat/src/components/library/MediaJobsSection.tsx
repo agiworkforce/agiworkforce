@@ -134,7 +134,7 @@ export function MediaJobsSection({ transport }: { transport: MediaJobsTransport 
               <div className="flex min-w-0 flex-1 flex-col gap-0.5 max-md:basis-full">
                 <p className="line-clamp-2 text-sm text-[var(--chat-text-primary)]">{job.prompt}</p>
                 <p className="text-xs text-[var(--chat-text-muted)]">
-                  {KIND_LABEL[job.kind]} · {job.model} · {formatRelativeTime(job.created_at)}
+                  {KIND_LABEL[job.kind]}, {job.model}, {formatRelativeTime(job.created_at)}
                 </p>
                 {job.error ? (
                   <p className="text-xs text-[var(--chat-destructive-text)]">{job.error}</p>
@@ -153,7 +153,7 @@ export function MediaJobsSection({ transport }: { transport: MediaJobsTransport 
                     size="sm"
                     onClick={() => transport.openConversation?.(conversationId)}
                   >
-                    <MessageSquare className="me-1.5 h-3.5 w-3.5" aria-hidden />
+                    <MessageSquare className="h-3.5 w-3.5" aria-hidden />
                     Open chat
                   </Button>
                 ) : null}
@@ -164,7 +164,7 @@ export function MediaJobsSection({ transport }: { transport: MediaJobsTransport 
                     disabled={busyId === job.id}
                     onClick={() => void act(job, transport.retryMediaJob)}
                   >
-                    <RotateCcw className="me-1.5 h-3.5 w-3.5" aria-hidden />
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden />
                     Try again
                   </Button>
                 ) : null}
@@ -175,7 +175,7 @@ export function MediaJobsSection({ transport }: { transport: MediaJobsTransport 
                     disabled={busyId === job.id}
                     onClick={() => void act(job, transport.cancelMediaJob)}
                   >
-                    <X className="me-1.5 h-3.5 w-3.5" aria-hidden />
+                    <X className="h-3.5 w-3.5" aria-hidden />
                     Cancel
                   </Button>
                 ) : null}

@@ -350,13 +350,13 @@ describe('UsageSection', () => {
     let summary: Answer = answer(proSummary());
     stubUsageApi({ summary: () => summary, limits: () => answer(monthlyLimits()) });
     renderSection();
-    await screen.findAllByText(/^40% left · Resets in/);
+    await screen.findAllByText(/^40% left\. Resets in/);
 
     summary = FAILED;
     fireEvent.click(screen.getByRole('button', { name: 'Refresh usage data' }));
 
     expect(await screen.findByText(/\(refresh failed\)/)).toBeTruthy();
-    expect(screen.getAllByText(/^40% left · Resets in/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^40% left\. Resets in/).length).toBeGreaterThan(0);
   });
 
   it('refreshes this month’s allowances along with the plan windows', async () => {
@@ -440,10 +440,10 @@ describe('UsageSection: the plan as a share, credits only for packs (owner decis
     stubPro();
     renderSection();
     await screen.findByText(managedUsageBucketLabel('session'));
-    expect(screen.getAllByText(/^40% left · Resets in/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/^60% left · Resets in/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/^90% left · Resets in/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/^80% left · Resets in/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^40% left\. Resets in/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^60% left\. Resets in/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^90% left\. Resets in/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^80% left\. Resets in/).length).toBeGreaterThan(0);
   });
 
   it('keeps the bar fill on the percentage the server sends', async () => {
@@ -547,7 +547,7 @@ describe('UsageSection this month', () => {
     expect(screen.getByText('This month')).toBeTruthy();
     expect(screen.getByText('3 requests, no monthly cap')).toBeTruthy();
     expect(screen.queryByText('Video')).toBeNull();
-    expect(screen.getByText('4 images · 12 credits from your credits')).toBeTruthy();
+    expect(screen.getByText('4 images, 12 credits from your credits')).toBeTruthy();
     expect(screen.getByText('Responses running now')).toBeTruthy();
     expect(screen.getByText('1 of 3 at a time')).toBeTruthy();
   });
@@ -754,7 +754,7 @@ describe('UsageSection monthly spend limit', () => {
     renderSection(vi.fn(), onNavigate);
 
     const status = await screen.findByTestId('usage-spend-limit-status');
-    expect(status.textContent).toBe('No limit set · Auto-reload off');
+    expect(status.textContent).toBe('No limit set, Auto-reload off');
     expect(within(spendCard()).getByRole('button', { name: 'Manage' })).toBeTruthy();
     fireEvent.click(within(status).getByRole('button', { name: 'Auto-reload off' }));
     expect(onNavigate).toHaveBeenCalledWith('billing');
@@ -777,7 +777,7 @@ describe('UsageSection monthly spend limit', () => {
     renderSection();
 
     const status = await screen.findByTestId('usage-spend-limit-status');
-    expect(status.textContent).toMatch(/^2,000 credits of 2,000 credits used this month · /);
+    expect(status.textContent).toMatch(/^2,000 credits of 2,000 credits used this month, /);
     expect(status.textContent).toContain('Auto-reload on');
     const reached = within(spendCard()).getByText(/^Limit reached\./);
     expect(reached.getAttribute('style')).toContain('var(--chat-destructive-text)');

@@ -53,7 +53,7 @@ export const TwoFactorPanel: React.FC<TwoFactorPanelProps> = ({
 }) => (
   <Card className="border-border bg-card">
     <CardHeader>
-      <CardTitle className="text-foreground">Security settings</CardTitle>
+      <CardTitle className="text-h5 text-foreground">Security settings</CardTitle>
       <CardDescription>Manage your account security and authentication</CardDescription>
     </CardHeader>
     <CardContent className="space-y-6">
@@ -94,9 +94,9 @@ export const TwoFactorPanel: React.FC<TwoFactorPanelProps> = ({
           <div className="flex justify-end">
             <Button type="submit" disabled={isSaving || !securityForm.formState.isDirty}>
               {isUpdateSettingsPending ? (
-                <Spinner size="sm" className="me-2" aria-hidden="true" />
+                <Spinner size="sm" aria-hidden="true" />
               ) : (
-                <Save className="me-2 h-4 w-4" />
+                <Save className="h-4 w-4" />
               )}
               Save security settings
             </Button>
@@ -269,9 +269,9 @@ export function PasswordPanel({
             className="w-full border-border"
           >
             {isChangePasswordPending ? (
-              <Spinner size="sm" className="me-2" aria-hidden="true" />
+              <Spinner size="sm" aria-hidden="true" />
             ) : (
-              <Key className="me-2 h-4 w-4" />
+              <Key className="h-4 w-4" />
             )}
             {hasPassword ? 'Change password' : 'Set password'}
           </Button>

@@ -506,7 +506,6 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
           actions: skillManageActionsRef.current,
           retry: loadSkills,
         },
-        ...(createSkillLabel ? { createLabel: createSkillLabel } : {}),
         retry: loadSkills,
       });
     } catch {
@@ -525,7 +524,7 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
         retry: loadSkills,
       }));
     }
-  }, [createSkillLabel, publishSkillCatalog]);
+  }, [publishSkillCatalog]);
 
   useEffect(() => {
     const refresh = () => {
@@ -2019,7 +2018,7 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
     () => ({
       sections: SECTIONS,
       openEntry,
-      skills,
+      skills: createSkillLabel ? { ...skills, createLabel: createSkillLabel } : skills,
       connectors,
       plugins,
       loadSection,
@@ -2075,6 +2074,7 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
     [
       openEntry,
       skills,
+      createSkillLabel,
       connectors,
       plugins,
       loadSection,

@@ -54,6 +54,7 @@ import { SettingsPageLink, SettingsSectionLink } from '../components/SettingsSec
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { openUpgrade } from '@shared/lib/app-commands';
+import { PaneTitle } from '@shared/components/PaneTitle';
 
 type Granularity = AccountUsageHistoryResponse['granularity'];
 type HistoryRow = Pick<
@@ -320,11 +321,7 @@ function UsageBar({
         aria-valuetext={unknown ? 'Unavailable' : detail}
         className="h-2"
         indicatorClassName={
-          urgency === 'critical'
-            ? 'bg-[var(--chat-destructive)]'
-            : urgency === 'warning'
-              ? 'bg-[var(--chat-warning)]'
-              : 'bg-[var(--chat-text-primary)]'
+          urgency === 'critical' ? 'bg-[var(--chat-destructive)]' : 'bg-[var(--chat-text-primary)]'
         }
         style={{ background: 'var(--chat-border-strong)' }}
       />
@@ -341,7 +338,7 @@ function usageDetail(percentRemaining: number, resetAt: string | null, nowMs: nu
   const remaining = formatUsageRemaining(percentRemaining);
   const resets = formatUsageResetIn(resetAt, nowMs);
   if (!resets || !resetAt) return remaining;
-  return `${remaining} · ${resets} (${formatAbsolute(resetAt)})`;
+  return `${remaining}. ${resets} (${formatAbsolute(resetAt)})`;
 }
 
 function BalanceRow({ label, value, detail }: { label: string; value: string; detail: string }) {
@@ -431,7 +428,7 @@ function CreditBalancesCard({ credits, onFree }: { credits: AccountCredits; onFr
           </h2>
           <SettingsSectionLink
             section="billing"
-            className={`${QUIET_BUTTON_CLASS} rounded-full`}
+            className={`${QUIET_BUTTON_CLASS} rounded-md`}
             style={{ border: '1px solid var(--settings-border)', padding: '0 var(--space-3)' }}
           >
             {canBuy ? 'Buy credits' : 'Open Billing'}
@@ -513,7 +510,7 @@ function LimitResetsCard({
               type="button"
               onClick={confirmApply}
               disabled={pending || !resets.can_apply}
-              className={`${QUIET_BUTTON_CLASS} rounded-full`}
+              className={`${QUIET_BUTTON_CLASS} rounded-md`}
               style={{ padding: '0 var(--space-3)' }}
             >
               {pending ? 'Using reset…' : 'Use reset'}
@@ -731,7 +728,7 @@ function MonthlySpendLimitCard() {
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className={`${QUIET_BUTTON_CLASS} rounded-full`}
+              className={`${QUIET_BUTTON_CLASS} rounded-md`}
               style={{ padding: '0 var(--space-3)' }}
             >
               Manage
@@ -757,10 +754,10 @@ function MonthlySpendLimitCard() {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
             <p data-testid="usage-spend-limit-status" style={{ ...DETAIL, margin: 0 }}>
-              {`${spendLimitSummary(state)} · `}
+              {`${spendLimitSummary(state)}, `}
               <SettingsSectionLink
                 section="billing"
-                className="text-[var(--text-2)] underline underline-offset-4"
+                className="text-[var(--chat-accent-primary-text)] underline underline-offset-4"
               >
                 {autoReloadLabel}
               </SettingsSectionLink>
@@ -847,7 +844,7 @@ function MonthlyAllowancesCard({ resource }: { resource: Loadable<AccountUsageLi
                 <span style={DETAIL}>
                   {`${formatCount(data.images.images, 'counts.usageImages', 'image', 'images')}${
                     data.images.credits > 0
-                      ? ` · ${formatCreditAmount(data.images.credits)} from your credits`
+                      ? `, ${formatCreditAmount(data.images.credits)} from your credits`
                       : ''
                   }`}
                 </span>
@@ -867,7 +864,7 @@ function MonthlyAllowancesCard({ resource }: { resource: Loadable<AccountUsageLi
  */
 function requestsAndCredits(requests: number, credits: number): string {
   const count = formatCount(requests, 'counts.usageRequests', 'request', 'requests');
-  return credits > 0 ? `${count} · ${formatCreditAmount(credits)} from your credits` : count;
+  return credits > 0 ? `${count}, ${formatCreditAmount(credits)} from your credits` : count;
 }
 
 function HistoryRows({
@@ -984,7 +981,7 @@ function DiscrepancyReportForm({
         <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
           <SettingsSectionLink
             section="help"
-            className="text-sm text-primary underline underline-offset-4"
+            className="text-sm text-[var(--chat-accent-primary-text)] underline underline-offset-4"
           >
             Open Help
           </SettingsSectionLink>
@@ -1012,7 +1009,7 @@ function DiscrepancyReportForm({
           <option value={REPORT_WINDOW}>{`Everything shown (${formatWindow(history)})`}</option>
           {periods.map((period) => (
             <option key={period.start} value={period.start}>
-              {`${formatPeriod(period.start, history.granularity)} · ${requestsAndCredits(period.requests, period.credits)}`}
+              {`${formatPeriod(period.start, history.granularity)}, ${requestsAndCredits(period.requests, period.credits)}`}
             </option>
           ))}
         </select>
@@ -1314,19 +1311,7 @@ export function UsageSection() {
     return stale ? `${time} (refresh failed)` : time;
   }, [lastUpdatedAt, loading, stale]);
 
-  const heading = (
-    <h1
-      style={{
-        fontFamily: 'var(--sans)',
-        fontSize: 24,
-        fontWeight: 500,
-        color: 'var(--text-1)',
-        margin: '0 0 var(--space-1)',
-      }}
-    >
-      Usage
-    </h1>
-  );
+  const heading = <PaneTitle className="mb-1">Usage</PaneTitle>;
 
   // The plan arrives with the usage, so nothing that belongs to one plan shows before it does.
   if (!usage) {
@@ -1365,7 +1350,7 @@ export function UsageSection() {
           <div style={{ marginTop: 'var(--space-2)' }}>
             <SettingsSectionLink
               section="billing"
-              className="text-primary underline underline-offset-4"
+              className="text-[var(--chat-accent-primary-text)] underline underline-offset-4"
             >
               Billing history
             </SettingsSectionLink>
@@ -1407,7 +1392,7 @@ export function UsageSection() {
               {windowBars}
               <SettingsPageLink
                 href="/workspace/usage"
-                className="text-primary underline underline-offset-4"
+                className="text-[var(--chat-accent-primary-text)] underline underline-offset-4"
               >
                 View workspace usage
               </SettingsPageLink>

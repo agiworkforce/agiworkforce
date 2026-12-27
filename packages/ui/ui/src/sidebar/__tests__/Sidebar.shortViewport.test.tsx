@@ -44,12 +44,15 @@ function renderSidebar() {
 
 afterEach(() => vi.unstubAllGlobals());
 
+const projectHeadings = () =>
+  projects.flatMap(({ name }) => screen.queryAllByRole('button', { name, expanded: false }));
+
 describe('Sidebar on a short viewport (desktop/VQ-2)', () => {
   it('lists three Projects inline on a tall viewport and keeps Recents reachable', () => {
     stubViewport(false);
     renderSidebar();
 
-    expect(screen.getAllByRole('button', { name: /^Expand project / })).toHaveLength(3);
+    expect(projectHeadings()).toHaveLength(3);
     expect(screen.getByRole('button', { name: 'Show more' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Recents' })).toBeTruthy();
   });
@@ -58,8 +61,8 @@ describe('Sidebar on a short viewport (desktop/VQ-2)', () => {
     stubViewport(true);
     renderSidebar();
 
-    expect(screen.queryAllByRole('button', { name: /^Expand project / })).toHaveLength(0);
-    expect(screen.getByRole('button', { name: 'Expand projects' })).toBeTruthy();
+    expect(projectHeadings()).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Projects', expanded: false })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Recents' })).toBeTruthy();
     expect(screen.getByText('Loose chat')).toBeTruthy();
   });
@@ -68,10 +71,11 @@ describe('Sidebar on a short viewport (desktop/VQ-2)', () => {
     stubViewport(true);
     renderSidebar();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Expand projects' }));
-    expect(screen.getAllByRole('button', { name: /^Expand project / })).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Projects', expanded: false }));
+    expect(projectHeadings()).toHaveLength(3);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse projects' }));
-    expect(screen.queryAllByRole('button', { name: /^Expand project / })).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Organize chats' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Collapse projects' }));
+    expect(projectHeadings()).toHaveLength(0);
   });
 });

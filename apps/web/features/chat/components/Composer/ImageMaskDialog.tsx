@@ -103,7 +103,7 @@ export function ImageMaskDialog({ file, onClose, onDone }: ImageMaskDialogProps)
             Everything you leave unpainted stays as it is.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex max-h-[60vh] items-center justify-center overflow-hidden rounded-xl bg-muted/40 p-3">
+        <div className="flex max-h-[60vh] items-center justify-center overflow-hidden rounded-xl bg-muted p-3">
           {imageUrl ? <RegionSelector imageUrl={imageUrl} onMaskChange={setMask} /> : null}
         </div>
         {error ? (

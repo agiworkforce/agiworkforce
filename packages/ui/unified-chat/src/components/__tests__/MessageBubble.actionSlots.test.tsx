@@ -190,7 +190,7 @@ describe('MessageBubble action slots', () => {
     await user.click(screen.getByRole('button', { name: 'Retry' }));
 
     expect(document.querySelector('[data-component="message-details"]')?.textContent).toBe(
-      'model-a · provider-a',
+      'model-a, provider-a',
     );
   });
 });

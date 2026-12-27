@@ -70,7 +70,7 @@ describe('KeyboardShortcutsDialog at a narrow width', () => {
   it('keeps the subtitle as wrapping text that describes the dialog', () => {
     renderDialog();
 
-    const dialog = screen.getByRole('dialog', { name: 'Keyboard Shortcuts' });
+    const dialog = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
     const subtitle = screen.getByText(SUBTITLE);
 
     expect(dialog.getAttribute('aria-describedby')).toBe(subtitle.id);

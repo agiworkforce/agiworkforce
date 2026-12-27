@@ -1778,6 +1778,11 @@
           "digest": "f6979dc58e4bd8e7",
           "summary": "Corrects the account deletion row. Erasure is scheduled 24 hours after the request and carried out by a daily job, and if an active legal hold covers your account, erasure waits until the hold is released. The page used to say erasure is then performed without that exception.",
           "note": "Ship-day version. The text is the 2026-11-11 version unchanged (same digest), re-dated to 2026-11-13, the day it is first deployed to production, under the owner's standing rule that a release carrying policy text moves the date to the ship day. Production served the 2026-10-08 version until this release (application commit 9eac670c96, as the release lead verified for this release), so the 2026-11-11 version was never published and this is the first published version since 2026-10-08. Against what production served it carries the 2026-11-11 correction of the Delete your account row (substantive); each keeps the materiality its own entry records, and the public summary here states the whole change against the 2026-10-08 version."
+        },
+        {
+          "date": "2026-11-13",
+          "digest": "3d0a7d3538229dba",
+          "note": "The small heading above the title now reads \"Your data, rights and consent\": a comma in place of a middle dot. No sentence of the policy changed, so the date stays."
         }
       ]
     },

@@ -321,7 +321,7 @@ describe('composer send state and controls', () => {
       type: 'composerDraft',
       payload: { text: 'look at @src/typed.ts#L2-L3', references: [typed] },
     });
-    const back = { text: 'also update the docs', references: [], restored: true, keepsDraft: true };
+    const back = { text: 'also update the docs', references: [], restored: true, before: true };
     deliver({ type: 'composerDraft', payload: back });
     expect(input().value).toBe('also update the docs\n\nlook at @src/typed.ts#L2-L3');
     send().click();
@@ -342,7 +342,7 @@ describe('composer send state and controls', () => {
     const draft = { text: `${page}\n\nWhat is this?`, added: [page], references: [] };
     deliver({ type: 'composerDraft', payload: draft });
     const back = { text: `${picked}\n\nand this?`, added: [picked], references: [] };
-    deliver({ type: 'composerDraft', payload: { ...back, restored: true, keepsDraft: true } });
+    deliver({ type: 'composerDraft', payload: { ...back, restored: true, before: true } });
     send().click();
     expect(post).toHaveBeenCalledWith(
       expect.objectContaining({

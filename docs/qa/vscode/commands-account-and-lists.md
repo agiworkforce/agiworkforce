@@ -228,6 +228,10 @@ First run: to confirm
 | 81 | Session ends mid-action | Set up PALETTE `AGI Code: Delete Memory Fact` | A note that asks to sign in to AGI Cloud, never "no memories are saved yet" | 30 s |
 | 82 | Refresh | Set up PALETTE `Developer: Reload Window` | The window is back | 60 s |
 | 83 | Refresh | Set up PALETTE `AGI Code: Stop Using a Project in This Chat` | A note "AGI Code: no project is applied to turns in this workspace." | 10 s |
+| 84 | Refresh | Type `QA long` in the message box | The words are in the box | 5 s |
+| 85 | Refresh | Press Return | Numbered lines appear | 30 s |
+| 86 | Refresh | Set up PALETTE `AGI Code: Turn Memory On or Off` | The note that memory is off, and a note "AGI Code: This takes effect when 1 running reply has ended. New messages wait until then.", which also names commands that still run in the background; the lines go on to their end | 90 s |
+| 87 | Refresh | Set up PALETTE `AGI Code: Turn Memory On or Off` | The note that memory is on, and nothing else | 20 s |
 
 ### Pass
 

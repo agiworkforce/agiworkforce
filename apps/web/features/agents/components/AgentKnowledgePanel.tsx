@@ -130,7 +130,7 @@ export function AgentKnowledgePanel({
               aria-busy={uploading}
               onClick={() => input.current?.click()}
             >
-              {uploading ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}
+              {uploading ? <Spinner size="sm" aria-hidden="true" /> : null}
               Add files
             </Button>
           </>

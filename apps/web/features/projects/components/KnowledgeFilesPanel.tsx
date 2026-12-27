@@ -237,12 +237,10 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
                 file. A project holding 20 files is at its limit and the only
                 way to learn that was to be told no.
               */}
-              {files.length} of {MAX_PROJECT_KNOWLEDGE_FILES} files &middot;{' '}
-              {formatFileSize(totalBytes)}
+              {files.length} of {MAX_PROJECT_KNOWLEDGE_FILES} files, {formatFileSize(totalBytes)}
               {storage && storage.usedBytes !== null && storage.limitBytes !== null ? (
                 <>
-                  {' '}
-                  &middot;{' '}
+                  {', '}
                   <span
                     style={{
                       color:
@@ -258,7 +256,7 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
               ) : null}
               {files.length >= MAX_PROJECT_KNOWLEDGE_FILES && (
                 <span style={{ color: 'var(--color-primary)', marginLeft: 'var(--space-2)' }}>
-                  &middot; full, remove one to add another
+                  full, remove one to add another
                 </span>
               )}
             </span>
@@ -271,7 +269,7 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
           data-testid="knowledge-files-upload-btn"
           style={{
             padding: 'var(--space-2) var(--space-4)',
-            borderRadius: 'var(--corner-pill)',
+            borderRadius: 'var(--corner-control)',
             border: '1px solid var(--agi-rule-strong)',
             background: 'transparent',
             color: isUploading ? 'var(--agi-ink-2)' : 'var(--agi-ink)',
@@ -336,7 +334,7 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
               background: 'transparent',
               border: 0,
               padding: 0,
-              color: 'var(--agi-error)',
+              color: 'var(--chat-accent-primary-text)',
               fontSize: 12,
               cursor: 'pointer',
               textDecoration: 'underline',
@@ -366,14 +364,12 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
             if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
           }}
           style={{
-            border: `2px dashed ${isDragging ? 'var(--color-primary)' : 'var(--agi-rule-strong)'}`,
+            border: '1px dashed var(--agi-rule-strong)',
             borderRadius: 'var(--corner-surface)',
             padding: 'var(--space-6) var(--space-4)',
             textAlign: 'center',
             cursor: 'pointer',
-            background: isDragging
-              ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)'
-              : 'transparent',
+            background: isDragging ? 'var(--chat-surface-selected)' : 'transparent',
             transition: 'border-color 0.15s, background 0.15s',
           }}
         >

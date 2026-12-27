@@ -32,8 +32,8 @@ describe('docking a side panel beside the chat column', () => {
     [700, 0, false, MIN_SIDE_PANEL_WIDTH],
     [768, SIDEBAR_RAIL_WIDTH, true, 284],
     [1024, SIDEBAR_RAIL_WIDTH, true, 540],
-    [1024, SIDEBAR_EXPANDED_WIDTH, true, 332],
-    [1152, SIDEBAR_EXPANDED_WIDTH, true, 460],
+    [1024, SIDEBAR_EXPANDED_WIDTH, true, 320],
+    [1152, SIDEBAR_EXPANDED_WIDTH, true, 448],
   ])(
     'at %ipx with a %ipx sidebar docks=%s and caps the panel at %ipx',
     (viewport, sidebar, docks, cap) => {

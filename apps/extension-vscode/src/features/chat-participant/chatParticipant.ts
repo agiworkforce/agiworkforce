@@ -21,7 +21,7 @@ import {
   type LocalRuntimeEvent,
 } from '../../integrations/localRuntimeClient';
 import type { LocalModelSummary, ThreadSummary, UserInput } from '@agiworkforce/types';
-import { type LocalRuntimePool } from '../../integrations/localRuntimePool';
+import { type LocalRuntimePool, type TurnLease } from '../../integrations/localRuntimePool';
 import { getActiveWorkspaceFolder } from '../../platform/workspaceFolders';
 import { contextFilesForWorkspace } from '../trees/contextPanelProvider';
 import { classifyDeveloperTurn, isAutoRoutingModel } from '../../integrations/routingTask';
@@ -49,6 +49,7 @@ import {
   parsePlanVisualization,
   renderPlanMarkdown,
 } from '../../integrations/planVisualization';
+import { ownChatMode, strictestMode, type ChatMode } from '../permissions/chatModes';
 import { assertRunnableStartedThread } from '../../integrations/developerSessionValidation';
 import { resolveContextEditor, withheldEditorFileNotice } from '../../data/composerContext';
 
@@ -117,33 +118,63 @@ function autoRoutingProfileParam(model: string): {
   return routingProfile === undefined || routingProfile === 'auto' ? {} : { routingProfile };
 }
 
+const PLAN = '(?:the|this|that|your) (?:plan|changes?)';
+const GO = [
+  'go',
+  'go ahead',
+  'go for it',
+  'proceed',
+  'continue',
+  'start',
+  'begin',
+  'do it',
+  'run it',
+  'ship it',
+  'implement it',
+  'execute it',
+  'approve',
+  'approved',
+  `(?:go ahead|proceed|continue|start|begin) with ${PLAN}`,
+  `(?:run|start|execute|implement|approve) ${PLAN}`,
+].join('|');
+const GO_AHEAD = new RegExp(
+  `^(?:(?:yes|yep|yeah|ok|okay|sure)[,.!]? |(?:looks good|lgtm)[,.!] )?(?:please )?(?:${GO})` +
+    `(?: now)?(?:,? please)?(?:[,.!]? (?:thanks|thank you))?[.!]*$`,
+  'u',
+);
+
 function isExecutionConfirmation(text: string): boolean {
-  const normalized = text.trim().toLowerCase();
-  if (normalized === '') return false;
-  return /^(yes|y|ok|okay|go|ship|do it|execute|run|continue|proceed)\b/.test(normalized);
+  return GO_AHEAD.test(text.trim().toLowerCase().replace(/\s+/gu, ' '));
+}
+
+function lastReplyWasPlan(context: vscode.ChatContext): boolean {
+  const last = context.history.at(-1);
+  return last instanceof vscode.ChatResponseTurn && last.result.metadata?.['planShown'] === true;
 }
 
 /** What the result of a turn that ended at its step limit carries to the next one. */
 interface CutOffTurn {
-  planOnly: boolean;
+  /** It was carrying out a plan the person had agreed to. */
+  carriesOutPlan: boolean;
 }
 
 function cutOffTurn(result: vscode.ChatResult | undefined): CutOffTurn | undefined {
   const cutOff: unknown = result?.metadata?.localTurnCutOff;
   if (typeof cutOff !== 'object' || cutOff === null) return undefined;
-  return { planOnly: (cutOff as Partial<CutOffTurn>).planOnly === true };
+  return { carriesOutPlan: (cutOff as Partial<CutOffTurn>).carriesOutPlan === true };
 }
 
 /**
- * In Plan mode "continue" otherwise means carrying the plan out, which is not
- * what going on with a turn that was still planning asks for.
+ * "Continue" after a turn that was cut off goes on with what it did: with the work when the
+ * person had agreed to the plan, and with the planning when they had not.
  */
-function runsPlanOnly(context: vscode.ChatContext, prompt: string): boolean {
-  if (Config.agentMode() !== 'plan') return false;
-  const previous = context.history.filter((turn) => turn instanceof vscode.ChatResponseTurn).at(-1);
-  const cutOff = cutOffTurn(previous?.result);
-  const goesOn = prompt.trim().toLowerCase() === t('chatError.continue').toLowerCase();
-  return cutOff !== undefined && goesOn ? cutOff.planOnly : !isExecutionConfirmation(prompt);
+function goesOnWithPlan(context: vscode.ChatContext, prompt: string): boolean {
+  const last = context.history.at(-1);
+  return (
+    last instanceof vscode.ChatResponseTurn &&
+    cutOffTurn(last.result)?.carriesOutPlan === true &&
+    prompt.trim().toLowerCase() === t('chatError.continue').toLowerCase()
+  );
 }
 
 function participantFollowups(result: vscode.ChatResult): vscode.ChatFollowup[] {
@@ -417,6 +448,8 @@ function buildRuntimeTurnInputs(request: vscode.ChatRequest, ctx: EditorContext)
   ];
 }
 
+const EDIT_AND_RUN: ChatMode = { mode: 'auto', editAutomatically: false };
+
 export function createChatHandler(
   secrets: vscode.SecretStorage,
   conversationTreeProvider?: ConversationTreeProvider,
@@ -424,12 +457,32 @@ export function createChatHandler(
   localRuntimes?: LocalRuntimePool,
   workspaceState?: vscode.ExtensionContext['workspaceState'],
 ): vscode.ChatRequestHandler {
-  return async (
+  const modesOfSession = (threadId: string | undefined): readonly [ChatMode, ...ChatMode[]] => {
+    const setting: ChatMode = { mode: Config.agentMode(), editAutomatically: false };
+    const own =
+      globalState === undefined || workspaceState === undefined || threadId === undefined
+        ? undefined
+        : ownChatMode({ globalState, workspaceState }, threadId);
+    return own === undefined ? [setting] : [setting, own];
+  };
+  const plansIn = (threadId: string | undefined): boolean =>
+    modesOfSession(threadId).some(({ mode }) => mode === 'plan');
+  return async (request, context, stream, token) => {
+    const held: { lease?: TurnLease } = {};
+    try {
+      return await answer(request, context, stream, token, held);
+    } finally {
+      held.lease?.done();
+    }
+  };
+
+  async function answer(
     request: vscode.ChatRequest,
     context: vscode.ChatContext,
     stream: vscode.ChatResponseStream,
     token: vscode.CancellationToken,
-  ): Promise<vscode.ChatResult> => {
+    held: { lease?: TurnLease },
+  ): Promise<vscode.ChatResult> {
     stream.progress(`${PRODUCT_NAMES.code} is thinking…`);
 
     if (request.command === 'model') {
@@ -458,13 +511,30 @@ export function createChatHandler(
       stream.markdown(`> **${PRODUCT_NAMES.code}**: ${editorCtx.withheldNotice}\n\n`);
     }
     const promptReferenceInputs = await buildPromptReferenceInputs(request.references ?? []);
-    const planOnly = runsPlanOnly(context, request.prompt);
-    if (planOnly) {
+    const sessionId = localThreadAuthorityFromHistory(context)?.id;
+    const goAhead =
+      request.command === undefined &&
+      ((lastReplyWasPlan(context) && isExecutionConfirmation(request.prompt)) ||
+        goesOnWithPlan(context, request.prompt));
+    let planOnly = plansIn(sessionId) && !goAhead;
+    const announcePlanMode = (): void => {
       stream.markdown(
         '_Plan mode is enabled. Reply with "proceed" to run the plan after reviewing it._\n\n',
       );
-    }
+    };
+    if (planOnly) announcePlanMode();
     const cwd = workspace.uri.fsPath;
+    if (localRuntimes.restartIsWaiting(cwd)) stream.progress(t('runtime.messageWaits'));
+    const wait = new AbortController();
+    const stopWaiting = token.onCancellationRequested(() => wait.abort());
+    try {
+      held.lease = await localRuntimes.startingTurn(cwd, wait.signal);
+    } catch (error) {
+      if (wait.signal.aborted) return { metadata: { command: request.command ?? 'chat' } };
+      throw error;
+    } finally {
+      stopWaiting.dispose();
+    }
     const runtime = localRuntimes.forWorkspace(cwd);
     let requestedModel: ResolvedParticipantModel;
     try {
@@ -512,6 +582,8 @@ export function createChatHandler(
     let shortfall: UnfinishedTurn | undefined;
     let unfinished: UnfinishedTurn | undefined;
     let terminal = false;
+    let completed = false;
+    let runsThePlan = false;
     let cancelled = token.isCancellationRequested;
     let cancellationError: string | undefined;
     let cancellationTask: Promise<void> | undefined;
@@ -662,6 +734,7 @@ export function createChatHandler(
       } else if (event.type === 'turn_model') {
         servedModel = event.model;
       } else if (event.type === 'turn_completed') {
+        completed = true;
         recordCompletedTurnUsage(secrets, {
           model: servedModel ?? model,
           inputTokens: event.inputTokens,
@@ -741,6 +814,16 @@ export function createChatHandler(
                 projectAddedBy: await projectAddedBy(runtime, threadAuthority?.trustMode),
               },
             );
+      const contextFiles = await contextFilesParam(cwd);
+      runsThePlan = goAhead && threadId === sessionId;
+      if (!planOnly && plansIn(threadId) && !runsThePlan) {
+        planOnly = true;
+        announcePlanMode();
+      }
+      const [first, ...others] = modesOfSession(threadId).map((mode) =>
+        mode.mode === 'plan' ? EDIT_AND_RUN : mode,
+      );
+      const work = strictestMode(first ?? EDIT_AND_RUN, ...others);
       const turn = await runtime.startTurn({
         threadId,
         cwd,
@@ -750,9 +833,10 @@ export function createChatHandler(
           ...promptReferenceInputs,
           ...(memoryInput === undefined ? [] : [memoryInput]),
         ],
-        agentMode: planOnly ? 'plan' : Config.agentMode() === 'plan' ? 'auto' : Config.agentMode(),
+        agentMode: planOnly ? 'plan' : work.mode,
+        ...(!planOnly && work.editAutomatically ? { requireShellApproval: true } : {}),
         reasoningEffort: Config.agentEffort(),
-        ...(await contextFilesParam(cwd)),
+        ...contextFiles,
         ...projectTurnParams(activeProject),
         ...(isAutoRoutingModel(model)
           ? {
@@ -763,6 +847,7 @@ export function createChatHandler(
           : { model }),
       });
       turnId = turn.id;
+      held.lease?.started();
       if (cancelled || token.isCancellationRequested) {
         await interruptCancelledTurn();
       }
@@ -816,10 +901,15 @@ export function createChatHandler(
     return {
       metadata: {
         ...threadResultMetadata(request.command ?? 'chat', threadAuthority, turnId),
-        ...(ending?.continuation === undefined ? {} : { localTurnCutOff: { planOnly } }),
+        ...(ending?.continuation === undefined
+          ? {}
+          : { localTurnCutOff: { carriesOutPlan: runsThePlan } }),
+        ...(planOnly && completed && !cancelled && unfinished === undefined
+          ? { planShown: true }
+          : {}),
       },
     };
-  };
+  }
 }
 
 async function contextFilesParam(cwd: string): Promise<{ contextFiles?: string[] }> {

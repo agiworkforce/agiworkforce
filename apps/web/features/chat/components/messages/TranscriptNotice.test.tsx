@@ -11,9 +11,9 @@ function renderNotice(props: Partial<React.ComponentProps<typeof TranscriptNotic
 }
 
 describe('TranscriptNotice tone tokens', () => {
-  it('paints a danger notice with the destructive frame and the danger TEXT-role token', () => {
+  it('draws a danger notice in the plain box and colours only its icon', () => {
     const root = renderNotice({ tone: 'danger' });
-    expect(root).toHaveClass('border-destructive/30', 'bg-destructive/5', 'text-muted-foreground');
+    expect(root).toHaveClass('border-border', 'bg-card', 'text-muted-foreground');
 
     const icon = root.querySelector('svg');
     // --color-danger resolves to hsl(var(--destructive-text)): the text role,
@@ -21,9 +21,9 @@ describe('TranscriptNotice tone tokens', () => {
     expect(icon).toHaveClass('text-danger');
   });
 
-  it('paints a neutral notice with the muted frame and leaves the icon inheriting', () => {
+  it('draws a neutral notice in the same box and leaves the icon inheriting', () => {
     const root = renderNotice({ tone: 'neutral' });
-    expect(root).toHaveClass('border-border/60', 'bg-muted/40', 'text-muted-foreground');
+    expect(root).toHaveClass('border-border', 'bg-card', 'text-muted-foreground');
     expect(root.querySelector('svg')).not.toHaveClass('text-danger');
   });
 
@@ -44,8 +44,8 @@ describe('TranscriptNotice surface', () => {
     const root = renderNotice({ surface: 'bare', tone: 'danger' });
     expect(root).toHaveClass('text-sm');
     expect(root).not.toHaveClass('rounded-lg');
-    expect(root).not.toHaveClass('border-destructive/30');
-    expect(root).not.toHaveClass('bg-destructive/5');
+    expect(root).not.toHaveClass('border-border');
+    expect(root).not.toHaveClass('bg-card');
   });
 
   it('renders a paragraph with no action and a div once an action is present', () => {

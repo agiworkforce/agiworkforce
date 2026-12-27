@@ -24,7 +24,7 @@ export function RemoteControlComingSoon({
         }
       >
         {heading}
-        <span className="ml-2 rounded-full border border-border/60 px-2 py-0.5 text-xs font-normal text-muted-foreground">
+        <span className="ml-2 rounded-compact border border-border px-2 py-0.5 text-xs font-normal text-muted-foreground">
           {REMOTE_CONTROL_COMING_SOON_LABEL}
         </span>
       </Heading>

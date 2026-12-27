@@ -9,7 +9,7 @@ export function SidebarWordmark() {
     <Link
       href="/chat"
       aria-label={`${PRODUCT_BRAND} home`}
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      className="flex h-8 w-8 shrink-0 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
     >
       <AgiMark className="shrink-0" />
     </Link>

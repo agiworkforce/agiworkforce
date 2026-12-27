@@ -497,7 +497,7 @@ export function LocalReviewPane({
                           : null,
                       ]
                         .filter(Boolean)
-                        .join(' · ')}
+                        .join(', ')}
                 </span>
               </button>
             ))}

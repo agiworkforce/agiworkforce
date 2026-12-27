@@ -482,7 +482,7 @@ describe('CodeSessionView', () => {
         liveEvent({ type: 'approval-requested', ...approval });
       }
 
-      expect(await screen.findByText('Command · High risk')).toBeOnTheScreen();
+      expect(await screen.findByText('Command · Check it carefully')).toBeOnTheScreen();
       expect(screen.getByText('The full request is unavailable on this phone.')).toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: 'Approve Run project checks' })).toBeNull();
       expect(mockService.answerCodeApproval).not.toHaveBeenCalled();

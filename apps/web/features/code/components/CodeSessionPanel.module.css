@@ -397,7 +397,7 @@
 .badge {
   flex: 0 0 auto;
   padding: 1px 8px;
-  border-radius: var(--corner-pill);
+  border-radius: var(--corner-compact);
   background: var(--chat-surface-hover);
   color: var(--chat-text-secondary);
   font-size: 12px;

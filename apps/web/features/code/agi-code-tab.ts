@@ -5,7 +5,10 @@ import { localSessionFromSearch } from '@agiworkforce/local-runtime-contract';
 import { CODE_MISSING_SESSION_PARAM, CODE_ROUTES } from './code-surface';
 
 export const AGI_CODE_THREAD_PARAM = 'agi-code-thread';
+export const AGI_CODE_SETTINGS_PARAM = 'agi-code-settings';
 const EARLIER_PARAM = 'earlier';
+
+export const AGI_CODE_SETTINGS_PATH = `${CODE_ROUTES.root}?${AGI_CODE_SETTINGS_PARAM}=1`;
 
 export const EARLIER_CODE_SESSIONS_PATH = `${CODE_ROUTES.root}?${EARLIER_PARAM}=1`;
 

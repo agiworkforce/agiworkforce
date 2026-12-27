@@ -26,9 +26,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   translateUiPlural,
+  EmptyState,
 } from '@agiworkforce/ui';
 import { toUserMessage } from '@/lib/user-error-message';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
+import { PaneTitle } from '@shared/components/PaneTitle';
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -296,17 +298,7 @@ export function SharedLinksSection() {
           <ArrowLeft size={14} aria-hidden="true" style={{ marginInlineEnd: 6 }} />
           Privacy
         </SettingsSectionLink>
-        <h1
-          style={{
-            fontFamily: 'var(--sans)',
-            fontSize: 24,
-            fontWeight: 500,
-            color: 'var(--text-1)',
-            margin: 'var(--space-3) 0 var(--space-1)',
-          }}
-        >
-          Shared links
-        </h1>
+        <PaneTitle className="mt-3 mb-1">Shared links</PaneTitle>
         <p style={{ margin: 0, color: 'var(--text-3)', fontSize: 12 }}>
           Links and pages you have shared.
         </p>
@@ -316,7 +308,7 @@ export function SharedLinksSection() {
       </div>
 
       {error ? (
-        <div role="alert" style={{ color: 'var(--chat-accent-primary-text)', fontSize: 13 }}>
+        <div role="alert" style={{ color: 'var(--settings-destructive-text)', fontSize: 13 }}>
           {error}{' '}
           <button
             type="button"
@@ -367,16 +359,14 @@ export function SharedLinksSection() {
             </p>
           </div>
         ) : shares.length === 0 ? (
-          <div style={{ padding: 'var(--space-6) var(--space-5)', textAlign: 'center' }}>
-            <div style={{ color: 'var(--text-1)', fontSize: 14, fontWeight: 600 }}>
-              {complete ? 'No shared links' : 'No shared links shown'}
-            </div>
-            <p style={{ margin: 'var(--space-2) 0 0', color: 'var(--text-3)', fontSize: 12 }}>
-              {complete
+          <EmptyState
+            title={complete ? 'No shared links' : 'No shared links shown'}
+            description={
+              complete
                 ? 'Links you create from a conversation will appear here.'
-                : 'An empty list does not confirm that all shared links have been revoked.'}
-            </p>
-          </div>
+                : 'An empty list does not confirm that all shared links have been revoked.'
+            }
+          />
         ) : (
           shares.map((share, index) => {
             const busy = view?.busy === true || view?.confirmation !== null;
@@ -412,15 +402,16 @@ export function SharedLinksSection() {
                   <div
                     style={{ marginTop: 'var(--space-1)', color: 'var(--text-3)', fontSize: 12 }}
                   >
+                    {share.visibility === 'organization'
+                      ? 'Workspace only'
+                      : 'Anyone with the link'}
+                    {', '}
                     {translateUiPlural('common', 'counts.messages', share.messageCount, {
                       one: '{{count}} message',
                       other: '{{count}} messages',
-                    })}{' '}
-                    ·{' '}
-                    {share.visibility === 'organization'
-                      ? 'Workspace only'
-                      : 'Anyone with the link'}{' '}
-                    · {share.expired ? 'Expired' : `Expires ${formatDate(share.expiresAt)}`}
+                    })}
+                    {', '}
+                    {share.expired ? 'expired' : `expires ${formatDate(share.expiresAt)}`}
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 'var(--space-2)', flexShrink: 0 }}>
@@ -456,7 +447,7 @@ export function SharedLinksSection() {
                     disabled={busy}
                     style={{
                       ...actionButtonStyle,
-                      color: 'var(--chat-accent-primary-text)',
+                      color: 'var(--settings-destructive-text)',
                       cursor: busy ? 'not-allowed' : 'pointer',
                     }}
                   >

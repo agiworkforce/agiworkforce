@@ -144,13 +144,13 @@ export function AdsControls({ initial, adsOn }: AdsControlsProps) {
                   <li key={item.decisionId} className={ROW_CLASS}>
                     <div className="flex min-w-0 flex-col">
                       <span className="truncate text-sm font-medium">
-                        {item.ad.advertiser} · {item.ad.title}
+                        {item.ad.advertiser}, {item.ad.title}
                       </span>
                       <span className={`${MUTED_CLASS} truncate`}>
                         {translateUi('ads', 'why.matched', 'Matched topic: {{topic}}', {
                           topic: topicLabel(item.why.topic),
                         })}
-                        {' · '}
+                        {', '}
                         <time dateTime={item.shownAt} suppressHydrationWarning>
                           {formatShown(item.shownAt)}
                         </time>
@@ -177,7 +177,7 @@ export function AdsControls({ initial, adsOn }: AdsControlsProps) {
                     {data.hiddenAds.map((ad) => (
                       <li key={ad.id} className={ROW_CLASS}>
                         <span className="min-w-0 truncate text-sm">
-                          {ad.advertiser} · {ad.title}
+                          {ad.advertiser}, {ad.title}
                         </span>
                         <Button
                           type="button"

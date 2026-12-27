@@ -32,10 +32,10 @@ export function StreamingArtifactView({
   return (
     <div className={cn('flex h-full min-h-0 flex-col', className)} data-testid="streaming-artifact">
       {/* Slim header: title + type + writing indicator */}
-      <div className="flex shrink-0 items-center justify-between border-b border-border/30 bg-card/80 px-3 py-1.5">
+      <div className="flex shrink-0 items-center justify-between border-b border-border bg-card px-3 py-1.5">
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-sm font-semibold text-foreground">{artifact.title}</span>
-          <span className="shrink-0 text-sm text-muted-foreground">· {typeLabel}</span>
+          <span className="shrink-0 text-sm text-muted-foreground">{typeLabel}</span>
         </div>
         <span
           className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"

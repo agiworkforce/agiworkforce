@@ -1817,6 +1817,14 @@ export interface LocalRuntimeClientOptions {
   terminateProcessTree?: TerminateLocalRuntimeTree;
 }
 
+interface RunningTurn {
+  threadId: string;
+  mode?: { mode: NonNullable<TurnStartParams['agentMode']>; editAutomatically: boolean };
+  unansweredChecks?: number;
+}
+
+const MAX_UNANSWERED_CHECKS = 3;
+
 export class LocalRuntimeClient {
   private child?: ChildProcessWithoutNullStreams;
   private connection?: JsonlConnection;
@@ -1826,6 +1834,13 @@ export class LocalRuntimeClient {
   private restartPromise?: Promise<void>;
   private readonly notificationListeners = new Set<(value: AppServerNotification) => void>();
   private readonly eventListeners = new Set<(value: LocalRuntimeEvent) => void>();
+  private readonly runningTurns = new Map<string, RunningTurn>();
+  private readonly threadsWithTurns = new Set<string>();
+  private readonly turnsEndedEarly = new Set<string>();
+  private readonly workListeners = new Set<() => void>();
+  private pendingWork = 0;
+  private openTurnAnswers = 0;
+  private workCheck: Promise<void> | undefined;
   private stderrTail = '';
   private disposed = false;
   private launchedBypassPermissionsAvailable = false;
@@ -2072,10 +2087,16 @@ export class LocalRuntimeClient {
   async reconnectThread(threadId: string): Promise<ThreadActiveTurn | null> {
     const connection = await this.readyConnection();
     if (!(await this.offers('reconnect'))) return null;
-    const result = threadReconnectResponseSchema.parse(
-      await connection.request('thread/reconnect', { threadId }),
-    );
-    return result.activeTurn ?? null;
+    return this.whileTurnAnswerIsOpen(async () => {
+      const counted = this.turnsOf(threadId);
+      const result = threadReconnectResponseSchema.parse(
+        await connection.request('thread/reconnect', { threadId }),
+      );
+      const activeTurn = result.activeTurn ?? null;
+      this.forgetTurns(counted.filter((turnId) => turnId !== activeTurn?.turnId));
+      if (activeTurn !== null) this.countTurn(activeTurn.turnId, { threadId });
+      return activeTurn;
+    });
   }
 
   async releaseWriter(threadId: string): Promise<void> {
@@ -2217,7 +2238,14 @@ export class LocalRuntimeClient {
     return threadRewindResponseSchema.parse(await connection.request('thread/rewind', params));
   }
 
-  async askSideQuestion(
+  askSideQuestion(
+    params: ThreadSideQuestionParams,
+    onDelta: (delta: string) => void,
+  ): Promise<ThreadSideQuestionResponse> {
+    return this.whileWorking(() => this.requestSideQuestion(params, onDelta));
+  }
+
+  private async requestSideQuestion(
     params: ThreadSideQuestionParams,
     onDelta: (delta: string) => void,
   ): Promise<ThreadSideQuestionResponse> {
@@ -2247,7 +2275,14 @@ export class LocalRuntimeClient {
     }
   }
 
-  async compactThread(threadId: string, instructions?: string): Promise<ThreadCompactResponse> {
+  compactThread(threadId: string, instructions?: string): Promise<ThreadCompactResponse> {
+    return this.whileWorking(() => this.requestCompaction(threadId, instructions));
+  }
+
+  private async requestCompaction(
+    threadId: string,
+    instructions?: string,
+  ): Promise<ThreadCompactResponse> {
     const connection = await this.readyConnection();
     if (!(await this.offers('threadCompact'))) {
       throw new Error(
@@ -2263,7 +2298,153 @@ export class LocalRuntimeClient {
     );
   }
 
-  async startTurn(params: TurnStartParams): Promise<TurnSummary> {
+  startTurn(params: TurnStartParams): Promise<TurnSummary> {
+    return this.whileWorking(() =>
+      this.whileTurnAnswerIsOpen(async () => {
+        const { threadId, agentMode, requireShellApproval } = params;
+        const counted = this.turnsOf(threadId);
+        const turn = await this.requestTurn(params);
+        this.threadsWithTurns.add(threadId);
+        this.forgetTurns(counted);
+        this.countTurn(turn.id, {
+          threadId,
+          ...(agentMode === undefined
+            ? {}
+            : {
+                mode: {
+                  mode: agentMode,
+                  editAutomatically:
+                    agentMode === 'auto' &&
+                    (requireShellApproval === true ||
+                      this.options.requireShellApproval?.() === true),
+                },
+              }),
+        });
+        return turn;
+      }),
+    );
+  }
+
+  turnMode(turnId: string): RunningTurn['mode'] {
+    return this.runningTurns.get(turnId)?.mode;
+  }
+
+  runningWork(): number {
+    return this.runningTurns.size + this.pendingWork;
+  }
+
+  confirmRunningWork(): Promise<void> {
+    this.workCheck ??= Promise.all(
+      [...new Set([...this.runningTurns.values()].map(({ threadId }) => threadId))].map(
+        (threadId) => this.confirmTurnsOf(threadId),
+      ),
+    ).then(() => {
+      this.workCheck = undefined;
+    });
+    return this.workCheck;
+  }
+
+  private async confirmTurnsOf(threadId: string): Promise<void> {
+    const counted = this.turnsOf(threadId);
+    try {
+      if (await this.offers('reconnect')) {
+        await this.reconnectThread(threadId);
+      } else {
+        const { status } = (await this.readThread(threadId)).thread;
+        if (status !== 'running' && status !== 'awaiting_approval') this.forgetTurns(counted);
+      }
+      for (const turnId of counted) delete this.runningTurns.get(turnId)?.unansweredChecks;
+    } catch (error) {
+      const gone =
+        error instanceof LocalRuntimeProtocolError && error.code === RUNTIME_NOT_FOUND_CODE;
+      this.forgetTurns(
+        counted.filter((turnId) => {
+          const turn = this.runningTurns.get(turnId);
+          if (turn === undefined) return false;
+          turn.unansweredChecks = (turn.unansweredChecks ?? 0) + 1;
+          return gone || turn.unansweredChecks >= MAX_UNANSWERED_CHECKS;
+        }),
+      );
+    }
+  }
+
+  private turnsOf(threadId: string): string[] {
+    return [...this.runningTurns].flatMap(([id, turn]) => (turn.threadId === threadId ? [id] : []));
+  }
+
+  private countTurn(turnId: string, turn: RunningTurn): void {
+    if (this.turnsEndedEarly.has(turnId) || this.runningTurns.has(turnId)) return;
+    this.runningTurns.set(turnId, turn);
+  }
+
+  private forgetTurns(turnIds: readonly string[]): void {
+    for (const turnId of turnIds) this.runningTurns.delete(turnId);
+    if (turnIds.length > 0) this.reportWorkChange();
+  }
+
+  mayRunBackgroundCommands(): boolean {
+    return this.connection !== undefined && this.threadsWithTurns.size > 0;
+  }
+
+  async runningBackgroundCommands(): Promise<number | undefined> {
+    if (!this.mayRunBackgroundCommands()) return 0;
+    try {
+      const lists = await Promise.all(
+        [...this.threadsWithTurns].map((threadId) =>
+          this.listBackgroundCommands(threadId).catch((error: unknown) => {
+            if (
+              error instanceof LocalRuntimeProtocolError &&
+              error.code === RUNTIME_NOT_FOUND_CODE
+            ) {
+              return { commands: [] };
+            }
+            throw error;
+          }),
+        ),
+      );
+      return lists.flatMap(({ commands }) => commands.filter(({ state }) => state === 'running'))
+        .length;
+    } catch {
+      return undefined;
+    }
+  }
+
+  onWorkChange(listener: () => void): { dispose(): void } {
+    this.workListeners.add(listener);
+    return { dispose: () => this.workListeners.delete(listener) };
+  }
+
+  private async whileWorking<T>(work: () => Promise<T>): Promise<T> {
+    this.pendingWork += 1;
+    try {
+      return await work();
+    } finally {
+      this.pendingWork -= 1;
+      this.reportWorkChange();
+    }
+  }
+
+  private async whileTurnAnswerIsOpen<T>(answer: () => Promise<T>): Promise<T> {
+    this.openTurnAnswers += 1;
+    try {
+      return await answer();
+    } finally {
+      this.openTurnAnswers -= 1;
+      if (this.openTurnAnswers === 0) this.turnsEndedEarly.clear();
+    }
+  }
+
+  private noteTurnEnd(turnId: string): void {
+    this.runningTurns.delete(turnId);
+    if (this.openTurnAnswers > 0) this.turnsEndedEarly.add(turnId);
+    queueMicrotask(() => this.reportWorkChange());
+  }
+
+  private reportWorkChange(): void {
+    for (const listener of [...this.workListeners]) listener();
+  }
+
+  private async requestTurn(params: TurnStartParams): Promise<TurnSummary> {
     const connection = await this.readyConnection();
     this.assertPermissionAuthority();
     const requireShellApproval =
@@ -2973,9 +3154,17 @@ export class LocalRuntimeClient {
         return;
       }
       for (const listener of this.notificationListeners) listener(notification);
+      if (readNotificationLag(notification) !== undefined) void this.confirmRunningWork();
       const event = parseRuntimeEvent(notification);
       if (event !== undefined) {
         for (const listener of this.eventListeners) listener(event);
+        if (
+          event.type === 'turn_completed' ||
+          event.type === 'turn_failed' ||
+          event.type === 'turn_interrupted'
+        ) {
+          this.noteTurnEnd(event.turnId);
+        }
       }
     });
     child.stderr.setEncoding('utf8');
@@ -3016,6 +3205,9 @@ export class LocalRuntimeClient {
     delete this.childExitPromise;
     delete this.initializePromise;
     connection?.close(error);
+    this.runningTurns.clear();
+    this.threadsWithTurns.clear();
+    this.reportWorkChange();
     if (terminate && child !== undefined) {
       const terminateProcessTree =
         this.options.terminateProcessTree ?? terminateLocalRuntimeProcessTree;

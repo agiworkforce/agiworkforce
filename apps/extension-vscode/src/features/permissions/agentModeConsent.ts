@@ -37,6 +37,9 @@ let reconciliationQueue = Promise.resolve();
 let latestBypassOffer = 0;
 let latestMaxBypassOffer = 0;
 
+const bypassConsentChanged = new vscode.EventEmitter<void>();
+export const onDidChangeBypassConsent = bypassConsentChanged.event;
+
 function workspaceIdentity(): string {
   const workspaceFile = vscode.workspace.workspaceFile;
   if (workspaceFile) return `workspace:${workspaceFile.toString()}`;
@@ -87,7 +90,9 @@ async function persistBypassConsent(
   active: boolean,
 ): Promise<void> {
   const workspace = workspaceIdentity();
+  const before = bypassConsentWorkspace;
   bypassConsentWorkspace = active ? workspace : undefined;
+  if (before !== bypassConsentWorkspace) bypassConsentChanged.fire();
   await context.workspaceState.update(
     BYPASS_CONSENT_KEY,
     active

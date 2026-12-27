@@ -1,4 +1,6 @@
+import { APPROVAL_MORE_ANSWERS_LABEL } from '@agiworkforce/ui';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { TOOL_APPROVAL_DESTRUCTIVE_NOTICE } from '@agiworkforce/cloud-contracts';
 import { describe, expect, it, vi } from 'vitest';
 import { ToolApprovalCard } from './ToolApprovalCard';
 
@@ -7,7 +9,7 @@ function renderCard(overrides: Partial<Parameters<typeof ToolApprovalCard>[0]> =
   render(
     <ToolApprovalCard
       toolCallId="call_1"
-      label="GitHub · Create Issue"
+      label="GitHub, Create Issue"
       parameters={{ repo: 'agi/web', title: 'Ship it', labels: ['bug'] }}
       review={{ riskTier: 'medium', destructive: false, scopes: ['once', 'session', 'always'] }}
       decided={false}
@@ -18,22 +20,66 @@ function renderCard(overrides: Partial<Parameters<typeof ToolApprovalCard>[0]> =
   return { onDecide, decisions: within(screen.getByRole('group', { name: /decision for/i })) };
 }
 
+type Decisions = ReturnType<typeof renderCard>['decisions'];
+
+function answerNames(decisions: Decisions): (string | null)[] {
+  return decisions
+    .getAllByRole('button')
+    .map((button) => button.getAttribute('aria-label') ?? button.textContent);
+}
+
+function openMoreAnswers(decisions: Decisions) {
+  fireEvent.keyDown(decisions.getByRole('button', { name: APPROVAL_MORE_ANSWERS_LABEL }), {
+    key: 'Enter',
+  });
+  return within(screen.getByRole('menu'));
+}
+
 describe('ToolApprovalCard', () => {
-  it('shows each parameter formatted, the raw JSON behind a disclosure, and the risk', () => {
+  it('asks a short question with two answers in sight, Deny and Allow', () => {
+    const { decisions } = renderCard({ label: 'Create Issue in GitHub' });
+    expect(screen.getByText('Create Issue in GitHub?')).toBeInTheDocument();
+    expect(answerNames(decisions)).toEqual(['Deny', 'Allow', APPROVAL_MORE_ANSWERS_LABEL]);
+  });
+
+  it('never speaks of risk', () => {
+    for (const riskTier of ['low', 'medium', 'high', 'critical'] as const) {
+      const { container, unmount } = render(
+        <ToolApprovalCard
+          toolCallId="call_1"
+          label="Create Issue in GitHub"
+          parameters={{ repo: 'agi/web' }}
+          review={{ riskTier, destructive: true, scopes: ['once'] }}
+          decided={false}
+          onDecide={vi.fn()}
+        />,
+      );
+      expect(container.textContent).not.toMatch(/risk/i);
+      unmount();
+    }
+  });
+
+  it('shows each parameter formatted and every detail behind a disclosure', () => {
     renderCard();
     expect(screen.getByText('repo')).toBeInTheDocument();
     expect(screen.getByText('agi/web')).toBeInTheDocument();
     expect(screen.getByText('["bug"]')).toBeInTheDocument();
-    expect(screen.getByText('Medium risk')).toBeInTheDocument();
-    const raw = screen.getByText('Raw JSON').closest('details');
+    const raw = screen.getByText('All details').closest('details');
     expect(raw).not.toHaveAttribute('open');
     expect(raw?.querySelector('pre')?.textContent).toContain('"title": "Ship it"');
   });
 
   it.each([
-    ['Allow once', 'approved'],
     ['Allow for this chat', 'approved-for-session'],
     ['Always allow', 'approved-always'],
+  ])('%s, in the menu, sends the %s decision for the exact call', (label, decision) => {
+    const { onDecide, decisions } = renderCard();
+    fireEvent.click(openMoreAnswers(decisions).getByRole('menuitem', { name: label }));
+    expect(onDecide).toHaveBeenCalledWith('call_1', decision);
+  });
+
+  it.each([
+    ['Allow', 'approved'],
     ['Deny', 'rejected'],
   ])('%s sends the %s decision for the exact call', (label, decision) => {
     const { onDecide, decisions } = renderCard();
@@ -45,17 +91,16 @@ describe('ToolApprovalCard', () => {
     const { decisions } = renderCard({
       review: { riskTier: 'low', destructive: false, scopes: ['once'] },
     });
-    expect(decisions.queryByRole('button', { name: 'Allow for this chat' })).toBeNull();
-    expect(decisions.queryByRole('button', { name: 'Always allow' })).toBeNull();
-    expect(decisions.getByRole('button', { name: 'Deny' })).toBeInTheDocument();
+    expect(answerNames(decisions)).toEqual(['Deny', 'Allow']);
   });
 
   it('asks before allowing a destructive tool for the chat, naming what cannot be undone', () => {
     const { onDecide, decisions } = renderCard({
       review: { riskTier: 'critical', destructive: true, scopes: ['once', 'session'] },
     });
-    expect(decisions.queryByRole('button', { name: 'Always allow' })).toBeNull();
-    fireEvent.click(decisions.getByRole('button', { name: 'Allow for this chat' }));
+    const menu = openMoreAnswers(decisions);
+    expect(menu.queryByRole('menuitem', { name: 'Always allow' })).toBeNull();
+    fireEvent.click(menu.getByRole('menuitem', { name: 'Allow for this chat' }));
     expect(onDecide).not.toHaveBeenCalled();
     const dialog = screen.getByRole('alertdialog');
     expect(dialog).toHaveTextContent(/cannot be recovered/);
@@ -70,7 +115,7 @@ describe('ToolApprovalCard', () => {
       toolLabel: 'Do Thing',
       review: { riskTier: 'high', destructive: true, scopes: ['once', 'session', 'always'] },
     });
-    fireEvent.click(decisions.getByRole('button', { name: 'Always allow' }));
+    fireEvent.click(openMoreAnswers(decisions).getByRole('menuitem', { name: 'Always allow' }));
     expect(onDecide).not.toHaveBeenCalled();
     const dialog = screen.getByRole('alertdialog');
     expect(dialog).toHaveTextContent(
@@ -84,17 +129,16 @@ describe('ToolApprovalCard', () => {
     const { decisions } = renderCard({
       review: { riskTier: 'critical', destructive: true, scopes: ['once', 'session'] },
     });
-    expect(screen.getByText('Critical risk')).toBeInTheDocument();
-    expect(decisions.queryByRole('button', { name: 'Always allow' })).toBeNull();
+    const menu = openMoreAnswers(decisions);
+    expect(menu.getAllByRole('menuitem').map((item) => item.getAttribute('aria-label'))).toEqual([
+      'Allow for this chat',
+    ]);
   });
 
   it('falls back to a single reviewed call when the review is missing', () => {
     const { decisions } = renderCard({ review: undefined });
-    expect(screen.getByText('High risk')).toBeInTheDocument();
-    expect(decisions.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Allow once',
-      'Deny',
-    ]);
+    expect(screen.getByText(TOOL_APPROVAL_DESTRUCTIVE_NOTICE)).toBeInTheDocument();
+    expect(answerNames(decisions)).toEqual(['Deny', 'Allow']);
   });
 
   it('disables every decision once one is recorded', () => {
@@ -105,7 +149,7 @@ describe('ToolApprovalCard', () => {
   it('lists every recipient of a send to three addresses and the full body', () => {
     const body = `Hello all,\n${'Quarterly detail. '.repeat(60)}`;
     renderCard({
-      label: 'Gmail · Send email',
+      label: 'Gmail, Send email',
       parameters: {
         to: 'ana@example.com, ben@example.com',
         cc: ['carla.longname@subdomain.example.com'],
@@ -139,7 +183,7 @@ describe('ToolApprovalCard', () => {
         expiresAt: '2099-12-01T12:00:00.000Z',
       },
     });
-    expect(screen.getByText('Inbox helper')).toBeInTheDocument();
+    expect(screen.getByText('Inbox helper asks.')).toBeInTheDocument();
     expect(
       screen.getByText(
         'The approval level of Inbox helper or of your account asks before this action.',
@@ -169,19 +213,18 @@ describe('ToolApprovalCard', () => {
     expect(notice.className).not.toMatch(/text-xs/);
   });
 
-  it('draws every line of body copy at the 14px body size, keeping only the risk badge smaller', () => {
+  it('draws every line of body copy at the 14px body size', () => {
     const { container } = render(
       <ToolApprovalCard
         toolCallId="call_2"
-        label="GitHub · Create Issue"
+        label="GitHub, Create Issue"
         parameters={{ repo: 'agi/web', to: ['a@example.com'], title: 'Ship it' }}
         review={{ riskTier: 'critical', destructive: true, scopes: ['once', 'session'] }}
         decided={false}
         onDecide={vi.fn()}
       />,
     );
-    const small = [...container.querySelectorAll('.text-xs')];
-    expect(small.map((node) => node.textContent)).toEqual(['Critical risk']);
+    expect(container.querySelectorAll('.text-xs, .text-caption')).toHaveLength(0);
   });
 
   it('turns an expired request into a notice and offers no decision', () => {
@@ -194,17 +237,15 @@ describe('ToolApprovalCard', () => {
     }
   });
 
-  it('offers Allow for this task only when the request does, after Allow once', () => {
+  it('offers Allow for this task only when the request does, in the menu', () => {
     const { onDecide, decisions } = renderCard({
       review: { riskTier: 'medium', destructive: false, scopes: ['once'] },
       request: { taskScope: true },
     });
-    expect(decisions.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Allow once',
-      'Allow for this task',
-      'Deny',
-    ]);
-    fireEvent.click(decisions.getByRole('button', { name: 'Allow for this task' }));
+    expect(answerNames(decisions)).toEqual(['Deny', 'Allow', APPROVAL_MORE_ANSWERS_LABEL]);
+    fireEvent.click(
+      openMoreAnswers(decisions).getByRole('menuitem', { name: 'Allow for this task' }),
+    );
     expect(onDecide).toHaveBeenCalledWith('call_1', 'approved-for-task');
   });
 
@@ -213,7 +254,9 @@ describe('ToolApprovalCard', () => {
       review: { riskTier: 'high', destructive: true, scopes: ['once'] },
       request: { taskScope: true },
     });
-    fireEvent.click(decisions.getByRole('button', { name: 'Allow for this task' }));
+    fireEvent.click(
+      openMoreAnswers(decisions).getByRole('menuitem', { name: 'Allow for this task' }),
+    );
     expect(onDecide).not.toHaveBeenCalled();
     const dialog = screen.getByRole('alertdialog');
     expect(dialog).toHaveTextContent(/ends when this task ends/);
@@ -223,6 +266,8 @@ describe('ToolApprovalCard', () => {
 
   it('does not offer Allow for this task when the request does not', () => {
     const { decisions } = renderCard();
-    expect(decisions.queryByRole('button', { name: 'Allow for this task' })).toBeNull();
+    expect(
+      openMoreAnswers(decisions).queryByRole('menuitem', { name: 'Allow for this task' }),
+    ).toBeNull();
   });
 });

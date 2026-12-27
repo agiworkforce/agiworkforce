@@ -284,7 +284,14 @@ export function WorkspacePolicySection() {
   if (query.isError) {
     return (
       <section style={cardStyle}>
-        <div style={{ padding: 'var(--space-5)', display: 'grid', gap: 'var(--space-3)' }}>
+        <div
+          style={{
+            padding: 'var(--space-5)',
+            display: 'grid',
+            justifyItems: 'start',
+            gap: 'var(--space-3)',
+          }}
+        >
           <div style={{ fontSize: 13, color: 'var(--text-1)' }}>
             Workspace policy could not be loaded.
           </div>
@@ -609,7 +616,7 @@ export function WorkspacePolicySection() {
           style={{
             margin: '0 var(--space-5) var(--space-1)',
             padding: 'var(--space-3) var(--space-3)',
-            border: '1px solid currentColor',
+            border: '1px solid var(--settings-border)',
             borderRadius: 'var(--radius-md)',
             color: 'var(--settings-destructive-text)',
             fontSize: 12,

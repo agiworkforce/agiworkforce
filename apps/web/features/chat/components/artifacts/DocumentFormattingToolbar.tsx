@@ -122,7 +122,7 @@ export function DocumentFormattingToolbar({ editor }: { editor: Editor }) {
   };
 
   return (
-    <div className="shrink-0 border-b border-border/30 bg-card/60">
+    <div className="shrink-0 border-b border-border bg-card">
       <div
         role="toolbar"
         aria-label={FORMATTING_TOOLBAR_LABEL}
@@ -133,7 +133,7 @@ export function DocumentFormattingToolbar({ editor }: { editor: Editor }) {
           aria-label={TEXT_STYLE_LABEL}
           value={state.block}
           onChange={(event) => setBlock(event.target.value)}
-          className="h-11 shrink-0 rounded-md border border-border/60 bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8"
+          className="h-11 shrink-0 rounded-md border border-border bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8"
           data-testid="document-text-style"
         >
           <option value="p">Normal text</option>
@@ -251,7 +251,7 @@ export function DocumentFormattingToolbar({ editor }: { editor: Editor }) {
               }
             }}
             placeholder="Paste or type a link"
-            className="h-11 min-w-0 flex-1 rounded-md border border-border/60 bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8"
+            className="h-11 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8"
           />
           <button
             type="submit"

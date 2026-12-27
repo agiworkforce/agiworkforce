@@ -121,6 +121,7 @@ function VoiceToolApproval({
         {...(parameters ? { parameters } : {})}
         {...(review ? { review } : {})}
         decided={approval.deciding}
+        className="max-h-[40dvh]"
         onDecide={(callId, decision) => {
           const allowed = voiceDecision(decision);
           if (allowed) onDecide(callId, allowed);
@@ -135,7 +136,7 @@ const ESCAPE = 'Escape';
 const OVERLAY_SELECTOR =
   '[role="dialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper], [data-testid="voice-model-selector"]';
 const LIMIT_ACTION_CLASS =
-  'min-h-6 shrink-0 rounded-full px-2 py-1 font-medium text-[var(--chat-accent-primary-text)] transition-colors hover:bg-[var(--chat-surface-hover)]';
+  'min-h-6 shrink-0 rounded-md px-2 py-1 font-medium text-[var(--chat-accent-primary-text)] transition-colors hover:bg-[var(--chat-surface-hover)]';
 
 export const VOICE_SURFACE_VARIANT = {
   empty: 'empty',
@@ -381,7 +382,7 @@ export function VoiceModeSurface({
       <button
         type="button"
         onClick={retry}
-        className="shrink-0 rounded-full px-2 py-1 font-medium text-[var(--chat-accent-primary-text)] transition-colors hover:bg-[var(--chat-surface-hover)]"
+        className="shrink-0 rounded-md px-2 py-1 font-medium text-[var(--chat-accent-primary-text)] transition-colors hover:bg-[var(--chat-surface-hover)]"
       >
         {LABEL.retry}
       </button>
@@ -414,7 +415,7 @@ export function VoiceModeSurface({
   const sendingChip = pendingUtterance ? (
     <div
       data-testid="voice-sending-chip"
-      className="flex max-w-full items-center gap-2 rounded-full border border-[var(--chat-border-strong)] bg-[var(--chat-surface-elevated)] py-1 ps-3 pe-1 text-sm"
+      className="flex max-w-full items-center gap-2 rounded-md border border-[var(--chat-border-strong)] bg-[var(--chat-surface-elevated)] py-1 ps-3 pe-1 text-sm"
     >
       <span className="shrink-0 font-medium text-[var(--chat-text-secondary)]">
         {LABEL.sending}
@@ -491,7 +492,7 @@ export function VoiceModeSurface({
             <button
               type="button"
               onClick={() => session.answerRejoin(false)}
-              className="min-h-11 rounded-full border border-[var(--chat-border-strong)] px-4 py-2 font-medium text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)]"
+              className="min-h-11 rounded-md border border-[var(--chat-border-strong)] px-4 py-2 font-medium text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)]"
             >
               {LABEL.startFresh}
             </button>
@@ -556,7 +557,7 @@ export function VoiceModeSurface({
             data-testid="voice-camera-toggle"
             onClick={toggleCamera}
             aria-pressed={visual.capturing}
-            className="min-h-11 rounded-full border border-[var(--chat-border-strong)] px-4 py-2 text-sm font-medium text-[var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)]"
+            className="min-h-11 rounded-md border border-[var(--chat-border-strong)] px-4 py-2 text-sm font-medium text-[var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)]"
           >
             {visual.capturing ? LABEL.stopCamera : LABEL.shareCamera}
           </button>
@@ -623,7 +624,7 @@ export function VoiceModeSurface({
                 data-testid="voice-stop-task"
                 onClick={session.cancelBackendWork}
                 title={LABEL.stopTaskHint}
-                className="min-h-11 shrink-0 rounded-full px-3 font-medium text-[var(--chat-accent-primary-text)] transition-colors hover:bg-[var(--chat-surface-hover)]"
+                className="min-h-11 shrink-0 rounded-md px-3 font-medium text-[var(--chat-accent-primary-text)] transition-colors hover:bg-[var(--chat-surface-hover)]"
               >
                 {LABEL.stopTask}
               </button>

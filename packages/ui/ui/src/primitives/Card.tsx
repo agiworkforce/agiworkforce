@@ -12,7 +12,7 @@ function Card({ className, as: Component = 'div', ref, ...props }: CardProps) {
   return (
     <Component
       ref={ref as React.Ref<HTMLDivElement>}
-      className={cn('rounded-lg border bg-card text-card-foreground shadow-xs', className)}
+      className={cn('rounded-lg border bg-card text-card-foreground ', className)}
       {...props}
     />
   );
@@ -34,13 +34,7 @@ interface CardTitleProps extends React.HTMLAttributes<HTMLHeadingElement> {
 }
 
 function CardTitle({ className, as: Component = 'h3', ref, ...props }: CardTitleProps) {
-  return (
-    <Component
-      ref={ref}
-      className={cn('text-2xl font-semibold leading-none tracking-tight', className)}
-      {...props}
-    />
-  );
+  return <Component ref={ref} className={cn('text-h3', className)} {...props} />;
 }
 CardTitle.displayName = 'CardTitle';
 

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
 import * as vscode from 'vscode';
+import { chatMode } from '../features/permissions/chatModes';
+import { idleRuntimePool } from './idleRuntimePool';
 import { developerAccessPlanLabel } from '../features/account-auth/planLabel';
 import { getModelMetrics } from '../features/model-picker/modelMetrics';
 import * as fs from 'node:fs/promises';
@@ -182,9 +184,11 @@ function makeHarness(
       },
     ),
     reconnectThread: vi.fn().mockResolvedValue(null),
+    turnMode: vi.fn(),
     offers: vi.fn().mockResolvedValue(false),
   };
   const pool = {
+    ...idleRuntimePool(),
     forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
   } as unknown as LocalRuntimePool;
   const context = options.context ?? new vscode.ExtensionContext();
@@ -838,6 +842,7 @@ describe('ChatStateManager local turn lifecycle', () => {
       conversation = cutOff(),
       startTurn?: Promise<{ id: string }>,
       signedInAs?: string,
+      chatModes?: Array<[string, string]>,
     ): Promise<ReturnType<typeof makeHarness>> => {
       const { accountStanding: _onlyReadingSaysIt, ...resumedThread } = conversation.thread;
       const harness = makeHarness({
@@ -851,6 +856,7 @@ describe('ChatStateManager local turn lifecycle', () => {
       );
       await harness.context.workspaceState.update('agiWorkforce.openThread.sidebar', 'cut-1');
       await harness.context.workspaceState.update(RECORD, saved);
+      await harness.context.globalState.update('agiWorkforce.chatModes', chatModes);
       harness.manager.bindRestoreKey('sidebar', true);
       await harness.manager.handleMessage({ type: 'ready' });
       return harness;
@@ -1045,7 +1051,7 @@ describe('ChatStateManager local turn lifecycle', () => {
       await send;
     });
 
-    it('follows the mode setting when the chat has no mode of its own', async () => {
+    it('keeps the mode the chat shows when the setting changes during its reply', async () => {
       const harness = makeHarness();
       harness.manager.bindRestoreKey('sidebar', true);
       const handlers = vi
@@ -1063,12 +1069,25 @@ describe('ChatStateManager local turn lifecycle', () => {
             affectsConfiguration: (section: string) => section === 'agiWorkforce.agent.mode',
           });
         }
-        expect(savedIn(harness)).toMatchObject({ agentMode: 'ask' });
+        expect(harness.manager.sessionAgentMode()).toBe('auto');
+        expect(savedIn(harness)).toMatchObject({ agentMode: 'auto' });
       } finally {
         setting.mockRestore();
       }
       harness.emit(complete('thread-1'));
       await send;
+    });
+
+    it('goes on in the stricter mode another window gave the chat in the meantime', async () => {
+      const harness = await reopen(record({ agentMode: 'auto' }), undefined, undefined, undefined, [
+        ['cut-1', 'ask'],
+      ]);
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      expect(harness.runtime.startTurn.mock.calls.at(0)?.at(0)).toMatchObject({
+        agentMode: 'ask',
+        unattended: true,
+      });
+      harness.emit(complete('cut-1'));
     });
 
     it('remembers that a turn ran in Bypass after the mode was changed', async () => {
@@ -1187,6 +1206,7 @@ describe('ChatStateManager local turn lifecycle', () => {
         type: 'addUserMessage',
         payload: {
           text: expect.stringContaining('Continue from where you stopped'),
+          added: [expect.stringContaining('Continue from where you stopped')],
           clientMessageId: expect.any(String),
         },
       });
@@ -2382,7 +2402,7 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(harness.runtime.startTurn).toHaveBeenCalledOnce();
     expect(harness.posted).toContainEqual({
       type: 'composerDraft',
-      payload: { text: 'Also list the files in src/', references: [] },
+      payload: { text: 'Also list the files in src/', references: [], before: true },
     });
     expect(harness.posted).toContainEqual({
       type: 'sessionNotice',
@@ -2589,7 +2609,7 @@ describe('ChatStateManager local turn lifecycle', () => {
             text: 'also update the docs',
             references: [],
             restored: true,
-            keepsDraft: true,
+            before: true,
           },
         },
       ]);
@@ -4415,34 +4435,6 @@ describe('ChatStateManager local turn lifecycle', () => {
     );
   });
 
-  it('says that a mode chosen while the agent works starts with the next message', async () => {
-    const harness = makeHarness();
-    const said = () =>
-      vi
-        .mocked(vscode.window.showInformationMessage)
-        .mock.calls.filter(([text]) => String(text).includes('starts with your next message'));
-    const choose = async (mode: 'ask' | 'auto') =>
-      harness.manager.handleMessage({ type: 'setMode', payload: { mode } });
-    await choose('auto');
-    expect(said()).toEqual([]);
-
-    const send = harness.manager.handleMessage({
-      type: 'sendMessage',
-      payload: { text: 'Fix the tests' },
-    });
-    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
-    await choose('auto');
-    expect(said()).toEqual([]);
-    await choose('ask');
-    expect(said()).toHaveLength(1);
-    expect(said()[0]?.[0]).toContain('Ask first');
-
-    await completeTurnFor(harness);
-    await send;
-    await choose('auto');
-    expect(said()).toHaveLength(1);
-  });
-
   it('keeps a spoofed or cancelled sidebar bypass request on Auto', async () => {
     const harness = makeHarness();
 
@@ -6057,6 +6049,205 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(harness.posted).toContainEqual({ type: 'nextEffort', payload: {} });
   });
 
+  const attach = (harness: ReturnType<typeof makeHarness>, name: string) =>
+    harness.manager.handleMessage({
+      type: 'attachFiles',
+      payload: {
+        files: [
+          {
+            name,
+            mimeType: 'text/plain',
+            sizeBytes: 6,
+            dataUrl: 'data:text/plain;base64,U0VDUkVU',
+          },
+        ],
+      },
+    });
+
+  it('leaves the files of the message being written when a reconnected server goes on', async () => {
+    const harness = makeHarness();
+    const first = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Read the ticket' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    await completeTurnFor(harness);
+    await first;
+    Object.assign(harness.runtime, {
+      loginMcpServer: vi.fn().mockResolvedValue({ status: 'authorized' }),
+    });
+    vi.mocked(vscode.window.withProgress).mockImplementationOnce(
+      async (_options, task) => task({ report: vi.fn() }, {} as vscode.CancellationToken) as never,
+    );
+    await attach(harness, 'draft.txt');
+
+    const goOn = harness.manager.handleMessage({
+      type: 'reconnectMcpServer',
+      payload: { server: 'tickets' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(2));
+    await completeTurnFor(harness);
+    await goOn;
+
+    expect(JSON.stringify(harness.runtime.startTurn.mock.calls.at(-1))).not.toContain('draft.txt');
+  });
+
+  it('retries with the files that came back from the failed message, not with newer ones', async () => {
+    const harness = makeHarness();
+    harness.runtime.startThread.mockRejectedValueOnce(new Error('dns failure'));
+    await attach(harness, 'first.txt');
+    await harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Fix the clock', clientMessageId: 'msg-1' },
+    });
+    expect(harness.runtime.startTurn).not.toHaveBeenCalled();
+    await attach(harness, 'next.txt');
+
+    const retry = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Fix the clock', clientMessageId: 'msg-2', retryOf: 'msg-1' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    await completeTurnFor(harness);
+    await retry;
+
+    const sent = JSON.stringify(harness.runtime.startTurn.mock.calls[0]);
+    expect(sent).toContain('first.txt');
+    expect(sent).not.toContain('next.txt');
+  });
+
+  it('retries a text sent for the person without the files of the message that failed before it', async () => {
+    const harness = makeHarness();
+    harness.runtime.startThread
+      .mockRejectedValueOnce(new Error('dns failure'))
+      .mockRejectedValueOnce(new Error('dns failure'));
+    await attach(harness, 'mine.txt');
+    await harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'My message', clientMessageId: 'msg-1' },
+    });
+    await harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Explain @src/app.ts', standalone: true, clientMessageId: 'msg-2' },
+    });
+
+    const retry = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: {
+        text: 'Explain @src/app.ts',
+        standalone: true,
+        clientMessageId: 'msg-3',
+        retryOf: 'msg-2',
+      },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    await completeTurnFor(harness);
+    await retry;
+    expect(JSON.stringify(harness.runtime.startTurn.mock.calls[0])).not.toContain('mine.txt');
+
+    const own = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'My message', clientMessageId: 'msg-4', retryOf: 'msg-1' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(2));
+    await completeTurnFor(harness);
+    await own;
+    expect(JSON.stringify(harness.runtime.startTurn.mock.calls[1])).toContain('mine.txt');
+  });
+
+  it('keeps the one-message effort and the removed file for the message being written', async () => {
+    const harness = makeHarness();
+    vi.mocked(vscode.window.showQuickPick).mockImplementationOnce(
+      async (items) =>
+        (await items).find((item) => typeof item !== 'string' && item.label === 'high') as never,
+    );
+    await harness.manager.handleMessage({ type: 'openNextEffort' });
+    await harness.manager.handleMessage({
+      type: 'dismissEditorContext',
+      payload: { id: 'active-file' },
+    });
+    const removed = (harness.manager as unknown as { _dismissedEditorContext: Set<string> })
+      ._dismissedEditorContext;
+    for (const [index, standalone] of [true, false].entries()) {
+      const send = harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: `Message ${index}`, standalone },
+      });
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(index + 1));
+      await completeTurnFor(harness);
+      await send;
+      expect(removed.has('active-file')).toBe(standalone);
+    }
+    const efforts = harness.runtime.startTurn.mock.calls.map(
+      (call) => (call as unknown as [{ reasoningEffort: string }])[0].reasoningEffort,
+    );
+    expect(efforts[0]).not.toBe('high');
+    expect(efforts[1]).toBe('high');
+  });
+
+  it('says why a message waits for a restart, and Stop takes it back without starting it', async () => {
+    const harness = makeHarness();
+    Object.assign(harness.pool, {
+      restartIsWaiting: () => true,
+      runningReplies: () => 1,
+      startingTurn: (_cwd: string, signal: AbortSignal) =>
+        new Promise((_, reject) =>
+          signal.addEventListener('abort', () => reject(new Error('stopped'))),
+        ),
+    });
+    await attach(harness, 'clock.txt');
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: {
+        text: 'Fix @src/clock.ts',
+        added: ['@src/clock.ts'],
+        references: [{ path: 'src/clock.ts' }],
+      },
+    });
+    await vi.waitFor(() =>
+      expect(harness.posted).toContainEqual({
+        type: 'sessionNotice',
+        payload: { message: expect.stringContaining('the other replies in this folder') },
+      }),
+    );
+
+    await harness.manager.handleMessage({ type: 'cancel' });
+    await send;
+
+    expect(harness.runtime.startTurn).not.toHaveBeenCalled();
+    expect(harness.posted).toContainEqual({ type: 'done', payload: { stopped: true } });
+    expect(harness.posted).toContainEqual({
+      type: 'composerDraft',
+      payload: {
+        text: 'Fix @src/clock.ts',
+        added: ['@src/clock.ts'],
+        references: [{ path: 'src/clock.ts' }],
+        before: true,
+      },
+    });
+    expect(harness.posted).toContainEqual({
+      type: 'attachmentsReleased',
+      payload: { ids: [expect.any(String)] },
+    });
+    expect(harness.manager.turnInFlight()).toBe(false);
+
+    const again = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Fix @src/clock.ts' },
+    });
+    Object.assign(harness.pool, idleRuntimePool());
+    void harness.manager.handleMessage({ type: 'cancel' });
+    await again;
+    const next = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Fix @src/clock.ts' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    await completeTurnFor(harness);
+    await next;
+    expect(JSON.stringify(harness.runtime.startTurn.mock.calls[0])).toContain('clock.txt');
+  });
+
   it('starts Edit automatically with the strict shell flag and remembers it for the session', async () => {
     const harness = makeHarness();
     await harness.manager.handleMessage({
@@ -6078,13 +6269,19 @@ describe('ChatStateManager local turn lifecycle', () => {
         requireShellApproval: true,
       }),
     );
-    expect(harness.context.workspaceState.get('agiWorkforce.editAutomaticallyThreads')).toEqual([
-      'thread-1',
+    expect(chatMode(harness.context, 'thread-1')).toEqual({
+      mode: 'auto',
+      editAutomatically: true,
+    });
+    expect(harness.context.globalState.get('agiWorkforce.chatModes')).toEqual([
+      ['thread-1', 'edit-automatically'],
     ]);
     await completeTurnFor(harness);
     await send;
     await harness.manager.handleMessage({ type: 'setMode', payload: { mode: 'auto' } });
-    expect(harness.context.workspaceState.get('agiWorkforce.editAutomaticallyThreads')).toEqual([]);
+    expect(harness.context.globalState.get('agiWorkforce.chatModes')).toEqual([
+      ['thread-1', 'auto'],
+    ]);
   });
 
   it('saves multiple named styles and retains the selected style for a new chat manager', async () => {
@@ -8210,7 +8407,7 @@ describe('ChatStateManager local turn lifecycle', () => {
 
     expect(reopened.posted).toContainEqual({
       type: 'composerDraft',
-      payload: { text: 'Refactor the cart totals', references: [], restored: true },
+      payload: { text: 'Refactor the cart totals', references: [], restored: true, before: true },
     });
     expect(reopened.posted).toContainEqual(expect.objectContaining({ type: 'sessionNotice' }));
     const again = makeHarness({ context });
@@ -8801,6 +8998,24 @@ describe('ChatStateManager local turn lifecycle', () => {
     );
     await completeTurn(harness);
     await turn;
+  });
+
+  it('ends the reply and shows its saved text when the message that ended it was lost', async () => {
+    const harness = makeHarness();
+    Object.assign(harness.runtime, { offers: vi.fn(async (name: string) => name === 'reconnect') });
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Explain' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    harness.runtime.reconnectThread.mockResolvedValueOnce(null);
+
+    harness.notify({ method: 'server/warning', params: { code: 'notification_lag', skipped: 2 } });
+    await send;
+
+    expect(harness.manager.turnInFlight()).toBe(false);
+    expect(harness.posted).toContainEqual({ type: 'done', payload: { turnId: 'turn-1' } });
+    expect(harness.posted).toContainEqual(expect.objectContaining({ type: 'conversationLoaded' }));
   });
 
   it('settles the UI turn when the local app-server disconnects', async () => {
@@ -9567,7 +9782,7 @@ describe('ChatStateManager slash commands', () => {
 
     expect(harness.posted).toContainEqual({
       type: 'composerDraft',
-      payload: { text: '/review ', references: [] },
+      payload: { text: '/review ', references: [], before: true },
     });
   });
 });

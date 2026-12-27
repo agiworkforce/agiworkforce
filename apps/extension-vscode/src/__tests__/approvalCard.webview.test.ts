@@ -1365,9 +1365,9 @@ describe('answering from the message box', () => {
       const postMessage = waitForTurn();
       deliver(QUESTION);
       const skip = choice('deny');
-      expect(skip.title).toBe('AGI carries on with its best judgment. (Esc)');
+      expect(skip.title).toBe('AGI carries on with its best judgment.');
       expect(document.getElementById('approvalAnnouncer')!.textContent).toBe(
-        'Which name? Skip: AGI carries on with its best judgment. (Esc)',
+        'Which name? Skip (Esc): AGI carries on with its best judgment.',
       );
       press('Escape');
       expect(answers(postMessage)).toEqual([{ requestId: 'question-1', decision: 'deny' }]);
@@ -1416,7 +1416,7 @@ describe('answering from the message box', () => {
     it.each([{ ctrlKey: true }, { metaKey: true }])('allows once with the named key %o', (key) => {
       const postMessage = waitForTurn();
       requestApproval();
-      expect(choice('once').title).toBe('Allow once (Ctrl+Enter)');
+      expect(choice('once').title).toBe('Allow once');
       press('Enter');
       press('Enter', { ...key, repeat: true });
       press('Enter', { ...key, shiftKey: true });

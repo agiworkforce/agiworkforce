@@ -589,7 +589,7 @@
           "ordinal": 6,
           "heading": "Change the theme and appearance",
           "headingPath": "Start, steer and manage a chat › Change the theme and appearance",
-          "text": "Open Settings, choose **General**, and find **Appearance**. The **Theme** row sets the theme:\nSystem follows your device, while Light and Dark stay as you chose. To switch to\ndark theme, choose Dark there.\n\nThe rows beneath it change how the app looks. **Accent colour** offers AGI\namber, Green, Blue, Violet and Rose. **Contrast** offers System, which follows your device setting, and High. **Motion**\noffers System, which follows your device setting, and Reduced, which turns down\nanimation in streaming responses and other interface elements. **Chat font**\nchanges the typeface of message text to Sans, Serif or Dyslexic friendly, and\ncode stays monospace. **Chat text size** runs from Small to Large.\n\n**Display Language**, in General, translates marketing pages, device sign-in, and\nthe app's navigation: the sidebar, menus, and the composer's own labels.\nSettings field labels and your conversations are unaffected."
+          "text": "Open Settings, choose **General**, and find **Appearance**. The **Theme** row sets the theme:\nSystem follows your device, while Light and Dark stay as you chose. To switch to\ndark theme, choose Dark there.\n\nThe rows beneath it change how the app looks. **Accent color** offers AGI\namber, Green, Blue, Violet and Rose. **Contrast** offers System, which follows your device setting, and High. **Motion**\noffers System, which follows your device setting, and Reduced, which turns down\nanimation in streaming responses and other interface elements. **Chat font**\nchanges the typeface of message text to Sans, Serif or Dyslexic friendly, and\ncode stays monospace. **Chat text size** runs from Small to Large.\n\n**Display Language**, in General, translates marketing pages, device sign-in, and\nthe app's navigation: the sidebar, menus, and the composer's own labels.\nSettings field labels and your conversations are unaffected."
         },
         {
           "id": "chat-basics#7",
@@ -1654,7 +1654,7 @@
           "ordinal": 0,
           "heading": "The list",
           "headingPath": "Keyboard shortcuts › The list",
-          "text": "On macOS use Cmd where a table here says Ctrl, except in the Code table.\n\n| Shortcut             | What it does            |\n| -------------------- | ----------------------- |\n| Shift+Ctrl+F         | Open search             |\n| Ctrl+/               | Show keyboard shortcuts |\n| Shift+Ctrl+O         | New conversation        |\n| Ctrl+B               | Toggle sidebar          |\n| Escape               | Focus message composer  |\n| Shift+Ctrl+C         | Copy last message       |\n| Shift+Ctrl+R         | Regenerate last message |\n| Shift+Ctrl+A         | Toggle artifacts panel  |\n| Shift+Ctrl+K         | Select model            |\n| Shift+Ctrl+Y         | Toggle voice            |\n| Shift+Ctrl+H         | Set custom instructions |\n| Shift+Ctrl+X         | Copy last code block    |\n| Shift+Ctrl+Backspace | Delete chat             |"
+          "text": "On macOS use Cmd where a table here says Ctrl, except in the Code table.\n\n| Shortcut             | What it does            |\n| -------------------- | ----------------------- |\n| Shift+Ctrl+F         | Open search             |\n| Ctrl+/               | Show keyboard shortcuts |\n| Shift+Ctrl+O         | New chat                |\n| Ctrl+B               | Toggle sidebar          |\n| Escape               | Focus message composer  |\n| Shift+Ctrl+C         | Copy last message       |\n| Shift+Ctrl+R         | Regenerate last message |\n| Shift+Ctrl+A         | Toggle artifacts panel  |\n| Shift+Ctrl+K         | Select model            |\n| Shift+Ctrl+Y         | Toggle voice            |\n| Shift+Ctrl+H         | Set custom instructions |\n| Shift+Ctrl+X         | Copy last code block    |\n| Shift+Ctrl+Backspace | Delete chat             |"
         },
         {
           "id": "keyboard-shortcuts#1",
@@ -2299,8 +2299,8 @@
           "ordinal": 1,
           "heading": "What the badges mean",
           "headingPath": "Pick a model, and control how hard it thinks › What the badges mean",
-          "text": "- **Upgrade**: the model exists but your plan does not include it.\n- **Coming soon, not yet available**: it is in the catalogue but not live.\n- **Unavailable right now**: it is live but not answering at the moment.\n- **Auto (free) · community models, capacity varies**: the free routing lane,\n  whose capacity is not guaranteed.",
-          "phoneText": "- **Coming soon, not yet available**: it is in the catalogue but not live.\n- **Unavailable right now**: it is live but not answering at the moment.\n- **Auto (free) · community models, capacity varies**: the free routing lane,\n  whose capacity is not guaranteed."
+          "text": "- **Needs Premium**, or another plan: the model exists but your plan does not include it.\n- **Coming soon, not yet available**: it is in the catalogue but not live.\n- **Unavailable right now**: it is live but not answering at the moment.\n- **Auto (free), community models, capacity varies**: the free routing lane,\n  whose capacity is not guaranteed.",
+          "phoneText": "- **Coming soon, not yet available**: it is in the catalogue but not live.\n- **Unavailable right now**: it is live but not answering at the moment.\n- **Auto (free), community models, capacity varies**: the free routing lane,\n  whose capacity is not guaranteed."
         },
         {
           "id": "models-and-reasoning#2",
@@ -3462,7 +3462,7 @@
           "ordinal": 5,
           "heading": "Free routing",
           "headingPath": "Usage limits, credits and top-ups › Free routing",
-          "text": "The free lane is offered as **Auto (free) · community models, capacity varies**.\nIts capacity is not guaranteed, which is what \"capacity varies\" means, so a free\nrequest can be refused when a paid one would not be."
+          "text": "The free lane is offered as **Auto (free), community models, capacity varies**.\nIts capacity is not guaranteed, which is what \"capacity varies\" means, so a free\nrequest can be refused when a paid one would not be."
         }
       ]
     },

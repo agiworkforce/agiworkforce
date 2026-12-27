@@ -70,17 +70,17 @@ export function OfflineIndicator({ className = '', alwaysShow = false }: Offline
   const message = getStatusMessage();
 
   const bgColor = {
-    success: 'bg-success-fill/10',
-    info: 'bg-info-fill/10',
-    warning: 'bg-warning-fill/10',
-    error: 'bg-destructive/10',
+    success: 'bg-muted',
+    info: 'bg-muted',
+    warning: 'bg-muted',
+    error: 'bg-muted',
   }[severity];
 
   const borderColor = {
-    success: 'border-success-fill/30',
-    info: 'border-info-fill/30',
-    warning: 'border-warning-fill/30',
-    error: 'border-destructive/30',
+    success: 'border-border',
+    info: 'border-border',
+    warning: 'border-border',
+    error: 'border-border',
   }[severity];
 
   const textColor = {
@@ -163,7 +163,7 @@ export function OfflineIndicator({ className = '', alwaysShow = false }: Offline
                 onClick={() => retrySync()}
                 className={`
                 px-3 py-1 rounded-compact text-sm font-medium
-                bg-destructive/15 hover:bg-destructive/25
+                bg-muted hover:bg-surface-active
                 text-danger-text
                 transition-colors duration-quick
               `}

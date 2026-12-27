@@ -53,7 +53,7 @@ const blockStyle = {
 } as const;
 
 const linkStyle = {
-  color: 'var(--text-1)',
+  color: 'var(--chat-accent-primary-text)',
   fontWeight: 600,
   textDecoration: 'underline',
 } as const;
@@ -272,7 +272,7 @@ export function DataExportRow() {
         }}
       >
         <div>
-          <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-1)' }}>Export data</div>
+          <div style={{ fontSize: 14, color: 'var(--text-1)' }}>Export data</div>
           <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 'var(--space-1)' }}>
             Download a copy of your account data and files.
           </div>
