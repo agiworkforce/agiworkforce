@@ -1975,7 +1975,11 @@ mod tests {
             );
             let (_, notes) =
                 crate::tools::collect_approval_notes(ask(&fake, Some(&callback), question)).await;
-            assert_eq!(notes.from_person, [answer.clone()], "the agent gets it all");
+            assert_eq!(
+                notes.from_person,
+                [answer.as_str()],
+                "the agent gets it all"
+            );
             assert_eq!(chat.words(), words, "{answer:?}");
             assert_eq!(
                 is_the_persons(&fake, network("web_fetch", page)).await,
