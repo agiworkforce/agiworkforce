@@ -4331,6 +4331,216 @@
      ]
     }
    ]
+  },
+  "20-features/074-browser-extension/F074-08-desktop-app-pairing-and-connection-status.md": {
+   "why": "chrome waits for a closed desktop since 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- After an unpair that Desktop could not hear: 'Unpaired in this browser, but Desktop could not be reached to remove the pairing. It is removed the next time Desktop is open while Chrome is running, or you can remove it in Desktop's settings now.' (pairing.ts:31)."
+     ],
+     "to": [
+      "- After an unpair that Desktop did not hear or could not save: 'Unpaired in this browser, but Desktop has not removed the pairing yet. Chrome asks Desktop again while both are open, or you can remove it in Desktop's settings now.' (pairing.ts)."
+     ]
+    },
+    {
+     "from": [
+      "- Reconnect back-off: 1 s doubling to a 30 s cap; the timed delays are 1, 2, 4, 8, 16, 30, 30 seconds; at the 8th scheduling the delay is null, the worker gives up and logs 'Max native reconnect attempts reached; giving up until user action' (reconnect.ts:1-30; background.ts:1698-1735). The give-up flag is saved in session storage so it survives a worker restart (background.ts:1462-1472). Manual 'Reconnect' (RECONNECT_NATIVE) resets it (background.ts:1668-1698)."
+     ],
+     "to": [
+      "- Reconnect: eight quick attempts first (1 s doubling to a 30 s cap). After them the one-minute maintenance alarm waits for Desktop for as long as the pairing is valid: it asks the bridge port on this computer, without a token or an account, whether anything answers, and starts the host only then. When another program answers there, the gaps grow to 15 minutes. The place in the sequence is kept in session storage, so a new worker does not start over. A missing or refused host, an unpair, an owed unpair and an account change still end it (reconnect.ts; background.ts, resumeDesktopConnection)."
+     ]
+    },
+    {
+     "from": [
+      "- Unpair: the worker tells Desktop while the pairing still authorises the message. If Desktop is unreachable the unpair is recorded as owed, the pairing is released here, and the notice above shows; it is retried at most every 5 minutes. Only when the debt cannot be stored is the pairing kept, with 'Desktop could not be reached, so the pairing was kept. Try again.' (background.ts:1553-1580, 5115-5122; pairing.ts:455-495). The first draft described only the kept case."
+     ],
+     "to": [
+      "- Unpair: the worker tells Desktop while the pairing still authorises the message. If Desktop is unreachable the unpair is recorded as owed, the pairing is released here, and the notice above shows; it is retried at most every 5 minutes. Only when the debt cannot be stored is the pairing kept, with 'Desktop has not removed the pairing, so it was kept. Try again.' (background.ts:1553-1580, 5115-5122; pairing.ts:455-495). The first draft described only the kept case."
+     ]
+    },
+    {
+     "from": [
+      "| service | Reconnect policy | `apps/extension/src/features/native-bridge/reconnect.ts` | Delay schedule, attempt cap and permanent-error test. |"
+     ],
+     "to": [
+      "| service | Reconnect policy | `apps/extension/src/features/native-bridge/reconnect.ts` | Quick attempts, the wait after them and the permanent-error test. |"
+     ]
+    },
+    {
+     "from": [
+      "| The side panel learns the state from GET_CONNECTION_STATUS and pushes; failures schedule timed reconnects or give up. | device | background.ts:1698-1735, 5074-5110 |"
+     ],
+     "to": [
+      "| The side panel learns the state from GET_CONNECTION_STATUS and pushes; failures schedule timed reconnects, then a check once a minute. | device | background.ts:1698-1735, 5074-5110 |"
+     ]
+    }
+   ]
+  },
+  "20-features/070-desktop-application/F070-07-local-shell-commands.md": {
+   "why": "the desktop ends what a command leaves behind since 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Background commands: start, read (with typed input), stop, list; typed input is always asked about (shellService.ts:953-1070; dispatcher.ts:2412-2423)."
+     ],
+     "to": [
+      "- Background commands: start, read (with typed input), stop, list; typed input is always asked about (shellService.ts:953-1070; dispatcher.ts:2412-2423).",
+      "- A local command counts as running until the last program known to be its own has ended, also after its answer was given. Stopping it, removing its folder, signing out, changing accounts or quitting ends those programs (`apps/desktop/electron/runtime/shellPrograms.ts`). [code]"
+     ]
+    }
+   ]
+  },
+  "20-features/006-visual-foundations-and-spacing-conventions/F006-05-row-menu-dialog-and-form-sizes.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| component | mobile Input | `apps/mobile/components/ui/input.tsx` | Mobile form field |"
+     ],
+     "to": [
+      "| component | mobile Input | apps/mobile/components/ui/input.tsx (not found) (not found) | Mobile form field |"
+     ]
+    }
+   ]
+  },
+  "20-features/006-visual-foundations-and-spacing-conventions/F006-06-buttons-and-icons.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| component | mobile Button | `apps/mobile/components/ui/button.tsx` | sm, md, lg sizes and touch slop |"
+     ],
+     "to": [
+      "| component | mobile Button | apps/mobile/components/ui/button.tsx (not found) (not found) | sm, md, lg sizes and touch slop |"
+     ]
+    }
+   ]
+  },
+  "20-features/008-basic-interactive-elements/F008-01-action-buttons.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| component | Button (mobile) | `apps/mobile/components/ui/button.tsx` | Mobile button with five looks, haptics, touch target |"
+     ],
+     "to": [
+      "| component | Button (mobile) | apps/mobile/components/ui/button.tsx (not found) (not found) | Mobile button with five looks, haptics, touch target |"
+     ]
+    }
+   ]
+  },
+  "20-features/008-basic-interactive-elements/F008-04-switches-checkboxes-and-toggle-buttons.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| component | Switch (mobile) | `apps/mobile/components/ui/switch.tsx` | Native switch with state |"
+     ],
+     "to": [
+      "| component | Switch (mobile) | apps/mobile/components/ui/switch.tsx (not found) (not found) | Native switch with state |"
+     ]
+    }
+   ]
+  },
+  "20-features/008-basic-interactive-elements/README.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "3. **Mobile button uses a 44 point touch target.** On phones the button has a minimum touch area of 44 points. Small sizes get extra invisible padding (touch slop) to reach it. It is a native Pressable with the button role and a disabled state. (`apps/mobile/components/ui/button.tsx:23`, `apps/mobile/components/ui/button.tsx:25`, `apps/mobile/components/ui/button.tsx:31`, `apps/mobile/components/ui/button.tsx:43`, `apps/mobile/components/ui/button.tsx:129`, `apps/mobile/components/ui/button.tsx:131`)"
+     ],
+     "to": [
+      "3. **Mobile button uses a 44 point touch target.** On phones the button has a minimum touch area of 44 points. Small sizes get extra invisible padding (touch slop) to reach it. It is a native Pressable with the button role and a disabled state. (`apps/mobile/components/ui/button.tsx:23` (not found), `apps/mobile/components/ui/button.tsx:25` (not found), `apps/mobile/components/ui/button.tsx:31` (not found), `apps/mobile/components/ui/button.tsx:43` (not found), `apps/mobile/components/ui/button.tsx:129` (not found), `apps/mobile/components/ui/button.tsx:131` (not found))"
+     ]
+    },
+    {
+     "from": [
+      "5. **Switch and checkbox wrap a headless library.** The web switch and checkbox are thin wrappers around a headless (unstyled, accessible) switch library. On mobile the switch is the native platform switch with an accessibility label. (`packages/ui/ui/src/primitives/Switch.tsx:9`, `packages/ui/ui/src/primitives/Checkbox.tsx:10`, `apps/mobile/components/ui/switch.tsx:13`)"
+     ],
+     "to": [
+      "5. **Switch and checkbox wrap a headless library.** The web switch and checkbox are thin wrappers around a headless (unstyled, accessible) switch library. On mobile the switch is the native platform switch with an accessibility label. (`packages/ui/ui/src/primitives/Switch.tsx:9`, `packages/ui/ui/src/primitives/Checkbox.tsx:10`, `apps/mobile/components/ui/switch.tsx:13` (not found))"
+     ]
+    },
+    {
+     "from": [
+      "| `apps/mobile/components/ui/button.tsx` | Mobile button: sizes, 44-point touch target, native pressable, haptics import. |",
+      "| `apps/mobile/components/ui/switch.tsx` | Mobile switch wrapper around the native switch with accessibility label. |"
+     ],
+     "to": [
+      "| apps/mobile/components/ui/button.tsx (not found) (not found) | Mobile button: sizes, 44-point touch target, native pressable, haptics import. |",
+      "| apps/mobile/components/ui/switch.tsx (not found) (not found) | Mobile switch wrapper around the native switch with accessibility label. |"
+     ]
+    }
+   ]
+  },
+  "20-features/011-accessibility-and-localization-components/F011-01-screen-reader-names-labels-and-headings.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| component | Mobile settings screen frame | `apps/mobile/src/features/settings/common.tsx` | Settings screen container; header roles are applied across mobile screens (152 uses of accessibilityRole header). |"
+     ],
+     "to": [
+      "| component | Mobile settings screen frame | apps/mobile/src/features/settings/common.tsx (not found) (not found) | Settings screen container; header roles are applied across mobile screens (152 uses of accessibilityRole header). |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/reports/a11y-report.json` (not found): A recorded automated scan (generated 2026-09-10) of 5 public pages in light and dark with 0 violations; it does not cover signed-in chat."
+     ],
+     "to": [
+      "- apps/web/reports/a11y-report.json (not found) (not found): A recorded automated scan (generated 2026-09-10) of 5 public pages in light and dark with 0 violations; it does not cover signed-in chat."
+     ]
+    }
+   ]
+  },
+  "20-features/078-ui-gating-and-adaptation-components/F078-08-live-refresh-after-a-change.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| store | useRemoteCapabilityStore and CapabilityProvider | `apps/mobile/src/lib/capabilities.tsx` | Mobile server-driven capability switches with refresh on resume and Cloud entry. |"
+     ],
+     "to": [
+      "| store | useRemoteCapabilityStore and CapabilityProvider | apps/mobile/src/lib/capabilities.tsx (not found) (not found) | Mobile server-driven capability switches with refresh on resume and Cloud entry. |"
+     ]
+    }
+   ]
+  },
+  "20-features/078-ui-gating-and-adaptation-components/F078-99-other-items.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| service | useCapabilityDenialReason | `apps/mobile/src/lib/capabilities.tsx` | Per-capability reason on mobile. |"
+     ],
+     "to": [
+      "| service | useCapabilityDenialReason | apps/mobile/src/lib/capabilities.tsx (not found) (not found) | Per-capability reason on mobile. |"
+     ]
+    }
+   ]
+  },
+  "20-features/078-ui-gating-and-adaptation-components/README.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "2. **Mobile capability document and switches.** Mobile keeps the capability document in device storage, and the remote capability store asks the server for the feature flags. A capability whose flag is false is switched off; a capability the server does not mention stays on. (`apps/mobile/src/features/billing/store.ts:150-180 (persisted tier, billing and capability document fields; resolveMobileCapabilityDecision)`, `apps/mobile/src/lib/capabilities.tsx:60-110 (refresh from /api/me?surface=mobile, keep last answer on error, clear on sign-out)`)"
+     ],
+     "to": [
+      "2. **Mobile capability document and switches.** Mobile keeps the capability document in device storage, and the remote capability store asks the server for the feature flags. A capability whose flag is false is switched off; a capability the server does not mention stays on. (`apps/mobile/src/features/billing/store.ts:150-180 (persisted tier, billing and capability document fields; resolveMobileCapabilityDecision)`, `apps/mobile/src/lib/capabilities.tsx:60-110 (refresh from /api/me?surface=mobile, keep last answer on error, clear on sign-out)` (not found))"
+     ]
+    },
+    {
+     "from": [
+      "| `apps/mobile/src/lib/capabilities.tsx` | Mobile capability store and provider: fetches switch-offs from the server, keeps the last answer on error, clears on sign-out. |"
+     ],
+     "to": [
+      "| apps/mobile/src/lib/capabilities.tsx (not found) (not found) | Mobile capability store and provider: fetches switch-offs from the server, keeps the last answer on error, clears on sign-out. |"
+     ]
+    }
+   ]
   }
  }
 }

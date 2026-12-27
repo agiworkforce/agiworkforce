@@ -200,6 +200,8 @@ export interface WebSettingsModalProps {
   sectionRequest?: number;
   /** Told the section on screen whenever it changes, and null when the dialog unmounts. */
   onSectionShown?: (section: string | null) => void;
+  /** Set when the window takes the place of one already on screen. */
+  disableAnimation?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -212,6 +214,7 @@ export function WebSettingsModal({
   initialSection = 'general',
   sectionRequest = 0,
   onSectionShown,
+  disableAnimation = false,
 }: WebSettingsModalProps) {
   const pathname = usePathname();
   const host = useDesktopHost();
@@ -415,7 +418,9 @@ export function WebSettingsModal({
       />,
     ]),
     team: (
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 'var(--space-4)' }}>
+      <div
+        style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 'var(--space-4)' }}
+      >
         <WorkspaceConsolePointer />
         <TeamSection active={open && activeSection === 'team'} />
       </div>
@@ -469,6 +474,7 @@ export function WebSettingsModal({
         <SettingsModal
           open={open}
           onClose={onClose}
+          disableAnimation={disableAnimation}
           activeSection={pane}
           onSectionChange={handleSectionChange}
           sectionContent={sectionContent}

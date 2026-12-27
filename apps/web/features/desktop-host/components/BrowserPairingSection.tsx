@@ -14,7 +14,7 @@ import { installBrowserHost, readBrowserPairing, unpairBrowser } from '../lib/ru
 
 const HEADING = 'Chrome';
 const INTRO =
-  'Pair the Extension with this Mac and AGI can read the page you are on, click, type, open addresses, screenshot, and read the console, network and downloads, from chat. Chrome still only acts on sites you approved in the extension, and every action asks you first.';
+  'Pair the Extension with this Mac and AGI can read the page you are on, click, type, open addresses, screenshot, and read the console, network and downloads, from chat. Chrome only acts on sites you allowed in the extension, one by one or all ordinary websites at once. Desktop asks before AGI first uses Chrome. After that, reading, clicking and typing can go on without another question, but a download or reading the console or network always asks.';
 const WHERE_TO_PAIR = `open the menu of its side panel, choose ${BROWSER_PAIRING_LABELS.menuItem}, then ${BROWSER_PAIRING_LABELS.pair}`;
 const HOW_TO_PAIR = `In the Extension in Chrome, ${WHERE_TO_PAIR}, and type the code this app shows you.`;
 const NO_EXTENSION = `Nothing has asked to pair yet. Install the Extension in Chrome, then ${WHERE_TO_PAIR}.`;

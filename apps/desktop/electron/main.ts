@@ -97,7 +97,11 @@ import {
   windowAnswersUserInput,
 } from './runtime/dispatcher';
 import { endAllDeviceSteps } from './runtime/deviceStepRuns';
-import { activeShellRunCount, cancelAllShellRuns } from './runtime/shellService';
+import {
+  activeShellRunCount,
+  cancelAllShellRuns,
+  endShellRunsOfAccount,
+} from './runtime/shellService';
 import {
   answerDeveloperApproval,
   applyWorktreesRootChange,
@@ -853,6 +857,15 @@ function resumeAfterBrowserSignIn(): void {
 }
 
 /**
+ * A command kept running outlives the step that started it, so it is ended here
+ * with the steps: it would go on, unseen, in a folder the next account may open.
+ */
+function endWorkOfAccount(): void {
+  endAllDeviceSteps();
+  endShellRunsOfAccount();
+}
+
+/**
  * The page names its account whenever it settles, including after a sign-out
  * and on a guest chat. A window still showing the signed-in product for an
  * account that is gone is switched to the sign-in screen.
@@ -860,7 +873,7 @@ function resumeAfterBrowserSignIn(): void {
 function followSignedInState(signedIn: boolean, account: string | null): void {
   if (!signedIn) {
     // An account without an email has no fingerprint, so its sign-out is no change of account.
-    endAllDeviceSteps();
+    endWorkOfAccount();
     for (const entry of liveWindows()) {
       if (isSignedInProductPage(entry.win.webContents.getURL(), CLOUD_APP_ORIGIN)) {
         signInScreens.show(entry.win);
@@ -868,6 +881,8 @@ function followSignedInState(signedIn: boolean, account: string | null): void {
     }
     return;
   }
+  // The page names no other sign of an account than its email, so without one this may be another.
+  if (account === null) endWorkOfAccount();
   signInScreens.reset();
   if (resumeAfterSignIn) {
     resumeAfterSignIn.reported = account;
@@ -1089,7 +1104,7 @@ function adoptReportedAccount(account: string | null): void {
   signedInAccount = account;
   patchShellWindowState(adoptAccount(readShellWindowState(), account));
   if (!changed) return;
-  endAllDeviceSteps();
+  endWorkOfAccount();
   if (remoteControlActive()) stopRemoteControl();
 
   const plan = planSignOut(openWindows());
@@ -2039,24 +2054,39 @@ async function askGuardPrompt(prompt: GuardPrompt): Promise<boolean> {
 }
 
 interface Closing {
-  /** The app quits next, so its windows may close. Still here after a minute, it did not. */
-  quit: () => void;
+  /**
+   * The app quits next, so its windows may close. Still here after a minute, it
+   * did not. False when it was given up before, and then nothing may close.
+   */
+  quit: () => boolean;
   giveUp: () => void;
+  givenUp: Promise<void>;
 }
 
 let closingNow: Closing | null = null;
+/** The closing that ends in the install of an update, from which an updater error calls the app back. */
+let closingToInstall: Closing | null = null;
 
 /** Starts the way from a yes to the end of the app, on which no agent takes the screen again. */
 function beginClosing(): Closing {
   const openScreen = closeScreenToAgents();
   let timeout: ReturnType<typeof setTimeout> | undefined;
+  let over = false;
+  let markGivenUp: () => void = () => undefined;
   const closing: Closing = {
+    givenUp: new Promise((resolve) => {
+      markGivenUp = resolve;
+    }),
     quit: () => {
+      if (over) return false;
       quitConfirmed = true;
-      timeout = setTimeout(closing.giveUp, QUIT_TIMEOUT_MS);
+      timeout = setTimeout(() => stayOpen(closing), QUIT_TIMEOUT_MS);
       timeout.unref?.();
+      return true;
     },
     giveUp: () => {
+      over = true;
+      markGivenUp();
       clearTimeout(timeout);
       if (closingNow === closing) closingNow = null;
       quitConfirmed = false;
@@ -2067,6 +2097,42 @@ function beginClosing(): Closing {
   };
   closingNow = closing;
   return closing;
+}
+
+/** Gives a closing up. Its windows may have closed by then, and one that hangs may not be a page. */
+function stayOpen(closing: Closing): void {
+  closing.giveUp();
+  appQuitting = false;
+  if (liveWindows().length === 0) showMainWindow();
+  // Its hidden panel closed with the other windows, and loading it at a key press loses the first words.
+  void quickWrite?.apply();
+}
+
+/** Electron tells of an install that failed only after it was asked for, with no window left. */
+function stayOpenAfterFailedInstall(): void {
+  if (closingToInstall && closingToInstall === closingNow) stayOpen(closingToInstall);
+}
+
+/**
+ * Whether every window has closed. Electron's own restart into an update closes
+ * them too, but from then on it waits for the last one: when a page refused to
+ * close, a later ordinary quit would still install the update and open the app
+ * again. So it is asked for only once no window is left to refuse.
+ */
+async function closeEveryWindow(closing: Closing): Promise<boolean> {
+  const closed = BrowserWindow.getAllWindows().map(
+    (win) =>
+      new Promise<void>((resolve) => {
+        win.once('closed', () => resolve());
+        win.close();
+      }),
+  );
+  if (closed.length === 0) return true;
+  const allClosed = Promise.all(closed).then(() => true);
+  if (!(await Promise.race([allClosed, closing.givenUp.then(() => false)]))) return false;
+  // Electron takes a window off its own list only after telling that it has closed.
+  await new Promise((resolve) => setImmediate(resolve));
+  return closeEveryWindow(closing);
 }
 
 /**
@@ -2778,7 +2844,7 @@ async function clearCacheAndRestart(): Promise<void> {
     }).catch(() => undefined);
     return;
   }
-  closing.quit();
+  if (!closing.quit()) return;
   restartAfterQuit = true;
   app.quit();
 }
@@ -2936,12 +3002,13 @@ async function restartToUpdate(): Promise<HostRestartOutcome> {
   if (downloadedUpdate() === null) return 'not-ready';
   if (!(await mayEndEverything())) return 'deferred';
   const closing = beginClosing();
+  closingToInstall = closing;
   try {
     await stopAgiCode();
-    closing.quit();
+    if (!closing.quit() || !(await closeEveryWindow(closing))) return 'deferred';
     installDownloadedUpdate();
   } catch (error) {
-    closing.giveUp();
+    stayOpen(closing);
     throw error;
   }
   return 'restarting';
@@ -3248,6 +3315,7 @@ if (!hasSingleInstanceLock) {
       startAutoUpdate(
         installedMacArchitecture(),
         announceUpdateReady,
+        stayOpenAfterFailedInstall,
         async () => getPreferences().pauseUpdatesOnLowData && (await networkIsLowData()),
       );
     }
@@ -3271,8 +3339,7 @@ if (!hasSingleInstanceLock) {
       closing.giveUp();
       throw error;
     }
-    closing.quit();
-    return true;
+    return closing.quit();
   };
 
   const nothingToAsk = () =>

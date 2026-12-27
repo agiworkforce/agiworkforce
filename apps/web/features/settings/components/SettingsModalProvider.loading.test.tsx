@@ -16,10 +16,19 @@ vi.mock('./WebSettingsModal', async () => {
   const { SettingsModal } = await import('@agiworkforce/ui');
   return {
     SETTINGS_CONNECTORS: {},
-    WebSettingsModal: ({ open, onClose }: { open: boolean; onClose: () => void }) => (
+    WebSettingsModal: ({
+      open,
+      onClose,
+      disableAnimation,
+    }: {
+      open: boolean;
+      onClose: () => void;
+      disableAnimation: boolean;
+    }) => (
       <SettingsModal
         open={open}
         onClose={onClose}
+        disableAnimation={disableAnimation}
         activeSection="usage"
         onSectionChange={() => undefined}
         sectionContent={{ usage: <p>Loaded usage</p> }}
@@ -43,6 +52,8 @@ function OpenButton() {
 function focused(): HTMLElement | null {
   return document.activeElement instanceof HTMLElement ? document.activeElement : null;
 }
+
+const OPENING_MOVEMENT = 'data-[state=open]:animate-in';
 
 afterEach(() => window.history.replaceState(null, '', window.location.pathname));
 
@@ -69,6 +80,7 @@ it('shows a settings window that can be closed until its code has arrived', asyn
   expect(await screen.findByText('Loaded usage')).toBeInTheDocument();
   const loaded = screen.getByRole('dialog', { name: 'Settings' });
   await waitFor(() => expect(loaded).toContainElement(focused()));
+  expect(loaded).not.toHaveClass(OPENING_MOVEMENT);
 
   await user.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -87,6 +99,7 @@ it('gives focus back to the button when the code is already there', async () => 
   await user.click(opener);
   const loaded = await screen.findByRole('dialog', { name: 'Settings' });
   await waitFor(() => expect(loaded).toContainElement(focused()));
+  expect(loaded).toHaveClass(OPENING_MOVEMENT);
 
   await user.keyboard('{Escape}');
   await waitFor(() => expect(opener).toHaveFocus());

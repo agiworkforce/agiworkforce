@@ -1,5 +1,5 @@
 import { app, type BrowserWindow } from 'electron';
-import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   isDesktopCapability,
@@ -14,6 +14,7 @@ import {
   type PermissionState,
 } from '@agiworkforce/local-runtime-contract';
 import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
+import { replaceStoreFile } from './atomicStoreFile';
 import { APP_NAME, shownValue } from './dialogText';
 import {
   buildDecision,
@@ -24,7 +25,7 @@ import {
   normalizeGrantDuration,
 } from './permissionCore';
 import { showDevicePrompt } from './devicePrompts';
-import { shareQuestion, type OpenQuestion } from './deviceStepRuns';
+import { DeviceStepEnded, shareQuestion, type OpenQuestion } from './deviceStepRuns';
 import { systemPermissionStatuses } from './systemPermissions';
 
 const TARGET_SHOWN = { head: 240, tail: 120 };
@@ -87,22 +88,20 @@ function load(): void {
 }
 
 function persist(): boolean {
-  const target = storePath();
-  const staging = `${target}.tmp`;
   try {
-    writeFileSync(staging, `${JSON.stringify([...persisted.values()], null, 2)}\n`, {
-      encoding: 'utf8',
-      mode: 0o600,
-    });
-    renameSync(staging, target);
+    replaceStoreFile(storePath(), `${JSON.stringify([...persisted.values()], null, 2)}\n`);
     storeBehind = false;
     return true;
   } catch (error) {
-    rmSync(staging, { force: true });
     storeBehind = true;
     console.warn('[permissions] could not persist decisions:', error);
     return false;
   }
+}
+
+/** False while a decision in force is missing from disk, and so would not outlive a restart. */
+export function permissionsSaved(): boolean {
+  return !storeBehind;
 }
 
 export function getPermissionState(
@@ -310,6 +309,7 @@ export function reviewPermissions(): DesktopPermissionsReview {
       .sort((a, b) => b.decidedAtMs - a.decidedAtMs)
       .map((decision) => ({ ...decision, description: describePermissionDecision(decision) })),
     system: systemPermissionStatuses(),
+    saved: permissionsSaved(),
   };
 }
 
@@ -324,6 +324,32 @@ export interface PermissionQuestion {
 }
 
 const NEVER_ALLOW_LABEL = 'Never allow';
+
+/**
+ * The person answered for good and it holds only for now, said where they
+ * answered. The answer stands whatever becomes of this message, which closes
+ * with the question it follows and not with the first chat that asked it.
+ */
+async function tellAnswerNotSaved(
+  window: BrowserWindow | null,
+  signal: AbortSignal | undefined,
+): Promise<void> {
+  try {
+    await showDevicePrompt(window, {
+      type: 'error',
+      title: 'Not saved',
+      message: 'Your answer could not be saved on this computer.',
+      detail: `It holds until you quit ${APP_NAME}. After that you may be asked again.`,
+      buttons: ['OK'],
+      noLink: true,
+      ...(signal ? { signal } : {}),
+    });
+  } catch (error) {
+    if (!(error instanceof DeviceStepEnded)) {
+      console.warn('[permissions] could not say that an answer was not saved:', error);
+    }
+  }
+}
 
 const asking = new Map<string, OpenQuestion<PermissionState>>();
 
@@ -388,6 +414,7 @@ async function ask(
   // other answer, such as a dialog that closed without one, grants nothing.
   if (neverAllow && result.response === buttons.indexOf(NEVER_ALLOW_LABEL)) {
     recordDecision(capability, scope, 'denied', 'always', question.targetLabel);
+    if (!permissionsSaved()) await tellAnswerNotSaved(window, signal);
     return 'denied';
   }
   const duration: PermissionGrantDuration | null =
@@ -401,5 +428,7 @@ async function ask(
     return 'denied';
   }
   recordDecision(capability, scope, 'granted', duration, question.targetLabel);
-  return 'granted';
+  if (duration === 'always' && !permissionsSaved()) await tellAnswerNotSaved(window, signal);
+  // Read again: the grant can be withdrawn while that message is open.
+  return getPermissionState(capability, scope);
 }

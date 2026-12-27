@@ -1,4 +1,4 @@
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   WebContentsView,
@@ -23,12 +23,15 @@ import { isPrivatePort } from './agiCode/privatePort';
 import { CHECKS_SPELLING, attachContextMenu } from './contextMenu';
 import { askToSaveDownload } from './paneDownloads';
 import { PreviewConsoleBuffer } from './previewConsole';
+import { replaceStoreFile, StoreWriteError } from './runtime/atomicStoreFile';
 import { showNativeMessage } from './runtime/nativeSurface';
 import { browserAddress, openBrowserAddress } from './windowPolicy';
 
 const PARTITION = 'persist:agi-browser-pane';
 const SITES_FILE = 'desktop-browser-sites.json';
 const MAX_BOUND = 100_000;
+const SITES_NOT_SAVED =
+  'The site lists could not be saved on this computer, so nothing was changed. Try again.';
 
 interface Pane {
   view: WebContentsView;
@@ -87,17 +90,15 @@ export function readBrowserSites(): BrowserSites {
   return sitesCache;
 }
 
+/** What is not on disk is not in force: a block shown as done must still hold after a restart. */
 function saveBrowserSites(next: BrowserSites): BrowserSites {
   const normalized = normalizeSites(next);
-  sitesCache = normalized;
-  const target = sitesPath();
-  const temporary = `${target}.tmp`;
   try {
-    writeFileSync(temporary, `${JSON.stringify(normalized, null, 2)}\n`, { mode: 0o600 });
-    renameSync(temporary, target);
+    replaceStoreFile(sitesPath(), `${JSON.stringify(normalized, null, 2)}\n`);
   } catch (error) {
-    console.warn('[browser-pane] could not save the site lists:', error);
+    throw new StoreWriteError(SITES_NOT_SAVED, { cause: error });
   }
+  sitesCache = normalized;
   return normalized;
 }
 
@@ -131,7 +132,12 @@ export function blockBrowserSite(host: string): BrowserSites {
 
 function allowBrowserSite(site: string): void {
   const current = readBrowserSites();
-  if (current.allowed.includes(site) || current.allowed.length >= MAX_BROWSER_SITES) return;
+  if (current.allowed.includes(site)) return;
+  if (current.allowed.length >= MAX_BROWSER_SITES) {
+    throw new BrowserPaneRefused(
+      `Up to ${MAX_BROWSER_SITES} sites can be allowed. Remove one in Settings to allow another.`,
+    );
+  }
   saveBrowserSites({ ...current, allowed: [...current.allowed, site] });
 }
 
@@ -244,7 +250,7 @@ async function askToAllow(pane: Pane, host: string): Promise<boolean> {
   }
 }
 
-/** Loads an address for the person, or for the page at `askedBy`. */
+/** Loads an address for the person, or for the page at `askedBy`. Throws when an Allow was not saved. */
 async function navigate(pane: Pane, url: string, askedBy: string | null = null): Promise<void> {
   const decision = browserPaneDecision(url, readBrowserSites());
   const host = hostOf(url);
@@ -257,7 +263,12 @@ async function navigate(pane: Pane, url: string, askedBy: string | null = null):
       refuse(pane, host);
       return;
     }
-    allowBrowserSite(host);
+    try {
+      allowBrowserSite(host);
+    } catch (error) {
+      refuse(pane, host);
+      throw error;
+    }
   }
   pane.refusedHost = null;
   if (viewIsGone(pane.view)) return;
@@ -265,6 +276,23 @@ async function navigate(pane: Pane, url: string, askedBy: string | null = null):
   pane.askedBy = askedBy;
   await pane.view.webContents.loadURL(url).catch(() => undefined);
   report(pane);
+}
+
+/** An address the page in the pane asked for. No caller waits, so a failure is told in a dialog. */
+function follow(pane: Pane, url: string, askedBy: string): void {
+  navigate(pane, url, askedBy).catch((error: unknown) => {
+    if (!(error instanceof StoreWriteError || error instanceof BrowserPaneRefused)) {
+      console.warn('[browser-pane] a link could not be followed:', error);
+      return undefined;
+    }
+    return showNativeMessage(pane.window, {
+      type: 'error',
+      title: 'Not saved',
+      message: error.message,
+      buttons: ['OK'],
+      noLink: true,
+    }).catch(() => undefined);
+  });
 }
 
 function mayLoadNow(url: string): boolean {
@@ -276,14 +304,14 @@ function watch(pane: Pane): void {
   const contents = pane.view.webContents;
   contents.setWindowOpenHandler(({ url }) => {
     const address = browserPaneAddress(url);
-    if (address) void navigate(pane, address, contents.getURL());
+    if (address) follow(pane, address, contents.getURL());
     return { action: 'deny' };
   });
   const gate = (event: Electron.Event, url: string, isMainFrame: boolean) => {
     if (!isMainFrame || mayLoadNow(url)) return;
     event.preventDefault();
     const address = browserPaneAddress(url);
-    if (address) void navigate(pane, address, contents.getURL());
+    if (address) follow(pane, address, contents.getURL());
   };
   attachContextMenu(contents, {
     window: pane.window,

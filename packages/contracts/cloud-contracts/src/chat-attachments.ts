@@ -432,13 +432,19 @@ export const ManagedCloudChatAttachmentCompleteResponseSchema = z.object({
 
 export const ManagedCloudChatAttachmentReferenceSchema = z.object({ assetId: z.string().uuid() });
 
-export const ManagedCloudStagedChatAttachmentDiscardRequestSchema =
-  ManagedCloudChatAttachmentReferenceSchema.extend({
+export const ManagedCloudStagedChatAttachmentDiscardRequestSchema = z
+  .object({
+    /** Absent when the draft never learned the file's id: its upload got no answer. */
+    assetId: ManagedCloudChatAttachmentReferenceSchema.shape.assetId.optional(),
     /** Absent for a copy stored without one, such as a large file. */
     draftId: ChatAttachmentDraftIdSchema.optional(),
-  });
+  })
+  .refine(({ assetId, draftId }) => assetId !== undefined || draftId !== undefined);
 
-/** `removed` is false when the file was already gone or something else uses it. */
+/**
+ * `removed` is false when the file was already gone, something else uses it, or a copy named by its
+ * draft alone is not stored yet, in which case the server looks for it again.
+ */
 export const ManagedCloudStagedChatAttachmentDiscardResponseSchema = z.object({
   removed: z.boolean(),
 });

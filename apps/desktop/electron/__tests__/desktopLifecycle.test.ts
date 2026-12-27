@@ -175,6 +175,7 @@ let preferences = { showInMenuBar: true };
 
 let downloadedVersion: string | null = null;
 let updateWaits = false;
+let updaterFails: () => void = () => undefined;
 const installDownloadedUpdate = vi.fn(() => downloadedVersion !== null);
 vi.mock('../desktopAutoUpdate', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -182,8 +183,23 @@ vi.mock('../desktopAutoUpdate', async (importOriginal) => ({
   autoUpdateState: () => (downloadedVersion !== null ? 'ready' : 'idle'),
   installDownloadedUpdate,
   autoUpdateWaiting: () => updateWaits,
-  startAutoUpdate: vi.fn(),
+  startAutoUpdate: (_architecture: string, _onReady: () => void, onError: () => void) => {
+    updaterFails = onError;
+  },
 }));
+
+const applyQuickWrite = vi.fn(async () => undefined);
+type QuickWriteServiceModule = typeof import('../quickWrite/service');
+vi.mock('../quickWrite/service', async (importOriginal) => {
+  const actual = await importOriginal<QuickWriteServiceModule>();
+  return {
+    ...actual,
+    createQuickWriteService: (deps: Parameters<typeof actual.createQuickWriteService>[0]) => ({
+      ...actual.createQuickWriteService(deps),
+      apply: applyQuickWrite,
+    }),
+  };
+});
 
 const showLoadingOverlay = vi.fn(() => vi.fn());
 vi.mock('../loadingOverlay', () => ({ showLoadingOverlay }));
@@ -267,10 +283,12 @@ vi.mock('../runtime/developerSessionService', async (importOriginal) => ({
 
 let shellRuns = 0;
 const cancelAllShellRuns = vi.fn();
+const endShellRunsOfAccount = vi.fn();
 vi.mock('../runtime/shellService', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   activeShellRunCount: () => shellRuns,
   cancelAllShellRuns,
+  endShellRunsOfAccount,
 }));
 
 let remoteStatus: 'idle' | 'connected' = 'idle';
@@ -1570,12 +1588,12 @@ describe('notifications the page asks for', () => {
   });
 });
 
-describe('the update buttons', () => {
-  const trustedCaller = () => {
-    const frame = { url: 'https://agiworkforce.com/chat' };
-    return { senderFrame: frame, sender: { mainFrame: frame } };
-  };
+function trustedCaller() {
+  const frame = { url: 'https://agiworkforce.com/chat' };
+  return { senderFrame: frame, sender: { mainFrame: frame } };
+}
 
+describe('the update buttons', () => {
   it('reports the staged version independently of newer release metadata', async () => {
     const check = ipcHandlers.get(ELECTRON_IPC_CHANNELS.checkUpdate);
     if (!check) throw new Error('the update channel was never registered');
@@ -1813,6 +1831,92 @@ describe('the update buttons', () => {
     }
   });
 
+  describe('while a window can still refuse to close', () => {
+    const allWindows = vi.mocked(electron.BrowserWindow.getAllWindows);
+    type Closable = { close: () => void; once: (event: string, tell: () => void) => void };
+    let open: Closable[] = [];
+    function openWindow(onClose: (closed: () => void) => void): void {
+      let tell: () => void = () => undefined;
+      const window: Closable = {
+        once: (_event, listener) => (tell = listener),
+        close: () =>
+          onClose(() => {
+            open = open.filter((candidate) => candidate !== window);
+            tell();
+          }),
+      };
+      open.push(window);
+    }
+    const restart = () => {
+      const handler = ipcHandlers.get(ELECTRON_IPC_CHANNELS.restartToUpdate);
+      if (!handler) throw new Error('the restart channel was never registered');
+      return handler(trustedCaller()) as Promise<unknown>;
+    };
+    beforeEach(() => {
+      open = [];
+      allWindows.mockImplementation(() => open as never);
+      showMessageBox.mockReset();
+      installDownloadedUpdate.mockClear();
+      agiCode.stop.mockClear();
+      downloadedVersion = '1.3.0';
+    });
+    afterEach(() => {
+      allWindows.mockImplementation(() => []);
+      downloadedVersion = null;
+    });
+
+    it('asks Electron to install only once every window has closed', async () => {
+      const closing: (() => void)[] = [];
+      openWindow((closed) => closing.push(closed));
+      openWindow((closed) => closing.push(closed));
+      const restarting = restart();
+      await vi.waitFor(() => expect(closing).toHaveLength(2));
+      closing[0]!();
+      await settle();
+      expect(installDownloadedUpdate).not.toHaveBeenCalled();
+      closing[1]!();
+      await expect(restarting).resolves.toBe('restarting');
+      expect(installDownloadedUpdate).toHaveBeenCalledTimes(1);
+    });
+
+    it('never asks Electron to install when a page refuses to close', async () => {
+      openWindow((closed) => closed());
+      openWindow(() => leaveUnsavedPage('stay'));
+      await expect(restart()).resolves.toBe('deferred');
+      expect(open).toHaveLength(1);
+      expect(installDownloadedUpdate).not.toHaveBeenCalled();
+    });
+
+    it('stays given up when it was given up while AGI Code was closing', async () => {
+      const close = vi.fn();
+      openWindow(close);
+      agiCode.stop.mockImplementationOnce(async () => {
+        leaveUnsavedPage('stay');
+      });
+      await expect(restart()).resolves.toBe('deferred');
+      expect(close).not.toHaveBeenCalled();
+      expect(installDownloadedUpdate).not.toHaveBeenCalled();
+    });
+  });
+
+  it('stays open when a quit is given up while AGI Code is closing', async () => {
+    showMessageBox.mockReset();
+    showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+    quit.mockClear();
+    shellRuns = 1;
+    agiCode.stop.mockImplementationOnce(async () => {
+      leaveUnsavedPage('stay');
+    });
+    try {
+      expect(beforeQuit().preventDefault).toHaveBeenCalled();
+      await settle();
+      await settle();
+      expect(quit).not.toHaveBeenCalled();
+    } finally {
+      shellRuns = 0;
+    }
+  });
+
   it('restores the live-work quit guard immediately when installation throws synchronously', async () => {
     const restart = ipcHandlers.get(ELECTRON_IPC_CHANNELS.restartToUpdate);
     if (!restart) throw new Error('the restart channel was never registered');
@@ -1942,6 +2046,23 @@ describe('Help > Troubleshooting > Clear Cache and Restart', () => {
     expect(electron.app.relaunch).toHaveBeenCalledTimes(1);
   });
 
+  it('does not restart when it was given up while the cache was being cleared', async () => {
+    showMessageBox.mockReset();
+    showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+    vi.mocked(electron.app.relaunch).mockClear();
+    quit.mockClear();
+    cloudSession().clearCache.mockImplementationOnce(async () => {
+      leaveUnsavedPage('stay');
+    });
+
+    menuActions().clearCacheAndRestart();
+    await settle();
+    await settle();
+    expect(quit).not.toHaveBeenCalled();
+    appHandlers.get('will-quit')?.();
+    expect(electron.app.relaunch).not.toHaveBeenCalled();
+  });
+
   it('does not start again at a later quit once the person stayed on an unsaved page', async () => {
     showMessageBox.mockReset();
     showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
@@ -2027,9 +2148,93 @@ describe('the account of the app changing while a chat uses this computer', () =
   it('ends them at a sign-out also when the account has no email to tell it by', async () => {
     await report(true, null);
     const step = await begin('run-3:call_1');
-    await report(true, null);
-    expect(step.ended()).toBe(false);
     await report(false, null);
     expect(step.ended()).toBe(true);
+  });
+
+  it('takes a report without an email for another account, because nothing tells them apart', async () => {
+    await report(true, null);
+    const step = await begin('run-4:call_1');
+    endShellRunsOfAccount.mockClear();
+    await report(true, null);
+    expect(step.ended()).toBe(true);
+    expect(endShellRunsOfAccount).toHaveBeenCalled();
+  });
+
+  it('ends the commands kept running for the account that is gone, and of no other', async () => {
+    await report(true, 'one@example.com');
+    endShellRunsOfAccount.mockClear();
+    await report(true, 'one@example.com');
+    expect(endShellRunsOfAccount).not.toHaveBeenCalled();
+    await report(true, 'two@example.com');
+    expect(endShellRunsOfAccount).toHaveBeenCalled();
+
+    endShellRunsOfAccount.mockClear();
+    await report(false, null);
+    expect(endShellRunsOfAccount).toHaveBeenCalled();
+  });
+});
+
+/** Last in this file, because the app has another main window after it. */
+describe('an update that is not installed once the windows have closed', () => {
+  type Stub = { isDestroyed: () => boolean };
+  const allWindows = vi.mocked(electron.BrowserWindow.getAllWindows);
+  const restart = () => {
+    const handler = ipcHandlers.get(ELECTRON_IPC_CHANNELS.restartToUpdate);
+    if (!handler) throw new Error('the restart channel was never registered');
+    return handler(trustedCaller()) as Promise<unknown>;
+  };
+  function closeAll(): void {
+    for (const window of createdWindows as unknown as Stub[]) window.isDestroyed = () => true;
+  }
+  beforeEach(() => {
+    showMessageBox.mockReset();
+    installDownloadedUpdate.mockClear();
+    downloadedVersion = '1.3.0';
+    screenClosed = false;
+  });
+  afterEach(() => {
+    allWindows.mockImplementation(() => []);
+    downloadedVersion = null;
+    vi.useRealTimers();
+  });
+
+  // llm-guardrail-allow: the updater runs on macOS only
+  it.skipIf(process.platform !== 'darwin')(
+    'opens the app again when Electron says later that the install failed',
+    async () => {
+      updaterFails();
+      const before = createdWindows.length;
+      installDownloadedUpdate.mockImplementationOnce(() => {
+        closeAll();
+        return true;
+      });
+      await expect(restart()).resolves.toBe('restarting');
+      expect(createdWindows).toHaveLength(before);
+      applyQuickWrite.mockClear();
+      updaterFails();
+      expect(createdWindows).toHaveLength(before + 1);
+      expect(screenClosed).toBe(false);
+      expect(applyQuickWrite).toHaveBeenCalledOnce();
+
+      closeAll();
+      updaterFails();
+      expect(createdWindows).toHaveLength(before + 1);
+    },
+  );
+
+  it('opens the app again when a window that is not a page hangs', async () => {
+    vi.useFakeTimers();
+    allWindows.mockImplementation(
+      () => [{ once: vi.fn(), close: closeAll, isDestroyed: () => true }] as never,
+    );
+    const before = createdWindows.length;
+    const restarting = restart();
+    await vi.advanceTimersByTimeAsync(59_000);
+    expect(createdWindows).toHaveLength(before);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await expect(restarting).resolves.toBe('deferred');
+    expect(createdWindows).toHaveLength(before + 1);
+    expect(installDownloadedUpdate).not.toHaveBeenCalled();
   });
 });

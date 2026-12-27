@@ -99,6 +99,28 @@ describe('detectExplicitWebSearchIntent', () => {
       "Write a briefing from this project's sources. Cite the source of each point.",
     ],
     ['the project by name', 'Go through the project’s files and cite the source of each claim.'],
+    [
+      'a summary of the open project',
+      "Write a summary of this project's sources. Cite the source of each point.",
+    ],
+    ['project files', "Summarise the project's files in two lines and cite the source."],
+    [
+      'the sources in the project',
+      'From the sources in this project, tell me who owns the budget and cite the source.',
+    ],
+    ['what the project says', 'What do the files in the project say about cost? Cite the source.'],
+    ['a project of ours', 'List our project’s notes and cite the source of each.'],
+    ['the project files', 'Summarise the project files and cite the source.'],
+    ['documents in the project', 'Summarise the documents in this project and cite the source.'],
+    ['the files of the project', 'What do the files of the project say? Cite the source.'],
+    ['files that end the sentence', 'List the files of the project. Cite the source of each.'],
+    ['the whole project', 'Summarise this project and cite the source of each point.'],
+    ['what the project says', 'What does this project say about cost? Cite the source.'],
+    ['project docs of ours', 'Outline our project docs and cite the source of each point.'],
+    [
+      'project files compared among themselves',
+      'Compare the files in this project and cite the source of each difference.',
+    ],
   ])('reads a sources request scoped to %s as no request for web sources', (_shape, text) => {
     expect(detectExplicitWebSearchIntent(text)).toBeNull();
   });
@@ -109,8 +131,46 @@ describe('detectExplicitWebSearchIntent', () => {
       'own notes compared with a public report',
       'Compare my notes with the official report and link to the source.',
     ],
+    ['a fact check of an own draft', 'Fact-check the claims of my draft and cite sources.'],
+    ['a check of an own document', 'Check the accuracy of my document and include sources.'],
+    [
+      'an own draft beside what others say',
+      'Summarize my draft, then find what experts say and cite sources.',
+    ],
+    ['an own draft to back up', 'Back up the argument of my draft and cite sources.'],
+    [
+      'project files compared with a public report',
+      "Compare this project's files with the official report and link to the source.",
+    ],
+    [
+      'project files compared with a named report',
+      "Compare the project files with Apple's annual report and cite the source.",
+    ],
+    [
+      'a fact check of project notes',
+      "Fact-check the claims of this project's notes and cite sources.",
+    ],
+    ['project notes to improve', 'Improve the project notes and include sources.'],
+    [
+      'project notes beside a further look',
+      'Summarise the project notes, then find a statistic and cite the source.',
+    ],
+    [
+      'a named project after its files',
+      'What do the files of the project Apollo say? Cite it, with sources.',
+    ],
+    ['a proposal for a project', 'Summarise this project proposal and cite the source.'],
     ['own notes beside a search verb', 'Check my notes, then search the web and cite sources.'],
     ['project files that name the web', "Use this project's files and cite sources from the web."],
+    [
+      'project files beside the internet',
+      "Summarise the project's files and cite sources from the internet.",
+    ],
+    ['the source of a public project', "Explain the project's source licence and cite the source."],
+    [
+      'the sources behind a named project',
+      'Name the sources of the project Gutenberg and cite the source.',
+    ],
     [
       'what a public project calls its own pages',
       "Based on the project's release notes, what changed? Cite sources.",
@@ -145,6 +205,9 @@ describe('detectExplicitWebSearchIntent', () => {
     ['many own-content scopes', `cite sources ${'from my own saved '.repeat(20_000)}end`],
     ['a long gap inside an own-content scope', `cite sources from my${' '.repeat(150_000)}x`],
     ['a long gap inside a project scope', `cite sources, use only this${' '.repeat(150_000)}x`],
+    ['a long gap before a project noun', `cite sources of this project${' '.repeat(150_000)}x`],
+    ['many project nouns', `cite sources ${'the files of the project '.repeat(20_000)}end`],
+    ['many comparisons', `cite sources, the project files ${'compare '.repeat(20_000)}end`],
     ['many project scopes', `cite sources ${"use only this project's ".repeat(20_000)}end`],
     [
       'many project-only phrases',

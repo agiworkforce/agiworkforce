@@ -380,6 +380,15 @@ function formatSavedAt(iso: string): string {
   return ago && `${ago}, ${new Date(iso).toLocaleTimeString(undefined, SAVED_TIME_FORMAT)}`;
 }
 
+const NO_IDS: ReadonlySet<string> = new Set();
+
+function withoutId(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
+  if (!ids.has(id)) return ids;
+  const next = new Set(ids);
+  next.delete(id);
+  return next;
+}
+
 function libraryItemMeta(item: LibraryItem, viewDeleted: boolean): string {
   if (viewDeleted && item.erase_after) return `Kept until ${formatKeptUntil(item.erase_after)}`;
   const modified = formatSavedAt(item.updated_at ?? item.created_at);
@@ -467,11 +476,13 @@ export function LibraryView({
   const [openArtifactIds, setOpenArtifactIds] = useState<ReadonlySet<string>>(() => new Set());
   const [artifactSources, setArtifactSources] = useState<Record<string, ArtifactSource>>({});
   const [viewerItem, setViewerItem] = useState<LibraryItem | null>(null);
+  // The server answers 404 for a deleted file on purpose, so that answer says nothing about it here.
   const blockedIds = useMemo<ReadonlySet<string>>(() => {
+    const missing = viewDeleted ? NO_IDS : unavailableIds;
     const unsafe = page.items.filter((item) => !libraryAssetUri(item.uri, inAppAssetsOnly));
-    if (unsafe.length === 0) return unavailableIds;
-    return new Set([...unavailableIds, ...unsafe.map((item) => item.id)]);
-  }, [page.items, unavailableIds, inAppAssetsOnly]);
+    if (unsafe.length === 0) return missing;
+    return new Set([...missing, ...unsafe.map((item) => item.id)]);
+  }, [page.items, unavailableIds, viewDeleted, inAppAssetsOnly]);
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(() => new Set());
   const [projectTarget, setProjectTarget] = useState<LibraryItem | null>(null);
   const requestSeq = useRef(0);
@@ -709,8 +720,10 @@ export function LibraryView({
       try {
         await requireSuccessfulMutation(await call());
         removeFromPage(id);
+        return true;
       } catch (err) {
         setRowError(id, toUserMessageWithStatus(err, `${label} failed. Try again.`));
+        return false;
       }
     },
     [removeFromPage, setRowError],
@@ -814,9 +827,20 @@ export function LibraryView({
     [confirm, runHostAction, shareArtifact],
   );
 
+  /** What was learned while the file was deleted, or as it was being deleted, is no longer true. */
+  const forgetFailedReads = useCallback((id: string) => {
+    probedThumbnailIds.current.delete(id);
+    setUnavailableIds((current) => withoutId(current, id));
+    setFullFileTileIds((current) => withoutId(current, id));
+    setOpenArtifactIds((current) => withoutId(current, id));
+    setArtifactSources(({ [id]: _forgotten, ...rest }) => rest);
+  }, []);
+
   const handleRestore = useCallback(
-    (id: string) => runMutation(id, 'Restore', () => transport.restoreItem(id)),
-    [runMutation, transport],
+    async (id: string) => {
+      if (await runMutation(id, 'Restore', () => transport.restoreItem(id))) forgetFailedReads(id);
+    },
+    [runMutation, transport, forgetFailedReads],
   );
 
   const confirmDelete = useCallback(
@@ -884,7 +908,7 @@ export function LibraryView({
 
   const openItem = useCallback(
     (item: LibraryItem) => {
-      if (blockedIds.has(item.id)) return;
+      if (blockedIds.has(item.id) || (viewDeleted && isImageItem(item))) return;
       if (item.surface === 'artifact') {
         const wasOpen = openArtifactIds.has(item.id);
         setOpenArtifactIds((current) => {
@@ -900,7 +924,7 @@ export function LibraryView({
       }
       if (item.previewable) setViewerItem(item);
     },
-    [blockedIds, openArtifactIds, artifactSources, loadArtifactSource],
+    [blockedIds, viewDeleted, openArtifactIds, artifactSources, loadArtifactSource],
   );
 
   useEffect(() => {
@@ -1635,7 +1659,9 @@ function LibraryGrid(props: LibraryListProps) {
             ? item.thumbnail_uri
             : item.uri;
         const thumbnailUri =
-          !unavailable && isImageItem(item) ? props.inlinePreviewUri?.(tileSource) : undefined;
+          !unavailable && !props.viewDeleted && isImageItem(item)
+            ? props.inlinePreviewUri?.(tileSource)
+            : undefined;
         const rowError = props.rowErrors[item.id];
         return (
           <GridTile

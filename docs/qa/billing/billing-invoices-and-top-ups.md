@@ -74,7 +74,7 @@ First run: to confirm
 | 22 | Session ends while idle | Look | No "Manage billing" button and no page of Stripe | 5 s |
 | 23 | Session ends mid-action | Reload | The sign-in page | 15 s |
 | 24 | Session ends mid-action | Set up SIGN-IN stripe-premium | The account button shows your name | 20 s |
-| 25 | Input limits | Resize the window to 390 by 844 | Rows stack and the tables scroll inside themselves; the page does not scroll sideways | 10 s |
+| 25 | Input limits | Resize the window to 390 by 844 | Every list stacks its rows, with each "View" and each amount in full; nothing scrolls sideways | 10 s |
 | 26 | Empty | Open `http://localhost:3000/settings/billing` | "No credit activity yet." and "No credit purchases yet. Each one you make gets a receipt here." | 30 s |
 | 27 | Error | Set up GATE-FAILING | The page of the gate says "Network gate: Server errors" | 2 s |
 | 28 | Error | Reload | "We couldn’t load your billing account. Your plan has not been changed." with "Try again"; never "Free plan" | 30 s |

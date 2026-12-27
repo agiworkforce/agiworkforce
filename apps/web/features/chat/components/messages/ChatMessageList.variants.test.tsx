@@ -21,14 +21,17 @@ vi.mock('./MessageBubble', () => ({
     variantInfo,
     onSelectVariant,
     isConversationStreaming,
+    onRegenerate,
   }: {
     message: { id: string; role: string; content: string };
     variantInfo?: { index: number; total: number; previousId: string | null };
     onSelectVariant?: (messageId: string) => void;
     isConversationStreaming?: boolean;
+    onRegenerate?: (messageId: string) => void;
   }) => (
     <div data-testid={`bubble-${message.id}`}>
       <span>{message.content}</span>
+      {onRegenerate && <span data-testid={`regenerate-${message.id}`} />}
       {variantInfo && (
         <>
           <span data-testid={`variants-${message.id}`}>
@@ -86,6 +89,20 @@ describe('ChatMessageList variant plumbing', () => {
 
     expect(screen.getByTestId('variants-a1')).toHaveTextContent('1/2');
     expect(screen.queryByTestId('variants-u1')).not.toBeInTheDocument();
+  });
+
+  it('offers no Regenerate on an answer whose question was deleted', () => {
+    render(
+      <ChatMessageList
+        messages={[chatMessage('a0', 'An answer left alone.', 'assistant'), ...VISIBLE_PATH]}
+        conversationId="conv-1"
+        onRegenerate={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('bubble-a0')).toBeInTheDocument();
+    expect(screen.queryByTestId('regenerate-a0')).toBeNull();
+    expect(screen.getByTestId('regenerate-a1')).toBeInTheDocument();
   });
 
   it('carries the selection back up to the page', async () => {

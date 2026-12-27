@@ -18,6 +18,7 @@ vi.mock('../runtime/desktopTelemetryService', () => ({ recordDesktopEvent: vi.fn
 const platform = Object.getOwnPropertyDescriptor(process, 'platform');
 let update: typeof import('../desktopAutoUpdate');
 const onReady = vi.fn();
+const onError = vi.fn();
 
 beforeEach(async () => {
   vi.resetModules();
@@ -40,7 +41,7 @@ afterAll(() => {
 describe('native updater state', () => {
   it('distinguishes capability, checks and downloads without overlapping attempts', () => {
     expect(update.autoUpdateState()).toBe('idle');
-    update.startAutoUpdate('arm64', onReady);
+    update.startAutoUpdate('arm64', onReady, onError);
     expect(update.autoUpdateState()).toBe('checking');
     update.checkForAutoUpdate();
     expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(1);
@@ -54,7 +55,7 @@ describe('native updater state', () => {
 
   it('holds an automatic download while the network is one to spare, and tries again later', async () => {
     const mustWait = vi.fn(async () => true);
-    update.startAutoUpdate('arm64', onReady, mustWait);
+    update.startAutoUpdate('arm64', onReady, onError, mustWait);
     await vi.advanceTimersByTimeAsync(0);
 
     expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled();
@@ -72,7 +73,7 @@ describe('native updater state', () => {
     const mustWait = vi.fn(async (): Promise<boolean> => {
       throw new Error('no helper');
     });
-    update.startAutoUpdate('arm64', onReady, mustWait);
+    update.startAutoUpdate('arm64', onReady, onError, mustWait);
     await update.checkForAutoUpdate();
     await vi.advanceTimersByTimeAsync(0);
 
@@ -83,7 +84,7 @@ describe('native updater state', () => {
     vi.mocked(autoUpdater.checkForUpdates).mockImplementationOnce(() => {
       throw new Error('offline');
     });
-    update.startAutoUpdate('arm64', onReady);
+    update.startAutoUpdate('arm64', onReady, onError);
     expect(update.autoUpdateDownloadFailed()).toBe(true);
     update.checkForAutoUpdate();
     expect(update.autoUpdateState()).toBe('checking');
@@ -93,16 +94,16 @@ describe('native updater state', () => {
     vi.mocked(autoUpdater.setFeedURL).mockImplementationOnce(() => {
       throw new Error('bad feed');
     });
-    update.startAutoUpdate('arm64', onReady);
+    update.startAutoUpdate('arm64', onReady, onError);
     expect(update.autoUpdateState()).toBe('failed');
-    update.startAutoUpdate('arm64', onReady);
+    update.startAutoUpdate('arm64', onReady, onError);
     update.checkForAutoUpdate();
     expect(autoUpdater.setFeedURL).toHaveBeenCalledTimes(1);
     expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled();
   });
 
   it('preserves a staged package across later events', () => {
-    update.startAutoUpdate('arm64', onReady);
+    update.startAutoUpdate('arm64', onReady, onError);
     handlers.get('update-downloaded')?.({}, '', '1.3.0');
     for (const event of [
       'error',
@@ -123,7 +124,7 @@ describe('native updater state', () => {
   it.each([undefined, '', 'Release title', '1.2.0'])(
     'preserves unknown staged identity for %s',
     (name) => {
-      update.startAutoUpdate('arm64', onReady);
+      update.startAutoUpdate('arm64', onReady, onError);
       handlers.get('update-downloaded')?.({}, '', name);
       expect(update.autoUpdateState()).toBe('ready');
       expect(update.downloadedUpdate()).toBe('');
@@ -133,9 +134,19 @@ describe('native updater state', () => {
     },
   );
 
+  it('tells of an error also when it comes after the install was asked for', () => {
+    update.startAutoUpdate('arm64', onReady, onError);
+    handlers.get('update-downloaded')?.({}, '', '1.3.0');
+    expect(update.installDownloadedUpdate()).toBe(true);
+    expect(onError).not.toHaveBeenCalled();
+    handlers.get('error')?.(new Error('the signature does not match'));
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(update.downloadedUpdate()).toBe('1.3.0');
+  });
+
   it('reports unsupported native updates without attempting a check', () => {
     Object.defineProperty(process, 'platform', { value: 'linux' });
-    update.startAutoUpdate('arm64', onReady);
+    update.startAutoUpdate('arm64', onReady, onError);
     expect(update.autoUpdateState()).toBe('unsupported');
     expect(update.installDownloadedUpdate()).toBe(false);
     expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled();

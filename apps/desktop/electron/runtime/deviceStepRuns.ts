@@ -19,6 +19,7 @@ interface DeviceStepRun {
   readonly stopping: AbortController;
   readonly startedAtMs: number;
   questions: number;
+  accountLeft: boolean;
   answer: Promise<DesktopRuntimeResponse>;
 }
 
@@ -40,6 +41,13 @@ const answered = new Map<
 >();
 const currentStep = new AsyncLocalStorage<DeviceStepRun>();
 let announce: () => void = () => undefined;
+
+/** For what an account asked for on this computer and was not given before it left the app. */
+export class AccountLeft extends Error {
+  constructor() {
+    super(ACCOUNT_LEFT);
+  }
+}
 
 export class DeviceStepEnded extends Error {
   constructor() {
@@ -81,6 +89,7 @@ export function runDeviceStep(
     stopping: new AbortController(),
     startedAtMs: Date.now(),
     questions: 0,
+    accountLeft: false,
     answer: Promise.resolve(runtimeFailure('cancelled', STEP_LOST)),
   };
   running.set(stepId, run);
@@ -88,6 +97,7 @@ export function runDeviceStep(
     const timeOver = setTimeout(() => run.stopping.abort(), STEP_TTL_MS);
     try {
       const answer = await work();
+      if (run.accountLeft) return runtimeFailure('cancelled', ACCOUNT_LEFT);
       if (!run.stopping.signal.aborted) {
         answered.set(stepId, { command, answer, atMs: Date.now() });
         dropOldAnswers();
@@ -117,7 +127,10 @@ export function endAllDeviceSteps(): void {
   for (const [stepId, { command }] of [...answered, ...running]) {
     answered.set(stepId, { command, answer, atMs: Date.now() });
   }
-  for (const { stopping } of running.values()) stopping.abort();
+  for (const run of running.values()) {
+    run.accountLeft = true;
+    run.stopping.abort();
+  }
 }
 
 /** The end of the step this call is part of, for what cannot be interrupted by a throw. */

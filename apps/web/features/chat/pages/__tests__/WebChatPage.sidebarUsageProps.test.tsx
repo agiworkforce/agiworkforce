@@ -1,6 +1,7 @@
 import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
-import { render, waitFor } from '@testing-library/react';
-import { isValidElement } from 'react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { isValidElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
@@ -37,6 +38,8 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn(),
   usage: null as null | Record<string, unknown>,
   sidebarProps: null as null | Record<string, unknown>,
+  showFooter: false,
+  prepareSettings: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -187,7 +190,7 @@ vi.mock('../../hooks/use-keyboard-shortcuts', async (importOriginal) => ({
 
 vi.mock('@/features/settings/components/SettingsModalProvider', async (importOriginal) => ({
   ...(await importOriginal()),
-  useSettingsModal: () => ({ openSettings: vi.fn() }),
+  useSettingsModal: () => ({ openSettings: vi.fn(), prepareSettings: mocks.prepareSettings }),
 }));
 vi.mock('@/features/connectors/stores/tool-permissions-store', async (importOriginal) => {
   const state = { hydrateFromServer: vi.fn() };
@@ -234,7 +237,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
     ...actual,
     Sidebar: (props: Record<string, unknown>) => {
       mocks.sidebarProps = props;
-      return null;
+      return mocks.showFooter ? <>{props['footerSlot'] as ReactNode}</> : null;
     },
   };
 });
@@ -315,6 +318,8 @@ describe('the usage widget props WebChatPage hands the sidebar', () => {
   beforeEach(() => {
     useChatStore.getState().reset();
     mocks.sidebarProps = null;
+    mocks.showFooter = false;
+    mocks.prepareSettings.mockClear();
     vi.stubGlobal(
       'fetch',
       vi.fn(
@@ -410,5 +415,18 @@ describe('the usage widget props WebChatPage hands the sidebar', () => {
     await waitFor(() => expect(mocks.sidebarProps).not.toBeNull());
     const footer = mocks.sidebarProps?.['footerSlot'];
     expect(isValidElement(footer) && footer.type).toBe(AccountFooter);
+  });
+
+  it('prepares the Settings window when its account menu opens, not before', async () => {
+    mocks.showFooter = true;
+    useBillingStore.setState({ user: { id: 'fixture-user', name: 'Ada Example' } });
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    const trigger = await screen.findByRole('button', { name: /^Account menu for/ });
+    expect(mocks.prepareSettings).not.toHaveBeenCalled();
+    await userEvent.setup().click(trigger);
+
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
+    expect(mocks.prepareSettings).toHaveBeenCalledTimes(1);
   });
 });
