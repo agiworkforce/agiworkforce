@@ -1,10 +1,13 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AgentActivityState } from '@agiworkforce/client-runtime';
 
 import { AgentActivityTimeline } from '../AgentActivityTimeline';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const WHY = 'I would like to tell Lena before I change them.';
 
@@ -65,5 +68,41 @@ describe('a request that is asked outside the timeline', () => {
   it('opens by itself where the request is asked in place', () => {
     render(timeline(false));
     expect(screen.getByText('the request')).toBeTruthy();
+  });
+});
+
+describe('a request that can no longer be answered', () => {
+  const lapsed = (props: Partial<Parameters<typeof AgentActivityTimeline>[0]> = {}) =>
+    render(<AgentActivityTimeline activity={waiting} isApprovalExpired={() => true} {...props} />);
+
+  it('says of its step that it did not run, not that a part of it did', () => {
+    lapsed();
+    expect(screen.getByRole('button', { name: 'Send email in Gmail, Did not run' })).toBeTruthy();
+    expect(screen.queryByText(/Partial/)).toBeNull();
+    expect(screen.getByText(/This approval request expired/)).toBeTruthy();
+  });
+
+  it('leaves the reason to a surface that gives it, and still offers Resend', () => {
+    const onResend = vi.fn();
+    lapsed({ renderApprovalRequest: () => null, onResend });
+    expect(screen.getByRole('button', { name: 'Send email in Gmail, Did not run' })).toBeTruthy();
+    expect(screen.queryByText(/This approval request expired/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Resend' }));
+    expect(onResend).toHaveBeenCalledWith('mail');
+  });
+
+  it('holds no height, so a folded step leaves no hole', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(240);
+    const { rerender } = render(<AgentActivityTimeline activity={waiting} />);
+    expect(screen.getByTestId('agent-activity-rows').style.minHeight).toBe('240px');
+
+    rerender(<AgentActivityTimeline activity={waiting} isApprovalExpired={() => true} />);
+    expect(screen.getByTestId('agent-activity-rows').style.minHeight).toBe('');
+  });
+
+  it('still folds as a whole', () => {
+    lapsed();
+    fireEvent.click(screen.getByRole('button', { name: /Did not run: Send email in Gmail/ }));
+    expect(screen.queryByTestId('agent-activity-rows')).toBeNull();
   });
 });

@@ -15,6 +15,7 @@ import {
 import { cn } from '../lib/utils';
 import { SourceFaviconStack, sourceSiteHosts } from './SourceFaviconStack';
 import {
+  LAPSED_STEP_LABEL,
   ToolCallCard,
   deviceWaitOverText,
   type DeviceWaitOver,
@@ -84,7 +85,6 @@ const REASONING_SENTENCE = /(?:[^.!?]|[.!?](?=\S))+[.!?]+(?=\s|$)/gu;
 const INPUT_WAIT_LABEL = 'Waiting for your input';
 const DEVICE_QUESTION_LABEL = 'Waiting for your answer on this computer';
 const DEVICE_WORK_LABEL = 'Working on this computer';
-const LAPSED_STEP_LEAD = 'Did not run';
 const STEP_FAVICON_MAX = 3;
 const WRITING_ANNOUNCEMENT = 'Agent working: writing the answer';
 
@@ -135,6 +135,10 @@ export interface AgentActivityTimelineProps {
   onOpenStepImage?: (images: readonly StepImage[], index: number) => void;
   stepImagesFor?: StepImagesFor;
   renderInputRequest?: (entry: AgentActivityToolEntry) => ReactNode;
+  /**
+   * How the surface asks for a step. A surface that asks in its own way also says below the turn
+   * that a request expired, so the step then names its state and offers Resend, and no more.
+   */
   renderApprovalRequest?: (toolCallId: string) => ReactNode;
   /** The open request is asked outside this timeline, which then keeps one line. */
   approvalAskedElsewhere?: boolean;
@@ -1242,6 +1246,9 @@ export function AgentActivityTimeline({
   // and fold without the message above them shifting. Measured after every
   // render and only ever raised, which converges: once the floor matches the
   // content, the measurement stops changing.
+  // A lapsed request is the end of the run: nothing arrives any more, and a held
+  // height would stay as a hole under a step the person folds.
+  const holdsHeight = isActive && !approvalLapsed && isOpen;
   const rowsRef = useRef<HTMLDivElement>(null);
   const reservedTurnRef = useRef(activity.turnId);
   const [reservedRowsHeight, setReservedRowsHeight] = useState(0);
@@ -1252,7 +1259,7 @@ export function AgentActivityTimeline({
     }
   }, [activity.turnId]);
   useEffect(() => {
-    if (!isActive || !isOpen) {
+    if (!holdsHeight) {
       setReservedRowsHeight((current) => (current === 0 ? current : 0));
       return;
     }
@@ -1267,7 +1274,7 @@ export function AgentActivityTimeline({
     const observer = new ResizeObserver(raiseFloor);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [activity.turnId, isActive, isOpen]);
+  }, [activity.turnId, holdsHeight]);
 
   const handleToggle = () => {
     if (isStreamingCollapsed) return;
@@ -1355,7 +1362,7 @@ export function AgentActivityTimeline({
   );
   const summary =
     thoughtSummary ??
-    (approvalLapsed && lapsedStep ? `${LAPSED_STEP_LEAD}: ${lapsedStep.summary}` : heldSummary);
+    (approvalLapsed && lapsedStep ? `${LAPSED_STEP_LABEL}: ${lapsedStep.summary}` : heldSummary);
   const planSentence = useMemo(
     () => (isAgiWork ? agiWorkPlanSentence(activity.entries) : undefined),
     [isAgiWork, activity.entries],
@@ -1696,6 +1703,7 @@ export function AgentActivityTimeline({
                 onApproveForChat={onApproveForChat}
                 onReject={onReject}
                 onCancel={onCancel}
+                expiryToldOutside={renderApprovalRequest !== undefined}
                 onResend={onResend}
               />
               {rowImages.length > 0 ? (
