@@ -342,6 +342,7 @@ import {
 import * as navigationModule from 'next/navigation';
 import WebChatPage from '../WebChatPage';
 import { useChatStore } from '@shared/stores/web-chat-store';
+import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { probeNodeIdentity } from './nodeIdentityProbe';
 
@@ -429,6 +430,7 @@ function openConversation(): void {
 
 const TYPED = 'h1 reply with the single word ok';
 const PICTURE_REQUEST = 'Create an image of a fast house';
+const VIDEO_REQUEST = 'Create a video of a fast house';
 const TYPED_NEXT = 'and now with a red door';
 const NEW_CONVERSATION_ID = '00000000-0000-4000-8000-000000000a01';
 
@@ -609,6 +611,91 @@ describe('New chat from an open chat, then typing at once', () => {
     expect(composer()).toBe(box);
     expect(composer().value).toBe(TYPED_NEXT);
     expect(readPersistedDraft(NEW_CONVERSATION_ID)).toBe(TYPED_NEXT);
+  });
+
+  describe('the choice between a temporary and an ordinary new chat', () => {
+    afterEach(() => useSettingsStore.getState().setNewChatsTemporary(false));
+
+    async function askIn(temporary: boolean, words: string): Promise<void> {
+      useSettingsStore.getState().setNewChatsTemporary(!temporary);
+      if (words === VIDEO_REQUEST) {
+        const { subscription } = useBillingStore.getState();
+        useBillingStore.setState({
+          subscription: { ...subscription!, tier: 'ultra', display_name: 'Ultra' },
+        });
+      }
+      render(<NextAppRouter />, { wrapper: PublicComposer });
+      await waitFor(() => expect(document.querySelector('textarea')).not.toBeNull());
+      fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+      await act(async () => nextRouter.pending?.land());
+      act(() => useChatStore.getState().setPendingTemporaryChat(temporary));
+      if (words === VIDEO_REQUEST) {
+        act(() => useChatStore.getState().setComposerToggles({ videoMode: true }, null));
+      }
+      fireEvent.change(composer(), { target: { value: words } });
+      fireEvent.keyDown(composer(), { key: 'Enter', metaKey: true });
+      await waitFor(() => expect(mocks.createConversation).toHaveBeenCalledTimes(1));
+    }
+
+    it.each([
+      { asked: 'Image', words: PICTURE_REQUEST, temporary: true },
+      { asked: 'Image', words: PICTURE_REQUEST, temporary: false },
+      { asked: 'Video', words: VIDEO_REQUEST, temporary: true },
+      { asked: 'Video', words: VIDEO_REQUEST, temporary: false },
+    ])(
+      'creates the chat of the $asked as it was chosen, temporary: $temporary',
+      async ({ asked, words, temporary }) => {
+        await askIn(temporary, words);
+
+        expect(mocks.createConversation.mock.calls[0]?.[0]).toBe(`${asked} generation`);
+        expect(mocks.createConversation.mock.calls[0]?.[3]).toMatchObject({
+          isTemporary: temporary,
+        });
+        await act(async () => createConversationResponds());
+        expect(useChatStore.getState().activeConversationId).toBe(NEW_CONVERSATION_ID);
+        expect(useChatStore.getState().pendingTemporaryChat).toBeNull();
+      },
+    );
+
+    it.each([
+      { sent: 'picture request', words: PICTURE_REQUEST },
+      { sent: 'message', words: TYPED },
+    ])('still holds when the server refuses the chat of a $sent', async ({ words }) => {
+      mocks.createConversation.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            createConversationResponds = () => resolve(null);
+          }),
+      );
+      mocks.sendMessage.mockImplementation(
+        async (
+          _content: string,
+          options: { ensureConversationId?: () => Promise<string | null> },
+        ) => Boolean(await options.ensureConversationId?.()),
+      );
+      await askIn(true, words);
+
+      await act(async () => createConversationResponds());
+
+      await waitFor(() => expect(useChatStore.getState().activeConversationId).toBeNull());
+      expect(useChatStore.getState().pendingTemporaryChat).toBe(true);
+      await waitFor(() => expect(composer().value).toBe(words));
+      fireEvent.keyDown(composer(), { key: 'Enter', metaKey: true });
+      await waitFor(() => expect(mocks.createConversation).toHaveBeenCalledTimes(2));
+      expect(mocks.createConversation.mock.calls[1]?.[3]).toMatchObject({ isTemporary: true });
+    });
+
+    it('leaves no typed words behind on the device while a temporary chat is saved', async () => {
+      await askIn(true, PICTURE_REQUEST);
+
+      fireEvent.change(composer(), { target: { value: TYPED_NEXT } });
+
+      expect(composer().value).toBe(TYPED_NEXT);
+      expect(readPersistedDraft(useChatStore.getState().activeConversationId)).toBe('');
+      expect(JSON.stringify({ ...window.localStorage, ...window.sessionStorage })).not.toContain(
+        TYPED_NEXT,
+      );
+    });
   });
 
   it('gives a picture request back after the words typed since when its chat is refused', async () => {

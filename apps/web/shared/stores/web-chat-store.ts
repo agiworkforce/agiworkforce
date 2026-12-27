@@ -868,6 +868,8 @@ interface ChatState {
    * exists to attach `isTemporary` to. This carries that intent from the
    * plus menu to `createConversation`'s POST body; `setActiveConversation`
    * clears it the moment a real conversation (new or existing) takes over.
+   * A new chat shown before the server saved it keeps the choice armed until
+   * `renameConversationId` gives it the saved id.
    */
   pendingTemporaryChat: boolean | null;
 
@@ -1596,6 +1598,7 @@ export const useChatStore = create<ChatState>()(
                 streamingConversationIds,
                 loadingConversationIds,
                 activeConversationId,
+                ...(state.activeConversationId === fromId ? { pendingTemporaryChat: null } : {}),
                 messages:
                   activeConversationId === toId
                     ? resolveVisibleThread(

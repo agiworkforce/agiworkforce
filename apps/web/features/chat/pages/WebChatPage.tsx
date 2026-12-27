@@ -2790,6 +2790,28 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     toast.dismiss(`conversation-unavailable-${urlConversationId}`);
   }, [activeConversationId, urlConversationId]);
 
+  /**
+   * Shows a new chat under an id of this page until the server has saved it, and answers whether
+   * it is temporary. Opening a chat uses the choice up, so it is put back here: the chat is created
+   * with it, and it still holds when the server refuses the chat and its words come back.
+   */
+  const showUnsavedConversation = useCallback(
+    (placeholderId: string, projectId: string | null | undefined): boolean => {
+      const chosen = useChatStore.getState().pendingTemporaryChat;
+      const temporary = resolveNewChatTemporary(
+        chosen,
+        useSettingsStore.getState().newChatsTemporary,
+        projectId,
+      );
+      setActiveConversation(placeholderId);
+      useChatStore
+        .getState()
+        .setPendingTemporaryChat(temporaryChatAllowedIn(projectId) ? temporary : chosen);
+      return temporary;
+    },
+    [setActiveConversation],
+  );
+
   const sendContent = useCallback(
     async (
       content: string,
@@ -3035,7 +3057,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           useThinkingStore
             .getState()
             .adoptConversationPreference(PENDING_CONVERSATION_KEY, clientConvId);
-          setActiveConversation(clientConvId);
+          showUnsavedConversation(clientConvId, sendProjectId);
           if (!urlConversationId) setBareChatSessionId(clientConvId);
         }
         targetConversationId = convId;
@@ -3263,7 +3285,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       surfaceConversationHref,
       bareChatSessionId,
       createConversation,
-      setActiveConversation,
+      showUnsavedConversation,
       adoptPendingComposerToggles,
       parkBlockedSend,
       sendMessage,
@@ -3938,7 +3960,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         .getState()
         .adoptConversationPreference(PENDING_CONVERSATION_KEY, placeholderId);
       noteConversationContinues(displayedConversationId ?? null, placeholderId);
-      setActiveConversation(placeholderId);
+      const isTemporary = showUnsavedConversation(placeholderId, activeProjectId);
       if (!urlConversationId) setBareChatSessionId(placeholderId);
       add(request, placeholderId);
 
@@ -3967,7 +3989,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               input.title,
               savedModelForNewChat(activeModelId),
               activeProjectId,
-              { authority: input.authority, shouldActivate, deferActivation: true },
+              { isTemporary, authority: input.authority, shouldActivate, deferActivation: true },
             );
             if (!input.authority.isCurrent()) return null;
             if (!created) {
@@ -3990,7 +4012,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       createConversation,
       displayedConversationId,
       savedConversationIdOf,
-      setActiveConversation,
+      showUnsavedConversation,
       urlConversationId,
     ],
   );

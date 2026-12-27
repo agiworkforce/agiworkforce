@@ -2089,12 +2089,20 @@ const ChatComposerNewComponent = ({
     dictationSwitchedOffReason(s.disabledFeatures),
   );
   const setPendingTemporaryChat = useChatStore((s) => s.setPendingTemporaryChat);
+  const openConversationIsSaved = useChatStore((s) =>
+    s.conversations.some((c) => c.id === s.activeConversationId),
+  );
   const isIncognito = useChatStore((s) => {
     const id = s.activeConversationId;
-    return id
-      ? (s.conversations.find((c) => c.id === id)?.isTemporary ?? false)
-      : resolveNewChatTemporary(s.pendingTemporaryChat, newChatsTemporary, newChatProjectId);
+    if (!id) {
+      return resolveNewChatTemporary(s.pendingTemporaryChat, newChatsTemporary, newChatProjectId);
+    }
+    // A chat shown before the server saved it has no row yet; its choice is still armed.
+    const conversation = s.conversations.find((c) => c.id === id);
+    return conversation ? (conversation.isTemporary ?? false) : s.pendingTemporaryChat === true;
   });
+  const temporaryChatUnsaved =
+    isIncognito && Boolean(activeConversationId) && !openConversationIsSaved;
   const chatProjectId = useChatStore((s) => {
     const id = s.activeConversationId;
     return id ? (s.conversations.find((c) => c.id === id)?.projectId ?? null) : newChatProjectId;
@@ -2133,13 +2141,18 @@ const ChatComposerNewComponent = ({
   }, [activeConversationId, isIncognito, onSetTemporaryChat, setPendingTemporaryChat]);
   const canToggleIncognito =
     (activeConversationId ? Boolean(onSetTemporaryChat) : true) &&
+    !temporaryChatUnsaved &&
     !isTurnActive &&
     !disabled &&
     !isSavingIncognito;
   const deleteConversationFromStore = useChatStore((s) => s.deleteConversation);
   const { confirm: confirmEndTemporaryChat, dialog: endTemporaryChatDialog } = useConfirmAction();
   const canEndTemporaryChat =
-    isIncognito && Boolean(activeConversationId) && Boolean(onEndTemporaryChat) && !isTurnActive;
+    isIncognito &&
+    Boolean(activeConversationId) &&
+    !temporaryChatUnsaved &&
+    Boolean(onEndTemporaryChat) &&
+    !isTurnActive;
 
   // Thinking / effort store
   // Styles and response length live on the account, not just in localStorage,

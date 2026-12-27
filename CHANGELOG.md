@@ -187,6 +187,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - The red line of a failed answer goes away when you step to another version.
 - A file you take off the message box while it is still being checked goes to Recently deleted and no longer uses storage. The same holds when its upload lost its answer, or when you leave the chat or the page.
 - Taking a file card off with the keyboard moves the cursor to the next card or to the message box.
+- When a new Temporary chat could not be made and your words come back, the chat is still temporary when you send them again.
 
 ## [Unreleased, account, limits, projects and settings], 2026-12-26
 
