@@ -1,6 +1,6 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
-import { BILLING_PLAN_PRICING } from '@agiworkforce/types';
+import { BILLING_PLAN_PRICING, enterpriseSsoAvailabilityNote } from '@agiworkforce/types';
 import { CLI_KEYS_OUTSIDE_CATALOG_NOTE } from '@/lib/byok-providers';
 import { CATALOG_SCOPES } from '@/lib/catalog-scopes';
 import {
@@ -108,7 +108,7 @@ const QA: Question[] = [
   {
     topic: 'plans',
     title: `Is there an ${ENTERPRISE_PLAN} plan?`,
-    body: `${ENTERPRISE_PLAN} is contract-scoped rather than self-serve. There is no checkout for it, so it starts with a conversation. On what actually exists rather than what is planned: single sign-on, SCIM directory provisioning, a customer-facing audit-log export (filterable and downloaded as JSONL at /workspace/audit), and per-workspace retention windows are all implemented, gated on the enterprise_controls entitlement and configured by your own workspace owner. What is NOT built: dedicated capacity, org-wide enforcement of members’ own keys, and data-region pinning, and we would rather say that here than let ${ENTERPRISE_PLAN} imply the whole category. Contact sales to discuss requirements and timing.`,
+    body: `${ENTERPRISE_PLAN} is contract-scoped rather than self-serve. There is no checkout for it, so it starts with a conversation. On what actually exists rather than what is planned: SCIM directory provisioning, a customer-facing audit-log export (filterable and downloaded as JSONL at /workspace/audit), and per-workspace retention windows are all implemented, gated on the enterprise_controls entitlement and configured by your own workspace owner. ${enterpriseSsoAvailabilityNote()} What is NOT built: dedicated capacity, org-wide enforcement of members’ own keys, and data-region pinning, and we would rather say that here than let ${ENTERPRISE_PLAN} imply the whole category. Contact sales to discuss requirements and timing.`,
   },
   {
     topic: 'data',

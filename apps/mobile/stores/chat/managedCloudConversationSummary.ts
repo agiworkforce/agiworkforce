@@ -14,6 +14,9 @@ export function normalizeManagedCloudConversationForMobile(
     pinned: conversation.pinned,
     ...(conversation.model ? { model: conversation.model } : {}),
     ...(conversation.projectId ? { projectId: conversation.projectId } : {}),
+    ...(conversation.organizationId !== undefined
+      ? { organizationId: conversation.organizationId }
+      : {}),
     ...(conversation.activeLeafMessageId !== undefined
       ? { activeLeafMessageId: conversation.activeLeafMessageId }
       : {}),

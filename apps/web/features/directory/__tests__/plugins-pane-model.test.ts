@@ -9,6 +9,7 @@ import {
   PLUGIN_STATE_REQUIRED,
 } from '../constants';
 import {
+  rowMeta,
   buildPluginsRows,
   filterPluginsRows,
   groupPluginsRows,
@@ -112,6 +113,15 @@ const plugins: DirectorySection = {
 const rows = buildPluginsRows({ connectors, skills, plugins });
 const byKey = (key: string) => rows.find((row) => row.key === key)!;
 
+describe('what a row says about itself', () => {
+  it('reads as one phrase, with a small letter in the middle', () => {
+    expect(rowMeta({ kindLabel: 'Skill', publisher: 'Made by AGI' })).toBe('Skill made by AGI');
+    expect(rowMeta({ kindLabel: 'Connector', publisher: 'by Gmail' })).toBe('Connector by Gmail');
+    expect(rowMeta({ kindLabel: 'Skill', publisher: 'Maya' })).toBe('Skill Maya');
+    expect(rowMeta({ kindLabel: 'Plugin', publisher: null })).toBe('Plugin');
+  });
+});
+
 describe('connector rows', () => {
   it('puts an expired or failing connection under Needs attention with Reconnect', () => {
     expect(byKey('connectors:slack')).toMatchObject({
@@ -142,7 +152,7 @@ describe('connector rows', () => {
   });
 
   it('phrases the publisher once, and not for a skill', () => {
-    expect(byKey('connectors:notion').publisher).toBe('By Notion Labs');
+    expect(byKey('connectors:notion').publisher).toBe('by Notion Labs');
     expect(byKey('skills:pdf').publisher).toBe('Made by AGI');
     expect(byKey('connectors:linear').publisher).toBeNull();
   });

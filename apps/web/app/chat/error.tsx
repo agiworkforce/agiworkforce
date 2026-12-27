@@ -13,14 +13,14 @@ import { ChatFailureNotice } from '@/features/chat/components/ChatFailureNotice'
  */
 export default function ChatError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     console.error('[chat] render error', error);
   }, [error]);
 
-  return <ChatFailureNotice error={error} onRetry={reset} />;
+  return <ChatFailureNotice error={error} onRetry={retry} />;
 }

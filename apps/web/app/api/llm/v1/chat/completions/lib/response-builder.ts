@@ -32,6 +32,8 @@ import {
   routeAffinityTtlMs,
 } from '@/lib/services/free-lane/runtime-state-service';
 import { getRoutePricing } from '@agiworkforce/model-registry';
+import { servedOnIsolatedPromotionCredential } from '@/lib/server/free-model-promotion';
+import { reportProviderAccountWorks } from '@/lib/server/incident/provider-account';
 import { buildServingRouteId } from './tool-loop-anthropic';
 import { routeOutcomeClassForError } from './tool-loop';
 import { canPersistAssistantTurn, persistAssistantTurn } from './assistant-turn-persistence';
@@ -271,6 +273,7 @@ export async function buildNonStreamResponse(
       { class: 'success', outputTokens: llmResponse.completionTokens },
       Date.now(),
     );
+    if (!servedOnIsolatedPromotionCredential(processed)) reportProviderAccountWorks(provider);
     persistRoutingDecisionOutcome({ requestId, kind: 'served', outcome: 'succeeded' });
     if (processed.conversationId) {
       const routePricing = getRoutePricing(routeId);

@@ -104,6 +104,7 @@ import {
 import {
   AUTOFILL_PROFILE_STORAGE_KEY as AUTOFILL_PROFILE_KEY,
   clearAutofillProfile,
+  loadAutofillProfile,
   saveAutofillProfile,
 } from './features/content/autofill/profile-storage';
 import { guardStartup } from './features/surface/errorScreen';
@@ -1988,20 +1989,17 @@ function buildPage(): void {
   profileSection.appendChild(profileActions);
   let profileStatusTimer: ReturnType<typeof setTimeout> | null = null;
 
-  chrome.storage.local.get([AUTOFILL_PROFILE_KEY], (result) => {
-    const runtimeError = chrome.runtime.lastError;
-    if (runtimeError) {
+  void loadAutofillProfile({ throwOnError: true })
+    .then((saved) => {
+      for (const field of PROFILE_FIELDS) {
+        const input = profileInputs[field.key];
+        if (input && saved[field.key]) input.value = String(saved[field.key]);
+      }
+    })
+    .catch(() => {
       saveStatus.textContent = 'Could not load the saved profile.';
       saveStatus.className = 'opt-save-status error';
-      return;
-    }
-    const saved = result[AUTOFILL_PROFILE_KEY] as Record<string, string> | undefined;
-    if (!saved) return;
-    for (const field of PROFILE_FIELDS) {
-      const input = profileInputs[field.key];
-      if (input && saved[field.key]) input.value = String(saved[field.key]);
-    }
-  });
+    });
   // The profile goes with its account, and a form still showing it could save it for the next one.
   chrome.storage.onChanged?.addListener((changes, area) => {
     const change = changes[AUTOFILL_PROFILE_KEY];

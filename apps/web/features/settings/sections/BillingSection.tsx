@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Switch, useConfirmAction } from '@agiworkforce/ui';
 import { addCsrfHeaders } from '@/lib/client/csrf';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { openBillingPortal } from '@/features/billing/services/stripe-payments';
 import {
@@ -24,6 +25,7 @@ import {
   BillingPlanNotices,
   type OpenInvoiceLink,
 } from '@/features/billing/components/BillingPlanNotices';
+import { OwnPlanPanel } from '@/features/billing/components/OwnPlanPanel';
 import { BillingPaymentHistory } from '@/features/billing/components/BillingPaymentHistory';
 import { DowngradeReviewDialog } from '@/features/billing/components/DowngradeReviewDialog';
 import { TopUpPanel } from '@/features/billing/components/TopUpPanel';
@@ -64,6 +66,7 @@ import {
   planPeriodEndKind,
   type PlanPeriodEndKind,
 } from '@/features/billing/lib/subscription-owner-presentation';
+import { PaneTitle } from '@shared/components/PaneTitle';
 
 const PERIOD_END_ROW_LABEL: Record<PlanPeriodEndKind, string> = {
   trial: 'Trial ends on',
@@ -198,14 +201,13 @@ function cardExpiry(card: SavedCard): string {
 }
 
 function PlanIcon({ tier }: { tier: string }) {
-  const isPaid = !isFreeBillingPlanTier(tier);
   return (
     <div
       style={{
         width: 48,
         height: 48,
         borderRadius: '50%',
-        background: isPaid ? 'var(--chat-accent-primary)' : 'var(--bg-hover)',
+        background: 'var(--bg-hover)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -216,7 +218,7 @@ function PlanIcon({ tier }: { tier: string }) {
         size={26}
         mono
         ariaLabel=""
-        style={{ color: isPaid ? 'var(--chat-accent-on-primary)' : 'var(--text-3)' }}
+        style={{ color: isFreeBillingPlanTier(tier) ? 'var(--text-3)' : 'var(--text-1)' }}
       />
     </div>
   );
@@ -303,7 +305,7 @@ export function BillingSection() {
   const [planActionPending, setPlanActionPending] = useState(false);
   const [planActionError, setPlanActionError] = useState<string | null>(null);
   const [downgradeOpen, setDowngradeOpen] = useState(false);
-  const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
   const planStateRevision = useRef(0);
 
   function adoptPlanState(state: PlanChangeState) {
@@ -446,7 +448,7 @@ export function BillingSection() {
       {PERSONAL_GRANT_PLAN_SENTENCE}{' '}
       <SettingsPageLink
         href={PERSONAL_GRANT_SUPPORT_PATH}
-        style={{ color: 'inherit', textDecoration: 'underline' }}
+        style={{ color: 'var(--chat-accent-primary-text)', textDecoration: 'underline' }}
       >
         Contact support
       </SettingsPageLink>{' '}
@@ -464,6 +466,8 @@ export function BillingSection() {
     'Billing ownership is not verified. Refresh your account before changing plans.'
   );
   const hasStripeBilling = billingInitialized && billingSource === 'stripe';
+  const ownPlan = billingInitialized ? (subscription?.own_subscription ?? null) : null;
+  const paysThroughStripe = hasStripeBilling || ownPlan?.subscription_source === 'stripe';
   const canBuyTopUps =
     (isFreeTier && creditsSoldOnFree) ||
     (isManagedPaid &&
@@ -517,7 +521,7 @@ export function BillingSection() {
       .catch(() => {
         if (!cancelled) setOverageRead('failed');
       });
-    if (!hasStripeBilling) {
+    if (!paysThroughStripe) {
       setPaymentMethods({ status: 'ready', items: [] });
       setInvoices({ status: 'ready', items: [] });
       return;
@@ -564,11 +568,11 @@ export function BillingSection() {
     return () => {
       cancelled = true;
     };
-  }, [billingDetailsRefresh, billingInitialized, billingLoading, hasStripeBilling]);
+  }, [billingDetailsRefresh, billingInitialized, billingLoading, paysThroughStripe]);
 
   useEffect(() => {
     let cancelled = false;
-    if (!hasStripeBilling || billingLoading) {
+    if (!paysThroughStripe || billingLoading) {
       setDispute(null);
       setDisputeUnknown(false);
       return;
@@ -587,7 +591,7 @@ export function BillingSection() {
     return () => {
       cancelled = true;
     };
-  }, [billingDetailsRefresh, billingLoading, hasStripeBilling]);
+  }, [billingDetailsRefresh, billingLoading, paysThroughStripe]);
 
   useEffect(() => {
     let cancelled = false;
@@ -666,14 +670,17 @@ export function BillingSection() {
 
   if (!billingInitialized || billingLoading) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
+      <div
+        {...ENGLISH_ONLY}
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}
+      >
         <span role="status" aria-live="polite" className="sr-only">
           Loading your billing account…
         </span>
         <div aria-hidden="true" className="flex items-center gap-4">
-          <div className="h-12 w-12 shrink-0 animate-pulse rounded-full bg-foreground/10" />
+          <div className="h-12 w-12 shrink-0 animate-pulse rounded-full bg-muted" />
           <div className="flex flex-col gap-2">
-            <div className="h-4 w-40 animate-pulse rounded-compact bg-foreground/10" />
+            <div className="h-4 w-40 animate-pulse rounded-compact bg-muted" />
             <div className="h-3 w-56 animate-pulse rounded-compact bg-foreground/[0.07]" />
           </div>
         </div>
@@ -691,8 +698,11 @@ export function BillingSection() {
 
   if (billingUnauthenticated && !subscription) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-        <h1 style={{ margin: 0, fontSize: 24, color: 'var(--text-1)' }}>Billing</h1>
+      <div
+        {...ENGLISH_ONLY}
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
+      >
+        <PaneTitle>Billing</PaneTitle>
         <p
           role="alert"
           style={{ margin: 0, color: 'var(--settings-destructive-text)', fontSize: 14 }}
@@ -717,8 +727,11 @@ export function BillingSection() {
 
   if (!subscription) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-        <h1 style={{ margin: 0, fontSize: 24, color: 'var(--text-1)' }}>Billing</h1>
+      <div
+        {...ENGLISH_ONLY}
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
+      >
+        <PaneTitle>Billing</PaneTitle>
         <p
           role="alert"
           style={{ margin: 0, color: 'var(--settings-destructive-text)', fontSize: 14 }}
@@ -743,19 +756,12 @@ export function BillingSection() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+    <div
+      {...ENGLISH_ONLY}
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}
+    >
       <div>
-        <h1
-          style={{
-            fontFamily: 'var(--sans)',
-            fontSize: 24,
-            fontWeight: 500,
-            color: 'var(--text-1)',
-            margin: '0 0 var(--space-1)',
-          }}
-        >
-          Billing
-        </h1>
+        <PaneTitle className="mb-1">Billing</PaneTitle>
         <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
           Your plan, credits, and payment details.
         </p>
@@ -807,7 +813,7 @@ export function BillingSection() {
                   href="/pricing"
                   style={{
                     ...OUTLINE_BUTTON_STYLE,
-                    borderRadius: 'var(--corner-pill)',
+                    borderRadius: 'var(--corner-control)',
                     fontSize: 14,
                     fontWeight: 600,
                     textDecoration: 'none',
@@ -821,10 +827,10 @@ export function BillingSection() {
                 style={{
                   flexShrink: 0,
                   padding: 'var(--space-2) var(--space-4)',
-                  background: 'var(--action-primary)',
+                  background: 'var(--chat-text-primary)',
                   border: 'none',
                   borderRadius: 'var(--radius)',
-                  color: 'var(--action-primary-foreground)',
+                  color: 'var(--chat-bg)',
                   fontSize: 14,
                   fontWeight: 600,
                   textDecoration: 'none',
@@ -862,7 +868,9 @@ export function BillingSection() {
           >
             <Row label="Status">
               <span style={{ fontSize: 14, color: 'var(--text-2)' }}>
-                {dispute ? 'Payment disputed' : humanizeStatus(subscription.status ?? 'none')}
+                {dispute && !ownPlan
+                  ? 'Payment disputed'
+                  : humanizeStatus(subscription.status ?? 'none')}
               </span>
             </Row>
             {billingSource && billingSource !== 'none' && (
@@ -891,8 +899,8 @@ export function BillingSection() {
               catalogPriceLabel={planPriceLabel}
               paymentMethodLabel={defaultCard ? describeCard(defaultCard) : null}
               openInvoice={openInvoice}
-              dispute={dispute}
-              disputeUnknown={disputeUnknown}
+              dispute={ownPlan ? null : dispute}
+              disputeUnknown={ownPlan ? false : disputeUnknown}
               actionPending={planActionPending}
               actionError={planActionError}
               portalPending={portalPending}
@@ -971,6 +979,18 @@ export function BillingSection() {
             )}
           </div>
         ) : null}
+        {ownPlan ? (
+          <OwnPlanPanel
+            plan={ownPlan}
+            statusLabel={humanizeStatus(ownPlan.status)}
+            openInvoice={openInvoice}
+            disputed={dispute !== null}
+            disputeUnknown={disputeUnknown}
+            portalPending={portalPending}
+            onOpenPortal={() => void openPortal()}
+            onCancel={() => void openPortal('cancel')}
+          />
+        ) : null}
         {portalError && (
           <p
             role="alert"
@@ -986,7 +1006,7 @@ export function BillingSection() {
         )}
       </div>
 
-      {hasStripeBilling && (
+      {paysThroughStripe && (
         <div>
           <h2 style={SECTION_HEADING_STYLE}>Payment</h2>
           {paymentMethods.status === 'loading' || paymentMethods.status === 'idle' ? (
@@ -994,7 +1014,7 @@ export function BillingSection() {
               aria-hidden="true"
               className="flex items-center gap-3 border-b border-[var(--settings-border)] py-3.5"
             >
-              <div className="h-6 w-9 shrink-0 animate-pulse rounded-compact bg-foreground/10" />
+              <div className="h-6 w-9 shrink-0 animate-pulse rounded-compact bg-muted" />
               <div className="h-3 w-40 animate-pulse rounded-compact bg-foreground/[0.07]" />
             </div>
           ) : (
@@ -1032,7 +1052,7 @@ export function BillingSection() {
                           padding: 'var(--space-1) var(--space-3)',
                           background: 'var(--bg-hover)',
                           border: '1px solid var(--settings-border)',
-                          borderRadius: 'var(--corner-pill)',
+                          borderRadius: 'var(--corner-control)',
                           color: 'var(--text-2)',
                           fontSize: 14,
                           lineHeight: 1.2,
@@ -1193,7 +1213,7 @@ export function BillingSection() {
                           rel="noopener noreferrer"
                           style={{
                             fontSize: 14,
-                            color: 'var(--text-2)',
+                            color: 'var(--chat-accent-primary-text)',
                             textDecoration: 'underline',
                           }}
                         >

@@ -90,7 +90,7 @@ export function ReactPreview({
       )}
     >
       {/* Toolbar */}
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-border/50 bg-muted/50">
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-border bg-card">
         <span className="text-xs text-muted-foreground font-medium">React Preview</span>
         {isLoading && sandboxActive && (
           <span className="text-xs text-muted-foreground animate-pulse">Loading...</span>
@@ -161,14 +161,14 @@ export function ReactPreview({
                 <button
                   type="button"
                   onClick={onViewSource}
-                  className="ms-auto shrink-0 rounded-md border border-border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  className="ms-auto shrink-0 rounded-md border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
                   View source
                 </button>
               )}
             </div>
             <pre
-              className="min-h-0 flex-1 overflow-auto rounded-md border border-border/50 bg-muted/30 p-3 font-mono text-xs text-foreground whitespace-pre"
+              className="min-h-0 flex-1 overflow-auto rounded-md border border-border bg-card p-3 font-mono text-xs text-foreground whitespace-pre"
               data-testid="react-preview-source"
             >
               <code>{code}</code>

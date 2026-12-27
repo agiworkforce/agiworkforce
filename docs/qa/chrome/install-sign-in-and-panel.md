@@ -133,7 +133,7 @@ First run: seen in part 2026-12-25 (the header, the review card, the three-dot m
 | 16 | Loading | Click the AGI icon in the toolbar | "Checking your AGI Cloud account…" first, then the greeting; nothing else jumps | 25 s |
 | 17 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 18 | Repeated press | Click the three-dot button | The menu with "Log out" | 2 s |
-| 19 | Repeated press | Click "Log out" | The row becomes "Yes, log out", with "Log out of AGI here and on the web app? Your saved autofill profile and any report you have not sent are removed from this device." and "Cancel" | 2 s |
+| 19 | Repeated press | Click "Log out" | The row becomes "Yes, log out", with "Log out of AGI here and on the web app? Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer." and "Cancel" | 2 s |
 | 20 | Repeated press | Click "Cancel" | "Log out" again; still signed in | 2 s |
 | 21 | Session ends while idle | Set up SESSION-END | The panel changes by itself to "Sign in to chat"; the old messages are gone | 15 s |
 | 22 | Session ends while idle | Rapid-click "Sign in" | One new tab only | 5 s |
@@ -156,7 +156,7 @@ First run: seen in part 2026-12-25 (the header, the review card, the three-dot m
 | 39 | Refresh | Open Google Chrome with the "AGI QA" profile | The profile opens | 15 s |
 | 40 | Refresh | Click the AGI icon in the toolbar | Still signed in; the review card does not come back | 15 s |
 | 41 | Error | Set up SIGN-IN suspended | A line that the account cannot be used, with "Open account" | 30 s |
-| 42 | Error | Look | Other lines: "View plans" (no plan for chat), "Manage billing" (failed payment), "Open AGI" (a build with no sign-in). The card about websites offers "Allow all websites", "Not now" and "Review how AGI handles your data". BLOCKED on this stack "Reconnect" shows only after a paired AGI Desktop goes away (BLOCKED) | 2 s |
+| 42 | Error | Look | Other lines: "View plans" (no plan for chat), "Manage billing" (failed payment), "Open AGI" (a build with no sign-in). With the plan's usage spent and bought or given credits left, the message box stays open under "Plan limit reached. Your credits are covering usage." The card about websites offers "Allow all websites", "Not now" and "Review how AGI handles your data". BLOCKED on this stack "Reconnect" shows only after a paired AGI Desktop goes away (BLOCKED) | 2 s |
 | 43 | Session ends mid-action | Set up SIGN-IN lane-chrome | The greeting again | 30 s |
 | 44 | Empty | Look | Lines from a chat memory request end in "Forget", "Keep" or "Dismiss"; a retired model offers "Choose model"; see answers-artifacts-and-files.md. "Stop using this project", "Keep chatting", "Dismiss tab cleanup notice", "Search chats", "Ask first" and "YOLO" are in the other files | 2 s |
 
@@ -342,6 +342,8 @@ First run: to confirm
 | 66 | Refresh | Close the panel with its x | The panel is gone | 2 s |
 | 67 | Refresh | Click the AGI icon in the toolbar | The model set for new chats is kept; chips and files are gone | 10 s |
 
+A temporary chat that holds a message has "End temporary chat" above the message box. It asks "End this temporary chat?"; "End and discard" empties the panel once the server has deleted the chat, and "Keep chatting" leaves it. With GATE-OFFLINE the chat stays and the line reads "This temporary chat could not be ended. Try again."
+
 ### Pass
 
 Every row of the menu does what its words say, each refusal names the file and the reason, and chips can be removed.
@@ -430,6 +432,7 @@ First run: to confirm
 | 53 | Refresh | Close the panel with its x | The panel is gone | 2 s |
 | 54 | Refresh | Click the AGI icon in the toolbar | The titles, pins and deletions are kept | 15 s |
 | 55 | Loading | Look | A row with a running task says "Task running" and has a square ("Stop the task in …"); see page-control-and-approvals.md | 2 s |
+| 56 | Error | Look (BLOCKED: the account must refuse a deletion for a day, for example a chat of a workspace the person has left) | A Chrome notification "Not deleted from your account": "A chat you deleted here is still in your AGI account. If it is in a workspace you left, ask its admin to delete it. If not, delete it on the web." Chats deleted after it are still removed from the account | 5 s |
 
 ### Pass
 

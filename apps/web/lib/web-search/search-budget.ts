@@ -24,6 +24,7 @@ import {
 import { CreditService, ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { isFreePlanTier } from '@/lib/services/free-trial-service';
 import { isManagedUsageIdempotencyKey } from '@/lib/services/managed-usage-key-format';
+import { SEARCH_QUOTA_FEATURE } from '@/lib/services/usage-aggregation';
 import {
   finalizeManagedUsageRequest,
   fingerprintManagedUsageRequest,
@@ -39,7 +40,6 @@ export const SEARCH_RATE_CARD_FEATURES = [
   'web_search_grounding',
 ] as const satisfies readonly RateCardFeature[];
 
-const SEARCH_QUOTA_FEATURE = 'search';
 const SEARCH_COST_OPERATION = 'tool';
 
 /**

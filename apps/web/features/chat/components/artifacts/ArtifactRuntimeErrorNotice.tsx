@@ -34,7 +34,7 @@ export function ArtifactRuntimeErrorNotice({ error, onFix }: ArtifactRuntimeErro
       </span>
       {onFix ? (
         <Button variant="outline" size="sm" onClick={onFix}>
-          <Wrench className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+          <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
           Fix
         </Button>
       ) : null}

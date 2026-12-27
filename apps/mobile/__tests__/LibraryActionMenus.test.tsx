@@ -108,6 +108,12 @@ jest.mock('../src/features/chat/components/ReportFlagButton', () => ({
   },
 }));
 
+const mockHoldForChat = jest.fn();
+jest.mock('../src/features/library/libraryClient', () => ({
+  ...jest.requireActual('../src/features/library/libraryClient'),
+  holdLibraryFileForChat: (...args: unknown[]) => mockHoldForChat(...args),
+}));
+
 const mockStageAttachments = jest.fn();
 jest.mock('../src/features/chat/composerHandoff', () => ({
   ...jest.requireActual('../src/features/chat/composerHandoff'),
@@ -225,6 +231,7 @@ describe.each(['ios', 'android'] as const)('Library menus on %s', (os) => {
     expect(mockStageAttachments).toHaveBeenCalledWith('new-chat', [
       expect.objectContaining({ assetId: 'img-1', fileName: 'fox.png' }),
     ]);
+    expect(mockHoldForChat).toHaveBeenCalledWith('img-1');
     expect(mockPush).toHaveBeenCalledWith('/(app)/(tabs)/chat');
   });
 

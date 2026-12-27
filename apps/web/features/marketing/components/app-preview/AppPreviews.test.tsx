@@ -5,9 +5,10 @@ import { resolve } from 'node:path';
 import { englishResources } from '@agiworkforce/i18n/en';
 import { DEVELOPER_AGENT_MODE_LABELS } from '@agiworkforce/local-runtime-contract';
 import { PRIVACY_MODE_DISPLAY } from '@agiworkforce/types';
+import { Sidebar } from '@agiworkforce/ui';
 import { GREETING_TIME_BANDS, resolveGreetingHeadline } from '@agiworkforce/utils/greeting';
 import { CLI_LOCAL_RUNTIMES } from '@/lib/marketing-constants';
-import { APP_NAV_DESTINATIONS } from '@/shared/components/layout/app-nav-items';
+import { buildAppNavItems } from '@/shared/components/layout/app-nav-items';
 import {
   ChromeAppPreview,
   DesktopAppPreview,
@@ -94,23 +95,47 @@ describe('every device preview is a scaled, passive picture of the product', () 
   });
 });
 
-describe('Web and Desktop share the real app shell', () => {
-  const destinations = APP_NAV_DESTINATIONS.filter(
-    (item) => !item.adminOnly && !item.requiresHealthSpace && !item.feature,
-  ).map((item) => item.label);
+const noop = () => {};
 
+/** The rows of the list the signed-in app draws, for somebody with chats and no projects. */
+function appRows(): string[] {
+  const { container } = render(
+    <Sidebar
+      sessions={[]}
+      onSelect={noop}
+      onNewChat={noop}
+      onRename={noop}
+      onDelete={noop}
+      onOpenCode={noop}
+      onOpenSearch={noop}
+      onToggleCollapse={noop}
+      navItems={buildAppNavItems({ pathname: '/chat', navigate: noop })}
+    />,
+  );
+  const labels = Array.from(container.querySelectorAll('button'), (row) => row.textContent ?? '');
+  const more = labels.indexOf(englishResources.chat.sidebar.navMore);
+  return labels.slice(0, more + 1).filter((label) => label !== '');
+}
+
+describe('Web and Desktop share the real app shell', () => {
   it.each([
     ['web', <WebAppPreview key="web" />],
     ['desktop', <DesktopAppPreview key="desktop" />],
-  ] as const)('%s lists the navigation the signed-in app defines', (_name, element) => {
+  ] as const)('%s draws the list the signed-in app draws, row by row', (_name, element) => {
     const { container } = render(element);
-    expect(destinations.length).toBeGreaterThan(3);
-    expect(
-      Array.from(container.querySelectorAll('.agi-app-navrow'), (row) => row.textContent),
-    ).toEqual(destinations);
-    expect(container.querySelector('.agi-app-mark')).not.toBeNull();
-    expect(container.querySelector('.agi-app-newchat')?.textContent).toBe('New Chat');
-    expect(container.querySelectorAll('.agi-app-navrow[data-active]')).toHaveLength(1);
+    const rows = Array.from(
+      container.querySelectorAll('.agi-app-navrow'),
+      (row) => row.textContent,
+    );
+    expect(rows.length).toBeGreaterThan(4);
+    expect(rows).toEqual(appRows());
+    expect(container.querySelectorAll('.agi-app-navrow[data-active]')).toHaveLength(0);
+    expect(container.querySelectorAll('.agi-app-session[data-active]')).toHaveLength(1);
+    expect(container.querySelector('.agi-app-section')?.textContent).toBe('RecentsView all');
+    expect(icons(container, '.agi-app-surfaces')).toEqual(['house', 'code-xml']);
+    expect(container.querySelector('.agi-app-brand .lucide-bell')).toBeNull();
+    expect(container.querySelector('.agi-app-person .lucide-bell')).not.toBeNull();
+    expect(container.querySelector('.agi-app-side kbd')).toBeNull();
   });
 
   it.each([
@@ -123,7 +148,7 @@ describe('Web and Desktop share the real app shell', () => {
       englishResources.chat.placeholder,
     );
     expect(composer?.querySelector('.agi-app-seg')).toBeNull();
-    expect(composer?.querySelector('.agi-app-style')?.textContent).toBe('Style');
+    expect(composer?.textContent).not.toContain('Style');
     expect(composer?.querySelector('.agi-app-model')?.textContent).toBe('Auto');
     expect(composer?.querySelector('.agi-app-model svg')).not.toBeNull();
     expect(composer?.querySelector('.agi-app-composer-controls')?.lastElementChild).toHaveClass(
@@ -165,7 +190,7 @@ describe('Web and Desktop share the real app shell', () => {
     const desktop = render(<DesktopAppPreview />).container;
     expect(web.querySelector('.agi-app-url')?.textContent).toBe('agiworkforce.com/chat');
     expect(desktop.querySelector('.agi-app-url')).toBeNull();
-    expect(desktop.querySelector('.agi-app-side > .agi-app-lights')).not.toBeNull();
+    expect(desktop.querySelector('.agi-app-side .agi-app-lights')).not.toBeNull();
   });
 });
 
@@ -206,20 +231,6 @@ describe('cloud-only surfaces never show a Local or own-key route', () => {
     const code = readSource('apps/web/features/code/CloudCodePage.module.css');
     const codeRule = /\.greeting\s*\{[^}]*\}/u.exec(code)?.[0] ?? '';
     expect(codeRule).toContain('font-family: var(--chat-font-greeting);');
-  });
-
-  it('the Local and Cloud switch is drawn only when a caller asks for it', () => {
-    expect(render(<DesktopAppPreview />).container.querySelector('.agi-app-modeswitch')).toBeNull();
-    const withSwitch = render(<DesktopAppPreview modeSwitch />).container;
-    expect(
-      Array.from(withSwitch.querySelectorAll('.agi-app-modeswitch > span'), (item) => [
-        item.textContent,
-        item.hasAttribute('data-on'),
-      ]),
-    ).toEqual([
-      ['Local', false],
-      ['Cloud', true],
-    ]);
   });
 
   it.each([

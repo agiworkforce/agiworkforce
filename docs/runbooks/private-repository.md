@@ -2,11 +2,15 @@
 
 Status: Current
 Owner: Release owner
-Last updated: 2026-12-24
+Last updated: 2026-12-26
 
 How `agiworkforce/agiworkforce` goes private without breaking downloads, checks or deploys, and
-without a new bill. Decision: `docs/decisions/2026-12-24-private-repository-own-machines.md`. No
-date is set. Everything below is switched off until you do it, and the repository works as before.
+without a new bill. Decisions: `docs/decisions/2026-12-24-private-repository-own-machines.md` and, for the
+date, D-2026-12-25-02 in `docs/decisions/2026-12-25-zero-infrastructure-cost.md`: **by 2027-01-01**.
+
+**State on 2026-12-26: not done.** The repository is public. The `main-protection` ruleset is active, checks run
+on GitHub's machines, and downloads come from GitHub releases. Everything below is written and switched off until
+you do it.
 
 **You** means the founder. **Engineering** means an agent session you ask. Read "Know before you
 switch" first: one of its points needs your decision.
@@ -25,6 +29,8 @@ switch" first: one of its points needs your decision.
    Semgrep, the secret check, the dependency audits, `cargo deny` and `cargo audit` keep running.
 4. **Checks need your Mac to be on.** While it is off they wait, for up to 24 hours, then fail.
 5. **What was public stays copied.** Public forks stay public and are detached.
+6. **Whatever reads the repository without signing in stops.** `pnpm remote:verify` clones it that way
+   (`docs/development/remote-jobs.md`), and links from public pages to its files answer 404.
 
 ## Part 1: downloads, any time before the switch
 
@@ -115,7 +121,10 @@ the two secrets to it, run **Publish Downloads** for each kept tag, then switch 
 
 ## Part 2: prepare the Mac, any time before the switch
 
-You need an Apple silicon Mac with at least 32 GB of memory, and 80 GB of free disk for one check at
+**In your daily account, never in AGI Server**, the account the live product runs in: a check runs code from a pull request. The
+script still counts the product's memory there.
+
+You need an Apple silicon Mac with at least 32 GB of memory, 48 GB when the live product runs on it too, and 80 GB of free disk for one check at
 a time or 40 GB more for each further one. For the Mac checks also install Xcode from the App Store,
 open it once, and run:
 
@@ -134,11 +143,15 @@ bash scripts/ci-mac-runner.sh prepare
 (Lima and GitHub's runner), compares each with a checksum in the script, and builds a Linux virtual
 machine. It takes about 15 minutes. Nothing runs yet, and neither asks for your password.
 
-| Memory of the Mac | Linux checks at once |
-| ----------------- | -------------------- |
-| 32 GB             | 1                    |
-| 64 GB             | 3                    |
-| 96 GB or more     | 4 to 6, by cores     |
+| Memory of the Mac | Linux checks at once | Beside the live product          |
+| ----------------- | -------------------- | -------------------------------- |
+| 32 GB             | 1                    | none: leave the checks on GitHub |
+| 48 GB             | 2                    | 1                                |
+| 64 GB             | 3                    | 2                                |
+| 96 GB or more     | 4 to 6, by cores     | 4 to 6, by cores                 |
+
+A new version of the product is built in the AGI Server account, which cannot see these checks and takes 14 GB more for a quarter of
+an hour. That fits beside them, except on a 96 GB Mac with five: there use `--jobs 4`.
 
 ## Part 3: the switch (you, about 30 minutes)
 
@@ -188,7 +201,8 @@ Do these in order, at a moment when no check is running.
 
 - `bash scripts/ci-mac-runner.sh status`, `stop`, `start`. It starts by itself when you log in.
 - **Once a month:** `git pull`, then `bash scripts/ci-mac-runner.sh update`. GitHub stops sending work
-  to a runner program more than 63 days behind. `status` reminds you after 45 days. Engineering
+  to a runner program more than 63 days behind. If the rebuild fails, the checks go on with the machine there was. In the AGI Server
+  account run the same `update`: there it refreshes only the machine that builds the product. `status` reminds you after 45 days. Engineering
   updates the versions and checksums at the top of the script first.
 - **To deploy** through GitHub, set the repository variable `AGI_DEPLOY_APPROVED_SHA` to the full
   commit you approve. A deploy of any other commit is refused while the repository is private.

@@ -21,8 +21,8 @@ How to run a test, the words for places and actions, the machines, the accounts,
 ## Where a result goes
 
 - `audit/ledger/verification-records.jsonl`, written with `pnpm evidence:record`, is the record. A result that is not there does not count as seen (see [where-things-stand.md](where-things-stand.md)).
-- `results/<app>/results.csv` is the older tester sheet, keyed by the ledger's item ID (for example `S13.10`). Fill it only when asked. The tools keep what was filled in.
-- A defect goes to `defects/found-by-testing.csv`: the item ID, the app, what was seen, the steps, the screenshot. The tester does not edit the project.
+- `results/<app>/results.csv` is the older tester sheet, keyed by the ledger's item ID (for example `S13.10`). Do not add to it.
+- A defect goes to `audit/registers/known-flaws.md` ([docs/qa/README.md](../../../docs/qa/README.md), After a run), never to the older `defects/found-by-testing.csv`: the item ID, the app, what was seen, the steps, the screenshot. The tester does not edit the project.
 
 ## Before you call something broken
 

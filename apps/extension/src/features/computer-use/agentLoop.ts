@@ -147,6 +147,8 @@ export { APPROVED_ON_CARD };
 
 export interface AgentLoopOptions {
   maxSteps?: number;
+  /** The account the run belongs to; the receipts of its actions are uploaded only for this account. */
+  accountId?: string;
   /**
    * Called when the run has used its steps with the work unfinished. It resolves when the person lets
    * the run go on, which starts another allowance with the run's history kept, and rejects when the
@@ -3311,9 +3313,12 @@ async function dispatchToolCall(
     settlement: AutomationSettlement,
     target: string | null,
   ): Promise<AutomationOutcome> => {
-    const outcome = await recordAutomationAction(attempt, settlement, target).catch(() =>
-      settleAutomationAttempt(attempt, settlement),
-    );
+    const outcome = await recordAutomationAction(
+      attempt,
+      settlement,
+      target,
+      options.accountId,
+    ).catch(() => settleAutomationAttempt(attempt, settlement));
     onSettled?.(outcome);
     return outcome;
   };

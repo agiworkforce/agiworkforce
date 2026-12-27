@@ -8,7 +8,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { useCallback, useEffect, useState } from 'react';
 import { useSession } from '@/lib/identity/client';
-import { formatCredits } from '@agiworkforce/types';
+import { formatCredits, isPerSeatBillingPlan } from '@agiworkforce/types';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 
 import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
@@ -70,11 +70,11 @@ interface SupportGrant {
 }
 
 const FIELD_CLASS =
-  'rounded-compact border border-border bg-background px-3 py-1.5 text-sm text-foreground';
+  'rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
       <h3 className="text-sm font-medium">{title}</h3>
       {children}
     </section>
@@ -338,8 +338,13 @@ export default function AccountLookupPanel() {
     confirm({
       title: suspend ? `Suspend ${label}?` : `Restore ${label}?`,
       description: suspend
-        ? 'Every app refuses the account and shows the suspension notice until it is restored. They can still sign in to read it and appeal. Their data is kept.'
-        : 'The account can sign in and use every surface again.',
+        ? [
+            'Every app refuses the account and shows the suspension notice until it is restored. They can still sign in to read it and appeal. Their data is kept. Their web plan stops renewing and nothing is refunded; a plan bought in an app store keeps charging until they cancel it there.',
+            ...(isPerSeatBillingPlan(account.planTier)
+              ? ['Everyone with a seat on it loses the plan when the current period ends.']
+              : []),
+          ].join(' ')
+        : 'The account can sign in and use every surface again. A plan the suspension stopped from renewing renews again.',
       confirmLabel: suspend ? 'Suspend account' : 'Restore account',
       destructive: suspend,
       onConfirm: () =>
@@ -356,7 +361,8 @@ export default function AccountLookupPanel() {
           // The server's line names the account by id; a finished change is reported by the
           // label the operator looked up, and a partial one keeps the server's explanation.
           if (!result.complete) return result.message;
-          return suspend ? `${label} is suspended.` : `${label} is restored.`;
+          const done = suspend ? `${label} is suspended.` : `${label} is restored.`;
+          return result.plan_message ? `${done} ${result.plan_message}` : done;
         }),
     });
   }
@@ -473,7 +479,7 @@ export default function AccountLookupPanel() {
                 <dt className="text-sm text-muted-foreground">Plan</dt>
                 <dd>
                   {formatPlanLabel(account.planTier ?? 'free')}
-                  {account.subscriptionStatus ? ` · ${account.subscriptionStatus}` : ''}
+                  {account.subscriptionStatus ? `, ${account.subscriptionStatus}` : ''}
                 </dd>
               </div>
               {account.accountStatus !== undefined ? (
@@ -785,8 +791,8 @@ export default function AccountLookupPanel() {
                           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2 text-sm"
                         >
                           <span>
-                            {grant.status} · {grant.purpose} · {grant.scopes.join(', ')}
-                            {grant.expires_at ? ` · until ${formatDateTime(grant.expires_at)}` : ''}
+                            {grant.status}, {grant.purpose}, {grant.scopes.join(', ')}
+                            {grant.expires_at ? `, until ${formatDateTime(grant.expires_at)}` : ''}
                           </span>
                           <span className="flex gap-2">
                             {grant.status === 'pending' ? (

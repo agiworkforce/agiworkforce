@@ -17,15 +17,20 @@ import {
   type LocalRuntimeEvent,
 } from '../../integrations/localRuntimeClient';
 import type { LocalModelSummary, ThreadSummary } from '@agiworkforce/types';
-import { type LocalRuntimePool } from '../../integrations/localRuntimePool';
+import { type LocalRuntimePool, type TurnLease } from '../../integrations/localRuntimePool';
 import { getActiveWorkspaceFolder } from '../../platform/workspaceFolders';
 import { contextFilesForWorkspace } from '../trees/contextPanelProvider';
 import { classifyDeveloperTurn, isAutoRoutingModel } from '../../integrations/routingTask';
 import { buildMemoryContextInput } from '../../memory/memoryStore';
 import { getAccountMemoryStore } from '../../memory/accountMemoryStore';
 import { buildCustomInstructionInput } from '../instructions';
+import { type ActiveCloudProject } from '../projects/activeProject';
 import { CliCapabilityAdapter } from '../surfaces/cliCapabilities';
 import {
+  chatApartReason,
+  chatStandingFor,
+  projectAddedBy,
+  projectTurnParams,
   pausedProjectReason,
   resolveTurnAccountContext,
   turnMemoryFacts,
@@ -34,6 +39,7 @@ import { buildPromptReferenceInputs } from './promptReferences';
 import { rateParticipantAnswer } from '../feedback/answerRating';
 import { recordCompletedTurnUsage } from '../../data/turnUsage';
 import { parsePlanVisualization, renderPlanMarkdown } from '../../integrations/planVisualization';
+import { ownChatMode, strictestMode, type ChatMode } from '../permissions/chatModes';
 import { assertRunnableStartedThread } from '../../integrations/developerSessionValidation';
 import { resolveContextEditor, withheldEditorFileNotice } from '../../data/composerContext';
 
@@ -100,10 +106,38 @@ function autoRoutingProfileParam(model: string): {
   return routingProfile === undefined || routingProfile === 'auto' ? {} : { routingProfile };
 }
 
+const PLAN = '(?:the|this|that|your) (?:plan|changes?)';
+const GO = [
+  'go',
+  'go ahead',
+  'go for it',
+  'proceed',
+  'continue',
+  'start',
+  'begin',
+  'do it',
+  'run it',
+  'ship it',
+  'implement it',
+  'execute it',
+  'approve',
+  'approved',
+  `(?:go ahead|proceed|continue|start|begin) with ${PLAN}`,
+  `(?:run|start|execute|implement|approve) ${PLAN}`,
+].join('|');
+const GO_AHEAD = new RegExp(
+  `^(?:(?:yes|yep|yeah|ok|okay|sure)[,.!]? |(?:looks good|lgtm)[,.!] )?(?:please )?(?:${GO})` +
+    `(?: now)?(?:,? please)?(?:[,.!]? (?:thanks|thank you))?[.!]*$`,
+  'u',
+);
+
 function isExecutionConfirmation(text: string): boolean {
-  const normalized = text.trim().toLowerCase();
-  if (normalized === '') return false;
-  return /^(yes|y|ok|okay|go|ship|do it|execute|run|continue|proceed)\b/.test(normalized);
+  return GO_AHEAD.test(text.trim().toLowerCase().replace(/\s+/gu, ' '));
+}
+
+function lastReplyWasPlan(context: vscode.ChatContext): boolean {
+  const last = context.history.at(-1);
+  return last instanceof vscode.ChatResponseTurn && last.result.metadata?.['planShown'] === true;
 }
 
 function buildUserMessage(request: vscode.ChatRequest, ctx: EditorContext): string {
@@ -237,6 +271,20 @@ function authorityFromThread(
   };
 }
 
+/** What of the chat does not reach the account, or of the project does not reach the chat. */
+async function chatApartNotice(
+  runtime: LocalRuntimeClient,
+  threadId: string,
+  project: ActiveCloudProject | undefined,
+): Promise<string | undefined> {
+  const read = await runtime.readThread(threadId).catch(() => undefined);
+  const standing = chatStandingFor(read?.thread, project);
+  if (standing === undefined) return undefined;
+  return standing.kind !== 'not_shown' && project !== undefined
+    ? chatApartReason(project.name, standing)
+    : t('chatNotice.notInAccount');
+}
+
 function sameThreadAuthority(
   expected: LocalThreadAuthorityMetadata,
   actual: LocalThreadAuthorityMetadata,
@@ -335,6 +383,8 @@ function buildRuntimeTurnInput(request: vscode.ChatRequest, ctx: EditorContext):
   return parts.join('\n\n');
 }
 
+const EDIT_AND_RUN: ChatMode = { mode: 'auto', editAutomatically: false };
+
 export function createChatHandler(
   secrets: vscode.SecretStorage,
   conversationTreeProvider?: ConversationTreeProvider,
@@ -342,12 +392,32 @@ export function createChatHandler(
   localRuntimes?: LocalRuntimePool,
   workspaceState?: vscode.ExtensionContext['workspaceState'],
 ): vscode.ChatRequestHandler {
-  return async (
+  const modesOfSession = (threadId: string | undefined): readonly [ChatMode, ...ChatMode[]] => {
+    const setting: ChatMode = { mode: Config.agentMode(), editAutomatically: false };
+    const own =
+      globalState === undefined || workspaceState === undefined || threadId === undefined
+        ? undefined
+        : ownChatMode({ globalState, workspaceState }, threadId);
+    return own === undefined ? [setting] : [setting, own];
+  };
+  const plansIn = (threadId: string | undefined): boolean =>
+    modesOfSession(threadId).some(({ mode }) => mode === 'plan');
+  return async (request, context, stream, token) => {
+    const held: { lease?: TurnLease } = {};
+    try {
+      return await answer(request, context, stream, token, held);
+    } finally {
+      held.lease?.done();
+    }
+  };
+
+  async function answer(
     request: vscode.ChatRequest,
     context: vscode.ChatContext,
     stream: vscode.ChatResponseStream,
     token: vscode.CancellationToken,
-  ): Promise<vscode.ChatResult> => {
+    held: { lease?: TurnLease },
+  ): Promise<vscode.ChatResult> {
     stream.progress(`${PRODUCT_NAMES.code} is thinking…`);
 
     if (request.command === 'model') {
@@ -376,13 +446,30 @@ export function createChatHandler(
       stream.markdown(`> **${PRODUCT_NAMES.code}**: ${editorCtx.withheldNotice}\n\n`);
     }
     const promptReferenceInputs = await buildPromptReferenceInputs(request.references ?? []);
-    const planOnly = Config.agentMode() === 'plan' && !isExecutionConfirmation(request.prompt);
-    if (planOnly) {
+    const sessionId = localThreadAuthorityFromHistory(context)?.id;
+    const goAhead =
+      request.command === undefined &&
+      lastReplyWasPlan(context) &&
+      isExecutionConfirmation(request.prompt);
+    let planOnly = plansIn(sessionId) && !goAhead;
+    const announcePlanMode = (): void => {
       stream.markdown(
         '_Plan mode is enabled. Reply with "proceed" to run the plan after reviewing it._\n\n',
       );
-    }
+    };
+    if (planOnly) announcePlanMode();
     const cwd = workspace.uri.fsPath;
+    if (localRuntimes.restartIsWaiting(cwd)) stream.progress(t('runtime.messageWaits'));
+    const wait = new AbortController();
+    const stopWaiting = token.onCancellationRequested(() => wait.abort());
+    try {
+      held.lease = await localRuntimes.startingTurn(cwd, wait.signal);
+    } catch (error) {
+      if (wait.signal.aborted) return { metadata: { command: request.command ?? 'chat' } };
+      throw error;
+    } finally {
+      stopWaiting.dispose();
+    }
     const runtime = localRuntimes.forWorkspace(cwd);
     let requestedModel: ResolvedParticipantModel;
     try {
@@ -427,6 +514,7 @@ export function createChatHandler(
     let turnId: string | undefined;
     let servedModel: string | undefined;
     let terminal = false;
+    let completed = false;
     let cancelled = token.isCancellationRequested;
     let cancellationError: string | undefined;
     let cancellationTask: Promise<void> | undefined;
@@ -558,6 +646,7 @@ export function createChatHandler(
       } else if (event.type === 'turn_model') {
         servedModel = event.model;
       } else if (event.type === 'turn_completed') {
+        completed = true;
         recordCompletedTurnUsage(secrets, {
           model: servedModel ?? model,
           inputTokens: event.inputTokens,
@@ -628,10 +717,19 @@ export function createChatHandler(
               { globalState, workspaceState },
               {
                 project: activeProject ?? null,
-                projectAppliedByServer:
-                  activeProject !== undefined && threadAuthority?.trustMode === 'managed',
+                projectAddedBy: await projectAddedBy(runtime, threadAuthority?.trustMode),
               },
             );
+      const contextFiles = await contextFilesParam(cwd);
+      const runsThePlan = goAhead && threadId === sessionId;
+      if (!planOnly && plansIn(threadId) && !runsThePlan) {
+        planOnly = true;
+        announcePlanMode();
+      }
+      const [first, ...others] = modesOfSession(threadId).map((mode) =>
+        mode.mode === 'plan' ? EDIT_AND_RUN : mode,
+      );
+      const work = strictestMode(first ?? EDIT_AND_RUN, ...others);
       const turn = await runtime.startTurn({
         threadId,
         cwd,
@@ -641,10 +739,11 @@ export function createChatHandler(
           ...promptReferenceInputs,
           ...(memoryInput === undefined ? [] : [memoryInput]),
         ],
-        agentMode: planOnly ? 'plan' : Config.agentMode() === 'plan' ? 'auto' : Config.agentMode(),
+        agentMode: planOnly ? 'plan' : work.mode,
+        ...(!planOnly && work.editAutomatically ? { requireShellApproval: true } : {}),
         reasoningEffort: Config.agentEffort(),
-        ...(await contextFilesParam(cwd)),
-        ...(activeProject === undefined ? {} : { cloudProjectId: activeProject.id }),
+        ...contextFiles,
+        ...projectTurnParams(activeProject),
         ...(isAutoRoutingModel(model)
           ? {
               model: routingProfileForModel(model) === undefined ? model : 'auto',
@@ -654,6 +753,7 @@ export function createChatHandler(
           : { model }),
       });
       turnId = turn.id;
+      held.lease?.started();
       if (cancelled || token.isCancellationRequested) {
         await interruptCancelledTurn();
       }
@@ -675,6 +775,10 @@ export function createChatHandler(
     // collapsed steps, where nobody reads a boundary.
     if (threadAuthority !== undefined) {
       stream.markdown(`\n\n*${describeParticipantBoundary(threadAuthority)}*`);
+      if (threadAuthority.trustMode === 'managed') {
+        const apart = await chatApartNotice(runtime, threadAuthority.id, activeProject);
+        if (apart !== undefined) stream.markdown(`\n\n*${apart}*`);
+      }
     }
 
     if (request.command === 'fix' || request.command === 'refactor') {
@@ -685,9 +789,12 @@ export function createChatHandler(
     }
 
     return {
-      metadata: threadResultMetadata(request.command ?? 'chat', threadAuthority, turnId),
+      metadata: {
+        ...threadResultMetadata(request.command ?? 'chat', threadAuthority, turnId),
+        ...(planOnly && completed && !cancelled ? { planShown: true } : {}),
+      },
     };
-  };
+  }
 }
 
 async function contextFilesParam(cwd: string): Promise<{ contextFiles?: string[] }> {

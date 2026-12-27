@@ -84,7 +84,7 @@ describe('BackgroundTaskRows', () => {
     ]);
     render(<BackgroundTaskRows activity={activityWith([TASK, OTHER])} loadTasks={loadTasks} />);
     const statuses = await screen.findAllByTestId('background-task-status');
-    expect(statuses[0]?.textContent).toContain('Running in the background · Reading 40 accounts');
+    expect(statuses[0]?.textContent).toContain('Running in the background, Reading 40 accounts');
     expect(statuses[1]?.textContent).toContain('Expired before it finished');
   });
 
@@ -126,6 +126,63 @@ describe('BackgroundTaskRows', () => {
       await Promise.resolve();
     });
     expect(screen.getByTestId('background-task-status').textContent).toContain('Finished');
+  });
+
+  it('says a task the server no longer lists has no status, and stops asking', async () => {
+    vi.useFakeTimers();
+    const loadTasks = vi.fn(async () => [task(OTHER, 'completed')]);
+    const { container, rerender } = render(
+      <BackgroundTaskRows
+        activity={activityWith([TASK])}
+        loadTasks={loadTasks}
+        cancelTask={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('background-task-status').textContent).toBe('Checking status');
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId('background-task-status').textContent).toBe('Status no longer kept');
+    expect(container.querySelector('.animate-spin')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(BACKGROUND_TASK_REFRESH_MS * 6);
+    });
+    expect(loadTasks).toHaveBeenCalledTimes(1);
+
+    rerender(<BackgroundTaskRows activity={activityWith([TASK, OTHER])} loadTasks={loadTasks} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(loadTasks).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps checking after a failed read, and not at all while the page is hidden', async () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    const loadTasks = vi.fn(async (): Promise<McpBackgroundTask[]> => {
+      throw new Error('offline');
+    });
+    render(<BackgroundTaskRows activity={activityWith([TASK])} loadTasks={loadTasks} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(BACKGROUND_TASK_REFRESH_MS);
+    });
+    expect(loadTasks).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('background-task-status').textContent).toBe('Checking status');
+
+    visibility.mockReturnValue('hidden');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(BACKGROUND_TASK_REFRESH_MS * 60);
+    });
+    expect(loadTasks).toHaveBeenCalledTimes(2);
+
+    visibility.mockReturnValue('visible');
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(loadTasks).toHaveBeenCalledTimes(3);
+    visibility.mockRestore();
   });
 
   it('cancels a running task only after the person confirms, naming the consequence', async () => {

@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 One file of steps for each screen or tight group of screens. A person and an agent that uses the screen follow the same file. [INDEX.md](INDEX.md) lists the files, which are written, the order and the 20-minute smoke path; [TEMPLATE.md](TEMPLATE.md) is the form of a flow; [chat/composer-new-chat.md](chat/composer-new-chat.md) is the example to match. The generated lists in `knowledge-base/70-qa/test-plans/` stay the checklist of requirements; these files are the steps. Results go to the evidence records (last section).
 
@@ -200,7 +200,7 @@ A flow names these with "Set up". What to see afterwards is in the flow, for its
 - **SESSION-IDLE.** Settings, Account, "Sign out after inactivity", 15 minutes, "Save security settings". Leave the window visible and touch nothing: the warning comes after 13 minutes, the sign-out after 15.
 - **GATE-OFFLINE, GATE-SLOW, GATE-FAILING, GATE-FAIL-ONCE, GATE-NORMAL.** Open `http://localhost:3999` in another window, click "No connection", "Slow", "Server errors", "One server error" or "Normal", and switch back. Works for every app, but cuts only our own server: signing in goes to another service and still works, and no app is told that it is offline. The page also counts the requests that changed something since the last press.
 - **BROWSER-OFFLINE, BROWSER-ONLINE.** In Chrome press Command Option I, choose Network, open the list that says "No throttling" and choose "Offline", or "No throttling" again. Only this also tells the page that it is offline. Never turn Wi-Fi off for it: the server is on this Mac, and an agent would lose its own connection.
-- **ASK-FOR-CHANGES, AUTO-APPROVE.** Test accounts start on "Auto", where few tools ask. For a flow that needs the card with "Allow once", click "Tool approvals: Auto" in the row of the message box and choose "Ask for changes". The choice is kept for the account; to undo it choose "Auto" there, or reset the account. On a phone tap the same chip; its lines read "Run read-only actions without asking" and "Run actions without asking".
+- **ASK-FOR-CHANGES, AUTO-APPROVE.** Test accounts start on "Auto", where few tools ask. For a flow that needs the card with "Deny" and "Allow", click "Tool approvals: Auto" in the row of the message box and choose "Ask for changes". The choice is kept for the account; to undo it choose "Auto" there, or reset the account. On a phone tap the same chip; its lines read "Run read-only actions without asking" and "Run actions without asking".
 - **CLOCK.** Changing the Mac's date breaks sign-in. To pass a limit's time use `pnpm dev:accounts reset <name>`; for a schedule choose a time two minutes ahead. A step that truly needs another date is for a person, with the server stopped first.
 - **PHONE-WIDTH.** In Chrome press Command Option I, then Command Shift M, and choose 390 by 844. Without those tools make the window as narrow as it goes and write the width.
 
@@ -264,8 +264,8 @@ Start an agent with: "Read docs/qa/README.md and docs/qa/chat/composer-new-chat.
 ## After a run
 
 1. Reset the accounts you used: `pnpm dev:accounts reset <name>`. Chats, projects and files stay after that, so delete what you made, as each Reset says.
-2. A FAIL that came twice becomes a row in `audit/registers/known-flaws.md`, or adds to the row that exists.
-3. A flow that passed: `pnpm evidence:record --id <part or ledger id> --surface <app> --method runtime --outcome pass --evidence <path of run.md> --by <who>`.
+2. A FAIL that came twice becomes a row in `audit/registers/known-flaws.md`, or adds to the row that exists. Fill the columns of the table there: id, severity, summary, where, first seen, owner, still open because. The severity scale is in `docs/standards/qa-governance.md`, section 15. Then record the run with the command in step 3 and `--outcome fail`, or the older pass stays the newest result. For a flow you could not do, use `--outcome blocked`.
+3. A flow that passed: `pnpm evidence:record --id <ledger id, for example S5.10> --surface <app> --method runtime --outcome pass --evidence agi-qa-runs/<run folder>/run.md --by <who>`. The name of a part is refused; find the item in `knowledge-base/70-qa/test-plans/<app>/`, where each heading starts with the id. Write the evidence path without your home folder, because the record is public.
 4. Screenshots stay in your run folder. They never go into the repository, which other people can read.
 
 ## For writers

@@ -62,6 +62,13 @@ const ROUTE_PROVIDERS: readonly string[] = [
   ...new Set(Object.values(ROUTES).map((route) => route.provider)),
 ];
 
+/** Every id a model, provider or route switch may name: a switch on any other id is read by nothing. */
+export const INFERENCE_SWITCH_SUBJECTS = {
+  model: MODEL_KEYS,
+  provider: ROUTE_PROVIDERS,
+  route: ROUTE_IDS,
+} as const;
+
 function switchedOffWhere(isClosed: (key: string) => boolean): InferenceSwitchedOff {
   return {
     modelKeys: MODEL_KEYS.filter((modelKey) => isClosed(modelKillSwitchKey(modelKey))),

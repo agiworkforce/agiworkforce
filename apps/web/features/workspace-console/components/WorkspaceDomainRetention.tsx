@@ -13,6 +13,7 @@ import { Spinner, useConfirmAction, useUnsavedChangesGuard } from '@agiworkforce
 import { useDomainRetention, useSaveDomainRetention } from '../hooks/use-domain-retention';
 import { useServerDraftSync } from '../hooks/use-server-draft-sync';
 import { toUserMessage } from '@/lib/user-error-message';
+import { shortDateTime } from '@shared/utils/format';
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -32,7 +33,7 @@ const controlStyle = {
 
 function when(iso: string): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? iso : shortDateTime(date);
 }
 
 function DomainRow({
@@ -80,7 +81,9 @@ function DomainRow({
         </p>
         <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>
           {policy.enforced
-            ? `Deleted after ${policy.retentionDays} days`
+            ? policy.domain === 'projects'
+              ? `Deleted ${policy.retentionDays} days after the last chat, source or settings change, unless a schedule uses it`
+              : `Deleted after ${policy.retentionDays} days`
             : 'Kept until someone deletes it'}
         </p>
       </div>
@@ -187,7 +190,10 @@ export function WorkspaceDomainRetention() {
     }
     const label = RETENTION_DOMAIN_LABELS[next.domain];
     confirm({
-      title: `Delete ${label.toLowerCase()} older than ${next.retentionDays} days?`,
+      title:
+        next.domain === 'projects'
+          ? `Delete projects unused for ${next.retentionDays} days?`
+          : `Delete ${label.toLowerCase()} older than ${next.retentionDays} days?`,
       description: `The nightly sweep permanently deletes ${label.toLowerCase()} past the window, including stored files, for every member not under a legal hold. Deleted records cannot be recovered.`,
       confirmLabel: 'Enforce retention',
       destructive: true,
@@ -228,7 +234,10 @@ export function WorkspaceDomainRetention() {
         </p>
       ) : null}
       {data.sweeps.length > 0 ? (
-        <div className="overflow-x-auto border-t" style={{ borderColor: 'var(--settings-border)' }}>
+        <div
+          className="relative overflow-x-auto border-t"
+          style={{ borderColor: 'var(--settings-border)' }}
+        >
           <table className="w-full text-start text-xs" style={{ borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ color: 'var(--text-3)' }}>

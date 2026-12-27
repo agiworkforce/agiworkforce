@@ -262,6 +262,7 @@ describe('POST /api/uploads/chat-attachment/complete · hash denylist', () => {
 
 describe('POST /api/uploads/chat-attachment/complete · content deduplication', () => {
   it('reuses the asset it already holds for these bytes, storing and billing nothing twice', async () => {
+    SCOPED_DB.query.mockResolvedValue([{ id: 'asset-existing' }]);
     mockGetMediaAssetByContentHash.mockResolvedValue({
       id: 'asset-existing',
       userId: 'user-abc',
@@ -294,6 +295,7 @@ describe('POST /api/uploads/chat-attachment/complete · content deduplication', 
   });
 
   it('stores the bytes again under the same asset when its stored copy is gone', async () => {
+    SCOPED_DB.query.mockResolvedValue([{ id: 'asset-existing' }]);
     mockGetMediaAssetByContentHash.mockResolvedValue({
       id: 'asset-existing',
       userId: 'user-abc',

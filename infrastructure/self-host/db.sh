@@ -85,7 +85,9 @@ manifest() {
 dump() {
   local file="$1" snapshot
   coproc HOLD { psql -X -q -At -v ON_ERROR_STOP=1; }
-  printf 'BEGIN ISOLATION LEVEL REPEATABLE READ;\nSELECT pg_export_snapshot();\n' >&"${HOLD[1]}"
+  # Neon ends a session that waits inside a transaction for five minutes, and this one waits for all of
+  # pg_dump.
+  printf 'SET idle_in_transaction_session_timeout = 0;\nBEGIN ISOLATION LEVEL REPEATABLE READ;\nSELECT pg_export_snapshot();\n' >&"${HOLD[1]}"
   IFS= read -r -t 60 snapshot <&"${HOLD[0]}" || fail "the database did not answer."
   printf '%s' "$snapshot" | grep -Eq '^[0-9A-Fa-f-]+$' || fail "the database gave no snapshot."
   pg_dump --format=custom --compress=zstd:6 --no-owner --snapshot="$snapshot" --file="$file"

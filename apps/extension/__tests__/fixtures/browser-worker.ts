@@ -91,19 +91,30 @@ export function createBrowserWorker() {
     sync: {},
     managed: {},
   };
+  const read = (
+    name: string,
+    keys?: null | string | string[] | Record<string, unknown>,
+  ): Record<string, unknown> => {
+    const store = stores[name]!;
+    if (keys == null) return { ...store };
+    const wanted =
+      typeof keys === 'string' || Array.isArray(keys)
+        ? [keys].flat().map((key) => [key, undefined] as const)
+        : Object.entries(keys);
+    return Object.fromEntries(
+      wanted
+        .map(([key, fallback]) => [key, key in store ? store[key] : fallback] as const)
+        .filter(([, value]) => value !== undefined),
+    );
+  };
   const area = (name: string) => ({
-    get: async (keys?: null | string | string[] | Record<string, unknown>) => {
-      const store = stores[name]!;
-      if (keys == null) return { ...store };
-      const wanted =
-        typeof keys === 'string' || Array.isArray(keys)
-          ? [keys].flat().map((key) => [key, undefined] as const)
-          : Object.entries(keys);
-      return Object.fromEntries(
-        wanted
-          .map(([key, fallback]) => [key, key in store ? store[key] : fallback] as const)
-          .filter(([, value]) => value !== undefined),
-      );
+    get: async (
+      keys?: null | string | string[] | Record<string, unknown>,
+      callback?: (items: Record<string, unknown>) => void,
+    ) => {
+      const items = read(name, keys);
+      callback?.(items);
+      return items;
     },
     set: async (items: Record<string, unknown>) => {
       const store = stores[name]!;

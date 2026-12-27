@@ -42,7 +42,7 @@ First run: to confirm
 
 - Start: the page of "QA Page" (Set up MAKE-PAGE-PROJECT), signed in as `premium` (Set up SIGN-IN premium), window 1280 by 800, gate on Normal.
 - State: The project has no chat and is not pinned.
-- Anchors: an arrow "←" at the top left with the tip "Back to projects"; three dots at the top right; a picture button above the name "QA Page"; the message box "New chat in QA Page"; the tabs "Chats", "Artifacts", "Tasks", "Sources", "Scheduled".
+- Anchors: an arrow to the left at the top left with the tip "Back to projects"; three dots at the top right; a picture button above the name "QA Page"; the message box "New chat in QA Page"; the tabs "Chats", "Artifacts", "Tasks", "Sources", "Scheduled".
 
 ### Steps
 
@@ -65,7 +65,7 @@ First run: to confirm
 | 15 | Press Return | A new chat opens and shows "Short answer from the test model." | 20 s |
 | 16 | Set up OPEN-PAGE-PROJECT | Under "Chats" one row for the new chat with its time | 15 s |
 | 17 | Click the arrow at the top left ("Back to projects") | The projects list opens | 10 s |
-| 18 | Open `http://localhost:3000/chat/projects/00000000-0000-0000-0000-000000000000` | "Back to projects", "Project not found" and "This cloud project does not exist, is unavailable to this account, or was deleted." | 15 s |
+| 18 | Open `http://localhost:3000/chat/projects/00000000-0000-0000-0000-000000000000` | "Project not found", "It does not exist, was deleted, or belongs to a different account." and the button "Back to projects" | 15 s |
 
 ### Edge cases
 
@@ -139,7 +139,7 @@ First run: to confirm
 | 3 | Click "Upload" | The Mac's file window | 5 s |
 | 4 | Choose `notes.txt` | "Uploading “notes.txt”..." with a percent, the window closes, and "1 source" with "notes.txt" | 30 s |
 | 5 | Look under "notes.txt" | No line, or "Indexing for search", "Keyword search only", "Not indexed" or an error sentence with "Retry indexing"; write which | 60 s |
-| 6 | Click "+ Add sources" | The window "Add sources" | 5 s |
+| 6 | Click "Add sources" | The window "Add sources" | 5 s |
 | 7 | Click "Text input" | The window "Add text": "Title (optional)" (grey "e.g. Project notes"), "Content" (grey "Paste or type text to add as a source...") with the cursor, "Back", a greyed "Add text" | 5 s |
 | 8 | Click "Back" | "Add sources" with its choices again | 3 s |
 | 9 | Click "Text input" | The "Add text" form | 3 s |
@@ -162,7 +162,7 @@ First run: to confirm
 | 26 | Click "Close" (read aloud "Close preview") | The window closes | 3 s |
 | 27 | Click the bin on "QA text.txt" (tip "Remove source", read aloud "Remove QA text.txt") | A dialog "Remove QA text.txt?" saying the file is deleted and cannot be undone, "Cancel" and "Remove file" | 3 s |
 | 28 | Click "Remove file" | The row goes, the button may read "Working…", then "1 source" | 15 s |
-| 29 | Drag `items.csv` from the Finder onto the dashed line "Drop another file to add it" | "Uploading “items.csv”...", then "2 sources" | 30 s |
+| 29 | Drag `items.csv` from the Finder onto the dashed line "Drop more files to add them" | "Uploading “items.csv”...", then "2 sources" | 30 s |
 
 ### Edge cases
 
@@ -172,7 +172,7 @@ First run: to confirm
 | 31 | Loading | Click the tab "Chats" | "No chats yet" | 15 s |
 | 32 | Loading | Click the tab "Sources" | "Loading..." for some seconds, then the two sources; never "Give AGI more context" first | 30 s |
 | 33 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 34 | Repeated press | Click "+ Add sources" | The window "Add sources" | 3 s |
+| 34 | Repeated press | Click "Add sources" | The window "Add sources" | 3 s |
 | 35 | Repeated press | Click "Text input" | The "Add text" form | 3 s |
 | 36 | Repeated press | Type `QA rapid` | The words are in "Content" | 3 s |
 | 37 | Repeated press | Rapid-click "Add text" | The button reads "Saving..." and greys; one new source "Text note.txt" | 20 s |
@@ -183,14 +183,14 @@ First run: to confirm
 | 42 | Session ends while idle | Set up SIGN-IN premium | You are signed in | 30 s |
 | 43 | Session ends mid-action | Set up OPEN-PAGE-PROJECT | The page of "QA Page" | 15 s |
 | 44 | Session ends mid-action | Click the tab "Sources" | Three sources, "notes.txt" among them | 15 s |
-| 45 | Session ends mid-action | Click "+ Add sources" | The window "Add sources" | 3 s |
+| 45 | Session ends mid-action | Click "Add sources" | The window "Add sources" | 3 s |
 | 46 | Session ends mid-action | Click "Text input" | The "Add text" form | 3 s |
 | 47 | Session ends mid-action | Type `QA half` | The words are in "Content" | 3 s |
 | 48 | Session ends mid-action | Set up SESSION-END | The first tab shows sign-in or still the window; write which | 30 s |
 | 49 | Session ends mid-action | Set up SIGN-IN premium | You are signed in | 30 s |
 | 50 | Session ends mid-action | Set up OPEN-PAGE-PROJECT | The page of "QA Page" | 15 s |
 | 51 | Session ends mid-action | Click the tab "Sources" | Three sources and no source made from "QA half" | 15 s |
-| 52 | Input limits | Click "+ Add sources" | The window "Add sources" | 3 s |
+| 52 | Input limits | Click "Add sources" | The window "Add sources" | 3 s |
 | 53 | Input limits | Click "Text input" | The "Add text" form | 3 s |
 | 54 | Input limits | Type three spaces | "Add text" stays greyed | 3 s |
 | 55 | Input limits | Run `printf '%0120dZZ' 0 \| pbcopy` | Terminal is ready for the next command | 5 s |
@@ -201,22 +201,27 @@ First run: to confirm
 | 60 | Input limits | Click the box "Content" | The cursor is in it | 2 s |
 | 61 | Input limits | Type `QA arabic` | "Add text" is no longer grey | 3 s |
 | 62 | Input limits | Click "Add text" | The new source is named "سلام.txt", after its title | 20 s |
-| 63 | Input limits | Drag `empty.txt` onto the line "Drop another file to add it" | A red box "empty.txt is empty." with "Dismiss" | 10 s |
-| 64 | Input limits | Drag `too-large.txt` onto the same line | "too-large.txt is larger than the 25 MiB attachment limit." with "Dismiss" | 15 s |
-| 65 | Input limits | Click "Dismiss" | The red box goes | 3 s |
-| 66 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 67 | Error | Click the tab "Chats" | The "Chats" tab | 15 s |
-| 68 | Error | Click the tab "Sources" | "Failed to load sources." with "Retry" | 20 s |
-| 69 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 70 | Error | Click "Retry" | "Loading...", then the sources | 20 s |
-| 71 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
-| 72 | Offline | Drag `picture.png` onto the line "Drop another file to add it" | "You appear to be offline. Check your connection." with "Dismiss"; the message does not name the file | 30 s |
-| 73 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" in the Network tab | 5 s |
-| 74 | Refresh | Reload | The page opens on "Chats" | 20 s |
-| 75 | Refresh | Click the tab "Sources" | The same sources, no red box, the search box empty, "All" and "Newest" | 15 s |
-| 76 | Empty | Set up MAKE-PAGE-PROJECT | A second, new project "QA Page" opens | 15 s |
-| 77 | Empty | Click the tab "Sources" | "Give AGI more context" with "Add sources", and no drop line | 10 s |
-| 78 | Empty | Drag `items.csv` onto the middle of the page | While over the page: "Drop files here" and "Release to attach to your message"; after release the file is on the message box, not in the sources | 15 s |
+| 63 | Input limits | Click "+ Add sources" | The window "Add sources" | 3 s |
+| 64 | Input limits | Click "Text input" | The "Add text" form with "Title (optional)" empty | 3 s |
+| 65 | Input limits | Click the box "Content" | The cursor is in it | 2 s |
+| 66 | Input limits | Type `QA note one` | "Add text" is no longer grey | 3 s |
+| 67 | Input limits | Click "Add text" | A new source "Text note.txt"; do the last five steps once more with `QA note two` and there are two, "Text note.txt" and "Text note (2).txt" | 30 s |
+| 68 | Input limits | Drag `picture.png` and `empty.txt` together onto the line "Drop more files to add them" | "picture.png" is added, and a red box says "1 of 2 files were not added. empty.txt: empty.txt is empty." with "Dismiss" | 30 s |
+| 69 | Input limits | Drag `too-large.txt` onto the same line | "too-large.txt is larger than the 25 MiB attachment limit." with "Dismiss" | 15 s |
+| 70 | Input limits | Click "Dismiss" | The red box goes | 3 s |
+| 71 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 72 | Error | Click the tab "Chats" | The "Chats" tab | 15 s |
+| 73 | Error | Click the tab "Sources" | "Failed to load sources." with "Retry" | 20 s |
+| 74 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 75 | Error | Click "Retry" | "Loading...", then the sources | 20 s |
+| 76 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
+| 77 | Offline | Drag `picture.png` onto the line "Drop more files to add them" | "You appear to be offline. Check your connection." with "Dismiss"; the message does not name the file | 30 s |
+| 78 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" in the Network tab | 5 s |
+| 79 | Refresh | Reload | The page opens on "Chats" | 20 s |
+| 80 | Refresh | Click the tab "Sources" | The same sources, no red box, the search box empty, "All" and "Newest" | 15 s |
+| 81 | Empty | Set up MAKE-PAGE-PROJECT | A second, new project "QA Page" opens | 15 s |
+| 82 | Empty | Click the tab "Sources" | "Give AGI more context" with "Add sources", and no drop line | 10 s |
+| 83 | Empty | Drag `items.csv` onto the middle of the page | While over the page: "Drop files here" and "Release to attach to your message"; after release the file is on the message box, not in the sources | 15 s |
 
 ### Pass
 
@@ -271,7 +276,7 @@ First run: to confirm
 | 22 | Click "Cancel" | "QA fact" unchanged | 3 s |
 | 23 | Click the bin (read aloud "Delete project memory: QA fact") | A dialog "Delete this project memory?" with "Cancel" and "Delete memory" | 3 s |
 | 24 | Click "Delete memory" | The memory is gone | 15 s |
-| 25 | Scroll to "Files" | "Context for every chat in this project.", "Knowledge Files" with "1 of 40 files" and a size, "Upload", "Notes.md", "Drop another file to add it" | 10 s |
+| 25 | Scroll to "Files" | "Context for every chat in this project.", "Knowledge Files" with "1 of 40 files" and a size, "Upload", "Notes.md", "Drop more files to add them" | 10 s |
 | 26 | Click "Upload" | The Mac's file window | 5 s |
 | 27 | Choose `items.csv` | "Uploading..." on the button, then "2 of 40 files" and "items.csv" on top | 30 s |
 | 28 | Click "items.csv" (read aloud "Preview items.csv") | A window "items.csv" showing "pencil" and "12" | 10 s |
@@ -312,7 +317,7 @@ First run: to confirm
 | 58 | Empty | Set up MAKE-PAGE-PROJECT | A second, new project "QA Page" | 15 s |
 | 59 | Empty | Click the three dots at the top right | The list with "Project settings" | 3 s |
 | 60 | Empty | Click "Project settings" | The window "Project settings" | 10 s |
-| 61 | Empty | Scroll to "Files" | A dashed box (read aloud "Drop a file here or click to upload") with "No knowledge files yet" and "Drop a file or click Upload. Images, PDFs, text and JSON work." | 10 s |
+| 61 | Empty | Scroll to "Files" | A dashed box (read aloud "Drop files here or click to upload") with "No knowledge files yet" and "Drop files or click Upload. Images, PDFs, text and JSON work." | 10 s |
 | 62 | Empty | Click the x at the top right of the window | The window closes | 3 s |
 | 63 | Error | Set up OPEN-PAGE-PROJECT | The page of the project that has the notes; if the other "QA Page" opens, click its card | 15 s |
 | 64 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
@@ -334,9 +339,22 @@ First run: to confirm
 | 80 | Refresh | Reload | The browser asks whether to reload and lose the changes | 5 s |
 | 81 | Refresh | Press Escape | The question closes and "QA err" is still in the editor | 3 s |
 | 82 | Refresh | Click "Save notes" | "Notes saved. The assistant uses them as a source in this project." | 20 s |
-| 83 | Refresh | Reload | The page on "Chats" | 20 s |
-| 84 | Refresh | Click the three dots at the top right | The list with "Project settings" | 3 s |
-| 85 | Refresh | Click "Project settings" | The chosen model and the ticked "Research" are still there | 10 s |
+| 83 | Error | Open the address of this page in a second browser tab | The same project page on "Chats" | 20 s |
+| 84 | Error | Click the tab "Sources" of the page | The row "Notes" | 10 s |
+| 85 | Error | Click the row "Notes" | The editor with "QA err" | 15 s |
+| 86 | Error | Click inside the editor | The cursor is in it | 3 s |
+| 87 | Error | Type `QA other tab` | "Unsaved changes" | 3 s |
+| 88 | Error | Click "Save notes" | "Notes saved. The assistant uses them as a source in this project." | 20 s |
+| 89 | Error | Switch to the first browser tab | The editor with "QA err" and without "QA other tab" | 5 s |
+| 90 | Error | Click inside the editor | The cursor is in it | 3 s |
+| 91 | Error | Type `QA first tab` | "Unsaved changes" | 3 s |
+| 92 | Error | Click "Save notes" | No "Notes saved." Instead "These notes were changed somewhere else after you opened them, so yours were not saved. The newer notes are below. Copy what you want to keep into yours, then save again to replace them.", the text with "QA other tab" (read aloud "Newer notes") and "Use newer notes"; the editor still has "QA first tab" | 20 s |
+| 93 | Error | Click "Use newer notes" | A dialog "Use the newer notes?" with "What you wrote here has not been saved and will be lost.", "Cancel" and "Use newer notes" | 3 s |
+| 94 | Error | Click "Cancel" | The editor still has "QA first tab" | 3 s |
+| 95 | Error | Click "Save notes" | "Notes saved.", the newer text goes, and the sources show one "Notes.md" | 20 s |
+| 96 | Refresh | Reload | The page on "Chats" | 20 s |
+| 97 | Refresh | Click the three dots at the top right | The list with "Project settings" | 3 s |
+| 98 | Refresh | Click "Project settings" | The chosen model and the ticked "Research" are still there | 10 s |
 
 ### Pass
 

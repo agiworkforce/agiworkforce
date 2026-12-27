@@ -4,8 +4,8 @@ import { BadgeCheck, ChevronDown, MoreHorizontal } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Button, Menu, MenuItem, Spinner, Switch } from '@agiworkforce/ui';
 import type { PluginsRow } from '../lib/plugins-pane-model';
+import { rowMeta } from '../lib/plugins-pane-model';
 import {
-  PLUGINS_META_SEPARATOR,
   PLUGINS_ROW_INCLUDED_CONNECTORS,
   PLUGINS_ROW_INCLUDED_LABEL,
   PLUGINS_ROW_INCLUDED_SKILLS,
@@ -32,11 +32,7 @@ export interface PluginRowHandlers {
 }
 
 function Meta({ row }: { row: PluginsRow }) {
-  return (
-    <p className="truncate text-sm text-muted-foreground">
-      {[row.kindLabel, row.publisher].filter(Boolean).join(PLUGINS_META_SEPARATOR)}
-    </p>
-  );
+  return <p className="truncate text-sm text-muted-foreground">{rowMeta(row)}</p>;
 }
 
 function Included({ row }: { row: PluginsRow }) {
@@ -121,7 +117,7 @@ export function PluginRow({
               />
             ) : null}
             {row.statusChip ? (
-              <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-sm text-muted-foreground">
+              <span className="shrink-0 rounded-compact bg-muted px-2 py-0.5 text-sm text-muted-foreground">
                 {row.statusChip}
               </span>
             ) : null}

@@ -62,11 +62,11 @@ function OverrideDot({ show }: OverrideDotProps) {
 
 function chipClass(active?: boolean) {
   return cn(
-    'relative inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-1',
+    'relative inline-flex max-w-full items-center gap-1 rounded-md px-2.5 py-1',
     'text-caption font-medium transition-colors duration-quick select-none',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
     active
-      ? 'bg-[var(--chat-accent-primary)]/10 text-[var(--chat-accent-primary-text)]'
+      ? 'bg-[var(--chat-surface-hover)] text-[var(--chat-accent-primary-text)]'
       : 'text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)]',
   );
 }
@@ -136,7 +136,7 @@ function ModeChip({ conversationId, projectId }: ModeChipProps) {
                         'transition-colors duration-instant',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
                         isSelected
-                          ? 'bg-[var(--chat-accent-primary)]/10 text-[var(--chat-accent-primary-text)]'
+                          ? 'bg-[var(--chat-surface-hover)] text-[var(--chat-accent-primary-text)]'
                           : 'text-[var(--chat-text-primary)] hover:bg-[var(--chat-surface-hover)]',
                       )}
                     >
@@ -144,7 +144,7 @@ function ModeChip({ conversationId, projectId }: ModeChipProps) {
                         <div className="flex items-center gap-1.5">
                           <span className="text-sm font-medium">{AGENT_MODE_LABEL[mode]}</span>
                           {mode === 'bypass' && (
-                            <span className="rounded-compact px-1 py-0.5 text-caption font-semibold bg-danger-fill/10 text-danger-text">
+                            <span className="rounded-compact px-1 py-0.5 text-caption font-semibold bg-muted text-danger-text">
                               Danger
                             </span>
                           )}
@@ -240,7 +240,7 @@ function EffortChip({ conversationId, projectId, ladder }: EffortChipProps) {
             </span>
           </div>
           <div className="p-3">
-            <div className="rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-hover)] px-3 py-3">
+            <div className="rounded-md border border-[var(--chat-border)] bg-[var(--chat-surface-hover)] px-3 py-3">
               <Slider
                 min={0}
                 max={effortOptions.length - 1}

@@ -64,11 +64,11 @@ describe('the entry point', () => {
     expect(screen.getByRole('combobox', { name: /Where you are with it/ })).toBeVisible();
   });
 
-  it('titles the page with the shared pane title role', async () => {
+  it('titles the page with the shared page title', async () => {
     render(<StudyPage api={api()} createConversation={vi.fn()} />);
 
     const heading = await screen.findByRole('heading', { level: 1, name: 'Study' });
-    expect(heading).toHaveClass('text-h1');
+    expect(heading).toHaveClass('text-display');
   });
 
   it('cannot start without a topic', async () => {
@@ -193,6 +193,38 @@ describe('starting a session', () => {
     expect(mocks.updateConversation).not.toHaveBeenCalled();
   });
 
+  it('says why the server refused the chat', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: unknown) =>
+        String(url) === '/api/chat/conversations'
+          ? Response.json(
+              {
+                error: {
+                  code: 'workspace_changed',
+                  message: 'Your workspace changed. Reload this page.',
+                },
+              },
+              { status: 409 },
+            )
+          : Response.json({}),
+      ),
+    );
+    try {
+      render(<StudyPage api={api()} />);
+
+      await user.type(screen.getByPlaceholderText(/eigenvalues/i), 'Eigenvalues');
+      await user.click(screen.getByRole('button', { name: 'Start studying' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Your workspace changed. Reload this page.',
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('archives nothing when the chat itself could not be made', async () => {
     const user = userEvent.setup();
     const studyApi = api();
@@ -218,7 +250,7 @@ describe('history and exit', () => {
   it('has an empty state rather than an empty list', async () => {
     render(<StudyPage api={api()} createConversation={vi.fn()} />);
 
-    expect(await screen.findByText(/Nothing yet/)).toBeVisible();
+    expect(await screen.findByText(/No sessions yet/)).toBeVisible();
   });
 
   it('lists past sessions newest first and reopens one', async () => {
@@ -395,7 +427,7 @@ describe('deleting a session', () => {
     await waitFor(() =>
       expect(mocks.deleteConversation).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111'),
     );
-    expect(await screen.findByText(/Nothing yet/)).toBeVisible();
+    expect(await screen.findByText(/No sessions yet/)).toBeVisible();
   });
 
   it('keeps the row when the delete fails', async () => {

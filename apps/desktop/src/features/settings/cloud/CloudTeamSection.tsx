@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isOrganizationAdminRole } from '@agiworkforce/types';
 import { useConfirmAction } from '@agiworkforce/ui';
 
 import {
@@ -45,6 +46,10 @@ export function CloudTeamSection() {
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<CloudTeamRole>('member');
   const [adding, setAdding] = useState(false);
+  // Taking access away never waits for a payment, so Remove outlives the plan.
+  const canRemoveMembers =
+    canManageTeam ||
+    (organization !== null && isOrganizationAdminRole(organization.currentUserRole));
   const generation = useRef(0);
   const { confirm, dialog: confirmDialog } = useConfirmAction();
 
@@ -205,23 +210,29 @@ export function CloudTeamSection() {
                         {member.email || member.userId}
                       </p>
                     </div>
-                    {canManageTeam ? (
+                    {canRemoveMembers ? (
                       <div className="flex shrink-0 items-center gap-2">
-                        <select
-                          aria-label={`Role for ${member.name}`}
-                          className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground disabled:opacity-50"
-                          value={member.role}
-                          disabled={pendingMemberId === member.id}
-                          onChange={(event) =>
-                            void handleRoleChange(member, event.target.value as CloudTeamRole)
-                          }
-                        >
-                          {CLOUD_TEAM_ROLES.map((role) => (
-                            <option key={role} value={role}>
-                              {ROLE_LABELS[role]}
-                            </option>
-                          ))}
-                        </select>
+                        {canManageTeam ? (
+                          <select
+                            aria-label={`Role for ${member.name}`}
+                            className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground disabled:opacity-50"
+                            value={member.role}
+                            disabled={pendingMemberId === member.id}
+                            onChange={(event) =>
+                              void handleRoleChange(member, event.target.value as CloudTeamRole)
+                            }
+                          >
+                            {CLOUD_TEAM_ROLES.map((role) => (
+                              <option key={role} value={role}>
+                                {ROLE_LABELS[role]}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            {ROLE_LABELS[member.role]}
+                          </span>
+                        )}
                         <button
                           type="button"
                           className={`${SMALL_BUTTON} text-destructive`}

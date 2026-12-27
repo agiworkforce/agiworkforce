@@ -4,7 +4,7 @@ title: Passkeys, two-factor and active sessions
 path: /security
 category: account
 tags: passkey, two factor, 2fa, mfa, totp, authenticator, backup codes, recovery codes, advanced account security, security key, recovery key, change password, forgot password, reset password, password reset email, cannot log in, locked out, sessions, log out all devices, revoke session, api keys
-updated: 2026-12-13
+updated: 2026-12-26
 description: How to manage passkeys, two-factor authentication, your password, active sessions and API keys.
 scope: public
 ---
@@ -81,7 +81,8 @@ provider's session cleanup is incomplete, AGI reports that the password changed
 and asks you to end the remaining sessions in Settings. A new password the identity provider refuses, such as one
 found in a data breach, is refused with the reason it gives, and the current
 password keeps working. A forgotten password is reset from the sign-in screen
-with **Forgot password?**.
+with **Forgot password?**. Once you finish signing in there, your other devices
+are signed out too, the command line and code editors included.
 
 ## Email address
 
@@ -90,7 +91,9 @@ a code to prove you own it, then you confirm it is you and it becomes the
 address on the account. The previous address is removed from the account; if
 the sign-in service keeps it, Settings says so and asks you to check your
 sign-in methods before removing it yourself. Password resets and security
-notices go to the new address.
+notices go to the new address. If we signed out your sessions after a possible
+takeover of the account, the address cannot be changed for the next 24 hours,
+so the person who took it cannot lock you out.
 
 ## Confirming it is you
 
@@ -109,10 +112,10 @@ minutes, so a second change right after the first does not ask again.
 - **Lost the phone with your authenticator.** Enter one of your backup codes at
   the second-factor screen. Each backup code works once.
 - **Lost the authenticator and every backup code, or the email address.** Ask
-  for account recovery at /recover. A person checks that the account is yours
-  before removing the second factor or changing the sign-in email, the account
-  owner is told a recovery was requested, and every other session is signed
-  out when access is restored.
+  for account recovery at /recover. A person reads the request. We can restore
+  access only when we can confirm that the account is yours, and that may not be
+  possible. The account owner is told a recovery was requested, and every other
+  session is signed out when access is restored.
 - **Lost every passkey and security key with Advanced Account Security on.** On
   the screen that asks for your passkey, choose to use a recovery key. We email
   you that recovery started, and you finish it on the same device once the 48

@@ -455,6 +455,40 @@ describe('formatWebSearchResultForModel', () => {
     expect(formatWebSearchResultForModel(outcome)).toBe('No results found for "nothing here".');
   });
 
+  it('says how many results the site rules and the language left out', async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            results: [
+              { url: 'https://blocked.example/a', title: 'A', snippet: 'a' },
+              { url: 'https://open.example/index.de.html', title: 'B', snippet: 'b' },
+            ],
+          }),
+          { status: 200 },
+        ),
+    );
+    const outcome = await executeWebSearch(
+      { query: 'the interest rate decision' },
+      {
+        apiKey: 'test-key',
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+        domainPolicy: { allow: [], deny: ['blocked.example'] },
+        userMessage: 'What is the latest interest rate decision and when was it made?',
+      },
+    );
+
+    expect(outcome).toMatchObject({
+      ok: true,
+      results: [],
+      leftOut: { bySiteRules: 1, byLanguage: 1 },
+    });
+    const told = formatWebSearchResultForModel(outcome);
+    expect(told).not.toContain('No results found');
+    expect(told).toContain('1 on a site this chat may not use');
+    expect(told).toContain('1 in another language');
+  });
+
   it('names what went wrong in plain words instead of an internal error code', () => {
     expect(
       formatWebSearchResultForModel({

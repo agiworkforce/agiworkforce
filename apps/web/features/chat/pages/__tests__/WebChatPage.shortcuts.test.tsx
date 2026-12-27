@@ -274,7 +274,7 @@ import { useLocalModelSelection } from '@features/desktop-host';
 const HANDLER_BY_DESCRIPTION: Record<string, string> = {
   'Open search': 'onSearch',
   'Show keyboard shortcuts': 'onShowShortcuts',
-  'New conversation': 'onNewChat',
+  'New chat': 'onNewChat',
   'Toggle sidebar': 'onToggleSidebar',
   'Focus message composer': 'onFocusComposer',
   'Copy last message': 'onCopyLastMessage',
@@ -368,13 +368,13 @@ describe('WebChatPage keyboard shortcut wiring', () => {
     openConversation();
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
     await screen.findByTestId('message-list');
-    expect(screen.queryByRole('dialog', { name: 'Keyboard Shortcuts' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).toBeNull();
 
     await act(async () => {
       emitAppCommand('open-shortcuts');
     });
 
-    expect(await screen.findByRole('dialog', { name: 'Keyboard Shortcuts' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
   });
 
   it('opens Search on the chat page the public window loads without running a query', async () => {

@@ -8,7 +8,7 @@ import {
   useState,
   memo,
 } from 'react';
-import { AlertCircle, Check, Copy, Play, X as XIcon } from 'lucide-react';
+import { AlertCircle, Check, Copy, X as XIcon } from 'lucide-react';
 import {
   TOOL_APPROVAL_ACTION_LABELS,
   TOOL_APPROVAL_HIGH_RISK_NOTICE,
@@ -17,7 +17,7 @@ import {
   toolApprovalStakes,
   type FileDiff,
 } from '@agiworkforce/types';
-import { Button } from '@agiworkforce/ui';
+import { ApprovalAnswers, Button } from '@agiworkforce/ui';
 import {
   InlineToolCall,
   type InlineToolCallStatus,
@@ -155,8 +155,9 @@ function FileDiffBlock({ filePath, lines, additions, deletions }: FileDiff) {
             data-diff-line={line.type}
             className={cn(
               'flex',
-              line.type === 'add' && 'bg-success-fill/10 text-success-text',
-              line.type === 'remove' && 'bg-danger-fill/10 text-danger-text',
+              line.type === 'add' && 'bg-[var(--diff-added-fill)] text-[var(--diff-added-text)]',
+              line.type === 'remove' &&
+                'bg-[var(--diff-removed-fill)] text-[var(--diff-removed-text)]',
               line.type === 'meta' && 'text-info-text',
               line.type === 'context' && 'text-muted-foreground',
             )}
@@ -352,7 +353,7 @@ const ToolCallCardComponent = ({
     error ? (
       <div className={isPlain ? 'space-y-2' : 'space-y-2 -m-4 p-2'}>
         {showDeviceWait && (
-          <div className="flex items-center gap-2 p-2 rounded-compact bg-muted/50 border border-border">
+          <div className="flex items-center gap-2 p-2 rounded-compact">
             <AlertCircle className="h-3.5 w-3.5 text-warning-text flex-shrink-0" />
             <p className="flex-1 text-xs text-muted-foreground">
               {deviceStep?.onThisDevice
@@ -372,7 +373,7 @@ const ToolCallCardComponent = ({
         )}
 
         {showExpiredDevice && (
-          <div className="flex items-center gap-2 p-2 rounded-compact bg-muted/50 border border-border">
+          <div className="flex items-center gap-2 p-2 rounded-compact">
             <AlertCircle className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
             <p className="flex-1 text-xs text-muted-foreground">
               {`This step waited too long for ${deviceStep?.deviceName ?? 'your desktop'}. Ask again on that device.`}
@@ -381,7 +382,7 @@ const ToolCallCardComponent = ({
         )}
 
         {showExpiredApproval && (
-          <div className="flex items-center gap-2 p-2 rounded-compact bg-muted/50 border border-border">
+          <div className="flex items-center gap-2 p-2 rounded-compact">
             <AlertCircle className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
             <p className="flex-1 text-xs text-muted-foreground">
               This approval request expired or is no longer active.
@@ -396,64 +397,6 @@ const ToolCallCardComponent = ({
                 Resend
               </button>
             )}
-          </div>
-        )}
-
-        {showApprovalPrompt && (
-          <div
-            className={cn(
-              'flex items-center gap-2 p-2 rounded-compact border',
-              highRiskApproval
-                ? 'border-danger-fill/40 bg-danger-fill/10'
-                : 'border-warning-fill/30 bg-warning-fill/10',
-            )}
-          >
-            <AlertCircle
-              className={cn(
-                'h-3.5 w-3.5 flex-shrink-0',
-                highRiskApproval ? 'text-danger-text' : 'text-warning-text',
-              )}
-            />
-            <p
-              className={cn(
-                'flex-1 text-xs',
-                highRiskApproval ? 'text-danger-text' : 'text-warning-text',
-              )}
-            >
-              {highRiskApproval
-                ? TOOL_APPROVAL_HIGH_RISK_NOTICE
-                : 'This tool requires approval before execution.'}
-            </p>
-            <div className="flex gap-1.5">
-              {onApprove && (
-                <button
-                  type="button"
-                  onClick={() => onApprove(id)}
-                  className="flex items-center gap-1 h-6 px-2 text-xs font-medium rounded-compact bg-success-fill hover:brightness-95 text-success-on-fill transition-colors"
-                >
-                  <Play className="h-2.5 w-2.5" />
-                  {TOOL_APPROVAL_ACTION_LABELS.allow}
-                </button>
-              )}
-              {onApproveForChat && !highRiskApproval && (
-                <button
-                  type="button"
-                  onClick={() => onApproveForChat(id)}
-                  className="h-6 px-2 text-xs font-medium rounded-compact border border-border bg-background hover:bg-muted transition-colors"
-                >
-                  {TOOL_APPROVAL_ACTION_LABELS.allowForChat}
-                </button>
-              )}
-              {onReject && (
-                <button
-                  type="button"
-                  onClick={() => onReject(id)}
-                  className="h-6 px-2 text-xs font-medium rounded-compact border border-border bg-background hover:bg-muted transition-colors"
-                >
-                  {TOOL_APPROVAL_ACTION_LABELS.deny}
-                </button>
-              )}
-            </div>
           </div>
         )}
 
@@ -485,10 +428,43 @@ const ToolCallCardComponent = ({
                 {commandText}
               </pre>
             ) : (
-              <pre className="overflow-auto max-h-40 rounded-compact bg-muted/50 p-2.5 text-xs font-mono leading-relaxed scrollbar-thin">
+              <pre className="overflow-auto max-h-40 rounded-compact bg-[var(--chat-code-bg)] p-2.5 text-xs font-mono leading-relaxed scrollbar-thin">
                 {JSON.stringify(args, null, 2)}
               </pre>
             )}
+          </div>
+        )}
+
+        {showApprovalPrompt && (
+          <div className="space-y-3 p-2 text-sm">
+            <p className="text-foreground">
+              {highRiskApproval
+                ? TOOL_APPROVAL_HIGH_RISK_NOTICE
+                : 'This tool requires approval before execution.'}
+            </p>
+            <ApprovalAnswers
+              allow={{
+                label: TOOL_APPROVAL_ACTION_LABELS.allow,
+                disabled: !onApprove,
+                onChoose: () => onApprove?.(id),
+              }}
+              deny={{
+                label: TOOL_APPROVAL_ACTION_LABELS.deny,
+                disabled: !onReject,
+                onChoose: () => onReject?.(id),
+              }}
+              more={
+                onApproveForChat && !highRiskApproval
+                  ? [
+                      {
+                        id: 'chat',
+                        label: TOOL_APPROVAL_ACTION_LABELS.allowForChat,
+                        onChoose: () => onApproveForChat(id),
+                      },
+                    ]
+                  : []
+              }
+            />
           </div>
         )}
 
@@ -498,7 +474,7 @@ const ToolCallCardComponent = ({
             {resultDiff ? (
               <FileDiffBlock {...resultDiff} />
             ) : (
-              <pre className="overflow-auto max-h-48 rounded-compact bg-muted/50 p-2.5 text-xs font-mono leading-relaxed scrollbar-thin">
+              <pre className="overflow-auto max-h-48 rounded-compact bg-[var(--chat-code-bg)] p-2.5 text-xs font-mono leading-relaxed scrollbar-thin">
                 {result}
               </pre>
             )}
@@ -508,7 +484,7 @@ const ToolCallCardComponent = ({
         {displayError && (
           <div>
             <p className="text-caption text-muted-foreground mb-1 ms-0.5">Error</p>
-            <pre className="overflow-auto max-h-48 rounded-compact bg-muted/50 p-2.5 text-xs font-mono leading-relaxed text-danger-text scrollbar-thin">
+            <pre className="overflow-auto max-h-48 rounded-compact bg-[var(--chat-code-bg)] p-2.5 text-xs font-mono leading-relaxed text-danger-text scrollbar-thin">
               {displayError}
             </pre>
           </div>
@@ -522,13 +498,7 @@ const ToolCallCardComponent = ({
 
   return (
     <div className={cn('w-full', className)}>
-      <div
-        className={cn(
-          'group relative my-0.5',
-          showApprovalPrompt && 'rounded-lg border border-warning-fill/40 bg-warning-fill/10 px-1',
-          showExpiredApproval && 'rounded-lg border border-border bg-muted/20 px-1',
-        )}
-      >
+      <div className="group relative my-0.5">
         <InlineToolCall
           id={id}
           label={name}

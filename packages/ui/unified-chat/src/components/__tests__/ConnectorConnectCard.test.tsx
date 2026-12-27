@@ -25,7 +25,7 @@ describe('ConnectorConnectCard · connectable provider', () => {
 
     expect(screen.getByRole('group', { name: 'Connect Linear' })).toBeTruthy();
     expect(screen.getByText('mcp__linear__search_issues')).toBeTruthy();
-    expect(screen.getByText(/Linear · search_issues/)).toBeTruthy();
+    expect(screen.getByText(/Linear, search_issues/)).toBeTruthy();
     expect(screen.getByText('read')).toBeTruthy();
     expect(screen.getByText('write:issues')).toBeTruthy();
   });

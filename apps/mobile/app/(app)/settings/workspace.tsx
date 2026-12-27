@@ -248,7 +248,7 @@ export default function WorkspaceScreen() {
       : null;
   const ownershipConsequence =
     visibleRoleTarget && state.kind === 'ready' && state.overview.workspace
-      ? `${visibleRoleTarget.member.name} takes over billing and every admin control of ${visibleRoleTarget.workspaceName}, and only they can give ownership back.`
+      ? `${visibleRoleTarget.member.name} takes over every admin control of ${visibleRoleTarget.workspaceName}, and only they can give ownership back. Billing does not move: if you bought the plan, you keep paying for it until you cancel it.`
       : null;
 
   const handleChangeRole = useCallback(
@@ -343,8 +343,8 @@ export default function WorkspaceScreen() {
   const overview = state.kind === 'ready' ? state.overview : null;
   const workspace = overview?.workspace ?? null;
   const canManage = overview?.access.canManageTeam ?? false;
-  const canManageMembers =
-    canManage && workspace !== null && isOrganizationAdminRole(workspace.currentUserRole);
+  // Taking access away never waits for a payment, so Remove outlives the plan.
+  const canRemoveMembers = workspace !== null && isOrganizationAdminRole(workspace.currentUserRole);
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: c.surfaceBase }}>
@@ -625,20 +625,26 @@ export default function WorkspaceScreen() {
 
                   {/* The server refuses self-removal and blocks admins from
                       removing owners, so those controls are not offered. */}
-                  {canManageMembers && !member.isCurrentUser && (
+                  {canRemoveMembers && !member.isCurrentUser && (
                     <View style={{ flexDirection: 'row', gap: 16, marginTop: 4 }}>
-                      <Pressable
-                        onPress={() => handleChangeRole(member)}
-                        disabled={busyMemberId === member.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Change role for ${member.name}`}
-                      >
-                        <Text
-                          style={{ color: c.teal, fontSize: typeScale.footnote, fontWeight: '600' }}
+                      {canManage && (
+                        <Pressable
+                          onPress={() => handleChangeRole(member)}
+                          disabled={busyMemberId === member.id}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Change role for ${member.name}`}
                         >
-                          {busyMemberId === member.id ? 'Working…' : 'Change role'}
-                        </Text>
-                      </Pressable>
+                          <Text
+                            style={{
+                              color: c.teal,
+                              fontSize: typeScale.footnote,
+                              fontWeight: '600',
+                            }}
+                          >
+                            {busyMemberId === member.id ? 'Working…' : 'Change role'}
+                          </Text>
+                        </Pressable>
+                      )}
                       {member.role !== 'owner' && (
                         <Pressable
                           onPress={() => handleRemoveMember(member)}

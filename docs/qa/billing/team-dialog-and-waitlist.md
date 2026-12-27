@@ -1,4 +1,4 @@
-# The Team upgrade dialog, the waitlist and access codes
+# The move to Team, the waitlist and access codes
 
 Status: Current
 
@@ -6,7 +6,7 @@ Owner: Repository maintainers
 
 Last updated: 2026-12-25
 
-The dialog that shows a charge before a Team upgrade, and what a person sees while paid plans are closed. The pricing and order pages are in plans-and-upgrade.
+How a personal plan moves to Team, and what a person sees while paid plans are closed. The pricing and order pages are in plans-and-upgrade.
 
 ## Covers
 
@@ -22,7 +22,7 @@ The dialog that shows a charge before a Team upgrade, and what a person sees whi
 - **Cards**, Stripe's test cards as https://docs.stripe.com/testing lists them (read 2026-12-25), with any later date and any three digits: paid `4242 4242 4242 4242`; "Generic decline" `4000 0000 0000 0002`; "Always authenticate", a 3-D Secure check on every payment, `4000 0027 6000 3184`; "Decline after attaching", which is saved and then refused at every charge, `4000 0000 0000 0341`; "Fraudulent (synchronous)", paid and disputed in the same moment, `4000 0000 0000 0259`. Never a real card.
 - **STRIPE-PAGE.** A person types every card on Stripe's pages; an agent only watches. Before the first field, the page must show "Test mode" or "Sandbox". If it does not, close it and stop.
 
-## Flow TEAMUP-01: The Team upgrade dialog, then leave it
+## Flow TEAMUP-01: Team from a personal plan
 
 Covers: `web:/pricing`, `dialog:web/upgrade-confirm`
 
@@ -31,50 +31,46 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/pricing`, signed in as `stripe-premium`, window 1280 by 800, gate on Normal.
-- State: run `pnpm dev:accounts reset stripe-premium`; STRIPE-STACK is done. Nothing is confirmed in this flow.
+- State: run `pnpm dev:accounts reset stripe-premium`; STRIPE-STACK is done. Nothing is bought in this flow.
 - Anchors: the switch "Team & Enterprise"; the "Team" card.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click "Team & Enterprise" | The Team card with a "Get Team" button | 5 s |
-| 2 | Click "Get Team" | A dialog "Upgrade to Team" with "Calculating your prorated cost…", then "Review the charge before it goes to your saved card.", a plan summary, "Order details" ending in "Total due today" and "Unused time is credited up to the second you confirm, so the charge can end a few cents higher.", "Cancel" and "Confirm and pay " the amount | 30 s |
-| 3 | Look under the order details | "Renews " a date ", then " a price, and the link "Add a promotion code" | 5 s |
-| 4 | Click "Cancel" | The dialog closes; nothing was charged | 5 s |
-| 5 | Look for the other words of this dialog | BLOCKED here: "Change seats" with "Confirm · 3 seats" and "Changing seats…" need a team workspace; "Start Team · pay " an amount needs a plan with no card charge; "Start free trial" needs an invite; "Upgrading…" shows only after "Confirm and pay" | 2 s |
+| 1 | Click "Team & Enterprise" | The Team card says "Team starts as a new plan. Contact sales to move from Premium, or get Team here after Premium ends.", with "Contact sales" and no "Get Team" button | 5 s |
+| 2 | Click "Contact sales" in the Team card | The contact sales page | 20 s |
+| 3 | Press the browser's back button | The pricing page | 20 s |
+| 4 | Look for the dialog that changes seats | BLOCKED here: "Change seats" with "Order details", "Renews " a date, "Add a promotion code", "Cancel", "Confirm, 3 seats" and "Changing seats…" need an account on Team. The same dialog reads "Upgrade to Max" with "Confirm and pay " an amount and "Upgrading…" when Max is chosen in the Upgrade dialog of the chat; "Start Max · pay " an amount needs a plan with no card charge, and "Start free trial" needs an invite | 2 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 6 | Loading | Set up GATE-SLOW | The page of the gate says "Network gate: Slow" | 2 s |
-| 7 | Loading | Click "Get Team" | The dialog with the calculating sentence; the pay button greyed until the lines arrive | 30 s |
-| 8 | Loading | Click "Cancel" | The dialog is gone | 5 s |
-| 9 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
-| 10 | Repeated press | Triple-click "Get Team" | One dialog | 30 s |
-| 11 | Repeated press | Press Escape | The dialog closes | 3 s |
-| 12 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged | 5 s |
-| 13 | Session ends mid-action | Click "Get Team" | A sentence in the dialog, or the sign-in page; no charge. Write which | 30 s |
-| 14 | Session ends mid-action | Set up SIGN-IN stripe-premium | The account button shows your name | 20 s |
-| 15 | Input limits | Open `http://localhost:3000/pricing#pricing-team-title` | The Team card | 20 s |
-| 16 | Input limits | Clear the field "Seats" | The field reads 2 | 3 s |
-| 17 | Empty | Not applicable: the dialog opens only with a plan and a price, so it has no empty state. | - | - |
-| 18 | Error | Set up GATE-FAIL-ONCE | The page of the gate says "Network gate: One server error" | 2 s |
-| 19 | Error | Click "Get Team" | "The network gate answered instead of the server." in the dialog; the pay button greyed | 30 s |
-| 20 | Error | Click "Cancel" | The dialog is gone | 5 s |
-| 21 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
-| 22 | Offline | Click "Get Team" | "Could not reach the server." in the dialog | 20 s |
-| 23 | Refresh | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
-| 24 | Refresh | Reload | No dialog, the pricing page | 30 s |
+| 5 | Loading | Set up GATE-SLOW | The page of the gate says "Network gate: Slow" | 2 s |
+| 6 | Loading | Open `http://localhost:3000/pricing#pricing-team-title` | The Team card; no "Get Team" button that can be pressed before the plan is read | 45 s |
+| 7 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
+| 8 | Repeated press | Triple-click "Contact sales" in the Team card | One contact sales page | 20 s |
+| 9 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged | 5 s |
+| 10 | Session ends mid-action | Open `http://localhost:3000/pricing#pricing-team-title` | The Team card for a visitor, or the sign-in page; no charge. Write which | 30 s |
+| 11 | Session ends mid-action | Set up SIGN-IN stripe-premium | The account button shows your name | 20 s |
+| 12 | Input limits | Open `http://localhost:3000/pricing#pricing-team-title` | The Team card | 20 s |
+| 13 | Input limits | Clear the field "Seats" | The field reads 2 | 3 s |
+| 14 | Empty | Not applicable: the card always has a sentence and a link for a paid personal plan, so it has no empty state. | - | - |
+| 15 | Error | Set up GATE-FAIL-ONCE | The page of the gate says "Network gate: One server error" | 2 s |
+| 16 | Error | Reload | The pricing page; no charge starts | 30 s |
+| 17 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
+| 18 | Offline | Click "Contact sales" in the Team card | The browser's or the page's own words about no connection | 20 s |
+| 19 | Refresh | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
+| 20 | Refresh | Open `http://localhost:3000/pricing#pricing-team-title` | The same sentence and "Contact sales" in the Team card | 30 s |
 
 ### Pass
 
-The dialog showed the whole charge before any press and Cancel charged nothing.
+The Team card said how to move from the personal plan, and no button led to a refusal.
 
 ### Fail
 
-Take a screenshot of the dialog, and write the step number and the words shown.
+Take a screenshot of the Team card, and write the step number and the words shown.
 
 ### Reset
 

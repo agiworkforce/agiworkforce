@@ -74,12 +74,14 @@ describe('a new chat whose first send failed offline', () => {
       'assistantCloudIdByStreamId',
       'activePersistenceEntry',
       'UUID_PATTERN',
+      'cloudMirroringEnabledSnapshot',
       compiled.outputText,
     )(
       { temporaryChat: false },
       new Map([['stream-1', '7b8c3d2e-1f4a-4b5c-8d9e-0a1b2c3d4e5f']]),
       cloudSync ? { cloudSync } : undefined,
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+      () => true,
     ) as (streamId: string) => Record<string, unknown>;
     return fn('stream-1');
   }

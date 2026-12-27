@@ -16,7 +16,8 @@ import {
   Search,
   TerminalSquare,
 } from '@agiworkforce/icons';
-import { translateUi, translateUiPlural } from '@agiworkforce/ui';
+import { RunningRing, translateUi, translateUiPlural } from '@agiworkforce/ui';
+import { WaitingActivityLabel } from '@agiworkforce/unified-chat';
 import { cn } from '@shared/lib/utils';
 import { ToolCallCard, type ToolCall, type ToolCallStatus } from '../ToolCallCard';
 import { FileTypeIcon } from './FileTypeIcon';
@@ -115,7 +116,7 @@ export function humanizeToolName(
   }
 
   const mcpTool = describeMcpTool(name);
-  if (mcpTool) return mcpTool.label;
+  if (mcpTool) return `${mcpTool.toolLabel} in ${mcpTool.serverLabel}`;
 
   const map: Record<string, string> = {
     web_search: 'Web search',
@@ -166,6 +167,10 @@ interface ToolTimelineProps {
   onRetryTurn?: () => void;
   renderInputRequest?: (tool: ToolEntry) => ReactNode;
   renderApprovalRequest?: (toolCallId: string) => ReactNode;
+  /** The open request is asked at the message box, so this keeps one line. */
+  approvalAskedElsewhere?: boolean;
+  /** Sits beside that line, for a request the person set aside. */
+  approvalAction?: ReactNode;
   codeRunConversationId?: string;
 }
 
@@ -250,7 +255,7 @@ function buildCompactSummary(tools: ToolEntry[]): string {
   const connectorNames = new Set<string>();
   for (const tool of tools) {
     const described = describeMcpTool(tool.name);
-    if (described) connectorNames.add(described.label.split(' · ')[0] ?? described.serverId);
+    if (described) connectorNames.add(described.serverLabel);
   }
 
   function categorize(name: string): Bucket {
@@ -373,6 +378,7 @@ function buildCompactSummary(tools: ToolEntry[]): string {
 }
 
 const COMPACT_THRESHOLD = 3;
+const LAPSED_STEP_LEAD = 'Did not run';
 
 function withoutRawOutput(toolCall: ToolCall): ToolCall {
   const next: ToolCall = { ...toolCall };
@@ -466,7 +472,7 @@ function TimelineStepRow({
       </div>
       {hasFile && (
         <div className="ps-7">
-          <span className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-0.5 max-w-full">
+          <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 max-w-full">
             <span className="truncate font-mono text-caption text-muted-foreground">
               {filename}
             </span>
@@ -505,12 +511,16 @@ function TimelineStepRow({
   );
 }
 
+function stepLabel(tool: ToolEntry): string {
+  return humanizeToolName(tool.name, tool.args, tool.parameters, tool.statusPhrase);
+}
+
 function buildToolAnnouncement(tools: ToolEntry[]): string {
   if (tools.length === 0) return '';
 
   const awaiting = tools.find((t) => t.status === 'awaiting_approval');
   if (awaiting) {
-    return `Approval needed: ${humanizeToolName(awaiting.name, awaiting.args, awaiting.parameters, awaiting.statusPhrase)}`;
+    return `Approval needed: ${stepLabel(awaiting)}`;
   }
 
   const needsInput = tools.find((t) => t.status === 'awaiting_input');
@@ -558,6 +568,8 @@ function ToolTimeline({
   onRetryTurn,
   renderInputRequest,
   renderApprovalRequest,
+  approvalAskedElsewhere = false,
+  approvalAction,
   codeRunConversationId,
 }: ToolTimelineProps) {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -569,6 +581,19 @@ function ToolTimeline({
     () => tools.some((t) => t.status === 'awaiting_approval' || t.status === 'awaiting_input'),
     [tools],
   );
+  const askedHere = useMemo(
+    () =>
+      tools.some(
+        (t) =>
+          (t.status === 'awaiting_approval' && !approvalAskedElsewhere) ||
+          t.status === 'awaiting_input',
+      ),
+    [approvalAskedElsewhere, tools],
+  );
+  const lapsedStep = expired ? tools.find((t) => t.status === 'awaiting_approval') : undefined;
+  const waitingStep = approvalAskedElsewhere
+    ? tools.find((t) => t.status === 'awaiting_approval')
+    : undefined;
   const errorCount = useMemo(
     () => tools.filter((t) => t.status === 'failed' && !isDeniedToolEntry(t)).length,
     [tools],
@@ -592,15 +617,30 @@ function ToolTimeline({
     prevHasRunning.current = hasRunning;
   }, [hasRunning]);
 
-  const isOpen = userForcedClosed ? false : hasAwaiting || hasConnectRequest || isExpanded;
+  const isOpen = userForcedClosed ? false : askedHere || hasConnectRequest || isExpanded;
 
   const groups = useMemo(() => groupTools(tools), [tools]);
-  const summary = useMemo(() => buildCompactSummary(tools), [tools]);
+  const summary = useMemo(
+    () =>
+      waitingStep
+        ? `Needs approval: ${stepLabel(waitingStep)}`
+        : lapsedStep
+          ? `${LAPSED_STEP_LEAD}: ${stepLabel(lapsedStep)}`
+          : buildCompactSummary(tools),
+    [lapsedStep, tools, waitingStep],
+  );
 
   const runningPhrase = useMemo(() => {
     const running = [...tools].reverse().find((t) => t.status === 'running');
     return running?.statusPhrase ?? 'Working...';
   }, [tools]);
+
+  const [runningSinceMs, setRunningSinceMs] = useState(() => Date.now());
+  const [timedPhrase, setTimedPhrase] = useState(runningPhrase);
+  if (timedPhrase !== runningPhrase) {
+    setTimedPhrase(runningPhrase);
+    setRunningSinceMs(Date.now());
+  }
 
   const handleToggle = useCallback(() => {
     if (isOpen) {
@@ -612,7 +652,10 @@ function ToolTimeline({
     }
   }, [isOpen]);
 
-  const announcement = useMemo(() => buildToolAnnouncement(tools), [tools]);
+  const announcement = useMemo(
+    () => (lapsedStep ? summary : buildToolAnnouncement(tools)),
+    [lapsedStep, summary, tools],
+  );
 
   const prefersReducedMotion = useReducedMotion();
 
@@ -645,34 +688,40 @@ function ToolTimeline({
         {announcement}
       </span>
 
-      <button
-        type="button"
-        onClick={isCompact ? () => setCompactExpanded(false) : handleToggle}
-        aria-expanded={isCompact ? true : isOpen}
-        aria-label="Toggle tool timeline"
-        className="w-full flex items-center gap-2 py-0.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
-      >
-        <span className="flex-1 text-start">
-          {hasRunning ? (
-            <span className="text-primary">{runningPhrase}</span>
-          ) : (
-            <>
-              {summary}
-              {errorCount > 0 && (
-                <span className="text-danger-text ms-1.5 text-xs">{errorCount} failed</span>
-              )}
-              {deniedCount > 0 && <span className="ms-1.5 text-xs">{deniedCount} denied</span>}
-            </>
-          )}
-        </span>
-        <motion.span
-          animate={{ rotate: isOpen || (isCompact && compactExpanded) ? 90 : 0 }}
-          transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
-          className="shrink-0"
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={isCompact ? () => setCompactExpanded(false) : handleToggle}
+          aria-expanded={isCompact ? true : isOpen}
+          aria-label="Toggle tool timeline"
+          className="flex min-w-0 max-w-full items-center gap-1 rounded-md py-0.5 text-start text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
-          <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-        </motion.span>
-      </button>
+          {hasRunning ? <RunningRing className="me-1" /> : null}
+          <span className="min-w-0">
+            {hasRunning ? (
+              <span className="chat-activity-shimmer">
+                <WaitingActivityLabel label={runningPhrase} startedAtMs={runningSinceMs} />
+              </span>
+            ) : (
+              <>
+                {summary}
+                {errorCount > 0 && (
+                  <span className="text-danger-text ms-1.5 text-xs">{errorCount} failed</span>
+                )}
+                {deniedCount > 0 && <span className="ms-1.5 text-xs">{deniedCount} denied</span>}
+              </>
+            )}
+          </span>
+          <motion.span
+            animate={{ rotate: isOpen || (isCompact && compactExpanded) ? 90 : 0 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
+            className="shrink-0"
+          >
+            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </motion.span>
+        </button>
+        {waitingStep ? approvalAction : null}
+      </div>
 
       <AnimatePresence initial={false}>
         {(isOpen || (isCompact && compactExpanded)) && (
@@ -691,10 +740,7 @@ function ToolTimeline({
             className="overflow-hidden"
           >
             <div className="relative mt-2 ps-2">
-              <div
-                className="absolute start-4 top-2 bottom-6 w-px bg-border/40"
-                aria-hidden="true"
-              />
+              <div className="absolute start-4 top-2 bottom-6 w-px bg-border" aria-hidden="true" />
               <div className="space-y-3">
                 {(() => {
                   let sourcesAttached = false;
@@ -706,11 +752,11 @@ function ToolTimeline({
                       return (
                         <div
                           key={group.parallelGroup ?? gi}
-                          className="border-s-2 border-info-fill/30 ps-2 py-0.5 space-y-3 ms-2"
+                          className="border-s-2 border-border ps-2 py-0.5 space-y-3 ms-2"
                         >
                           <div className="flex items-center gap-1 mb-0.5">
-                            <GitBranch className="w-2.5 h-2.5 text-info-text shrink-0" />
-                            <span className="text-caption text-info-text">Parallel</span>
+                            <GitBranch className="h-3 w-3 shrink-0 text-muted-foreground" />
+                            <span className="text-caption text-muted-foreground">Parallel</span>
                           </div>
                           {group.entries.map((tool, ti) => {
                             const id = stableId(tool, gi * 100 + ti);
@@ -802,7 +848,7 @@ function ToolTimeline({
                   });
                 })()}
 
-                {!hasRunning && errorCount === 0 && (
+                {!hasRunning && !hasAwaiting && errorCount === 0 && (
                   <div className="flex items-center gap-2 pt-1">
                     <CircleCheck
                       className="w-4 h-4 shrink-0 text-muted-foreground"
@@ -830,6 +876,8 @@ const MemoizedToolTimeline = memo(ToolTimeline, (prev, next) => {
   if (prev.onRetryTurn !== next.onRetryTurn) return false;
   if (prev.renderInputRequest !== next.renderInputRequest) return false;
   if (prev.renderApprovalRequest !== next.renderApprovalRequest) return false;
+  if (prev.approvalAskedElsewhere !== next.approvalAskedElsewhere) return false;
+  if (prev.approvalAction !== next.approvalAction) return false;
   if (prev.codeRunConversationId !== next.codeRunConversationId) return false;
   if (prev.tools.length !== next.tools.length) return false;
 

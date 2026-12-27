@@ -8,7 +8,7 @@ import {
   type HealthSpaceResponse,
   type HealthSpaceUnavailableReason,
 } from '@agiworkforce/cloud-contracts';
-import { Spinner } from '@agiworkforce/ui';
+import { Spinner, PageFrame, PageHeader } from '@agiworkforce/ui';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 
 type LandingState =
@@ -71,14 +71,11 @@ export function HealthSpaceLanding() {
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold text-foreground">Health</h1>
-        <p className="text-sm text-muted-foreground">
-          Health stays out of your other chats, and only uses models that keep chats out of
-          training.
-        </p>
-      </header>
+    <PageFrame>
+      <PageHeader
+        title="Health"
+        description="Health stays out of your other chats, and only uses models that keep chats out of training."
+      />
       {state.kind === 'loading' ? (
         <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
           <Spinner size="sm" aria-hidden="true" />
@@ -87,7 +84,7 @@ export function HealthSpaceLanding() {
       ) : (
         <div
           role="status"
-          className="rounded-lg border border-border/60 bg-card px-5 py-4 text-sm text-foreground"
+          className="rounded-lg border border-border bg-card px-5 py-4 text-sm text-foreground"
         >
           <p>{state.kind === 'unavailable' ? UNAVAILABLE_COPY[state.reason] : OPEN_FAILED}</p>
           {state.kind === 'error' ? (
@@ -101,6 +98,6 @@ export function HealthSpaceLanding() {
           ) : null}
         </div>
       )}
-    </div>
+    </PageFrame>
   );
 }

@@ -36,7 +36,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Type `QA long` | An arrow button ("Send message") | 1 s |
-| 2 | Press Return | Numbered lines appear; the box is empty with the grey words "Follow up" | 5 s |
+| 2 | Press Return | Numbered lines appear; the box is empty with the grey words "Add a message. It waits until this is done." | 5 s |
 | 3 | Type `QA echo first` | A button "Send update" beside the square stop button | 2 s |
 | 4 | Press Return | A row with a clock above the box: "Queued: QA echo first", with "Edit" and "Cancel"; the box is empty | 2 s |
 | 5 | Type `QA echo second` | The words are in the box | 1 s |
@@ -294,7 +294,7 @@ First run: to confirm
 | 45 | Refresh | Click the microphone | Moving bars with an x, a square and an arrow | 5 s |
 | 46 | Refresh | Reload | The message box, no strip, no words added | 10 s |
 
-"Try again" after a failed transcription sends the same recording again. A recording that reaches the length limit says "Recording stopped at the length limit. What you said so far is being transcribed." States that need their own set-up, each BLOCKED if you cannot make it: refuse the microphone in Chrome, and the strip says "Microphone permission denied. Please allow access in your browser settings."; with no microphone, "No microphone found. Connect one and try again."; a browser that cannot record greys the button, "Voice input not supported in this browser", with the hint "Voice input is not supported in this browser. Try Chrome or Edge."; a used-up allowance shows "Upgrade" in the strip.
+"Try again" after a failed transcription sends the same recording again. A recording that reaches the length limit says "Recording stopped at the length limit. What you said so far is being transcribed." States that need their own set-up, each BLOCKED if you cannot make it: refuse the microphone in Chrome, and the strip says "Microphone permission denied. Please allow access in your browser settings."; with no microphone, "No microphone found. Connect one and try again."; a browser that cannot record greys the button, "Voice input not supported in this browser", with the hint "Voice input is not supported in this browser. Try Chrome or Edge."; a used-up allowance shows "Upgrade" in the strip; a new member of a workspace whose seats are used up reads "The usage included with your workspace’s seats is used up for this billing period."
 
 ### Pass
 

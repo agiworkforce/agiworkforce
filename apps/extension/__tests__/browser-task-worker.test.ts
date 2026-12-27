@@ -372,6 +372,24 @@ describe('a task whose panel closes while a panel in another window stays open',
   );
 });
 
+it('writes each receipt of a task for the account that runs it', async () => {
+  const { owner } = await worker.dispatch({ type: 'GET_CLOUD_AUTH_TOKEN', refresh: false });
+  let receipts: Array<{ runId: string }> = [];
+  const { runId } = await worker.runTask({
+    site: WIKI,
+    allowed: 'task',
+    calls: [CLICK],
+    page: PAGE,
+    beforeTurn: (turn) => {
+      if (turn === 1)
+        receipts = worker.stores['local']!['agi_automation_audit_outbox'] as typeof receipts;
+    },
+  });
+  expect(receipts.filter((receipt) => receipt.runId === runId)).toMatchObject([
+    { action: 'click', ownerAccountId: (owner as { accountId: string }).accountId },
+  ]);
+});
+
 it('says that the account changed when a task on a site allowed for it stops for that', async () => {
   const { end } = await worker.runTask({
     site: WIKI,

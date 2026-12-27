@@ -48,6 +48,25 @@ const mockGetAuthToken = jest.fn<Promise<string | null>, []>();
 const mockReleasePush = jest.fn<Promise<void>, [string, string?]>();
 const mockRevokeSiri = jest.fn<Promise<void>, [string, unknown]>();
 
+const mockKeychain = new Map<string, string>();
+const mockDeleteKeychainItem = jest.fn(async (key: string) => {
+  mockKeychain.delete(key);
+});
+jest.mock('expo-secure-store', () => ({
+  AFTER_FIRST_UNLOCK: 'after-first-unlock',
+  getItemAsync: async (key: string) => mockKeychain.get(key) ?? null,
+  setItemAsync: async (key: string, value: string) => void mockKeychain.set(key, value),
+  deleteItemAsync: (key: string) => mockDeleteKeychainItem(key),
+}));
+const mockStorage = new Map<string, string>();
+jest.mock('@/lib/mmkv', () => ({
+  storage: {
+    getString: (key: string) => mockStorage.get(key),
+    set: (key: string, value: string) => mockStorage.set(key, value),
+    delete: (key: string) => mockStorage.delete(key),
+  },
+}));
+
 jest.mock('@clerk/expo', () => ({ getClerkInstance: () => mockClerk }));
 jest.mock('@/src/integrations/clerk', () => ({ CLERK_PUBLISHABLE_KEY: 'pk_test_fixture' }));
 jest.mock('@/services/authSession', () => ({ getAuthToken: () => mockGetAuthToken() }));
@@ -86,6 +105,22 @@ jest.mock('@/src/features/chat/store/appModeStore', () => ({
   useChatAppModeStore: { getState: () => ({ appMode: 'cloud' }) },
 }));
 
+import {
+  CLERK_CLIENT_TOKEN_KEY,
+  clerkResourceCacheBase,
+  endLoggedOutClerkSessions,
+  finishInterruptedSignOut,
+} from '@/src/features/auth/services/clerkCredential';
+import type * as ClerkSessionRecord from '@/src/features/auth/services/clerkSessionRecord';
+import {
+  __resetClerkSessionRecordForTests,
+  isLoggedOutClerkSession,
+  rememberClerkSessions,
+} from '@/src/features/auth/services/clerkSessionRecord';
+import {
+  readDeviceAccounts,
+  type DeviceAccountsClerk,
+} from '@/src/features/accounts/deviceAccounts';
 import { useAuthStore } from '@/src/features/auth/store';
 
 function deferred<T>() {
@@ -110,12 +145,18 @@ function replacedBy(next: FakeSession) {
   signedInAs(next);
 }
 
+const clerkKeys = () => [...mockKeychain.keys()].filter((key) => key.startsWith('__clerk_'));
+
 async function flush() {
   for (let turn = 0; turn < 5; turn += 1) await Promise.resolve();
 }
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockStorage.clear();
+  mockKeychain.clear();
+  __resetClerkSessionRecordForTests();
+  mockKeychain.set(CLERK_CLIENT_TOKEN_KEY, 'client-token');
   signedInAs(ENDING);
   mockGetAuthToken.mockResolvedValue('token-for-sess_a1');
   mockReleasePush.mockResolvedValue(undefined);
@@ -249,5 +290,198 @@ describe('a log-out keeps to the session it was started for', () => {
 
     expect(mockClerk.signOut).not.toHaveBeenCalled();
     expect(mockClerk.session).toBe(REPLACEMENT);
+  });
+});
+
+/** clerk-js swallows a network failure, clears its own session and leaves the client as it was. */
+function clerkCannotReachServer() {
+  mockClerk.signOut.mockImplementation(async () => {
+    mockClerk.session = null;
+  });
+}
+
+function clerkRefuses() {
+  mockClerk.signOut.mockRejectedValue(new Error('503'));
+}
+
+describe('a log-out the server did not confirm leaves no credential on the phone', () => {
+  const cachedClient = `${clerkResourceCacheBase('__clerk_cache_client', 'pk_test_fixture')}-A`;
+  const signOutAsBuilt = mockClerk.signOut.getMockImplementation()!;
+
+  beforeEach(() => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mockKeychain.set(`${cachedClient}-complete`, 'true');
+    mockKeychain.set(`${cachedClient}-metadata`, JSON.stringify({ totalChunks: 1 }));
+    mockKeychain.set(`${cachedClient}-chunk-0`, 'signed-in client');
+  });
+
+  afterEach(() => {
+    mockClerk.signOut.mockImplementation(signOutAsBuilt);
+    jest.restoreAllMocks();
+  });
+
+  it.each([
+    ['the network is down', clerkCannotReachServer, 'signOut'],
+    ['the server refuses', clerkRefuses, 'signOut'],
+    ['the network is down', clerkCannotReachServer, 'signOutAllAccounts'],
+  ] as const)('when %s', async (_label, fail, action) => {
+    fail();
+
+    await expect(useAuthStore.getState()[action]()).resolves.toEqual({ serverConfirmed: false });
+
+    expect(clerkKeys()).toEqual([]);
+  });
+
+  it('keeps the client token when the server confirmed the log-out', async () => {
+    await expect(useAuthStore.getState().signOut()).resolves.toEqual({ serverConfirmed: true });
+
+    expect(mockKeychain.has(CLERK_CLIENT_TOKEN_KEY)).toBe(true);
+    await finishInterruptedSignOut();
+    expect(mockKeychain.has(CLERK_CLIENT_TOKEN_KEY)).toBe(true);
+  });
+
+  it('keeps the credential of an account that signed in while the log-out waited', async () => {
+    const gate = deferred<void>();
+    mockReleasePush.mockImplementationOnce(() => gate.promise);
+
+    const ending = useAuthStore.getState().signOut();
+    await flush();
+    replacedBy(REPLACEMENT);
+    gate.resolve(undefined);
+    await ending;
+    await finishInterruptedSignOut();
+
+    expect(mockKeychain.has(CLERK_CLIENT_TOKEN_KEY)).toBe(true);
+  });
+
+  it('is finished at the next launch when the app closed before the log-out ended', async () => {
+    mockReleasePush.mockImplementationOnce(() => new Promise<void>(() => undefined));
+    void useAuthStore.getState().signOut();
+    await flush();
+    expect(mockKeychain.has(CLERK_CLIENT_TOKEN_KEY)).toBe(true);
+
+    await finishInterruptedSignOut();
+    expect(clerkKeys()).toEqual([]);
+    expect(mockStorage.size).toBe(0);
+  });
+
+  it('is tried again at the next launch when the keychain could not be cleared', async () => {
+    clerkCannotReachServer();
+    mockDeleteKeychainItem.mockRejectedValueOnce(new Error('keychain busy'));
+
+    await expect(useAuthStore.getState().signOut()).resolves.toEqual({ serverConfirmed: false });
+    expect(mockKeychain.has(CLERK_CLIENT_TOKEN_KEY)).toBe(true);
+
+    await finishInterruptedSignOut();
+    expect(clerkKeys()).toEqual([]);
+  });
+
+  it('clears the credential when the log-out starts before Clerk has loaded', async () => {
+    const client = mockClerk.client;
+    mockClerk.session = null;
+    (mockClerk as { client: unknown }).client = undefined;
+
+    await expect(useAuthStore.getState().signOutAllAccounts()).resolves.toEqual({
+      serverConfirmed: false,
+    });
+    expect(clerkKeys()).toEqual([]);
+    mockClerk.client = client;
+  });
+});
+
+/**
+ * Clerk's own iOS and Android SDK keeps a second copy of the client token that no JS call can
+ * remove, and `@clerk/expo` signs the phone in from it when its own copy is gone.
+ */
+describe('a session this phone logged out of', () => {
+  const signOutAsBuilt = mockClerk.signOut.getMockImplementation()!;
+  const clerk = mockClerk as unknown as DeviceAccountsClerk;
+
+  /** A new process: nothing in memory, the same keychain. */
+  async function relaunched(): Promise<typeof ClerkSessionRecord> {
+    let record!: typeof ClerkSessionRecord;
+    jest.isolateModules(() => {
+      record = jest.requireActual<typeof ClerkSessionRecord>(
+        '@/src/features/auth/services/clerkSessionRecord',
+      );
+    });
+    await record.loadClerkSessionRecord();
+    return record;
+  }
+
+  afterEach(() => mockClerk.signOut.mockImplementation(signOutAsBuilt));
+
+  it('is still refused after a relaunch, once app storage was erased too', async () => {
+    clerkCannotReachServer();
+    await useAuthStore.getState().signOut();
+    mockStorage.clear();
+
+    const record = await relaunched();
+    expect(record.isLoggedOutClerkSession('sess_a1')).toBe(true);
+    expect(record.isLoggedOutClerkSession('sess_a2')).toBe(false);
+  });
+
+  it('is refused when the app closed while the log-out waited', async () => {
+    mockReleasePush.mockImplementationOnce(() => new Promise<void>(() => undefined));
+    void useAuthStore.getState().signOut();
+    await flush();
+
+    expect((await relaunched()).isLoggedOutClerkSession('sess_a1')).toBe(true);
+  });
+
+  it('is known from its last sign-in when Clerk never loaded for the log-out', async () => {
+    rememberClerkSessions(['sess_held']);
+    const client = mockClerk.client;
+    mockClerk.session = null;
+    (mockClerk as { client: unknown }).client = undefined;
+    await useAuthStore.getState().signOutAllAccounts();
+    mockClerk.client = client;
+
+    expect((await relaunched()).isLoggedOutClerkSession('sess_held')).toBe(true);
+  });
+
+  it('is ended on the server when it comes back, and no other session is', async () => {
+    clerkCannotReachServer();
+    await useAuthStore.getState().signOut();
+    mockClerk.signOut.mockClear().mockImplementation(signOutAsBuilt);
+    mockClerk.client.signedInSessions = [ENDING, REPLACEMENT];
+    mockClerk.session = REPLACEMENT;
+
+    expect(readDeviceAccounts(clerk).accounts.map((account) => account.sessionId)).toEqual([
+      'sess_b1',
+    ]);
+    await endLoggedOutClerkSessions(clerk);
+
+    expect(mockClerk.signOut.mock.calls).toEqual([[{ sessionId: 'sess_a1' }]]);
+    expect(mockClerk.client.signedInSessions).toEqual([REPLACEMENT]);
+    expect(isLoggedOutClerkSession('sess_b1')).toBe(false);
+  });
+
+  it('is left to the log-out that still needs it to release the phone', async () => {
+    const gate = deferred<void>();
+    mockReleasePush.mockImplementationOnce(() => gate.promise);
+    const ending = useAuthStore.getState().signOut();
+    await flush();
+
+    await endLoggedOutClerkSessions(clerk);
+    expect(mockClerk.signOut).not.toHaveBeenCalled();
+
+    gate.resolve(undefined);
+    await expect(ending).resolves.toEqual({ serverConfirmed: true });
+  });
+
+  it('is not reported as ended when the connection drops after the next account took over', async () => {
+    mockClerk.__internal_environment.authConfig.singleSessionMode = false;
+    mockClerk.client.signedInSessions = [ENDING, REPLACEMENT];
+    mockClerk.signOut.mockImplementation(async () => undefined);
+    try {
+      await expect(useAuthStore.getState().signOut()).resolves.toEqual({ serverConfirmed: false });
+      expect(mockClerk.session).toBe(REPLACEMENT);
+      expect(readDeviceAccounts(clerk).accounts.map((account) => account.sessionId)).toEqual([
+        'sess_b1',
+      ]);
+    } finally {
+      mockClerk.__internal_environment.authConfig.singleSessionMode = true;
+    }
   });
 });

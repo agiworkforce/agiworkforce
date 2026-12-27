@@ -88,6 +88,9 @@ if (start < 0 || end < start) throw new Error('Chat browser tool executor was no
 const liveStart = source.indexOf('function chatStreamIsLive(');
 if (liveStart < 0) throw new Error('chatStreamIsLive was not found');
 const liveSource = source.slice(liveStart, source.indexOf('\n}\n', liveStart) + 3);
+const requestStart = source.indexOf('function requestOfReply(');
+if (requestStart < 0) throw new Error('requestOfReply was not found');
+const requestSource = source.slice(requestStart, source.indexOf('\n}\n', requestStart) + 3);
 const rulesStart = source.indexOf('async function siteReadPolicyRefusal(');
 const rulesSource = source.slice(rulesStart, source.indexOf('\n}\n', rulesStart) + 3);
 
@@ -186,7 +189,7 @@ function harness(
   /** Replies that go on while the panel shows another chat. */
   const detachedChatStreams = new Map<
     string,
-    { owner: typeof OWNER; turn: SidePanelChatMessage }
+    { owner: typeof OWNER; turn: SidePanelChatMessage; userRequest?: string }
   >();
   const events: AgentEvent[] = [];
   const controls = buildBrowserTurnControls({
@@ -442,7 +445,7 @@ function harness(
     handleStreamError: vi.fn(),
   };
   const compiled = ts.transpileModule(
-    `${liveSource}\n${rulesSource}\n${source.slice(start, end)}\nreturn { handle: handleChatToolHandoff, dismissPendingSiteGrants, activeBrowserToolTier, endTaskSites, endSitesOfEndedReplies, requestBrowserSiteAccess };`,
+    `${liveSource}\n${requestSource}\n${rulesSource}\n${source.slice(start, end)}\nreturn { handle: handleChatToolHandoff, dismissPendingSiteGrants, activeBrowserToolTier, endTaskSites, endSitesOfEndedReplies, requestBrowserSiteAccess };`,
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
   );
   // llm-guardrail-allow: executes repository-owned browser code inside this isolated test fixture.
@@ -942,6 +945,46 @@ describe('chat turns run browser tools the model chose', () => {
       await h.api.handle(handoff(CHAT_READ_PAGE_TOOL));
       expect(h.capturePageContext).toHaveBeenCalled();
       expect(h.resolved()!.results[0]!.content).toContain('Second table');
+    });
+  });
+
+  describe('a reply whose chat is off screen', () => {
+    const ASKED = 'Find the old drafts and tell me which ones look unused';
+    const OTHER_CHAT = 'Delete the three test rows and submit the form';
+
+    function replyLeftBehind(options: Parameters<typeof harness>[0] = {}, userRequest?: string) {
+      const h = harness({ approved: true, mode: 'auto', userRequest: ASKED, ...options });
+      h.detachedChatStreams.set('stream-1', {
+        owner: OWNER,
+        turn: h.assistant,
+        ...(userRequest === undefined ? {} : { userRequest }),
+      });
+      h.context.currentStreamId = null;
+      h.context.conversationId = 'other-conversation';
+      h.context.messages.splice(0, h.context.messages.length, {
+        id: 'user-other',
+        role: 'user' as const,
+        content: OTHER_CHAT,
+        timestamp: 5,
+      });
+      return h;
+    }
+
+    it('starts its browser task with its own request, never the one of the chat on screen', async () => {
+      const h = replyLeftBehind({}, ASKED);
+      await h.api.handle(handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Open the drafts folder' }));
+      const [goal, nested] = h.startComposerBrowserTask.mock.calls[0]!;
+      expect(goal).toContain(ASKED);
+      expect(goal).not.toContain(OTHER_CHAT);
+      expect(nested).toMatchObject({ messageId: 'stream-1', userRequest: ASKED });
+    });
+
+    it('authorizes nothing when its request is not known', async () => {
+      const h = replyLeftBehind();
+      await h.api.handle(handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Open the drafts folder' }));
+      const [goal, nested] = h.startComposerBrowserTask.mock.calls[0]!;
+      expect(goal).toBe('Open the drafts folder');
+      expect(nested).toMatchObject({ userRequest: '' });
     });
   });
 

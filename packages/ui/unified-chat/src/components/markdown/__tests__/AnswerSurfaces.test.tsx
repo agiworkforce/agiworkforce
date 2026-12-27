@@ -442,7 +442,7 @@ describe('answer blocks this round adds or repairs', () => {
     expect(container.querySelectorAll('.code-block-container')).toHaveLength(1);
   });
 
-  it('underlines a link and marks one that opens elsewhere', () => {
+  it('underlines a link and opens another site in its own tab', () => {
     const { container } = render(
       <MarkdownContent
         content={'[OpenAI](https://openai.com?utm_source=chatgpt.com) and [notes](#notes).'}
@@ -452,7 +452,7 @@ describe('answer blocks this round adds or repairs', () => {
 
     expect(external?.getAttribute('href')).toBe('https://openai.com/');
     expect(external?.className).toContain('underline');
-    expect(external?.querySelector('[data-external-link-icon]')).not.toBeNull();
-    expect(local?.querySelector('[data-external-link-icon]')).toBeNull();
+    expect(external?.getAttribute('target')).toBe('_blank');
+    expect(local?.getAttribute('target')).toBeNull();
   });
 });

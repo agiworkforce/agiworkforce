@@ -113,7 +113,7 @@ export function DeskInbox({
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Reference, email, account id or subject"
+            placeholder="Search cases"
             className="min-h-9 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           <button

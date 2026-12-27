@@ -53,7 +53,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Use cases**
 
 - Write research questions in Notes and ask the notebook chat to address them.
-- Save a briefing answer to the notebook as 'Answer from <chat title>.md'.
+- Save a briefing answer to the notebook as 'Answer from <chat title> (<message id end>).md'.
 - View notes as a read-only member of a shared notebook.
 
 ## 2. User experience
@@ -90,7 +90,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Toasts for success and 'Your notes were not saved'.
 - Leaving with unsaved notes shows a discard dialog: 'Your notes have not been saved. If you leave now, they will be lost.' (ProjectNotes.tsx:137-140).
-- A source file named Notes.md, or 'Answer from <title>.md', or 'Saved answer.md' (project-answer-save.ts:21-29).
+- A source file named Notes.md, or 'Answer from <title> (<message id end>).md', or 'Saved answer (<message id end>).md' (project-answer-save.ts:21-29).
 
 **Settings**
 
@@ -242,7 +242,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: No editor; text or 'No notes yet.'
 - **Save answer**
   1. In a notebook chat open an answer menu, choose Save to project.
-  - Expected: Toast 'Saved to <name>'; file 'Answer from <title>.md' in Sources.
+  - Expected: Toast 'Saved to <name>'; file 'Answer from <title> (<message id end>).md' in Sources.
 
 **Where to look when it fails**
 

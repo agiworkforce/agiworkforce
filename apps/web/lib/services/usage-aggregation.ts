@@ -33,6 +33,15 @@ export const SETTLED = `status = 'completed'`;
  */
 export const UNSETTLED = `status = any (array['reserving', 'reserved', 'provider_started', 'outcome_unknown'])`;
 
+export const SEARCH_QUOTA_FEATURE = 'search';
+export const SANDBOX_COMPUTE_QUOTA_FEATURE = 'sandbox_compute';
+
+/**
+ * A request the caller sent. A search or a sandbox that a request starts is
+ * booked as a row of its own: its cost counts, but it is not another request.
+ */
+export const SENT_BY_CALLER = `coalesce(usage->>'quotaFeature', '') <> all (array['${SEARCH_QUOTA_FEATURE}', '${SANDBOX_COMPUTE_QUOTA_FEATURE}'])`;
+
 /**
  * Token counts live in the `usage` jsonb rather than in columns. Coalesced to
  * zero so a provider that reported no usage lowers nothing but the token count,

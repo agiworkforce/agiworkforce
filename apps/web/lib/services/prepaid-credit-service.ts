@@ -55,6 +55,24 @@ export async function openPrepaidCreditPeriod(
 }
 
 /**
+ * Closes the usage period of a plan that ended before its period did, and moves
+ * the bought and given credits in it to the period that is open next. The balance
+ * reads the open period that ends last, so a period left open would hide the
+ * allowance of a Team seat the person still holds. Take `lockCreditAccount`
+ * before locking any row in the same transaction. A repeat changes nothing.
+ */
+export async function endPlanCreditPeriod(
+  db: DatabaseAdapter,
+  userId: string,
+  subscriptionId: string,
+): Promise<void> {
+  await db.query('select public.end_plan_credit_period($1::text, $2::uuid)', [
+    userId,
+    subscriptionId,
+  ]);
+}
+
+/**
  * Brings bought credits back within reach where no one came to do it: a balance
  * an ended plan left behind is reopened, and one that a plan-free period still
  * holds beside an open plan moves to the plan. Its expiry date and the reminder
@@ -149,13 +167,31 @@ export async function lockCreditAccount(db: DatabaseAdapter, userId: string): Pr
   await db.query('select public.lock_credit_account($1::text)', [userId]);
 }
 
+/**
+ * A build from before migration 0488 shows and saves this switch on the
+ * subscription, so both places move together for as long as production can be
+ * rolled back to one (`docs/runbooks/release-rollback.md`). The subscription is
+ * passed over while someone else is changing it: a purchase holds the account's
+ * lock here and a plan update waits for that lock with its row in hand. The
+ * runbook copies the switch again after a rollback.
+ */
 export async function setUsageCreditsEnabled(
   db: DatabaseAdapter,
   userId: string,
   enabled: boolean,
 ): Promise<boolean> {
   const rows = await db.query<{ id: string }>(
-    `update public.profiles
+    `with free_subscription as (
+       select id from public.subscriptions
+        where user_id = $1 and overage_enabled is distinct from $2
+          for no key update skip locked
+     ), subscription_copy as (
+       update public.subscriptions subscription_row
+          set overage_enabled = $2, updated_at = now()
+         from free_subscription
+        where subscription_row.id = free_subscription.id
+     )
+     update public.profiles
         set usage_credits_enabled = $2, updated_at = now()
       where id = $1
       returning id`,

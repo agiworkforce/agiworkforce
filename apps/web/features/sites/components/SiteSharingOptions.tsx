@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from '@shared/lib/utils';
 import { Label, RadioGroup, RadioGroupItem } from '@agiworkforce/ui';
 import { SITE_VISIBILITY_DESCRIPTIONS } from '../lib/site-format';
 import type { SiteVisibility } from '../services/sites-service';
@@ -40,7 +41,7 @@ export function SiteSharingOptions({
           <Label
             key={option}
             htmlFor={`${idPrefix}-${option}`}
-            className="flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--chat-border)] px-3 py-3 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
+            className="flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--chat-border)] px-3 py-3 has-[:disabled]:cursor-not-allowed"
           >
             <RadioGroupItem
               id={`${idPrefix}-${option}`}
@@ -49,10 +50,15 @@ export function SiteSharingOptions({
               className="mt-0.5"
             />
             <span className="flex flex-col gap-0.5">
-              <span className="text-sm font-medium text-[var(--chat-text-primary)]">
+              <span
+                className={cn(
+                  'text-sm font-medium',
+                  unavailable ? 'text-[var(--chat-text-muted)]' : 'text-[var(--chat-text-primary)]',
+                )}
+              >
                 {OPTION_LABELS[option]}
               </span>
-              <span className="text-xs text-[var(--chat-text-muted)]">
+              <span className="text-xs text-[var(--chat-text-secondary)]">
                 {unavailable
                   ? 'Join or create a workspace to share with its members only.'
                   : SITE_VISIBILITY_DESCRIPTIONS[option]}

@@ -4,7 +4,7 @@ import { WorkspaceIdentityPanels } from '@/features/workspace-console/components
 
 export const metadata: Metadata = {
   title: 'Identity',
-  description: 'Single sign-on, domain verification, and SCIM directory provisioning.',
+  description: 'Domain verification and SCIM directory provisioning.',
 };
 
 export default function WorkspaceIdentityPage() {

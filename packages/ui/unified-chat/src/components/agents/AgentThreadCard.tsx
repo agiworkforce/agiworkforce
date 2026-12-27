@@ -57,7 +57,7 @@ export function AgentThreadCard({ card, ageLabel, onOpen, className }: AgentThre
             onOpen(link);
           }}
           className={cn(
-            'inline-flex h-9 w-fit items-center rounded-md px-1 text-sm font-medium text-foreground underline underline-offset-4',
+            'inline-flex h-9 w-fit items-center rounded-md px-1 text-sm font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-4',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             'pointer-coarse:min-h-11',
           )}

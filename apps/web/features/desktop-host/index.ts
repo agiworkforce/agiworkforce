@@ -9,7 +9,9 @@ export {
   actOnAgiCode,
   hideAgiCode,
   noteAgiCodeSetting,
+  onAgiCodeAsk,
   onAgiCodeState,
+  openAgiCodeSettings,
   openAgiCodeThread,
   showAgiCode,
   useAgiCodePresence,
@@ -172,6 +174,7 @@ export { useHostCommands } from './hooks/use-host-commands';
 export { useHostShortcuts, type HostShortcutRow } from './hooks/use-host-shortcuts';
 export { CODE_AGENT_MODE_CYCLE_ROW, CODE_AGENT_MODE_CYCLE_SHORTCUT } from './lib/code-shortcuts';
 export { useHostNavigation, type HostNavigationControls } from './hooks/use-host-navigation';
+export { useWindowFullScreen } from './hooks/use-window-full-screen';
 export { useWindowZoom } from './hooks/use-window-zoom';
 export { useDesktopVoiceHotkey, useDesktopWindowHidden } from './hooks/use-desktop-voice-hotkey';
 export { usePairedDesktop, type PairedDesktop } from './hooks/use-paired-desktop';

@@ -956,6 +956,35 @@ describe('shared LibraryView', () => {
     });
   });
 
+  describe('the keyboard in the list view', () => {
+    const previewable = { ...ITEM, previewable: true };
+
+    async function listView() {
+      render(<LibraryView transport={makeTransport({ listPage: pageOf([previewable]) })} />);
+      await screen.findByText('quarterly-report.pdf');
+      fireEvent.click(screen.getByRole('button', { name: 'List view' }));
+    }
+
+    // fireEvent answers false when a handler cancelled the key, which is what
+    // stops the browser from pressing the focused button.
+    it('lets Enter press the Actions button and the items of its menu', async () => {
+      await listView();
+      const actions = screen.getByRole('button', { name: 'Actions for quarterly-report.pdf' });
+      expect(fireEvent.keyDown(actions, { key: 'Enter' })).toBe(true);
+      fireEvent.click(actions);
+      for (const item of screen.getAllByRole('menuitem')) {
+        expect(fireEvent.keyDown(item, { key: 'Enter' })).toBe(true);
+      }
+      expect(screen.queryByTestId('library-file-viewer')).toBeNull();
+    });
+
+    it('still opens the file when Enter is pressed on the row itself', async () => {
+      await listView();
+      fireEvent.keyDown(screen.getByTestId('library-row'), { key: 'Enter' });
+      expect(await screen.findByTestId('library-file-viewer')).toBeTruthy();
+    });
+  });
+
   describe('handing a file to chat and projects', () => {
     it('offers no hand-off actions for a host that supplies none', async () => {
       render(<LibraryView transport={makeTransport()} />);
@@ -1244,6 +1273,19 @@ describe('shared LibraryView', () => {
       await screen.findByTestId('library-empty-state');
       expect(screen.getByText('Your library is empty')).toBeTruthy();
       expect(screen.getByRole('button', { name: /Upload a file/ })).toBeTruthy();
+    });
+
+    it('does not call the library empty when only the chosen kind is', async () => {
+      render(
+        <LibraryView
+          transport={makeTransport({ listPage: pageOf([]), uploadFiles: async () => {} })}
+        />,
+      );
+      await screen.findByTestId('library-empty-state');
+      fireEvent.click(screen.getByRole('tab', { name: 'Videos' }));
+
+      expect(await screen.findByText('Nothing of this kind yet')).toBeTruthy();
+      expect(screen.queryByText('Your library is empty')).toBeNull();
     });
 
     it('explains retention when Recently deleted is empty and offers no upload there', async () => {
@@ -1685,7 +1727,7 @@ describe('shared LibraryView', () => {
       render(<LibraryView transport={makeTransport({ listPage: pageOf([PROJECT_FILE]) })} />);
 
       expect(await screen.findByText('lighthouse notes.txt')).toBeTruthy();
-      expect(screen.getAllByText((text) => text.startsWith('QA Garden · ')).length).toBeGreaterThan(
+      expect(screen.getAllByText((text) => text.startsWith('QA Garden, ')).length).toBeGreaterThan(
         0,
       );
     });

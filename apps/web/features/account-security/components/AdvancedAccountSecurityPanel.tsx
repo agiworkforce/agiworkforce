@@ -15,6 +15,7 @@ import {
   useConfirmAction,
 } from '@agiworkforce/ui';
 import { ShieldCheck } from 'lucide-react';
+import { toAsciiDigits } from '@agiworkforce/types';
 import {
   ACCOUNT_SECURITY_CREDENTIAL_NAME_MAX_LENGTH,
   ACCOUNT_SECURITY_ENROLLMENT_CODE_LENGTH,
@@ -31,6 +32,7 @@ import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@features/settings/hooks/useStepUp';
 import { isPasskeyCancellation } from '@features/settings/lib/passkey-cancellation';
 import { toUserMessage } from '@/lib/user-error-message';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import {
   AccountSecurityRequestError,
   addCredential,
@@ -85,7 +87,7 @@ function describeCredential(credential: AccountSecurityCredential): string {
     credential.worksAcrossDevices ? 'Works across devices' : 'This device only',
     `Added ${formatWhen(credential.createdAt)}`,
     credential.lastUsedAt ? `Last used ${formatWhen(credential.lastUsedAt)}` : 'Not used yet',
-  ].join(' · ');
+  ].join(', ');
 }
 
 function quietFailure(error: unknown): boolean {
@@ -220,7 +222,7 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
   const isCurrent = useCallback(() => mounted.current && session.isCurrent(), [session]);
   const [emailCode, setEmailCode] = useState('');
   const { withStepUp, dialog: stepUpDialog } = useStepUp();
-  const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
 
   const refresh = useCallback(async () => {
     try {
@@ -447,7 +449,7 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
       {stepUpDialog}
       {confirmDialog}
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-foreground">
+        <CardTitle className="flex items-center gap-2 text-h5 text-foreground">
           <ShieldCheck
             className={enrolled ? 'h-4 w-4 text-success-text' : 'h-4 w-4 text-muted-foreground'}
             aria-hidden="true"
@@ -457,7 +459,7 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
         <CardDescription className="text-xs">
           {status?.state === 'enrolled'
             ? `On since ${formatWhen(status.enrolledAt)}. Every sign-in needs one of your passkeys or security keys.`
-            : 'For accounts at higher risk. Sign-in needs a passkey or security key; recovery is stricter.'}
+            : 'For accounts that others may try to break into. Sign-in needs a passkey or security key; recovery is stricter.'}
         </CardDescription>
       </CardHeader>
 
@@ -629,7 +631,9 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
               maxLength={CODE_LENGTH}
               value={emailCode}
               disabled={busy}
-              onChange={(event) => setEmailCode(event.target.value.replace(/\D/g, ''))}
+              onChange={(event) =>
+                setEmailCode(toAsciiDigits(event.target.value).replace(/\D/g, ''))
+              }
               className="max-w-40 tracking-widest"
             />
             <div className="flex flex-wrap gap-2">

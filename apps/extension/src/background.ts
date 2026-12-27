@@ -441,7 +441,10 @@ import {
   CONVERSATION_SYNC_RETRY_ALARM,
   SYNC_SWEEP_ALARM,
 } from './features/cloud-bridge/conversationSync';
-import { watchCloudMirroringEnabled } from './features/privacy/cloudMirroring';
+import {
+  readCloudMirroringEnabled,
+  watchCloudMirroringEnabled,
+} from './features/privacy/cloudMirroring';
 import { installBackgroundErrorReporting } from './features/observability/errorReporting';
 import {
   browserModelFallback,
@@ -8285,6 +8288,7 @@ async function handleMessageAsync(
         fallbackAfterProviderRejection,
         ...(cuMsg.pageContext ? { pageContext: cuMsg.pageContext } : {}),
         runId: lease.runId,
+        accountId: lease.authOwner.accountId,
         signal: lease.controller.signal,
         assertOwnership: async () => {
           await callerTask?.assertAuthority();
@@ -9568,7 +9572,7 @@ async function captureCurrentPage(): Promise<void> {
 }
 
 async function handleChatMessage(
-  message: Omit<ChatMessageMessage, 'owner'> & {
+  requested: Omit<ChatMessageMessage, 'owner'> & {
     owner?: ManagedCloudOwner;
   },
   _sender: chrome.runtime.MessageSender,
@@ -9579,6 +9583,12 @@ async function handleChatMessage(
   if (admissionSignal?.aborted) {
     return scheduledTaskError('cancelled', 'The scheduled task was disabled or deleted.');
   }
+  // Naming the account chat makes the server save the reply there. A temporary chat, which has no
+  // local history, is not saved to the account and keeps its server chat id for context.
+  const message =
+    requested.historyConversationId && !(await readCloudMirroringEnabled())
+      ? { ...requested, conversationId: undefined, assistantMessageId: undefined }
+      : requested;
   const { clientInstanceId, id } = message;
   let streamKey: string;
   try {

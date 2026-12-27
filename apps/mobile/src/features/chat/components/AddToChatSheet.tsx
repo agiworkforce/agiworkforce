@@ -101,7 +101,7 @@ import {
   useLibraryPickerScope,
   type LibraryPickerScope,
 } from '@/src/features/library/useLibraryPickerScope';
-import { fetchLibraryPage } from '@/src/features/library/libraryClient';
+import { fetchLibraryPage, holdLibraryFileForChat } from '@/src/features/library/libraryClient';
 import { useLibraryThumbnail } from '@/src/features/library/useLibraryThumbnail';
 import { useCapability } from '@/src/lib/Capabilities';
 import {
@@ -545,6 +545,7 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
       if (appMode === 'cloud' && request !== libraryRequest.current) return;
       haptic();
       closeSheet();
+      if (appMode === 'cloud') holdLibraryFileForChat(pick.id);
       onAttachFromLibrary(pick.attachment);
     },
     [appMode, closeSheet, haptic, onAttachFromLibrary, pickerScope],

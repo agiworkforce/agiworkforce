@@ -63,7 +63,7 @@ export function SidePanelResizeHandle({ label }: { label: string }) {
       tabIndex={0}
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
-      className="absolute inset-y-0 -left-1 z-[var(--z-control)] w-2 cursor-col-resize touch-none bg-transparent transition-colors hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-none motion-reduce:transition-none"
+      className="absolute inset-y-0 -left-1 z-[var(--z-control)] w-2 cursor-col-resize touch-none bg-transparent transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none motion-reduce:transition-none"
     />
   );
 }

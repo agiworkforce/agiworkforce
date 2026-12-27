@@ -219,6 +219,27 @@ describe('POST /api/upgrade, Team seat quantity', () => {
     );
   });
 
+  it('changes nothing in Stripe when the buyer owns a workspace scheduled for deletion', async () => {
+    const answer = dbMocks.query.getMockImplementation()!;
+    dbMocks.query.mockImplementation(async (sql: string, params?: unknown[]) =>
+      sql.includes('from public.organizations workspace')
+        ? [{ deletion_scheduled: true }]
+        : answer(sql, params),
+    );
+
+    const response = await POST(
+      request({
+        plan: 'team',
+        billingInterval: 'monthly',
+        seats: 20,
+        previewToken: tokenFor(20),
+      }),
+    );
+
+    expect(response.status).toBe(409);
+    expect(stripeMocks.updateSubscription).not.toHaveBeenCalled();
+  });
+
   it('reads the profile row through the rls scoped handle when the subscription has no stored customer', async () => {
     dbMocks.query.mockImplementation(async (sql: string) => {
       if (sql.includes('from subscriptions')) {

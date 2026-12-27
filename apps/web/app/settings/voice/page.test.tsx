@@ -19,6 +19,6 @@ describe('Web Voice settings', () => {
     const { container } = render(<VoiceSettingsPage />);
 
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/chat?settings=voice'));
-    expect(container).toBeEmptyDOMElement();
+    expect(container).toHaveTextContent('Opening settings');
   });
 });

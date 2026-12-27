@@ -195,13 +195,13 @@ export interface VoicePickerOption {
 const DOT_CLASS =
   'h-3 min-h-0 w-3 rounded-full p-0 transition-colors pointer-coarse:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--chat-surface-elevated)]';
 
-export interface VoiceCarouselProps {
+interface VoiceCarouselProps {
   voices: readonly VoicePickerOption[];
   voiceUri: string | null;
   onVoiceChange: (uri: string) => void;
 }
 
-export function VoiceCarousel({ voices, voiceUri, onVoiceChange }: VoiceCarouselProps) {
+function VoiceCarousel({ voices, voiceUri, onVoiceChange }: VoiceCarouselProps) {
   const voiceIndex = Math.max(
     voices.findIndex((voice) => voice.voiceURI === voiceUri),
     0,
@@ -276,14 +276,14 @@ export function VoiceCarousel({ voices, voiceUri, onVoiceChange }: VoiceCarousel
   );
 }
 
-export interface VoiceLanguagePickerProps {
+interface VoiceLanguagePickerProps {
   language: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onLanguageChange: (language: string) => void;
 }
 
-export function VoiceLanguagePicker({
+function VoiceLanguagePicker({
   language,
   open,
   onOpenChange,

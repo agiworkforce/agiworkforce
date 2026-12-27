@@ -370,6 +370,49 @@ describe('GET /api/me, shared cloud contract', () => {
     },
   );
 
+  it.each([
+    ['past_due', { status: 'past_due', stripe_subscription_id: 'sub_own' }, 'stripe'],
+    ['paused in the store', { status: 'paused', apple_original_transaction_id: '1000' }, 'apple'],
+    ['over', { status: 'canceled', stripe_subscription_id: 'sub_own' }, null],
+    ['free', { status: 'active', plan_tier: 'free' }, null],
+  ] as const)(
+    'names the plan a seat holder pays for themselves beside the seat (%s)',
+    async (_case, over, source) => {
+      mockGetSubscription.mockResolvedValue({
+        id: 'subscription_own',
+        user_id: 'user_contract_1',
+        plan_tier: 'premium',
+        current_period_start: new Date('2026-09-05T00:00:00.000Z'),
+        current_period_end: new Date(SEAT_PERIOD_END),
+        cancel_at_period_end: false,
+        stripe_subscription_id: null,
+        stripe_price_id: null,
+        ...over,
+      });
+      mockNeonQuery.mockImplementation(async (sql: string) =>
+        sql.includes('from public.organization_members membership')
+          ? [seatCandidate()]
+          : [{ routing_preferences: { us_only: false } }],
+      );
+
+      const parsed = MeResponseSchema.parse(await (await GET(makeGetRequest())).json());
+
+      expect(parsed.plan).toMatchObject({ tier: 'team', subscription_source: 'manual' });
+      expect(parsed.own_subscription).toEqual(
+        source === null
+          ? undefined
+          : {
+              tier: 'premium',
+              display_name: 'Premium',
+              status: over.status,
+              current_period_end: Date.parse(SEAT_PERIOD_END) / 1000,
+              cancel_at_period_end: false,
+              subscription_source: source,
+            },
+      );
+    },
+  );
+
   it('reports a Premium seat member as Team with a Premium seat, never as a tier older clients cannot read', async () => {
     mockGetSubscription.mockResolvedValue(null);
     mockNeonQuery.mockImplementation(async (sql: string) =>

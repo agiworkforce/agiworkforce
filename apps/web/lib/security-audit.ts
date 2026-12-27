@@ -6,50 +6,10 @@ import { getNeonDb } from './server/neon-db';
 import { logger } from './logger';
 import { createError } from './errors';
 import { getRequestId } from './observability/trace-context';
-import { getKeyValueStore } from './server/key-value';
 import { trackAuditedProductEvent } from './server/product-analytics';
+import { markSecurityEventActivity } from './server/security-event-activity';
 import { auditDomainEvent, domainEventAuditFields } from './audit-domain-events';
 import { AUDIT_DETAIL_ARRAY_LIMIT } from './audit-detail-limits';
-
-/**
- * Counts writes to `security_audit_logs` since the last anomaly check, so the
- * page-security-anomalies cron can skip Postgres entirely when nothing new was
- * written. Best-effort: a marker failure never blocks the audit write it rides
- * along with.
- */
-export const SECURITY_EVENT_ACTIVITY_REDIS_KEY = 'agi-security-audit:pending-anomaly-check';
-const SECURITY_EVENT_ACTIVITY_TTL_SECONDS = 3_600;
-
-async function markSecurityEventActivity(): Promise<void> {
-  try {
-    const store = getKeyValueStore();
-    if (!store) return;
-    await store.increment(SECURITY_EVENT_ACTIVITY_REDIS_KEY);
-    await store.expire(SECURITY_EVENT_ACTIVITY_REDIS_KEY, SECURITY_EVENT_ACTIVITY_TTL_SECONDS);
-  } catch (error) {
-    logger.error({ error }, 'Security event activity marker update failed');
-  }
-}
-
-/**
- * `true`: events landed since the last check, consumed by resetting the
- * counter, so the anomaly cron should run `checkAlerts`. `false`: nothing new,
- * safe to skip Postgres. `null`: redis could not answer, so the caller should
- * fall through to running `checkAlerts` as it always has.
- */
-export async function consumePendingSecurityAnomalyCheck(): Promise<boolean | null> {
-  try {
-    const store = getKeyValueStore();
-    if (!store) return null;
-    const pending = await store.get<number>(SECURITY_EVENT_ACTIVITY_REDIS_KEY);
-    if (!pending) return false;
-    await store.delete(SECURITY_EVENT_ACTIVITY_REDIS_KEY);
-    return true;
-  } catch (error) {
-    logger.error({ error }, 'Security event activity marker check failed');
-    return null;
-  }
-}
 
 export type SecurityEventType =
   | 'auth_failed'

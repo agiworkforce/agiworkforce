@@ -157,7 +157,7 @@ describe('WorkspaceBillingSummary', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
   });
 
-  it('shows the read-only-only notice to a member console viewer', async () => {
+  it('shows the read-only notice and leaves the contract to its own permission check for a member', async () => {
     ready({
       organization: {
         id: 'org-1',
@@ -182,6 +182,6 @@ describe('WorkspaceBillingSummary', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('read-only');
-    expect(screen.queryByTestId('enterprise-contract')).toBeNull();
+    expect(screen.getByTestId('enterprise-contract')).toBeTruthy();
   });
 });

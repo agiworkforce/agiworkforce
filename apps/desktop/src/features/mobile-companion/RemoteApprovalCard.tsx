@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, X, AlertTriangle, Clock } from 'lucide-react';
+import { TOOL_APPROVAL_RISK_LABELS } from '@agiworkforce/cloud-contracts';
 import { cn } from '../../lib/utils';
 import { Button } from '@/ui/Button';
 import type { ApprovalRequest, ApprovalRiskLevel } from '../../stores/chat/toolStore';
@@ -7,17 +8,17 @@ import { useApprovalActions } from '../../hooks/useApprovalActions';
 
 const RISK_CONFIG: Record<ApprovalRiskLevel, { label: string; badge: string; border: string }> = {
   low: {
-    label: 'Low risk',
+    label: TOOL_APPROVAL_RISK_LABELS.low,
     badge: 'bg-emerald-100 text-emerald-700',
     border: 'border-slate-200',
   },
   medium: {
-    label: 'Medium risk',
+    label: TOOL_APPROVAL_RISK_LABELS.medium,
     badge: 'bg-amber-100 text-amber-700',
     border: 'border-amber-200',
   },
   high: {
-    label: 'High risk',
+    label: TOOL_APPROVAL_RISK_LABELS.high,
     badge: 'bg-rose-100 text-rose-700',
     border: 'border-rose-300',
   },

@@ -32,7 +32,7 @@ const SOURCE_OPTIONS: ReadonlyArray<{
   {
     key: 'project',
     label: 'Project instructions and files',
-    helper: 'From the project this schedule belongs to.',
+    helper: 'From the project this task belongs to.',
   },
   {
     key: 'memory',
@@ -87,7 +87,7 @@ export function ScheduleAccessFields({
   return (
     <section
       aria-labelledby="schedule-access-heading"
-      className="space-y-5 rounded-xl border border-border/70 bg-muted/20 p-4"
+      className="space-y-5 rounded-xl border border-border bg-card p-4"
     >
       <h3 id="schedule-access-heading" className="text-sm font-medium text-foreground">
         What Each Run Can Use
@@ -181,7 +181,7 @@ function ConnectorChoices({
           No connectors are connected.{' '}
           <Link
             href="/connectors"
-            className="font-medium text-foreground underline underline-offset-2"
+            className="font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2"
           >
             Connect one
           </Link>{' '}

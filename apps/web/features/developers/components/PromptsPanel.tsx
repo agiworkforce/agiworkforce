@@ -318,7 +318,7 @@ function PromptWorkspace({
           aria-busy={saving}
           onClick={() => void save()}
         >
-          {saving ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}
+          {saving ? <Spinner size="sm" aria-hidden="true" /> : null}
           Save as version {(prompt.latest?.version ?? 0) + 1}
         </Button>
       </div>
@@ -479,7 +479,7 @@ export function PromptsPanel({ api = promptsApi }: { api?: PromptsApi }) {
             disabled={creating || !newName.trim()}
             aria-busy={creating}
           >
-            {creating ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}
+            {creating ? <Spinner size="sm" aria-hidden="true" /> : null}
             Create
           </Button>
         </form>

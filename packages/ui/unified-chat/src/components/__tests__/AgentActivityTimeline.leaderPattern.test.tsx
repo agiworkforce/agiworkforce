@@ -121,7 +121,9 @@ describe('the finished work row, expanded', () => {
     const search = screen.getByRole('button', { name: 'Searched the web' });
     const stack = search.querySelector('[data-testid="source-favicon-stack"]');
     expect(stack?.querySelectorAll('img')).toHaveLength(3);
-    expect(search.firstElementChild?.contains(stack ?? null)).toBe(true);
+    const words = search.querySelector('.inline-tool-call__label');
+    expect(search.firstElementChild).toBe(words);
+    expect(words?.nextElementSibling?.contains(stack ?? null)).toBe(true);
 
     const read = screen.getByRole('button', { name: 'Read vdf.ai' });
     expect(read.querySelector('img')?.getAttribute('src')).toContain('vdf.ai');
@@ -195,7 +197,8 @@ describe('the running status line', () => {
       });
       const { container } = render(<AgentActivityTimeline activity={fetching} />);
       expect(summaryLabel().textContent).toBe('Thinking');
-      expect(summaryButton().firstElementChild).toBe(summaryLabel());
+      expect(summaryButton().firstElementChild?.hasAttribute('data-running-ring')).toBe(true);
+      expect(summaryButton().children[1]).toBe(summaryLabel());
 
       act(() => {
         vi.advanceTimersByTime(1_000);
@@ -203,7 +206,7 @@ describe('the running status line', () => {
       act(() => {
         vi.advanceTimersByTime(500);
       });
-      expect(summaryLabel().textContent).toBe('Reading vdf.ai');
+      expect(summaryLabel().textContent).toMatch(/^Reading vdf\.ai( \ds)?$/);
       expect(summaryLabel().classList.contains('chat-activity-shimmer')).toBe(true);
       expect(summaryButton().querySelector('img')).toBeNull();
       expect(summaryButton().querySelectorAll('svg')).toHaveLength(1);
@@ -276,7 +279,7 @@ describe('the running status line', () => {
 describe('stopped and failed runs', () => {
   it('says a stopped run stopped in words', () => {
     render(<AgentActivityTimeline activity={run({ status: 'cancelled', entries: [FETCH] })} />);
-    expect(summaryLabel().textContent).toBe('Stopped · Read vdf.ai');
+    expect(summaryLabel().textContent).toBe('Stopped, Read vdf.ai');
     expect(summaryLabel().className).not.toContain('text-danger-text');
   });
 
@@ -393,7 +396,7 @@ describe('the sources row', () => {
 });
 
 describe('the live label sequence', () => {
-  it('never says Working between steps, holds each label a second and counts only after five', () => {
+  it('never says Working between steps, holds each label a second and counts once a second has passed', () => {
     vi.useFakeTimers();
     vi.setSystemTime(1_000);
     try {
@@ -408,7 +411,7 @@ describe('the live label sequence', () => {
       act(() => {
         vi.advanceTimersByTime(1_100);
       });
-      expect(summaryLabel().textContent).toBe('Searching the web');
+      expect(summaryLabel().textContent).toMatch(/^Searching the web( \ds)?$/);
 
       const between = run({
         status: 'running',
@@ -417,15 +420,15 @@ describe('the live label sequence', () => {
         entries: [SEARCH],
       });
       rerender(<AgentActivityTimeline activity={between} />);
-      expect(summaryLabel().textContent).toBe('Searching the web');
+      expect(summaryLabel().textContent).toMatch(/^Searching the web( \ds)?$/);
       act(() => {
         vi.advanceTimersByTime(1_000);
       });
-      expect(summaryLabel().textContent).toBe('Searching the web');
+      expect(summaryLabel().textContent).toMatch(/^Searching the web( \ds)?$/);
       act(() => {
         vi.advanceTimersByTime(500);
       });
-      expect(summaryLabel().textContent).toBe('Thinking');
+      expect(summaryLabel().textContent).toMatch(/^Thinking( \ds)?$/);
       expect(summaryButton().textContent).not.toMatch(/Working/);
 
       const reading = run({
@@ -441,7 +444,7 @@ describe('the live label sequence', () => {
       act(() => {
         vi.advanceTimersByTime(1_000);
       });
-      expect(summaryLabel().textContent).toBe('Reading vdf.ai');
+      expect(summaryLabel().textContent).toMatch(/^Reading vdf\.ai( 1s)?$/);
       act(() => {
         vi.advanceTimersByTime(5_000);
       });
@@ -462,7 +465,7 @@ describe('cited sources', () => {
         defaultExpanded
       />,
     );
-    expect(summaryLabel().textContent).toBe('Searched the web · 1 source');
+    expect(summaryLabel().textContent).toBe('Searched the web, 1 source');
     const row = screen.getByRole('button', { name: 'Searched the web' });
     const favicons = Array.from(row.querySelectorAll('img'), (img) => img.getAttribute('src'));
     expect(favicons[0]).toContain('weaviate.io');

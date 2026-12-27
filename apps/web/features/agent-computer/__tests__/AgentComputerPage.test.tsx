@@ -33,9 +33,16 @@ describe('AgentComputerPage', () => {
     expect(screen.queryByTestId('computer-view')).toBeNull();
   });
 
-  it('shows why the agent could not be loaded', async () => {
+  it('shows why the agent could not be loaded, and a way back', async () => {
     const failing = { get: vi.fn(async () => Promise.reject(new Error('Agent not found'))) };
     render(<AgentComputerPage agentId={AGENT_ID} agents={failing} />);
     expect((await screen.findByRole('alert')).textContent).toContain('Agent not found');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'This computer cannot be opened',
+    );
+    expect(screen.getByRole('link', { name: 'Back to agents' })).toHaveAttribute(
+      'href',
+      '/chat/agents',
+    );
   });
 });

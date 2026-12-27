@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { getClerkAuthUser } from '@/lib/api-auth';
+import { requireLiveSession } from '@/lib/auth/live-session';
 import { readSessionStarts } from '@/lib/auth/session-age';
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { requireCsrfToken } from '@/lib/csrf';
@@ -47,17 +48,15 @@ async function handleDesktopSignInGrant(request: NextRequest): Promise<NextRespo
   if (!authUser.sessionIdentity || !sessionId) {
     throw createError.forbidden('Signing in the desktop app requires an interactive sign-in.');
   }
-  const starts = await readSessionStarts(
-    getIdentityProvider(),
-    sessionId,
-    authUser.sessionIdentity.subject,
-  );
+  const identity = getIdentityProvider();
+  const starts = await readSessionStarts(identity, sessionId, authUser.sessionIdentity.subject);
   if (!starts) {
     throw createError.serviceUnavailable(
       'The desktop app could not be signed in just now. Try again in a moment.',
     );
   }
 
+  await requireLiveSession(identity, authUser.sessionIdentity);
   const code = await createDesktopSignInGrant(
     authUser.userId,
     parsed.data.challenge,

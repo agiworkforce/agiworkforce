@@ -64,6 +64,40 @@ export interface MandatoryRestrictionStore {
 export type MandatoryRestrictionRead =
   { status: 'read'; set: MandatoryRestrictionSet } | { status: 'unverifiable' };
 
+interface RouteReachView {
+  developer?: string;
+  operator?: string;
+  gateway?: string;
+  downstream?: { mode: string; operators?: readonly string[] };
+}
+
+/** Every id routing compares a hold against, by kind. A hold on any other id stops nothing. */
+export function restrictableSubjects(): Readonly<Record<MandatorySubjectKind, readonly string[]>> {
+  const developers = new Set<string>();
+  const operators = new Set<string>();
+  const gateways = new Set<string>();
+  const routes = modelRegistry.routes as unknown as Readonly<Record<string, RouteReachView>>;
+  for (const { developer, operator, gateway, downstream } of Object.values(routes)) {
+    if (developer) developers.add(developer);
+    if (gateway) gateways.add(gateway);
+    const reached = gateway
+      ? downstream?.mode === 'pinned'
+        ? (downstream.operators ?? [])
+        : []
+      : operator
+        ? [operator]
+        : [];
+    for (const id of reached) operators.add(id);
+  }
+  return {
+    route: Object.keys(modelRegistry.routes).sort(),
+    model: Object.keys(modelRegistry.models).sort(),
+    developer: [...developers].sort(),
+    operator: [...operators].sort(),
+    gateway: [...gateways].sort(),
+  };
+}
+
 interface CatalogRouteView {
   commercialStatus?: string;
   qualification?: { status: string; reasons: readonly string[] };

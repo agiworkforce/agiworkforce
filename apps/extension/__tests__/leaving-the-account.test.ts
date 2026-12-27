@@ -416,6 +416,12 @@ describe('the first start after a version that did not record the account', () =
     expect(kept()).toEqual(Object.keys(OWNED.local));
   });
 
+  it('puts the account on record at once, before any page asks for it', async () => {
+    installedBefore(OWNED.local);
+    await startWorker();
+    await vi.waitFor(() => expect(harness.localStore['agi_last_account_v1']).toEqual(FIRST));
+  });
+
   it('waits for a sign-in that can be read', async () => {
     installedBefore(OWNED.local);
     harness.createClerkClient.mockResolvedValue(NO_ANSWER);

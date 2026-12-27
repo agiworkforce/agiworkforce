@@ -96,8 +96,8 @@ vi.mock('@agiworkforce/ui', async (original) => {
       if (props.onOpenChange) fixture.closes.push(props.onOpenChange);
       return <actual.AlertDialog {...props} />;
     },
-    useConfirmAction: () => {
-      const result = actual.useConfirmAction();
+    useConfirmAction: (options?: Parameters<typeof actual.useConfirmAction>[0]) => {
+      const result = actual.useConfirmAction(options);
       return {
         ...result,
         confirm: (request: Parameters<typeof result.confirm>[0]) => {

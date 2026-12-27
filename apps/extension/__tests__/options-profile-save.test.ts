@@ -34,6 +34,7 @@ const chromeHarness = vi.hoisted(() => {
 
   type StorageListener = (changes: Record<string, { newValue?: unknown }>, area: string) => void;
   const storageListeners: StorageListener[] = [];
+  const stored: Record<string, unknown> = {};
   const storageSet = vi.fn((_items: unknown, cb?: () => void) => {
     if (cb) cb();
     return Promise.resolve();
@@ -49,8 +50,8 @@ const chromeHarness = vi.hoisted(() => {
     storage: {
       local: {
         get: (_keys: unknown, cb?: (result: Record<string, unknown>) => void) => {
-          if (cb) cb({});
-          return Promise.resolve({});
+          if (cb) cb({ ...stored });
+          return Promise.resolve({ ...stored });
         },
         set: storageSet,
         remove: () => Promise.resolve(),
@@ -81,7 +82,7 @@ const chromeHarness = vi.hoisted(() => {
         ]),
     },
   };
-  return { storageSet, storageListeners };
+  return { storageSet, storageListeners, stored };
 });
 
 vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) => ({
@@ -133,6 +134,14 @@ function profileStatus(): HTMLElement {
 }
 
 describe('options page, autofill profile save', () => {
+  it('fills the form with the saved profile', async () => {
+    chromeHarness.stored[AUTOFILL_PROFILE_STORAGE_KEY] = { firstName: 'Grace', phone: '1' };
+    await import('../src/options');
+    await vi.waitFor(() => expect(field('firstName').value).toBe('Grace'));
+    expect(field('phone').value).toBe('1');
+    delete chromeHarness.stored[AUTOFILL_PROFILE_STORAGE_KEY];
+  });
+
   it('saves the trimmed, non-empty fields through saveAutofillProfile under the profile key', async () => {
     await import('../src/options');
     field('firstName').value = '  Ada ';

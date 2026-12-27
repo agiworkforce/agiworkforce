@@ -103,7 +103,7 @@ export function ConnectorCallLog({ connectorId }: { connectorId: string }) {
       </div>
 
       {loading && calls === null ? (
-        <div className="flex items-center justify-center gap-2 rounded-lg border border-border bg-muted/50 px-4 py-5 text-sm text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-5 text-sm text-muted-foreground">
           <Spinner size="sm" aria-label={LOADING_COPY} />
           {LOADING_COPY}
         </div>
@@ -111,7 +111,7 @@ export function ConnectorCallLog({ connectorId }: { connectorId: string }) {
         // Announced politely, not assertively: nothing the reader just did has
         // failed, and this dialog keeps the assertive channel for a permission
         // write the server refused.
-        <div role="status" className="rounded-lg border border-border bg-muted/50 px-4 py-4">
+        <div role="status" className="rounded-lg border border-border bg-card px-4 py-4">
           <p className="text-xs text-danger-text">{error}</p>
           <button
             type="button"
@@ -122,7 +122,7 @@ export function ConnectorCallLog({ connectorId }: { connectorId: string }) {
           </button>
         </div>
       ) : calls === null ? null : calls.length === 0 ? (
-        <p className="rounded-lg border border-border bg-muted/50 px-4 py-5 text-sm text-muted-foreground">
+        <p className="rounded-lg border border-border bg-card px-4 py-5 text-sm text-muted-foreground">
           {EMPTY_COPY}
         </p>
       ) : (
@@ -132,7 +132,7 @@ export function ConnectorCallLog({ connectorId }: { connectorId: string }) {
             return (
               <li
                 key={`${call.occurredAt}-${call.toolName}`}
-                className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg border border-border bg-muted/50 px-3 py-2"
+                className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg border border-border bg-card px-3 py-2"
               >
                 <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">
                   {call.toolName}
@@ -141,7 +141,7 @@ export function ConnectorCallLog({ connectorId }: { connectorId: string }) {
                   {OUTCOME_LABEL[call.outcome]}
                 </span>
                 <span className="text-xs tabular-nums text-muted-foreground">
-                  {duration ? `${duration} · ` : ''}
+                  {duration ? `${duration}, ` : ''}
                   {formatOccurredAt(call.occurredAt)}
                 </span>
               </li>

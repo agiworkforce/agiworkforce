@@ -56,9 +56,7 @@ describe('message actions in a temporary chat', () => {
     ).toBeInTheDocument();
     const menus = screen.getAllByRole('button', { name: 'More message actions' });
     await userEvent.click(menus[menus.length - 1]!);
-    expect(
-      await screen.findByRole('menuitemcheckbox', { name: 'Pin message' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('menuitem', { name: 'Pin message' })).toBeInTheDocument();
   });
 
   it('leaves out the actions a temporary chat has no server rows for', async () => {
@@ -69,7 +67,7 @@ describe('message actions in a temporary chat', () => {
     expect(screen.queryByRole('button', { name: 'Branch conversation from here' })).toBeNull();
     const menus = screen.getAllByRole('button', { name: 'More message actions' });
     await userEvent.click(menus[menus.length - 1]!);
-    expect(screen.queryByRole('menuitemcheckbox', { name: 'Pin message' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Pin message' })).toBeNull();
   });
 });
 

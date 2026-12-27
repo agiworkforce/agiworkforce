@@ -71,7 +71,7 @@ export function QuizView({ quiz, onAsk }: { quiz: Quiz; onAsk?: (prompt: string)
     const missed = quiz.questions.filter((_, i) => !answers[i]?.correct);
     return (
       <section
-        className="flex flex-col gap-3 rounded-xl border border-border/50 bg-card p-4"
+        className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
         aria-label={`${quiz.title || 'Quiz'} results`}
         data-testid="quiz-results"
       >
@@ -100,7 +100,7 @@ export function QuizView({ quiz, onAsk }: { quiz: Quiz; onAsk?: (prompt: string)
         )}
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={restart}>
-            <RotateCcw className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             Retake
           </Button>
           {onAsk ? (
@@ -110,7 +110,7 @@ export function QuizView({ quiz, onAsk }: { quiz: Quiz; onAsk?: (prompt: string)
               onClick={() => onAsk(buildQuizFollowUp(quiz, answers))}
               data-testid="quiz-follow-up"
             >
-              <Lightbulb className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+              <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
               {missed.length > 0 ? 'Explain what I missed' : 'What should I study next?'}
             </Button>
           ) : null}
@@ -127,7 +127,7 @@ export function QuizView({ quiz, onAsk }: { quiz: Quiz; onAsk?: (prompt: string)
 
   return (
     <section
-      className="flex flex-col gap-3 rounded-xl border border-border/50 bg-card p-4"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
       aria-label={quiz.title || 'Quiz'}
       data-testid="quiz-view"
     >
@@ -150,11 +150,11 @@ export function QuizView({ quiz, onAsk }: { quiz: Quiz; onAsk?: (prompt: string)
                   key={optionIndex}
                   className={cn(
                     'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm text-foreground transition-colors',
-                    look === 'idle' && 'border-border/60 hover:bg-[var(--chat-surface-hover)]',
+                    look === 'idle' && 'border-border hover:bg-[var(--chat-surface-hover)]',
                     look === 'chosen' &&
                       'border-[var(--chat-border-strong)] bg-[var(--chat-surface-hover)]',
-                    look === 'correct' && 'border-success-text bg-success-fill/10',
-                    look === 'wrong' && 'border-danger-text bg-danger-fill/10',
+                    look === 'correct' && 'border-border bg-muted',
+                    look === 'wrong' && 'border-border bg-muted',
                     state.submitted && 'cursor-default',
                   )}
                 >
@@ -190,7 +190,7 @@ export function QuizView({ quiz, onAsk }: { quiz: Quiz; onAsk?: (prompt: string)
                 onChange={(event) => patch({ typed: event.target.value })}
                 placeholder="Type your answer"
                 autoComplete="off"
-                className="min-h-11 rounded-lg border border-border/60 bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="min-h-11 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             </>
           )}
@@ -217,7 +217,7 @@ export function QuizView({ quiz, onAsk }: { quiz: Quiz; onAsk?: (prompt: string)
               <button
                 type="button"
                 onClick={() => patch({ hints: state.hints + 1 })}
-                className="self-start min-h-11 rounded-md px-2 text-sm text-foreground underline underline-offset-2 sm:min-h-8"
+                className="self-start min-h-11 rounded-md px-2 text-sm text-[var(--chat-accent-primary-text)] underline underline-offset-2 sm:min-h-8"
                 data-testid="quiz-hint"
               >
                 {state.hints === 0 ? 'Show a hint' : 'Show another hint'} ({state.hints}/
@@ -230,10 +230,7 @@ export function QuizView({ quiz, onAsk }: { quiz: Quiz; onAsk?: (prompt: string)
         {state.submitted ? (
           <div
             role="status"
-            className={cn(
-              'flex flex-col gap-1 rounded-lg border px-3 py-2 text-sm',
-              state.correct ? 'border-success-text' : 'border-danger-text',
-            )}
+            className="flex flex-col gap-1 rounded-lg border border-border bg-card px-3 py-2 text-sm"
             data-testid="quiz-feedback"
           >
             <p
@@ -253,7 +250,7 @@ export function QuizView({ quiz, onAsk }: { quiz: Quiz; onAsk?: (prompt: string)
               <button
                 type="button"
                 onClick={() => onAsk(shortAnswerRecheckPrompt(question, state.typed))}
-                className="self-start text-sm text-foreground underline underline-offset-2"
+                className="self-start text-sm text-[var(--chat-accent-primary-text)] underline underline-offset-2"
               >
                 Ask whether my wording also counts
               </button>

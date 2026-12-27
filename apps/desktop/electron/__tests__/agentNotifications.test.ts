@@ -381,7 +381,7 @@ describe('agent notifications', () => {
     const body = shown[0]?.options.body ?? '';
     expect(body).not.toContain(token);
     expect(body).toContain('$ git push');
-    expect(body).toContain('Medium risk');
+    expect(body).toContain('Check it first');
     const commandLine = body.split('\n').find((line) => line.startsWith('$ ')) ?? '';
     expect(commandLine.length).toBeLessThanOrEqual(102);
   });
@@ -484,6 +484,38 @@ describe('agent notifications', () => {
     notifier.handle('root-1', finished('completed'));
 
     expect(shown).toHaveLength(2);
+  });
+
+  it('says whether it raised a notification, and raises one held back while the app was in front', () => {
+    const { notifier, shown, setFocused } = harness();
+    setFocused(true);
+    expect(notifier.handle('root-1', finished('completed'))).toBe(false);
+    setFocused(false);
+    expect(notifier.handle('root-1', finished('completed'))).toBe(true);
+    expect(notifier.handle('root-1', finished('completed'))).toBe(true);
+    expect(shown).toHaveLength(1);
+  });
+
+  it('names a routine that waits, and opens Scheduled for one with no session', () => {
+    const openSchedules = vi.fn();
+    const { notifier, deps, shown } = harness({ openSchedules });
+    notifier.handle('root-1', {
+      type: 'user-input-requested',
+      threadId: '',
+      turnId: '',
+      requestId: 'local-routine-due',
+      question: '“Daily” is due.',
+    });
+    expect(shown[0]?.options.title).toBe('A local routine is waiting in agiworkforce');
+    notifier.handle('root-1', {
+      ...finished('failed', 'run-1'),
+      threadId: '',
+    } as DeveloperSessionEvent);
+    expect(shown[0]?.closed).toBe(false);
+    shown[0]?.click();
+    shown[1]?.click();
+    expect(openSchedules).toHaveBeenCalledTimes(2);
+    expect(deps.openSession).not.toHaveBeenCalled();
   });
 
   it('keeps the same request id in two sessions apart', async () => {

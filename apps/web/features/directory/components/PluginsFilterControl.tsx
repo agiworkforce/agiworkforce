@@ -1,10 +1,8 @@
 'use client';
 
+import { TAB_LIST_CLASS, tabClass } from '@agiworkforce/ui';
 import type { PluginsFilter } from '@/features/settings/lib/web-settings-sections';
 import { PLUGINS_FILTERS, PLUGINS_FILTER_GROUP_LABEL } from '../plugins-pane-copy';
-
-const OPTION =
-  'min-h-8 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition-colors pointer-coarse:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 export function PluginsFilterControl({
   value,
@@ -17,7 +15,7 @@ export function PluginsFilterControl({
   none?: boolean;
 }) {
   return (
-    <div role="group" aria-label={PLUGINS_FILTER_GROUP_LABEL} className="flex items-center gap-2">
+    <div role="group" aria-label={PLUGINS_FILTER_GROUP_LABEL} className={TAB_LIST_CLASS}>
       {PLUGINS_FILTERS.map((option) => {
         const selected = !none && option.value === value;
         return (
@@ -26,11 +24,7 @@ export function PluginsFilterControl({
             type="button"
             aria-pressed={selected}
             onClick={() => onChange(option.value)}
-            className={`${OPTION} ${
-              selected
-                ? 'border-foreground bg-accent text-accent-foreground'
-                : 'border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-            }`}
+            className={tabClass(selected)}
           >
             {option.label}
           </button>

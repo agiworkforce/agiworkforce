@@ -81,7 +81,11 @@ const harness = vi.hoisted(() => {
     readHold.current ? readHold.current.then(() => readNow(keys)) : readNow(keys);
 
   const area = (store: Record<string, unknown>) => ({
-    get: vi.fn((keys?: unknown) => (store === localStore ? readStore(keys) : Promise.resolve({}))),
+    get: vi.fn((keys?: unknown, callback?: (items: Record<string, unknown>) => void) => {
+      const items = store === localStore ? readStore(keys) : Promise.resolve({});
+      if (callback) void items.then(callback);
+      return items;
+    }),
     set: vi.fn((items: Record<string, unknown>) => {
       Object.assign(store, items);
       return Promise.resolve();
@@ -1507,6 +1511,29 @@ describe('background service worker security guards', () => {
     it('sends no site prompt when nothing from the page is attached', async () => {
       const request = await chatTurn({});
       expect(request['systemPrompt']).toBeUndefined();
+    });
+
+    it('names the account chat only while chats are saved to the account', async () => {
+      const turn = {
+        historyConversationId: 'conv-saved',
+        conversationId: '90cba7de-526e-43d8-b448-82986d6707ec',
+        assistantMessageId: '5d1f1c52-6d0f-4c1e-9a52-0d2f6d1f0a11',
+      };
+      expect(await chatTurn(turn)).toMatchObject({
+        conversationId: turn.conversationId,
+        assistantMessageId: turn.assistantMessageId,
+      });
+      putStorage('agi_cloud_conversation_mirroring', false);
+      try {
+        const request = await chatTurn(turn);
+        expect(request['conversationId']).toBeUndefined();
+        expect(request['assistantMessageId']).toBeUndefined();
+        // A temporary chat is not saved to the account, and its server chat id carries its context.
+        const temporary = await chatTurn({ conversationId: turn.conversationId });
+        expect(temporary['conversationId']).toBe(turn.conversationId);
+      } finally {
+        putStorage('agi_cloud_conversation_mirroring', undefined);
+      }
     });
 
     it('sends the site prompt when the turn carries page text', async () => {

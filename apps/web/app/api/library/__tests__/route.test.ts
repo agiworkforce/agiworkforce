@@ -272,7 +272,7 @@ describe('GET /api/library', () => {
     const res = await GET(makeRequest());
     const body = await parsedBody(res);
     expect(body.items[0]).toMatchObject({
-      file_name: 'image.png',
+      file_name: expect.stringMatching(/^image-\d{4}-\d{2}-\d{2}-.+\.png$/),
       surface: 'file',
       previewable: true, // mime-derived for legacy image rows
       origin: 'generated',
@@ -286,7 +286,16 @@ describe('GET /api/library', () => {
     ]);
     const body = await parsedBody(await GET(makeRequest()));
     expect(body.items[0]?.previewable).toBe(false);
-    expect(body.items[0]?.file_name).toBe('file');
+    expect(body.items[0]?.file_name).toMatch(/^file-/);
+  });
+
+  it('names two generated images apart, so adding both to a project keeps both', async () => {
+    mockQuery.mockResolvedValue([
+      makeRow({ id: '1b7c0a52-0000-4000-8000-000000000001', kind: 'image', metadata: {} }),
+      makeRow({ id: '2c8d1b63-0000-4000-8000-000000000002', kind: 'image', metadata: {} }),
+    ]);
+    const body = await parsedBody(await GET(makeRequest()));
+    expect(new Set(body.items.map((item) => item.file_name)).size).toBe(2);
   });
 
   it('paginates with a limit+1 probe and reports has_more/next_offset', async () => {

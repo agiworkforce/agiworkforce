@@ -52,6 +52,7 @@ const LOCALIZED_SOURCES = [
   'src/features/computer-use/browserTaskResult.ts',
   'src/features/computer-use/debuggerSession.ts',
   'src/features/cloud-bridge/conversationHistoryPull.ts',
+  'src/features/cloud-bridge/conversationSync.ts',
   'src/features/options/destinations.ts',
   'src/features/options/desktop-pairing-rows.ts',
   'src/features/options/keyboard-shortcut-rows.ts',

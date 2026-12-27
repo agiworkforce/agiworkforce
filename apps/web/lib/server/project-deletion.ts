@@ -11,6 +11,9 @@ import type { ProjectWriteAccess } from '@/lib/services/org-sharing-service';
 import { READABLE_PROJECT_SCOPE_SQL } from '@/lib/server/project-read-access';
 import { sharedProjectContentHeld } from '@/lib/server/project-content-hold';
 
+/** The name column is not null, so a tombstone carries this instead of the customer's words. */
+export const DELETED_PROJECT_NAME = 'Deleted project';
+
 export interface DeletedProjectScope {
   projectId: string;
   userId: string;
@@ -72,15 +75,29 @@ export async function retireProjectKnowledgeFile(
         };
   const unheld = { ...held, sql: `not ${held.sql}` };
   const params = [scope.projectId, scope.userId, scope.organizationId, scope.fileId];
-  const [removed] = await db.query<{ id: string }>(
-    `update project_knowledge_files f set deleted_at=now(), updated_at=now()
+  // Every version the file replaced goes with it: they are in no list, so
+  // nothing else could remove them. One no later version points to is found by
+  // its name, which is what replaced it.
+  const removed = await db.query<{ id: string }>(
+    `with recursive versions as (
+       select k.id, k.file_name, k.supersedes_id
+         from project_knowledge_files k
+        where k.project_id=$1 and k.id=$4
+       union
+       select k.id, k.file_name, k.supersedes_id
+         from versions v
+         join project_knowledge_files k on k.project_id=$1 and k.superseded_at is not null
+          and (k.id=v.supersedes_id or (k.file_name=v.file_name and not exists (
+            select 1 from project_knowledge_files later where later.supersedes_id=k.id)))
+     )
+     update project_knowledge_files f set deleted_at=now(), updated_at=now()
        from user_projects p
       where ${READABLE_PROJECT_SCOPE_SQL}
-        and p.id=f.project_id and f.project_id=$1 and f.id=$4 and p.is_archived=false and f.deleted_at is null and ${unheld.sql}
+        and p.id=f.project_id and f.project_id=$1 and f.id in (select id from versions) and p.is_archived=false and f.deleted_at is null and ${unheld.sql}
     returning f.id`,
     [...params, ...unheld.params],
   );
-  if (removed) return true;
+  if (removed.some((row) => row.id === scope.fileId)) return true;
   const [current] = await db.query<{ deleted_at: string | null; held: boolean }>(
     `select f.deleted_at, ${held.sql} as held from project_knowledge_files f
        join user_projects p on p.id=f.project_id
@@ -147,6 +164,15 @@ export async function releaseDeletedProjectContents(
         and user_id = $2
         and organization_id is not distinct from $3::uuid
         and deleted_at is null`,
+    [scope.projectId, scope.userId, scope.organizationId],
+  );
+  // Those chats leave the project with their files, and so do the files of its purged chats.
+  await tx.execute(
+    `update media_assets
+        set removed_chat_project_ids = array_remove(removed_chat_project_ids, $1)
+      where user_id = $2
+        and organization_id is not distinct from $3::uuid
+        and $1 = any(removed_chat_project_ids)`,
     [scope.projectId, scope.userId, scope.organizationId],
   );
 }

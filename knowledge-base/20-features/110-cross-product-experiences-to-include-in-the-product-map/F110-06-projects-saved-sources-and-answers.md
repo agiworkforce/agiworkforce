@@ -38,7 +38,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Attach a chat to a Project; the server loads the Project's instructions, knowledge files and sibling chat excerpts into each turn (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3853-3892; apps/web/lib/services/project-context-service.ts:188-366). 'Save to project' uploads one answer as a file called 'Answer from <chat title>.md' (apps/web/features/projects/components/project-answer-save.ts:21-28; WebChatPage.tsx:6156-6172).
+**What it does.** Attach a chat to a Project; the server loads the Project's instructions, knowledge files and sibling chat excerpts into each turn (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3853-3892; apps/web/lib/services/project-context-service.ts:188-366). 'Save to project' uploads one answer as a file called 'Answer from <chat title> (<message id end>).md' (apps/web/features/projects/components/project-answer-save.ts:21-28; WebChatPage.tsx:6156-6172).
 
 **Why it exists.** Competing assistants have Projects (or notebooks) so work builds on saved sources. The requirements document lists Projects among the leader features (doc: docs/product/requirements.md:182).
 
@@ -150,7 +150,7 @@ From reading the code. Not a test result.
 2. A temporary chat cannot be moved into a Project.
 3. With a Project attached, an answer to a question about an uploaded file cites that file.
 4. If project context cannot load, the turn fails with project_context_load_failed and no unscoped answer.
-5. 'Save to project' appears only in a Project chat and adds 'Answer from <title>.md' to the knowledge list.
+5. 'Save to project' appears only in a Project chat and adds 'Answer from <title> (<message id end>).md' to the knowledge list.
 6. A later chat in that Project can answer from the saved answer.
 7. On the phone, the notebook lists the Project's sources and each shows an index status.
 8. No 'save page' control is shown anywhere until built.
@@ -174,7 +174,7 @@ From reading the code. Not a test result.
 | service | project-context-service | `apps/web/lib/services/project-context-service.ts` | Loads instructions, knowledge files, sibling chats; limits |
 | component | ChatComposerNew project picker | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | 'Project or folder' chip and picker |
 | component | MessageBubble save to project | `apps/web/features/chat/components/messages/MessageBubble.tsx` | 'Save to project' menu item |
-| service | project-answer-save | `apps/web/features/projects/components/project-answer-save.ts` | Context and file name 'Answer from <title>.md' |
+| service | project-answer-save | `apps/web/features/projects/components/project-answer-save.ts` | Context and file name 'Answer from <title> (<message id end>).md' |
 | component | WebChatPage project answer save | `apps/web/features/chat/pages/WebChatPage.tsx` | Builds the save function; org share write rule (6156-6172) |
 | service | project-knowledge-upload | `apps/web/features/projects/services/project-knowledge-upload.ts` | List, upload, reindex, remove knowledge files |
 | endpoint | knowledge-files routes | `apps/web/app/api/projects/[id]/knowledge-files/route.ts` | Register and list files (plus [fileId], reindex, text, refresh, origins, google-drive) |
@@ -208,7 +208,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | Project instructions, description | Table user_projects | Yes; also mobile project sync routes (app/api/projects/sync) | Archive and soft delete flags (is_archived, deleted_at) used in queries |
 | Knowledge files and extracted text, index state | Table project_knowledge_files and file storage | Server data; mobile reads through the knowledge list path | Remove route; versions in 0098_project_knowledge_versions.sql; retention period unknown |
-| Saved answer file | Same as a knowledge file; name 'Answer from <title>.md', type text/markdown | Server data | Removable from the knowledge panel |
+| Saved answer file | Same as a knowledge file; name 'Answer from <title> (<message id end>).md', type text/markdown | Server data | Removable from the knowledge panel |
 | Chat to Project link | web_conversations.project_id (read at request-processor.ts:3811) | Yes | With the chat |
 
 **Models and providers.** Grounding is done by putting Project text into the prompt for whichever chat model routing selects; retrieval for large files uses a file search tool. Embedding or index provider: unknown (not read).
@@ -265,7 +265,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Choose 'Save to project'
   3. Open the Project's knowledge list
   4. Start a new chat in the Project and ask about the saved answer
-  - Expected: File 'Answer from <title>.md' listed; new chat uses it.
+  - Expected: File 'Answer from <title> (<message id end>).md' listed; new chat uses it.
 - **Refusals**
   1. Try a temporary chat with a Project
   2. Archive the Project then continue an old chat

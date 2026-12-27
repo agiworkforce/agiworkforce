@@ -197,7 +197,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | Copied or shared text | System clipboard or share target | No | Outside the app's control |
 | Saved document artifact | Web artifacts store (useArtifactsStore); mobile local or cloud artifact with provenance (mobile MessageBubble.tsx:1563-1582) | Mobile cloud scope syncs [inferred]; web store persistence not studied | unknown |
-| Project knowledge file named Answer from <title>.md | Project knowledge via uploadProjectKnowledgeFile | Server | Project rules |
+| Project knowledge file named Answer from <title> (<message id end>).md | Project knowledge via uploadProjectKnowledgeFile | Server | Project rules |
 
 **Models and providers.** Read aloud uses a speech model chosen by the voice route (model.id and provider in route.ts); not named. Copy, share and export use no model.
 
@@ -260,7 +260,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: A PDF file and share sheet appear.
 - **Save to project**
   1. In a chat inside a Project choose Save to project.
-  - Expected: Toast Saved to <project>; file Answer from <title>.md is in knowledge.
+  - Expected: Toast Saved to <project>; file Answer from <title> (<message id end>).md is in knowledge.
 - **CLI /copy code**
   1. In the TUI ask for code then type /copy code.
   - Expected: Only the last code block is on the clipboard.

@@ -13,6 +13,7 @@ import { useTemporaryChat } from '../hooks/use-temporary-chat';
 import { useHostCommands } from '../hooks/use-host-commands';
 import { useRemotePairingRefresh } from '../hooks/use-remote-pairing-refresh';
 import { useShellLayout } from '../hooks/use-shell-layout';
+import { useWindowFullScreen } from '../hooks/use-window-full-screen';
 import { useWindowZoom } from '../hooks/use-window-zoom';
 import { useDesktopHost } from '../lib/host';
 import { BrowserHandoffNotice } from './BrowserHandoffNotice';
@@ -38,6 +39,7 @@ function DesktopHostBehaviour({ host }: { host: HostBridge }) {
   useTemporaryChat();
   useRemotePairingRefresh(host);
   useShellLayout(host);
+  useWindowFullScreen(host);
   useWindowZoom(host);
   useComputerUseRunEnd(host);
   return (

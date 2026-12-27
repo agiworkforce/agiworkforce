@@ -3,8 +3,9 @@ import { NextRequest } from 'next/server';
 
 vi.mock('server-only', () => ({}));
 
-const { executed, mockGetClerkAuthUser } = vi.hoisted(() => ({
+const { executed, stored, mockGetClerkAuthUser } = vi.hoisted(() => ({
   executed: vi.fn(),
+  stored: { avatarUrl: null as string | null, deleteObject: vi.fn() },
   mockGetClerkAuthUser: vi.fn(),
 }));
 
@@ -27,9 +28,10 @@ vi.mock('@/lib/api-auth', async (importOriginal) => ({
 }));
 vi.mock('@/lib/server/neon-db', () => {
   const db = {
-    query: async () => [],
+    query: async () => [{ avatar_url: stored.avatarUrl }],
     execute: async (sql: string, params: unknown[]) => {
       executed(sql, params);
+      if (sql.includes('avatar_url')) stored.avatarUrl = params[1] as string | null;
       return 1;
     },
     transaction: async <T>(fn: (tx: unknown) => Promise<T>) => fn(db),
@@ -37,8 +39,11 @@ vi.mock('@/lib/server/neon-db', () => {
   return { getNeonDb: vi.fn(() => db) };
 });
 vi.mock('@/lib/server/object-storage-runtime', () => ({
-  getObjectStore: vi.fn(),
-  objectStorageConfig: () => ({ publicBaseUrl: 'https://media.example.test' }),
+  getObjectStore: () => ({ delete: stored.deleteObject }),
+  objectStorageConfig: () => ({
+    publicBaseUrl: 'https://media.example.test',
+    publicBucket: 'public-media',
+  }),
 }));
 vi.mock('@/lib/server/identity', async (importOriginal) => ({
   ...(await importOriginal<IdentityModule>()),
@@ -79,7 +84,42 @@ function avatarWrites(): unknown[] {
 describe('PATCH /api/me avatar_url', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    stored.avatarUrl = null;
+    stored.deleteObject.mockResolvedValue(undefined);
     mockGetClerkAuthUser.mockResolvedValue({ userId: 'user-1' });
+  });
+
+  it.each([
+    ['replaced', 'https://media.example.test/avatars/user-1/second.png'],
+    ['removed', null],
+  ])('deletes the previous photo from public storage once it is %s', async (_case, next) => {
+    stored.avatarUrl = 'https://media.example.test/avatars/user-1/first.png';
+
+    const response = await patch({ avatar_url: next });
+
+    expect(response.status).toBe(200);
+    expect(stored.deleteObject.mock.calls).toEqual([['public-media', 'avatars/user-1/first.png']]);
+  });
+
+  it('deletes nothing for the same photo, a photo of the identity provider or a new name', async () => {
+    const own = 'https://media.example.test/avatars/user-1/first.png';
+    stored.avatarUrl = own;
+    await patch({ avatar_url: own });
+    await patch({ display_name: 'New name' });
+    stored.avatarUrl = 'https://img.identity.example.test/user-1.png';
+    await patch({ avatar_url: null });
+
+    expect(stored.deleteObject).not.toHaveBeenCalled();
+  });
+
+  it('saves the change when the previous photo cannot be deleted', async () => {
+    stored.avatarUrl = 'https://media.example.test/avatars/user-1/first.png';
+    stored.deleteObject.mockRejectedValue(new Error('storage unavailable'));
+
+    const response = await patch({ avatar_url: null });
+
+    expect(response.status).toBe(200);
+    expect(stored.avatarUrl).toBeNull();
   });
 
   it('refuses an avatar the account did not upload', async () => {

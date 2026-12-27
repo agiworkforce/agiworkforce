@@ -168,8 +168,10 @@ gate cannot masquerade as policy enforcement.
 
 ## Running the app itself against this database
 
-The data layer speaks to Postgres over a WebSocket, so it cannot reach a plain
-Postgres on TCP. Without the hook below, pointing `AGI_DATABASE_URL` at a local
+The default provider, `neon`, speaks to Postgres over a WebSocket, so it cannot reach a plain
+Postgres on TCP. The short way is `AGI_DATABASE_PROVIDER=postgres`, which uses plain TCP
+(`packages/platform/data-layer/src/factory.ts`) and needs none of this section's proxy. To test the
+`neon` provider itself, keep it and use the hook below. Without the hook, pointing `AGI_DATABASE_URL` at a local
 database reaches "account_status lookup failed after retry; denying request
 (fail-closed)" — the guard behaving correctly over a transport that cannot
 connect.

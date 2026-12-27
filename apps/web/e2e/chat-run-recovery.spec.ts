@@ -12,7 +12,7 @@ const SETTLE_MS = 900;
 const PROMPT = 'Population of the five largest US cities';
 const SEARCH_QUERY = 'largest us cities population 2026';
 const FAILURE_REASON = 'the provider is over its spending cap for this project';
-const TURN_ACTIVE_PLACEHOLDER = 'Follow up';
+const TURN_ACTIVE_PLACEHOLDER = 'Add a message. It waits until this is done.';
 const COMPOSER_EDITOR_PLACEHOLDER_CLASS = 'composer-editor__placeholder';
 const SHIFT_TOLERANCE_PX = 1;
 const TYPE_DELAY_MS = 5;
@@ -352,7 +352,7 @@ test.describe('chat run recovery', () => {
     await expect(page.getByText(CACHE_HINT_TEXT)).toHaveCount(0);
   });
 
-  test('the composer says Follow up and marks a queued message', async ({ page }) => {
+  test('the composer says that a message waits and marks a queued message', async ({ page }) => {
     const mock = await installSseChatMock(page);
     await page.goto('/chat');
 

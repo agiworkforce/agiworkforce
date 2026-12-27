@@ -4,7 +4,7 @@ title: Roles, permissions and directory groups
 path: /workspace/roles
 category: administration
 tags: roles, permissions, owner, primary owner, admin, member, viewer, custom role, groups, directory group, scim groups, transfer ownership, seats
-updated: 2026-09-17
+updated: 2026-12-26
 description: The built-in roles, what each permission grants, custom roles, directory groups and seats.
 phone: unlisted
 scope: public
@@ -15,8 +15,8 @@ scope: public
 - **Primary Owner**: the one person who can transfer ownership, delete the
   workspace and manage its billing contract. It is not a role you assign; it
   moves by transferring ownership.
-- **Owner**: everything an admin can do, plus single sign-on, directory group
-  roles and other owners.
+- **Owner**: everything an admin can do, plus directory group roles and
+  other owners.
 - **Admin**: manages members, roles, policy, directory sync and what is shared.
 - **Member**: opens what the workspace shares, and shares their own work into
   it.
@@ -28,8 +28,7 @@ scope: public
 Roles are built from named permissions, and the console spells each one out in
 plain language: invite, remove and change members; create roles and assign them;
 change workspace policy, models and connectors; give directory groups roles and
-managers; manage directory sync; see and change single sign-on settings; read
-the audit trail and usage; see the contract and invoices; share into the
+managers; manage directory sync; read the audit trail and usage; see the contract and invoices; share into the
 workspace; change or withdraw anything shared; see members' workspace
 conversations and projects; rename the workspace.
 

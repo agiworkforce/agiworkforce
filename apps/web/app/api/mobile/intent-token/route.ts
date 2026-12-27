@@ -3,6 +3,7 @@ import {
   MobileIntentTokenIssueRequestSchema,
   MobileIntentTokenRevokeRequestSchema,
 } from '@agiworkforce/cloud-contracts';
+import { requireLiveSession } from '@/lib/auth/live-session';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
@@ -14,6 +15,7 @@ import {
   revokeMobileIntentTokenById,
   revokeMobileIntentTokens,
 } from '@/lib/server/mobile-intent-tokens';
+import { getIdentityProvider } from '@/lib/server/identity';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { resolveSessionsPrincipal } from '@/app/api/settings/sessions/session-principal';
@@ -23,7 +25,8 @@ const NO_STORE = { 'Cache-Control': 'private, no-store' };
 async function handleIssue(request: NextRequest) {
   const limited = await withRateLimit(request, 'mobile-intent-token');
   if (limited) return limited;
-  const { db, userId, organizationId, currentSessionId } = await resolveSessionsPrincipal(request);
+  const { db, userId, organizationId, currentSessionId, currentSubject } =
+    await resolveSessionsPrincipal(request);
   const csrfResponse = await requireCsrfToken(request, userId);
   if (csrfResponse) return csrfResponse;
 
@@ -58,6 +61,10 @@ async function handleIssue(request: NextRequest) {
         ).plan,
       )
     : null;
+  await requireLiveSession(getIdentityProvider(), {
+    subject: currentSubject,
+    sessionId: currentSessionId,
+  });
   const { token, tokenId } = await issueMobileIntentToken(db, {
     userId,
     organizationId: organizationId ?? null,

@@ -186,7 +186,7 @@ function TierBadge({ tier, className }: TierBadgeProps) {
       <span
         className={cn(
           'inline-flex items-center gap-0.5 rounded-compact px-1.5 py-0.5 text-caption font-medium',
-          'bg-[var(--chat-info)]/15 text-[var(--chat-info-text)]',
+          'bg-[var(--chat-surface-hover)] text-[var(--chat-info-text)]',
           className,
         )}
       >
@@ -200,7 +200,7 @@ function TierBadge({ tier, className }: TierBadgeProps) {
       <span
         className={cn(
           'inline-flex items-center gap-0.5 rounded-compact px-1.5 py-0.5 text-caption font-medium',
-          'bg-[var(--chat-accent-primary)]/10 text-[var(--chat-accent-primary-text)]',
+          'bg-[var(--chat-surface-hover)] text-[var(--chat-accent-primary-text)]',
           className,
         )}
       >
@@ -243,7 +243,7 @@ function NewModelBadge({ modelId }: { modelId: string }) {
   return (
     <span
       data-testid="model-new-badge"
-      className="shrink-0 rounded-compact border border-[var(--chat-info)] px-1 py-0.5 text-caption font-medium text-[var(--chat-info-text)]"
+      className="shrink-0 rounded-compact bg-[var(--chat-surface-hover)] px-1 py-0.5 text-caption font-medium text-[var(--chat-text-primary)]"
     >
       {t('selector.new', 'New')}
     </span>
@@ -287,7 +287,7 @@ function ThinkingToggle({ enabled, enabledEffort, onChange }: ThinkingToggleProp
         'text-caption font-medium transition-colors',
         'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--chat-focus-ring)]',
         enabled
-          ? 'bg-[var(--chat-accent-primary)]/10 text-[var(--chat-accent-primary-text)]'
+          ? 'bg-[var(--chat-surface-hover)] text-[var(--chat-accent-primary-text)]'
           : 'text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-secondary)]',
       )}
     >
@@ -324,7 +324,7 @@ function BestAutoRow({ isSelected, onSelect, disabled = false }: BestAutoRowProp
           'border border-transparent',
           disabled && 'cursor-not-allowed opacity-50',
           isSelected
-            ? 'border-[var(--chat-accent-primary)]/30 bg-[var(--chat-accent-primary)]/10 text-[var(--chat-accent-primary-text)]'
+            ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
             : 'text-[var(--chat-text-primary)] hover:bg-[var(--chat-surface-hover)]',
         )}
       >
@@ -338,9 +338,9 @@ function BestAutoRow({ isSelected, onSelect, disabled = false }: BestAutoRowProp
             <span
               data-testid="model-default-badge"
               className={cn(
-                'shrink-0 rounded-full px-2 py-0.5 text-sm font-medium',
+                'shrink-0 rounded-compact px-2 py-0.5 text-sm font-medium',
                 isSelected
-                  ? 'bg-[var(--chat-accent-primary)]/20 text-[var(--chat-accent-primary-text)]'
+                  ? 'bg-[var(--chat-surface-hover)] text-[var(--chat-accent-primary-text)]'
                   : 'bg-[var(--chat-surface-hover)] text-[var(--chat-text-secondary)]',
               )}
             >
@@ -354,7 +354,7 @@ function BestAutoRow({ isSelected, onSelect, disabled = false }: BestAutoRowProp
                 {routedModel.name}
               </span>
               {taskLabel && (
-                <span className="rounded-compact bg-[var(--chat-accent-primary)]/10 px-1 py-px text-caption font-medium text-[var(--chat-accent-primary-text)]">
+                <span className="rounded-compact bg-[var(--chat-surface-hover)] px-1 py-px text-caption font-medium text-[var(--chat-accent-primary-text)]">
                   {taskLabel}
                 </span>
               )}
@@ -639,7 +639,7 @@ export function ModelSelector({
             <span className="text-caption font-semibold text-[var(--chat-text-muted)]">
               {t('selector.model', 'Model')}
             </span>
-            <span className="rounded-full bg-[var(--chat-accent-primary)]/10 px-2 py-0.5 text-caption font-semibold text-[var(--chat-accent-primary-text)]">
+            <span className="rounded-compact bg-[var(--chat-surface-hover)] px-2 py-0.5 text-caption font-semibold text-[var(--chat-accent-primary-text)]">
               {executionMode === 'local_only'
                 ? t('selector.local', 'Local')
                 : executionMode === 'byok'
@@ -829,7 +829,7 @@ export function ModelSelector({
                                 : null,
                             ]
                               .filter((label): label is string => Boolean(label))
-                              .join(' · ') ||
+                              .join(', ') ||
                             t('selector.runtimeMetadataOnly', 'Runtime-reported model')
                           : t('selector.capabilitiesUnverified', 'Capabilities unverified');
                       const isThinkingEnabled = isSelected && effort != null;
@@ -856,7 +856,7 @@ export function ModelSelector({
                                 !isSelectable
                                   ? 'cursor-not-allowed opacity-50'
                                   : isSelected
-                                    ? 'bg-[var(--chat-accent-primary)]/10 text-[var(--chat-accent-primary-text)]'
+                                    ? 'bg-[var(--chat-surface-hover)] text-[var(--chat-accent-primary-text)]'
                                     : 'text-[var(--chat-text-primary)] hover:bg-[var(--chat-surface-hover)]',
                               )}
                             >
@@ -867,7 +867,7 @@ export function ModelSelector({
                                     {m.name}
                                   </span>
                                   {m.isLocal && (
-                                    <span className="shrink-0 rounded-compact px-1 py-0.5 text-caption font-semibold bg-[var(--chat-info)]/15 text-[var(--chat-info-text)]">
+                                    <span className="shrink-0 rounded-compact px-1 py-0.5 text-caption font-semibold bg-[var(--chat-surface-hover)] text-[var(--chat-info-text)]">
                                       Local
                                     </span>
                                   )}
@@ -905,9 +905,6 @@ export function ModelSelector({
                                   </span>
                                   {capability && (
                                     <>
-                                      <span className="text-[var(--chat-text-muted)] text-caption">
-                                        ·
-                                      </span>
                                       <TierBadge tier={m.tier} />
                                     </>
                                   )}

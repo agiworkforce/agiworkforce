@@ -6,6 +6,7 @@ import {
 
 import { api } from '@/services/api';
 import { ensureCloudSendConsent } from '@/services/llmGate';
+import { watchMediaJob } from '@/src/features/media/watchMediaJob';
 import { resolveGeneratedVideoUri } from './videoUri';
 import { createManagedMediaIdempotencyKey } from '@agiworkforce/utils/managed-media-idempotency';
 import type { ManagedMediaVideoGenerationRequest } from '@agiworkforce/cloud-contracts';
@@ -47,11 +48,7 @@ export class VideoGenerationFailedError extends Error {
 }
 
 export const VIDEO_POLL_INTERVAL_MS = 5_000;
-export const VIDEO_POLL_TIMEOUT_MS = 5 * 60_000;
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+const VIDEO_POLL_MAX_CHECKS = 60;
 
 export function supportedVideoDurationSecs(
   model: string,
@@ -112,6 +109,10 @@ export async function getVideoStatus(taskId: string): Promise<VideoGenStatusResp
   );
 }
 
+export function isVideoJobRunning(job: VideoGenStatusResponse): boolean {
+  return job.status === 'queued' || job.status === 'processing';
+}
+
 export interface VideoGenCancelResponse {
   success?: boolean;
   task_id: string;
@@ -152,26 +153,32 @@ export async function generateVideo(
   );
   options.onTaskCreated?.(started.task_id);
 
-  const deadline = Date.now() + VIDEO_POLL_TIMEOUT_MS;
-  for (;;) {
-    if (options.shouldCancel?.()) {
-      throw new Error('Video generation was cancelled');
-    }
-    await sleep(VIDEO_POLL_INTERVAL_MS);
+  return followVideoJob(started.task_id, options);
+}
 
-    const status = await getVideoStatus(started.task_id);
-    options.onProgress?.(status.progress, status.status);
-
-    if (status.status === 'completed') return generatedVideoFromStatus(status);
-    if (status.status === 'failed' || status.status === 'timeout') {
-      const publicMessage = status.error?.trim() || null;
-      throw new VideoGenerationFailedError(
-        publicMessage ?? `Video generation ${status.status}`,
-        publicMessage,
-      );
-    }
-    if (Date.now() >= deadline) {
-      throw new Error('Video generation timed out. The task may still finish; try again.');
-    }
-  }
+export async function followVideoJob(
+  taskId: string,
+  options: Pick<GenerateVideoOptions, 'onProgress' | 'shouldCancel'> = {},
+  maxChecks = VIDEO_POLL_MAX_CHECKS,
+): Promise<GeneratedVideo> {
+  const status = await watchMediaJob<VideoGenStatusResponse>({
+    first: { task_id: taskId, status: 'queued' },
+    read: async () => {
+      const next = await getVideoStatus(taskId);
+      options.onProgress?.(next.progress, next.status);
+      return next;
+    },
+    isRunning: isVideoJobRunning,
+    assertWanted: () => {
+      if (options.shouldCancel?.()) throw new Error('Video generation was cancelled');
+    },
+    intervalMs: VIDEO_POLL_INTERVAL_MS,
+    maxChecks,
+  });
+  if (status.status === 'completed') return generatedVideoFromStatus(status);
+  const publicMessage = status.error?.trim() || null;
+  throw new VideoGenerationFailedError(
+    publicMessage ?? `Video generation ${status.status}`,
+    publicMessage,
+  );
 }

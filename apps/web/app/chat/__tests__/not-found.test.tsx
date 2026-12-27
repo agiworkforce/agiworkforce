@@ -39,7 +39,7 @@ describe('chat not found', () => {
     expect(screen.getByText('Page not found')).toBeVisible();
     const button = screen.getByRole('link', { name: 'Start a new chat' });
     expect(button).toHaveAttribute('href', '/chat');
-    expect(button.style.background).toBe('var(--chat-accent-primary)');
+    expect(button.style.background).toBe('var(--color-primary)');
     expect(button.style.border).toBe('');
     expect(button.style.fontSize).toBe('16px');
     expect(screen.getByText(/may have been deleted/).style.fontSize).toBe('16px');

@@ -67,10 +67,7 @@ export function PlaceRow({ place, index, scope, assistantText }: PlaceRowProps) 
   return (
     <div
       data-testid="places-row"
-      className={cn(
-        'rounded-xl border bg-[var(--chat-surface-elevated)]',
-        open ? 'border-[var(--chat-accent-primary)]' : 'border-[var(--chat-border-strong)]',
-      )}
+      className="rounded-xl border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)]"
     >
       <button
         type="button"
@@ -144,7 +141,7 @@ export function PlaceRow({ place, index, scope, assistantText }: PlaceRowProps) 
               href={directionsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[var(--chat-accent-primary)] px-2.5 text-sm font-medium text-[color:var(--chat-accent-on-primary)] transition-opacity hover:opacity-90"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[var(--chat-text-primary)] px-2.5 text-sm font-medium text-[var(--chat-bg)] transition-opacity hover:opacity-90"
             >
               <Navigation className="size-3.5" aria-hidden="true" />
               Directions

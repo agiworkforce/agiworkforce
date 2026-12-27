@@ -160,6 +160,7 @@ const run = (reportId: string, isFinalAttempt = false) =>
     db,
     signal: new AbortController().signal,
     isFinalAttempt,
+    timeoutMs: 60_000,
   });
 
 type ReportSeed = FeedbackSeed & Parameters<IntakeFixture['addReport']>[0];

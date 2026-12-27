@@ -92,7 +92,7 @@ export function describeCloudCodeRuntime(
   const memory =
     runtime.memoryMB > 0 ? `${Math.round(runtime.memoryMB / RUNTIME_MB_PER_GB)} GB RAM` : null;
   const summary = withoutClosingStops(runtime.summary);
-  const detail = [summary, [cores, memory].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+  const detail = [summary, cores, memory].filter(Boolean).join(', ');
   const label = detail ? `${runtime.name}, ${detail}` : runtime.name;
   return runtime.needsUserCredential ? `${label}, ${CLOUD_CODE_RUNTIME_NEEDS_KEY}` : label;
 }

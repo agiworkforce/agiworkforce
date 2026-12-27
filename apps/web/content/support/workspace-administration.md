@@ -4,7 +4,7 @@ title: Administering a workspace
 path: /workspace
 category: administration
 tags: admin, administration, workspace console, members, seats, invite, audit log, usage analytics, sharing, legal hold, retention, api keys, spend limit, create workspace, switch workspace, leave workspace, delete workspace, successor, owner
-updated: 2026-11-16
+updated: 2026-12-26
 description: How to create, switch, leave and delete a workspace, use its console and what members see.
 scope: public
 ---
@@ -26,8 +26,8 @@ settings. Its sections are:
 - **Code**: GitHub, MCP servers, desktop sync and review for the workspace.
 - **MCP servers**: the servers the workspace publishes to its members.
 - **Plugins**: the plugins the workspace publishes, and who gets them.
-- **Identity**: single sign-on, domain verification and SCIM directory
-  provisioning.
+- **Identity**: domain verification and SCIM directory provisioning.
+  {{AVAILABILITY.single_sign_on}}
 - **Sharing**: the projects, conversations, artifacts and connectors shared
   across the workspace.
 - **Usage**: managed cloud spend by member, model and provider.
@@ -87,7 +87,8 @@ without a word.
 Settings, Workspace, **Workspace membership** is where you leave. A member
 chooses **Leave workspace** and confirms, and the change is immediate: your seat
 becomes available, the device tokens and API keys issued in that workspace are
-revoked, and any connector you shared with the workspace is unshared. Device
+revoked, and any connector you shared with the workspace is unshared. An agent
+you shared with the workspace stays there and moves to its owner. Device
 tokens and API keys from your personal account are left alone. If the workspace
 you leave is the one you were working in, you are signed out and sign in again
 to carry on.
@@ -96,6 +97,19 @@ An owner leaves by choosing a successor first. **Transfer ownership and leave**
 makes that member the owner and removes you in one operation, so the workspace
 never has no owner. An owner who is the only member cannot leave; the workspace
 has to be deleted instead.
+
+{{#purchase}}
+
+Billing does not move with ownership. The person who bought the plan keeps
+paying for it, and only they can change or cancel it, in Settings, Billing.
+Cancelling ends the plan for everyone in the workspace. Until then the new owner
+can give out Premium seats that are already paid for and reduce seats, but cannot
+add a Premium seat. They can buy their own plan once that one has ended.
+
+When a plan ends, owners and admins can still remove people and revoke
+invitations. Nobody new can join until the workspace has a plan again.
+
+{{/purchase}}
 
 ## Deleting a workspace
 
@@ -138,8 +152,7 @@ organization and to contact an administrator to change it.
 
 SCIM 2.0 provisioning covers Users and Groups, so accounts and group membership
 can be created, updated and deprovisioned from your identity provider rather
-than by hand. Domain verification and single sign-on are configured on the same
-page.
+than by hand. Domain verification is configured on the same page.
 
 ## Audit and usage
 

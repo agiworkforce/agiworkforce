@@ -219,3 +219,24 @@ export const GET = withErrorHandler(handleGet);
     'GET::no-authorization',
   ]);
 });
+
+test('a workspace permission check counts only where it is called', () => {
+  const source = `
+import { authorizeSSORead } from '@/lib/server/sso/sso-route-guard';
+export async function GET(request: NextRequest) {
+  await withRateLimit(request, 'default');
+  const { principal, response } = await authorizeSSORead(request, ENDPOINT, orgId);
+  if (!principal) return response;
+  return NextResponse.json({});
+}
+`;
+  assert.deepEqual(rules(tree({ [`${ADMIN_ROOT}/one/route.ts`]: source })), []);
+
+  const named = source.replace(
+    'const { principal, response } = await authorizeSSORead(request, ENDPOINT, orgId);',
+    'const guard = authorizeSSORead;',
+  );
+  assert.deepEqual(rules(tree({ [`${ADMIN_ROOT}/one/route.ts`]: named })), [
+    'GET::no-authorization',
+  ]);
+});

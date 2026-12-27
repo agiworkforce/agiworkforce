@@ -244,7 +244,7 @@ export function ComposerFeedbackDialog({
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          className="w-[min(94vw,30rem)] border-border/70 bg-background sm:rounded-2xl"
+          className="w-[min(94vw,30rem)] border-border bg-background sm:rounded-2xl"
           closeLabel="Close feedback dialog"
         >
           <DialogHeader>
@@ -294,9 +294,11 @@ export function ComposerFeedbackDialog({
               {variant === 'general' ? <UnsentFeedbackReports /> : null}
               <fieldset disabled={isSubmitting} className="min-w-0 space-y-4">
                 {!isSafetyAppeal ? (
-                  <fieldset className="space-y-2">
-                    <legend className="text-sm font-medium text-foreground">Feedback type</legend>
-                    <div className="grid gap-2 sm:grid-cols-3">
+                  <fieldset>
+                    <legend className="mb-2 text-sm font-medium text-foreground">
+                      Feedback type
+                    </legend>
+                    <div className="flex flex-wrap gap-2">
                       {FEEDBACK_KINDS.map((option) => (
                         <button
                           key={option.value}
@@ -305,8 +307,8 @@ export function ComposerFeedbackDialog({
                           onClick={() => setKind(option.value)}
                           className={
                             kind === option.value
-                              ? 'rounded-lg border border-primary/50 bg-primary/10 px-3 py-2 text-start text-xs font-medium text-foreground'
-                              : 'rounded-lg border border-border bg-muted/30 px-3 py-2 text-start text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground'
+                              ? 'whitespace-nowrap rounded-lg border border-border bg-muted px-3 py-2 text-start text-xs font-medium text-foreground'
+                              : 'whitespace-nowrap rounded-lg border border-border bg-card px-3 py-2 text-start text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
                           }
                         >
                           {option.label}
@@ -317,12 +319,12 @@ export function ComposerFeedbackDialog({
                 ) : null}
 
                 {isSafetyAppeal ? (
-                  <div className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+                  <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs leading-relaxed text-muted-foreground">
                     We attach only technical identifiers for this refusal. Your prompt and response
                     are not included.
                   </div>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="flex flex-col gap-2">
                     <span className="text-sm font-medium text-foreground">Screenshot</span>
                     {screenshot ? (
                       <div className="relative overflow-hidden rounded-xl border border-border">
@@ -335,7 +337,7 @@ export function ComposerFeedbackDialog({
                           type="button"
                           onClick={() => setScreenshot(null)}
                           aria-label="Remove screenshot"
-                          className="absolute end-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-background/90 text-foreground"
+                          className="absolute end-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-background text-foreground"
                         >
                           <X className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -350,7 +352,7 @@ export function ComposerFeedbackDialog({
                             onClick={() => void captureScreen()}
                             isLoading={captureState === 'capturing'}
                           >
-                            <Camera className="me-1.5 h-4 w-4" aria-hidden="true" />
+                            <Camera className="h-4 w-4" aria-hidden="true" />
                             Capture screen
                           </Button>
                         ) : null}
@@ -360,7 +362,7 @@ export function ComposerFeedbackDialog({
                           size="sm"
                           onClick={() => fileInputRef.current?.click()}
                         >
-                          <ImagePlus className="me-1.5 h-4 w-4" aria-hidden="true" />
+                          <ImagePlus className="h-4 w-4" aria-hidden="true" />
                           Upload image
                         </Button>
                         <input
@@ -379,7 +381,7 @@ export function ComposerFeedbackDialog({
                   </div>
                 )}
 
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                   <Label htmlFor={detailsId}>Details</Label>
                   <textarea
                     id={detailsId}
@@ -397,7 +399,7 @@ export function ComposerFeedbackDialog({
                         ? 'Explain why this request was appropriate and what response you expected.'
                         : 'What happened, what did you expect, or what should we build?'
                     }
-                    className="w-full resize-y rounded-xl border border-border bg-muted/30 px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/25"
+                    className="w-full resize-y rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground"
                   />
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     {isSafetyAppeal

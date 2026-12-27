@@ -3,6 +3,7 @@ import { MAX_PLAN_ATTACHMENT_BYTES } from '@agiworkforce/types';
 import { z } from 'zod';
 import {
   CHAT_LARGE_FILE_POLICY,
+  ChatAttachmentDraftIdSchema,
   MAX_CHAT_ATTACHMENT_BYTES,
   ManagedCloudChatAttachmentSchema,
 } from './chat-attachments';
@@ -118,6 +119,7 @@ export const ManagedCloudResumableUploadCreateRequestSchema = z.discriminatedUni
     byteCount: z.number().int().positive().max(MAX_PLAN_ATTACHMENT_BYTES),
     checksumSha256: Sha256HexSchema,
     sourceSurface: ManagedCloudProjectKnowledgeRegisterRequestSchema.shape.sourceSurface,
+    replacesFileId: ManagedCloudProjectKnowledgeRegisterRequestSchema.shape.replacesFileId,
   }),
 ]);
 export type ManagedCloudResumableUploadCreateRequest = z.infer<
@@ -172,6 +174,7 @@ export const ManagedCloudResumableUploadCompleteRequestSchema = z.object({
   session: z.string().min(1),
   conversationId: z.string().min(1).max(200).optional(),
   temporary: z.boolean().optional(),
+  draftId: ChatAttachmentDraftIdSchema.optional(),
 });
 export type ManagedCloudResumableUploadCompleteRequest = z.infer<
   typeof ManagedCloudResumableUploadCompleteRequestSchema
@@ -179,7 +182,11 @@ export type ManagedCloudResumableUploadCompleteRequest = z.infer<
 
 export const ManagedCloudResumableUploadCompleteResponseSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('chat-attachment'), attachment: ManagedCloudChatAttachmentSchema }),
-  z.object({ kind: z.literal('knowledge-file'), file: ManagedCloudProjectKnowledgeFileSchema }),
+  z.object({
+    kind: z.literal('knowledge-file'),
+    file: ManagedCloudProjectKnowledgeFileSchema,
+    notice: z.string().min(1).optional(),
+  }),
 ]);
 export type ManagedCloudResumableUploadCompleteResponse = z.infer<
   typeof ManagedCloudResumableUploadCompleteResponseSchema

@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/billing/checkout-switch', () => ({ checkoutChargesEnabled: async () => true }));
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<Logger>()),
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },

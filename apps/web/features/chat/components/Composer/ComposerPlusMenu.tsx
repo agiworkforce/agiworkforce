@@ -31,7 +31,6 @@ import {
   ShieldCheck,
   Telescope,
   Terminal,
-  TriangleAlert,
   Video,
   X,
 } from '@agiworkforce/icons';
@@ -176,7 +175,7 @@ const STUDY_PATH = '/chat/study';
 const ROW_LABEL_OUTPUT = 'Output';
 const ROW_LABEL_MEMORY = 'Memory';
 const ROW_LABEL_MORE = 'More';
-const ROW_LABEL_TEMPORARY_SAVING = `${TEMPORARY_CHAT_LABEL} · saving…`;
+const ROW_LABEL_TEMPORARY_SAVING = `${TEMPORARY_CHAT_LABEL}, saving…`;
 const ROW_LABEL_OPEN_CONNECTORS = 'Manage connectors';
 const ROW_LABEL_ADD_CUSTOM_CONNECTOR = 'Add custom connector';
 const ROW_LABEL_MANAGE_SKILLS = 'Manage skills';
@@ -193,12 +192,12 @@ const SETTINGS_SECTION_SKILLS = 'skills';
 const SETTINGS_SECTION_PLUGINS = 'plugins';
 const CONNECTORS_EMPTY_COPY = 'No connectors connected yet.';
 const SUBMENU_ROW_CLASS =
-  'flex w-full items-center gap-3 rounded-lg py-2 ps-8 pe-3 text-start text-sm transition-colors hover:bg-muted/60';
+  'flex w-full items-center gap-3 rounded-lg py-2 ps-8 pe-3 text-start text-sm transition-colors hover:bg-muted';
 const NESTED_ROW_CLASS =
-  'flex w-full items-center gap-3 rounded-lg py-2 ps-12 pe-3 text-start text-sm transition-colors hover:bg-muted/60';
+  'flex w-full items-center gap-3 rounded-lg py-2 ps-12 pe-3 text-start text-sm transition-colors hover:bg-muted';
 const SUBMENU_EMPTY_CLASS = 'px-3 py-2 ps-8 text-caption text-muted-foreground';
 const SUBMENU_MANAGE_CLASS =
-  'flex w-full items-center gap-3 rounded-lg py-2 ps-8 pe-3 text-start text-sm text-muted-foreground transition-colors hover:bg-muted/60';
+  'flex w-full items-center gap-3 rounded-lg py-2 ps-8 pe-3 text-start text-sm text-muted-foreground transition-colors hover:bg-muted';
 const BADGE_CHECKING = 'Checking';
 const BADGE_RETRY = 'Retry';
 const BADGE_UNAVAILABLE = 'Unavailable';
@@ -213,16 +212,16 @@ const FOLDER_UNSUPPORTED_TITLE = 'Folder access is not supported in this browser
 const CLEAR_FOLDER_LABEL = 'Clear working folder';
 
 const ROW_CLASS = 'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors';
-const ROW_HOVER_CLASS = 'hover:bg-muted/60';
+const ROW_HOVER_CLASS = 'hover:bg-muted';
 const ROW_DISABLED_CLASS = 'cursor-not-allowed opacity-50';
 const GLYPH_CLASS = 'h-4 w-4 shrink-0';
-const BADGE_BASE_CLASS = 'shrink-0 rounded-full px-2 py-0.5 text-caption font-semibold';
+const BADGE_BASE_CLASS = 'shrink-0 rounded-compact px-2 py-0.5 text-caption font-semibold';
 const BADGE_MUTED_CLASS = 'bg-muted text-muted-foreground';
-const BADGE_UPGRADE_CLASS = 'bg-primary/10 text-primary';
-const DIVIDER_CLASS = 'my-1 border-t border-border/30';
+const BADGE_UPGRADE_CLASS = 'bg-muted text-primary';
+const DIVIDER_CLASS = 'my-1 border-t border-border';
 const TEMPORARY_EXPLANATION_CLASS = 'px-3 pb-1 ps-10 text-caption text-muted-foreground';
 const MEDIA_OFFER_NOTE_CLASS = 'px-3 pb-1 ps-10 text-xs text-muted-foreground';
-const CHAT_PANEL_CLASS = 'w-64 p-1.5';
+const CHAT_PANEL_CLASS = 'w-80 p-1.5';
 
 type SettingsBrowseSection = Parameters<typeof buildSettingsBrowseHash>[0];
 
@@ -1452,7 +1451,7 @@ function ChatMenu(props: MenuProps) {
                     type="button"
                     role="menuitem"
                     onClick={() => setPluginsFailed(false)}
-                    className="mt-1 min-h-6 font-medium text-foreground underline underline-offset-2"
+                    className="mt-1 min-h-6 font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2"
                   >
                     {PLUGINS_RETRY_LABEL}
                   </button>
@@ -1602,7 +1601,6 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
   const options = TOOL_APPROVAL_POLICY_OPTIONS.filter(
     (option) => option.policy !== AUTONOMOUS_APPROVAL_POLICY || state?.autonomyAllowed === true,
   );
-  const ModeGlyph = appliedPolicy === AUTONOMOUS_APPROVAL_POLICY ? TriangleAlert : ShieldCheck;
 
   return (
     <DropdownMenu>
@@ -1619,14 +1617,14 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
           }
           title={applied?.hint}
           className={cn(
-            'flex h-8 min-h-0 shrink-0 items-center gap-1 rounded-full px-[var(--chat-composer-control-pad-x)] text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground sm:h-9 sm:text-sm pointer-coarse:min-h-11',
+            'flex h-8 min-h-0 shrink-0 items-center gap-1 rounded-md px-[var(--chat-composer-control-pad-x)] text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-9 sm:text-sm pointer-coarse:min-h-11',
             (disabled || state === null) && 'cursor-not-allowed opacity-50',
           )}
         >
           {state === null || saving ? (
             <Spinner size="sm" />
           ) : (
-            <ModeGlyph className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
           )}
           {applied && (
             <span className="whitespace-nowrap @max-xs/composer:hidden">

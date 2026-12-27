@@ -12,7 +12,7 @@ export function AgentAvatar({
   size = 'md',
 }: {
   icon: string;
-  accentColor: string;
+  accentColor?: string;
   size?: keyof typeof FRAME;
 }) {
   const Icon = resolveProjectIcon(icon);
@@ -20,7 +20,9 @@ export function AgentAvatar({
     <span
       aria-hidden="true"
       className={FRAME[size]}
-      style={{ color: resolveProjectAccentHex(accentColor) }}
+      style={{
+        color: accentColor ? resolveProjectAccentHex(accentColor) : 'var(--chat-text-secondary)',
+      }}
     >
       <Icon className={size === 'lg' ? 'h-6 w-6' : 'h-4 w-4'} />
     </span>

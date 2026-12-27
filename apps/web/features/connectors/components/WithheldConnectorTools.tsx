@@ -88,7 +88,7 @@ export function WithheldConnectorTools({
   return (
     <section
       aria-label={WITHHELD_TOOLS_HEADING}
-      className="space-y-3 rounded-lg border border-border/80 p-3"
+      className="space-y-3 rounded-lg border border-border p-3"
       data-testid="withheld-connector-tools"
     >
       <h4 className="text-xs font-semibold text-foreground">

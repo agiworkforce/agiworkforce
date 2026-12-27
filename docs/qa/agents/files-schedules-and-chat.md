@@ -51,15 +51,15 @@ First run: to confirm
 | 4 | Click "Remove" | A dialog "Remove notes.txt?" with "Cancel" and "Remove file" | 3 s |
 | 5 | Click "Remove file" | "No files yet." | 20 s |
 | 6 | Click the tab "Deployments" | "Deployments", "New deployment" and "No deployments yet." | 15 s |
-| 7 | Click "New deployment" | The Scheduled page with a window "Create schedule": "Schedule name" reads "QA Helper" and so does "Run as agent" | 20 s |
+| 7 | Click "New deployment" | The Scheduled page with a window "New task": "Task name" reads "QA Helper" and so does "Run as agent" | 20 s |
 | 8 | Type `QA short` in "Task instructions" | The words are in the field | 3 s |
 | 9 | Click the box "Frequency" | "One time", "Daily" and more | 3 s |
 | 10 | Choose "Daily" | "Local time" reads 09:00 | 3 s |
-| 11 | Click "Create schedule" | "Saving…", then the window closes and "Schedule created." shows | 20 s |
+| 11 | Click "Create task" | "Saving…", then the window closes and "Task created." shows | 20 s |
 | 12 | Set up OPEN-SETTINGS | The settings page | 20 s |
 | 13 | Click the tab "Deployments" | A row "QA Helper" with "Draft", its times, "Not run yet", "View sessions", "Run now" and three dots | 20 s |
-| 14 | Click "Run now" (read aloud "Run QA Helper now") | A turning ring, then "Started QA Helper." and "Last run" with a time | 30 s |
-| 15 | Click the three dots (read aloud "More actions for QA Helper") | A list "Edit schedule", "Pause" | 3 s |
+| 14 | Click "Run now" (read aloud "Run QA Helper now") | A turning ring, then "Started QA Helper." and "Last run" with a time. If the answer to an earlier press was lost, "No new run started, because your earlier Run now already ran. Press Run now again to start another." instead | 30 s |
+| 15 | Click the three dots (read aloud "More actions for QA Helper") | A list "Edit task", "Pause" | 3 s |
 | 16 | Click "Pause" | The row shows "Paused" and "Run now" is grey | 15 s |
 | 17 | Click the three dots | "Resume" in place of "Pause" | 3 s |
 | 18 | Click "Resume" | "Paused" is gone | 15 s |
@@ -75,11 +75,11 @@ First run: to confirm
 | 23 | Loading | Click the tab "Deployments" | A grey bar (read aloud "Loading deployments"), then "QA Helper" | 40 s |
 | 24 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 25 | Repeated press | Rapid-click "Run now" | The button greys at the first press and one "Started QA Helper." | 30 s |
-| 26 | Offline | Click the three dots | "Edit schedule" and "Pause" | 3 s |
+| 26 | Offline | Click the three dots | "Edit task" and "Pause" | 3 s |
 | 27 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
 | 28 | Offline | Click "Pause" | A notice "Could not reach the schedules service. Check your connection and retry."; no "Paused" | 20 s |
 | 29 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" in the Network tab | 5 s |
-| 30 | Session ends mid-action | Click the three dots | "Edit schedule" and "Pause" | 3 s |
+| 30 | Session ends mid-action | Click the three dots | "Edit task" and "Pause" | 3 s |
 | 31 | Session ends mid-action | Set up SESSION-END | Sign-in or still the list; write which | 30 s |
 | 32 | Session ends mid-action | Set up SIGN-IN premium | You are signed in | 30 s |
 | 33 | Session ends while idle | Set up OPEN-SETTINGS | The settings page | 20 s |

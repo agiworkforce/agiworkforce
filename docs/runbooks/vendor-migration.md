@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-26
 
 What it takes to replace each third-party dependency, and which of them can be
 replaced today without a code change. This is the operational companion to
@@ -13,6 +13,17 @@ Read the seam before believing a row. Where a provider sits behind a factory,
 swapping it is configuration. Where it does not, the row says so and names the
 work, because a vendor-neutral claim that is not true is worse than an honest
 lock-in.
+
+This page answers only "how do we replace it". Which outside company receives
+which data, why, and where its terms are is `docs/compliance/vendor-register.md`.
+What fails without a dependency is
+`apps/web/lib/config/dependency-readiness.ts`.
+
+**Where production is.** Today it runs on Vercel, Neon, Upstash and Cloudflare
+R2. Moving the web app, the database, the key-value store and the scheduler to
+our own machine is decided (D-2026-12-25-02) and prepared, not done.
+`docs/MAC_STUDIO_SETUP.md` has the steps and `docs/runbooks/self-host.md` the way
+back. "Proven" below names where it was proven; it never means production.
 
 ## The seam, per dependency
 
@@ -28,10 +39,12 @@ lock-in.
 | Error reporting           | `packages/platform/observability`                                 | Sentry                                                                      | writing an adapter |
 | Email                     | `apps/web/lib/support/handoff/resend-client.ts`                   | Resend                                                                      | code change        |
 | Billing                   | `apps/web/app/api/stripe-webhook`                                 | Stripe                                                                      | code change        |
-| Queue and durable runs    | Vercel Workflow                                                   | Vercel, or a local store on one machine                                     | configuration      |
-| Analytics                 | no server-side pipeline                                           | none                                                                        | nothing to move    |
+| Durable runs              | the `workflow` library, through `apps/web/lib/workflows`          | Vercel's own store, or a local store on one machine                         | configuration      |
+| Background jobs           | the `background_jobs` table, `apps/web/lib/jobs/job-service.ts`   | our own Postgres                                                            | nothing to move    |
+| Scheduled jobs            | cron routes listed in `vercel.json`                               | Vercel cron, or `infrastructure/self-host/scheduler.mjs`                    | configuration      |
+| Analytics                 | `apps/web/lib/server/product-analytics.ts`                        | our own Postgres                                                            | nothing to move    |
 | Hosting                   | the container in `apps/web/Dockerfile`                            | proven weekly off-platform; the whole product: `docs/runbooks/self-host.md` | see below          |
-| CDN                       | platform-managed                                                  | none in this repository                                                     | see below          |
+| CDN and public entry      | none                                                              | Vercel's edge today; a Cloudflare tunnel on our own machine                 | see below          |
 
 ## The rows that are configuration today
 
@@ -52,6 +65,24 @@ S3-compatible store works with an endpoint and credentials.
 
 **Observability.** Traces and metrics go out over OTLP. Pointing them at a
 different collector is an endpoint and a header.
+
+**Durable runs.** `WORKFLOW_TARGET_WORLD` picks where the `workflow` library keeps
+a run. `infrastructure/self-host/compose.yaml` sets it to `local`, with the files
+on a volume, and `apps/web/lib/server/local-workflow-recovery.ts` queues unfinished
+runs again when the app starts. This was proven on Linux on 2026-12-25
+(`docs/runbooks/self-host.md`, "What was proven"), not on a Mac and not in
+production. Two limits: the library calls its local store a development tool, and
+it works for one machine only. A second machine needs another store, which nobody
+has written. Without durable runs a cloud agent still runs inline
+(`CloudAgentTransportKind` in
+`apps/web/lib/workflows/start-cloud-agent-workflow.ts`), but an inline run ends
+with the request that started it. Runs that are open during a move do not travel
+between the two stores; let them finish first.
+
+**Scheduled jobs.** The schedule is `vercel.json` on both homes. On our own machine
+`infrastructure/self-host/scheduler.mjs` reads the same file and calls the same
+routes with the cron secret. Never leave both schedulers on: two homes would send
+mail and charge cards twice.
 
 ## The rows that need an adapter written
 
@@ -108,11 +139,6 @@ migration is a parallel implementation with a cutover, not a swap, and the
 credit ledger, the entitlement tables and every price are already ours rather
 than the vendor's, which is the part that would otherwise be unrecoverable.
 
-**Queue and durable runs.** Durable execution is Vercel Workflow specific. The
-transport kind is already named (`CloudAgentTransportKind`) and the inline path
-is a working fallback, so the shape of a second transport exists; a second
-implementation does not.
-
 ## The rows with nothing to move
 
 **Analytics.** Product analytics is first party. Surfaces post events to
@@ -121,12 +147,47 @@ implementation does not.
 (`apps/web/lib/server/product-analytics.ts`). No analytics vendor holds the
 data, so there is nothing to move.
 
-**CDN and hosting.** Neither is modelled in this repository, because neither is
-code here. What is measured is the thing that matters: the weekly container
-drill boots the production image with no platform services and asserts the
-portability contract, so the application is known to run off-platform. What is
-not proven is the surrounding platform behaviour, cron scheduling and durable
-workflow execution in particular, and that is the honest limit of the claim.
+**Hosting.** The weekly container drill boots the production image with no
+platform services and asserts the portability contract. On 2026-12-25 the app,
+Postgres, Redis, the scheduler, durable runs and the relay ran together on Linux from
+`infrastructure/self-host/`; the steps for the machine itself and part of the backup path were
+tested with stand-ins (`docs/runbooks/self-host.md`, "What was proven"). It has never run on a Mac, and
+the real database has not been moved. That is the limit of the claim.
+
+**CDN and public entry.** On Vercel the edge is part of the platform. On our own
+machine all traffic enters through a Cloudflare tunnel, so Cloudflare becomes a
+dependency for every request and has no second implementation. Replacing it means
+new DNS records and another way in; no application code changes. Vercel's bot check
+does not come along: `infrastructure/self-host/compose.yaml` turns it off.
+
+## Other outside services
+
+These have a smaller seam or none. The register has one row for each.
+
+| Service                               | Where the code meets it                                                         | How to replace it                                                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Model providers and gateways          | `packages/ai/model-registry`, `packages/ai/provider-runtime`                    | Another route in the registry (`docs/runbooks/model-lifecycle.md`)                                               |
+| Code sandboxes (E2B)                  | `apps/web/lib/e2b`                                                              | Code change behind one runner boundary                                                                           |
+| Web and image search                  | `apps/web/lib/web-search/web-search-providers.json`                             | A provider entry with its adapter                                                                                |
+| Place search                          | `apps/web/lib/places`                                                           | Another provider behind the same interface                                                                       |
+| Map geocoding                         | `AGI_MAP_GEOCODER_URL`                                                          | Configuration. Production refuses the public server, so without the address the feature is off                   |
+| Weather, exchange rates, stock quotes | `apps/web/lib/services`                                                         | Weather has a chain of providers; exchange rates have one; quotes stay off without a key                         |
+| Push messages                         | `apps/web/lib/services/push-notification-service.ts`, `web-push-service.ts`     | Expo carries phone messages and is a code change; browser push has no vendor of ours                             |
+| App stores and purchase checks        | `apps/web/lib/server/mobile-iap-store-verification.ts`                          | Not replaceable                                                                                                  |
+| Outside alarm                         | `apps/web/lib/observability/uptime-heartbeat.ts`                                | Any service that accepts a ping at an address                                                                    |
+| Site analytics with consent           | The public measurement id                                                       | Remove the id. PostHog code exists and is held off                                                               |
+| Connected apps                        | `packages/contracts/types/src/connector-release.ts` and the connector directory | Each is a person's own account; it is removed, not replaced                                                      |
+| Source code and releases              | GitHub                                                                          | Prepared for a private repository, own runners and an own download store (`docs/runbooks/private-repository.md`) |
+
+## How to replace one
+
+1. Read its row here and in the register. Write down what data the new company would receive.
+2. A new vendor or a new recurring cost is the founder's decision (`AGENTS.md` section 10).
+3. Build or configure the adapter. Run the adapter's own tests and the app's tests against it.
+4. Update the subprocessor page and its policy version before data flows
+   (`docs/compliance/README.md`). Section 05 of the DPA sets the notice for customers.
+5. Move the data, then switch. Keep the old service until the new one has carried real work.
+6. Revoke the old keys, have the old copy deleted, and update the register and this page.
 
 ## Data formats a customer holds
 

@@ -2,7 +2,10 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-26
+
+The defect gate was added on 2026-12-26. The rest was last read on
+2026-12-12.
 
 Canonical procedure for creating the store item once and releasing every
 version after it.
@@ -553,6 +556,9 @@ Note the check number and what you saw, then go on to the next check. The update
 exception: a failure there stops the release (its step 6).
 
 ## Release
+
+Before the tag, `node scripts/check-audit-progress.mjs` must show no release-blocking row for this app
+(`docs/standards/qa-governance.md`, section 16).
 
 1. Update both source versions and any user-facing listing copy/assets affected by the release.
 2. Run `pnpm --filter @agiworkforce/extension test:e2e` against the

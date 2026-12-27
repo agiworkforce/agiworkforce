@@ -211,7 +211,7 @@ describe('MessageBubble, the source count on the collapsed search summary', () =
         message={assistantMessage({ metadata: { agentActivity: activityFrom(ONE_SOURCE) } })}
       />,
     );
-    expect(summary()).toBe('Searched the web · 1 source');
+    expect(summary()).toBe('Searched the web, 1 source');
   });
 
   it('counts the linked sources in the plural, not the one with no web address', () => {
@@ -224,7 +224,7 @@ describe('MessageBubble, the source count on the collapsed search summary', () =
         })}
       />,
     );
-    expect(summary()).toBe('Searched the web · 2 sources');
+    expect(summary()).toBe('Searched the web, 2 sources');
   });
 
   it('adds no count while the answer is still streaming', () => {

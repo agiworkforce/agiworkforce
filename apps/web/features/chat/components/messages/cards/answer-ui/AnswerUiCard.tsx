@@ -4,7 +4,6 @@ import dynamic from 'next/dynamic';
 import { useCallback, useId, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  ArrowRight,
   ChevronDown,
   CircleAlert,
   CircleCheck,
@@ -54,6 +53,7 @@ import {
   type InteractiveCardRenderContext,
 } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
+import { toastCopied } from '../../../../lib/copied-toast';
 import { MapCardFallback } from '../MapCardFallback';
 import { AnswerUiChart } from './AnswerUiChart';
 import type { AnswerUiMapProps } from './AnswerUiMap';
@@ -103,7 +103,7 @@ const SECONDARY_BUTTON = cn(
   FOCUS_RING,
 );
 const PRIMARY_BUTTON = cn(
-  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--chat-accent-primary)] px-3 text-sm font-medium text-[color:var(--chat-accent-on-primary)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none pointer-coarse:min-h-11',
+  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--chat-text-primary)] px-3 text-sm font-medium text-[var(--chat-bg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none pointer-coarse:min-h-11',
   FOCUS_RING,
 );
 const FIELD_LABEL = 'text-sm font-medium text-[color:var(--chat-text-primary)]';
@@ -112,7 +112,7 @@ const LIVE_READOUT = 'text-sm text-[color:var(--chat-text-secondary)]';
 async function copyText(value: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(value);
-    toast.success(ANSWER_UI_COPIED_MESSAGE);
+    toastCopied(ANSWER_UI_COPIED_MESSAGE);
   } catch {
     toast.error(ANSWER_UI_COPY_FAILED_MESSAGE);
   }
@@ -179,7 +179,7 @@ function ChoiceControl({ block, scope }: { block: AnswerUiChoiceBlock; scope: Bl
                 'flex min-h-10 min-w-0 cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 transition-colors motion-reduce:transition-none pointer-coarse:min-h-11',
                 'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--chat-focus-ring)]',
                 checked
-                  ? 'border-[var(--chat-accent-primary)] bg-[var(--chat-surface-hover)]'
+                  ? 'border-[var(--chat-border)] bg-[var(--chat-surface-selected)]'
                   : 'border-[var(--chat-border-strong)] hover:bg-[var(--chat-surface-hover)]',
               )}
             >
@@ -320,7 +320,7 @@ function Checklist({ block, scope }: { block: AnswerUiChecklistBlock; scope: Blo
           data-testid="answer-ui-checklist-progress"
           className="text-sm tabular-nums text-[color:var(--chat-text-secondary)]"
         >
-          {done} of {block.items.length} done · {percent}%
+          {done} of {block.items.length} done, {percent}%
         </p>
       </div>
       <div
@@ -410,9 +410,9 @@ const CALLOUT_ICON_TEXT: Record<AnswerUiCalloutTone, string> = {
 };
 
 const STATUS_BADGE: Record<AnswerUiStatusTone, string> = {
-  success: 'bg-success-fill/10 text-success-text',
-  danger: 'bg-danger-fill/10 text-danger-text',
-  warning: 'bg-warning-fill/10 text-warning-text',
+  success: 'bg-muted text-success-text',
+  danger: 'bg-muted text-danger-text',
+  warning: 'bg-muted text-warning-text',
   neutral: 'bg-[var(--chat-surface-hover)] text-[color:var(--chat-text-secondary)]',
 };
 
@@ -421,7 +421,7 @@ function StatusBadge({ label, tone }: { label: string; tone: AnswerUiStatusTone 
     <span
       data-tone={tone}
       className={cn(
-        'inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
+        'inline-flex shrink-0 items-center rounded-compact px-2.5 py-0.5 text-xs font-medium',
         STATUS_BADGE[tone],
       )}
     >
@@ -668,15 +668,11 @@ function Suggestions({ block, scope }: { block: AnswerUiSuggestionsBlock; scope:
               scope.runSend({ id: item.id, label: item.text, action: 'send', primary: false })
             }
             className={cn(
-              'group/pill inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--chat-border-strong)] px-3.5 py-1.5 text-start text-sm font-medium text-[color:var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[color:var(--chat-text-primary)] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none pointer-coarse:min-h-11',
+              'group/pill inline-flex max-w-full items-center gap-1.5 rounded-md border border-[var(--chat-border-strong)] px-3.5 py-1.5 text-start text-sm font-medium text-[color:var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[color:var(--chat-text-primary)] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none pointer-coarse:min-h-11',
               FOCUS_RING,
             )}
           >
-            {pending ? (
-              <Spinner size="sm" />
-            ) : (
-              <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
-            )}
+            {pending ? <Spinner size="sm" /> : null}
             <span className="min-w-0 break-words">{item.text}</span>
           </button>
         );

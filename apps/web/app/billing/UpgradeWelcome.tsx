@@ -31,7 +31,7 @@ import {
   formatRecurringMoney,
   formatUsdAmount,
 } from '@features/billing/lib/billing-format';
-import { fetchPlanChangeState } from '@features/billing/services/billing-account';
+import { fetchPlanChangeState, resyncPaidPlan } from '@features/billing/services/billing-account';
 import { fetchSavedPaymentMethods } from '@features/billing/services/stripe-payments';
 import type { RecurringPrice } from '@features/billing/lib/billing-account-types';
 import {
@@ -44,6 +44,7 @@ import {
   type PlanHighlightId,
 } from '@features/billing/lib/plan-upgrade-highlights';
 import { SCHEDULES_PATH } from '@/features/schedules/lib/schedule-links';
+import { MessageSupportLink } from '@/features/support/components/MessageSupportLink';
 import { MARK_NOT_LAID, UpgradeMark } from './UpgradeMark';
 import { useConfettiBurst } from './use-confetti-burst';
 import './upgrade-welcome.css';
@@ -157,6 +158,8 @@ export function UpgradeWelcome({
   const refreshUser = useBillingStore((s) => s.refreshUser);
   const reduceMotion = useReducedMotionFlag();
   const [timedOut, setTimedOut] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [checkResult, setCheckResult] = useState<string | null>(null);
   const [billedPrice, setBilledPrice] = useState<RecurringPrice | null>(null);
   const [paymentLabel, setPaymentLabel] = useState<string | null>(null);
   const [receiptReady, setReceiptReady] = useState(false);
@@ -286,6 +289,21 @@ export function UpgradeWelcome({
     };
   }, [celebration, entry, burst]);
 
+  async function checkAgain() {
+    setChecking(true);
+    try {
+      const outcome = await resyncPaidPlan();
+      if (outcome.kind !== 'refused') await refreshUser();
+      setCheckResult(outcome.message);
+    } catch {
+      setCheckResult(
+        'Your payment could not be checked just now. Nothing was changed; please try again in a minute.',
+      );
+    } finally {
+      setChecking(false);
+    }
+  }
+
   const active = phase === 'active';
   const holding = active && (celebration === 'pending' || celebration === 'pre');
   const welcomed = active && !holding;
@@ -337,7 +355,8 @@ export function UpgradeWelcome({
                 <span>Your plan is active.</span> <span>Here is what you can use now.</span>
               </>
             ) : phase === 'timedOut' ? (
-              `Your ${planLabel} plan has not activated yet. Check its status in billing before you buy again.`
+              (checkResult ??
+              `Your ${planLabel} plan has not activated yet. Check its status in billing before you buy again.`)
             ) : (
               `Activating your ${planLabel} plan…`
             )}
@@ -417,23 +436,26 @@ export function UpgradeWelcome({
                 </div>
               ) : null}
             </dl>
-            {phase === 'timedOut' ? null : (
-              <Link className="uw-receipt-link" href={BILLING_SETTINGS_PATH}>
-                View billing
-              </Link>
-            )}
+            <Link className="uw-receipt-link" href={BILLING_SETTINGS_PATH}>
+              View billing
+            </Link>
           </div>
         </section>
 
         <div className="uw-actions uw-rv" style={delay(BEATS.action, skip, BEATS.actionNarrow)}>
           {phase === 'timedOut' ? (
-            <Link
-              className="agi-ds-btn uw-primary"
-              data-variant="primary"
-              href={BILLING_SETTINGS_PATH}
-            >
-              View billing
-            </Link>
+            <>
+              <button
+                type="button"
+                className="agi-ds-btn uw-primary"
+                data-variant="primary"
+                disabled={checking}
+                onClick={() => void checkAgain()}
+              >
+                {checking ? 'Checking…' : 'Check again'}
+              </button>
+              <MessageSupportLink className="uw-receipt-link" />
+            </>
           ) : (
             <Link className="agi-ds-btn uw-primary" data-variant="primary" href={CHAT_PATH}>
               Start chatting

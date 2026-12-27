@@ -103,7 +103,7 @@ export function DragDropOverlay({
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.85, opacity: 0 }}
             transition={{ type: 'spring', damping: 20, stiffness: 300 }}
-            className="relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-primary bg-card p-12 shadow-e4"
+            className="relative flex flex-col items-center justify-center rounded-2xl border border-dashed border-input bg-card p-12 shadow-e4"
           >
             <div className="mb-6">
               <Upload className="h-16 w-16 text-primary" />

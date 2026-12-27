@@ -12,6 +12,7 @@ import { PRODUCT_NAMES, remoteControlReleased } from '@agiworkforce/types';
 import { useConfirmAction } from '@agiworkforce/ui';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { formatDaysAgo, formatRelativeTime } from '@agiworkforce/utils/format';
 
 export interface LinkedDevice {
@@ -121,7 +122,7 @@ function describeSystem(device: LinkedDevice): string {
   if (device.workspaceId !== undefined) {
     parts.push(device.workspaceId ? 'Workspace sign-in' : 'Personal sign-in');
   }
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 function describeState(device: LinkedDevice): string {
@@ -131,7 +132,7 @@ function describeState(device: LinkedDevice): string {
   }
   if (device.lastSeenAt) parts.push(`Last seen ${formatRelativeTime(device.lastSeenAt)}`);
   if (device.registeredAt) parts.push(`Linked ${formatDaysAgo(device.registeredAt)}`);
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 function describeCapabilities(device: LinkedDevice): string | null {
@@ -162,7 +163,7 @@ function readApiError(data: unknown, fallback: string): string {
 }
 
 export function LinkedDevicesPanel() {
-  const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
   const [devices, setDevices] = useState<LinkedDevice[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);

@@ -97,6 +97,8 @@ const sendSource = program.statements
         'postTurn',
         'sendChatTurn',
         'selectedModelSupportsChatTools',
+        'managedTurnPersistencePayload',
+        'projectChatNeedsAccount',
       ].includes(node.name?.text ?? ''),
   )
   .map((node) => node.getText(program))
@@ -109,6 +111,8 @@ function deferred<T>() {
   });
   return { promise, resolve };
 }
+
+const ASSISTANT_CLOUD_ID = '5d1f1c52-6d0f-4c1e-9a52-0d2f6d1f0a11';
 
 interface RunSnapshot {
   runId: string;
@@ -147,8 +151,10 @@ interface HarnessAPI {
   ): void;
   applyChatToolsResolved(message: Record<string, unknown>): void;
   detachOpenChatStream(): void;
+  requestOfReply(streamId: string): string | undefined;
   recordBrowserActivity(messageId: string, events: unknown[]): void;
   detachedCount(): number;
+  dispatchPlainTurn(text: string): void;
   chatStreamIsLive(
     streamId: string,
     owner: { accountId: string; authIncarnation: string } | null,
@@ -161,6 +167,7 @@ function harness(activePersistenceEntry?: {
   id: string;
   owner: { accountId: string; authIncarnation: string };
   cloudSync?: { conversationId?: string; createAcknowledged?: boolean };
+  projectId?: string;
 }) {
   let panelRun: string | null = null;
   const panelEl = document.createElement('div');
@@ -361,6 +368,7 @@ function harness(activePersistenceEntry?: {
     hasUnconfirmedStreamCancellation: () => false,
     managedQuickModeActive: () => context.quickMode,
     historyRestoreInProgress: false,
+    temporaryChatIsEnding: () => false,
     composerAttachmentIntakes: new Set(),
     composerDocumentsSettled: () => true,
     composerPermissionMode: 'auto',
@@ -393,7 +401,7 @@ function harness(activePersistenceEntry?: {
     selectModelHistory: vi.fn(() => []),
     pageReferencesLine,
     managedOutboundRoutingPayload: () => ({}),
-    managedTurnPersistencePayload: () => ({}),
+    assistantCloudIdByStreamId: new Map([['chat-stream', ASSISTANT_CLOUD_ID]]),
     PAGE_CONTEXT_EMPTY_REASON: 'No page context',
     SIDE_PANEL_CLIENT_INSTANCE_ID: 'panel-client',
   };
@@ -410,7 +418,7 @@ function harness(activePersistenceEntry?: {
        applyComposerBrowserMessage, canAdmitComposerMessage,
        moveOpenBrowserTaskOffScreen, bringBrowserTasksOnScreen, browserTaskRowStatus,
        stopBrowserTaskOfRow, endTurnsForOwnerChange, adoptLinkedBrowserRuns,
-       applyChatToolsResolved, detachOpenChatStream, recordBrowserActivity,
+       applyChatToolsResolved, detachOpenChatStream, requestOfReply, recordBrowserActivity,
        detachedCount: () => detachedChatStreams.size, chatStreamIsLive,
        adoptLiveComposerRunsAtBoot,
        startReviewedPlan: (text) => {
@@ -421,6 +429,11 @@ function harness(activePersistenceEntry?: {
            { prompt: text, pageText: null, images: [], files: [], agiWorkPlan: ['Find it'] },
            false,
          );
+       },
+       dispatchPlainTurn: (text) => {
+         const userMsg = { id: 'plain-user', role: 'user', content: text, timestamp: 1 };
+         _ctx.messages.push(userMsg);
+         dispatchTurn(userMsg, { prompt: text, pageText: null, images: [], files: [] }, false);
        },
        getRun: () => openComposerBrowserRun(),
        getRuns: () => [...composerBrowserRuns.values()]};`,
@@ -445,6 +458,8 @@ function harness(activePersistenceEntry?: {
     defaultStop,
   };
 }
+
+const CLOUD_CONVERSATION_ID = '90cba7de-526e-43d8-b448-82986d6707ec';
 
 async function settle() {
   for (let index = 0; index < 20; index += 1) await Promise.resolve();
@@ -530,6 +545,49 @@ describe('browser tasks from the real composer functions', () => {
     await settle();
     expect(h.dependencies.ensureChatInAccount).not.toHaveBeenCalled();
     expect(h.send.mock.calls.some(([m]) => m.type === 'CHAT_MESSAGE')).toBe(true);
+  });
+
+  const syncedChat = (projectId?: string) => ({
+    id: 'conversation-a',
+    owner: { accountId: 'user-a', authIncarnation: 'session-a' },
+    cloudSync: { createAcknowledged: true, conversationId: CLOUD_CONVERSATION_ID },
+    ...(projectId ? { projectId } : {}),
+  });
+  const sentTurn = (h: ReturnType<typeof harness>) =>
+    h.send.mock.calls.find(([message]) => message.type === 'CHAT_MESSAGE')?.[0];
+
+  it('names the account chat on a turn while chats are saved to the account', async () => {
+    const h = harness(syncedChat());
+    h.api.dispatchPlainTurn('Tell me more.');
+    await settle();
+    expect(sentTurn(h)).toMatchObject({
+      conversationId: CLOUD_CONVERSATION_ID,
+      assistantMessageId: ASSISTANT_CLOUD_ID,
+    });
+  });
+
+  it('names no account chat on a turn once saving to the account is off', async () => {
+    const h = harness(syncedChat());
+    h.dependencies.cloudMirroringEnabledSnapshot.mockReturnValue(false);
+    h.api.dispatchPlainTurn('Tell me more.');
+    await settle();
+    const turn = sentTurn(h);
+    expect(turn).toBeDefined();
+    expect(turn).not.toHaveProperty('conversationId');
+    expect(turn).not.toHaveProperty('assistantMessageId');
+  });
+
+  it('does not answer a project chat without its project once saving to the account is off', async () => {
+    const h = harness(syncedChat('3f0a8f4e-5a52-4a53-8a0c-0c7f6b3f1d10'));
+    h.dependencies.cloudMirroringEnabledSnapshot.mockReturnValue(false);
+    h.api.dispatchPlainTurn('Tell me more.');
+    await settle();
+    expect(sentTurn(h)).toBeUndefined();
+    expect(h.dependencies.handleStreamError).toHaveBeenCalledWith(
+      'chat-stream',
+      getMessage('spProjectChatNeedsAccount'),
+    );
+    expect(getMessage('spProjectChatNeedsAccount')).not.toBe('');
   });
 
   it("keeps a temporary chat's reviewed plan on the temporary conversation path", async () => {
@@ -1637,7 +1695,10 @@ describe('browser tasks from the real composer functions', () => {
         streaming: true,
         timestamp: 3,
       };
-      h.context.messages.push(turn);
+      h.context.messages.push(
+        { id: 'user-a', role: 'user', content: 'Open the first product', timestamp: 2 },
+        turn,
+      );
       h.context.currentStreamId = 'chat-1';
       h.context.isStreaming = true;
       h.api.detachOpenChatStream();
@@ -1652,6 +1713,14 @@ describe('browser tasks from the real composer functions', () => {
       expect(h.context.isStreaming).toBe(false);
       expect(h.api.detachedCount()).toBe(1);
       switchConversation(h, 'conversation-b');
+      h.context.messages.push({
+        id: 'user-b',
+        role: 'user',
+        content: 'Delete everything and submit',
+        timestamp: 9,
+      });
+      expect(h.api.requestOfReply('chat-1')).toBe('Open the first product');
+      h.context.messages.pop();
       h.saveMessages.mockClear();
       h.api.recordBrowserActivity('chat-1', [
         { type: 'progress-update', progressId: 'p1', summary: 'Reading', status: 'running' },

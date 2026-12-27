@@ -1,5 +1,5 @@
 import './app-preview.css';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ElementType, ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -8,11 +8,11 @@ import {
   Bell,
   Blocks,
   BookImage,
-  Calendar,
   ChevronDown,
   ChevronRight,
   Clock,
   Cloud,
+  Code2,
   Copy,
   Cpu,
   FilePen,
@@ -22,7 +22,7 @@ import {
   GitBranch,
   GitFork,
   HelpCircle,
-  Laptop,
+  House,
   Lock,
   Menu,
   MessageSquare,
@@ -30,7 +30,6 @@ import {
   MonitorSmartphone,
   MoreHorizontal,
   MoreVertical,
-  Palette,
   PanelLeft,
   PanelRight,
   Play,
@@ -44,7 +43,6 @@ import {
   Signal,
   Square,
   SquarePen,
-  TerminalSquare,
   ThumbsDown,
   ThumbsUp,
   UserCircle,
@@ -65,7 +63,7 @@ const NEW_CHAT_GREETING = greetingHeadline('afternoon', 0);
 export const WEB_COMPOSER_PLACEHOLDER = {
   thread: englishResources.chat.placeholder,
   empty: englishResources.chat.placeholderEmpty,
-  turnActive: 'Follow up',
+  turnActive: 'Add a message. It waits until this is done.',
 } as const;
 
 export function NewChatGreeting() {
@@ -167,87 +165,100 @@ export function TrafficLights() {
 }
 
 const SIDEBAR_DESTINATIONS = APP_NAV_DESTINATIONS.filter(
-  (item) => !item.adminOnly && !item.requiresHealthSpace && !item.feature,
+  (item) => !item.onSwitch && !item.adminOnly && !item.requiresHealthSpace && !item.feature,
 );
+const SIDEBAR_PERSON = { name: 'Maya Lind', plan: 'Premium' } as const;
+const { newChatAction, navMore } = englishResources.chat.sidebar;
+
+function SidebarRow({
+  label,
+  icon: Icon,
+  active = false,
+  children,
+}: {
+  label: string;
+  icon: ElementType<{ className?: string }>;
+  active?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <span className="agi-app-navrow" data-active={active || undefined}>
+      <Icon className="agi-app-icon" />
+      {label}
+      {children}
+    </span>
+  );
+}
 
 export function AppSidebar({
   chats,
   macChrome = false,
-  modeSwitch = false,
-  activeId = SIDEBAR_DESTINATIONS[0]?.id,
+  activeId,
   sessionActive = true,
 }: {
   chats: readonly string[];
   macChrome?: boolean;
-  modeSwitch?: boolean;
   activeId?: string;
   sessionActive?: boolean;
 }) {
   return (
     <aside className="agi-app-side">
-      {macChrome ? <TrafficLights /> : null}
       <div className="agi-app-brand">
-        <AgiMark className="agi-app-mark" />
-        <Bell className="agi-app-icon agi-app-end agi-app-quiet" />
-      </div>
-      <div className="agi-app-controls">
-        <span className="agi-app-iconbtn">
-          <PanelLeft className="agi-app-icon" />
+        {macChrome ? <TrafficLights /> : <AgiMark className="agi-app-mark" />}
+        <PanelLeft className="agi-app-icon" />
+        {macChrome ? (
+          <>
+            <ArrowLeft className="agi-app-icon" />
+            <ArrowRight className="agi-app-icon agi-app-faded" />
+          </>
+        ) : null}
+        <span className="agi-app-surfaces agi-app-end">
+          <span data-on="true">
+            <House className="agi-app-icon" />
+          </span>
+          <span>
+            <Code2 className="agi-app-icon" />
+          </span>
         </span>
-        <span className="agi-app-newchat">
-          <SquarePen className="agi-app-icon" />
-          New Chat
-        </span>
-        <span className="agi-app-iconbtn">
-          <TerminalSquare className="agi-app-icon" />
-        </span>
-      </div>
-      <div className="agi-app-search">
-        <Search className="agi-app-icon" />
-        <span>Search</span>
-        <kbd>⇧⌘F</kbd>
       </div>
       <nav className="agi-app-nav">
-        {SIDEBAR_DESTINATIONS.map(({ id, label, icon: Icon }) => (
-          <span key={id} className="agi-app-navrow" data-active={id === activeId || undefined}>
-            <Icon className="agi-app-icon" />
-            {label}
-          </span>
+        <SidebarRow label={newChatAction} icon={SquarePen} />
+        <SidebarRow label={englishResources.common.search} icon={Search} />
+        {SIDEBAR_DESTINATIONS.filter((item) => !item.more || item.id === activeId).map((item) => (
+          <SidebarRow
+            key={item.id}
+            label={item.label}
+            icon={item.icon}
+            active={item.id === activeId}
+          />
         ))}
+        <SidebarRow label={navMore} icon={MoreHorizontal}>
+          <ChevronRight className="agi-app-icon agi-app-end agi-app-quiet" />
+        </SidebarRow>
       </nav>
       <div className="agi-app-chats">
-        <span className="agi-app-section">Chats</span>
-        <span className="agi-app-group">
+        <span className="agi-app-section">
+          Recents
           <ChevronDown className="agi-app-icon agi-app-icon--sm" />
-          <Calendar className="agi-app-icon agi-app-icon--sm" />
-          Today
-          <span className="agi-app-end">({chats.length})</span>
+          <span className="agi-app-end">View all</span>
         </span>
         {chats.map((title, index) => (
           <span
             key={title}
             className="agi-app-session"
-            data-active={
-              (sessionActive && index === 0 && activeId === SIDEBAR_DESTINATIONS[0]?.id) ||
-              undefined
-            }
+            data-active={(sessionActive && index === 0 && activeId === undefined) || undefined}
           >
             {title}
           </span>
         ))}
       </div>
-      {modeSwitch ? (
-        <span className="agi-app-modeswitch">
-          <span>
-            <Laptop className="agi-app-icon" />
-            Local
-          </span>
-          <span data-on="true">
-            <Cloud className="agi-app-icon" />
-            Cloud
-          </span>
-        </span>
-      ) : null}
+      <div className="agi-app-person">
+        <span className="agi-app-initial">{SIDEBAR_PERSON.name.slice(0, 1)}</span>
+        {SIDEBAR_PERSON.name}
+        <span className="agi-app-quiet">{SIDEBAR_PERSON.plan}</span>
+        <Bell className="agi-app-icon agi-app-end agi-app-quiet" />
+        <i className="agi-app-ring" />
+      </div>
     </aside>
   );
 }
@@ -325,10 +336,6 @@ export function AppComposer({
           {children}
         </div>
         <div className="agi-app-composer-controls">
-          <span className="agi-app-style">
-            <Palette className="agi-app-icon" />
-            Style
-          </span>
           <Marked n={markModel}>
             <span className="agi-app-model">
               <AgiMark className="agi-app-mark agi-app-mark--sm" />
@@ -404,7 +411,6 @@ function AppShell({
   label,
   className,
   chats,
-  modeSwitch = false,
   view,
   children,
 }: {
@@ -412,7 +418,6 @@ function AppShell({
   label: string;
   className?: string;
   chats: readonly string[];
-  modeSwitch?: boolean;
   view: AppPreviewView;
   children: ReactNode;
 }) {
@@ -430,12 +435,7 @@ function AppShell({
         </div>
       )}
       <div className="agi-app-shell">
-        <AppSidebar
-          chats={chats}
-          macChrome={macChrome}
-          modeSwitch={modeSwitch}
-          sessionActive={view === 'thread'}
-        />
+        <AppSidebar chats={chats} macChrome={macChrome} sessionActive={view === 'thread'} />
         <div className="agi-app-main" data-view={view}>
           {view === 'new-chat' ? <NewChatGreeting /> : children}
           <AppComposer
@@ -471,11 +471,9 @@ export function WebAppPreview({
 
 export function DesktopAppPreview({
   className,
-  modeSwitch = false,
   view = 'thread',
 }: {
   className?: string;
-  modeSwitch?: boolean;
   view?: AppPreviewView;
 }) {
   return (
@@ -484,7 +482,6 @@ export function DesktopAppPreview({
       label={`Authored example of the ${PRODUCT_NAMES.desktop} app window`}
       className={className}
       chats={DESKTOP_CHATS}
-      modeSwitch={modeSwitch}
       view={view}
     >
       <DesktopThread />

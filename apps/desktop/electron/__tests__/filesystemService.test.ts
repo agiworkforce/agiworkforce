@@ -89,11 +89,36 @@ afterAll(async () => {
 });
 
 describe('deleteRegularFile', () => {
-  it('removes a file inside the granted folder', async () => {
+  afterEach(() => configurePreviousVersions(null));
+
+  it('moves the file to the Trash', async () => {
     const relative = 'scratch-delete.txt';
-    await fs.writeFile(path.join(sandbox, relative), 'gone\n');
-    await expect(deleteRegularFile(root, relative)).resolves.toBe(true);
-    expect(existsSync(path.join(sandbox, relative))).toBe(false);
+    const trash = await fs.mkdtemp(path.join(os.tmpdir(), 'agi-test-trash-'));
+    await fs.writeFile(path.join(sandbox, relative), 'only copy\n');
+    configurePreviousVersions((removed) =>
+      fs.rename(removed, path.join(trash, path.basename(removed))),
+    );
+    try {
+      await expect(deleteRegularFile(root, relative)).resolves.toBe(true);
+      expect(existsSync(path.join(sandbox, relative))).toBe(false);
+      expect(await fs.readFile(path.join(trash, relative), 'utf8')).toBe('only copy\n');
+    } finally {
+      await fs.rm(trash, { recursive: true, force: true });
+    }
+  });
+
+  it.each([
+    ['refuses the file', () => Promise.reject(new Error('no Trash on this volume'))],
+    ['is not available', null],
+  ])('keeps the file when the Trash %s', async (_case, trash) => {
+    const relative = 'scratch-kept.txt';
+    await fs.writeFile(path.join(sandbox, relative), 'only copy\n');
+    configurePreviousVersions(trash);
+    await expect(deleteRegularFile(root, relative)).rejects.toThrow(
+      'scratch-kept.txt could not be moved to the Trash, so it was not deleted.',
+    );
+    expect(await fs.readFile(path.join(sandbox, relative), 'utf8')).toBe('only copy\n');
+    await fs.rm(path.join(sandbox, relative));
   });
 
   it('refuses a directory', async () => {

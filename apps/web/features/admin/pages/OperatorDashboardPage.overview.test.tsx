@@ -147,7 +147,7 @@ describe('the CEO overview on the founder console', () => {
     expect(screen.getByRole('heading', { name: 'Who uses it' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'What they use' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'What is broken' })).toBeTruthy();
-    expect(screen.getByText('9 free · 3 paid')).toBeTruthy();
+    expect(screen.getByText('9 free, 3 paid')).toBeTruthy();
     expect(screen.getByText('model-a')).toBeTruthy();
     expect(screen.getByText('1 not closed')).toBeTruthy();
     expect(screen.getByText(/open: alpha/)).toBeTruthy();

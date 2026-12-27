@@ -40,7 +40,7 @@ export function placeMarkerName(place: PlacesCardPlace): string {
 export function placeSummaryLine(place: PlacesCardPlace): string {
   return [priceLevelLabel(place.priceLevel), place.category]
     .filter((part): part is string => Boolean(part))
-    .join(' · ');
+    .join(', ');
 }
 
 export const ASSISTANT_NOTE_HEADING = 'About, from this answer';

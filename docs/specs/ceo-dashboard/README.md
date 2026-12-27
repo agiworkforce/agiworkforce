@@ -1,16 +1,20 @@
 # Founder console
 
-Status: Plan approved 2026-11-30; phase 1 on main, phase 2 partly built (see Status)
+Status: Plan approved 2026-11-30; phase 1 implemented on main and deployed, phase 2 partly built (see Status); phase 3 planned
 Owner: Web platform (admin) with security review
-Last updated: 2026-12-12
+Last updated: 2026-12-26
 
-Checked 2026-12-12 against origin/main 241fadb64b: phase 1 is on main (migration
-`apps/web/db/neon/0457_feedback_triage.sql` and the staff console merge, PR #682, 2026-12-11), so
-the split into spec, plan and tasks that this plan waits for is due; the Status section below
-is unchanged and still matches the code. Phase 2 items listed under "Not built in phase 2" are
-still open and have no `known-flaws.md` row. The other files here (control-plane, entitlements,
-wallet, testers, runtime-routing) are drafts of the product-wide control plane, added
-2026-12-08 to 2026-12-10, and were not re-verified file by file today.
+Checked 2026-12-26 against main: phase 1 is on main (migration
+`apps/web/db/neon/0457_feedback_triage.sql` and the staff console merge, PR 682, 2026-12-11) and
+production serves a later merge, so the split into spec, plan and tasks that this plan waits for is
+due. No recorded run used the console in production. Phase 2 items listed under "Not built in
+phase 2" are still open and have no `known-flaws.md` row. What every control does today is in
+`docs/architecture/administration.md`; this file is the plan.
+
+The other files here: `staff-roles.md` is built up to its permission matrix; `runtime-routing.md` is
+built for the route override; `control-plane.md` and its three companions, `entitlements-architecture.md`,
+`wallet-and-resets.md` and `testers-and-experiments.md` are plans of the product-wide control plane,
+written 2026-12-10, and nothing in them is built except what they mark as existing.
 
 The founder runs AGI Workforce alone and asked for one place that shows how the business is doing
 and lets him operate every lever: "i need ceo dashboard where i can actually control things", then
@@ -42,8 +46,8 @@ README is the plan: spec, phases, acceptance checks and status, until phase 1 me
 
 ## Required properties of every control
 
-- Platform-admin only on page and API (`isPlatformAdmin`, `requirePlatformAdmin`); anyone else
-  gets 404. Fail closed. CSRF on every write.
+- Platform-admin only on page and API (`isPlatformAdmin`, `requirePlatformAdmin`), or a staff role
+  whose capability the route names (`staff-roles.md`, added later); anyone else gets 404. Fail closed. CSRF on every write.
 - An audit event on every mutation carrying the actor, the old value and the new value.
 - The current value, with who changed it last and when (`lib/server/audit-last-change.ts` reads
   the newest audit record per resource).
@@ -79,8 +83,8 @@ Reused means the route and the panel both exist today; new means this plan build
 | Models and routing | mandatory inference restrictions                  | `admin/feature-flags/mandatory-restrictions`                                          | route reused (typed phrase added), control new |
 | Models and routing | routing health, rollout, free quota attestation   | existing panels and routes                                                            | reused                                         |
 | Plans and Free     | upgrade access and waitlist                       | `UpgradeAccessPanel`, `WaitlistPanel`                                                 | reused                                         |
-| Plans and Free     | usage promotions (resets, uplifts)                | `admin/usage-promotions`                                                              | route reused, control new                      |
-| Plans and Free     | Free program: cohort, size, end, providers        | `free_usage_controls` (0439), no writer today                                         | new audited route and control                  |
+| Plans and Free     | usage promotions (resets, uplifts)                | `admin/usage-promotions`                                                              | built: `UsagePromotionsPanel`                  |
+| Plans and Free     | Free program: cohort, size, end, providers        | `free_usage_controls` (0439), `admin/free-program`                                    | built: `FreeProgramPanel`                      |
 | Features           | feature flags and overrides, stale clean-up       | `admin/feature-flags/*`, `FeatureFlagsPanel`                                          | reused; stale clean-up control new             |
 | Features           | platform levers (purge, checkout, support agent)  | new `admin/platform-levers`, `feature_flag_definitions`                               | built early, see status                        |
 | Safety and trust   | security operations, account controls             | `admin/security`, `SecurityOperationsPanel`                                           | reused                                         |
@@ -218,6 +222,12 @@ Phase 2, committed and seen working on the local build against the local databas
   trigger that copies a cents write from an older release; dropping `monthly_cap_cents` is a
   later contract migration). The spend alert log (0194) still records its snapshot in cents.
 
+Added since, on main: the control that changes which provider serves a model
+(`RoutingControlPanel`), usage promotions (`UsagePromotionsPanel`), the ads switch and house ads
+(`AdsPanel`), the governed settings (`SettingsRegistryPanel`), cost operations
+(`CostOperationsPanel`) and a fourth platform lever, `platform.pay_per_use`
+(`apps/web/lib/feature-flags/platform-levers.ts`).
+
 Not built in phase 2:
 
 - Model family promote and rollback and plan limit overrides: blocked on the two owner decisions
@@ -226,8 +236,8 @@ Not built in phase 2:
   are synchronous and need the snapshot read path above. `AGI_SUPPORT_LIVE_HANDOFF_ENABLED` is
   retired with the live handoff (decision D-2026-12-13-04): a request for a person now opens a case
   in the support desk, so there is no live-handoff switch to turn into a lever.
-- The kill switch was seen in the flag store, the audit trail and the console; a user request
-  refused by it was not exercised in the browser.
+- A user request refused by a kill switch was not exercised in this phase. It was on 2026-12-08, on a
+  local build: a customer's chat was refused while the model was off (`staff-roles.md`, Status).
 - Tighten-only security levers. `ACCOUNT_STATUS_FAIL_OPEN` is read only after the account-status
   database read failed, when the store is unreachable too, so a stored tightening cannot be read
   at the moment it matters; bot protection is partly a `NEXT_PUBLIC_*` value fixed at build; the

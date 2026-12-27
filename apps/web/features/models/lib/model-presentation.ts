@@ -8,7 +8,7 @@ export const UNPUBLISHED_VALUE = 'Not published';
 
 export function modelSummary(entry: ModelCatalogueEntry): string {
   const bestFor = getModelMetadata(entry.id)?.bestFor ?? [];
-  return bestFor.slice(0, 3).join(' · ');
+  return bestFor.slice(0, 3).join(', ');
 }
 
 export function tokenCeilingLabel(tokens: number | null): string {
@@ -34,7 +34,7 @@ export function accessLabel(entry: ModelCatalogueEntry, planLabel: string): stri
   if (entry.admitted) return planLabel ? `Included in ${planLabel}` : 'Included in your plan';
   const unavailable = unavailableReasonLabel(entry);
   if (unavailable) return unavailable;
-  return entry.minimumPlanLabel ? `Upgrade to use · ${entry.minimumPlanLabel}` : 'Not available';
+  return entry.minimumPlanLabel ? `Needs ${entry.minimumPlanLabel}` : 'Not available';
 }
 
 function environmentLock(entry: ModelCatalogueEntry): { selectable: boolean; reason?: string } {

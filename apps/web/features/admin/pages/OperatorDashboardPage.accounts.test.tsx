@@ -151,4 +151,10 @@ describe('account actions on the founder console accounts tab', () => {
     expect(await screen.findByText(/Nothing was changed/)).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });
+
+  it('says so when there is no account to list', async () => {
+    vi.mocked(fetch).mockImplementation(async () => response({ users: [] }));
+    render(<OperatorDashboardPage />);
+    expect(await screen.findByText('No account to show.')).toBeInTheDocument();
+  });
 });

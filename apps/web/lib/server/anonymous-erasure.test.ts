@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as SecurityAuditModule from '@/lib/security-audit';
 import { NextRequest } from 'next/server';
 
 const mocks = vi.hoisted(() => ({
@@ -18,12 +19,14 @@ vi.mock('@/lib/auth-guards', () => ({
   requirePlatformAdmin: (...args: Parameters<typeof mocks.requirePlatformAdmin>) =>
     mocks.requirePlatformAdmin(...args),
 }));
-vi.mock('@/lib/security-audit', () => ({
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<typeof SecurityAuditModule>()),
   getClientIp: () => '203.0.113.10',
   logSecurityEvent: (...args: Parameters<typeof mocks.logSecurityEvent>) =>
     mocks.logSecurityEvent(...args),
   BLOCK_APPEAL_PATH: '/support',
   logRateLimitExceeded: vi.fn(async () => undefined),
+  recordAuditEvent: vi.fn(async () => undefined),
 }));
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: vi.fn(() => ({

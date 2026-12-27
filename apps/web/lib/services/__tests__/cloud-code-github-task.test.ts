@@ -3,6 +3,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type GitHubAppModule = typeof import('@/lib/github-app');
 type TypesModule = typeof import('@agiworkforce/types');
 
+await vi.hoisted(async () => {
+  const { generateKeyPairSync } = await import('node:crypto');
+  const { privateKey } = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+  });
+  Object.assign(process.env, {
+    GITHUB_APP_ID: '12345',
+    GITHUB_APP_PRIVATE_KEY_BASE64: Buffer.from(privateKey).toString('base64'),
+  });
+});
+
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   mintToken: vi.fn(),
@@ -138,9 +151,21 @@ function expectNoPrivateText(): void {
   }
 }
 
-function linkInstallation(writable: string[] | null): void {
+function linkInstallation(
+  writable: string[] | null,
+  link: Record<string, unknown> = { installation_authority: 'account_owner' },
+): void {
   mocks.query.mockResolvedValue([
-    { user_id: 'linker', pr_review_enabled: true, writable_repositories: writable },
+    {
+      user_id: 'linker',
+      pr_review_enabled: true,
+      writable_repositories: writable,
+      account_login: 'Acme',
+      ownership_verified_at: '2026-12-01T00:00:00.000Z',
+      linked_github_user_id: null,
+      linked_github_login: null,
+      ...link,
+    },
   ]);
 }
 
@@ -221,6 +246,59 @@ describe('runGitHubCodeTask', () => {
       { organizationId: 'org-1' },
       'code',
     );
+  });
+});
+
+describe('runGitHubCodeTask when the linking account can no longer push', () => {
+  const ORGANIZATION_LINK = {
+    installation_authority: 'none',
+    linked_github_user_id: '42',
+    linked_github_login: 'linker-login',
+  };
+
+  function githubAnswers(answer: () => Response): void {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL) =>
+        String(url).includes('/access_tokens')
+          ? Response.json({ token: 'metadata-token', expires_at: '2030-01-01T00:00:00Z' })
+          : answer(),
+      ),
+    );
+  }
+
+  beforeEach(() => {
+    mocks.actorCanWrite.mockResolvedValue(true);
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ['GitHub now lets it only read', ORGANIZATION_LINK],
+    [
+      'the link never named it',
+      { ...ORGANIZATION_LINK, linked_github_user_id: null, linked_github_login: null },
+    ],
+  ])('runs no turn on its plan where %s', async (_label, link) => {
+    linkInstallation(['acme/api'], link);
+    githubAnswers(() => Response.json({ permission: 'read', user: { id: 42 } }));
+
+    await runGitHubCodeTask(TASK);
+
+    expect(mocks.createCloudCodeSession).not.toHaveBeenCalled();
+    expect(mocks.runCloudCodeTurn).not.toHaveBeenCalled();
+    expect(replies()).toHaveLength(1);
+    expect(replies()[0]).toContain('reconnect GitHub');
+  });
+
+  it('runs no turn and says to ask again while GitHub cannot answer', async () => {
+    linkInstallation(['acme/api'], ORGANIZATION_LINK);
+    githubAnswers(() => Response.json({}, { status: 502 }));
+
+    await runGitHubCodeTask(TASK);
+
+    expect(mocks.createCloudCodeSession).not.toHaveBeenCalled();
+    expect(replies()).toEqual([expect.stringContaining('GitHub was not answering')]);
   });
 });
 

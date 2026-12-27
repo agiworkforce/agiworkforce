@@ -9,10 +9,10 @@ import { logger } from '@shared/lib/logger';
 
 export default function DownloadError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     logger.error('Download page error boundary caught', {
@@ -23,9 +23,7 @@ export default function DownloadError({
 
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center bg-background px-4 text-center text-foreground">
-      <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-destructive/10">
-        <AlertTriangle aria-hidden="true" className="h-10 w-10 text-danger" />
-      </div>
+      <AlertTriangle aria-hidden="true" className="mb-6 h-8 w-8 text-danger" />
 
       <h1 className="mb-3 text-h1">Unable to load downloads</h1>
       <p className="mx-auto mb-2 max-w-sm text-muted-foreground">
@@ -39,21 +37,21 @@ export default function DownloadError({
       <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
         <button
           type="button"
-          onClick={reset}
-          className="inline-flex h-10 items-center justify-center rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+          onClick={retry}
+          className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
         >
           <RefreshCw aria-hidden="true" className="me-2 h-4 w-4" />
           Try again
         </button>
         <Link
           href={WEB_ENTRY_HREF}
-          className="inline-flex h-10 items-center justify-center rounded-full border border-border bg-card px-6 text-sm font-medium text-foreground hover:bg-muted transition-colors"
+          className="inline-flex h-10 items-center justify-center rounded-md border border-border bg-card px-6 text-sm font-medium text-foreground hover:bg-muted transition-colors"
         >
           Use {PRODUCT_NAMES.chat}
         </Link>
         <Link
           href="/cli"
-          className="inline-flex h-10 items-center justify-center rounded-full px-6 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex h-10 items-center justify-center rounded-md px-6 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
         >
           See CLI availability
         </Link>

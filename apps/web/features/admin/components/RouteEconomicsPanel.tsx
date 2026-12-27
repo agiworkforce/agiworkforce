@@ -27,15 +27,16 @@ import {
 
 const ROUTE_ECONOMICS_ENDPOINT = '/api/admin/route-economics';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
-const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-2xl border border-border';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
+const TABLE_WRAP_CLASS =
+  'relative max-w-full min-w-0 overflow-x-auto rounded-xl border border-border';
 const FIELD_CLASS =
-  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 const GHOST_BUTTON_CLASS =
-  'rounded-full border border-border px-3 py-1 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50';
+  'rounded-md border border-border px-3 py-1 text-sm transition-colors hover:border-input disabled:opacity-50';
 const CONTROL_LABEL_CLASS = 'flex flex-col gap-1 text-sm text-muted-foreground';
 const TOGGLE_LABEL_CLASS =
-  'flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm';
+  'flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm';
 const CELL_CLASS = 'p-3 align-top';
 const NUMERIC_CELL_CLASS = 'p-3 align-top tabular-nums';
 const HEADER_CELL_CLASS = 'p-3 font-medium';
@@ -191,7 +192,7 @@ function modalitySummary(modality: RouteModality): string {
     (entry) => entry.label,
   );
   if (inputs.length === 0 && outputs.length === 0) return NONE;
-  return `${inputs.join('+') || NONE} → ${outputs.join('+') || NONE}`;
+  return `${inputs.join('+') || NONE} to ${outputs.join('+') || NONE}`;
 }
 
 function booleanLabel(value: boolean | null, yes: string, no: string): string {
@@ -573,7 +574,7 @@ export default function RouteEconomicsPanel() {
                               <BreakerStateBadge state={row.health.state} />
                               <span className="text-sm text-muted-foreground tabular-nums">
                                 {numberOrUnknown(row.health.observations.successRate, formatRate)}
-                                {' · '}
+                                {', '}
                                 {numberOrUnknown(
                                   row.health.observations.ttftP50Ms,
                                   formatLatencyMs,

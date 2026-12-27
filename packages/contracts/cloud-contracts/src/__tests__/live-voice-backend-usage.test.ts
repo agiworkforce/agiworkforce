@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { LiveVoiceBackendUsageMeter, liveVoiceSourcesOf } from '../live-voice-tools';
+import {
+  LiveVoiceBackendUsageMeter,
+  liveVoiceBackendUsageEntryOf,
+  liveVoiceSourcesOf,
+} from '../live-voice-tools';
 
 function completed(
   id: string,
@@ -72,6 +76,30 @@ describe('LiveVoiceBackendUsageMeter', () => {
       cachedTokens: 0,
       webSearchCalls: 1,
     });
+  });
+});
+
+describe('liveVoiceBackendUsageEntryOf', () => {
+  it('says when a reply starts and which model the provider runs it on', () => {
+    expect(
+      liveVoiceBackendUsageEntryOf({
+        type: 'response.created',
+        response: { id: 'resp_1', model: 'the-model' },
+      }),
+    ).toEqual({ kind: 'started', id: 'resp_1', model: 'the-model' });
+  });
+
+  it('ends a reply that finished without a usage report at nothing', () => {
+    expect(liveVoiceBackendUsageEntryOf(completed('resp_1', undefined, 'response.failed'))).toEqual(
+      {
+        kind: 'response',
+        id: 'resp_1',
+        model: null,
+        inputTokens: 0,
+        outputTokens: 0,
+        cachedTokens: 0,
+      },
+    );
   });
 });
 

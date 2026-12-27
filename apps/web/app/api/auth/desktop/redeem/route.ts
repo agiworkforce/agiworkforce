@@ -14,6 +14,7 @@ import {
   mintDesktopSignInTicket,
   redeemDesktopSignInGrant,
 } from '@/lib/server/desktop-sign-in';
+import { announceDesktopSignIn } from '@/lib/server/session-sightings';
 
 const RedeemSchema = z.object({
   code: z.string().refine(isDesktopSignInCode, 'Invalid sign-in code'),
@@ -50,6 +51,7 @@ async function handleDesktopSignInRedeem(request: NextRequest): Promise<NextResp
     request,
     detail: { resourceType: 'desktop_sign_in' },
   });
+  announceDesktopSignIn(userId);
 
   return NextResponse.json({ ticket }, { headers: { 'Cache-Control': 'no-store' } });
 }

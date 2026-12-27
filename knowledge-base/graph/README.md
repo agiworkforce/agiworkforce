@@ -17,8 +17,8 @@ revision: "f51d16e747"
 | Type | Count |
 |---|---:|
 | gap | 8698 |
-| file | 5834 |
-| test | 3765 |
+| file | 5835 |
+| test | 3764 |
 | requirement item | 3470 |
 | feature | 1160 |
 | competitor capability | 1001 |
@@ -38,10 +38,10 @@ revision: "f51d16e747"
 
 | Relationship | Count | Meaning |
 |---|---:|---|
-| implemented_by | 29246 | the code that implements it |
+| implemented_by | 29248 | the code that implements it |
 | depends_on | 16770 | needs this to work |
 | blocked_by | 10314 | an open gap |
-| tested_by | 9888 | a test file that covers it |
+| tested_by | 9886 | a test file that covers it |
 | available_on | 7311 | the app has it (see status) |
 | part_of | 4626 | belongs to this area |
 | satisfies | 3468 | feature covers this requirement item |

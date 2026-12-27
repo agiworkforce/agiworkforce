@@ -9,7 +9,7 @@ import type { ServiceDashboardsReport } from '@/lib/observability/dashboards';
 
 const SERVICE_DASHBOARDS_ENDPOINT = '/api/admin/service-dashboards';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 
 const AGGREGATION_LABEL: Record<string, string> = {
   rate: 'per-second rate',
@@ -25,7 +25,7 @@ function readReport(): Promise<ServiceDashboardsReport> {
 function BackendNotice({ report }: { report: ServiceDashboardsReport }) {
   if (!report.metricsBackendConfigured) {
     return (
-      <div role="status" className={`${CARD_CLASS} border-warning-fill/40`}>
+      <div role="status" className={`${CARD_CLASS} border-border`}>
         <p className="text-sm font-medium text-warning-text">No metrics backend is configured.</p>
         <p className="mt-1 text-sm text-muted-foreground">
           Nothing is exporting metrics from this deployment, so none of these panels has a series to
@@ -129,7 +129,7 @@ export default function ServiceDashboardsPanel() {
                         </span>
                       </div>
                       <p className="mt-1 font-mono text-sm text-muted-foreground">{panel.metric}</p>
-                      <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-border bg-muted/50 p-3 font-mono text-sm">
+                      <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-border bg-card p-3 font-mono text-sm">
                         {panel.query}
                       </pre>
                     </li>

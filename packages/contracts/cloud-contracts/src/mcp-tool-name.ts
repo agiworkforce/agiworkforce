@@ -47,5 +47,5 @@ export function describeMcpTool(name: string): McpToolDescription | null {
   const { serverId, toolName } = parsed;
   const serverLabel = mcpServerLabel(serverId);
   const toolLabel = humanizeMcpToolLabel(toolName);
-  return { serverId, toolName, serverLabel, toolLabel, label: `${serverLabel} · ${toolLabel}` };
+  return { serverId, toolName, serverLabel, toolLabel, label: `${toolLabel} in ${serverLabel}` };
 }

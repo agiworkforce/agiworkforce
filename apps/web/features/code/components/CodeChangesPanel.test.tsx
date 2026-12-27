@@ -1,3 +1,4 @@
+import { SANDBOX_MAX_AGE_MS } from '@/lib/e2b/reclaim-schedule';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -85,12 +86,40 @@ function renderPanel(overrides: Partial<CodeChangesPanelProps> = {}) {
   return props;
 }
 
+describe('CodeChangesPanel, how long the session keeps its files', () => {
+  const KEPT_HOURS = SANDBOX_MAX_AGE_MS / 3_600_000;
+  const push = `Push what you want to keep. Files you have not pushed are deleted after ${KEPT_HOURS} hours without use.`;
+  const download = `Download what you want to keep. This session's files are deleted after ${KEPT_HOURS} hours without use.`;
+
+  it('names the way to keep them that the session has', () => {
+    renderPanel();
+    expect(screen.getByText(download)).toBeInTheDocument();
+    expect(screen.queryByText(push)).not.toBeInTheDocument();
+  });
+
+  it('asks for a push when the session has a repository', () => {
+    renderPanel({
+      session: {
+        ...session,
+        repositoryUrl: 'https://github.com/acme/widgets',
+      } as CloudCodeSession,
+    });
+    expect(screen.getByText(push)).toBeInTheDocument();
+    expect(screen.queryByText(download)).not.toBeInTheDocument();
+  });
+
+  it('says nothing once the session is closed and its files are gone', () => {
+    renderPanel({ session: { ...session, state: 'closed' } as CloudCodeSession });
+    expect(screen.queryByText(download)).not.toBeInTheDocument();
+  });
+});
+
 describe('CodeChangesPanel session sections', () => {
   it('shows the environment, the context reading and the outputs without a repository', async () => {
     const user = userEvent.setup();
     const props = renderPanel();
 
-    expect(screen.getByText('Cloud · Isolated')).toBeInTheDocument();
+    expect(screen.getByText('Cloud, Isolated')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Context' })).toHaveAttribute(
       'aria-valuenow',
       '10',
@@ -127,7 +156,7 @@ describe('CodeChangesPanel session sections', () => {
     await user.click(screen.getByRole('button', { name: 'Environment settings' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('/home/user')).toBeInTheDocument();
-    expect(within(dialog).getByText(/Commands cannot reach the internet/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Commands can reach only AGI/)).toBeInTheDocument();
   });
 
   it('lists the commands the agent ran in the terminal, collapsed until opened', async () => {

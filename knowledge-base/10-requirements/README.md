@@ -2,20 +2,21 @@
 id: 'REQ-README'
 type: 'index'
 title: 'Requirements'
-last_reviewed: '2026-12-05'
+last_reviewed: '2026-12-26'
 ---
 
 # Requirements
 
 What the product must do, with the source of each requirement. The canonical home is
-`docs/product/requirements.md` (`docs/README.md`, rows 3, 4 and 7): it holds the personas
+`docs/product/requirements.md` (see [documentation-map.md](../../docs/company/documentation-map.md),
+Product management): it holds the personas
 (section 5), the four-part form every functional requirement follows (ID, statement,
 acceptance, owner; top of the file) and the statements no owner settles yet (section 25).
 The pages below index and trace; where they disagree with it, it wins.
 
 **Generated pages.** `capability-index.md`, `capabilities/`, `open-product-choices.md` and
 `established-requirements.md` are written by `../tools/03_render_pages.py`; change their data
-and re-run it, never edit them by hand. They were last rendered from commit `f51d16e747` on
+and re-run it, never edit them by hand. They describe the code of
 2026-11-24 and lag later decisions. Known stale points in `established-requirements.md`: it says
 no repository source defers sales to 2027-01-01, but R-07
 (`docs/decisions/2026-11-28-recorded-founder-instructions.md`) does; its owner-file dates predate
@@ -27,7 +28,7 @@ projects and Chrome, E34 and E35); and it predates the personas. Only `README.md
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [principles.md](principles.md)                             | The five product principles (`PR-1` to `PR-5`) that apply to every feature                                                                                            |
 | [established-requirements.md](established-requirements.md) | Every requirement and owner decision recorded in the project's documents, each with its source and date; unresolved product choices; contradictions between documents |
-| [capability-index.md](capability-index.md)                 | Requirement items by product area: 3,439 items, each the acceptance criterion of one capability (`S13.10`)                                                            |
+| [capability-index.md](capability-index.md)                 | Requirement items by product area: 3,468 items, each the acceptance criterion of one capability (`S13.10`)                                                            |
 | [capabilities/](capabilities/)                             | One page per area with every item, its status in the code per app, any result from a real run, the feature it belongs to and its competitor trace                     |
 
 ## Three kinds of requirement

@@ -6,6 +6,11 @@ describe('LocalRuntimePool', () => {
     const dispose = vi.fn(async () => undefined);
     const factory = vi.fn((cwd: string) => ({
       cwd,
+      runningWork: () => 0,
+      confirmRunningWork: async () => undefined,
+      mayRunBackgroundCommands: () => false,
+      runningBackgroundCommands: async () => 0,
+      onWorkChange: () => ({ dispose: () => undefined }),
       requiresPermissionRestart: () => false,
       restart: vi.fn(async () => undefined),
       dispose,
@@ -28,6 +33,11 @@ describe('LocalRuntimePool', () => {
     const pool = new LocalRuntimePool((cwd) => {
       const client = {
         cwd,
+        runningWork: () => 0,
+        confirmRunningWork: async () => undefined,
+        mayRunBackgroundCommands: () => false,
+        runningBackgroundCommands: async () => 0,
+        onWorkChange: () => ({ dispose: () => undefined }),
         requiresPermissionRestart: () => false,
         restart: vi.fn(async () => undefined),
         dispose: vi.fn(async () => undefined),
@@ -56,6 +66,11 @@ describe('LocalRuntimePool', () => {
     const pool = new LocalRuntimePool((cwd) => {
       const client = {
         cwd,
+        runningWork: () => 0,
+        confirmRunningWork: async () => undefined,
+        mayRunBackgroundCommands: () => false,
+        runningBackgroundCommands: async () => 0,
+        onWorkChange: () => ({ dispose: () => undefined }),
         requiresPermissionRestart: () => false,
         restart: vi.fn(async () => undefined),
         dispose: vi.fn(async () => undefined),
@@ -84,6 +99,11 @@ describe('LocalRuntimePool', () => {
     const pool = new LocalRuntimePool((cwd) => {
       const client = {
         cwd,
+        runningWork: () => 0,
+        confirmRunningWork: async () => undefined,
+        mayRunBackgroundCommands: () => false,
+        runningBackgroundCommands: async () => 0,
+        onWorkChange: () => ({ dispose: () => undefined }),
         requiresPermissionRestart: () => false,
         restart: vi.fn(async () => {
           if (cwd.endsWith('broken')) throw new Error('restart failed');
@@ -113,6 +133,11 @@ describe('LocalRuntimePool', () => {
     const pool = new LocalRuntimePool((cwd) => {
       return {
         cwd,
+        runningWork: () => 0,
+        confirmRunningWork: async () => undefined,
+        mayRunBackgroundCommands: () => false,
+        runningBackgroundCommands: async () => 0,
+        onWorkChange: () => ({ dispose: () => undefined }),
         requiresPermissionRestart: () => false,
         restart: vi.fn(() => restartGate),
         dispose: vi.fn(async () => undefined),
@@ -137,6 +162,11 @@ describe('LocalRuntimePool', () => {
   it('reuses one process for syntactic aliases of the same workspace root', async () => {
     const factory = vi.fn((cwd: string) => ({
       cwd,
+      runningWork: () => 0,
+      confirmRunningWork: async () => undefined,
+      mayRunBackgroundCommands: () => false,
+      runningBackgroundCommands: async () => 0,
+      onWorkChange: () => ({ dispose: () => undefined }),
       requiresPermissionRestart: () => false,
       restart: vi.fn(async () => undefined),
       dispose: vi.fn(async () => undefined),

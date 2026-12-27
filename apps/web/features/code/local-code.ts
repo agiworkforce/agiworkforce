@@ -200,7 +200,7 @@ export const LOCAL_CODE_COPY = {
   filesFailed: 'The files in this folder could not be listed.',
   deleteFile: 'Delete file',
   deleteFileTitle: 'Delete file?',
-  deleteFileDescription: (name: string): string => `${name} is removed from this folder.`,
+  deleteFileDescription: (name: string): string => `${name} moves to the Trash.`,
   openFiles: 'Open files',
   closeTab: (name: string): string => `Close ${name}`,
   discardEditsTitle: 'Discard your edits?',
@@ -444,7 +444,7 @@ export function localPullRequestLabel(pullRequest: {
     LOCAL_PULL_REQUEST_CHECK_LABELS[pullRequest.checks],
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 }
 
 export const LOCAL_AGENT_MODE_HINTS: Record<DeveloperAgentMode, string> = {
@@ -477,12 +477,6 @@ export const LOCAL_APPROVAL_DECISION_LABELS: Record<DeveloperApprovalDecision, s
   deny: 'Deny',
   deny_and_stop: 'Deny and stop',
 };
-
-export const LOCAL_APPROVAL_RISK_LABELS = {
-  low: 'Low risk',
-  medium: 'Medium risk',
-  high: 'High risk',
-} as const;
 
 export type LocalApproval = DeveloperApprovalRequest & { turnId: string };
 
@@ -592,7 +586,6 @@ export function localApprovalFacts(approval: LocalApproval, folder: string): str
         : LOCAL_CODE_COPY.approvalSessionFolder(name),
     );
   }
-  if (approval.riskLevel) facts.push(`${LOCAL_APPROVAL_RISK_LABELS[approval.riskLevel]}.`);
   if (approval.reversible === false) facts.push(`${LOCAL_CODE_COPY.approvalIrreversible}.`);
   return facts;
 }
@@ -1437,7 +1430,7 @@ export function localSessionContext(
 ): string {
   return [group.name, group.branch, localModelLabel(session.model), localSessionTrustLabel(session)]
     .filter((part): part is string => Boolean(part))
-    .join(' · ');
+    .join(', ');
 }
 
 export interface LocalFileChange {

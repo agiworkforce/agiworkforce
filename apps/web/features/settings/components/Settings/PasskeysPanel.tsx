@@ -11,6 +11,7 @@ import {
   type IdentityPasskeysState,
 } from '@/lib/identity/client';
 import { toUserMessage } from '@/lib/user-error-message';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import { nativeSessionFor } from '@/lib/identity/native-session-authority';
 import {
@@ -25,7 +26,7 @@ function describePasskey(passkey: IdentityPasskey): string {
   const used = passkey.lastUsedAt ? formatDaysAgo(passkey.lastUsedAt) : '';
   return [created ? `Added ${created}` : null, used ? `Last used ${used}` : 'Not used yet']
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 }
 
 const secondaryButtonStyle = {
@@ -128,7 +129,7 @@ function OwnedPasskeysPanel({
   state: IdentityPasskeysState;
 }) {
   const { isLoaded, isSupported, passkeys, capture } = state;
-  const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
   const [adding, setAdding] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; name: string; intent: Intent } | null>(

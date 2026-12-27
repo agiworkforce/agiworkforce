@@ -3,7 +3,7 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { getModelRegistryFacts, getRegistryRoute, providerLabels } from '@agiworkforce/types';
+import { normalizeModelId } from '@agiworkforce/types';
 
 import { killSwitchConfirmation } from '@/features/admin/lib/operator-actions';
 import { killSwitchReleaseConfirmation } from '@/features/admin/lib/kill-switch-phrase';
@@ -22,6 +22,7 @@ import {
   readRecentAuditedChanges,
 } from '@/lib/server/audit-last-change';
 import { listFlagDefinitions } from '@/lib/feature-flags/flag-store';
+import { INFERENCE_SWITCH_SUBJECTS } from '@/lib/feature-flags/inference-kill-switches';
 import {
   ALL_KILL_SWITCH_CAPABILITIES,
   CAPABILITY_FLAG_PREFIX,
@@ -114,6 +115,40 @@ function versionDisable(input: EngageInput, range: RangeInput): FeatureVersionDi
   };
 }
 
+type InferenceScope = keyof typeof INFERENCE_SWITCH_SUBJECTS;
+
+const INFERENCE_SWITCH_KEY: Readonly<Record<InferenceScope, (subject: string) => string>> = {
+  model: modelKillSwitchKey,
+  provider: providerKillSwitchKey,
+  route: routeKillSwitchKey,
+};
+
+/**
+ * Compared by switch key, so the subject the list shows is taken as well as the
+ * catalog id it came from.
+ */
+function switchCatalogId(scope: InferenceScope, subject: string): string | undefined {
+  const keyOf = INFERENCE_SWITCH_KEY[scope];
+  return INFERENCE_SWITCH_SUBJECTS[scope].find((id) => keyOf(id) === keyOf(subject));
+}
+
+function assertSwitchIsRead(scope: InferenceScope, subject: string): void {
+  if (switchCatalogId(scope, subject)) return;
+  const canonical = scope === 'model' ? normalizeModelId(subject) : null;
+  if (canonical && switchCatalogId('model', canonical)) {
+    throw createError
+      .badRequest(`Nothing was switched off. The catalog id of that model is ${canonical}.`)
+      .asUserSafe();
+  }
+  throw createError
+    .badRequest(
+      scope === 'provider'
+        ? 'Nothing was switched off. No route in the catalog runs through that provider.'
+        : `Nothing was switched off. The catalog has no ${scope} by that id.`,
+    )
+    .asUserSafe();
+}
+
 function switchTarget(input: EngageInput): { key: string; description: string } {
   if (input.scope === 'capability') {
     return {
@@ -121,26 +156,13 @@ function switchTarget(input: EngageInput): { key: string; description: string } 
       description: `Open unless the ${input.subject} capability is switched off.`,
     };
   }
-  if (input.scope === 'model') {
-    if (!getModelRegistryFacts(input.subject)) {
-      throw createError.badRequest('No model by that id');
-    }
-    return {
-      key: modelKillSwitchKey(input.subject),
-      description: `Open unless ${input.subject} is switched off.`,
-    };
-  }
-  if (input.scope === 'route') {
-    if (!getRegistryRoute(input.subject)) throw createError.badRequest('No route by that id');
-    return {
-      key: routeKillSwitchKey(input.subject),
-      description: `Open unless the ${input.subject} route is switched off.`,
-    };
-  }
-  if (!providerLabels[input.subject]) throw createError.badRequest('No provider by that id');
+  if (input.engaged) assertSwitchIsRead(input.scope, input.subject);
   return {
-    key: providerKillSwitchKey(input.subject),
-    description: `Open unless the ${input.subject} provider is switched off.`,
+    key: INFERENCE_SWITCH_KEY[input.scope](input.subject),
+    description:
+      input.scope === 'model'
+        ? `Open unless ${input.subject} is switched off.`
+        : `Open unless the ${input.subject} ${input.scope} is switched off.`,
   };
 }
 
@@ -229,8 +251,12 @@ async function handleEngage(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ flag }, { headers: NO_STORE });
   }
   const target = switchTarget(parsed.data);
-  await requireAdminStepUp(auth, request, 'admin.kill_switch', killSwitchTarget(parsed.data));
   const stored = (await listFlagDefinitions()).find((definition) => definition.key === target.key);
+  // A switch can outlive its catalog entry, so what is stored decides what can be switched back on.
+  if (!parsed.data.engaged && parsed.data.scope !== 'capability' && !stored) {
+    throw createError.notFound('Nothing by that id is switched off').asUserSafe();
+  }
+  await requireAdminStepUp(auth, request, 'admin.kill_switch', killSwitchTarget(parsed.data));
   const flag = await engageKillSwitch(
     { userId, request },
     target.key,

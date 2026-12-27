@@ -78,7 +78,7 @@ export function RecipeCard({ content }: RecipeCardProps) {
         ) : null}
         {times.length > 0 ? (
           <p className="text-sm text-[var(--chat-text-secondary)]">
-            {times.map((entry) => `${entry.label} ${entry.value}`).join(' · ')}
+            {times.map((entry) => `${entry.label} ${entry.value}`).join(', ')}
           </p>
         ) : null}
       </header>

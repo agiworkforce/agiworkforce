@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EXECUTE_CODE_TOOL } from '@/lib/e2b/execution-tool-names';
 import { getE2BExecutor, pauseE2BSession } from '@/lib/e2b/runtime';
-import type { E2BExecutor } from '@/lib/e2b/types';
+import { MAX_ATTACHED_SANDBOX_FILES, type E2BExecutor } from '@/lib/e2b/types';
 
 type RuntimeModule = typeof import('@/lib/e2b/runtime');
 type GateModule = typeof import('@/lib/e2b/gate');
+type MediaStorageModule = typeof import('@/lib/server/media-storage');
+type GeneratedFilePersistModule = typeof import('@/lib/server/generated-file-persist');
 type CodeExecutionPolicyModule = typeof import('@/lib/server/code-execution-policy');
 
 vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
@@ -22,6 +24,18 @@ vi.mock('@/lib/e2b/gate', async (importOriginal) => ({
 vi.mock('@/lib/server/code-execution-policy', async (importOriginal) => ({
   ...(await importOriginal<CodeExecutionPolicyModule>()),
   resolveCloudCodeExecutionPolicy: async () => ({ allowed: true }),
+}));
+
+vi.mock('@/lib/server/media-storage', async (importOriginal) => ({
+  ...(await importOriginal<MediaStorageModule>()),
+  isGeneratedMediaStorageConfigured: () => true,
+}));
+vi.mock('@/lib/server/generated-file-persist', async (importOriginal) => ({
+  ...(await importOriginal<GeneratedFilePersistModule>()),
+  persistGeneratedFileBytes: vi.fn(async ({ filename }: { filename: string }) => ({
+    ok: true,
+    file: { file_name: filename, mime_type: 'text/csv' },
+  })),
 }));
 
 import { executeOfferedToolCall } from './tool-loop';
@@ -111,5 +125,32 @@ describe('a code run with no conversation', () => {
     expect(scope).not.toHaveProperty('resource');
     expect(executor.pause).toHaveBeenCalledTimes(1);
     expect(executor.dispose).not.toHaveBeenCalled();
+  });
+});
+
+describe('a code run that makes more files than one reply carries', () => {
+  it('tells the model which files were left out', async () => {
+    const names = Array.from({ length: MAX_ATTACHED_SANDBOX_FILES + 2 }, (_, i) => `part-${i}.csv`);
+    const executor = fakeExecutor();
+    let ran = false;
+    vi.mocked(executor.runCode).mockImplementation(async () => {
+      ran = true;
+      return { ok: true, output: 'done' };
+    });
+    executor.listFiles = async () =>
+      ran
+        ? names.map((name) => ({ path: `/home/user/${name}`, name, isDir: false, byteSize: 3 }))
+        : [];
+    executor.readFileBytes = async () => new Uint8Array([1, 2, 3]);
+    vi.mocked(getE2BExecutor).mockResolvedValue(executor);
+
+    const result = await runCode('conversation-1');
+
+    expect(result.generatedFiles).toHaveLength(MAX_ATTACHED_SANDBOX_FILES);
+    expect(result.content).toContain('2 more files');
+    for (const name of names.slice(MAX_ATTACHED_SANDBOX_FILES)) {
+      expect(result.content).toContain(name);
+    }
+    expect(result.content).not.toContain('could not be retrieved');
   });
 });

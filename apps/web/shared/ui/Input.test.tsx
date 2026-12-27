@@ -162,7 +162,7 @@ describe('Input Component', () => {
     it('should have error styling when hasError is true', () => {
       render(<Input hasError />);
       const input = screen.getByRole('textbox');
-      expect(input).toHaveClass('border-destructive');
+      expect(input).toHaveClass('border-[color:var(--rule-strong)]');
     });
 
     it('should respect explicit aria-invalid over hasError', () => {
@@ -430,8 +430,8 @@ describe('Input Component', () => {
     it('should have error styling when hasError', () => {
       render(<Input hasError />);
       const input = screen.getByRole('textbox');
-      expect(input).toHaveClass('border-destructive');
-      expect(input).toHaveClass('focus-visible:ring-destructive');
+      expect(input).toHaveClass('border-[color:var(--rule-strong)]');
+      expect(input).not.toHaveClass('focus-visible:ring-destructive');
     });
 
     it('should merge custom classes with base classes', () => {

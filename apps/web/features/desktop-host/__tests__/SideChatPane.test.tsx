@@ -6,6 +6,7 @@ import { emitAppCommand } from '@shared/lib/app-commands';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { SideChatPane } from '../components/SideChatPane';
+import { offerSideChatSlot } from '../lib/side-chat-slot';
 
 const pathname = vi.hoisted(() => ({ current: '/chat' }));
 const push = vi.hoisted(() => vi.fn());
@@ -200,6 +201,27 @@ describe('asking in the side chat', () => {
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
+  it('says why the server refused the chat, and gives the words back', async () => {
+    createConversation.mockImplementation(() =>
+      Response.json(
+        {
+          error: {
+            code: 'workspace_changed',
+            message: 'Your workspace changed. Reload this page.',
+          },
+        },
+        { status: 409 },
+      ),
+    );
+    render(pane());
+    await openAndAsk('Keep me');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your workspace changed. Reload this page.',
+    );
+    expect(field()).toHaveValue('Keep me');
+  });
+
   it('stops an answer, and sends nothing else while one is coming', async () => {
     let finish: (sent: boolean) => void = () => undefined;
     sendMessage.mockImplementation(
@@ -234,5 +256,21 @@ describe('asking in the side chat', () => {
 
     expect(await screen.findByText(/It waits for your answer/u)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+  });
+
+  it('puts its button in the row under the message box, where it covers nothing', () => {
+    const row = document.createElement('div');
+    document.body.append(row);
+    act(() => offerSideChatSlot(row));
+    render(pane());
+
+    const button = screen.getByRole('button', { name: 'New side chat' });
+    expect(row).toContainElement(button);
+    expect(button.className).not.toMatch(/fixed|absolute/);
+    fireEvent.click(button);
+    expect(screen.getByRole('complementary', { name: 'Side chat' })).toBeInTheDocument();
+
+    act(() => offerSideChatSlot(null));
+    row.remove();
   });
 });

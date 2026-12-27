@@ -36,7 +36,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/admin`, signed in as `staff`, window 1280 by 800, gate on Normal.
 - State: act only on `lane-credits` and `lane-cli`. A change asks you to sign in again: the code is `424242`.
-- Anchors: the title "Founder console", the tabs "Today" to "Operations", "Staff access" above the title, "Get help".
+- Anchors: the title "Founder console", the tabs "Today" to "Operations", "Staff access" and "Get help" beside the title, "Chat" in the row above.
 
 ### Steps
 
@@ -64,10 +64,10 @@ First run: to confirm
 | 20 | Click "Remove upgrade access" in the question | "Give upgrade access" again | 40 s |
 | 21 | Look for "Refund a payment" | A link to the refunds page with this account | 5 s |
 | 22 | Type `QA` in "Reason, recorded with the change" | The word shows | 3 s |
-| 23 | Click "Suspend" on the card of `lane-cli` | "Suspend" the address "?" saying every app refuses the account | 5 s |
-| 24 | Click "Suspend account" | "is suspended." and the button "Restore" | 40 s |
+| 23 | Click "Suspend" on the card of `lane-cli` | "Suspend" the address "?" saying every app refuses the account, a web plan stops renewing with nothing refunded, and an app store plan keeps charging; for a team plan also "Everyone with a seat on it loses the plan when the current period ends." | 5 s |
+| 24 | Click "Suspend account" | "is suspended.", for a paid web plan also "Their web plan no longer renews", and the button "Restore" | 40 s |
 | 25 | Click "Restore" | "Restore" the address "?" | 5 s |
-| 26 | Click "Restore account" | "is restored." | 40 s |
+| 26 | Click "Restore account" | "is restored.", and "Their web plan renews again." where the suspension had stopped it | 40 s |
 | 27 | Look at "Support access" | "This account belongs to no workspace, so there is nothing to grant access to.", or the fields with "Request access"; a waiting grant offers "Approve" and "Deny", a given one "Revoke" | 10 s |
 | 28 | Type `RESET ALL` in "Type RESET ALL USAGE to continue" (hint "RESET ALL USAGE") | "Reset all usage" stays greyed out. Never finish these words | 5 s |
 

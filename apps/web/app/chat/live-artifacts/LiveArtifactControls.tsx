@@ -31,7 +31,7 @@ export function LiveArtifactControls({ live }: { live: LiveArtifactRuntime }) {
 
   if (live.asking) {
     return (
-      <div className="shrink-0 border-b border-border/30 px-4 py-3">
+      <div className="shrink-0 border-b border-border px-4 py-3">
         <ArtifactConnectorConsent
           request={live.asking}
           appNames={appList(live.asking.connectorIds)}
@@ -75,12 +75,12 @@ export function LiveArtifactControls({ live }: { live: LiveArtifactRuntime }) {
 
   return (
     <div
-      className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border/30 px-4 py-2 text-sm"
+      className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-sm"
       data-testid="live-artifact-controls"
     >
       <Link
         href={LIVE_ARTIFACTS_PAGE_PATH}
-        className="rounded-full bg-muted px-2.5 py-0.5 font-medium text-foreground hover:bg-muted/80"
+        className="rounded-compact bg-muted px-2.5 py-0.5 font-medium text-foreground hover:bg-surface-active"
       >
         Live
       </Link>
@@ -90,7 +90,7 @@ export function LiveArtifactControls({ live }: { live: LiveArtifactRuntime }) {
           : updated}
       </span>
       <Button size="sm" variant="ghost" onClick={live.refresh} data-testid="live-artifact-refresh">
-        <RefreshCw className="me-1 h-4 w-4" aria-hidden="true" />
+        <RefreshCw className="h-4 w-4" aria-hidden="true" />
         Refresh data
       </Button>
       <DropdownMenu>

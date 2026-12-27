@@ -10,6 +10,8 @@ const stripeMocks = vi.hoisted(() => ({
   createPreview: vi.fn(),
   retrieveCustomer: vi.fn(),
   updateCustomer: vi.fn(),
+  retrieveSchedule: vi.fn(),
+  releaseSchedule: vi.fn(),
 }));
 
 const pricingMocks = vi.hoisted(() => ({
@@ -68,6 +70,10 @@ vi.mock('stripe', () => ({
       retrieve: stripeMocks.retrieveSubscription,
       list: stripeMocks.listSubscriptions,
       update: stripeMocks.updateSubscription,
+    };
+    subscriptionSchedules = {
+      retrieve: stripeMocks.retrieveSchedule,
+      release: stripeMocks.releaseSchedule,
     };
     invoices = { createPreview: stripeMocks.createPreview };
   },
@@ -128,6 +134,17 @@ function stripeSubscription(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+const DOWNGRADE_SCHEDULE = {
+  id: 'sub_sched_1',
+  status: 'active',
+  end_behavior: 'release',
+  current_phase: { start_date: 1_700_000_000, end_date: 1_702_592_000 },
+  phases: [
+    { start_date: 1_700_000_000, end_date: 1_702_592_000, items: [] },
+    { start_date: 1_702_592_000, end_date: 1_705_270_400, items: [] },
+  ],
+};
 
 describe('POST /api/upgrade, payment-safe idempotent upgrade', () => {
   beforeEach(() => {
@@ -364,5 +381,54 @@ describe('POST /api/upgrade, payment-safe idempotent upgrade', () => {
     ).toBe(false);
     expect(stripeMocks.retrieveSubscription).not.toHaveBeenCalled();
     expect(stripeMocks.updateSubscription).not.toHaveBeenCalled();
+  });
+
+  it('charges nothing for a plan the customer cancelled in the Stripe portal', async () => {
+    stripeMocks.retrieveSubscription.mockResolvedValue(
+      stripeSubscription({ cancel_at_period_end: false, cancel_at: 1_702_592_000 }),
+    );
+
+    const response = await POST(makeRequest());
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toMatchObject({
+      code: 'subscription_pending_cancellation',
+      ends_at: 1_702_592_000,
+    });
+    expect(stripeMocks.createPreview).not.toHaveBeenCalled();
+    expect(stripeMocks.updateSubscription).not.toHaveBeenCalled();
+  });
+
+  it('leaves a scheduled downgrade in place instead of trading it for an unpaid upgrade', async () => {
+    stripeMocks.retrieveSubscription.mockResolvedValue(
+      stripeSubscription({ schedule: 'sub_sched_1' }),
+    );
+    stripeMocks.retrieveSchedule.mockResolvedValue(DOWNGRADE_SCHEDULE);
+    stripeMocks.updateSubscription.mockResolvedValue(
+      stripeSubscription({ pending_update: { expires_at: 1_700_086_400 } }),
+    );
+
+    const response = await POST(makeRequest());
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error.code).toBe('scheduled_change_pending');
+    expect(stripeMocks.releaseSchedule).not.toHaveBeenCalled();
+    expect(stripeMocks.updateSubscription).not.toHaveBeenCalled();
+  });
+
+  it('upgrades after a scheduled downgrade has taken effect, releasing the finished schedule', async () => {
+    stripeMocks.retrieveSubscription.mockResolvedValue(
+      stripeSubscription({ schedule: 'sub_sched_1' }),
+    );
+    stripeMocks.retrieveSchedule.mockResolvedValue({
+      ...DOWNGRADE_SCHEDULE,
+      current_phase: { start_date: 1_702_592_000, end_date: 1_705_270_400 },
+    });
+
+    const response = await POST(makeRequest());
+
+    expect(response.status).toBe(200);
+    expect(stripeMocks.releaseSchedule).toHaveBeenCalledTimes(1);
+    expect(stripeMocks.updateSubscription).toHaveBeenCalledTimes(1);
   });
 });

@@ -26,19 +26,13 @@ import {
   SheetContent,
   SheetTitle,
   Sidebar,
+  SidebarUsage,
   MOBILE_NAV_DRAWER_WIDTH,
   keepOpenForMenuEscape,
   useConfirmAction,
   type SidebarSession,
   type SidebarProject,
   type SidebarNavItem,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-  TooltipProvider,
 } from '@agiworkforce/ui';
 import { useConversations } from '@/lib/hooks/useConversations';
 import { useAuthStore } from '@shared/stores/authentication-store';
@@ -49,8 +43,8 @@ import { useManagedCloudProjects, useProjectStore } from '@/features/projects';
 import { projectSourceAccess } from '@/features/projects/lib/project-source-access';
 import { SidebarWordmark } from '@shared/components/agi/SidebarWordmark';
 import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
-import { SidebarBrandRow } from '@shared/components/layout/SidebarBrandRow';
 import { buildAppNavItems } from '@shared/components/layout/app-nav-items';
+import { focusDrawerItself } from '@shared/components/layout/drawer-focus';
 import { useNavOverflow } from '@shared/components/layout/use-nav-overflow';
 import { useShellLayout } from '@shared/components/layout/app-shell-layout';
 import {
@@ -102,7 +96,7 @@ import {
 import { onAppCommand, upgradeDialogArgsFrom } from '@shared/lib/app-commands';
 import { useAgentNavPins } from '@/features/agents/hooks/use-agent-nav-pins';
 import { resolveAccountIdentity, type AccountIdentity } from './account-identity';
-import { AccountFooter, AccountFooterProvider } from './AccountFooter';
+import { AccountFooter, AccountFooterProvider, AccountRail } from './AccountFooter';
 
 // A stable empty list, so the nav memoization below keeps its identity.
 const EMPTY_NAV_IDS: string[] = [];
@@ -159,6 +153,8 @@ export function WebAppShell({
 
   const collapsed = useUIStore((state) => state.sidebarCollapsed);
   const setSidebarCollapsed = useUIStore((state) => state.setSidebarCollapsed);
+  const sidebarWidth = useUIStore((state) => state.sidebarWidth);
+  const setSidebarWidth = useUIStore((state) => state.setSidebarWidth);
   const [keyboardShortcutsOpen, setKeyboardShortcutsOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [searchDialogOpen, setSearchDialogOpen] = useState(false);
@@ -554,7 +550,6 @@ export function WebAppShell({
       loading={isAccountLoading}
       displayName={displayName}
       initial={userInitial}
-      email={accountUser?.email}
       tierLabel={tierLabel}
       isFreeTier={isFreeTier}
       menuItems={accountMenuItems}
@@ -562,32 +557,22 @@ export function WebAppShell({
     />
   );
 
-  // The icon rail has no room for the full account row, but still needs a way
-  // into Settings and the legal-reachability links.
-  const collapsedFooterSlot = isAccountLoading ? undefined : (
-    <TooltipProvider>
-      <DropdownMenu>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label={`Account menu for ${displayName}`}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-              >
-                {userInitial}
-              </button>
-            </DropdownMenuTrigger>
-          </TooltipTrigger>
-          <TooltipContent side="right">{displayName}</TooltipContent>
-        </Tooltip>
-        <DropdownMenuContent side="right" align="end" className="w-56 mb-1">
-          {accountMenuItems}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </TooltipProvider>
+  const collapsedFooterSlot = (
+    <AccountRail
+      loading={isAccountLoading}
+      displayName={displayName}
+      initial={userInitial}
+      menuItems={accountMenuItems}
+    />
   );
 
+  const showUsageWidget = currentTier !== undefined && !isFreeTier && managedUsageSummary !== null;
+  const usage = {
+    budgetPercent: managedBudget.percent,
+    budgetWindowLabel: managedBudget.windowLabel,
+    budgetWindow: managedBudget.bucket,
+    budgetResetLabel: managedBudget.resetLabel,
+  };
   const sharedSidebarProps = {
     sessions: sidebarSessions,
     hasUnreadConversations: sidebarSessions.some((session) => session.unread && !session.archived),
@@ -602,7 +587,7 @@ export function WebAppShell({
     isLoadingMoreSessions: isLoadingMoreConversations,
     onLoadMoreSessions: () => void loadMoreConversations(),
     mode: 'cloud' as const,
-    headerSlot: <SidebarBrandRow />,
+    headerSlot: <SidebarWordmark />,
     navItems: sidebarNavItems,
     ...navOverflow,
     footerSlot,
@@ -613,11 +598,8 @@ export function WebAppShell({
     onOpenAllChats: handleOpenAllChats,
     allChatsHref: CHATS_AND_TASKS_ROUTE,
     onOpenSearch: handleOpenSearch,
-    showUsageWidget: currentTier !== undefined && !isFreeTier && managedUsageSummary !== null,
-    budgetPercent: managedBudget.percent,
-    budgetWindowLabel: managedBudget.windowLabel,
-    budgetWindow: managedBudget.bucket,
-    budgetResetLabel: managedBudget.resetLabel,
+    showUsageWidget,
+    ...usage,
     onOpenUsage: handleOpenUsage,
     onSelect: handleSelectSession,
     onDelete: (id: string) => void handleDeleteSession(id),
@@ -657,6 +639,8 @@ export function WebAppShell({
         <Sidebar
           {...sharedSidebarProps}
           collapsed={shellLayout.sidebarMode === 'rail' ? true : collapsed}
+          width={sidebarWidth}
+          onWidthChange={setSidebarWidth}
           onToggleCollapse={handleToggleSidebar}
         />
       )}
@@ -669,7 +653,7 @@ export function WebAppShell({
         {isNarrowViewport && (
           <header
             data-app-header=""
-            className="flex h-12 shrink-0 items-center gap-2 border-b border-border/60 px-2"
+            className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-2"
           >
             {rail && (
               <button
@@ -702,7 +686,16 @@ export function WebAppShell({
           data-shell-orientation={shellLayout.orientation}
           className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain [scrollbar-width:thin]"
         >
-          <AccountFooterProvider footer={rail ? null : footerSlot}>
+          <AccountFooterProvider
+            footer={
+              rail ? null : (
+                <div className="flex items-center gap-0.5">
+                  <div className="min-w-0 flex-1">{footerSlot}</div>
+                  {showUsageWidget && <SidebarUsage {...usage} onOpenUsage={handleOpenUsage} />}
+                </div>
+              )
+            }
+          >
             {children}
           </AccountFooterProvider>
         </div>
@@ -716,10 +709,12 @@ export function WebAppShell({
             id="webappshell-mobile-nav"
             side="left"
             hideCloseButton
+            tabIndex={-1}
             style={{ width: MOBILE_NAV_DRAWER_WIDTH }}
-            className="max-w-[85vw] gap-0 overflow-y-auto overscroll-contain p-0 [scrollbar-width:thin]"
+            className="max-w-[85vw] gap-0 overflow-y-auto overscroll-contain p-0 outline-none [scrollbar-width:thin]"
             data-testid="mobile-nav-drawer"
             onEscapeKeyDown={keepOpenForMenuEscape}
+            onOpenAutoFocus={focusDrawerItself}
             onCloseAutoFocus={(event) => {
               // The sheet is opened from a button outside it, so Radix has no
               // trigger to hand focus back to and would drop it on the body.

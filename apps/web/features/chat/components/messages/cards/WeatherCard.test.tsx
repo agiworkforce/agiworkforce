@@ -98,7 +98,7 @@ describe('WeatherCard', () => {
     expect(within(card).getByText('Chicago, Illinois · Tomorrow')).toBeTruthy();
     expect(screen.getByTestId('weather-temperatures').textContent).toBe('49°F / 33°F');
     expect(within(card).getByText('Partly cloudy')).toBeTruthy();
-    expect(within(card).getByText('High 9°C · Low 1°C')).toBeTruthy();
+    expect(within(card).getByText('High 9°C, Low 1°C')).toBeTruthy();
     expect(screen.queryByTestId('weather-now')).toBeNull();
 
     const facts = screen.getByTestId('weather-facts');

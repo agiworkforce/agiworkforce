@@ -411,8 +411,23 @@ describe('CloudTeamSection', () => {
     );
   });
 
-  it('hides every admin control when the server says the account cannot manage a team', async () => {
+  it('keeps only Remove for an owner once the plan no longer covers team management', async () => {
     mocks.getCloudOrganizationOverview.mockResolvedValue({ organization, canManageTeam: false });
+    mocks.listCloudTeamMembers.mockResolvedValue(members);
+
+    render(<CloudTeamSection />);
+    await screen.findByText('Teammate');
+
+    expect(screen.queryByLabelText('Role for Teammate')).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Remove' }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Add member' })).toBeNull();
+  });
+
+  it('hides every admin control from a member who cannot manage a team', async () => {
+    mocks.getCloudOrganizationOverview.mockResolvedValue({
+      organization: { ...organization, currentUserRole: 'member' as const },
+      canManageTeam: false,
+    });
     mocks.listCloudTeamMembers.mockResolvedValue(members);
 
     render(<CloudTeamSection />);

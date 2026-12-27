@@ -112,7 +112,7 @@ export function CloudModelChip({ disabled = false }: CloudModelChipProps) {
           makerLabel: model.provider,
           route: 'managed',
           ...(codingModel ? { hint: CODE_MODELS_COPY.autoCodingModel(codingModel) } : {}),
-          ...(badges.length > 0 ? { badge: badges.join(' · ') } : {}),
+          ...(badges.length > 0 ? { badge: badges.join(', ') } : {}),
           ...(blocked ? { blocked } : {}),
         };
       }),

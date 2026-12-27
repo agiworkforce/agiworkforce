@@ -3,13 +3,15 @@ import { canAccessModelForSubscriptionTier, getSelectableModels } from '@agiwork
 type ScanModule0 = typeof import('@/lib/security-audit');
 type ScanModule1 = typeof import('@/lib/server/mobile-intent-tokens');
 
-const { mockQuery, mockIssue, mockRevoke, mockRevokeById, mockEntitlement } = vi.hoisted(() => ({
-  mockEntitlement: vi.fn(),
-  mockQuery: vi.fn(),
-  mockIssue: vi.fn(),
-  mockRevoke: vi.fn(),
-  mockRevokeById: vi.fn(),
-}));
+const { mockQuery, mockIssue, mockRevoke, mockRevokeById, mockEntitlement, mockGetSession } =
+  vi.hoisted(() => ({
+    mockGetSession: vi.fn(),
+    mockEntitlement: vi.fn(),
+    mockQuery: vi.fn(),
+    mockIssue: vi.fn(),
+    mockRevoke: vi.fn(),
+    mockRevokeById: vi.fn(),
+  }));
 
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn().mockResolvedValue(null) }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn().mockResolvedValue(null) }));
@@ -31,6 +33,7 @@ vi.mock('@/app/api/settings/sessions/session-principal', () => ({
     userId: 'user-1',
     organizationId: null,
     currentSessionId: 'sess_phone',
+    currentSubject: 'user-1',
   })),
 }));
 vi.mock('@/lib/server/mobile-intent-tokens', async (importOriginal) => ({
@@ -45,7 +48,13 @@ vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   resolveEntitlementBundle: (...args: unknown[]) => mockEntitlement(...args),
 }));
 
+vi.mock('@/lib/server/identity', async (importOriginal) => ({
+  ...(await importOriginal<IdentityModule>()),
+  getIdentityProvider: () => ({ getSession: mockGetSession }),
+}));
+
 import { DELETE, POST } from '../route';
+type IdentityModule = typeof import('@/lib/server/identity');
 type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
 
 function modelOnPlanOnly(included: string, excluded: string): string {
@@ -72,6 +81,17 @@ function request(method: 'POST' | 'DELETE', body: unknown) {
 describe('/api/mobile/intent-token', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetSession.mockResolvedValue({ id: 'sess_phone', userId: 'user-1', status: 'active' });
+  });
+
+  it('issues nothing to a phone whose session was signed out while its token was still valid', async () => {
+    mockQuery.mockResolvedValueOnce([{ id: 'device-row' }]);
+    mockGetSession.mockResolvedValue({ id: 'sess_phone', userId: 'user-1', status: 'revoked' });
+
+    const res = await POST(request('POST', { installId: INSTALL_ID }));
+
+    expect(res.status).toBe(401);
+    expect(mockIssue).not.toHaveBeenCalled();
   });
 
   it('issues a token only for a phone registered to the caller', async () => {

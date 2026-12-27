@@ -927,7 +927,7 @@ describe('local session approvals', () => {
     ]);
   });
 
-  it('shows the command, folder and risk, and answers while the turn waits', async () => {
+  it('shows the command and the folder, and answers while the turn waits', async () => {
     const user = userEvent.setup();
     renderPanel();
     await startRunningTurn(user);
@@ -937,7 +937,7 @@ describe('local session approvals', () => {
     expect(within(card).getByRole('button', { name: 'Allow once' })).toBeEnabled();
     expect(card).toHaveTextContent('pnpm build');
     expect(card).toHaveTextContent('Runs in qa-project.');
-    expect(card).toHaveTextContent('High risk');
+    expect(card).not.toHaveTextContent(/risk/i);
     expect(card).toHaveTextContent('Cannot be undone');
 
     await user.click(within(card).getByRole('button', { name: 'More answers' }));
@@ -1655,14 +1655,14 @@ describe('local session subagents', () => {
     renderPanel();
 
     const group = await screen.findByTestId('local-subagents');
-    expect(within(group).getByText('Subagents (3) · 1 running · 1 done · 1 failed')).toBeTruthy();
+    expect(within(group).getByText('Subagents (3), 1 running, 1 done, 1 failed')).toBeTruthy();
     expect((group as HTMLDetailsElement).open).toBe(true);
     expect(group.querySelector('#local-child-subagent_a')?.textContent).toBe(
-      'Read the tests · Running',
+      'Read the tests, Running',
     );
-    expect(group.querySelector('#local-child-subagent_b')?.textContent).toBe('Map the API · Done');
+    expect(group.querySelector('#local-child-subagent_b')?.textContent).toBe('Map the API, Done');
     expect(group.querySelector('#local-child-subagent_c')?.textContent).toBe(
-      'Check the docs · Failed',
+      'Check the docs, Failed',
     );
   });
 
@@ -1685,7 +1685,7 @@ describe('local session subagents', () => {
 
     const group = await screen.findByTestId('local-subagents');
     expect((group as HTMLDetailsElement).open).toBe(false);
-    expect(within(group).getByText('Subagents (1) · 1 done')).toBeTruthy();
+    expect(within(group).getByText('Subagents (1), 1 done')).toBeTruthy();
   });
 
   it('shows no subagent group when the turn ran none', async () => {

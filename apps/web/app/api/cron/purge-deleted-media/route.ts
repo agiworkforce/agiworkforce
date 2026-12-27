@@ -28,6 +28,10 @@ import {
   recordDeletedContentPurge,
   type DeletedProjectFilesPurge,
 } from '@/lib/server/retention/deleted-project-files';
+import {
+  clearDeletedProjects,
+  type DeletedProjectsPurge,
+} from '@/lib/server/retention/deleted-projects';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -120,6 +124,18 @@ async function sweepDeletedProjectFiles(
     logger.error(
       { error: error instanceof Error ? error.message : String(error) },
       'Deleted project file purge failed; nothing past the failure was removed',
+    );
+    return null;
+  }
+}
+
+async function sweepDeletedProjects(db: DatabaseAdapter): Promise<DeletedProjectsPurge | null> {
+  try {
+    return await clearDeletedProjects(db);
+  } catch (error) {
+    logger.error(
+      { error: error instanceof Error ? error.message : String(error) },
+      'Deleted project purge failed; projects it had not reached keep their text for the next run',
     );
     return null;
   }
@@ -243,6 +259,7 @@ export async function GET(request: NextRequest) {
     const relaySegments = await sweepAbandonedRelaySegments();
     const feedbackScreenshots = await sweepFeedbackScreenshots(db);
     const projectFiles = await sweepDeletedProjectFiles(db);
+    const projects = await sweepDeletedProjects(db);
 
     // The hold decides candidacy before any byte is touched: one that only
     // reached the DELETE would still have lost the file it preserved.
@@ -278,6 +295,7 @@ export async function GET(request: NextRequest) {
         relaySegments,
         feedbackScreenshots,
         projectFiles,
+        projects,
       });
     }
 
@@ -295,6 +313,7 @@ export async function GET(request: NextRequest) {
         relaySegments,
         feedbackScreenshots,
         projectFiles,
+        projects,
       },
       heldFromPurge > 0
         ? 'Purged expired soft-deleted media assets; some were preserved by an active legal hold and will be purged once it is released'
@@ -313,6 +332,7 @@ export async function GET(request: NextRequest) {
       relaySegments,
       feedbackScreenshots,
       projectFiles,
+      projects,
     });
   } catch (error) {
     logger.error(

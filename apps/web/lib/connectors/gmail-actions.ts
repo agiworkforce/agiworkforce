@@ -75,6 +75,12 @@ const SERVER_ID_RE = /^[A-Za-z0-9_-]{1,200}$/;
 const SERVER_NOT_FOUND_RE = /\bNOT_FOUND\b|\bnot found\b/i;
 const DRAFT_UNVERIFIED_MESSAGE =
   'The Gmail draft could not be checked against the email you approved, so nothing was sent.';
+const DRAFT_UNANSWERED_MESSAGE = 'Gmail did not answer about the draft, so nothing was sent.';
+/** Calls that leave something behind when they run, so a lost reply must not read as a failure. */
+const SERVER_TOOLS_WITH_EFFECT: ReadonlySet<string> = new Set([
+  SERVER_SEND_MESSAGE,
+  SERVER_CREATE_DRAFT,
+]);
 
 const GMAIL_ACTIONS: ReadonlySet<string> = new Set([
   GMAIL_SEND_DRAFT_ACTION,
@@ -159,6 +165,7 @@ export function gmailActionToolDefs(serverLabel?: string): WebMcpToolDef[] {
 interface GmailActionResult {
   content: string;
   isError: boolean;
+  outcomeUnknown?: true;
 }
 
 interface MessagePart {
@@ -331,7 +338,19 @@ async function callServer(
     };
   }
   if (outcome.kind === 'refused') {
-    return { ok: false, failure: { content: outcome.content, isError: true }, notFound: false };
+    const { content, outcomeUnknown } = outcome;
+    if (outcomeUnknown && !SERVER_TOOLS_WITH_EFFECT.has(serverTool)) {
+      return {
+        ok: false,
+        failure: { content: DRAFT_UNANSWERED_MESSAGE, isError: true },
+        notFound: false,
+      };
+    }
+    return {
+      ok: false,
+      failure: { content, isError: true, ...(outcomeUnknown ? { outcomeUnknown } : {}) },
+      notFound: false,
+    };
   }
   if (outcome.result.isError === true) {
     const detail = outcome.result.content

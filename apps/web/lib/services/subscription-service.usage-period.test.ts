@@ -105,6 +105,50 @@ describe('SubscriptionService managed usage periods', () => {
     );
   });
 
+  it('opens the month at the Premium seat of a payer whose workspace someone else now owns', async () => {
+    scopedQuery.mockImplementation(async (sql: string, params: unknown[]) => {
+      if (sql.includes('from subscriptions')) {
+        return [{ plan_catalog_version: null, stripe_subscription_id: 'sub_team' }];
+      }
+      // Owned by another person, so only the subscription finds the payer's seat.
+      return params[1] === 'sub_team'
+        ? [
+            {
+              seat_type: 'premium',
+              premium_paid_through: null,
+              licensed_premium_seats: 1,
+              premium_seat_rank: 1,
+            },
+          ]
+        : [];
+    });
+    const premiumCents =
+      getPlanUsageBudgetMicrousd({ tier: 'team_premium', catalogVersion: null }) /
+      MICROUSD_PER_LEDGER_CENT;
+    const period = [
+      new Date('2026-07-18T12:00:00.000Z'),
+      new Date('2026-08-18T12:00:00.000Z'),
+    ] as const;
+
+    await SubscriptionService.allocateCreditsForPeriod(
+      'payer',
+      'subscription-1',
+      'team',
+      ...period,
+      { db: scopedDb, catalogVersion: null },
+    );
+    await SubscriptionService.resetCreditsForNewPeriod(
+      'payer',
+      'subscription-1',
+      'team',
+      ...period,
+      { db: scopedDb, catalogVersion: null },
+    );
+
+    expect(mockGetOrCreateAccount.mock.calls.at(-1)?.[4]).toBe(premiumCents);
+    expect(mockResetForPeriod.mock.calls.at(-1)?.[4]).toBe(premiumCents);
+  });
+
   it('allocates every subscriber the catalog budget of their plan, in ledger cents', async () => {
     await SubscriptionService.allocateCreditsForPeriod(
       'user-1',

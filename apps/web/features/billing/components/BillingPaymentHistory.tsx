@@ -118,7 +118,7 @@ export function BillingPaymentHistory({
             No credit purchases yet. Each one you make gets a receipt here.
           </p>
         ) : (
-          <div className="overflow-x-auto overscroll-x-contain max-md:rounded-lg max-md:border max-md:border-border">
+          <div className="relative overflow-x-auto overscroll-x-contain max-md:rounded-lg max-md:border max-md:border-border">
             <table className="w-full border-collapse text-[13px] max-md:text-sm">
               <caption className="sr-only">Credit purchases, newest first</caption>
               <thead>
@@ -186,7 +186,7 @@ export function BillingPaymentHistory({
           >
             Refunds
           </h2>
-          <div className="overflow-x-auto overscroll-x-contain max-md:rounded-lg max-md:border max-md:border-border">
+          <div className="relative overflow-x-auto overscroll-x-contain max-md:rounded-lg max-md:border max-md:border-border">
             <table className="w-full border-collapse text-[13px] max-md:text-sm">
               <caption className="sr-only">Refunds, newest first</caption>
               <thead>

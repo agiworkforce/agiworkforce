@@ -814,6 +814,62 @@ describe('schedule service persistence', () => {
       expect(query).toHaveBeenCalledOnce();
     });
 
+    describe('a one-time task paused because it was missed', () => {
+      const missed = {
+        ...paused,
+        schedule_type: 'once',
+        cron_expression: null,
+        execute_at: '2026-06-25T09:00:00.000Z',
+        metadata: { productRecurrence: 'once' },
+      };
+      const newTime = '2026-07-20T09:00:00.000Z';
+      const now = new Date('2026-07-15T13:00:00.000Z');
+      const save = (query: QueryFn) =>
+        updateScheduleWithPlan(
+          database(query),
+          'user-1',
+          'task-1',
+          { scheduledAt: newTime, isActive: true },
+          { planTier: CEILINGED_PLAN, now },
+        );
+
+      it('comes due at its new time when the edit turns it back on', async () => {
+        const query = vi
+          .fn()
+          .mockResolvedValueOnce([missed])
+          .mockResolvedValueOnce(countRows(ceiling - 1))
+          .mockResolvedValueOnce([missed]);
+        await save(query);
+        const [sql, params] = query.mock.calls[2] as [string, unknown[]];
+        expect(sql).toContain('is_enabled = $10');
+        expect(sql).toContain('next_execution_at = $16');
+        expect(params[9]).toBe(true);
+        expect(params[15]).toBe(newTime);
+      });
+
+      it('comes due at its new time when it is resumed after the edit', async () => {
+        const query = vi
+          .fn()
+          .mockResolvedValueOnce([{ ...missed, execute_at: newTime }])
+          .mockResolvedValueOnce(countRows(ceiling - 1))
+          .mockResolvedValueOnce([missed]);
+        await setScheduleEnabled(database(query), 'user-1', 'task-1', true, {
+          planTier: CEILINGED_PLAN,
+          now,
+        });
+        expect(query.mock.calls[2]?.[1]).toEqual(['task-1', 'user-1', true, 'active', newTime]);
+      });
+
+      it('is refused, as a resume is, when its runs are used up and it would never come due', async () => {
+        const query = vi
+          .fn()
+          .mockResolvedValueOnce([{ ...missed, max_executions: 1, execution_count: 1 }])
+          .mockResolvedValueOnce(countRows(ceiling - 1))
+          .mockResolvedValueOnce([missed]);
+        await expect(save(query)).rejects.toThrow('Schedule has reached its execution limit');
+      });
+    });
+
     it('pauses a schedule without asking the plan', async () => {
       const query = vi.fn().mockResolvedValueOnce([taskRow]).mockResolvedValueOnce([paused]);
       await setScheduleEnabled(database(query), 'user-1', 'task-1', false, { planTier: 'free' });
@@ -1291,6 +1347,7 @@ describe('schedule service persistence', () => {
       .fn()
       .mockResolvedValueOnce([taskRow])
       .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([running]);
     const execute = vi.fn().mockResolvedValue(1);
 
@@ -1301,7 +1358,7 @@ describe('schedule service persistence', () => {
         idempotencyKey: 'manual-request-123',
       }),
     ).resolves.toMatchObject({ replay: false, run: { status: 'running' } });
-    expect(query.mock.calls[2]?.[0]).toMatch(/insert into scheduled_task_runs/i);
+    expect(query.mock.calls[3]?.[0]).toMatch(/insert into scheduled_task_runs/i);
     expect(execute).toHaveBeenCalledOnce();
   });
 

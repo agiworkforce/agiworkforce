@@ -48,7 +48,7 @@ First run: to confirm
 | 4 | Click "Filters" | "Status", "Priority", "Category", "Assignee", "Refund", each "Any" | 3 s |
 | 5 | Choose "Refund pending" in "Refund" (the other lines are "Any refund request", "No pending refund") | "No case matches these filters." for a case without a refund | 10 s |
 | 6 | Click "Clear filters" | The case is back | 10 s |
-| 7 | Type the address of `free` in "Search cases" (hint "Reference, email, account id or subject") | Only that account's cases | 10 s |
+| 7 | Type the address of `free` in "Search cases" (by reference, email, account id or subject) | Only that account's cases | 10 s |
 | 8 | Clear that box | All cases again | 10 s |
 | 9 | Type `zzzz` in "Search cases" | "No case matches these filters." | 10 s |
 | 10 | Clear the box again | The list is back | 10 s |
@@ -159,9 +159,9 @@ First run: to confirm
 | 13 | Type `QA escalation` in "Summary for engineering" | "Escalate to engineering" is ready | 3 s |
 | 14 | Click "Escalate to engineering" | "Escalate this case to engineering?" saying an urgent or high case pages whoever is on call | 5 s |
 | 15 | Click "Cancel" | Nothing is escalated | 3 s |
-| 16 | Look for "Restore access" | Only on an account recovery case, with "Remove two-factor" and "New sign-in email" with "Replace sign-in email" | 5 s |
-| 17 | Click "Remove two-factor" on a test recovery case | "Remove two-factor authentication?"; BLOCKED without such a case | 5 s |
-| 18 | Click "Replace sign-in email" on a test recovery case | "Make" the address "the sign-in email?"; BLOCKED without such a case | 5 s |
+| 16 | Look for "Restore access" | Only on an account recovery case, with "Each action signs out every browser, phone, app and command line. A new sign-in email must already be confirmed on the account.", "Remove two-factor" and "New sign-in email" with "Replace sign-in email" | 5 s |
+| 17 | Click "Remove two-factor" on a test recovery case | "Remove two-factor authentication?" ending "Every signed-in session and device ends."; BLOCKED without such a case | 5 s |
+| 18 | Click "Replace sign-in email" on a test recovery case | "Make" the address "the sign-in email?" with "Every other email address is removed from the account, and so is any Google, Apple, Microsoft or GitHub sign-in that uses a different address. A passkey or a company sign-in already on the account keeps working. Every signed-in session and device ends."; confirming an address that is not confirmed on the account shows it "has not been confirmed on this account, so it cannot become the sign-in email. Nothing was changed."; BLOCKED without such a case | 5 s |
 | 19 | Click "Review" in the view column | "Open" and "Reviewed", "All kinds" with one button per kind, and items or "Nothing to review." | 30 s |
 | 20 | Click "Read the conversation" on an item | "Conversation, read only"; BLOCKED with no item | 20 s |
 | 21 | Click "Close" | The panel closes | 3 s |

@@ -142,7 +142,7 @@ First run: to confirm
 | 8 | Click "Gamma" | The menu closes; no message | 5 s |
 | 9 | Click the title | The line now reads "Change project" | 3 s |
 | 10 | Hover "Change project" | "Gamma" greyed out, and "Remove from project" | 3 s |
-| 11 | Click "Remove from project" | The chat is back in the sidebar's "Today" | 10 s |
+| 11 | Click "Remove from project" | The chat is back in the sidebar's "Recents" | 10 s |
 | 12 | Click the title | The menu | 3 s |
 | 13 | Click "Copy as Markdown" | A toast "Copied to clipboard" | 5 s |
 | 14 | Click in the text editor | The cursor is in it | 3 s |

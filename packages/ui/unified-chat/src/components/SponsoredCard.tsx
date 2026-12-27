@@ -92,11 +92,10 @@ const TEXT_CLASS =
 const FOCUS_CLASS =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]';
 const BUTTON_CLASS = cn(
-  'inline-flex min-h-9 shrink-0 items-center justify-center rounded-full px-4 font-medium transition-colors motion-reduce:transition-none pointer-coarse:min-h-11',
+  'inline-flex min-h-9 shrink-0 items-center justify-center rounded-md px-4 font-medium transition-colors motion-reduce:transition-none pointer-coarse:min-h-11',
   FOCUS_CLASS,
 );
-const PRIMARY_CLASS =
-  'bg-[var(--chat-accent-primary)] text-[var(--chat-accent-on-primary)] hover:opacity-90';
+const PRIMARY_CLASS = 'bg-[var(--chat-text-primary)] text-[var(--chat-bg)] hover:opacity-90';
 const QUIET_CLASS = 'text-[var(--chat-text-primary)] hover:bg-[var(--chat-surface-hover)]';
 const ROW_CLASS = cn(
   'flex min-h-10 w-full items-center rounded-[var(--chat-radius-md)] px-3 text-start text-[var(--chat-text-primary)] transition-colors hover:bg-[var(--chat-surface-hover)] motion-reduce:transition-none pointer-coarse:min-h-11',
@@ -233,7 +232,6 @@ export const SponsoredCard = forwardRef<HTMLElement, SponsoredCardProps>(functio
           <div className="flex items-center gap-2">
             <p className="flex min-w-0 grow items-baseline gap-2">
               <span className="shrink-0 font-medium text-[var(--chat-text-primary)]">{label}</span>
-              <span aria-hidden="true">·</span>
               <span className="min-w-0 truncate">{ad.advertiser}</span>
             </p>
             {view === 'default' ? (

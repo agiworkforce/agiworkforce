@@ -1,4 +1,4 @@
-import { agiPalette, type AgiThemeMode } from '@agiworkforce/design-tokens';
+import { agiBrandScale, agiPalette, type AgiThemeMode } from '@agiworkforce/design-tokens';
 import { translateUiPlural } from '@agiworkforce/ui';
 import type { ChartCellValue, ChartRenderSpec, ChartSeriesSpec } from '@agiworkforce/types';
 
@@ -80,12 +80,12 @@ export function chartSeriesPalette(mode: AgiThemeMode): readonly string[] {
   const tokens = agiPalette[mode];
   const base = [
     tokens.accent.primary,
-    tokens.accent.secondary,
-    tokens.state.info,
+    agiBrandScale['terra-cotta'].DEFAULT,
+    agiBrandScale.teal.DEFAULT,
     tokens.state.success,
     tokens.state.warning,
     tokens.state.danger,
-    tokens.accent.secondarySoft,
+    agiBrandScale['warm-peach'].DEFAULT,
   ];
   return [
     ...base,

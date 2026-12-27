@@ -308,9 +308,18 @@ function normalise<T extends { outcomes: unknown; ledger: Ledger }>(
   const timed = mapStrings(snapshot, (text) => labelInstants(text, anchorSeconds)) as T;
   const masked = (row: unknown) =>
     JSON.stringify(mapStrings(row, (text) => text.replace(UUID, '<id>')));
+  // Two rows can read the same but for their ids, and the database returns them in any order.
+  // What the ids point to then decides.
+  const pointedTo = new Map(
+    Object.values(timed.ledger)
+      .flat()
+      .map((row) => [(row as { id?: unknown }).id, masked(row)]),
+  );
+  const resolved = (row: unknown) =>
+    JSON.stringify(mapStrings(row, (text) => text.replace(UUID, (id) => pointedTo.get(id) ?? '')));
   for (const table of Object.keys(timed.ledger) as LedgerTable[]) {
-    timed.ledger[table] = [...timed.ledger[table]].sort((a, b) =>
-      masked(a).localeCompare(masked(b)),
+    timed.ledger[table] = [...timed.ledger[table]].sort(
+      (a, b) => masked(a).localeCompare(masked(b)) || resolved(a).localeCompare(resolved(b)),
     );
   }
   const ids = new Map<string, string>();
@@ -327,7 +336,7 @@ interface Replayed {
   ledger: Ledger;
 }
 
-async function replay(scenario: LedgerScenario, deliveries: number): Promise<Replayed> {
+async function replay(scenario: LedgerScenario, deliveries: number, passes = 1): Promise<Replayed> {
   let result: Replayed | null = null;
   await database!
     .transaction(async (tx) => {
@@ -357,6 +366,9 @@ async function replay(scenario: LedgerScenario, deliveries: number): Promise<Rep
       scope.stripe = stripe;
 
       const outcomes = await deliverAll(db, stripe, steps, deliveries);
+      // Stripe keeps the state it reached: only the events come again.
+      const again = steps.map((step): ReplayStep => ({ ...step, stripe: undefined }));
+      for (let pass = 1; pass < passes; pass += 1) await deliverAll(db, stripe, again, deliveries);
       result = normalise({ outcomes, ledger: await readLedger(db) }, anchorSeconds);
       throw new RollBack();
     })
@@ -391,6 +403,12 @@ describe.skipIf(!live)('ledger writes of today’s payment entry points', () => 
         )}\n`,
       ).toMatchFileSnapshot(goldenPath(scenario));
       expect(twice.ledger).toEqual(once.ledger);
+    });
+
+    it(`${scenario.name} ends the same when its whole sequence is delivered again`, async () => {
+      const once = await replay(scenario, 1);
+      const again = await replay(scenario, 1, 2);
+      expect(again.ledger).toEqual(once.ledger);
     });
   }
 });

@@ -177,7 +177,7 @@ it('shows the current folder and branch in session details and restores keyboard
   renderPanel();
 
   const trigger = screen.getByRole('button', { name: 'Session details' });
-  expect(trigger).toHaveAccessibleDescription('qa-project · main · Local');
+  expect(trigger).toHaveAccessibleDescription('qa-project, main, Local');
   expect(screen.queryByRole('dialog', { name: 'Session details' })).not.toBeInTheDocument();
 
   trigger.focus();

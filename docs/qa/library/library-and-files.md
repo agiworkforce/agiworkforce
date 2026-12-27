@@ -47,9 +47,9 @@ First run: to confirm
 | 6 | Click "Images" | Only "picture.png" | 5 s |
 | 7 | Click "Documents" | "notes.txt" and "items.csv", not the picture | 5 s |
 | 8 | Click "Uploads" | All three files | 5 s |
-| 9 | Click "Generated files" | "Your library is empty", although the library has three files | 5 s |
-| 10 | Click "Videos" | "Your library is empty" | 5 s |
-| 11 | Click "Artifacts" | "Your library is empty" | 5 s |
+| 9 | Click "Generated files" | "Nothing of this kind yet" and "Choose All to see everything in your library." | 5 s |
+| 10 | Click "Videos" | "Nothing of this kind yet" | 5 s |
+| 11 | Click "Artifacts" | "Nothing of this kind yet" | 5 s |
 | 12 | Click "All" | All three files again | 5 s |
 | 13 | Click the box "Search files and projects" (read aloud "Search the library by name") | The cursor is in it | 3 s |
 | 14 | Type `note` | After a moment only "notes.txt" | 5 s |
@@ -199,7 +199,7 @@ First run: to confirm
 | 43 | Input limits | Press Return | A new chat page with "notes.txt" and the signs as typed in the message box, not sent | 20 s |
 | 44 | Input limits | Clear the message box | The field is empty | 3 s |
 | 45 | Empty | Open `http://localhost:3000/chat/library` | The three files | 15 s |
-| 46 | Empty | Click "Videos" | "Your library is empty", so there is no file to open | 5 s |
+| 46 | Empty | Click "Videos" | "Nothing of this kind yet", so there is no file to open | 5 s |
 | 47 | Empty | Click "All" | The three files | 5 s |
 | 48 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 49 | Error | Click the tile "items.csv" | "Something went wrong on our side. Try again shortly." with "Try again" and "Download to view" | 20 s |
@@ -366,7 +366,7 @@ First run: to confirm
 | 2 | Look on an artifact card in a chat for "Open" with its name, and "Download artifact" | BLOCKED until the test stack shows this card | 3 s |
 | 3 | Look on an artifact tile in the Library | BLOCKED without a made artifact: a click opens it under the tile ("Loading preview", or "This artifact would not open" with "Retry"), with "Export as PDF" and "Export as Word", which save files | 3 s |
 | 4 | Look in its three dots for "Open chat" and "Share link" | BLOCKED for the same reason: "Share link" asks "Create a public link to" the name with "Create link", then says "Link copied" or "Link created" | 3 s |
-| 5 | Look for the list "Generations" while a picture or video is being made | BLOCKED: it shows "Queued", "Generating", "Failed", "Cancelled" with "Open chat", "Try again", "Cancel"; a "Done" one is not listed | 3 s |
+| 5 | Look for the list "Generations" while a picture or video is being made | BLOCKED: it shows "Queued", "Generating", "Failed", "Cancelled" with "Open chat", "Try again", "Cancel"; a "Done" one is not listed. A picture that failed reads "Failed" with its reason and stays that way until you press "Try again", which is offered for one hour. One whose chat was deleted for good is not listed | 3 s |
 | 6 | Look in the viewer of a Word or Excel file | BLOCKED without such a test file: a button "Download as text" (read aloud "Download the text of" the name) | 3 s |
 | 7 | Look for a video, a PDF and a file the server has lost | BLOCKED: a video plays in the viewer, a PDF opens in it, and a lost file reads "This file is unavailable right now. Try again later, or remove this entry." | 3 s |
 

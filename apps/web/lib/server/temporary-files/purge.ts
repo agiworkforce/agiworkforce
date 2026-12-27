@@ -41,6 +41,16 @@ function byWorkspace(rows: readonly DueAttachment[]): Map<string | null, DueAtta
   return grouped;
 }
 
+// A file is due when it has aged out or when its chat was ended.
+function dueSql(cutoffParam: number): string {
+  return `candidate.temporary_chat
+        and (candidate.created_at < $${cutoffParam}::timestamptz
+             or exists (select 1 from public.web_conversations chat
+                         where chat.id = candidate.conversation_id
+                           and chat.is_temporary
+                           and chat.deleted_at is not null))`;
+}
+
 // Bytes first, then the row, and only while still flagged temporary. A legal
 // hold beats the promise: a held attachment survives until the hold is released.
 // The row lock is what makes saving to the Library safe against this sweep: a
@@ -52,8 +62,7 @@ export async function purgeTemporaryChatFiles(
 ): Promise<TemporaryChatFilePurge> {
   const batchSize = Math.max(1, options.batchSize ?? TEMPORARY_FILE_PURGE_BATCH);
   const cutoff = temporaryFileCutoff(options.nowMs).toISOString();
-  const due = `candidate.temporary_chat
-        and candidate.created_at < $1::timestamptz`;
+  const due = dueSql(1);
   const heldFromPurge = await countHeldRows(db, 'file', {
     table: 'media_assets',
     alias: 'candidate',
@@ -87,8 +96,7 @@ export async function purgeTemporaryChatFiles(
         `select candidate.id, candidate.storage_pathname
            from public.media_assets candidate
           where candidate.id = any($1::uuid[])
-            and candidate.temporary_chat
-            and candidate.created_at < $2::timestamptz
+            and ${dueSql(2)}
             and ${confirmedExclusion.sql}
             for update of candidate`,
         [rows.map((row) => row.id), cutoff, ...confirmedExclusion.params],

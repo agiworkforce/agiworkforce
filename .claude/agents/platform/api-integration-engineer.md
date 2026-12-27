@@ -24,7 +24,7 @@ Owns the seams between services and outside systems: the shared API contracts ev
 
 ## Read first
 
-- Lane contracts-types in `docs/agent-context/lanes.json`; `knowledge-base/40-systems/api-and-contracts.md`, `knowledge-base/40-systems/connectors-plugins-and-skills.md`
+- Lane contracts-types in `docs/agent-context/lanes.json`; `docs/architecture/extensions.md`, `knowledge-base/40-systems/api-and-contracts.md`, `knowledge-base/40-systems/connectors-plugins-and-skills.md`
 - `packages/contracts/cloud-contracts/src/connectors.ts`, `docs/development/connectors-setup.md`, `docs/runbooks/connector-oauth-apps.md`
 - `docs/standards/http-api-surface.md`, `docs/standards/deprecation-policy.md`, `docs/security/security.md` sections 1 and 2
 - Connectors and API rows in `audit/registers/known-flaws.md`

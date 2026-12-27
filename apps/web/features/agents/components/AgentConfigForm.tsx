@@ -171,7 +171,7 @@ function WebsiteList({
         {sites.map((site) => (
           <li
             key={site}
-            className="flex items-center gap-1 rounded-full border border-border ps-3 pe-1 text-sm text-foreground"
+            className="flex items-center gap-1 rounded-md border border-border ps-3 pe-1 text-sm text-foreground"
           >
             {site}
             <Button
@@ -436,8 +436,10 @@ export function AgentConfigForm({
                   title={entry.label}
                   onClick={() => onChange({ icon: entry.id })}
                   className={cn(
-                    'flex h-9 w-9 items-center justify-center rounded-lg border text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:h-11 pointer-coarse:w-11',
-                    selected ? 'border-foreground text-foreground' : 'border-border hover:bg-muted',
+                    'flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:h-11 pointer-coarse:w-11',
+                    selected
+                      ? 'bg-[var(--chat-surface-selected)] text-foreground'
+                      : 'hover:bg-muted',
                   )}
                 >
                   <entry.Icon className="h-4 w-4" aria-hidden="true" />
@@ -702,7 +704,7 @@ export function AgentConfigForm({
                   key={option.value}
                   className={cn(
                     'flex items-start gap-3 rounded-lg border border-border p-3',
-                    selected && !locked && 'border-foreground',
+                    selected && !locked && 'bg-[var(--chat-surface-selected)]',
                     locked ? 'cursor-default' : 'cursor-pointer',
                   )}
                 >
@@ -745,7 +747,7 @@ export function AgentConfigForm({
                 No connectors are connected.{' '}
                 <Link
                   href="/connectors"
-                  className="font-medium text-foreground underline underline-offset-2"
+                  className="font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2"
                 >
                   Connect one
                 </Link>

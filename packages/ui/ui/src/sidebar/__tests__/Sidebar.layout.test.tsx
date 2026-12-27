@@ -32,7 +32,7 @@ describe('Sidebar root layout', () => {
     expect(root?.className).toContain('inset-auto');
   });
 
-  it('offers Search as an icon beside New chat that opens the same search', () => {
+  it('offers Search in words under New chat', () => {
     const onOpenSearch = vi.fn();
     const { container } = render(
       <Sidebar
@@ -49,9 +49,12 @@ describe('Sidebar root layout', () => {
     const search = within(header).getByRole('button', { name: 'Search' });
     const newChat = within(header).getByRole('button', { name: 'New chat' });
 
-    expect(search.textContent).toBe('');
+    expect(search.textContent).toBe('Search');
+    expect(newChat.textContent).toBe('New chat');
     expect(search.getAttribute('aria-keyshortcuts')).toBe(openSearchAriaKeyShortcuts());
-    expect(search.compareDocumentPosition(newChat) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(newChat.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(search.className).toBe(newChat.className);
+    expect(newChat.className).not.toMatch(/(?<![\w:-])(?:bg|border)-/);
     expect(screen.queryByText(openSearchShortcutLabel())).toBeNull();
 
     fireEvent.click(search);

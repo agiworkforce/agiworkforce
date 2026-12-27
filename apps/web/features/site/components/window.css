@@ -32,11 +32,6 @@
   [data-site] .s-window[data-kind='window'] figure.agi-app--terminal .agi-app-window {
     --app-w: 800;
   }
-
-  /* Beside an open page the chat is too narrow for every control of its composer. */
-  [data-site] .s-window[data-kind='window'] .agi-scene-split .agi-app-style {
-    display: none;
-  }
 }
 
 /*
@@ -58,10 +53,6 @@
 
   [data-site] .s-window[data-kind='window'] .agi-app-shell {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  [data-site] .s-window[data-kind='window'] .agi-app-style {
-    display: none;
   }
 
   [data-site] .s-window[data-kind='window'] figure.agi-app--terminal .agi-app-window {

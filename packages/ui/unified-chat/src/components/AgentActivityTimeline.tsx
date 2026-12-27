@@ -39,7 +39,7 @@ import {
   LIVE_COUNTER_AFTER_MS,
   WAITING_ACTIVITY_LABEL,
 } from '../lib/thinking-duration';
-import { translateUiPlural } from '@agiworkforce/ui';
+import { RunningRing, translateUiPlural } from '@agiworkforce/ui';
 import {
   codeRunDescription,
   fileTaskSummary,
@@ -77,6 +77,7 @@ const REASONING_WHITESPACE = /\s+/gu;
 const REASONING_HEADING = /^(?:#{1,6}\s+\S.*|(\*\*|__)[^\n]+\1)$/u;
 const REASONING_SENTENCE = /(?:[^.!?]|[.!?](?=\S))+[.!?]+(?=\s|$)/gu;
 const INPUT_WAIT_LABEL = 'Waiting for your input';
+const LAPSED_STEP_LEAD = 'Did not run';
 const STEP_FAVICON_MAX = 3;
 const WRITING_ANNOUNCEMENT = 'Agent working: writing the answer';
 
@@ -116,7 +117,7 @@ export interface AgentActivityTimelineProps {
    * none given the row names the search without a count.
    */
   sourceCount?: number;
-  /** The URLs the finished answer cites, so their favicons lead a search row. */
+  /** The URLs the finished answer cites, so their favicons come first in a search row. */
   citedSourceUrls?: readonly string[];
   /**
    * The picture a screen step returned, as a data URL, looked up by tool call
@@ -128,6 +129,10 @@ export interface AgentActivityTimelineProps {
   stepImagesFor?: StepImagesFor;
   renderInputRequest?: (entry: AgentActivityToolEntry) => ReactNode;
   renderApprovalRequest?: (toolCallId: string) => ReactNode;
+  /** The open request is asked outside this timeline, which then keeps one line. */
+  approvalAskedElsewhere?: boolean;
+  /** Sits beside that line, for a request the person set aside. */
+  approvalAction?: ReactNode;
   /**
    * The connector's own logo for a step, by its server id. Brand assets and the
    * connector catalogue belong to one surface, so they arrive here; a surface
@@ -220,7 +225,7 @@ function citedFirst<T extends { url: string }>(
 
 function webSearchCompletedLabel(sourceCount: number): string {
   return sourceCount > 0
-    ? `${WEB_SEARCH_COMPLETED_SUMMARY} · ${sourceCountLabel(sourceCount)}`
+    ? `${WEB_SEARCH_COMPLETED_SUMMARY}, ${sourceCountLabel(sourceCount)}`
     : WEB_SEARCH_COMPLETED_SUMMARY;
 }
 
@@ -508,10 +513,10 @@ export function buildAgentActivitySummary(
   const active = latestActiveSummary(activity);
   const status = settledActivityStatus(activity);
   if (isWaitingForInput(activity)) {
-    return active ? `${INPUT_WAIT_LABEL} · ${active}` : INPUT_WAIT_LABEL;
+    return active ? `${INPUT_WAIT_LABEL}: ${active}` : INPUT_WAIT_LABEL;
   }
   if (status === 'awaiting-approval') {
-    return active ? `Needs approval · ${active}` : 'Needs approval';
+    return active ? `Needs approval: ${active}` : 'Needs approval';
   }
   if (status === 'paused') return active ?? 'Paused';
   if (status === 'failed') return finalSummary(activity) ?? 'Failed';
@@ -538,7 +543,7 @@ export function buildAgentActivitySummary(
   if (isAgiWork) {
     const currentStep = labelForActivity(activity, answerStarted);
     if (currentStep) {
-      return `${currentStep} · ${formatElapsedDuration(activity.startedAtMs, nowMs)}`;
+      return `${currentStep}, ${formatElapsedDuration(activity.startedAtMs, nowMs)}`;
     }
     return `${AGI_WORK_RUNNING_PREFIX} ${formatElapsedDuration(activity.startedAtMs, nowMs)}`;
   }
@@ -635,7 +640,7 @@ function ComputerUseStepCard({
 }) {
   return (
     <div
-      className="mt-1.5 overflow-hidden rounded-lg border border-border/50 bg-muted/20"
+      className="mt-1.5 overflow-hidden rounded-lg border border-border bg-card"
       data-testid="computer-use-step"
     >
       {action ? (
@@ -649,7 +654,7 @@ function ComputerUseStepCard({
           src={screenshot}
           alt={action ? `Screen after: ${action}` : 'Screen capture from this step'}
           data-testid="computer-use-screenshot"
-          className="block max-h-80 w-full border-t border-border/40 object-contain"
+          className="block max-h-80 w-full border-t border-border object-contain"
         />
       ) : null}
     </div>
@@ -714,7 +719,7 @@ function asResult(value: unknown): string | undefined {
   }
 }
 
-const TRACE_QUERY_SEPARATOR = ' · ';
+const TRACE_QUERY_SEPARATOR = ', ';
 
 /**
  * A row names the step in the tense of its state; what it searched or read
@@ -885,7 +890,7 @@ function StaticRow({
         <p>{entry.summary}</p>
         {entry.beforeTokens !== undefined && entry.afterTokens !== undefined && (
           <p className="mt-0.5 text-caption">
-            {TOKEN_NUMBER_FORMAT.format(entry.beforeTokens)} →{' '}
+            {TOKEN_NUMBER_FORMAT.format(entry.beforeTokens)} to{' '}
             {TOKEN_NUMBER_FORMAT.format(entry.afterTokens)} tokens
           </p>
         )}
@@ -1107,6 +1112,8 @@ export function AgentActivityTimeline({
   stepImagesFor,
   renderInputRequest,
   renderApprovalRequest,
+  approvalAskedElsewhere = false,
+  approvalAction,
   renderConnectorMark,
   sourceCount,
   citedSourceUrls,
@@ -1138,6 +1145,16 @@ export function AgentActivityTimeline({
   const isAgiWork = workMode === AGI_WORK_MODE;
   const settledStatus = settledActivityStatus(activity);
   const waitingForInput = isWaitingForInput(activity);
+  const lapsedStep = isApprovalExpired
+    ? activity.entries.find(
+        (entry): entry is AgentActivityToolEntry =>
+          entry.kind === 'tool' &&
+          entry.status === 'awaiting-approval' &&
+          entry.inputRequest === undefined &&
+          isApprovalExpired(entry.toolCallId),
+      )
+    : undefined;
+  const approvalLapsed = settledStatus === 'awaiting-approval' && lapsedStep !== undefined;
   const isActive =
     settledStatus === 'running' || settledStatus === 'awaiting-approval' || waitingForInput;
   const hasConnectRequest = useMemo(
@@ -1152,7 +1169,10 @@ export function AgentActivityTimeline({
   const isOpen = userForcedClosed
     ? false
     : !isStreamingCollapsed &&
-      (settledStatus === 'awaiting-approval' || waitingForInput || hasConnectRequest || expanded);
+      ((settledStatus === 'awaiting-approval' && !approvalAskedElsewhere) ||
+        waitingForInput ||
+        hasConnectRequest ||
+        expanded);
 
   const prevActive = useRef(isActive);
   useEffect(() => {
@@ -1270,7 +1290,9 @@ export function AgentActivityTimeline({
     summaryCountsItself,
     rawSummary,
   );
-  const summary = thoughtSummary ?? heldSummary;
+  const summary =
+    thoughtSummary ??
+    (approvalLapsed && lapsedStep ? `${LAPSED_STEP_LEAD}: ${lapsedStep.summary}` : heldSummary);
   const planSentence = useMemo(
     () => (isAgiWork ? agiWorkPlanSentence(activity.entries) : undefined),
     [isAgiWork, activity.entries],
@@ -1294,12 +1316,9 @@ export function AgentActivityTimeline({
         ? `${summary}: ${failureReason}`
         : failureReason
       : summary;
-  const announcement = buildAgentActivityAnnouncement(
-    activity,
-    failureLead,
-    announceStopped,
-    answerStarted,
-  );
+  const announcement = approvalLapsed
+    ? summary
+    : buildAgentActivityAnnouncement(activity, failureLead, announceStopped, answerStarted);
   // The first plan step renders as the plan line above the rows, so the row it
   // would otherwise occupy is dropped rather than printed twice. The goal
   // entry's summary is the run's own restatement of the user's prompt, shown
@@ -1333,7 +1352,10 @@ export function AgentActivityTimeline({
     notes.length > 0 ||
     shownReasoning.length > 0;
   const reasoningSlots = placeReasoning(shownReasoning, visibleEntries);
-  const liveNote = settledStatus === 'running' ? notes[notes.length - 1] : undefined;
+  const liveNote =
+    settledStatus === 'running' || (settledStatus === 'awaiting-approval' && approvalAskedElsewhere)
+      ? notes[notes.length - 1]
+      : undefined;
   const canExpand = expandable && !isStreamingCollapsed;
   const completedSearchOnly = settledStatus === 'completed' && isSearchOnlyRun(rowEntries);
   const lastVisibleSearchId = completedSearchOnly
@@ -1410,6 +1432,9 @@ export function AgentActivityTimeline({
           }
           className="group inline-flex min-h-8 min-w-0 max-w-full touch-manipulation items-center gap-1 rounded-md py-0.5 text-start text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-default disabled:hover:text-muted-foreground pointer-coarse:min-h-11"
         >
+          {settledStatus === 'running' && !waitingForInput ? (
+            <RunningRing className="me-1" />
+          ) : null}
           <span
             data-activity-live={sweeping ? '' : undefined}
             data-activity-label=""
@@ -1436,6 +1461,9 @@ export function AgentActivityTimeline({
         </button>
         {!isOpen && headerImages.length > 0 ? (
           <StepThumbnails images={headerImages} onOpen={onOpenStepImage} className="ms-auto" />
+        ) : null}
+        {approvalAction && settledStatus === 'awaiting-approval' ? (
+          <div className="flex shrink-0 items-center">{approvalAction}</div>
         ) : null}
         {failureActions && <div className="flex shrink-0 items-center">{failureActions}</div>}
       </div>

@@ -196,7 +196,7 @@ describe('AttachmentMenu, live visual session', () => {
     });
 
     expect(onLiveVisualFrame).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/1 kept · 3 skipped/)).toBeTruthy();
+    expect(screen.getByText(/1 kept, 3 skipped/)).toBeTruthy();
   });
 
   it('stops every track when the user stops sharing', async () => {

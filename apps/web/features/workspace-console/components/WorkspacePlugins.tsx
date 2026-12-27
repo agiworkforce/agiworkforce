@@ -27,6 +27,7 @@ import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
 import { UPLOAD_FILE_FIELD } from '@/features/directory/constants';
 import { scanCautionFrom } from '@/features/directory/services/request-error';
+import { inPhrase } from '@shared/utils/format';
 
 export const WORKSPACE_PLUGINS_QUERY_KEY = ['workspace', 'plugins'] as const;
 
@@ -420,7 +421,7 @@ export function WorkspacePlugins() {
         <Puzzle
           size={16}
           aria-hidden
-          style={{ color: 'var(--text-3)', marginTop: 'var(--space-1)' }}
+          style={{ color: 'var(--text-3)', marginTop: 'var(--space-1)', flexShrink: 0 }}
         />
         <div>
           <h3 className="text-sm font-medium" style={{ color: 'var(--text-1)' }}>
@@ -471,8 +472,10 @@ export function WorkspacePlugins() {
                       {plugin.name}
                     </p>
                     <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>
-                      {`Version ${plugin.version} · ${translateUiPlural('common', 'counts.skills', plugin.skills.length, { one: '{{count}} skill', other: '{{count}} skills' })}`}
-                      {retired ? ' · Retired' : ` · ${preferenceLabel(plugin.installPreference)}`}
+                      {`Version ${plugin.version}, ${translateUiPlural('common', 'counts.skills', plugin.skills.length, { one: '{{count}} skill', other: '{{count}} skills' })}`}
+                      {retired
+                        ? ', retired'
+                        : `, ${inPhrase(preferenceLabel(plugin.installPreference))}`}
                     </p>
                     {plugin.scanVerdict === 'review' ? (
                       <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>

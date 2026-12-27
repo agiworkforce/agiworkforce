@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  STAGED_COMMIT_BASELINE,
   destructiveMarkerErrors,
   destructiveStatements,
   expandContractErrors,
@@ -10,6 +9,7 @@ import {
   topLevelStatements,
   transactionControlErrors,
 } from './check-neon-migrations.mjs';
+import { STAGED_COMMIT_BASELINE } from './lib/neon-migrations.mjs';
 import {
   loadRegistry,
   missingContractColumns,

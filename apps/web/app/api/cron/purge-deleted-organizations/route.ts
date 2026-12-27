@@ -7,6 +7,10 @@ import { verifyCronRequest } from '@/lib/server/cron-auth';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { eraseOrganizationData } from '@/lib/server/organization-erasure';
 import { recordAuditEvent } from '@/lib/security-audit';
+import {
+  startWorkspaceDeletionNotice,
+  startWorkspaceDeletionReminders,
+} from '@/lib/services/workspace-deletion-notice-service';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -37,9 +41,9 @@ interface DueOrganization {
   deletion_scheduled_for: string;
 }
 
-type PurgeOutcome = 'purged' | 'held' | 'failed' | 'rescheduled';
+type PurgeOutcome = 'purged' | 'held' | 'kept' | 'failed' | 'rescheduled';
 
-async function purgeOrganization(due: DueOrganization): Promise<PurgeOutcome> {
+async function purgeOrganization(db: DatabaseAdapter, due: DueOrganization): Promise<PurgeOutcome> {
   const organizationId = due.id;
   try {
     const report = await eraseOrganizationData(organizationId, {
@@ -70,6 +74,32 @@ async function purgeOrganization(due: DueOrganization): Promise<PurgeOutcome> {
       });
       logger.warn({ organizationId }, 'Workspace purge blocked by an active legal hold');
       return 'held';
+    }
+
+    if (report.blockedByLivePlan) {
+      await recordAuditEvent({
+        userId: 'system',
+        eventType: 'organization_deletion_blocked',
+        organizationId,
+        severity: 'critical',
+        outcome: 'denied',
+        detail: {
+          resourceType: 'organization',
+          resourceId: organizationId,
+          reason: 'live_plan',
+          status: 'cancelled',
+        },
+      });
+      logger.error(
+        { organizationId },
+        'Workspace purge stood down: a plan was bought after the deletion was requested; the schedule was removed',
+      );
+      await startWorkspaceDeletionNotice(db, {
+        organizationId,
+        phase: 'cancelled',
+        at: new Date(),
+      });
+      return 'kept';
     }
 
     if (!report.complete) {
@@ -138,6 +168,7 @@ export async function GET(request: NextRequest) {
   let candidates = 0;
   let purged = 0;
   let held = 0;
+  let kept = 0;
   let failed = 0;
   let rescheduled = 0;
   let deferred = 0;
@@ -169,9 +200,10 @@ export async function GET(request: NextRequest) {
       }
       attempted.push(organizationId);
       await stampAttempt(db, organizationId);
-      const outcome = await purgeOrganization(due);
+      const outcome = await purgeOrganization(db, due);
       if (outcome === 'purged') purged++;
       else if (outcome === 'held') held++;
+      else if (outcome === 'kept') kept++;
       else if (outcome === 'rescheduled') rescheduled++;
       else failed++;
     }
@@ -179,13 +211,17 @@ export async function GET(request: NextRequest) {
     if (page.length < ORGANIZATIONS_PER_PAGE) break;
   }
 
+  const reminders = await startWorkspaceDeletionReminders(db);
+
   return NextResponse.json({
     message: 'Deleted workspace purge completed',
     candidates,
     purged,
     held,
+    kept,
     failed,
     rescheduled,
     deferred,
+    reminders,
   });
 }

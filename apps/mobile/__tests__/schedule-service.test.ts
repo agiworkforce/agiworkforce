@@ -258,7 +258,8 @@ describe('mobile schedule service', () => {
     apiMock.post.mockResolvedValueOnce({ run: { ...serverRun, status: 'success' }, replay: false });
 
     await expect(triggerScheduleNow('schedule/1')).resolves.toMatchObject({
-      status: 'success',
+      run: { status: 'success' },
+      replay: false,
     });
     expect(Crypto.randomUUID).toHaveBeenCalledTimes(1);
     expect(apiMock.post).toHaveBeenCalledWith('/api/schedules/schedule%2F1/runs', undefined, {
@@ -267,6 +268,28 @@ describe('mobile schedule service', () => {
       },
       timeout: MANAGED_CLOUD_SCHEDULE_RUN_FUNCTION_LIMIT_MS,
     });
+  });
+
+  it('sends the same key again until the server answers, then a new one', async () => {
+    const randomUUID = Crypto.randomUUID as jest.Mock;
+    randomUUID.mockReturnValueOnce('first').mockReturnValueOnce('second');
+    apiMock.post
+      .mockRejectedValueOnce(new Error('Network request failed'))
+      .mockResolvedValueOnce({ run: { ...serverRun, status: 'success' }, replay: true })
+      .mockResolvedValueOnce({ run: { ...serverRun, status: 'success' }, replay: false });
+
+    await expect(triggerScheduleNow('schedule-2')).rejects.toThrow('Network request failed');
+    await triggerScheduleNow('schedule-2');
+    await triggerScheduleNow('schedule-2');
+
+    const keys = apiMock.post.mock.calls
+      .slice(-3)
+      .map(([, , options]) => options?.headers?.['Idempotency-Key']);
+    expect(keys).toEqual([
+      'agi.schedule.mobile.first',
+      'agi.schedule.mobile.first',
+      'agi.schedule.mobile.second',
+    ]);
   });
 
   it('waits as long as the server may run when resolving an approval', async () => {

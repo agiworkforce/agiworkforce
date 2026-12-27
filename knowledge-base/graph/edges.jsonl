@@ -6751,7 +6751,6 @@
 {"from": "F005-09", "rel": "implemented_by", "to": "file:apps/web/features/notifications/hooks/use-notification-feed.ts", "evidence": ["apps/web/features/notifications/hooks/use-notification-feed.ts"], "basis": "code", "source": "feature page"}
 {"from": "F005-09", "rel": "implemented_by", "to": "file:apps/web/features/notifications/lib/notification-feed-client.ts", "evidence": ["apps/web/features/notifications/lib/notification-feed-client.ts"], "basis": "code", "source": "feature page"}
 {"from": "F005-09", "rel": "implemented_by", "to": "file:apps/web/features/notifications/lib/notification-target.ts", "evidence": ["apps/web/features/notifications/lib/notification-target.ts"], "basis": "code", "source": "feature page"}
-{"from": "F005-09", "rel": "implemented_by", "to": "file:apps/web/shared/components/layout/SidebarBrandRow.tsx", "evidence": ["apps/web/shared/components/layout/SidebarBrandRow.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F005-09", "rel": "implemented_by", "to": "file:apps/web/app/api/notifications/route.ts", "evidence": ["apps/web/app/api/notifications/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F005-09", "rel": "implemented_by", "to": "file:apps/web/app/api/notifications/route.ts", "evidence": ["apps/web/app/api/notifications/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F005-09", "rel": "implemented_by", "to": "file:apps/web/lib/services/notification-service.ts", "evidence": ["apps/web/lib/services/notification-service.ts"], "basis": "code", "source": "feature page"}
@@ -6767,7 +6766,6 @@
 {"from": "F005-09", "rel": "tested_by", "to": "test:apps/web/features/notifications/components/__tests__/NotificationBell.test.tsx", "evidence": ["apps/web/features/notifications/components/__tests__/NotificationBell.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F005-09", "rel": "tested_by", "to": "test:apps/web/features/notifications/hooks/__tests__/useNotificationFeed.test.tsx", "evidence": ["apps/web/features/notifications/hooks/__tests__/useNotificationFeed.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F005-09", "rel": "tested_by", "to": "test:apps/web/app/api/notifications/__tests__/route.test.ts", "evidence": ["apps/web/app/api/notifications/__tests__/route.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F005-09", "rel": "tested_by", "to": "test:apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx", "evidence": ["apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F005-09", "rel": "depends_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F005-09", "rel": "depends_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F005-09", "rel": "depends_on", "to": "surface:mobile", "evidence": [], "basis": "code", "source": "feature page"}
@@ -7241,6 +7239,7 @@
 {"from": "F006-05", "rel": "implemented_by", "to": "file:packages/ui/ui/src/primitives/Sheet.tsx", "evidence": ["packages/ui/ui/src/primitives/Sheet.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F006-05", "rel": "implemented_by", "to": "file:apps/web/app/globals.css", "evidence": ["apps/web/app/globals.css"], "basis": "code", "source": "feature page"}
 {"from": "F006-05", "rel": "implemented_by", "to": "file:apps/mobile/src/features/drawer/components/DrawerContent.tsx", "evidence": ["apps/mobile/src/features/drawer/components/DrawerContent.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F006-05", "rel": "implemented_by", "to": "file:apps/mobile/components/ui/input.tsx", "evidence": ["apps/mobile/components/ui/input.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F006-05", "rel": "implemented_by", "to": "file:apps/mobile/src/ui/theme/tokens.ts", "evidence": ["apps/mobile/src/ui/theme/tokens.ts"], "basis": "code", "source": "feature page"}
 {"from": "F006-05", "rel": "implemented_by", "to": "file:apps/mobile/src/features/conversation-actions/RenameConversationModal.tsx", "evidence": ["apps/mobile/src/features/conversation-actions/RenameConversationModal.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F006-05", "rel": "implemented_by", "to": "file:apps/cli/src/tui/widgets/theme_picker.rs", "evidence": ["apps/cli/src/tui/widgets/theme_picker.rs"], "basis": "code", "source": "feature page"}
@@ -7302,6 +7301,7 @@
 {"from": "F006-06", "rel": "implemented_by", "to": "file:packages/ui/icons/src/glyphs", "evidence": ["packages/ui/icons/src/glyphs"], "basis": "code", "source": "feature page"}
 {"from": "F006-06", "rel": "implemented_by", "to": "file:packages/ui/icons/src/index.ts", "evidence": ["packages/ui/icons/src/index.ts"], "basis": "code", "source": "feature page"}
 {"from": "F006-06", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/messages/messageActionRow.ts", "evidence": ["apps/web/features/chat/components/messages/messageActionRow.ts"], "basis": "code", "source": "feature page"}
+{"from": "F006-06", "rel": "implemented_by", "to": "file:apps/mobile/components/ui/button.tsx", "evidence": ["apps/mobile/components/ui/button.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F006-06", "rel": "implemented_by", "to": "file:apps/mobile/components/ui/PressableBox.tsx", "evidence": ["apps/mobile/components/ui/PressableBox.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F006-06", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts", "evidence": ["apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts"], "basis": "code", "source": "feature page"}
 {"from": "F006-06", "rel": "implemented_by", "to": "file:apps/extension/src/assets/icons.ts", "evidence": ["apps/extension/src/assets/icons.ts"], "basis": "code", "source": "feature page"}
@@ -7687,7 +7687,6 @@
 {"from": "F006-12", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/sidebarProvider.ts", "evidence": ["apps/extension-vscode/src/features/sidebar-webview/sidebarProvider.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F006-12", "rel": "implemented_by", "to": "file:apps/web/app/manifest.ts", "evidence": ["apps/web/app/manifest.ts"], "basis": "code", "source": "feature page"}
 {"from": "F006-12", "rel": "implemented_by", "to": "file:apps/web/public/logo-512.png", "evidence": ["apps/web/public/logo-512.png"], "basis": "code", "source": "feature page"}
-{"from": "F006-12", "rel": "implemented_by", "to": "file:apps/web/shared/components/layout/SidebarBrandRow.tsx", "evidence": ["apps/web/shared/components/layout/SidebarBrandRow.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F006-12", "rel": "implemented_by", "to": "file:apps/web/shared/components/agi/SidebarWordmark.tsx", "evidence": ["apps/web/shared/components/agi/SidebarWordmark.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F006-12", "rel": "implemented_by", "to": "file:apps/web/shared/components/agi/AgiMark.tsx", "evidence": ["apps/web/shared/components/agi/AgiMark.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F006-12", "rel": "implemented_by", "to": "file:packages/ui/design-tokens/src/foundation.css", "evidence": ["packages/ui/design-tokens/src/foundation.css"], "basis": "code", "source": "feature page"}
@@ -7706,7 +7705,6 @@
 {"from": "F006-12", "rel": "implemented_by", "to": "file:apps/extension/__tests__/brand-icons.test.ts", "evidence": ["apps/extension/__tests__/brand-icons.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F006-12", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/__tests__/brandAssets.test.ts", "evidence": ["apps/extension-vscode/src/__tests__/brandAssets.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F006-12", "rel": "tested_by", "to": "test:apps/web/app/brand-assets.test.ts", "evidence": ["apps/web/app/brand-assets.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F006-12", "rel": "tested_by", "to": "test:apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx", "evidence": ["apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F006-12", "rel": "tested_by", "to": "test:apps/extension/__tests__/brand-icons.test.ts", "evidence": ["apps/extension/__tests__/brand-icons.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F006-12", "rel": "tested_by", "to": "test:apps/extension-vscode/src/__tests__/brandAssets.test.ts", "evidence": ["apps/extension-vscode/src/__tests__/brandAssets.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F006-12", "rel": "tested_by", "to": "test:apps/extension/__tests__/manifest-contract.test.ts", "evidence": ["apps/extension/__tests__/manifest-contract.test.ts"], "basis": "code", "source": "feature page"}
@@ -8371,6 +8369,7 @@
 {"from": "F008-01", "rel": "implemented_by", "to": "file:packages/ui/ui/src/primitives/Button.tsx", "evidence": ["packages/ui/ui/src/primitives/Button.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-01", "rel": "implemented_by", "to": "file:apps/desktop/src/ui/Button.tsx", "evidence": ["apps/desktop/src/ui/Button.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-01", "rel": "implemented_by", "to": "file:apps/web/shared/ui/Button.test.tsx", "evidence": ["apps/web/shared/ui/Button.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F008-01", "rel": "implemented_by", "to": "file:apps/mobile/components/ui/button.tsx", "evidence": ["apps/mobile/components/ui/button.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-01", "rel": "implemented_by", "to": "file:apps/mobile/components/ui/PressableBox.tsx", "evidence": ["apps/mobile/components/ui/PressableBox.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx", "evidence": ["apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/DictationStrip.tsx", "evidence": ["apps/web/features/chat/components/Composer/DictationStrip.tsx"], "basis": "code", "source": "feature page"}
@@ -8563,6 +8562,7 @@
 {"from": "F008-04", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-04", "rel": "implemented_by", "to": "file:apps/web/features/settings/sections/GeneralSection.tsx", "evidence": ["apps/web/features/settings/sections/GeneralSection.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-04", "rel": "implemented_by", "to": "file:apps/web/features/onboarding/components/OnboardingWizard.tsx", "evidence": ["apps/web/features/onboarding/components/OnboardingWizard.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F008-04", "rel": "implemented_by", "to": "file:apps/mobile/components/ui/switch.tsx", "evidence": ["apps/mobile/components/ui/switch.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-04", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/ModeToggle.tsx", "evidence": ["apps/mobile/src/features/chat/components/ModeToggle.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-04", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/StyleSelector.tsx", "evidence": ["apps/mobile/src/features/chat/components/StyleSelector.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-04", "rel": "implemented_by", "to": "file:apps/mobile/app/(app)/camera.tsx", "evidence": ["apps/mobile/app/(app)/camera.tsx"], "basis": "code", "source": "feature page"}
@@ -9894,7 +9894,6 @@
 {"from": "F009-11", "rel": "implemented_by", "to": "file:apps/web/features/notifications/lib/notification-feed-client.ts", "evidence": ["apps/web/features/notifications/lib/notification-feed-client.ts"], "basis": "code", "source": "feature page"}
 {"from": "F009-11", "rel": "implemented_by", "to": "file:apps/web/app/api/notifications/route.ts", "evidence": ["apps/web/app/api/notifications/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F009-11", "rel": "implemented_by", "to": "file:apps/web/lib/services/notification-service.ts", "evidence": ["apps/web/lib/services/notification-service.ts"], "basis": "code", "source": "feature page"}
-{"from": "F009-11", "rel": "implemented_by", "to": "file:apps/web/shared/components/layout/SidebarBrandRow.tsx", "evidence": ["apps/web/shared/components/layout/SidebarBrandRow.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F009-11", "rel": "implemented_by", "to": "file:apps/web/shared/components/CommandPalette/CommandPalette.tsx", "evidence": ["apps/web/shared/components/CommandPalette/CommandPalette.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F009-11", "rel": "implemented_by", "to": "file:apps/web/shared/components/CommandPalette/CommandPaletteProvider.tsx", "evidence": ["apps/web/shared/components/CommandPalette/CommandPaletteProvider.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F009-11", "rel": "implemented_by", "to": "file:apps/web/features/chat/services/global-search-service.ts", "evidence": ["apps/web/features/chat/services/global-search-service.ts"], "basis": "code", "source": "feature page"}
@@ -10881,6 +10880,7 @@
 {"from": "F011-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx", "evidence": ["apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F011-01", "rel": "implemented_by", "to": "file:apps/mobile/src/shared/components/ApprovalModal.tsx", "evidence": ["apps/mobile/src/shared/components/ApprovalModal.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F011-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/companion/components/DispatchTaskReply.tsx", "evidence": ["apps/mobile/src/features/companion/components/DispatchTaskReply.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F011-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/settings/common.tsx", "evidence": ["apps/mobile/src/features/settings/common.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F011-01", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts", "evidence": ["apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts"], "basis": "code", "source": "feature page"}
 {"from": "F011-01", "rel": "implemented_by", "to": "file:apps/extension/src/side_panel.ts", "evidence": ["apps/extension/src/side_panel.ts"], "basis": "code", "source": "feature page"}
 {"from": "F011-01", "rel": "implemented_by", "to": "file:apps/extension/src/features/side-panel/schedulesSection.ts", "evidence": ["apps/extension/src/features/side-panel/schedulesSection.ts"], "basis": "code", "source": "feature page"}
@@ -26952,7 +26952,6 @@
 {"from": "F035-10", "rel": "implemented_by", "to": "file:apps/web/lib/services/push-notification-service.ts", "evidence": ["apps/web/lib/services/push-notification-service.ts"], "basis": "code", "source": "feature page"}
 {"from": "F035-10", "rel": "implemented_by", "to": "file:apps/web/lib/services/cloud-agent-run-service.ts", "evidence": ["apps/web/lib/services/cloud-agent-run-service.ts"], "basis": "code", "source": "feature page"}
 {"from": "F035-10", "rel": "implemented_by", "to": "file:apps/web/features/notifications/components/NotificationBell.tsx", "evidence": ["apps/web/features/notifications/components/NotificationBell.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F035-10", "rel": "implemented_by", "to": "file:apps/web/shared/components/layout/SidebarBrandRow.tsx", "evidence": ["apps/web/shared/components/layout/SidebarBrandRow.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F035-10", "rel": "implemented_by", "to": "file:apps/web/features/notifications/lib/notification-target.ts", "evidence": ["apps/web/features/notifications/lib/notification-target.ts"], "basis": "code", "source": "feature page"}
 {"from": "F035-10", "rel": "implemented_by", "to": "file:apps/web/lib/services/product-link-resolver.ts", "evidence": ["apps/web/lib/services/product-link-resolver.ts"], "basis": "code", "source": "feature page"}
 {"from": "F035-10", "rel": "implemented_by", "to": "file:apps/web/app/open/[target]/[id]/page.tsx", "evidence": ["apps/web/app/open/[target]/[id]/page.tsx"], "basis": "code", "source": "feature page"}
@@ -49683,7 +49682,6 @@
 {"from": "F069-02", "rel": "implemented_by", "to": "file:apps/web/features/chat/pages/web-chat-layout.ts", "evidence": ["apps/web/features/chat/pages/web-chat-layout.ts"], "basis": "code", "source": "feature page"}
 {"from": "F069-02", "rel": "implemented_by", "to": "file:apps/web/shared/components/layout/Header.tsx", "evidence": ["apps/web/shared/components/layout/Header.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F069-02", "rel": "implemented_by", "to": "file:apps/web/shared/components/layout/WebAppShell.tsx", "evidence": ["apps/web/shared/components/layout/WebAppShell.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F069-02", "rel": "implemented_by", "to": "file:apps/web/shared/components/layout/SidebarBrandRow.tsx", "evidence": ["apps/web/shared/components/layout/SidebarBrandRow.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F069-02", "rel": "implemented_by", "to": "file:packages/ui/i18n/locales/en/chat.json", "evidence": ["packages/ui/i18n/locales/en/chat.json"], "basis": "code", "source": "feature page"}
 {"from": "F069-02", "rel": "implemented_by", "to": "file:apps/web/shared/components/layout/__tests__/app-shell-layout.test.ts", "evidence": ["apps/web/shared/components/layout/__tests__/app-shell-layout.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F069-02", "rel": "implemented_by", "to": "file:apps/web/shared/components/layout/WebAppShell.test.tsx", "evidence": ["apps/web/shared/components/layout/WebAppShell.test.tsx"], "basis": "code", "source": "feature page"}
@@ -54853,6 +54851,7 @@
 {"from": "F078-08", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F078-08", "rel": "implemented_by", "to": "file:apps/web/features/chat/hooks/use-dictation.ts", "evidence": ["apps/web/features/chat/hooks/use-dictation.ts"], "basis": "code", "source": "feature page"}
 {"from": "F078-08", "rel": "implemented_by", "to": "file:apps/web/app/api/me/route.ts", "evidence": ["apps/web/app/api/me/route.ts"], "basis": "code", "source": "feature page"}
+{"from": "F078-08", "rel": "implemented_by", "to": "file:apps/mobile/src/lib/capabilities.tsx", "evidence": ["apps/mobile/src/lib/capabilities.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F078-08", "rel": "implemented_by", "to": "file:apps/mobile/src/features/billing/store.ts", "evidence": ["apps/mobile/src/features/billing/store.ts"], "basis": "code", "source": "feature page"}
 {"from": "F078-08", "rel": "implemented_by", "to": "file:apps/mobile/app/_layout.tsx", "evidence": ["apps/mobile/app/_layout.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F078-08", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/integrations/tierResolver.ts", "evidence": ["apps/extension-vscode/src/integrations/tierResolver.ts"], "basis": "code", "source": "feature page"}
@@ -54925,6 +54924,7 @@
 {"from": "F078-99", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/settings/settingsWebviewContent.ts", "evidence": ["apps/extension-vscode/src/features/settings/settingsWebviewContent.ts"], "basis": "code", "source": "feature page"}
 {"from": "F078-99", "rel": "implemented_by", "to": "file:apps/cli/src/provider.rs", "evidence": ["apps/cli/src/provider.rs"], "basis": "code", "source": "feature page"}
 {"from": "F078-99", "rel": "implemented_by", "to": "file:apps/cli/src/tier_cache.rs", "evidence": ["apps/cli/src/tier_cache.rs"], "basis": "code", "source": "feature page"}
+{"from": "F078-99", "rel": "implemented_by", "to": "file:apps/mobile/src/lib/capabilities.tsx", "evidence": ["apps/mobile/src/lib/capabilities.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F078-99", "rel": "implemented_by", "to": "file:apps/web/features/settings/sections/SettingsCapabilityBoundaries.test.tsx", "evidence": ["apps/web/features/settings/sections/SettingsCapabilityBoundaries.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F078-99", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/__tests__/GAP-012-settings-webview.webview.test.ts", "evidence": ["apps/extension-vscode/src/__tests__/GAP-012-settings-webview.webview.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F078-99", "rel": "tested_by", "to": "test:apps/extension-vscode/src/__tests__/GAP-012-settings-webview.webview.test.ts", "evidence": ["apps/extension-vscode/src/__tests__/GAP-012-settings-webview.webview.test.ts"], "basis": "code", "source": "feature page"}

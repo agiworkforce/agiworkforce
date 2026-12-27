@@ -30,7 +30,7 @@ const KEY = {
 } as const;
 
 const ROUND_CONTROL_CLASS =
-  'flex h-8 min-h-0 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--chat-border-strong)] text-[var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-9 pointer-coarse:h-11 pointer-coarse:w-11';
+  'flex h-8 min-h-0 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--chat-border-strong)] text-[var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-9 pointer-coarse:h-11 pointer-coarse:w-11';
 
 const MIDDLE_CLASS = 'flex min-w-0 flex-1 items-center';
 
@@ -168,7 +168,7 @@ export function DictationStrip({
               <button
                 type="button"
                 onClick={onUpgrade}
-                className="shrink-0 rounded-full px-2 py-1 text-sm font-medium text-[var(--chat-accent-primary-text)] transition-colors hover:bg-[var(--chat-surface-hover)]"
+                className="shrink-0 rounded-md px-2 py-1 text-sm font-medium text-[var(--chat-accent-primary-text)] transition-colors hover:bg-[var(--chat-surface-hover)]"
               >
                 {LABEL.upgrade}
               </button>
@@ -177,7 +177,7 @@ export function DictationStrip({
             <button
               type="button"
               onClick={onRetry}
-              className="shrink-0 rounded-full px-2 py-1 text-sm font-medium text-[var(--chat-accent-primary-text)] transition-colors hover:bg-[var(--chat-surface-hover)]"
+              className="shrink-0 rounded-md px-2 py-1 text-sm font-medium text-[var(--chat-accent-primary-text)] transition-colors hover:bg-[var(--chat-surface-hover)]"
             >
               {LABEL.retry}
             </button>

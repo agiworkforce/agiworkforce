@@ -6,6 +6,11 @@ import { ensureCloudSendConsent } from '@/services/llmGate';
 import { FEATURES } from '@/lib/v1FeatureFlags';
 import { API_URL } from '@/lib/constants';
 import { isImageGenerationStopped, rememberStoppedImageGeneration } from './imageGenerationStops';
+import {
+  captureCloudAccountEpoch,
+  isCloudAccountEpochCurrent,
+} from '@/src/features/auth/services/cloudAccountSession';
+import { watchMediaJob } from '@/src/features/media/watchMediaJob';
 import { createManagedMediaIdempotencyKey } from '@agiworkforce/utils/managed-media-idempotency';
 import type { ManagedMediaImageGenerationRequest } from '@agiworkforce/cloud-contracts';
 import { IN_FLIGHT_IMAGE_JOB_STATUSES, type ImageJobStatus } from '@agiworkforce/types';
@@ -34,7 +39,7 @@ export interface GeneratedImage {
 }
 
 const IMAGE_JOB_POLL_MS = 2_000;
-const IMAGE_JOB_MAX_WAIT_MS = 170_000;
+const IMAGE_JOB_MAX_CHECKS = 85;
 const PENDING_JOB_STATUSES: ReadonlySet<ImageJobStatus> = new Set(IN_FLIGHT_IMAGE_JOB_STATUSES);
 
 export class ImageGenerationStoppedError extends Error {
@@ -44,15 +49,12 @@ export class ImageGenerationStoppedError extends Error {
   }
 }
 
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 /**
  * Submit an image generation request as a durable job and follow it to the
  * end. A slow provider then outlives the submitting request instead of failing
  * it, and a retry of the same turn reuses the job its key already names.
- * @throws {Error} On network or server errors
+ * @throws {MediaJobStillRunningError} When the job outlasts the wait
+ * @throws {Error} When the submission fails or the server refuses it
  */
 export async function generateImage(
   request: ImageGenRequest,
@@ -75,27 +77,57 @@ export async function generateImage(
     await cancelImageGeneration(operationId).catch(() => undefined);
     throw new ImageGenerationStoppedError();
   }
-  return followImageJob(submitted, operationId);
+  const { job_id: jobId } = submitted;
+  if (!jobId) return submitted;
+  return watchMediaJob({
+    first: submitted,
+    read: () =>
+      api.get<ImageGenResponse>(`/api/media/image/status?job_id=${encodeURIComponent(jobId)}`),
+    ...imageJobWatch(operationId),
+  });
 }
 
-async function followImageJob(
-  submitted: ImageGenResponse,
-  operationId: string,
-): Promise<ImageGenResponse> {
-  let current = submitted;
-  const deadline = Date.now() + IMAGE_JOB_MAX_WAIT_MS;
-  while (current.job_id && current.status && PENDING_JOB_STATUSES.has(current.status)) {
-    if (isImageGenerationStopped(operationId)) throw new ImageGenerationStoppedError();
-    if (Date.now() > deadline) {
-      throw new Error('The image is still being made. It will appear in your Library when ready.');
-    }
-    await wait(IMAGE_JOB_POLL_MS);
-    if (isImageGenerationStopped(operationId)) throw new ImageGenerationStoppedError();
-    current = await api.get<ImageGenResponse>(
-      `/api/media/image/status?job_id=${encodeURIComponent(current.job_id)}`,
+export function isImageJobRunning(job: ImageGenResponse | null): boolean {
+  return Boolean(job?.status && PENDING_JOB_STATUSES.has(job.status));
+}
+
+function imageJobWatch(operationId: string) {
+  const account = captureCloudAccountEpoch();
+  return {
+    isRunning: isImageJobRunning,
+    assertWanted: () => {
+      const accountLeft = account !== null && !isCloudAccountEpochCurrent(account);
+      if (accountLeft || isImageGenerationStopped(operationId)) {
+        throw new ImageGenerationStoppedError();
+      }
+    },
+    intervalMs: IMAGE_JOB_POLL_MS,
+    maxChecks: IMAGE_JOB_MAX_CHECKS,
+  };
+}
+
+/** The job this turn started, or null when the server never took one on for it. */
+export async function readImageJob(operationId: string): Promise<ImageGenResponse | null> {
+  try {
+    return await api.get<ImageGenResponse>(
+      `/api/media/image/status?idempotency_key=${encodeURIComponent(imageIdempotencyKey(operationId))}`,
     );
+  } catch (error) {
+    if (error instanceof ApiHttpError && error.status === 404) return null;
+    throw error;
   }
-  return current;
+}
+
+/** Follows a job an earlier wait left, found by the turn that started it. */
+export function followImageJob(
+  operationId: string,
+  maxChecks = IMAGE_JOB_MAX_CHECKS,
+): Promise<ImageGenResponse | null> {
+  return watchMediaJob<ImageGenResponse | null>({
+    read: () => readImageJob(operationId),
+    ...imageJobWatch(operationId),
+    maxChecks,
+  });
 }
 
 function imageIdempotencyKey(operationId: string): string {

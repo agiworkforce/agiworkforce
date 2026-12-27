@@ -22,6 +22,7 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
+import { alertNewContentReport } from '@/lib/server/content-report-alerts';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { getOptionalAuthUser } from '@/lib/api-auth';
 import {
@@ -93,12 +94,14 @@ async function handleSubmitContentReport(request: NextRequest) {
   const source = new URL(request.url).pathname.startsWith(MOBILE_INTAKE_PATH) ? 'mobile' : 'web';
 
   const db = getNeonDb();
+  let stored: { id: string } | undefined;
   try {
-    await db.query(
+    [stored] = await db.query<{ id: string }>(
       `insert into public.content_reports
          (user_id, client_report_id, message_id, conversation_id, category, content_excerpt, user_note, metadata)
        values ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
-       on conflict (client_report_id) do nothing`,
+       on conflict (client_report_id) do nothing
+       returning id`,
       [
         userId ?? null,
         reportId,
@@ -119,6 +122,15 @@ async function handleSubmitContentReport(request: NextRequest) {
   } catch (error) {
     logger.error({ error, userId, category, source }, 'Failed to store content report');
     throw createError.internal('Failed to submit content report');
+  }
+
+  if (stored) {
+    await alertNewContentReport(request, db, {
+      id: stored.id,
+      category,
+      source,
+      about: sharedItem ? `shared ${sharedItem.kind}` : (asset?.kind ?? subject?.kind ?? 'message'),
+    });
   }
 
   return NextResponse.json({ success: true });

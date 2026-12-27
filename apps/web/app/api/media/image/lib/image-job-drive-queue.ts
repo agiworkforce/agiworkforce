@@ -22,8 +22,9 @@ export function isImageGenerationJobDrivable(job: ImageGenerationJob): boolean {
 }
 
 /**
- * Hand the next attempt to the background drain. The key carries the attempt
- * count, so each attempt queues one drive and a repeated call collapses onto it.
+ * Queue what finishes this attempt if the process running it dies: the drain
+ * runs the attempt again, or closes the job when nothing was stored to replay.
+ * The key carries the attempt count, so a repeated call collapses onto one drive.
  */
 export async function scheduleImageGenerationJobDrive(input: {
   db: DatabaseAdapter;
@@ -31,7 +32,6 @@ export async function scheduleImageGenerationJobDrive(input: {
   delaySeconds: number;
   now?: () => number;
 }): Promise<boolean> {
-  if (!isImageGenerationJobDrivable(input.job)) return false;
   if (input.job.terminalAt !== null || input.job.cancelRequestedAt !== null) return false;
   if (input.job.attempts >= input.job.maxAttempts) return false;
 

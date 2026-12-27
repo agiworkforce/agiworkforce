@@ -180,7 +180,7 @@ export function ArtifactEditRequestLayer({
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm text-muted-foreground transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
+          className="inline-flex min-h-11 items-center gap-1 rounded-md px-3 text-sm text-muted-foreground transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
           {CANCEL_EDIT_REQUEST}

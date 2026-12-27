@@ -292,7 +292,7 @@ describe('Record a skill in the composer menu', () => {
       expect(invoke).toHaveBeenCalledWith('skill_capture_start', { consentRevision: 1 }),
     );
     const bar = await screen.findByRole('complementary', { name: 'Skill recording' });
-    expect(within(bar).getByRole('status')).toHaveTextContent('Recording · 2 screenshots');
+    expect(within(bar).getByRole('status')).toHaveTextContent('Recording, 2 screenshots');
     expect(within(bar).getByRole('button', { name: 'Done' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Record a skill' })).not.toBeInTheDocument();
   });

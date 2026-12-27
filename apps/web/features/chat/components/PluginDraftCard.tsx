@@ -94,7 +94,7 @@ function PluginDraftCardImpl({ draft, className }: { draft: PluginDraft; classNa
       role="group"
       aria-label={`${DRAFT_LABEL}: ${draft.name}`}
       data-testid="plugin-draft-card"
-      className={cn('rounded-lg border border-border bg-muted/30 p-3 text-sm', className)}
+      className={cn('rounded-lg border border-border bg-card p-3 text-sm', className)}
     >
       <div className="flex items-start gap-2.5">
         <Blocks className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -125,7 +125,7 @@ function PluginDraftCardImpl({ draft, className }: { draft: PluginDraft; classNa
               {saved.target === 'plugin' ? SAVED_PLUGIN_COPY : SAVED_SKILL_COPY}
               <a
                 href={saved.href}
-                className="font-medium text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {OPEN_LABEL}
               </a>
@@ -276,7 +276,7 @@ function StoredPluginDraftCard({
       role="group"
       aria-label={DRAFT_LABEL}
       data-testid="plugin-draft-card-pending"
-      className={cn('rounded-lg border border-border bg-muted/30 p-3 text-sm', className)}
+      className={cn('rounded-lg border border-border bg-card p-3 text-sm', className)}
     >
       <div className="flex items-center gap-2.5">
         <Blocks className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />

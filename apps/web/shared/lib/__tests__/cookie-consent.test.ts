@@ -25,6 +25,7 @@ import {
   readAccountCookieConsent,
   readCookieConsentRecord,
   readCookiePreferences,
+  reconcileCookieConsentWithAccount,
   writeCookiePreferences,
 } from '../cookie-consent';
 
@@ -153,7 +154,7 @@ describe('cookie consent server ledger', () => {
 
   it('posts the analytics decision to the consent ledger with CSRF and notice version', async () => {
     writeCookiePreferences(ALL_ACCEPTED_PREFERENCES);
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('/api/consent');
@@ -245,9 +246,9 @@ describe('a browser that sends the opt-out signal', () => {
     document.cookie = '__client_uat=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
   });
 
-  it('does not force the account-side record off when the browser is silent', () => {
+  it('does not force the account-side record off when the browser is silent', async () => {
     optOut(false);
-    applyAnalyticsConsentLocally(true);
+    await applyAnalyticsConsentLocally(true);
     expect(readCookiePreferences()).toEqual({ necessary: true, analytics: true });
   });
 
@@ -316,5 +317,277 @@ describe('a signed-in account that already answered elsewhere', () => {
 
     fetchMock.mockImplementation(async () => new Response('{}', { status: 401 }));
     expect(await readAccountCookieConsent()).toBeNull();
+  });
+});
+
+describe('a browser choice and the account it is signed in to', () => {
+  const now = Date.now();
+  const at = (offsetMs: number) => new Date(now + offsetMs).toISOString();
+  const HOUR = 3_600_000;
+
+  function signIn(signedIn: boolean): void {
+    document.cookie = signedIn
+      ? '__client_uat=1700000000; path=/'
+      : '__client_uat=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+  }
+
+  function ledger(
+    granted: boolean | null,
+    recordedAt = at(0),
+    withheldByWorkspace: string[] = [],
+  ): void {
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) =>
+      init?.method === 'POST'
+        ? new Response(JSON.stringify({ recorded: [] }), { status: 200 })
+        : new Response(
+            JSON.stringify({
+              consents:
+                granted === null
+                  ? []
+                  : [{ purpose: ANALYTICS_CONSENT_PURPOSE, granted, recordedAt }],
+              withheldByWorkspace,
+            }),
+            { status: 200 },
+          ),
+    );
+  }
+
+  function posted(): unknown[] {
+    return fetchMock.mock.calls
+      .filter(([, init]) => (init as RequestInit | undefined)?.method === 'POST')
+      .map(([, init]) => JSON.parse(String((init as RequestInit).body)).decisions);
+  }
+
+  function choseSignedOut(analytics: boolean, decidedAt = at(-HOUR)): void {
+    window.localStorage.setItem(
+      COOKIE_CONSENT_STORAGE_KEY,
+      JSON.stringify(buildCookieConsentRecord({ necessary: true, analytics }, new Date(decidedAt))),
+    );
+  }
+
+  afterEach(() => signIn(false));
+
+  it('records a choice made before sign-up on the new account, once', async () => {
+    choseSignedOut(true);
+    signIn(true);
+    ledger(null);
+
+    await reconcileCookieConsentWithAccount();
+    expect(posted()).toEqual([[{ purpose: ANALYTICS_CONSENT_PURPOSE, granted: true }]]);
+
+    ledger(true);
+    await reconcileCookieConsentWithAccount();
+    expect(posted()).toHaveLength(1);
+    expect(readCookiePreferences()?.analytics).toBe(true);
+  });
+
+  it('follows a withdrawal made on another device after this browser allowed analytics', async () => {
+    choseSignedOut(true);
+    signIn(true);
+    ledger(false, at(0));
+
+    await reconcileCookieConsentWithAccount();
+
+    expect(readCookiePreferences()).toEqual({ necessary: true, analytics: false });
+    expect(posted()).toEqual([]);
+  });
+
+  it('never moves one account’s permission to the next account on a shared browser', async () => {
+    signIn(true);
+    ledger(true);
+    writeCookiePreferences(ALL_ACCEPTED_PREFERENCES);
+    await vi.waitFor(() => expect(storedRecord()['onAccount']).toBe(true));
+    fetchMock.mockClear();
+
+    ledger(null);
+    await reconcileCookieConsentWithAccount();
+
+    expect(posted()).toEqual([]);
+    expect(readCookiePreferences()).toBeNull();
+  });
+
+  it('records a later signed-out refusal on an account that had allowed analytics', async () => {
+    choseSignedOut(false, at(0));
+    signIn(true);
+    ledger(true, at(-HOUR));
+
+    await reconcileCookieConsentWithAccount();
+
+    expect(posted()).toEqual([[{ purpose: ANALYTICS_CONSENT_PURPOSE, granted: false }]]);
+    expect(readCookiePreferences()?.analytics).toBe(false);
+  });
+
+  it('never replaces an account’s refusal with an Allow someone gave while signed out', async () => {
+    choseSignedOut(true, at(0));
+    signIn(true);
+    ledger(false, at(-200 * HOUR));
+
+    await reconcileCookieConsentWithAccount();
+
+    expect(posted()).toEqual([]);
+    expect(readCookiePreferences()).toEqual({ necessary: true, analytics: false });
+  });
+
+  it('ties a signed-out Allow to the first account that holds it, not to the next one too', async () => {
+    choseSignedOut(true);
+    signIn(true);
+    ledger(true, at(0));
+    await reconcileCookieConsentWithAccount();
+    expect(readCookiePreferences()?.analytics).toBe(true);
+
+    ledger(null);
+    await reconcileCookieConsentWithAccount();
+
+    expect(posted()).toEqual([]);
+    expect(readCookiePreferences()).toBeNull();
+  });
+
+  it('stops analytics when a workspace turned it off, whatever this browser had allowed', async () => {
+    signIn(true);
+    ledger(true, at(-HOUR));
+    writeCookiePreferences(ALL_ACCEPTED_PREFERENCES);
+    await vi.waitFor(() => expect(storedRecord()['onAccount']).toBe(true));
+    ledger(true, at(-HOUR), [ANALYTICS_CONSENT_PURPOSE]);
+
+    await reconcileCookieConsentWithAccount();
+
+    expect(readCookiePreferences()).toEqual({ necessary: true, analytics: false });
+  });
+
+  it.each([
+    ['on again when the account allowed it', true, { necessary: true, analytics: true }],
+    ['off when the account refused it', false, { necessary: true, analytics: false }],
+    ['unanswered when the account never answered', null, null],
+  ])('reads as %s, once the workspace lifts its block', async (_label, granted, expected) => {
+    choseSignedOut(true);
+    signIn(true);
+    ledger(granted, at(-HOUR), [ANALYTICS_CONSENT_PURPOSE]);
+    await reconcileCookieConsentWithAccount();
+    expect(readCookiePreferences()).toEqual({ necessary: true, analytics: false });
+
+    ledger(granted, at(-HOUR));
+    await reconcileCookieConsentWithAccount();
+
+    expect(posted()).toEqual([]);
+    expect(readCookiePreferences()).toEqual(expected);
+  });
+
+  it.each([
+    ['Settings', () => applyAnalyticsConsentLocally(true)],
+    ['the cookie notice', () => writeCookiePreferences(ALL_ACCEPTED_PREFERENCES)],
+  ])('keeps analytics off when it is switched on in %s under a block', async (_label, allow) => {
+    signIn(true);
+    ledger(true, at(-HOUR), [ANALYTICS_CONSENT_PURPOSE]);
+
+    void allow();
+    await vi.waitFor(() => expect(storedRecord()?.['withheldByWorkspace']).toBe(true));
+    expect(readCookiePreferences()?.analytics).toBe(false);
+
+    ledger(true, at(-HOUR));
+    await reconcileCookieConsentWithAccount();
+    expect(readCookiePreferences()?.analytics).toBe(true);
+  });
+
+  it('never lets analytics run from Settings while the workspace is still being read', async () => {
+    signIn(true);
+    ledger(true, at(-HOUR), [ANALYTICS_CONSENT_PURPOSE]);
+    const seen: unknown[] = [];
+    const note = () => seen.push(readCookiePreferences()?.analytics);
+    window.addEventListener('cookie-consent-updated', note);
+
+    await applyAnalyticsConsentLocally(true);
+
+    window.removeEventListener('cookie-consent-updated', note);
+    expect(seen).toEqual([false]);
+  });
+
+  it('keeps a block when the account cannot be read while analytics is switched on', async () => {
+    signIn(true);
+    ledger(true, at(-HOUR), [ANALYTICS_CONSENT_PURPOSE]);
+    await applyAnalyticsConsentLocally(true);
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 503 }));
+
+    await applyAnalyticsConsentLocally(true);
+    expect(readCookiePreferences()?.analytics).toBe(false);
+
+    ledger(true, at(-HOUR));
+    await reconcileCookieConsentWithAccount();
+    expect(readCookiePreferences()?.analytics).toBe(true);
+  });
+
+  it.each([
+    ['after this person had refused', () => applyAnalyticsConsentLocally(false)],
+    ['with nothing stored', () => undefined],
+  ])('keeps a grant off %s until the account can be read', async (_label, before) => {
+    signIn(true);
+    await before();
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 503 }));
+
+    await applyAnalyticsConsentLocally(true);
+    expect(readCookiePreferences()?.analytics).toBe(false);
+
+    ledger(true, at(0));
+    await reconcileCookieConsentWithAccount();
+    expect(readCookiePreferences()?.analytics).toBe(true);
+  });
+
+  it('keeps analytics running for an account already allowed when a read fails', async () => {
+    signIn(true);
+    ledger(true, at(0));
+    await applyAnalyticsConsentLocally(true);
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 503 }));
+
+    await applyAnalyticsConsentLocally(true);
+
+    expect(readCookiePreferences()?.analytics).toBe(true);
+  });
+
+  it('lets a withdrawal made while a grant is being checked win', async () => {
+    signIn(true);
+    ledger(true, at(-HOUR));
+
+    const grant = applyAnalyticsConsentLocally(true);
+    void applyAnalyticsConsentLocally(false);
+    await grant;
+
+    expect(readCookiePreferences()?.analytics).toBe(false);
+  });
+
+  it('does not keep a workspace block it met before this browser had an answer', async () => {
+    signIn(true);
+    ledger(true, at(-HOUR), [ANALYTICS_CONSENT_PURPOSE]);
+    adoptAccountCookieConsent((await readAccountCookieConsent())!);
+    expect(readCookiePreferences()?.analytics).toBe(false);
+
+    ledger(true, at(-HOUR));
+    await reconcileCookieConsentWithAccount();
+
+    expect(readCookiePreferences()?.analytics).toBe(true);
+  });
+
+  it('keeps the person’s own refusal through a workspace block', async () => {
+    choseSignedOut(false, at(0));
+    signIn(true);
+    ledger(true, at(-HOUR), [ANALYTICS_CONSENT_PURPOSE]);
+    await reconcileCookieConsentWithAccount();
+
+    ledger(true, at(-HOUR));
+    await reconcileCookieConsentWithAccount();
+
+    expect(posted()).toEqual([[{ purpose: ANALYTICS_CONSENT_PURPOSE, granted: false }]]);
+    expect(readCookiePreferences()?.analytics).toBe(false);
+  });
+
+  it('changes nothing when the account cannot be read or nobody is signed in', async () => {
+    choseSignedOut(true);
+    await reconcileCookieConsentWithAccount();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    signIn(true);
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 503 }));
+    await reconcileCookieConsentWithAccount();
+
+    expect(posted()).toEqual([]);
+    expect(readCookiePreferences()?.analytics).toBe(true);
   });
 });

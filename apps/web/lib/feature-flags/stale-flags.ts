@@ -1,9 +1,13 @@
+import { ADS_FLAG_KEYS } from '@/lib/ads/flags';
+import { GUEST_CHAT_FLAG_KEY } from '@/lib/guest-chat/config';
+
 import { BILLING_UPGRADES_OPEN_FLAG_KEY } from './billing-upgrades';
 import { isUnreadFlagKey } from './config-schema';
 import { FLAG_OFF_VARIANT, type FlagDefinition } from './flag-definition';
 import { readFeatureFlagConfig, staleAfterMs, type FeatureFlagConfig } from './flag-config';
 import { isPlatformLeverKey } from './platform-lever-key';
 import { isRouteOverrideFlagKey } from './route-override-key';
+import { USAGE_PROMOTIONS_FLAG_KEY } from './usage-promotions';
 
 export type StaleFlagReason =
   | 'expired'
@@ -26,7 +30,12 @@ const DAY_MS = 86_400_000;
 // Switches an operator leaves on for good and whose absence reads off. One of
 // these serving `on` to everyone is its working state, not a finished rollout,
 // and archiving it would close what it opened.
-const STANDING_SWITCH_KEYS: ReadonlySet<string> = new Set([BILLING_UPGRADES_OPEN_FLAG_KEY]);
+const STANDING_SWITCH_KEYS: ReadonlySet<string> = new Set([
+  BILLING_UPGRADES_OPEN_FLAG_KEY,
+  USAGE_PROMOTIONS_FLAG_KEY,
+  GUEST_CHAT_FLAG_KEY,
+  ...Object.values(ADS_FLAG_KEYS),
+]);
 
 function ageDays(updatedAt: string, nowMs: number): number {
   return Math.max(0, Math.floor((nowMs - Date.parse(updatedAt)) / DAY_MS));
