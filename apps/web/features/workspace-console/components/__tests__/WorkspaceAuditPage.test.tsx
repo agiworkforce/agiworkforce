@@ -4,6 +4,9 @@ import { render, screen } from '@testing-library/react';
 vi.mock('@/features/settings/sections/WorkspaceAuditSection', () => ({
   WorkspaceAuditSection: () => null,
 }));
+vi.mock('../WorkspaceSupportAccess', () => ({
+  WorkspaceSupportAccess: () => <div data-testid="support-access" />,
+}));
 vi.mock('../WorkspaceAuditStreaming', () => ({ WorkspaceAuditStreaming: () => null }));
 vi.mock('../WorkspaceApiKeys', () => ({ WorkspaceApiKeys: () => null }));
 vi.mock('@/features/support/components/HelpArticleLink', () => ({ HelpArticleLink: () => null }));
@@ -15,5 +18,10 @@ describe('workspace audit page', () => {
     render(<WorkspaceAuditPage />);
     expect(screen.getByText(/cannot be edited or deleted from the app/)).toBeInTheDocument();
     expect(screen.queryByText(/security-definer/)).not.toBeInTheDocument();
+  });
+
+  it('shows what staff asked for and read', () => {
+    render(<WorkspaceAuditPage />);
+    expect(screen.getByTestId('support-access')).toBeInTheDocument();
   });
 });

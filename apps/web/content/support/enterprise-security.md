@@ -48,6 +48,10 @@ The audit trail is an append-only table, newest first, one event per line,
 streamed as it is read. An administrator downloads it as JSONL, or has signed
 batches drained to a SIEM endpoint every thirty minutes.
 
+Owners and admins also find a **Support access** list there: each time our
+support asked to read data of the workspace, the reason, the data, what came of
+it and each read.
+
 ## Data residency
 
 Our primary database and sign-in service are in the United States. We run the

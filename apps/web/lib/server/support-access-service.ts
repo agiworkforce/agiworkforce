@@ -10,13 +10,19 @@ import {
   SUPPORT_ACCESS_SCOPES,
   type SupportAccessPurpose,
   type SupportAccessScope,
+  type SupportAccessScopeWithAPage,
+  type WorkspaceSupportAccessEntry,
+  type WorkspaceSupportAccessPage,
+  type WorkspaceSupportAccessStep,
 } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { UNATTENDED_RUN_DENIED_STATUSES } from '@/lib/auth/account-lifecycle';
+import { buildPage, decodeKeysetCursor } from '@/lib/identity/pagination';
 import { logger } from '@/lib/logger';
 import { MEMBERSHIP_STATUSES_THAT_MAY_ACT } from '@/lib/server/workspace-scope';
 import { caseSenderSql, ownerWroteSignedInSql } from '@/lib/support/tickets/case-words';
+import { REFERENCE_ID_PATTERN } from '@/lib/support/handoff/reference-id';
 
 // A refused read is appended to the trail as well as a granted one, and each
 // event carries the hash of the one before it, so a removed row leaves a break.
@@ -102,7 +108,7 @@ export class SupportAccessDeniedError extends Error {
   constructor(organizationId: string, scope: string, reason: string) {
     super(
       `Support access to workspace ${organizationId} for "${scope}" is refused: ${reason}. ` +
-        'Request a break-glass grant and have a second operator approve it.',
+        'Request support access and have a second operator approve it.',
     );
     this.name = 'SupportAccessDeniedError';
     this.organizationId = organizationId;
@@ -130,13 +136,28 @@ export function isSupportAccessPurpose(value: unknown): value is SupportAccessPu
 function assertPurpose(purpose: unknown): SupportAccessPurpose {
   if (!isSupportAccessPurpose(purpose)) {
     throw new SupportAccessRequestError(
-      `Name the purpose of this access: ${SUPPORT_ACCESS_PURPOSES.join(', ')}.`,
+      `Name the purpose of this access: ${SUPPORT_ACCESS_PURPOSES.join(', ').replaceAll('_', ' ')}.`,
     );
   }
   return purpose;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The desk shows a case by its reference, so a typed reference is kept as the id of its case. */
+async function caseIdForReference(tx: DatabaseAdapter, ticketRef: string): Promise<string> {
+  const reference = ticketRef.toUpperCase();
+  if (!REFERENCE_ID_PATTERN.test(reference)) return ticketRef;
+  const cases = await tx.query<{ id: string }>(
+    `select ticket.id
+       from public.support_handoff_sessions as session
+       join public.support_tickets as ticket on ticket.handoff_session_id = session.id
+      where session.reference_id = $1
+      limit 2`,
+    [reference],
+  );
+  return cases.length === 1 && cases[0] ? cases[0].id : ticketRef;
+}
 
 /**
  * Evidence for a 'customer_consent' grant. Consent has to be the customer's own
@@ -159,9 +180,9 @@ async function consentingMember(
   ticketRef: string,
 ): Promise<string> {
   const refused = new SupportAccessRequestError(
-    'A customer consent grant needs the id of the support ticket in which a member of this ' +
-      'workspace, signed in, gave that consent. That person must be an active member with an ' +
-      'open account now.',
+    'With the purpose customer consent, the ticket must be the support case in which a member of ' +
+      'this workspace, signed in, gave that consent. Give its reference (AGI-…) or its id. That ' +
+      'person must be an active member with an open account now.',
   );
   if (!UUID_RE.test(ticketRef)) throw refused;
   const [row] = await tx.query<{ user_id: string }>(
@@ -190,7 +211,7 @@ export function parseSupportAccessScopes(value: unknown): SupportAccessScope[] {
   const scopes = [...new Set(raw.filter(isSupportAccessScope))];
   if (scopes.length === 0) {
     throw new SupportAccessRequestError(
-      `Name at least one scope to access: ${SUPPORT_ACCESS_SCOPES.join(', ')}.`,
+      `Name at least one scope to access: ${SUPPORT_ACCESS_SCOPES.join(', ').replaceAll('_', ' ')}.`,
     );
   }
   return scopes;
@@ -225,12 +246,12 @@ function assertTicketRef(ticketRef: string): string {
 function assertTtl(ttlMs: number): number {
   if (!Number.isFinite(ttlMs) || ttlMs <= 0) {
     throw new SupportAccessRequestError(
-      'A grant window must be a positive number of milliseconds.',
+      'Support access must last a positive number of milliseconds.',
     );
   }
   if (ttlMs > MAX_SUPPORT_ACCESS_TTL_MS) {
     throw new SupportAccessRequestError(
-      `A grant may last at most ${MAX_SUPPORT_ACCESS_TTL_MS / 60_000} minutes; ` +
+      `Support access may last at most ${MAX_SUPPORT_ACCESS_TTL_MS / 60_000} minutes; ` +
         'ask again if the work outlives it.',
     );
   }
@@ -445,11 +466,12 @@ export async function requestSupportAccess(
   input: RequestSupportAccessInput,
 ): Promise<SupportAccessGrant> {
   const reason = assertReason(input.reason);
-  const ticketRef = assertTicketRef(input.ticketRef);
+  const typedRef = assertTicketRef(input.ticketRef);
   const purpose = assertPurpose(input.purpose);
   const scopes = parseSupportAccessScopes([...input.scopes]);
 
   return input.db.transaction(async (tx) => {
+    const ticketRef = await caseIdForReference(tx, typedRef);
     const consentFrom =
       purpose === 'customer_consent'
         ? await consentingMember(tx, input.organizationId, ticketRef)
@@ -461,7 +483,8 @@ export async function requestSupportAccess(
        returning ${GRANT_COLUMNS}`,
       [input.organizationId, input.requestedByUserId, reason, ticketRef, scopes, purpose],
     );
-    if (!row) throw new SupportAccessRequestError('The break-glass request was not recorded.');
+    if (!row)
+      throw new SupportAccessRequestError('The request for support access was not recorded.');
     await appendEvent(tx, {
       grantId: row.id,
       organizationId: input.organizationId,
@@ -496,12 +519,12 @@ export async function approveSupportAccess(
     const grant = await loadGrantForUpdate(tx, input.grantId);
     if (grant.status !== 'pending') {
       throw new SupportAccessRequestError(
-        `Grant ${grant.id} is ${grant.status}; only a pending request can be approved.`,
+        `This support access is already ${grant.status}; only a waiting request can be approved.`,
       );
     }
     if (grant.requestedByUserId === input.actorUserId) {
       throw new SupportAccessRequestError(
-        'A break-glass grant needs a second operator: the requester cannot approve their own access.',
+        'Support access needs a second operator: the requester cannot approve their own access.',
       );
     }
     if (grant.purpose === 'customer_consent') {
@@ -557,7 +580,7 @@ export async function denySupportAccess(
     );
     if (!row) {
       throw new SupportAccessRequestError(
-        `Grant ${input.grantId} is not pending; only a pending request can be denied.`,
+        'This request is not waiting for an answer any more, so it cannot be denied.',
       );
     }
     await appendEvent(tx, {
@@ -583,7 +606,9 @@ export async function revokeSupportAccess(
       [input.grantId, input.actorUserId],
     );
     if (!row) {
-      throw new SupportAccessRequestError(`Grant ${input.grantId} is not live; nothing to revoke.`);
+      throw new SupportAccessRequestError(
+        'This support access is not open any more, so there is nothing to revoke.',
+      );
     }
     await appendEvent(tx, {
       grantId: row.id,
@@ -604,7 +629,7 @@ async function loadGrantForUpdate(
     `select ${GRANT_COLUMNS} from public.support_access_grants where id = $1 for update`,
     [grantId],
   );
-  if (!row) throw new SupportAccessRequestError(`No break-glass grant ${grantId} exists.`);
+  if (!row) throw new SupportAccessRequestError('No such support access exists.');
   return mapGrant(row);
 }
 
@@ -787,7 +812,8 @@ export async function recordSupportDataAccess(input: RecordSupportAccessInput): 
 export interface OperatorContentListing<T> {
   db: DatabaseAdapter;
   actorUserId: string;
-  scope: SupportAccessScope;
+  /** Narrowed, so the console can say what an access opens before anybody approves it. */
+  scope: SupportAccessScopeWithAPage;
   resourceType: string;
   records: readonly T[];
   organizationIdOf: (record: T) => string | null;
@@ -947,6 +973,110 @@ export async function listSupportAccessEvents(
     [organizationId, Math.min(Math.max(Math.trunc(limit), 1), 1_000)],
   );
   return rows.map(mapEvent);
+}
+
+/** Name and address of the operators behind these ids, for the console only. */
+export async function readOperatorNames(
+  db: DatabaseAdapter,
+  userIds: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  const rows = await db.query<{ id: string; display_name: string | null; email: string | null }>(
+    `select id, display_name, email from public.profiles where id = any ($1::text[])`,
+    [[...new Set(userIds)]],
+  );
+  return new Map(
+    rows.flatMap((row) => {
+      const name = row.display_name?.trim();
+      const label = name && row.email ? `${name} (${row.email})` : name || row.email;
+      return label ? [[row.id, label] as const] : [];
+    }),
+  );
+}
+
+export const WORKSPACE_SUPPORT_ACCESS_PAGE_SIZE = 20;
+
+const RESOURCE_SCOPES: Readonly<Record<string, SupportAccessScope>> = {
+  background_job: 'background_jobs',
+};
+
+interface WorkspaceEntryRow extends Record<string, unknown> {
+  id: string | number;
+  event: SupportAccessEventName;
+  resource_type: string | null;
+  row_count: number | string | null;
+  occurred_at: string | Date;
+  purpose: string | null;
+  reason: string | null;
+  scopes: string[] | null;
+  approved: boolean | null;
+  expires_at: string | Date | null;
+}
+
+function workspaceStep(row: WorkspaceEntryRow): WorkspaceSupportAccessStep {
+  return row.event === 'revoked' && !row.approved ? 'withdrawn' : row.event;
+}
+
+function dataOfEntry(row: WorkspaceEntryRow): SupportAccessScope[] {
+  const named = row.resource_type
+    ? (RESOURCE_SCOPES[row.resource_type] ?? row.resource_type)
+    : undefined;
+  return isSupportAccessScope(named) ? [named] : (row.scopes ?? []).filter(isSupportAccessScope);
+}
+
+function toWorkspaceEntry(row: WorkspaceEntryRow): WorkspaceSupportAccessEntry {
+  const until = iso(row.expires_at);
+  return {
+    id: String(row.id),
+    step: workspaceStep(row),
+    // The sweep writes this row up to a day after the access ended.
+    at: (row.event === 'expired' ? until : null) ?? iso(row.occurred_at) ?? '',
+    purpose: isSupportAccessPurpose(row.purpose) ? row.purpose : null,
+    reason: row.reason,
+    data: dataOfEntry(row),
+    entriesRead: row.event === 'accessed' && row.row_count !== null ? Number(row.row_count) : null,
+    accessUntil: row.event === 'approved' ? until : null,
+  };
+}
+
+export class SupportAccessCursorError extends Error {
+  constructor() {
+    super('The page cursor is not valid.');
+    this.name = 'SupportAccessCursorError';
+  }
+}
+
+/**
+ * The trail of one workspace for its owners and admins, newest first. `db` is their own scoped
+ * connection, so the row policies of both tables apply beside the workspace named here. The
+ * statement reads no account id and no ticket: staff stay unnamed, and so does the member whose
+ * consent a request rests on.
+ */
+export async function listWorkspaceSupportAccess(
+  db: DatabaseAdapter,
+  organizationId: string,
+  cursor: string | null = null,
+  pageSize = WORKSPACE_SUPPORT_ACCESS_PAGE_SIZE,
+): Promise<WorkspaceSupportAccessPage> {
+  const before = cursor === null ? null : (decodeKeysetCursor(cursor)?.id ?? '');
+  if (before !== null && !/^\d{1,18}$/.test(before)) throw new SupportAccessCursorError();
+  const rows = await db.query<WorkspaceEntryRow>(
+    `select entry.id, entry.event, entry.resource_type, entry.row_count, entry.occurred_at,
+            access.purpose, access.reason, access.scopes, access.expires_at,
+            access.approved_by_user_id is not null as approved
+       from public.support_access_events as entry
+       left join public.support_access_grants as access
+         on access.id = entry.grant_id and access.organization_id = entry.organization_id
+      where entry.organization_id = $1
+        and ($2::bigint is null or entry.id < $2::bigint)
+      order by entry.id desc
+      limit $3`,
+    [organizationId, before, pageSize + 1],
+  );
+  const page = buildPage(rows, pageSize, (row) => {
+    const id = String(row.id);
+    return { sortValue: id, id };
+  });
+  return { entries: page.items.map(toWorkspaceEntry), nextCursor: page.nextCursor };
 }
 
 export interface SupportAccessTrailVerification {

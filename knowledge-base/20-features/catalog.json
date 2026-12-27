@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-27",
- "built_at_commit": "6eb5894551",
+ "built_at_commit": "b566ca910f",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -63307,7 +63307,7 @@
     "S87.36",
     "S87.37"
    ],
-   "description": "The Billing page shows plan, seats and enterprise contract and invoices, and links out for payment. Admins place and release legal holds and export held records with a custody trail. Platform support access uses two-operator approval and a hash-chained log, but workspace admins have no screen to approve or review it.",
+   "description": "The Billing page shows plan, seats and enterprise contract and invoices, and links out for payment. Admins place and release legal holds and export held records with a custody trail. Platform support access uses two-operator approval and a hash-chained log, and owners and admins review it under Workspace, Audit; they do not approve it.",
    "area": "87",
    "area_title": "Enterprise administration screens",
    "implementation": {

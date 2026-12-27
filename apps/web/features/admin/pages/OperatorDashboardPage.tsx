@@ -1,9 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { OperatorOverview, UserRow } from '@/features/admin/services/operator-metrics';
-import { formatCredits, getBillingPlanPricing } from '@agiworkforce/types';
+import { formatCredits } from '@agiworkforce/types';
 import { Button, useConfirmAction, translateUiPlural } from '@agiworkforce/ui';
 import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@/features/settings/hooks/useStepUp';
@@ -32,6 +32,7 @@ import UpgradeAccessPanel from '../components/UpgradeAccessPanel';
 import UsagePromotionsPanel from '../components/UsagePromotionsPanel';
 import WaitlistPanel from '../components/WaitlistPanel';
 import AccountLookupPanel from '../components/AccountLookupPanel';
+import { ActionAnswer, useActionAnswer } from '../components/ActionAnswer';
 import AdsPanel from '../components/AdsPanel';
 import FounderKpiRow from '../components/FounderKpiRow';
 import OverviewStatsPanel from '../components/OverviewStatsPanel';
@@ -49,7 +50,12 @@ import ContentReportQueuePanel from '../components/ContentReportQueuePanel';
 import FeedbackInboxPanel from '../components/FeedbackInboxPanel';
 import { CONSOLE_ACCOUNTS_PAGE } from '../lib/account-links';
 import SecurityOperationsPanel from '../components/SecurityOperationsPanel';
-import { formatCreditAmount, formatDateTime, NOT_RECORDED } from '../lib/operator-format';
+import {
+  describeAccountPlan,
+  formatCreditAmount,
+  formatDateTime,
+  NOT_RECORDED,
+} from '../lib/operator-format';
 import {
   BULK_RESET_CONFIRMATION,
   RESET_ALL_STEP_UP_RESOURCE,
@@ -115,6 +121,10 @@ const DATABASE_VIEWS: readonly Tab[] = ['today', 'accounts'];
 const VIEW_FOR_TAB: Partial<Record<Tab, string>> = { today: 'overview', accounts: 'users' };
 
 const DEFAULT_TAB: Tab = 'today';
+
+/** Where an answer on the accounts tab is shown; a row's own place is its account id. */
+const BULK_PLACE = 'bulk-reset';
+const GRANT_PLACE = 'grant-form';
 
 function isTab(value: string): value is Tab {
   return (TABS as readonly string[]).includes(value);
@@ -198,7 +208,7 @@ export function OperatorDashboardPage() {
   const [users, setUsers] = useState<UserRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const { answer, say, clear } = useActionAnswer();
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkConfirmation, setBulkConfirmation] = useState('');
   const [grantTarget, setGrantTarget] = useState<UserRow | null>(null);
@@ -230,8 +240,9 @@ export function OperatorDashboardPage() {
   }, []);
 
   useEffect(() => {
+    clear();
     void load(tab);
-  }, [tab, load]);
+  }, [tab, load, clear]);
 
   async function operatorAction(body: Record<string, unknown>): Promise<Record<string, unknown>> {
     return requestJson<Record<string, unknown>>('/api/operator', {
@@ -260,14 +271,13 @@ export function OperatorDashboardPage() {
     const typed = bulkConfirmation.trim();
     if (typed !== BULK_RESET_CONFIRMATION) return;
     setBulkBusy(true);
-    setNotice(null);
-    setError(null);
+    clear();
     try {
       const preview = await operatorAction({ action: 'preview-reset-all' });
       const affected = Number(preview['affectedUsers'] ?? 0);
       const cleared = Number(preview['clearedCredits'] ?? 0);
       if (affected === 0) {
-        setNotice('No account has usage to clear right now.');
+        say(BULK_PLACE, 'notice', 'No account has usage to clear right now.');
         return;
       }
       confirmDestructive({
@@ -283,7 +293,9 @@ export function OperatorDashboardPage() {
               RESET_ALL_STEP_UP_RESOURCE,
             );
             setBulkConfirmation('');
-            setNotice(
+            say(
+              BULK_PLACE,
+              'notice',
               translateUiPlural(
                 'settings',
                 'counts.clearedAcrossAccounts',
@@ -297,15 +309,16 @@ export function OperatorDashboardPage() {
             );
             await load(tab);
           } catch (e) {
-            if (isStepUpCancelled(e)) setNotice('Confirmation cancelled. Nothing was changed.');
-            else setError(toUserMessage(e, 'Could not reset usage.'));
+            if (isStepUpCancelled(e))
+              say(BULK_PLACE, 'notice', 'Confirmation cancelled. Nothing was changed.');
+            else say(BULK_PLACE, 'error', toUserMessage(e, 'Could not reset usage.'));
           } finally {
             setBulkBusy(false);
           }
         },
       });
     } catch (e) {
-      setError(toUserMessage(e, 'Could not reset usage.'));
+      say(BULK_PLACE, 'error', toUserMessage(e, 'Could not reset usage.'));
     } finally {
       setBulkBusy(false);
     }
@@ -315,8 +328,7 @@ export function OperatorDashboardPage() {
     setGrantTarget(user);
     setGrantAmount('');
     setGrantReason('');
-    setNotice(null);
-    setError(null);
+    clear();
   }
 
   async function grantCredits(user: UserRow) {
@@ -324,12 +336,16 @@ export function OperatorDashboardPage() {
     const credits = Number(grantAmount);
     const amountMicrousd = grantMicrousdForCredits(credits);
     if (!grantAmount.trim() || amountMicrousd === null) {
-      setError('Enter a positive number of credits, to at most four decimal places.');
+      say(
+        GRANT_PLACE,
+        'error',
+        'Enter a positive number of credits, to at most four decimal places.',
+      );
       return;
     }
     const reason = grantReason.trim();
     if (!reason) {
-      setError('A reason is required so the grant is explainable later.');
+      say(GRANT_PLACE, 'error', 'A reason is required so the grant is explainable later.');
       return;
     }
     // Credits are added at our cost and cannot be taken back, so it asks first
@@ -341,8 +357,7 @@ export function OperatorDashboardPage() {
       confirmLabel: 'Give credits',
       onConfirm: async () => {
         setBusyUserId(user.id);
-        setNotice(null);
-        setError(null);
+        clear();
         try {
           const result = await operatorWrite(
             { action: 'grant-credits', userId: user.id, amountMicrousd, reason },
@@ -351,15 +366,18 @@ export function OperatorDashboardPage() {
           setGrantTarget(null);
           const grantedCredits = typeof result['credits'] === 'number' ? result['credits'] : null;
           const expiresAt = typeof result['expiresAt'] === 'string' ? result['expiresAt'] : null;
-          setNotice(
+          say(
+            user.id,
+            'notice',
             result['granted'] && grantedCredits !== null && expiresAt
               ? `Granted ${formatCredits(grantedCredits)} to ${label}. They expire ${formatDateTime(expiresAt)}.`
               : `${label} has no active credit period, so there was nothing to credit.`,
           );
           await load('accounts');
         } catch (e) {
-          if (isStepUpCancelled(e)) setNotice('Confirmation cancelled. Nothing was changed.');
-          else setError(toUserMessage(e, 'Could not grant credit.'));
+          if (isStepUpCancelled(e))
+            say(GRANT_PLACE, 'notice', 'Confirmation cancelled. Nothing was changed.');
+          else say(GRANT_PLACE, 'error', toUserMessage(e, 'Could not grant credit.'));
         } finally {
           setBusyUserId(null);
         }
@@ -379,21 +397,24 @@ export function OperatorDashboardPage() {
       destructive: true,
       onConfirm: async () => {
         setBusyUserId(user.id);
-        setNotice(null);
+        clear();
         try {
           const result = await operatorWrite(
             { action: 'reset-usage', userId: user.id },
             usageResetResource(user.id),
           );
-          setNotice(
+          say(
+            user.id,
+            'notice',
             result['reset']
               ? `Cleared ${formatCreditAmount(typeof result['clearedCredits'] === 'number' ? result['clearedCredits'] : null)} of usage for ${label}.`
               : `${label} has no active credit period, so there was nothing to reset.`,
           );
           await load('accounts');
         } catch (e) {
-          if (isStepUpCancelled(e)) setNotice('Confirmation cancelled. Nothing was changed.');
-          else setError(toUserMessage(e, 'Reset failed.'));
+          if (isStepUpCancelled(e))
+            say(user.id, 'notice', 'Confirmation cancelled. Nothing was changed.');
+          else say(user.id, 'error', toUserMessage(e, 'Reset failed.'));
         } finally {
           setBusyUserId(null);
         }
@@ -446,12 +467,6 @@ export function OperatorDashboardPage() {
       ) : null}
       {destructiveConfirmDialog}
       {stepUpDialog}
-
-      {notice ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          {notice}
-        </p>
-      ) : null}
 
       {tab === 'today' ? <ImprovementAttention /> : null}
       {tab === 'today' ? (
@@ -579,6 +594,9 @@ export function OperatorDashboardPage() {
               {bulkBusy ? 'Working…' : 'Reset all usage'}
             </button>
           </form>
+          <div className={answer?.place === BULK_PLACE ? 'basis-full' : 'sr-only'}>
+            <ActionAnswer answer={answer} place={BULK_PLACE} />
+          </div>
         </div>
       ) : null}
 
@@ -632,6 +650,7 @@ export function OperatorDashboardPage() {
               Cancel
             </button>
           </div>
+          <ActionAnswer answer={answer} place={GRANT_PLACE} />
         </form>
       ) : null}
 
@@ -657,43 +676,47 @@ export function OperatorDashboardPage() {
                   </tr>
                 ) : null}
                 {users.map((user) => (
-                  <tr key={user.id} className="border-t border-border">
-                    <td className="p-3">
-                      <div>{user.email ?? NOT_RECORDED}</div>
-                      <div className="text-sm text-muted-foreground">
-                        {user.displayName ?? user.id}
-                      </div>
-                    </td>
-                    <td className="p-3">
-                      {getBillingPlanPricing(user.planTier).label}
-                      {user.status ? (
-                        <span className="text-sm text-muted-foreground">, {user.status}</span>
-                      ) : null}
-                    </td>
-                    <td className="p-3 tabular-nums">
-                      {formatCreditAmount(user.creditsUsed)} /{' '}
-                      {formatCreditAmount(user.creditsAllocated)}
-                    </td>
-                    <td className="p-3 text-sm text-muted-foreground">
-                      {formatDateTime(user.createdAt)}
-                    </td>
-                    <td className="p-3">
-                      <button
-                        onClick={() => void resetUsage(user)}
-                        disabled={busyUserId === user.id}
-                        className="rounded-md border border-border px-3 py-1 text-sm transition-colors hover:border-input disabled:opacity-50"
-                      >
-                        {busyUserId === user.id ? 'Resetting…' : 'Reset usage'}
-                      </button>
-                      <button
-                        onClick={() => openGrant(user)}
-                        disabled={busyUserId === user.id}
-                        className="ms-2 rounded-md border border-border px-3 py-1 text-sm transition-colors hover:border-input disabled:opacity-50"
-                      >
-                        Grant credit
-                      </button>
-                    </td>
-                  </tr>
+                  <Fragment key={user.id}>
+                    <tr className="border-t border-border">
+                      <td className="p-3">
+                        <div>{user.email ?? NOT_RECORDED}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {user.displayName ?? user.id}
+                        </div>
+                      </td>
+                      <td className="p-3">{describeAccountPlan(user)}</td>
+                      <td className="p-3 tabular-nums">
+                        {formatCreditAmount(user.creditsUsed)} /{' '}
+                        {formatCreditAmount(user.creditsAllocated)}
+                      </td>
+                      <td className="p-3 text-sm text-muted-foreground">
+                        {formatDateTime(user.createdAt)}
+                      </td>
+                      <td className="p-3">
+                        <button
+                          onClick={() => void resetUsage(user)}
+                          disabled={busyUserId === user.id}
+                          className="rounded-md border border-border px-3 py-1 text-sm transition-colors hover:border-input disabled:opacity-50"
+                        >
+                          {busyUserId === user.id ? 'Resetting…' : 'Reset usage'}
+                        </button>
+                        <button
+                          onClick={() => openGrant(user)}
+                          disabled={busyUserId === user.id}
+                          className="ms-2 rounded-md border border-border px-3 py-1 text-sm transition-colors hover:border-input disabled:opacity-50"
+                        >
+                          Grant credit
+                        </button>
+                      </td>
+                    </tr>
+                    {busyUserId === user.id || answer?.place === user.id ? (
+                      <tr>
+                        <td colSpan={5} className={answer?.place === user.id ? 'px-3 pb-3' : 'p-0'}>
+                          <ActionAnswer answer={answer} place={user.id} />
+                        </td>
+                      </tr>
+                    ) : null}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

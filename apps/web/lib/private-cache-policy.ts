@@ -33,6 +33,7 @@ export const SENSITIVE_NO_STORE_ROUTE_FILES = [
   'app/api/settings/organization/route.ts',
   'app/api/settings/organization/shared/route.ts',
   'app/api/settings/organization/spend-limit/route.ts',
+  'app/api/settings/organization/support-access/route.ts',
   'app/api/settings/organization/usage-analytics/route.ts',
   'app/api/settings/organization/usage-report/route.ts',
   'app/api/user/delete-account/route.ts',

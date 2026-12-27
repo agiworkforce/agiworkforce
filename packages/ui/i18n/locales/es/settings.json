@@ -305,5 +305,49 @@
     "refusalIds": "El ID de la respuesta rechazada y el ID de su chat se envían con tu informe para que el equipo pueda encontrarla. El chat en sí no se adjunta.",
     "pictureTooLargeTitle": "Imagen demasiado grande",
     "pictureTooLargeBody": "Elige una imagen de menos de {{limit}} MB."
+  },
+  "supportAccess": {
+    "title": "Acceso de soporte",
+    "company": "Soporte de {{company}}",
+    "intro": "Lo que el soporte de {{company}} pidió, obtuvo y leyó en este espacio de trabajo, lo más reciente primero. Solo sus propietarios y administradores ven esta lista.",
+    "loading": "Cargando el acceso de soporte…",
+    "failed": "No se pudo cargar el acceso de soporte.",
+    "tryAgain": "Reintentar",
+    "empty": "Aún no hay accesos de soporte",
+    "emptyHint": "Cuando el soporte de {{company}} pida leer datos de este espacio de trabajo, aquí aparecerán la solicitud, su motivo y cada lectura.",
+    "older": "Mostrar anteriores",
+    "loadingOlder": "Cargando…",
+    "olderFailed": "No se pudieron cargar las entradas anteriores.",
+    "steps": {
+      "requested": "El soporte de {{company}} pidió acceso",
+      "approved": "Una segunda persona del soporte de {{company}} aprobó el acceso hasta {{time}}",
+      "denied": "El soporte de {{company}} rechazó la solicitud",
+      "withdrawn": "El soporte de {{company}} retiró la solicitud antes de que se aprobara",
+      "revoked": "El soporte de {{company}} terminó el acceso antes de tiempo",
+      "expired": "El acceso terminó por sí solo",
+      "accessed": "El soporte de {{company}} leyó datos con este acceso",
+      "refused": "El soporte de {{company}} intentó leer datos sin un acceso aprobado y se le denegó"
+    },
+    "purpose": "Finalidad: {{purpose}}",
+    "data": "Datos: {{data}}",
+    "reason": "Motivo: {{reason}}",
+    "entriesRead": "Entradas leídas: {{number}}",
+    "purposes": {
+      "support": "Ayuda con un problema",
+      "security": "Investigación de seguridad",
+      "abuse": "Investigación de abuso",
+      "legal": "Obligación legal",
+      "customer_consent": "Consentimiento de un miembro"
+    },
+    "scopes": {
+      "conversations": "Chats",
+      "files": "Archivos",
+      "projects": "Proyectos",
+      "connectors": "Conectores",
+      "billing": "Facturación",
+      "audit_logs": "Registro de auditoría",
+      "workspace_settings": "Ajustes del espacio de trabajo",
+      "background_jobs": "Tareas en segundo plano"
+    }
   }
 }

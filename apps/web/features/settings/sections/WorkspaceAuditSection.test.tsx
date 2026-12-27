@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { COMPANY_SITE_NAME } from '@agiworkforce/types';
+
+import '@/app/i18n/index';
 
 const audit = vi.hoisted(() => ({ data: null as unknown }));
 
@@ -64,6 +67,27 @@ describe('WorkspaceAuditSection table', () => {
 
     expect(screen.getByText('Ada Admin')).toBeInTheDocument();
     expect(screen.getByText(LONG_ACTOR)).toBeInTheDocument();
+  });
+
+  it('says support access for a step of staff access, and names no operator', () => {
+    seed();
+    const data = audit.data as { events: Array<Record<string, unknown>> };
+    data.events = [
+      {
+        ...data.events[0],
+        action: 'admin_policy_changed',
+        resourceType: 'support_access_grant',
+      },
+      { ...data.events[0], id: 'event-2', action: 'admin_policy_changed' },
+    ];
+    render(<WorkspaceAuditSection />);
+
+    const [, access, policy] = screen.getAllByRole('row');
+    expect(within(access!).getByText('Support access')).toBeInTheDocument();
+    expect(within(access!).getByText(`${COMPANY_SITE_NAME} support`)).toBeInTheDocument();
+    expect(within(access!).queryByText(LONG_ACTOR)).not.toBeInTheDocument();
+    expect(within(policy!).getByText('Admin policy changed')).toBeInTheDocument();
+    expect(within(policy!).getByText(LONG_ACTOR)).toBeInTheDocument();
   });
 
   it('makes a truncated value focusable and shows the full value in a tooltip', async () => {

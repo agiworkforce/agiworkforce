@@ -42,6 +42,10 @@ const ACCOUNT = {
   displayName: 'Ada',
   accountStatus: 'active',
   createdAt: '2026-11-01T00:00:00.000Z',
+  plan: { tier: 'plus', seat: null } as {
+    tier: string;
+    seat: { workspaceName: string | null } | null;
+  } | null,
   planTier: 'plus',
   subscriptionStatus: 'active',
   creditsAllocated: 1000,
@@ -115,14 +119,21 @@ beforeEach(() => {
               },
             ],
           }
-        : url.startsWith('/api/admin/security')
-          ? {
-              message: 'User account suspended',
-              account_status: 'suspended',
-              complete: true,
-              plan_message: 'Their web plan no longer renews.',
-            }
-          : { reset: true, clearedCredits: 400, granted: 2, expiresAt: '2026-12-30T00:00:00.000Z' };
+        : url.startsWith('/api/admin/support-access')
+          ? { grants: [] }
+          : url.startsWith('/api/admin/security')
+            ? {
+                message: 'User account suspended',
+                account_status: 'suspended',
+                complete: true,
+                plan_message: 'Their web plan no longer renews.',
+              }
+            : {
+                reset: true,
+                clearedCredits: 400,
+                granted: 2,
+                expiresAt: '2026-12-30T00:00:00.000Z',
+              };
       return { ok: true, status: 200, json: async () => body } as unknown as Response;
     }),
   );
@@ -413,6 +424,7 @@ describe('what each role is offered', () => {
     const {
       id,
       email,
+      plan,
       planTier,
       subscriptionStatus,
       creditsAllocated,
@@ -426,6 +438,7 @@ describe('what each role is offered', () => {
     asRole('finance', {
       id,
       email,
+      plan,
       planTier,
       subscriptionStatus,
       creditsAllocated,
@@ -471,6 +484,8 @@ describe('what the second operator sees before approving', () => {
     id: 'grant-1',
     organization_id: 'org-a',
     requested_by: 'user_operator_1',
+    requested_by_name: 'Olga (olga@example.com)' as string | null,
+    requested_by_viewer: false,
     requested_at: new Date().toISOString(),
     reason: 'The member asked us to look at a failed import.',
     ticket_ref: CASE_ID,
@@ -503,7 +518,7 @@ describe('what the second operator sees before approving', () => {
   it('shows the reason and who asked, and links the case to check', async () => {
     const row = await openGrant(GRANT);
     expect(row.getByText(/The member asked us to look at a failed import\./)).toBeInTheDocument();
-    expect(row.getByRole('link', { name: 'user_operator_1' })).toHaveAttribute(
+    expect(row.getByRole('link', { name: 'Olga (olga@example.com)' })).toHaveAttribute(
       'href',
       '/admin?account=user_operator_1#accounts',
     );
@@ -521,7 +536,7 @@ describe('what the second operator sees before approving', () => {
   it('shows when it was asked for', async () => {
     const row = await openGrant({ ...GRANT, requested_at: '2026-12-27T09:30:00.000Z' });
     expect(row.getByText(/Asked/)).toHaveTextContent(
-      `Asked ${formatDateTime('2026-12-27T09:30:00.000Z')} by user_operator_1`,
+      `Asked ${formatDateTime('2026-12-27T09:30:00.000Z')} by Olga (olga@example.com)`,
     );
   });
 
@@ -542,10 +557,246 @@ describe('what the second operator sees before approving', () => {
     );
   });
 
+  it('says statuses, purposes and data as words', async () => {
+    const row = await openGrant(GRANT);
+    expect(row.getByText(/Waiting for approval/)).toHaveTextContent(
+      'Waiting for approval, customer consent, background jobs',
+    );
+    expect(document.body.textContent).not.toMatch(/customer_consent|background_jobs|break-glass/);
+  });
+
+  it('asks the one who requested it for no approval, and says whose it needs', async () => {
+    const row = await openGrant({ ...GRANT, requested_by_viewer: true });
+    expect(row.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+    expect(row.getByText(/another operator has to approve it/)).toBeInTheDocument();
+    expect(row.getByRole('link', { name: 'you' })).toBeInTheDocument();
+  });
+
+  it.each([
+    [['background_jobs'], /It shows why this workspace's background jobs failed/, /No page/],
+    [['conversations'], /No page of the console shows conversations yet/, /It shows/],
+  ])('promises for %s only what the console opens', async (scopes, promised, not) => {
+    const row = await openGrant({ ...GRANT, scopes });
+    fireEvent.click(row.getByRole('button', { name: 'Approve' }));
+    const question = await screen.findByRole('alertdialog');
+    expect(question).toHaveTextContent(/Olga \(olga@example.com\) asked .* and alone can use it/);
+    expect(question).toHaveTextContent(promised);
+    expect(question).not.toHaveTextContent(not);
+  });
+
+  it('shows the answer to a decision at the request it was about', async () => {
+    const row = await openGrant(GRANT);
+    stepUp.withStepUp.mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: { message: 'That person must be an active member.' } }),
+    } as unknown as Response);
+    fireEvent.click(row.getByRole('button', { name: 'Approve' }));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Approve' }),
+    );
+    expect(await row.findByRole('alert')).toHaveTextContent('must be an active member');
+
+    stepUp.withStepUp.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ grant: { ...GRANT, status: 'approved' } }),
+    } as unknown as Response);
+    fireEvent.click(row.getByRole('button', { name: 'Approve' }));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Approve' }),
+    );
+    expect(await row.findByText('Support access approved.')).toHaveAttribute('role', 'status');
+    expect(row.getByRole('button', { name: 'Revoke' })).toBeInTheDocument();
+  });
+
+  it('says beside the form why a request was refused, and what ticket it wants', async () => {
+    await openGrant(GRANT);
+    fireEvent.change(screen.getByLabelText('Purpose'), { target: { value: 'customer_consent' } });
+    expect(screen.getByLabelText('Ticket reference')).toHaveAccessibleDescription(
+      /reference \(AGI-…\) or the id of the support case in which a member/,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Request access' }));
+    const form = screen.getByRole('button', { name: 'Request access' }).parentElement;
+    expect(screen.getByRole('alert')).toHaveTextContent('a ticket reference are required');
+    expect(form?.parentElement).toContainElement(screen.getByRole('alert'));
+    expect(screen.getByRole('alert').compareDocumentPosition(form!)).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
+    );
+  });
+
   it('shows a reference that is no support case as it was typed', async () => {
     const row = await openGrant({ ...GRANT, purpose: 'support', ticket_ref: 'SUP-4821' });
     expect(row.getByText(/SUP-4821/)).toBeInTheDocument();
     expect(row.queryByRole('link', { name: 'Open the case' })).not.toBeInTheDocument();
+  });
+});
+
+describe('the answer to a press', () => {
+  const REFUSED = 'You have reached the daily limit for this action.';
+  const sectionOf = (title: string) =>
+    within(
+      screen.getByRole('heading', { name: title, hidden: true }).closest('section') as HTMLElement,
+    );
+
+  async function press(button: string, confirmLabel = button) {
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: confirmLabel }),
+    );
+  }
+
+  it('stands in the section of the button, whether it worked or was refused', async () => {
+    await openAccount();
+    await press('Reset usage');
+    expect(await sectionOf('Usage and credits').findByText(/^Cleared 400 credits/)).toHaveAttribute(
+      'role',
+      'status',
+    );
+
+    stepUp.withStepUp.mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: async () => ({ error: { message: REFUSED } }),
+    } as unknown as Response);
+    await press('Give upgrade access');
+    expect(await sectionOf('Upgrade access and refunds').findByRole('alert')).toHaveTextContent(
+      REFUSED,
+    );
+    expect(screen.queryByText(/^Cleared 400 credits/)).not.toBeInTheDocument();
+  });
+
+  it('stands beside a form that was sent half filled', async () => {
+    await openAccount();
+    fireEvent.click(screen.getByRole('button', { name: 'Suspend' }));
+    expect(sectionOf('Account status').getByRole('alert')).toHaveTextContent('Give a reason');
+    fireEvent.click(screen.getByRole('button', { name: 'Bank resets' }));
+    expect(sectionOf('Usage and credits').getByRole('alert')).toHaveTextContent('number of resets');
+    expect(sectionOf('Account status').queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('survives a card that cannot be read again, and says so', async () => {
+    await openAccount();
+    const answer = fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) =>
+        url.startsWith('/api/operator?')
+          ? ({ ok: false, status: 500, json: async () => ({}) } as unknown as Response)
+          : answer(url, init),
+      ),
+    );
+    await press('Reset usage');
+    expect(
+      await sectionOf('Usage and credits').findByText(/Cleared 400 .* could not be read again/),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('the plan on the card', () => {
+  it.each([
+    [
+      'a seat',
+      {
+        plan: { tier: 'team', seat: { workspaceName: 'Acme' } },
+        planTier: null,
+        subscriptionStatus: null,
+      },
+      'Team, through Acme',
+    ],
+    [
+      'a seat in a workspace this role may not read',
+      {
+        plan: { tier: 'team', seat: { workspaceName: null } },
+        planTier: 'free',
+        subscriptionStatus: 'active',
+      },
+      'Team, through a workspace',
+    ],
+    [
+      'its own plan that no longer counts',
+      { plan: { tier: 'free', seat: null }, planTier: 'premium', subscriptionStatus: 'past_due' },
+      'Free, Premium is past due',
+    ],
+    [
+      'its own plan',
+      { plan: { tier: 'premium', seat: null }, planTier: 'premium', subscriptionStatus: 'active' },
+      'Premium, active',
+    ],
+    [
+      'a plan that could not be read',
+      { plan: null, planTier: null, subscriptionStatus: null },
+      'Unknown',
+    ],
+  ])('is right for %s', async (_what, fields, shown) => {
+    account = { ...ACCOUNT, ...fields };
+    const card = await openAccount();
+    expect(within(card).getByText('Plan').nextElementSibling).toHaveTextContent(
+      new RegExp(`^${shown}$`),
+    );
+  });
+
+  it('does not take a seat for a plan the person pays for', async () => {
+    account = {
+      ...ACCOUNT,
+      plan: { tier: 'team', seat: { workspaceName: 'Acme' } },
+      planTier: null,
+    };
+    const card = await openAccount();
+    fireEvent.change(within(card).getByLabelText('Reason, recorded with the change'), {
+      target: { value: 'Card testing' },
+    });
+    fireEvent.click(within(card).getByRole('button', { name: 'Suspend' }));
+    expect(await screen.findByRole('alertdialog')).not.toHaveTextContent(/everyone with a seat/i);
+  });
+});
+
+describe('the address of the accounts page', () => {
+  const TWO_WORKSPACES = [
+    { id: 'org-a', name: 'Acme', role: 'owner' },
+    { id: 'org-b', name: 'Borealis', role: 'member' },
+  ];
+
+  it('keeps the account that was looked up by its id, never by its email', async () => {
+    window.history.replaceState(null, '', '/admin#accounts');
+    await openAccount();
+    expect(window.location.href).toMatch(/\/admin\?account=user_1#accounts$/);
+    expect(window.location.href).not.toMatch(/ada/i);
+  });
+
+  it('forgets the last account when another one is not found', async () => {
+    window.history.replaceState(null, '', '/admin?account=user_1#accounts');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) }) as Response),
+    );
+    render(<AccountLookupPanel />);
+    await screen.findByRole('alert');
+    expect(window.location.search).toBe('?account=user_1');
+    fireEvent.change(screen.getByLabelText('Account email or id'), {
+      target: { value: 'nobody@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
+    await waitFor(() => expect(window.location.search).toBe(''));
+  });
+
+  it('keeps the workspace whose request was being checked', async () => {
+    account = { ...ACCOUNT, workspaces: TWO_WORKSPACES };
+    await openAccount();
+    fireEvent.change(screen.getByLabelText('Workspace'), { target: { value: 'org-b' } });
+    expect(window.location.search).toBe('?account=user_1&workspace=org-b');
+  });
+
+  it('opens the account and the workspace it names', async () => {
+    account = { ...ACCOUNT, workspaces: TWO_WORKSPACES };
+    window.history.replaceState(null, '', '/admin?account=user_1&workspace=org-b#accounts');
+    render(<AccountLookupPanel />);
+    expect(await screen.findByLabelText('Workspace')).toHaveValue('org-b');
+    await waitFor(() =>
+      expect(calls().map(([url]) => url)).toContain(
+        '/api/admin/support-access?organizationId=org-b',
+      ),
+    );
   });
 });
 
@@ -572,6 +823,8 @@ describe('support access grants of another workspace', () => {
                   id: 'grant-1',
                   organization_id: 'org-a',
                   requested_by: 'user_operator_1',
+                  requested_by_name: 'Olga (olga@example.com)',
+                  requested_by_viewer: false,
                   requested_at: new Date().toISOString(),
                   reason: 'Reported missing messages.',
                   ticket_ref: 'SUP-4821',

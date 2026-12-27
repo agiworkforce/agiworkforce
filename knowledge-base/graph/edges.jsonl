@@ -61289,6 +61289,7 @@
 {"from": "F087-12", "rel": "depends_on", "to": "api:GET", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F087-12", "rel": "depends_on", "to": "api:POST", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F087-12", "rel": "depends_on", "to": "api:POST", "evidence": [], "basis": "code", "source": "feature page"}
+{"from": "F087-12", "rel": "depends_on", "to": "api:GET", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F087-12", "rel": "depends_on", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F087-12", "rel": "depends_on", "to": "SYS-data-model-and-migrations", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F087-12", "rel": "depends_on", "to": "SYS-security-and-privacy", "evidence": [], "basis": "code", "source": "feature page"}
@@ -83731,7 +83732,7 @@
 {"from": "F087-11", "rel": "blocked_by", "to": "GAP-F087-11-05", "evidence": ["WorkspaceUsageAnalytics.tsx:240"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F087-11", "rel": "blocked_by", "to": "GAP-F087-11-06", "evidence": ["No code found"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F087-12", "rel": "blocked_by", "to": "GAP-F087-12-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
-{"from": "F087-12", "rel": "blocked_by", "to": "GAP-F087-12-01", "evidence": ["No workspace route or screen; DB read policy exists at 0229_support_access_grants.sql:163"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F087-12", "rel": "blocked_by", "to": "GAP-F087-12-01", "evidence": ["the list under Workspace, Audit is read-only; only operators decide (admin/support-access/route.ts)"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F087-12", "rel": "blocked_by", "to": "GAP-F087-12-02", "evidence": ["WorkspaceBillingSummary.tsx:149-165 links to Billing settings"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F087-12", "rel": "blocked_by", "to": "GAP-F087-12-03", "evidence": ["WorkspaceDataControls.tsx:386-387 vs legal-holds/route.ts:25"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F087-12", "rel": "blocked_by", "to": "GAP-F087-12-04", "evidence": ["export route is under legal-holds/[holdId]"], "basis": "code", "source": "feature page (code reading)"}

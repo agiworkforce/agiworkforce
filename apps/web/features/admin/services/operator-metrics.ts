@@ -11,6 +11,7 @@ import {
   grantBonusCredits as grantBonusCreditLot,
 } from '@/lib/services/bonus-credit-service';
 
+import { readAccountPlans, type AccountPlan } from './account-plans';
 import { countedAccount, platformAdminIds } from './stats-population';
 
 export interface GrowthPoint {
@@ -30,6 +31,9 @@ export interface UserRow {
   id: string;
   email: string | null;
   displayName: string | null;
+  /** The plan the account is served as, or null when it could not be read. */
+  plan: AccountPlan | null;
+  /** The account's own subscription, which a member with a seat does not have. */
   planTier: string | null;
   status: string | null;
   creditsAllocated: number | null;
@@ -170,8 +174,13 @@ export async function readRecentUsers(
       limit $1`,
     [Math.min(Math.max(limit, 1), 200), platformAdminIds()],
   );
+  const plans = await readAccountPlans(
+    db,
+    rows.map((row) => row.id),
+  );
   return rows.map((row) => ({
     id: row.id,
+    plan: plans.get(row.id) ?? null,
     email: row.email,
     displayName: row.display_name,
     planTier: row.plan_tier,

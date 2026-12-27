@@ -21576,7 +21576,7 @@
 {"id": "GAP-F087-11-05", "type": "gap", "title": "Non-admins see no workspace total", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F087-11-06", "type": "gap", "title": "No CLI, mobile or VS Code surface", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F087-12-NOTBUILT", "type": "gap", "title": "Billing, compliance, legal holds and support access: not built on Web, Desktop, Mobile, CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F087-12-01", "type": "gap", "title": "Workspace admins cannot approve, deny, revoke or review support access", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F087-12-01", "type": "gap", "title": "Workspace admins cannot approve, deny or revoke support access", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F087-12-02", "type": "gap", "title": "Billing page does not manage payment method or plan change itself", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F087-12-03", "type": "gap", "title": "Hold form lacks custodian scope", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F087-12-04", "type": "gap", "title": "No general workspace content export; export is per hold", "path": "80-gaps/gaps.jsonl"}

@@ -112,6 +112,7 @@ const cloudModules = [
   'billing-resync',
   'waitlist',
   'operator-console',
+  'workspace-support-access',
   'localized-pricing',
   'workspaces',
   'agent-presence',
