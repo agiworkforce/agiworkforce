@@ -13,6 +13,7 @@ import {
 } from '@agiworkforce/ui';
 import { managedCloudProjectAccess } from '@agiworkforce/cloud-contracts';
 import { cn } from '../lib/utils';
+import { PROJECT_CARD_ATTRIBUTE } from '../hooks/useProjectCardFocus';
 import { useProjectStore } from '../stores/projectStore';
 import type { Project } from '../lib/types';
 import { formatDaysAgo } from '@agiworkforce/utils/format';
@@ -122,6 +123,7 @@ export function ProjectCard({
       is now its own element stretched over the card, so the row still clicks
       anywhere while the action buttons stay siblings rather than descendants. */}
       <div
+        {...{ [PROJECT_CARD_ATTRIBUTE]: project.id }}
         aria-current={active ? 'true' : undefined}
         className={cn(
           'group relative flex w-full flex-col gap-2 rounded-xl border bg-[var(--chat-surface-elevated)] p-4 text-start transition-colors',

@@ -302,3 +302,69 @@ describe('ProjectGallery, empty states', () => {
     expect(screen.queryByTestId('projects-clear-search')).toBeNull();
   });
 });
+
+describe('ProjectGallery keyboard place', () => {
+  const day = (n: number) => `2026-01-0${n}T00:00:00.000Z`;
+  const project = (id: string, n: number) => ({
+    id,
+    name: id,
+    createdAt: day(n),
+    updatedAt: day(n),
+  });
+
+  const optionsOf = (id: string) =>
+    document.querySelector<HTMLElement>(`[data-project-card="${id}"] [aria-haspopup="menu"]`);
+
+  async function choose(user: ReturnType<typeof userEvent.setup>, id: string, action: string) {
+    optionsOf(id)!.focus();
+    await user.keyboard('{Enter}');
+    (await screen.findByRole('menuitem', { name: action })).focus();
+    await user.keyboard('{Enter}');
+  }
+
+  beforeEach(() => {
+    useProjectStore.setState({ projects: [project('c', 1), project('b', 2), project('a', 3)] });
+  });
+
+  it('goes to the card after an archived one, and before it when it was the last', async () => {
+    const user = userEvent.setup();
+    render(<ProjectGallery onArchiveProject={vi.fn()} />);
+
+    await choose(user, 'b', 'Archive');
+    expect(optionsOf('b')).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(optionsOf('c')));
+
+    await choose(user, 'c', 'Archive');
+    await waitFor(() => expect(document.activeElement).toBe(optionsOf('a')));
+  });
+
+  it('goes to the next card after a delete, and to the search box when none is left', async () => {
+    useProjectStore.setState({ projects: [project('b', 2), project('a', 3)] });
+    const user = userEvent.setup();
+    render(<ProjectGallery onDeleteProject={vi.fn()} />);
+    const remove = async (id: string) => {
+      await choose(user, id, 'Delete');
+      (await screen.findByRole('button', { name: 'Delete' })).focus();
+      await user.keyboard('{Enter}');
+    };
+
+    await remove('a');
+    await waitFor(() => expect(document.activeElement).toBe(optionsOf('b')));
+
+    await remove('b');
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('searchbox', { name: 'Search projects' }),
+      ),
+    );
+  });
+
+  it('leaves the focus alone when a card went away by a press', async () => {
+    const user = userEvent.setup();
+    render(<ProjectGallery onArchiveProject={vi.fn()} />);
+    await user.click(optionsOf('b')!);
+    await user.click(await screen.findByRole('menuitem', { name: 'Archive' }));
+    await waitFor(() => expect(optionsOf('b')).toBeNull());
+    expect(document.activeElement).toBe(document.body);
+  });
+});
