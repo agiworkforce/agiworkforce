@@ -198,6 +198,34 @@ describe.skipIf(!connectionString)(
         expect(shown).toMatch(/^Again: My keys .+ fail$/);
       });
 
+      it('is a message of theirs in the conversation, once, and names the case', async () => {
+        const { id, owner } = await start({ signedIn: true });
+        const ticketId = await ask(id, owner, 'The export is empty.');
+        // The same request sent again after its answer was lost.
+        await ask(id, owner, 'The export is empty.');
+        const said = async () =>
+          (await thread(id)).filter((row) => row.author === 'user').map((row) => row.body);
+        expect(await said()).toEqual(['The export is empty.']);
+        expect((await thread(id))[0]).toMatchObject({ author: 'user', kind: 'message' });
+
+        const { readDeskCase } = await import('@/lib/support/tickets/desk-store');
+        const opened = (await readDeskCase(db, ticketId, true))!;
+        expect(opened).toMatchObject({
+          title: 'The export is empty.',
+          lastCustomerMessagePreview: 'The export is empty.',
+        });
+        expect(opened.lastCustomerMessageAt).not.toBeNull();
+
+        // On a case support already has, the desk learns of new words as of any message.
+        await ask(id, owner, 'And the second one too.');
+        expect(await said()).toEqual(['The export is empty.', 'And the second one too.']);
+        const later = (await readDeskCase(db, ticketId, true))!;
+        expect(later.version).toBeGreaterThan(opened.version);
+        expect(Date.parse(later.lastCustomerMessageAt!)).toBeGreaterThan(
+          Date.parse(opened.lastCustomerMessageAt!),
+        );
+      });
+
       it('is cleared when staff read a case stored before it was', async () => {
         const { id, owner } = await start({ signedIn: true });
         await send(id, owner, 'It fails.');

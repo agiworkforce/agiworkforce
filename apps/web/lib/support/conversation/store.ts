@@ -20,6 +20,7 @@ import type { KeysetCursor } from '@/lib/identity/pagination';
 import { generateReferenceId } from '@/lib/support/handoff/reference-id';
 import { redactReportText } from '@/lib/support/handoff/transcript';
 import { unprovenViaSql } from '@/lib/support/tickets/case-words';
+import { storableText } from '@/lib/storable-text';
 
 import { SUPPORT_ASSISTANT_TURN_BOUND_SECONDS } from './config';
 import { SupportConversationError } from './errors';
@@ -266,6 +267,11 @@ async function findByClientId(
   return rows[0] ?? null;
 }
 
+/** What a customer typed as the thread holds it: no secret, and no character PostgreSQL refuses. */
+function customerText(body: string): string {
+  return redactReportText(storableText(body).trim());
+}
+
 const REPEATED_SEND_WINDOW_SECONDS = 120;
 
 /**
@@ -291,11 +297,7 @@ export async function findRepeatedCustomerSend(
                       and later.payload->>'to' in ('resolved', 'closed'))))
       order by m.seq desc
       limit 1`,
-    [
-      input.conversationId,
-      redactReportText(input.body.trim()),
-      String(REPEATED_SEND_WINDOW_SECONDS),
-    ],
+    [input.conversationId, customerText(input.body), String(REPEATED_SEND_WINDOW_SECONDS)],
   );
   return rows[0]?.client_message_id ?? null;
 }
@@ -336,7 +338,7 @@ export async function appendCustomerMessage(
     throw new SupportConversationError('conversation_not_found', 'Support conversation not found');
   }
 
-  const body = redactReportText(input.body.trim());
+  const body = customerText(input.body);
   const existing = await findByClientId(tx, input.conversationId, input.clientMessageId);
   if (existing) {
     if (existing.author !== 'user' || existing.body !== body) {

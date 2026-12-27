@@ -398,6 +398,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Back in the browser closes a case and returns to the last view of the support desk instead of leaving it. A chosen view shows at once, and says that it loads instead of showing the cases of the view before.
 - History on a case shows your own change at once, and the choice Send and resolve counts for one answer only, so the next answer to a reopened case no longer resolves it again.
 - Assigning a case the assistant holds, or opening it again, really gives it to a person: the assistant stops answering and a reply is due, as the customer is told.
+- What you write under Talk to a person is your message in the conversation, for you and for the specialist, and names the case. The support desk no longer shows it as something the assistant found.
 
 ## [Unreleased, new look in VS Code], 2026-12-26
 

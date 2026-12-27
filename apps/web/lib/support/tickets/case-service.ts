@@ -807,6 +807,23 @@ export async function onCustomerMessage(
   return { reopened: false, events };
 }
 
+/**
+ * A customer message stored with a request for a person: the request has already moved the case,
+ * and this only records that they wrote. The version moves with it, so a change made before a
+ * specialist read it is refused.
+ */
+export async function noteCustomerMessage(
+  tx: Tx,
+  input: { conversationId: string; at: Date },
+): Promise<void> {
+  await tx.query(
+    `update public.support_tickets
+        set last_customer_message_at = $2, updated_at = now(), version = version + 1
+      where handoff_session_id = $1`,
+    [input.conversationId, input.at.toISOString()],
+  );
+}
+
 function statusLine(status: TicketStatus, assigned: boolean): string {
   switch (supportCaseCustomerStatus(status, assigned)) {
     case 'submitted':

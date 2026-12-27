@@ -153,7 +153,7 @@ First run: to confirm
 | 4 | Choose "Technical problem" | It is shown | 3 s |
 | 5 | Type `QA handover` in "Anything the specialist should know (optional)" | The words are in the box | 3 s |
 | 6 | Click "Review what is sent" | "Preparing", then a block of text with the diagnostics, and the link reads "Refresh what is sent" | 20 s |
-| 7 | Click "Request a person" | "Sending request", then the form closes and a banner at the top says "Waiting for a person from the support team." | 30 s |
+| 7 | Click "Request a person" | "Sending request", then the form closes, "QA handover" is in the conversation as your message and a banner at the top says "Waiting for a person from the support team." | 30 s |
 | 8 | Look | The box has the grey words "Add anything else for the specialist" and there is no "Talk to a person" under it. After staff reply they read "Reply to the support team" | 5 s |
 | 9 | Type `QA more` | The words stand in the field | 2 s |
 | 10 | Click "Send message" | It appears once | 20 s |

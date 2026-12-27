@@ -477,6 +477,13 @@ describe('SupportDesk', () => {
     });
   });
 
+  it('keeps the customer’s own words apart from what the assistant found', async () => {
+    renderDesk();
+    const section = await screen.findByRole('region', { name: 'Assistant investigation' });
+    const heading = within(section).getByRole('heading', { name: 'What the customer wrote' });
+    expect(heading.nextSibling?.textContent).toBe('Duplicate charge');
+  });
+
   it('calls a visitor without an account a visitor', async () => {
     fetchMock.mockImplementation(async (url: string) =>
       url.startsWith('/api/support/staff/tickets?')
