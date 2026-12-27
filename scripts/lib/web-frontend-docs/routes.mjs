@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import ts from 'typescript';
 
+import { cellCode, cellWords } from './markdown.mjs';
 import { addTests, testWords } from './page-tests.mjs';
 import { collapse, propertyName } from './source.mjs';
 
@@ -537,10 +538,6 @@ const MISSING = 'note missing';
 /** Tests come and go without the page changing, so the check does not compare this line. */
 export const TESTS_LINE = '- **Tests:** ';
 
-function cell(text) {
-  return collapse(text).replace(/\|/g, '\\|');
-}
-
 function sentence(text) {
   const words = collapse(text);
   return /[.!?]$/.test(words) ? words : `${words}.`;
@@ -690,7 +687,7 @@ export function renderIndex({ areas, notes, proxy, redirects, header }) {
           ? `Goes to ${collapse(note.redirectsTo)}`
           : (note?.name ?? MISSING);
         const known = note?.redirectsTo ? 'Redirect' : (note?.known ?? MISSING);
-        return `| [\`${page.route}\`](${areaFile(area)}#${anchor(page.route)}) | ${cell(name)} | ${page.signIn.answer} | ${known} |`;
+        return `| [\`${page.route}\`](${areaFile(area)}#${anchor(page.route)}) | ${cellWords(name)} | ${page.signIn.answer} | ${known} |`;
       }),
       '',
     );
@@ -704,7 +701,7 @@ export function renderIndex({ areas, notes, proxy, redirects, header }) {
     '| --- | --- | --- |',
     ...redirects.map(
       ({ from, to, permanent }) =>
-        `| \`${cell(from)}\` | \`${cell(to)}\` | ${permanent ? 'Yes' : 'No'} |`,
+        `| ${cellCode(from)} | ${cellCode(to)} | ${permanent ? 'Yes' : 'No'} |`,
     ),
     '',
   );

@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import ts from 'typescript';
 
+import { cellCode, paragraphWords } from './markdown.mjs';
 import { collapse, isTestPath, leadingSentence, propertyName } from './source.mjs';
 
 const MAX_DEPTH = 8;
@@ -657,11 +658,6 @@ export function readComponents(workspace, pages = []) {
   return sets;
 }
 
-function code(text) {
-  const words = collapse(text).replace(/\|/g, '\\|');
-  return words.includes('`') ? `\`\` ${words} \`\`` : `\`${words}\``;
-}
-
 function typeWords(text) {
   return text
     .replace(/<\s+/g, '<')
@@ -760,7 +756,7 @@ function neighbourLines(component, totalPages) {
 function componentBlock(component, totalPages) {
   const base = path.posix.basename(component.file);
   const lines = [`### ${component.name}`, ''];
-  if (component.sentence) lines.push(component.sentence.replace(/([<>])/g, '\\$1'), '');
+  if (component.sentence) lines.push(paragraphWords(component.sentence), '');
   const facts = [
     `File: [\`${base}\`](../../../${component.file}).`,
     component.exported === 'default' ? 'The default export.' : null,
@@ -771,7 +767,7 @@ function componentBlock(component, totalPages) {
   lines.push(facts.filter(Boolean).join(' '), '', ...neighbourLines(component, totalPages));
   const { list, rest, own, untyped } = component.props;
   if (component.alias) {
-    lines.push(`Props: those of ${code(component.alias)}.`, '');
+    lines.push(`Props: those of ${cellCode(component.alias)}.`, '');
     return lines;
   }
   if (list.length > 0) {
@@ -779,23 +775,23 @@ function componentBlock(component, totalPages) {
     for (const prop of list) {
       const type = prop.whole ? prop.type : cut(typeWords(prop.type), LONGEST_TYPE);
       const initial = prop.initial
-        ? code(cut(prop.initial, LONGEST_DEFAULT))
+        ? cellCode(cut(prop.initial, LONGEST_DEFAULT))
         : prop.optional
           ? ''
           : 'required';
-      lines.push(`| \`${prop.name}\` | ${code(type)} | ${initial} |`);
+      lines.push(`| \`${prop.name}\` | ${cellCode(type)} | ${initial} |`);
     }
     lines.push('');
   }
   if (rest.length > 0) {
     lines.push(
-      `${list.length > 0 ? 'Also takes' : 'Props'}: ${rest.map((words) => code(cut(typeWords(words), LONGEST_TYPE * 2))).join(', ')}.`,
+      `${list.length > 0 ? 'Also takes' : 'Props'}: ${rest.map((words) => cellCode(cut(typeWords(words), LONGEST_TYPE * 2))).join(', ')}.`,
       '',
     );
   }
   if (own.length > 0) {
     lines.push(
-      `Set when you leave it out: ${own.map(([name, value]) => `\`${name}\` to ${code(cut(value, LONGEST_DEFAULT))}`).join(', ')}.`,
+      `Set when you leave it out: ${own.map(([name, value]) => `\`${name}\` to ${cellCode(cut(value, LONGEST_DEFAULT))}`).join(', ')}.`,
       '',
     );
   }

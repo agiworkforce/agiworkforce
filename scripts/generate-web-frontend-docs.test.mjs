@@ -6,6 +6,7 @@ import test from 'node:test';
 import { compareWithCommitted, OUT_DIR, render, write } from './generate-web-frontend-docs.mjs';
 import { makeTempDir } from './lib/test-temp-dir.mjs';
 import { componentsOf, countImporters } from './lib/web-frontend-docs/components.mjs';
+import { cellCode, cellWords, paragraphWords } from './lib/web-frontend-docs/markdown.mjs';
 import { noteProblems, routeOf } from './lib/web-frontend-docs/routes.mjs';
 import { Workspace } from './lib/web-frontend-docs/source.mjs';
 import { readCustomProperties } from './lib/web-frontend-docs/tokens.mjs';
@@ -323,4 +324,13 @@ test('props are read with inherited ones, variants, defaults and importers', () 
   countImporters(workspace, components);
   assert.equal(badge.importers.web.size, 1);
   assert.equal(spare.importers.web.size + spare.importers.elsewhere.size, 0);
+});
+
+test('no text ends its table cell or opens a tag, also with a backslash before the sign', () => {
+  assert.equal(cellWords('Free | Premium'), 'Free \\| Premium');
+  assert.equal(cellWords('a \\| b'), 'a \\\\\\| b');
+  assert.equal(paragraphWords('Opens <Menu> at C:\\'), 'Opens \\<Menu\\> at C:\\\\');
+  assert.equal(cellCode("'a' | 'b'"), "`'a' \\| 'b'`");
+  assert.equal(cellCode('`x` | y'), '`` `x` \\| y ``');
+  assert.equal(cellCode('/:id(\\d+|new)'), '<code>/:id(&#92;d+&#124;new)</code>');
 });

@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import ts from 'typescript';
 
+import { cellCode, cellWords } from './markdown.mjs';
 import { collapse, leadingSentence, isTestPath } from './source.mjs';
 
 const TOKENS_DIR = 'packages/ui/design-tokens/src';
@@ -432,19 +433,14 @@ export function usesOf(sheets, uses) {
   };
 }
 
-function code(text) {
-  const words = collapse(text).replace(/\|/g, '\\|');
-  return words.includes('`') ? `\`\` ${words} \`\`` : `\`${words}\``;
-}
-
 const LONGEST_VALUE = 160;
 
 function valueCell(value) {
   if (value === null) return 'not set';
   const words = collapse(value);
   return words.length > LONGEST_VALUE
-    ? `${code(`${words.slice(0, LONGEST_VALUE)}...`)} (cut)`
-    : code(words);
+    ? `${cellCode(`${words.slice(0, LONGEST_VALUE)}...`)} (cut)`
+    : cellCode(words);
 }
 
 function themeCells(token) {
@@ -532,7 +528,7 @@ export function renderTokens(workspace, header) {
         ...tokens.map((token) => {
           const [light, dark] = themeCells(token);
           const more = token.other
-            .map(({ condition, value }) => `${valueCell(value)} in ${code(condition)}`)
+            .map(({ condition, value }) => `${valueCell(value)} in ${cellCode(condition)}`)
             .join('<br>');
           return `| \`${token.name}\` | ${light} | ${dark} | ${token.used} |${other ? ` ${more} |` : ''}`;
         }),
@@ -623,7 +619,7 @@ export function renderValues(workspace, values, header) {
     const words = [
       kind,
       single ? valueCell(entries[0][1]) : null,
-      about?.replace(/\|/g, '\\|'),
+      about ? cellWords(about) : null,
       !kind && !single ? `Values: [${name}](#${name.toLowerCase()}).` : null,
     ].filter(Boolean);
     lines.push(
@@ -648,7 +644,7 @@ export function renderValues(workspace, values, header) {
         lines.push(`| \`${key}\` | ${valueCell(a)} | ${a === b ? 'same' : valueCell(b)} |`);
       }
     } else if (entries.every(([, text]) => text.length <= LONGEST_LIST) && entries.length <= 24) {
-      lines.push(entries.map(([key, text]) => `\`${key}\`: ${code(text)}`).join(', '));
+      lines.push(entries.map(([key, text]) => `\`${key}\`: ${cellCode(text)}`).join(', '));
     } else {
       lines.push('| Value | Is |', '| --- | --- |');
       for (const [key, text] of entries) lines.push(`| \`${key}\` | ${valueCell(text)} |`);
