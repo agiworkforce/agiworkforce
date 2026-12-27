@@ -93,7 +93,11 @@ import {
   windowAnswersUserInput,
 } from './runtime/dispatcher';
 import { endAllDeviceSteps } from './runtime/deviceStepRuns';
-import { activeShellRunCount, cancelAllShellRuns } from './runtime/shellService';
+import {
+  activeShellRunCount,
+  cancelAllShellRuns,
+  endShellRunsOfAccount,
+} from './runtime/shellService';
 import {
   answerDeveloperApproval,
   applyWorktreesRootChange,
@@ -852,6 +856,15 @@ function resumeAfterBrowserSignIn(): void {
 }
 
 /**
+ * A command kept running outlives the step that started it, so it is ended here
+ * with the steps: it would go on, unseen, in a folder the next account may open.
+ */
+function endWorkOfAccount(): void {
+  endAllDeviceSteps();
+  endShellRunsOfAccount();
+}
+
+/**
  * The page names its account whenever it settles, including after a sign-out
  * and on a guest chat. A window still showing the signed-in product for an
  * account that is gone is switched to the sign-in screen.
@@ -859,7 +872,7 @@ function resumeAfterBrowserSignIn(): void {
 function followSignedInState(signedIn: boolean, account: string | null): void {
   if (!signedIn) {
     // An account without an email has no fingerprint, so its sign-out is no change of account.
-    endAllDeviceSteps();
+    endWorkOfAccount();
     for (const entry of liveWindows()) {
       if (isSignedInProductPage(entry.win.webContents.getURL(), CLOUD_APP_ORIGIN)) {
         signInScreens.show(entry.win);
@@ -1083,7 +1096,7 @@ function adoptReportedAccount(account: string | null): void {
   signedInAccount = account;
   patchShellWindowState(adoptAccount(readShellWindowState(), account));
   if (!changed) return;
-  endAllDeviceSteps();
+  endWorkOfAccount();
   if (remoteControlActive()) stopRemoteControl();
 
   const plan = planSignOut(openWindows());

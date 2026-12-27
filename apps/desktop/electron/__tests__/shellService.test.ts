@@ -1,3 +1,4 @@
+import { ChildProcess, spawn } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,14 +14,18 @@ import { PathRefused } from '../runtime/pathGuard';
 import {
   cancelAllShellRuns,
   cancelShellRun,
+  endShellRunsOfAccount,
+  readBackgroundCommand,
   shellRunsIn,
   childEnvironment,
   INHERITED_ENV_ALLOWLIST,
   isWithheldVariable,
   runShellCommand,
   startBackgroundCommand,
+  stopBackgroundCommand,
   type ShellStreamChunk,
 } from '../runtime/shellService';
+import { listProgramsNow, programsOf } from '../runtime/shellPrograms';
 import { detectShellSandbox, type ShellSandbox } from '../runtime/shellSandbox';
 
 let sandbox: string;
@@ -488,7 +493,7 @@ function isAlive(pid: number): boolean {
 
 describe('process tree', () => {
   const parentOfSleeper =
-    "node -e \"const c=require('node:child_process').spawn(process.execPath,['-e','setTimeout(()=>{},30000)'],{stdio:'ignore'});console.log(c.pid);setTimeout(()=>{},30000)\"";
+    "node -e \"const c=require('node:child_process').spawn(process.execPath,['-e','setTimeout(()=>{},30000)'],{stdio:'ignore'});console.log(String(c.pid));setTimeout(()=>{},30000)\"";
 
   async function startTree() {
     const runId = randomUUID();
@@ -523,19 +528,23 @@ describe('process tree', () => {
     },
   );
 
-  // llm-guardrail-allow: asserts POSIX termination of a background tree
-  it.skipIf(process.platform === 'win32').each([
+  const systemProgramLeftBehind = `sh -c "trap '' HUP; sleep 30 & echo $!"`;
+  const leftBehind = [
     [
-      'a program in its own session included',
-      parentOfSleeper.replace("stdio:'ignore'", "stdio:'ignore',detached:true"),
+      'in its terminal, by a launcher that has ended',
+      // Ignores the hangup with which a terminal ends what its first program leaves behind.
+      systemProgramLeftBehind,
     ],
     [
-      'a worker whose launcher has ended included',
-      "node -e \"const c=require('node:child_process').spawn(process.execPath,['-e','setTimeout(()=>{},30000)'],{stdio:'inherit'});console.log(c.pid);c.unref()\"",
+      'in a session of its own, by a launcher that has ended',
+      parentOfSleeper
+        .replace("stdio:'ignore'", "stdio:'ignore',detached:true")
+        .replace(/setTimeout\(\(\)=>\{\},30000\)"$/u, 'c.unref()"'),
     ],
-  ])('quitting ends a background command before the call returns, %s', async (_case, command) => {
+  ] as const;
+
+  async function startBackground(command: string, chunks: ShellStreamChunk[] = []) {
     const runId = randomUUID();
-    const chunks: ShellStreamChunk[] = [];
     const started = startBackgroundCommand({
       runId,
       root,
@@ -550,19 +559,147 @@ describe('process tree', () => {
       emit: (chunk) => chunks.push(chunk),
     });
     await vi.waitFor(() => expect(chunks.some((chunk) => /\d/.test(chunk.chunk))).toBe(true));
-    await started;
-    const grandchild = Number.parseInt(chunks.map((chunk) => chunk.chunk).join(''), 10);
-    expect(isAlive(grandchild)).toBe(true);
+    const outcome = await started;
+    const worker = Number.parseInt(chunks.map((chunk) => chunk.chunk).join(''), 10);
+    return { runId, worker, outcome };
+  }
 
-    cancelAllShellRuns();
-    // Blocks the event loop, as the end of the app does: nothing awaited or timed can run.
-    const turn = new Int32Array(new SharedArrayBuffer(4));
-    for (let waited = 0; waited < 40 && isAlive(grandchild); waited += 1) {
-      Atomics.wait(turn, 0, 0, 50);
-    }
-    const survived = isAlive(grandchild);
-    if (survived) process.kill(grandchild, 'SIGKILL');
-    expect(survived).toBe(false);
-    await vi.waitFor(() => expect(shellRunsIn(root.id)).toEqual([]), { timeout: 5_000 });
+  /** Whether it is still there. It never outlives the test. */
+  function endedBy(pid: number): boolean {
+    const survived = isAlive(pid);
+    if (survived) process.kill(pid, 'SIGKILL');
+    return !survived;
+  }
+
+  // llm-guardrail-allow: asserts POSIX termination of a background tree
+  it
+    .skipIf(process.platform === 'win32')
+    .each([
+      [
+        'in a session of its own',
+        parentOfSleeper.replace("stdio:'ignore'", "stdio:'ignore',detached:true"),
+      ],
+      ...leftBehind,
+    ])(
+    'quitting ends what a background command started before the call returns, %s',
+    async (_case, command) => {
+      const bystander = spawn('sleep', ['30'], { detached: true, stdio: 'ignore' });
+      const { worker } = await startBackground(command);
+      expect(isAlive(worker)).toBe(true);
+
+      cancelAllShellRuns();
+      // Blocks the event loop, as the end of the app does: nothing awaited or timed can run.
+      const turn = new Int32Array(new SharedArrayBuffer(4));
+      for (let waited = 0; waited < 40 && isAlive(worker); waited += 1) {
+        Atomics.wait(turn, 0, 0, 50);
+      }
+      const bystanderLives = isAlive(bystander.pid!);
+      bystander.kill('SIGKILL');
+      expect(endedBy(worker)).toBe(true);
+      expect(bystanderLives).toBe(true);
+      await vi.waitFor(() => expect(shellRunsIn(root.id)).toEqual([]), { timeout: 5_000 });
+    },
+  );
+
+  // llm-guardrail-allow: asserts POSIX termination of a background tree
+  it
+    .skipIf(process.platform === 'win32')
+    .each([
+      ...leftBehind,
+      [
+        'and that ignores the request to end',
+        systemProgramLeftBehind.replace("'' HUP", "'' HUP TERM"),
+      ],
+    ])('stopping a background command ends what was left behind, %s', async (_case, command) => {
+    const { runId, worker, outcome } = await startBackground(command);
+    // Longer than the terminal needs to end once nothing holds it.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const listed = shellRunsIn(root.id);
+    const stopped = await stopBackgroundCommand(runId, root.id).catch(() => null);
+
+    expect(endedBy(worker)).toBe(true);
+    expect(outcome.running).toBe(true);
+    expect(listed).toEqual([runId]);
+    expect(stopped?.running).toBe(false);
+    expect(shellRunsIn(root.id)).toEqual([]);
   });
+
+  // llm-guardrail-allow: only macOS runs a background command in a terminal
+  it.skipIf(process.platform !== 'darwin')(
+    'what a background command leaves behind still ends with its terminal unless it ignores the hangup',
+    async () => {
+      const { worker, runId, outcome } = await startBackground(
+        'sh -c "sleep 30 & echo $!; exit 3"',
+      );
+      await vi.waitFor(() => expect(shellRunsIn(root.id)).toEqual([]), { timeout: 5_000 });
+      expect(endedBy(worker)).toBe(true);
+      const last = outcome.running
+        ? await readBackgroundCommand(runId, root.id, undefined, vi.fn())
+        : outcome;
+      expect(last.exitCode).toBe(3);
+    },
+  );
+
+  // llm-guardrail-allow: asserts POSIX termination of a background tree
+  it.skipIf(process.platform === 'win32')(
+    'ends every command of an account that is gone and passes on nothing more of it',
+    async () => {
+      const chunks: ShellStreamChunk[] = [];
+      const { worker } = await startBackground(systemProgramLeftBehind, chunks);
+      const talking = await startBackground(
+        "node -e \"console.log(process.pid);process.on('SIGTERM',()=>{console.log('late')});setInterval(()=>{},1000)\"",
+        chunks,
+      );
+      const foreground = await startTree();
+      let asked = false;
+      const waiting = runShellCommand({
+        runId: randomUUID(),
+        root,
+        relativePath: '',
+        command: 'node -e "1"',
+        policy: EMPTY_SHELL_POLICY,
+        sandbox: hostSandbox,
+        approve: async () => {
+          asked = true;
+          await foreground.pending;
+          return { approved: true, allowNetwork: false };
+        },
+        emit: () => undefined,
+      }).catch((error: unknown) => error);
+      await vi.waitFor(() => expect(asked).toBe(true));
+
+      endShellRunsOfAccount();
+
+      await vi.waitFor(() => expect(shellRunsIn(root.id)).toEqual([]), { timeout: 8_000 });
+      expect(endedBy(worker)).toBe(true);
+      expect(endedBy(foreground.grandchild)).toBe(true);
+      expect(await waiting).toBeInstanceOf(ShellCommandRefused);
+      expect(chunks.some(({ chunk }) => chunk.includes('late'))).toBe(false);
+      await expect(
+        readBackgroundCommand(talking.runId, root.id, undefined, vi.fn()),
+      ).rejects.toBeInstanceOf(ShellCommandRefused);
+    },
+    15_000,
+  );
+
+  // llm-guardrail-allow: the process list is a POSIX one
+  it.skipIf(process.platform === 'win32')(
+    'takes a program seen before for its own only while it is the same program',
+    async () => {
+      const program = spawn('sleep', ['30'], { stdio: 'ignore' });
+      try {
+        const pid = program.pid!;
+        const listed = listProgramsNow();
+        const { started } = listed.find((candidate) => candidate.pid === pid)!;
+        const ended = Object.assign(new ChildProcess(), { pid, exitCode: 0 });
+        const seenAt = (at: string) =>
+          programsOf({ child: ended, mark: randomUUID(), seen: new Map([[pid, at]]) }, listed);
+
+        expect(seenAt(started)).toEqual([pid]);
+        expect(seenAt('Thu Jan  1 00:00:00 1970')).toEqual([]);
+      } finally {
+        program.kill('SIGKILL');
+      }
+    },
+  );
 });

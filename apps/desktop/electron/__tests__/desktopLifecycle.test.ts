@@ -253,10 +253,12 @@ vi.mock('../runtime/developerSessionService', async (importOriginal) => ({
 
 let shellRuns = 0;
 const cancelAllShellRuns = vi.fn();
+const endShellRunsOfAccount = vi.fn();
 vi.mock('../runtime/shellService', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   activeShellRunCount: () => shellRuns,
   cancelAllShellRuns,
+  endShellRunsOfAccount,
 }));
 
 let remoteStatus: 'idle' | 'connected' = 'idle';
@@ -1940,5 +1942,18 @@ describe('the account of the app changing while a chat uses this computer', () =
     expect(step.ended()).toBe(false);
     await report(false, null);
     expect(step.ended()).toBe(true);
+  });
+
+  it('ends the commands kept running for the account that is gone, and of no other', async () => {
+    await report(true, 'one@example.com');
+    endShellRunsOfAccount.mockClear();
+    await report(true, 'one@example.com');
+    expect(endShellRunsOfAccount).not.toHaveBeenCalled();
+    await report(true, 'two@example.com');
+    expect(endShellRunsOfAccount).toHaveBeenCalled();
+
+    endShellRunsOfAccount.mockClear();
+    await report(false, null);
+    expect(endShellRunsOfAccount).toHaveBeenCalled();
   });
 });

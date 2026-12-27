@@ -211,6 +211,14 @@ refuses one for an entry edited while it was open and says what the entry is
 now, which is what the user is asked about next; any other refusal ends the
 review with the CLI's reason.
 
+A background command counts as running until the last program it left behind
+has ended, so quitting, stopping it or removing its folder reaches a server
+whose launcher is gone. A program is told to be the command's own by its
+parents, by the terminal session the command has to itself, by a mark in its
+environment, or by its pid together with its start time, never by a pid alone
+(`shellPrograms.ts`). A sign-out or a change of account ends every local
+command, the ones a chat kept running included.
+
 A local command runs under a Seatbelt profile whose write rules follow the
 CLI's (`seatbelt_profile` in the sandbox-policy crate), rule for rule and in
 its order: the write allows; the protected entries by name, in any case

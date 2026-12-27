@@ -1,9 +1,5 @@
-import {
-  spawn,
-  execFile,
-  execFileSync,
-  type ChildProcessWithoutNullStreams,
-} from 'node:child_process';
+import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { promises as fs, type Stats } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -30,6 +26,14 @@ import {
   type WorkspaceRoot,
 } from '@agiworkforce/local-runtime-contract';
 import { PathRefused, resolveWithinRoot } from './pathGuard';
+import {
+  RUN_MARK,
+  hasEnded,
+  listPrograms,
+  listProgramsNow,
+  programsOf,
+  type ProgramOwner,
+} from './shellPrograms';
 import {
   findExecutable,
   hostConfigPaths,
@@ -119,7 +123,7 @@ interface RunningCommand {
 
 const running = new Map<string, RunningCommand>();
 
-interface BackgroundCommand {
+interface BackgroundCommand extends ProgramOwner {
   child: ChildProcessWithoutNullStreams;
   command: string;
   program: string;
@@ -135,13 +139,44 @@ interface BackgroundCommand {
   scratchDirectory: string | null;
   previewTail: string;
   previewUrl: string | null;
+  stopping: boolean;
+  /** Looks at once whether anything of the run is left. */
+  lookAgain: () => void;
+  /** The account it ran for is gone, so nothing it says is passed on or kept. */
+  disowned: boolean;
+  ended: Promise<void>;
 }
 
 const background = new Map<string, BackgroundCommand>();
 
 const PREVIEW_TAIL_CHARS = 4_096;
 
-const TERMINAL_SIZE = `stty rows ${BACKGROUND_SHELL_ROWS} cols ${BACKGROUND_SHELL_COLUMNS} 2>/dev/null; exec "$@"`;
+const LEFT_BEHIND_CHECK_MS = 5_000;
+const STOPPING_CHECK_MS = 100;
+const MAX_KILL_ROUNDS = 3;
+const MAX_LOOKUP_FAILURES = 3;
+/** Time for a program that had to be killed to be gone. */
+const STOPPED_SETTLE_MS = 1_000;
+
+/**
+ * Leads the session of the run's terminal until the last program in it has
+ * ended. While its leader lives a session keeps its terminal to itself, so a
+ * program that its launcher left behind can still be told by it. The hangup is
+ * the one the end of a terminal's first program sends; what ignores it goes on,
+ * and the run with it.
+ */
+const TERMINAL_SESSION = [
+  `stty rows ${BACKGROUND_SHELL_ROWS} cols ${BACKGROUND_SHELL_COLUMNS} 2>/dev/null`,
+  'trap : INT QUIT',
+  '"$@"',
+  'code=$?',
+  'trap : HUP; kill -HUP 0; trap - HUP',
+  'terminal=$(/usr/bin/tty)',
+  'pause=1',
+  'only_leader() { while read -r pid parent; do [ "$pid" = $$ ] || [ "$parent" = $$ ] || return 1; done; }',
+  'until /bin/ps -o pid=,ppid= -t "${terminal#/dev/}" | only_leader; do /bin/sleep $pause; pause=5; done',
+  'exit $code',
+].join('\n');
 const TERMINAL_FEED =
   'exec /usr/bin/script -q /dev/null /bin/sh -c "$0" agi-terminal "$@" < <(exec /bin/cat 2>/dev/null)';
 
@@ -481,9 +516,32 @@ export function cancelAllShellRuns(): void {
   for (const claim of claims.values()) claim.cancelled = true;
   for (const { child } of running.values()) signalProcessTree(child, 'SIGKILL');
   const live = [...background.values()].filter((run) => !run.exited);
-  const descendants = descendantPidsNow(live.flatMap(({ child }) => child.pid ?? []));
-  for (const { child } of live) signalProcessTree(child, 'SIGKILL');
-  for (const pid of descendants) signalProcessGroup(pid, 'SIGKILL');
+  for (const run of live) {
+    run.stopping = true;
+    run.lookAgain();
+  }
+  // Looked up again after each round, for what was started during the one before.
+  for (let round = 0; round < MAX_KILL_ROUNDS; round += 1) {
+    const listed = live.length > 0 ? listProgramsNow() : [];
+    const programs = live.flatMap((run) => programsOf(run, listed));
+    for (const { child } of live) if (!hasEnded(child)) signalProcessTree(child, 'SIGKILL');
+    for (const pid of programs) signalProcessGroup(pid, 'SIGKILL');
+    if (programs.length === 0) return;
+  }
+}
+
+/**
+ * Ends every command, asked for or running, because the account it is for is no
+ * longer the app's. The next account neither sees what they say nor finds them
+ * at work in a folder of this computer.
+ */
+export function endShellRunsOfAccount(): void {
+  for (const [runId, run] of background) {
+    run.disowned = true;
+    run.unread = [];
+    if (run.exited) background.delete(runId);
+  }
+  for (const runId of new Set([...claims.keys(), ...background.keys()])) cancelShellRun(runId);
 }
 
 export function activeShellRunCount(): number {
@@ -856,6 +914,7 @@ function collectBackground(
   emit: RunShellCommandInput['emit'],
 ) {
   return (stream: 'stdout' | 'stderr') => (data: Buffer) => {
+    if (run.disowned) return;
     const text = data.toString('utf8');
     run.previewTail = `${run.previewTail}${text}`.slice(-PREVIEW_TAIL_CHARS);
     run.previewUrl = findLocalPreviewUrl(run.previewTail) ?? run.previewUrl;
@@ -871,15 +930,12 @@ function collectBackground(
 }
 
 function settle(run: BackgroundCommand, ms: number): Promise<void> {
-  if (run.exited) return Promise.resolve();
   return new Promise((resolve) => {
-    const done = () => {
+    const timer = setTimeout(resolve, ms);
+    void run.ended.then(() => {
       clearTimeout(timer);
-      run.child.off('close', done);
       resolve();
-    };
-    const timer = setTimeout(done, ms);
-    run.child.once('close', done);
+    });
   });
 }
 
@@ -902,56 +958,6 @@ function takeOutput(runId: string, run: BackgroundCommand): BackgroundShellOutpu
   };
 }
 
-async function descendantPids(pid: number): Promise<number[]> {
-  const found: number[] = [];
-  let frontier = [pid];
-  while (frontier.length > 0) {
-    const next = (await Promise.all(frontier.map(childPids))).flat();
-    found.push(...next);
-    frontier = next;
-  }
-  return found;
-}
-
-const PGREP = '/usr/bin/pgrep';
-
-function listedPids(stdout: string): number[] {
-  return stdout
-    .split('\n')
-    .map((line) => Number.parseInt(line.trim(), 10))
-    .filter((value) => Number.isInteger(value) && value > 0);
-}
-
-function childPids(pid: number): Promise<number[]> {
-  return new Promise((resolve) => {
-    execFile(PGREP, ['-P', String(pid)], { timeout: 2_000 }, (_error, stdout) => {
-      resolve(listedPids(stdout));
-    });
-  });
-}
-
-/** Windows ends the whole tree in `signalProcessTree`, so there is nothing to look up. */
-function descendantPidsNow(roots: number[]): number[] {
-  const found: number[] = [];
-  let frontier = process.platform === 'win32' ? [] : roots;
-  while (frontier.length > 0) {
-    try {
-      frontier = listedPids(
-        execFileSync(PGREP, ['-P', frontier.join(',')], {
-          encoding: 'utf8',
-          timeout: 2_000,
-          stdio: ['ignore', 'pipe', 'ignore'],
-        }),
-      );
-    } catch {
-      // pgrep exits 1 when none of them has a child.
-      frontier = [];
-    }
-    found.push(...frontier);
-  }
-  return found;
-}
-
 function signalProcessGroup(pid: number, signal: NodeJS.Signals): void {
   try {
     process.kill(-pid, signal);
@@ -965,17 +971,35 @@ function signalProcessGroup(pid: number, signal: NodeJS.Signals): void {
 }
 
 async function stopProcessTree(run: BackgroundCommand): Promise<void> {
-  const pid = run.child.pid;
-  if (run.exited || pid === undefined) return;
-  const descendants = (await descendantPids(pid)).reverse();
-  for (const descendant of descendants) signalProcessGroup(descendant, 'SIGTERM');
+  if (run.exited || run.child.pid === undefined) return;
+  run.stopping = true;
+  await signalPrograms(run, 'SIGTERM');
   run.child.stdin.end();
-  run.child.kill('SIGTERM');
   setTimeout(() => {
-    if (run.exited) return;
-    for (const descendant of descendants) signalProcessGroup(descendant, 'SIGKILL');
-    run.child.kill('SIGKILL');
+    if (!run.exited) void signalPrograms(run, 'SIGKILL');
   }, KILL_GRACE_MS).unref?.();
+}
+
+async function signalPrograms(run: BackgroundCommand, signal: NodeJS.Signals): Promise<void> {
+  const programs = programsOf(run, (await listPrograms()) ?? []);
+  for (const pid of programs.reverse()) signalProcessGroup(pid, signal);
+  if (!hasEnded(run.child)) run.child.kill(signal);
+  run.lookAgain();
+}
+
+/** Resolves once the programs a run left behind when its child ended have ended too. */
+async function nothingLeftOf(run: BackgroundCommand): Promise<void> {
+  if (run.child.pid === undefined) return;
+  let unanswered = 0;
+  while (unanswered < MAX_LOOKUP_FAILURES) {
+    const listed = await listPrograms();
+    if (listed === null) unanswered += 1;
+    else if (programsOf(run, listed).length === 0) return;
+    await new Promise<void>((resolve) => {
+      run.lookAgain = resolve;
+      setTimeout(resolve, run.stopping ? STOPPING_CHECK_MS : LEFT_BEHIND_CHECK_MS).unref?.();
+    });
+  }
 }
 
 function requireBackgroundRun(runId: string, rootId: string): BackgroundCommand {
@@ -1006,8 +1030,10 @@ async function startClaimedBackgroundCommand(
 ): Promise<BackgroundShellOutput> {
   const terminal = process.platform === 'darwin';
   const prepared = await prepareShellCommand(input, terminal, claim);
+  const mark = randomUUID();
   const env: NodeJS.ProcessEnv = {
     ...prepared.env,
+    [RUN_MARK]: mark,
     TERM: 'xterm-256color',
     PAGER: 'cat',
     GIT_PAGER: 'cat',
@@ -1020,7 +1046,7 @@ async function startClaimedBackgroundCommand(
     child = terminal
       ? spawn(
           '/bin/bash',
-          ['-c', TERMINAL_FEED, TERMINAL_SIZE, prepared.spawnCommand, ...prepared.spawnArgs],
+          ['-c', TERMINAL_FEED, TERMINAL_SESSION, prepared.spawnCommand, ...prepared.spawnArgs],
           { cwd: prepared.cwd.absolute, env, shell: false, windowsHide: true },
         )
       : spawn(prepared.spawnCommand, prepared.spawnArgs, {
@@ -1036,6 +1062,7 @@ async function startClaimedBackgroundCommand(
   }
   child.stdin.on('error', () => undefined);
 
+  let markEnded: () => void = () => undefined;
   const run: BackgroundCommand = {
     child,
     command: prepared.command,
@@ -1052,6 +1079,14 @@ async function startClaimedBackgroundCommand(
     scratchDirectory: prepared.scratchDirectory,
     previewTail: '',
     previewUrl: null,
+    mark,
+    seen: new Map(),
+    stopping: false,
+    lookAgain: () => undefined,
+    disowned: false,
+    ended: new Promise((resolve) => {
+      markEnded = resolve;
+    }),
   };
   background.set(input.runId, run);
 
@@ -1060,6 +1095,8 @@ async function startClaimedBackgroundCommand(
     run.exitCode = code;
     run.child.stdin.end();
     removeScratch(run.scratchDirectory);
+    if (run.disowned) background.delete(input.runId);
+    markEnded();
   };
   const collect = collectBackground(run, input.runId, input.emit);
   run.child.stdout.on('data', collect('stdout'));
@@ -1068,7 +1105,7 @@ async function startClaimedBackgroundCommand(
     run.unread.push(`\n${error.message}\n`);
     finish(null);
   });
-  run.child.on('close', (code) => finish(code));
+  run.child.on('close', (code) => void nothingLeftOf(run).then(() => finish(code)));
 
   await settle(run, BACKGROUND_SHELL_FIRST_OUTPUT_MS);
   return takeOutput(input.runId, run);
@@ -1105,6 +1142,6 @@ export async function stopBackgroundCommand(
 ): Promise<BackgroundShellOutput> {
   const run = requireBackgroundRun(runId, rootId);
   await stopProcessTree(run);
-  await settle(run, KILL_GRACE_MS);
+  await settle(run, KILL_GRACE_MS + STOPPED_SETTLE_MS);
   return takeOutput(runId, run);
 }
