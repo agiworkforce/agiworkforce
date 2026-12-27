@@ -27,9 +27,11 @@ export function StaleSessionRecovery({
   const clear = useCallback(() => {
     setFailed(false);
     setTimedOut(false);
-    void signOut({ redirectUrl: loginUrl, redirectWithoutSession: true }).catch(() =>
-      setFailed(true),
-    );
+    void signOut({
+      byPerson: false,
+      redirectUrl: loginUrl,
+      redirectWithoutSession: true,
+    }).catch(() => setFailed(true));
   }, [loginUrl, signOut]);
 
   useEffect(() => {

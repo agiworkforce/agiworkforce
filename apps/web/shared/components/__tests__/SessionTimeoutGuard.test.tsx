@@ -40,7 +40,11 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
 
 import type { LogoutScope } from '@shared/stores/authentication-store';
 import { keepUnsentWork, noteLoggedOutByPerson } from '@shared/stores/kept-unsent-work';
-import { notePageLoggedOut } from '@shared/stores/page-account';
+import {
+  __resetPageAccountForTests,
+  notePageAccount,
+  notePageLoggedOut,
+} from '@shared/stores/page-account';
 import { noteSignedInAccount, takeSessionEndedWhileShown } from '@shared/stores/session-note';
 import { SessionTimeoutGuard } from '../SessionTimeoutGuard';
 
@@ -65,6 +69,8 @@ function showPage(next: DocumentVisibilityState) {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  // Most tests here hold no session cookie, and without one a product page is covered at once.
+  window.history.replaceState(null, '', '/pricing');
   vi.setSystemTime(new Date('2026-12-06T10:00:00Z'));
   vi.stubGlobal(
     'fetch',
@@ -530,6 +536,7 @@ describe('SessionTimeoutGuard once a session is over that did not end by itself'
 
   afterEach(() => {
     cleanup();
+    __resetPageAccountForTests();
     mocks.auth.user = { id: 'u1' };
     document.title = '';
     document.cookie = '__client_uat=; path=/; max-age=0';
@@ -611,6 +618,44 @@ describe('SessionTimeoutGuard once a session is over that did not end by itself'
       expect(reload).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['/', '%2F%3Fm%3D1'],
+      ['/agi-work', '%2Fagi-work%3Fm%3D1'],
+      ['/agi-code', '%2Fagi-code%3Fm%3D1'],
+    ])(
+      'asks for a sign-in at %s, where a page load would bring the page for visitors',
+      async (address, returnTo) => {
+        openAt(address);
+        cookiesChange('0', '');
+        expect(screen.getByRole('alertdialog', { name: 'You are logged out' })).toBeInTheDocument();
+        expect(isCovered()).toBe(true);
+        await advance(11_000);
+        expect(replace).toHaveBeenCalledExactlyOnceWith(`/login?redirectTo=${returnTo}`);
+        expect(reload).not.toHaveBeenCalled();
+        expect(takeSessionEndedWhileShown()).toBe(true);
+      },
+    );
+
+    it('gives the tab its title back when the session was only gone for a moment', async () => {
+      notePageAccount('u1');
+      openAt('/chat/1');
+      cookiesChange('0', '');
+      expect(document.title).not.toContain('lawyer');
+      cookiesChange('1760000001', TOKEN);
+      await advance(10);
+      expect(document.title).toBe('A letter to my lawyer');
+    });
+
+    it('keeps that title from another account that signed in meanwhile', async () => {
+      notePageAccount('u1');
+      openAt('/chat/1');
+      cookiesChange('0', '');
+      cookiesChange('1760000001', `h.${btoa(JSON.stringify({ sub: 'u2', sid: 'session-2' }))}.s`);
+      await advance(10);
+      expect(isCovered()).toBe(false);
+      expect(document.title).not.toContain('lawyer');
+    });
+
     it('stays on a page that has words of its own for a visitor', async () => {
       openAt('/pricing');
       cookiesChange('0', '');
@@ -621,10 +666,10 @@ describe('SessionTimeoutGuard once a session is over that did not end by itself'
     });
 
     describe('and the server refused the account while the cookies still name it', () => {
-      function openWithoutAccount() {
+      function openWithoutAccount(address = '/chat/1') {
         mocks.auth.user = null as never;
         Object.assign(mocks.auth, { initialized: true });
-        return openAt('/chat/1');
+        return openAt(address);
       }
 
       afterEach(() => {
@@ -638,6 +683,14 @@ describe('SessionTimeoutGuard once a session is over that did not end by itself'
           '/session-expired?redirectTo=%2Fchat%2F1%3Fm%3D1',
         );
         expect(reload).not.toHaveBeenCalled();
+      });
+
+      it.each(['/', '/agi-work', '/agi-code'])('goes there from %s too', async (address) => {
+        openWithoutAccount(address);
+        await advance(11_000);
+        expect(replace).toHaveBeenCalledExactlyOnceWith(
+          `/session-expired?redirectTo=${encodeURIComponent(`${address}?m=1`)}`,
+        );
       });
 
       it('waits for a tab nobody looks at, whose session may only have to be renewed', async () => {

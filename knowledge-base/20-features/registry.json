@@ -55500,7 +55500,7 @@
    ],
    "how_it_should_work": [
     "The site ships a web app manifest: name, standalone display, icons, start URL '/' (apps/web/app/manifest.ts:4-30).",
-    "For a signed-in visitor, '/' is rewritten to the chat root (apps/web/proxy.ts buildHomeResponse, CHAT_ROOT_PATH). A signed-out visitor keeps the marketing page.",
+    "For a signed-in visitor, '/' is rewritten to the chat root (apps/web/proxy.ts buildProductRewriteResponse; the addresses are in apps/web/lib/product-rewrites.ts). A signed-out visitor keeps the marketing page.",
     "Offline: the composer tracks the online state (ChatComposerNew.tsx:842), refuses to send with a notice, and keeps the draft (ChatComposerNew.tsx:3588-3590, 4806). The shared offline indicator is mounted in the app runtime (AppRuntimeMounts.tsx:25; OfflineIndicator.tsx:31).",
     "The only service worker caches nothing and intercepts no fetches (public/sw.js:4-7), so there is no offline page and no read-only cache of old content.",
     "The offline queue module is started by the indicator but only the code feature enqueues into it (features/code/hooks/use-local-session.ts:813). Chat does not use it."

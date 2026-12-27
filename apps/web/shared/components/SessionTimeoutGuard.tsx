@@ -10,7 +10,7 @@ import { useSessionTimeout } from '@shared/hooks/useSessionTimeout';
 import { coverAccount, uncoverAccount } from '@shared/lib/account-cover';
 import { authService } from '@shared/services/authentication-manager';
 import { useAuthStore } from '@shared/stores/authentication-store';
-import { onPageLoggedOut } from '@shared/stores/page-account';
+import { onPageLoggedOut, pageAccountIsHeld } from '@shared/stores/page-account';
 import { usedUpSessionId } from '@shared/stores/session-note';
 import { hasClerkSessionCookie } from '@/lib/clerk-session';
 
@@ -61,14 +61,14 @@ export function SessionTimeoutGuard() {
 
   // Takes over from `AccountCoverScript`, which can have set it before this ran.
   const isCovered = isTimedOut || hasLoggedOut || isOver;
-  const accountStaysRef = useRef(true);
+  const leftHereRef = useRef(false);
   useLayoutEffect(() => {
-    accountStaysRef.current = !(isLoggedOut || hasLoggedOut || isOver);
-  }, [hasLoggedOut, isLoggedOut, isOver]);
+    leftHereRef.current = isLoggedOut || hasLoggedOut;
+  }, [hasLoggedOut, isLoggedOut]);
   useLayoutEffect(() => {
     if (isCovered) {
       coverAccount();
-      return () => uncoverAccount({ accountStays: accountStaysRef.current });
+      return () => uncoverAccount({ accountStays: !leftHereRef.current && pageAccountIsHeld() });
     }
     if (usedUpSessionId() === null) uncoverAccount({ accountStays: true });
     return undefined;

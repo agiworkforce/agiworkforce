@@ -1,4 +1,4 @@
-import { clerkSessionSubject } from '@/lib/clerk-session';
+import { clerkSessionEnded, clerkSessionSubject } from '@/lib/clerk-session';
 
 /** Names, for one tab, the documents whose composer drafts it follows on. */
 export const DRAFT_DOCUMENT_OWNER_KEY = 'agi-composer-draft:document-owner';
@@ -47,6 +47,14 @@ export function onPageLoggedOut(listener: (redirectUrl?: string) => void): () =>
  */
 export function pageAuthorId(): string | null {
   return shown ?? lastShown;
+}
+
+/** Whether this browser holds a session that is, as far as it says, of the account on this page. */
+export function pageAccountIsHeld(): boolean {
+  if (clerkSessionEnded()) return false;
+  const held = clerkSessionSubject();
+  const author = pageAuthorId();
+  return held === null || author === null || held === author;
 }
 
 /** Whose saved words this page may show: until the account is resolved, whoever the session names. */

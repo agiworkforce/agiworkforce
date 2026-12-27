@@ -308,6 +308,7 @@ export function StepUpDialog({
     setError(null);
     try {
       await signOut({
+        byPerson: true,
         redirectUrl: signInAgainUrl(),
         redirectWithoutSession: true,
         ...(authority ? { sessionId: authority.session.sessionId } : {}),

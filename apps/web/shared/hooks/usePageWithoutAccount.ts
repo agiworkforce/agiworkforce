@@ -1,10 +1,12 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { isProductPath } from '@agiworkforce/types/product-routes';
+import { buildLoginUrl } from '@/features/auth/authRoutes';
 import {
   clerkSessionEnded,
   hasClerkSessionCookie,
   subscribeToClerkSessionChange,
 } from '@/lib/clerk-session';
+import { productRewriteOf } from '@/lib/product-rewrites';
 import { sessionExpiredRedirect } from '@/lib/server/session-expired';
 import { useAuthStore } from '@shared/stores/authentication-store';
 import { noteSessionEndedWhileShown } from '@shared/stores/session-note';
@@ -12,8 +14,9 @@ import { sessionStanding } from '@shared/stores/session-standing';
 
 const MOVE_LIMIT_MS = 10 * 1000;
 
-/** Outside these paths a page has words of its own for a visitor and stays. */
-const pageNeedsAccount = () => isProductPath(window.location.pathname);
+const standsForVisitorsPage = () => productRewriteOf(window.location.pathname) !== null;
+/** Outside the product a page has words of its own for a visitor and stays. */
+const pageNeedsAccount = () => isProductPath(window.location.pathname) || standsForVisitorsPage();
 const sessionIsOver = () => clerkSessionEnded() && pageNeedsAccount();
 const notOnServer = () => false;
 
@@ -37,9 +40,23 @@ export function usePageWithoutAccount({ leaving }: { leaving: boolean }): boolea
     let timer: ReturnType<typeof setTimeout>;
     const move = () => {
       if (!pageNeedsAccount()) return;
+      const { pathname, search } = window.location;
+      const address = `${pathname}${search}`;
       if (!hasClerkSessionCookie()) {
         // Also when no lookup had said yet whose page this is, which the account store goes by.
         noteSessionEndedWhileShown();
+        if (standsForVisitorsPage()) {
+          // Loaded again without a session it is the page for visitors, which says nothing of the end.
+          window.location.replace(
+            buildLoginUrl({
+              redirectTo: address,
+              requestedRedirect: true,
+              desktopSurface: false,
+              authRetry: false,
+            }),
+          );
+          return;
+        }
         // The server sends this address to sign-in, and brings the person back to it.
         window.location.reload();
       } else if (document.visibilityState === 'hidden') {
@@ -47,8 +64,7 @@ export function usePageWithoutAccount({ leaving }: { leaving: boolean }): boolea
         wait();
       } else {
         // The server refused a session this browser still holds. That page finds out which is right.
-        const { pathname, search } = window.location;
-        window.location.replace(sessionExpiredRedirect(`${pathname}${search}`));
+        window.location.replace(sessionExpiredRedirect(address));
       }
     };
     const wait = () => {

@@ -263,9 +263,9 @@ First run: to confirm
 | 25 | Input limits | Press Escape | The cover stays until the home page is there | 60 s |
 | 26 | Session ends while idle | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
 | 27 | Session ends while idle | Set up SIGN-IN premium | A signed-in page | 20 s |
-| 28 | Session ends while idle | Open your chat in five tabs | The chat shows in each | 30 s |
+| 28 | Session ends while idle | Open your chat in five tabs, and `http://localhost:3000/` and `http://localhost:3000/agi-work` in two more | The chat shows in the five, a new chat in the two | 30 s |
 | 29 | Session ends mid-action | Type `half a thought` in the message box of the last tab | The words are in the box | 2 s |
-| 30 | Session ends while idle | Set up SESSION-REVOKED | Every tab is on a sign-in page with "Your session ended. Sign in again to continue."; none stays on grey shapes, and the words do not show again | 100 s |
+| 30 | Session ends while idle | Set up SESSION-REVOKED | Every tab is on a sign-in page with "Your session ended. Sign in again to continue.", or, for the two short addresses, on the page for visitors; none stays on grey shapes, and the words do not show again | 100 s |
 
 ### Pass
 
