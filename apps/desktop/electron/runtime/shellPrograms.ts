@@ -270,16 +270,16 @@ export async function createScratchFolder(around: string): Promise<string> {
   return fs.mkdtemp(path.join(around, SCRATCH_PREFIX));
 }
 
-/** Notes which folder a scratch folder is, as soon as it is made. */
+/** Notes which folder a scratch folder is, as soon as it is made, and makes the closed one. */
 export async function recordScratch(scratch: string): Promise<ScratchRecord> {
   const around = path.dirname(scratch);
   // Named like the scratch folders, so a rule for all of those covers it as well.
-  const shared = path.join(around, `${SCRATCH_PREFIX}closed`);
-  await fs.mkdir(shared, { mode: 0o700 }).catch(() => undefined);
+  const beside = await createScratchFolder(around);
   const own = lookAtFolder(scratch);
-  const closed = lookAtFolder(shared) ?? lookAtFolder(await createScratchFolder(around));
-  if (!own || !closed) throw new Error('The scratch folder of a command is not there.');
-  return { own, around, closed };
+  const closed = lookAtFolder(beside);
+  if (own && closed) return { own, around, closed };
+  await fs.rm(beside, { recursive: true, force: true });
+  throw new Error('The scratch folder of a command is not there.');
 }
 
 /** Asks for the programs in the sandbox of each run, which `kill` ends at once. */

@@ -395,6 +395,20 @@ function restoreHostFor(extensionId: string, port: number): void {
   }
 }
 
+/**
+ * Lets go of the browser that was paired: what it waits for and what it was asked.
+ * A request it left parked would otherwise be given the next command.
+ */
+function dropBrowserWork(reason: string): void {
+  for (const waiter of pollWaiters.splice(0)) waiter(null);
+  for (const [id] of pendingResults) {
+    takePendingResult(id)?.reject(new BrowserBridgeError(reason, 'not-paired'));
+  }
+  pendingResults.clear();
+  queuedCommands.length = 0;
+  forgetPolling();
+}
+
 function completePairing(extensionId: string, port: number): Record<string, unknown> {
   const before = readPairing();
   const { manifestPaths } = installHostFor(extensionId, port);
@@ -406,6 +420,7 @@ function completePairing(extensionId: string, port: number): Record<string, unkn
     else removeHostFiles();
     throw error;
   }
+  dropBrowserWork('A new pairing took the place of the browser that was asked.');
   publishState();
   return {
     token: record.pairToken,
@@ -1170,16 +1185,8 @@ export function installHostForPairedExtension(): string[] {
  */
 export function removeHostAndPairing(): void {
   clearPairing();
-  for (const waiter of pollWaiters.splice(0)) waiter(null);
-  for (const [id] of pendingResults) {
-    takePendingResult(id)?.reject(
-      new BrowserBridgeError('The browser is no longer paired with this Mac.', 'not-paired'),
-    );
-  }
-  pendingResults.clear();
-  queuedCommands.length = 0;
+  dropBrowserWork('The browser is no longer paired with this Mac.');
   removeHostFiles();
-  forgetPolling();
   publishState();
 }
 

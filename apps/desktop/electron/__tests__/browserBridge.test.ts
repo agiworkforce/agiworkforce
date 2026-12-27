@@ -497,6 +497,7 @@ describe('loopback pairing bridge', () => {
   async function nativeMessage(
     message: Record<string, unknown>,
     pairToken: string | null | undefined = context.pairingStore.readPairing()?.pairToken,
+    extensionId = EXTENSION_ID,
   ) {
     const response = await fetch(url('/native/message'), {
       method: 'POST',
@@ -504,7 +505,7 @@ describe('loopback pairing bridge', () => {
         'Content-Type': 'application/json',
         'X-Native-Host-Token': context.pairingStore.hostToken(),
       },
-      body: JSON.stringify({ extensionId: EXTENSION_ID, pairToken, message }),
+      body: JSON.stringify({ extensionId, pairToken, message }),
     });
     expect(response.status).toBe(200);
     return response.json() as Promise<Record<string, unknown>>;
@@ -721,6 +722,97 @@ describe('loopback pairing bridge', () => {
       context.bridge.sendBrowserCommand('browser_read_page', {}, undefined, controller.signal),
     ).rejects.toMatchObject({ code: 'cancelled' });
     expect(context.bridge.pairingState().paired).toBe(false);
+  });
+
+  /** Pairs as the person does, and answers with the token the browser was given, or null. */
+  async function pairBrowser(id: string): Promise<string | null> {
+    const { prompt } = await requestPairing(id);
+    const answer = await fetch(url('/pair/confirm'), {
+      method: 'POST',
+      headers: fromExtension(id),
+      body: JSON.stringify({ requestId: prompt.requestId, code: prompt.code }),
+    });
+    return answer.ok ? ((await answer.json()) as { token: string }).token : null;
+  }
+
+  describe('a pairing that takes the place of another', () => {
+    const poll = (token: string | null, id: string) =>
+      nativeMessage(
+        { type: NATIVE_BROWSER_POLL_MESSAGE, version: BROWSER_COMMAND_PROTOCOL_VERSION },
+        token,
+        id,
+      );
+    /** A browser that waits for work, once the app has its request. */
+    const parked = async (token: string | null, id: string) => {
+      const answer = { waiting: poll(token, id) };
+      await vi.waitFor(() => expect(context.bridge.pairingState().connected).toBe(true));
+      return answer;
+    };
+
+    it.each([
+      ['another browser', OTHER_EXTENSION],
+      ['the same browser again', EXTENSION_ID],
+    ])('sends what comes next to %s and nothing to the one before', async (_case, next) => {
+      const first = await pairBrowser(EXTENSION_ID);
+      const { waiting } = await parked(first, EXTENSION_ID);
+
+      const second = await pairBrowser(next);
+      expect(second).not.toBeNull();
+      expect(context.bridge.pairingState().connected).toBe(false);
+      const pending = context.bridge.sendBrowserCommand('browser_read_page', { note: 'private' });
+      pending.catch(() => undefined);
+
+      expect(await waiting).toMatchObject({ success: true, command: null });
+      expect(await poll(second, next)).toMatchObject({
+        success: true,
+        command: { command: 'browser_read_page', args: { note: 'private' } },
+      });
+      context.bridge.removeHostAndPairing();
+    });
+
+    it('fails what the browser before was asked, delivered or not', async () => {
+      const first = await pairBrowser(EXTENSION_ID);
+      const { waiting } = await parked(first, EXTENSION_ID);
+      const delivered = context.bridge.sendBrowserCommand('browser_read_page', {});
+      const queued = context.bridge.sendBrowserCommand('browser_read_page', { note: 'old' });
+      const failures = Promise.all(
+        [delivered, queued].map((command) => command.catch((error: unknown) => error)),
+      );
+      expect(await waiting).toMatchObject({ command: { command: 'browser_read_page' } });
+
+      const second = await pairBrowser(OTHER_EXTENSION);
+      const settled = await Promise.race([
+        failures,
+        new Promise((resolve) => setTimeout(resolve, 1_000, 'still waiting')),
+      ]);
+      expect(settled).toEqual([
+        expect.objectContaining({ code: 'not-paired' }),
+        expect.objectContaining({ code: 'not-paired' }),
+      ]);
+
+      const { waiting: work } = await parked(second, OTHER_EXTENSION);
+      const pending = context.bridge.sendBrowserCommand('browser_read_page', { note: 'new' });
+      pending.catch(() => undefined);
+      expect(await work).toMatchObject({ command: { args: { note: 'new' } } });
+      context.bridge.removeHostAndPairing();
+    });
+
+    it('leaves the browser before at work when the new pairing cannot be saved', async () => {
+      const store = path.join(userData, 'browser-pairing.json');
+      const first = await pairBrowser(EXTENSION_ID);
+      const { waiting } = await parked(first, EXTENSION_ID);
+      const restore = blockStoreFile(store);
+      try {
+        expect(await pairBrowser(OTHER_EXTENSION)).toBeNull();
+      } finally {
+        restore();
+      }
+      expect(context.bridge.pairingState().connected).toBe(true);
+      const pending = context.bridge.sendBrowserCommand('browser_read_page', { note: 'kept' });
+      pending.catch(() => undefined);
+      expect(await waiting).toMatchObject({ command: { args: { note: 'kept' } } });
+      context.bridge.removeHostAndPairing();
+    });
   });
 
   describe('when the pairing cannot be saved', () => {

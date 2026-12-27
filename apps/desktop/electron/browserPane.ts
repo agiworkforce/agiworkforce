@@ -132,7 +132,12 @@ export function blockBrowserSite(host: string): BrowserSites {
 
 function allowBrowserSite(site: string): void {
   const current = readBrowserSites();
-  if (current.allowed.includes(site) || current.allowed.length >= MAX_BROWSER_SITES) return;
+  if (current.allowed.includes(site)) return;
+  if (current.allowed.length >= MAX_BROWSER_SITES) {
+    throw new BrowserPaneRefused(
+      `Up to ${MAX_BROWSER_SITES} sites can be allowed. Remove one in Settings to allow another.`,
+    );
+  }
   saveBrowserSites({ ...current, allowed: [...current.allowed, site] });
 }
 
@@ -276,7 +281,7 @@ async function navigate(pane: Pane, url: string, askedBy: string | null = null):
 /** An address the page in the pane asked for. No caller waits, so a failure is told in a dialog. */
 function follow(pane: Pane, url: string, askedBy: string): void {
   navigate(pane, url, askedBy).catch((error: unknown) => {
-    if (!(error instanceof StoreWriteError)) {
+    if (!(error instanceof StoreWriteError || error instanceof BrowserPaneRefused)) {
       console.warn('[browser-pane] a link could not be followed:', error);
       return undefined;
     }

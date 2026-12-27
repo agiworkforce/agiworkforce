@@ -178,6 +178,7 @@ const ends = [
 // llm-guardrail-allow: only macOS has a sandbox here
 describe.skipIf(process.platform !== 'darwin')('what is in the sandbox of a run', () => {
   let scratch: string;
+  const closed = new Set<string>();
 
   beforeEach(async () => {
     const around = await fs.realpath(os.tmpdir());
@@ -188,16 +189,19 @@ describe.skipIf(process.platform !== 'darwin')('what is in the sandbox of a run'
     own.clear();
     lookups.boxed = null;
     lookups.justBefore = null;
-    await fs.rm(scratch, { recursive: true, force: true });
+    for (const made of [scratch, ...closed]) await fs.rm(made, { recursive: true, force: true });
+    closed.clear();
   });
 
   /** As a run whose first program has ended, so that only its sandbox tells what is left. */
   async function runWith(scratchDirectory: string) {
+    const record = await recordScratch(scratchDirectory);
+    closed.add(record.closed.path);
     return {
       child: Object.assign(new ChildProcess(), { pid: 1, exitCode: 0 }),
       startedAtMs: Date.now(),
       group: null,
-      scratch: await recordScratch(scratchDirectory),
+      scratch: record,
       seen: new Map<number, string>(),
     };
   }
@@ -261,6 +265,18 @@ describe.skipIf(process.platform !== 'darwin')('what is in the sandbox of a run'
     expect(await look(run)).toEqual({ programs: [], certain: false });
     await fs.mkdir(scratch);
     expect(await look(run)).toEqual({ programs: [], certain: false });
+  });
+
+  it('stays known for a run when the closed folder of another one is lost', async () => {
+    const run = await runWith(scratch);
+    const other = await runWith(
+      await fs.mkdtemp(path.join(path.dirname(scratch), 'agi-shell-scratch-')),
+    );
+    closed.add(other.scratch.own.path);
+    const pids = await startIn(inScratch());
+    await fs.rm(other.scratch.closed.path, { recursive: true });
+    expect(await look(other)).toEqual({ programs: [], certain: false });
+    expect(await look(run)).toEqual({ programs: pids, certain: true });
   });
 
   it('is not a program whose own sandbox may write below the temporary folder', async () => {
@@ -713,6 +729,31 @@ describe.skipIf(process.platform === 'win32')(
         expect(isAlive(pid)).toBe(false);
       },
       15_000,
+    );
+
+    // llm-guardrail-allow: only macOS has a sandbox here
+    it.skipIf(process.platform !== 'darwin')(
+      'leaves none of its folders in the temporary folder',
+      async () => {
+        const temporary = await fs.mkdtemp(
+          path.join(await fs.realpath(os.tmpdir()), 'agi-temporary-'),
+        );
+        vi.stubEnv('TMPDIR', temporary);
+        try {
+          await runShellCommand(input('sh -c "exit 0"'));
+          const kept = await startBackgroundCommand(input('sh -c "exit 0"'));
+          expect(kept.running).toBe(false);
+          const refused = input('sh -c "exit 0"');
+          refused.relativePath = 'not-there';
+          await expect(runShellCommand(refused)).rejects.toThrow();
+          await vi.waitFor(async () => expect(await fs.readdir(temporary)).toEqual([]), {
+            timeout: 3_000,
+          });
+        } finally {
+          vi.unstubAllEnvs();
+          await fs.rm(temporary, { recursive: true, force: true });
+        }
+      },
     );
 
     it('is not listed when nothing is left', async () => {

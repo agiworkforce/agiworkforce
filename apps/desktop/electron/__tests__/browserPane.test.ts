@@ -214,6 +214,48 @@ describe('the browser pane', () => {
     expect(state.refusedHost).toBe('tracker.example');
   });
 
+  describe('when as many sites are allowed as can be', () => {
+    const FULL = /Up to 200 sites can be allowed/u;
+    beforeEach(async () => {
+      const allowed = Array.from({ length: 200 }, (_, index) => `site${index}.example`);
+      const file = path.join(userData.dir, 'desktop-browser-sites.json');
+      await fs.writeFile(file, JSON.stringify({ allowed, blocked: [] }));
+    });
+
+    it('opens no other site and says why, and still opens those', async () => {
+      const pane = await load();
+      const window = fakeWindow();
+      showMessageBox.mockResolvedValueOnce({ response: 1 });
+      await expect(pane.openBrowserPane(window as never, BOUNDS, 'example.com')).rejects.toThrow(
+        FULL,
+      );
+      expect(views[0]?.webContents.loadURL).not.toHaveBeenCalled();
+      expect(pane.browserPaneState(window as never).refusedHost).toBe('example.com');
+      expect(pane.readBrowserSites().allowed).toHaveLength(200);
+
+      const known = await pane.navigateBrowserPane(window as never, 'site7.example');
+      expect(known.refusedHost).toBeNull();
+      expect(showMessageBox).toHaveBeenCalledTimes(1);
+    });
+
+    it('says so in a dialog when a link asked', async () => {
+      const pane = await load();
+      await pane.openBrowserPane(fakeWindow() as never, BOUNDS, 'localhost:3000');
+      const contents = views[0]?.webContents as FakeContents;
+      showMessageBox.mockResolvedValueOnce({ response: 1 });
+      showMessageBox.mockResolvedValueOnce({ response: 0 });
+
+      contents.openHandler?.({ url: 'https://elsewhere.example/' });
+
+      await vi.waitFor(() => expect(showMessageBox).toHaveBeenCalledTimes(2));
+      expect(showMessageBox.mock.calls[1]?.[1]).toMatchObject({
+        type: 'error',
+        message: expect.stringMatching(FULL),
+      });
+      expect(contents.loadURL).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('when the site lists cannot be saved', () => {
     const NOT_SAVED = /could not be saved on this computer/u;
     const store = () => path.join(userData.dir, 'desktop-browser-sites.json');

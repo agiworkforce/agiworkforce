@@ -475,9 +475,10 @@ async function createScratch(): Promise<string> {
   return scratch;
 }
 
-function removeScratch(directory: string | null): void {
-  if (!directory) return;
-  fs.rm(directory, { recursive: true, force: true }).catch(() => undefined);
+function removeScratch(directory: string | null, record: ScratchRecord | null = null): void {
+  for (const folder of [directory, record?.closed.path]) {
+    if (folder) fs.rm(folder, { recursive: true, force: true }).catch(() => undefined);
+  }
 }
 
 function taskkill(child: ChildProcessWithoutNullStreams): void {
@@ -664,7 +665,7 @@ function trackCommand(
 function forgetCommand(run: StartedCommand): void {
   run.exited = true;
   started.delete(run);
-  removeScratch(run.scratchDirectory);
+  removeScratch(run.scratchDirectory, run.scratch);
   run.markEnded();
 }
 
@@ -828,12 +829,12 @@ async function prepareShellCommand(
       spawnCommand = planned.command;
       spawnArgs = planned.args;
     } catch (error) {
-      removeScratch(scratchDirectory);
+      removeScratch(scratchDirectory, scratch);
       throw error;
     }
   }
   if (claim.cancelled) {
-    removeScratch(scratchDirectory);
+    removeScratch(scratchDirectory, scratch);
     throw cancelledBeforeStart(claim);
   }
   return {
@@ -890,7 +891,7 @@ async function runClaimedCommand(
         detached: process.platform !== 'win32',
       });
     } catch (error) {
-      removeScratch(scratchDirectory);
+      removeScratch(scratchDirectory, prepared.scratch);
       reject(error);
       return;
     }
@@ -1177,7 +1178,7 @@ async function startClaimedBackgroundCommand(
           detached: process.platform !== 'win32',
         });
   } catch (error) {
-    removeScratch(prepared.scratchDirectory);
+    removeScratch(prepared.scratchDirectory, prepared.scratch);
     throw error;
   }
   child.stdin.on('error', () => undefined);

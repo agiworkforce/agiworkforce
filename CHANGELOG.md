@@ -26,6 +26,8 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 - When a safety choice cannot be saved on your computer, the app says so and no longer shows it as done. This covers sites you block or allow in the browser pane, pairing and unpairing Chrome, apps you never allow, removing a folder and turning off computer use.
 - Settings now says correctly what Chrome and the app ask before a chat works in your paired Chrome.
+- When you pair another browser, or the same one again, the browser that was paired before gets no more work from the app, not even the next request.
+- When 200 sites are allowed in the browser pane, Allow for one more says that the list is full instead of doing nothing.
 - Pressing Stop just as a reply asks to run a command or write a file on your computer reliably prevents it, and Stop also ends a step that was under way before the window was reloaded.
 - Signing out or switching accounts ends the steps chats are carrying out on your computer, closes their open questions and drops their results. A question nobody answers closes by itself after 15 minutes.
 - Quitting the app, stopping a command or removing its folder also ends a server or other program which that command left running. Until then the command stays in the list of what is running.
