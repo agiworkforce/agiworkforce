@@ -360,7 +360,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - The workspace menu names single sign-on only once it is available.
 - A question that names a chat, a project or a file keeps its buttons in view when the name is one very long word.
 - The name of a project that is one very long word breaks into lines on the project's page, instead of running past both edges.
-- Double-clicking a chat that is not open opens it with its name ready to be changed, and every letter you type goes into the name, also while the chat is still loading. An archived chat, or one further down in a project, stays in view in the list.
+- Double-clicking a chat that is not open opens it with its name ready to be changed, and every letter you type goes into the name, also while the chat is still loading. The name is saved when you press Return or click elsewhere, never while you are still typing. An archived chat, or one further down in a project, stays in view in the list.
 - A chat or a cloud coding session you rename shows its new name at once. When the name cannot be saved, the old one comes back and a notice says so. A list or chat that was still loading no longer brings the old name back.
 - "Needs you" leaves the list of chats once the request has run out of time or a newer message has taken its place.
 - Folding a step whose permission request has expired leaves no empty space in the chat.

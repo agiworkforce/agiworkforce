@@ -24,13 +24,12 @@ import { isImeComposingKey } from '../lib/ime-composition';
 import { Menu, MenuItem, MenuSeparator, MenuSubmenu } from './Menu';
 import { INLINE_EDIT_ATTRIBUTE } from './escape-guard';
 import {
-  carriedRename,
+  beginRename,
   dropRename,
   expectSecondPress,
-  holdRename,
-  holdsRename,
   leaveRename,
   offerRename,
+  takeRename,
 } from './rename-draft';
 import { resolveProjectIcon, resolveProjectAccentHex, hasKnownProjectIcon } from './project-icons';
 import { timeAgo, toSafeDate } from './temporal';
@@ -112,11 +111,10 @@ function SessionItemBase({
   onMarkUnread,
 }: SessionItemProps) {
   const { t } = useUiTranslation('chat');
-  const [carriedName] = useState(() => carriedRename(session.id)?.value ?? null);
-  const [isRenaming, setIsRenaming] = useState(carriedName !== null);
+  const [isRenaming, setIsRenaming] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [renameValue, setRenameValue] = useState(carriedName ?? session.title);
-  const outlivesPageRef = useRef(carriedName !== null);
+  const [renameValue, setRenameValue] = useState(session.title);
+  const outlivesPageRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const agoId = useId();
   // The row this instance renders for is tied to session.id, not to its index
@@ -136,20 +134,18 @@ function SessionItemBase({
   // Every way into rename starts from the title the row shows now. The field's
   // first value is the title the row mounted with, which a rename from another
   // tab, the server's auto-title or an earlier rename has since replaced.
-  const startRename = () => {
+  const openField = (outlivesPage: boolean) => {
+    outlivesPageRef.current = outlivesPage;
     setRenameValue(session.title);
     setIsRenaming(true);
   };
-
-  const renameByDoubleClick = () => {
-    outlivesPageRef.current = !isActive;
-    startRename();
-  };
+  const startRename = () => openField(false);
+  const goOnWithName = () => openField(true);
+  const closeField = () => setIsRenaming(false);
 
   const endRename = () => {
-    outlivesPageRef.current = false;
-    dropRename(session.id);
-    setIsRenaming(false);
+    dropRename(inputRef.current);
+    closeField();
   };
 
   const submitRename = () => {
@@ -157,13 +153,15 @@ function SessionItemBase({
     endRename();
   };
 
-  const latestRef = useRef({ saveName, renameByDoubleClick });
+  const latestRef = useRef({ saveName, goOnWithName, closeField });
   useLayoutEffect(() => {
-    latestRef.current = { saveName, renameByDoubleClick };
+    latestRef.current = { saveName, goOnWithName, closeField };
   });
 
+  // Asked each time the row comes onto the page, not when it is built: a page can be built long
+  // before it is shown.
   useLayoutEffect(
-    () => offerRename(session.id, () => latestRef.current.renameByDoubleClick()),
+    () => offerRename(session.id, () => latestRef.current.goOnWithName()),
     [session.id],
   );
 
@@ -171,20 +169,21 @@ function SessionItemBase({
   useLayoutEffect(() => {
     const field = inputRef.current;
     if (!isRenaming || !field || !outlivesPageRef.current) return undefined;
-    const carried = carriedRename(session.id);
-    holdRename(session.id, field, (name) => latestRef.current.saveName(name));
-    if (carried) {
-      field.value = carried.value;
-      setRenameValue(carried.value);
-      field.focus();
-      field.setSelectionRange(carried.start, carried.end);
+    const taken = takeRename(session.id, field, {
+      save: (name) => latestRef.current.saveName(name),
+      close: () => latestRef.current.closeField(),
+    });
+    if (!taken) {
+      latestRef.current.closeField();
+      return undefined;
     }
+    setRenameValue(field.value);
     return () => leaveRename(field);
   }, [isRenaming, session.id]);
 
   useEffect(() => {
     if (isRenaming && inputRef.current) {
-      if (document.activeElement === inputRef.current) return;
+      if (outlivesPageRef.current || document.activeElement === inputRef.current) return;
       inputRef.current.focus();
       inputRef.current.select();
       return;
@@ -200,17 +199,22 @@ function SessionItemBase({
   const fieldLabel = t('sidebar.chatName', 'Chat name');
   const rowLabel = session.title || t('sidebar.untitled', 'Untitled');
 
+  const nameToWrite = {
+    sessionId: session.id,
+    title: session.title,
+    label: fieldLabel,
+    maxLength: session.titleMaxLength,
+    save: (name: string) => latestRef.current.saveName(name),
+  };
+
   const select = (event: MouseEvent) => {
-    if (!isActive && event.detail === 1) {
-      expectSecondPress(event.currentTarget, {
-        sessionId: session.id,
-        title: session.title,
-        label: fieldLabel,
-        maxLength: session.titleMaxLength,
-        save: (name) => latestRef.current.saveName(name),
-      });
-    }
+    if (!isActive && event.detail === 1) expectSecondPress(event.currentTarget, nameToWrite);
     onSelect(session.id);
+  };
+
+  const renameByDoubleClick = (event: MouseEvent) => {
+    if (isActive) startRename();
+    else beginRename(event.currentTarget, nameToWrite);
   };
 
   const handleRowActivate = (event: MouseEvent) => {
@@ -303,10 +307,9 @@ function SessionItemBase({
           value={renameValue}
           maxLength={titleLimit}
           onChange={(e) => setRenameValue(e.target.value)}
-          onBlur={(e) => {
-            // The name has gone on to the field that waits for the next page.
-            if (outlivesPageRef.current && !holdsRename(e.currentTarget)) return;
-            submitRename();
+          onBlur={() => {
+            // A name that outlives its page ends where the draft says so.
+            if (!outlivesPageRef.current) submitRename();
           }}
           onKeyDown={(e) => {
             if (isImeComposingKey(e.nativeEvent)) return;

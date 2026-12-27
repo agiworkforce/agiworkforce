@@ -50,7 +50,7 @@ import {
 import { isMenuPanelOpen, Menu, MenuItem } from './Menu';
 import { SessionItem, type SessionItemHandlers } from './SessionItem';
 import { newestFirst } from './order';
-import { useWaitingRename, waitingRename, type WaitingRename } from './rename-draft';
+import { isRenameWaiting, useWaitingRename } from './rename-draft';
 import { sectionOrderFrom, type SidebarSectionId } from './section-order';
 import { useShortViewport } from './useShortViewport';
 import {
@@ -446,28 +446,24 @@ export function Sidebar(props: SidebarProps) {
   };
 
   // A name still being written goes on in its chat's row, so the list opens where that row is.
-  // It never waits for a row that will not come: the unseen field would keep the keyboard.
-  const waiting = useWaitingRename();
-  const [shownFor, setShownFor] = useState<WaitingRename | null>(null);
+  // Until the row is there the name waits: it may be on its way with the chats or the projects.
+  const waitingFor = useWaitingRename();
+  const sheetOpen = sheet?.open;
   const placeWaitingRename = () => {
-    // A row mounted in this same pass has taken the name since the render.
-    if (!waiting || waiting !== waitingRename()) return;
-    const chat = sessions.find(({ id }) => id === waiting.sessionId);
-    if (!chat && isLoading) return;
-    if (!chat || collapsed || shownFor === waiting) {
-      waiting.finish();
-      return;
-    }
-    setShownFor(waiting);
-    bringIntoView(chat);
+    // A row that came with this same pass has taken the name since the render.
+    if (!waitingFor || !isRenameWaiting(waitingFor)) return;
+    const chat = sessions.find(({ id }) => id === waitingFor);
+    if (!chat) return;
+    if (!collapsed) bringIntoView(chat);
+    else if (sheetOpen === false) onToggleCollapse?.();
   };
   const placeWaitingRenameRef = useRef(placeWaitingRename);
   useLayoutEffect(() => {
     placeWaitingRenameRef.current = placeWaitingRename;
   });
   useLayoutEffect(() => {
-    if (waiting) placeWaitingRenameRef.current();
-  }, [waiting, shownFor, sessions, isLoading, collapsed]);
+    if (waitingFor) placeWaitingRenameRef.current();
+  }, [waitingFor, sessions, projects, collapsed, sheetOpen]);
 
   /*
    * `visible` counts RENDERED rows, so folding every heading emptied it and the
