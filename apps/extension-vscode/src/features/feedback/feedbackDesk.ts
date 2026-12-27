@@ -10,6 +10,7 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { createDraftIdentity } from '@agiworkforce/utils/draft-identity';
 import { randomUUID } from 'node:crypto';
 import * as vscode from 'vscode';
+import { noticeText } from '../../platform/noticeText';
 import { getExtensionVersion } from '../../platform/version';
 import { isAccountSessionKey } from '../../utils/api';
 import { collectVsCodeDiagnostics, type VsCodeDiagnosticsBundle } from '../diagnostics';
@@ -109,9 +110,11 @@ export class FeedbackDesk {
     const expired = await this._queue.expire();
     if (expired === 0) return;
     void vscode.window.showInformationMessage(
-      expired === 1
-        ? `${PRODUCT_NAMES.code}: feedback you wrote could not be sent. It was kept for ${FEEDBACK_REPORT_MAX_AGE_DAYS} days and is now removed from this computer.`
-        : `${PRODUCT_NAMES.code}: ${expired} reports you wrote could not be sent. They were kept for ${FEEDBACK_REPORT_MAX_AGE_DAYS} days and are now removed from this computer.`,
+      noticeText(
+        expired === 1
+          ? `${PRODUCT_NAMES.code}: feedback you wrote could not be sent. It was kept for ${FEEDBACK_REPORT_MAX_AGE_DAYS} days and is now removed from this computer.`
+          : `${PRODUCT_NAMES.code}: ${expired} reports you wrote could not be sent. They were kept for ${FEEDBACK_REPORT_MAX_AGE_DAYS} days and are now removed from this computer.`,
+      ),
     );
   }
 
@@ -254,7 +257,9 @@ export class FeedbackDesk {
     }
     if (outcome.status === 'refused') {
       const choice = await vscode.window.showErrorMessage(
-        `${PRODUCT_NAMES.code}: your feedback was not accepted, ${outcome.reason}. Your words are kept.`,
+        noticeText(
+          `${PRODUCT_NAMES.code}: your feedback was not accepted, ${outcome.reason}. Your words are kept.`,
+        ),
         'Edit and send again',
       );
       if (choice === 'Edit and send again') {
@@ -287,7 +292,9 @@ export class FeedbackDesk {
       return;
     }
     const choice = await vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: your feedback was not sent, ${outcome.reason}. It is kept on this computer and is sent later.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: your feedback was not sent, ${outcome.reason}. It is kept on this computer and is sent later.`,
+      ),
       'Try again',
     );
     if (choice === 'Try again') await this._flushAndTell();
@@ -374,7 +381,9 @@ export class FeedbackDesk {
 
   private async _offerRefusedReport({ body, refused }: QueuedReport): Promise<void> {
     const choice = await vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: feedback you wrote earlier was not accepted, ${refused?.reason}. Your words are kept: "${body.message.slice(0, REFUSED_PREVIEW_CHARS)}"`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: feedback you wrote earlier was not accepted, ${refused?.reason}. Your words are kept: "${body.message.slice(0, REFUSED_PREVIEW_CHARS)}"`,
+      ),
       'Edit and send again',
       'Delete',
     );
@@ -402,9 +411,11 @@ export class FeedbackDesk {
       ? ` The team may already have ${count === 1 ? 'it' : 'some of them'}, so sending can leave a second copy.`
       : '';
     const choice = await vscode.window.showInformationMessage(
-      count === 1
-        ? `${PRODUCT_NAMES.code}: feedback you wrote before this sign-in was not sent.${secondCopy} Send it from this account?`
-        : `${PRODUCT_NAMES.code}: ${count} reports you wrote before this sign-in were not sent.${secondCopy} Send them from this account?`,
+      noticeText(
+        count === 1
+          ? `${PRODUCT_NAMES.code}: feedback you wrote before this sign-in was not sent.${secondCopy} Send it from this account?`
+          : `${PRODUCT_NAMES.code}: ${count} reports you wrote before this sign-in were not sent.${secondCopy} Send them from this account?`,
+      ),
       'Send',
       'Discard',
     );

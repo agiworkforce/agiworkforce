@@ -76,6 +76,9 @@ export function approvalFilePath(kind: string): string | undefined {
 /** What to call that tool in a sentence the user reads. */
 export function approvalToolLabel(kind: string): string {
   const variant = variantOf(kind);
+  if (variant === 'WorkspacePolicy' && field(kind, 'tool_name') === 'editor_terminal') {
+    return "reading this editor's terminals";
+  }
   if (variant === 'McpTool') {
     const tool = field(kind, 'tool_name');
     const server = field(kind, 'server_name');

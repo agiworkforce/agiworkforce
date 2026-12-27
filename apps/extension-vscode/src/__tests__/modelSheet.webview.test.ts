@@ -132,6 +132,7 @@ describe('sidebar model picker sheet', () => {
   beforeEach(() => {
     document.head.innerHTML = '';
     document.body.innerHTML = '';
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true);
   });
   afterEach(() => {
     Reflect.deleteProperty(globalThis, 'acquireVsCodeApi');

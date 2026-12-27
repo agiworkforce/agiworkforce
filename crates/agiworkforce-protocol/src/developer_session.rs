@@ -17,6 +17,7 @@ use ts_rs::TS;
 
 use crate::agent_events::{
     AGENT_EVENT_SCHEMA_VERSION, AgentEvent, AgentEventApprovalRiskLevel, AgentEventEnvelope,
+    LocalContextStatus,
 };
 use crate::protocol::{ExecPolicyAmendment, ReviewDecision};
 use crate::request_user_input::RequestUserInputAnswer;
@@ -105,6 +106,7 @@ pub mod method {
         pub const BACKGROUND_COMMAND_LIST: &str = "backgroundCommand/list";
         pub const BACKGROUND_COMMAND_READ: &str = "backgroundCommand/read";
         pub const BACKGROUND_COMMAND_STOP: &str = "backgroundCommand/stop";
+        pub const BACKGROUND_COMMAND_DETACH: &str = "backgroundCommand/detach";
         pub const THREAD_RECONNECT: &str = "thread/reconnect";
         pub const THREAD_WRITER_RELEASE: &str = "thread/writer/release";
         pub const THREAD_WRITER_TAKEOVER: &str = "thread/writer/takeover";
@@ -127,6 +129,8 @@ pub mod method {
         pub const APPROVAL_RESPOND: &str = "approval/respond";
         pub const USER_INPUT_REQUESTED: &str = "userInput/requested";
         pub const USER_INPUT_RESPOND: &str = "userInput/respond";
+        pub const EDITOR_REQUESTED: &str = "editor/requested";
+        pub const EDITOR_RESPOND: &str = "editor/respond";
         pub const TASK_STATE_CHANGED: &str = "task/state_changed";
         pub const SHUTDOWN: &str = "shutdown";
         pub const ACCOUNT_STATUS: &str = "account/status";
@@ -201,6 +205,7 @@ pub mod method {
         pub const MCP_APPROVAL_READ: &str = "mcp/approval/read";
         pub const MCP_APPROVAL_GRANT: &str = "mcp/approval/grant";
         pub const HOOKS_LIST: &str = "hooks/list";
+        pub const AGENTS_LIST: &str = "agents/list";
         pub const HOOKS_ADD: &str = "hooks/add";
         pub const HOOKS_REMOVE: &str = "hooks/remove";
         pub const SETTINGS_READ: &str = "settings/read";
@@ -283,6 +288,7 @@ pub mod method {
         APPROVAL_REQUESTED,
         SERVER_WARNING,
         USER_INPUT_REQUESTED,
+        EDITOR_REQUESTED,
         TASK_STATE_CHANGED,
         MCP_AUTH_REQUIRED,
         MCP_LOADING,
@@ -631,6 +637,11 @@ pub struct InitializeParams {
     /// that says so; for any other client `ask_user` is refused at once.
     #[serde(default, skip_serializing_if = "is_false")]
     pub user_input: bool,
+    /// The client is an editor that answers `editor/requested` with
+    /// `editor/respond`. The tools that read the editor are offered to the
+    /// model only in turns such a client starts.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub editor_context: bool,
     /// Wire version this client speaks. Omitted by pre-negotiation clients,
     /// which are answered with [`LEGACY_DEVELOPER_SESSION_PROTOCOL_VERSION`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -691,6 +702,10 @@ pub struct AppServerCapabilities {
     pub workspace_terminal: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub background_commands: bool,
+    /// `backgroundCommand/detach` moves the command a tool call is waiting for
+    /// to the background, and the agent goes on without it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub background_command_detach: bool,
     pub worktrees: bool,
     pub models: bool,
     /// v8 surfaces. Each is false on a host that does not implement that
@@ -742,6 +757,9 @@ pub struct AppServerCapabilities {
     pub plugins: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub hooks: bool,
+    /// `agents/list` names the custom agents this workspace can delegate to.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub agents: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub settings: bool,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -818,6 +836,10 @@ pub struct AppServerCapabilities {
     /// turn on or the older part of all of it.
     #[serde(default, skip_serializing_if = "is_false")]
     pub thread_compact: bool,
+    /// `thread/compact` honours `instructions`. A host without it ignores
+    /// them, so a client says so instead of losing what the person asked.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub thread_compact_instructions: bool,
     /// A `turn/start` that names no `agentMode` runs in the thread's last
     /// saved mode, which is never bypass: bypass ends with the turn that
     /// named it. A host without this keeps whatever the last turn ran in, so
@@ -857,6 +879,10 @@ pub struct AppServerCapabilities {
     /// servers it loads, so a client shows no switch.
     #[serde(default, skip_serializing_if = "is_false")]
     pub mcp_set_enabled: bool,
+    /// The host asks a client that declares `editorContext` about its editor
+    /// through `editor/requested`, and takes the answer by `editor/respond`.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub editor_context: bool,
     /// A managed turn honours `cloudProjectInstructions` wherever the server
     /// does not add the project itself. A host without it ignores the field.
     #[serde(default, skip_serializing_if = "is_false")]
@@ -1874,7 +1900,8 @@ pub struct ThreadRenameResponse {
 }
 
 /// A question about a thread that is answered and then forgotten: neither the
-/// question nor the answer joins the conversation.
+/// question nor the answer joins the conversation. While a turn runs it is
+/// answered from the conversation up to the turn's last finished step.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename_all = "camelCase")]
@@ -2132,6 +2159,10 @@ pub struct ThreadCompactParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub from_turn_id: Option<String>,
+    /// What the person asked the summary to keep, in their words.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub instructions: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
@@ -2345,6 +2376,11 @@ pub struct TurnStartParams {
     /// Require a fresh approval for shell execution, even for a safe command.
     #[serde(default, skip_serializing_if = "is_false")]
     pub require_shell_approval: bool,
+    /// The client starts this turn by itself, as an editor does to go on with a
+    /// reply that a reload cut off. Nobody is known to watch it, so from here on
+    /// no automatic check answers for the person in this thread.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub unattended: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub reasoning_effort: Option<DeveloperReasoningEffort>,
@@ -2564,6 +2600,10 @@ pub struct TurnFailure {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub recovery_href: Option<String>,
+    /// Set when a local model was loaded with too little context for the chat.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub local_context: Option<LocalContextStatus>,
 }
 
 /// A day is the longest wait worth stating. Past it the figure is a provider's
@@ -2584,7 +2624,13 @@ impl TurnFailure {
             alternative_model: None,
             resets_at: None,
             recovery_href: None,
+            local_context: None,
         }
+    }
+
+    pub fn with_local_context(mut self, status: LocalContextStatus) -> Self {
+        self.local_context = Some(status);
+        self
     }
 
     pub fn with_limit_recovery(
@@ -2818,6 +2864,159 @@ pub struct UserInputResponseParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub answers: Option<HashMap<String, RequestUserInputAnswer>>,
+}
+
+/// What the agent wants to know from the editor that started the turn. The
+/// editor only reads to answer; nothing here changes a file or runs a command.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+#[ts(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum EditorQuery {
+    /// Errors and warnings of the workspace, or of one file named by its path
+    /// relative to the thread's folder.
+    Problems {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        path: Option<String>,
+    },
+    /// Open tabs and the selection of the active editor.
+    OpenTabs,
+    /// The last commands run in the editor's terminals, with their output.
+    TerminalCommands { limit: u32 },
+}
+
+/// Sent as `editor/requested`. The turn waits a few seconds for
+/// `editor/respond` and goes on without the answer after that.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct EditorRequestedParams {
+    pub thread_id: String,
+    pub turn_id: String,
+    pub request_id: String,
+    pub query: EditorQuery,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub enum EditorProblemSeverity {
+    Error,
+    Warning,
+    Information,
+    Hint,
+}
+
+/// Every `path` in an editor answer is relative to the thread's folder; the
+/// editor leaves out what is outside it.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct EditorProblem {
+    pub path: String,
+    pub line: u32,
+    pub column: u32,
+    pub severity: EditorProblemSeverity,
+    pub message: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub source: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub code: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct EditorTab {
+    pub path: String,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub active: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub unsaved: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct EditorSelection {
+    pub path: String,
+    pub start_line: u32,
+    pub end_line: u32,
+    /// Absent when nothing is selected, or when the editor does not share the
+    /// text of this file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub text: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct EditorTerminalCommand {
+    pub terminal: String,
+    /// Absent when the shell did not say reliably what was run.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub command: Option<String>,
+    pub output: String,
+    /// The output is only the end of what the command printed.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub truncated: bool,
+    pub running: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub exit_code: Option<i32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+#[ts(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum EditorAnswer {
+    Problems {
+        problems: Vec<EditorProblem>,
+        /// How many more there are that the answer leaves out.
+        omitted: u32,
+    },
+    OpenTabs {
+        tabs: Vec<EditorTab>,
+        omitted: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        selection: Option<EditorSelection>,
+    },
+    TerminalCommands {
+        commands: Vec<EditorTerminalCommand>,
+    },
+    /// The editor cannot answer, with the reason in words.
+    Unavailable { reason: String },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct EditorRespondParams {
+    pub thread_id: String,
+    pub turn_id: String,
+    pub request_id: String,
+    pub answer: EditorAnswer,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
@@ -3680,6 +3879,44 @@ pub struct McpAddParams {
 #[ts(rename_all = "camelCase")]
 pub struct HookListResponse {
     pub hooks: Vec<HookSummary>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(rename_all = "snake_case")]
+pub enum AgentCatalogScope {
+    Project,
+    User,
+    Plugin,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct AgentSummary {
+    pub name: String,
+    pub description: String,
+    pub scope: AgentCatalogScope,
+    pub path: String,
+    /// The only tools this agent may use. Absent when it has every tool of
+    /// the chat that starts it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub tools: Option<Vec<String>>,
+    /// False when the agent comes with a workspace that is not trusted yet,
+    /// so it is listed and never used.
+    pub trusted: bool,
+    /// True when an agent listed before it has the same name and is used
+    /// instead: a project never replaces the user's own agent.
+    #[serde(default)]
+    pub overridden: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct AgentListResponse {
+    pub agents: Vec<AgentSummary>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
@@ -6244,5 +6481,58 @@ mod tests {
         );
         assert_eq!(method::USER_INPUT_REQUESTED, "userInput/requested");
         assert_eq!(method::USER_INPUT_RESPOND, "userInput/respond");
+        assert_eq!(method::EDITOR_REQUESTED, "editor/requested");
+        assert_eq!(method::EDITOR_RESPOND, "editor/respond");
+    }
+
+    #[test]
+    fn an_editor_question_and_its_answer_keep_the_shape_a_client_writes() {
+        let asked = EditorRequestedParams {
+            thread_id: "thread-1".to_string(),
+            turn_id: "turn-1".to_string(),
+            request_id: "request-1".to_string(),
+            query: EditorQuery::Problems {
+                path: Some("src/a.ts".to_string()),
+            },
+        };
+        assert_eq!(
+            serde_json::to_value(&asked).expect("question"),
+            serde_json::json!({
+                "threadId": "thread-1",
+                "turnId": "turn-1",
+                "requestId": "request-1",
+                "query": {"kind": "problems", "path": "src/a.ts"}
+            })
+        );
+        let answered: EditorRespondParams = serde_json::from_value(serde_json::json!({
+            "threadId": "thread-1",
+            "turnId": "turn-1",
+            "requestId": "request-1",
+            "answer": {
+                "kind": "terminalCommands",
+                "commands": [{
+                    "terminal": "zsh",
+                    "command": "npm test",
+                    "output": "1 failed",
+                    "running": false,
+                    "exitCode": 1
+                }]
+            }
+        }))
+        .expect("answer");
+        let EditorAnswer::TerminalCommands { commands } = answered.answer else {
+            panic!("the answer keeps its kind");
+        };
+        assert_eq!(commands[0].exit_code, Some(1));
+        assert!(!commands[0].truncated);
+    }
+
+    #[test]
+    fn a_client_that_says_nothing_about_its_editor_has_none() {
+        let params: InitializeParams = serde_json::from_value(serde_json::json!({
+            "clientInfo": {"name": "older", "title": "Older", "version": "1.0.0"}
+        }))
+        .expect("older client");
+        assert!(!params.editor_context);
     }
 }

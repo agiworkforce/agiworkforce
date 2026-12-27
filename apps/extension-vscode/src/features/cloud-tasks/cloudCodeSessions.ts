@@ -24,6 +24,7 @@ import {
   type CloudTaskHandoff,
   PRODUCT_NAMES,
 } from '@agiworkforce/types';
+import { noticeText } from '../../platform/noticeText';
 import { getAccountToken, getCloudWebOrigin } from '../../utils/api';
 import { platformRequestHeaders } from '../../platform/platformHeaders';
 import { BRING_CLOUD_BRANCH_IN } from '../context-handoff';
@@ -264,7 +265,9 @@ async function decide(
     );
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: the decision could not be sent, ${describeCloudRunFailure(error)}`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: the decision could not be sent, ${describeCloudRunFailure(error)}`,
+      ),
     );
   }
 }
@@ -280,7 +283,9 @@ export async function showCloudCodeSession(
     [detail, approvals] = await Promise.all([api.get(sessionId), api.listApprovals(sessionId)]);
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: this AGI Code session could not be opened, ${describeCloudRunFailure(error)}`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: this AGI Code session could not be opened, ${describeCloudRunFailure(error)}`,
+      ),
     );
     return;
   }
@@ -314,7 +319,9 @@ export async function showCloudCodeSession(
       query = encodeCloudTaskHandoffQuery(cloudCodeHandoff(detail.session));
     } catch (error) {
       void vscode.window.showErrorMessage(
-        `${PRODUCT_NAMES.code}: this session's branch cannot be brought in, ${describeCloudRunFailure(error)}`,
+        noticeText(
+          `${PRODUCT_NAMES.code}: this session's branch cannot be brought in, ${describeCloudRunFailure(error)}`,
+        ),
       );
       return;
     }
@@ -331,7 +338,9 @@ export async function showCloudCodeSession(
       );
     } catch (error) {
       void vscode.window.showErrorMessage(
-        `${PRODUCT_NAMES.code}: the task could not be stopped, ${describeCloudRunFailure(error)}`,
+        noticeText(
+          `${PRODUCT_NAMES.code}: the task could not be stopped, ${describeCloudRunFailure(error)}`,
+        ),
       );
     }
     return;

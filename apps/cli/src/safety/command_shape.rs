@@ -259,6 +259,28 @@ pub(crate) fn walk_command_units(command: &str) -> (Vec<CommandUnit>, bool) {
     (walk.units, complete)
 }
 
+/// The files the redirections of a line open, to read or to write.
+pub(crate) fn opened_files(command: &str) -> Vec<String> {
+    let mut files = Vec::new();
+    let mut left = vec![(command.to_string(), 0)];
+    while let Some((line, depth)) = left.pop() {
+        let lexed = lex(&line);
+        files.extend(lexed.tokens.windows(2).filter_map(|pair| match pair {
+            [Token::Redirect, Token::Word(file)] => Some(dequote(file).text),
+            _ => None,
+        }));
+        if depth < MAX_DEPTH {
+            left.extend(
+                lexed
+                    .substitutions
+                    .into_iter()
+                    .map(|line| (line, depth + 1)),
+            );
+        }
+    }
+    files
+}
+
 #[derive(Default)]
 struct Walk {
     units: Vec<CommandUnit>,

@@ -66,7 +66,7 @@ enum InteractionMode {
     Chat,
     /// Plan mode, read-only tools, no file edits.
     Plan,
-    /// Auto (`PermissionMode::AcceptEdits`): edits run, commands go through the safety classifier.
+    /// Auto (`PermissionMode::AcceptEdits`): edits and known-safe commands run, a second model checks other ordinary commands.
     AcceptEdits,
     /// Bypass all tool permission prompts.
     BypassPermissions,
@@ -2496,7 +2496,7 @@ impl<'a> FrameCtx<'a> {
             statusline: &app.statusline_config,
             provider_name: &app.provider_name,
             git_branch: app.git_branch.as_deref(),
-            context_window: model_context_window(&app.model_name),
+            context_window: app.session.known_context_window(),
             working_path: crate::onboarding::current_working_path(),
             total_input_tokens: app.session.total_input_tokens,
             total_output_tokens: app.session.total_output_tokens,
@@ -2609,12 +2609,6 @@ impl TuiApp {
             .map(|(text, _)| text.as_str())
             .or(self.remote_label.as_deref())
     }
-}
-
-fn model_context_window(model: &str) -> Option<usize> {
-    crate::model_catalog::find(model)
-        .map(|entry| entry.context_window)
-        .filter(|window| *window > 0)
 }
 
 fn context_window_label(tokens: usize) -> String {
@@ -5893,7 +5887,7 @@ fn mode_description(mode: InteractionMode) -> &'static str {
             "read-only tools only, no file edits. The model plans before acting."
         }
         InteractionMode::AcceptEdits => {
-            "file edits, read-only tools and commands the safety classifier clears run; everything else asks. /auto-mode-setup reviews this repository."
+            "file edits, read-only tools and commands known to be safe run. A second model checks other ordinary commands and lets them run, stops them or asks you. With a local model you are asked instead. It can be wrong. It sees the command, not the files a build or test runs, and the agent may have written those. /auto-mode-setup reviews this repository."
         }
         InteractionMode::BypassPermissions => "all tool prompts skipped. Use with caution!",
         InteractionMode::FullAuto => "no prompts, no confirmations. Extreme caution required!",
@@ -7758,6 +7752,11 @@ async fn run_event_loop(
                 .iter()
                 .map(|prompt| prompt.turn_id.clone())
                 .collect();
+            // One unmarked message leaves only the marked words of the others.
+            let typed: Vec<String> = prompts
+                .iter()
+                .flat_map(|prompt| prompt.typed.iter().flatten().cloned())
+                .collect();
             let text = prompts
                 .into_iter()
                 .map(|prompt| prompt.text)
@@ -7770,7 +7769,9 @@ async fn run_event_loop(
             let staged = std::mem::take(&mut app.session.pending_image_blocks);
             let labels = std::mem::take(&mut app.staged_images);
             let context = std::mem::take(&mut app.turn_context);
+            app.session.typed_prompt = (!typed.is_empty()).then_some(typed);
             let sent = send_message(terminal, app, &text).await;
+            app.session.typed_prompt = None;
             app.session.pending_image_blocks = staged;
             app.staged_images = labels;
             app.turn_context = context;
@@ -8310,7 +8311,11 @@ async fn run_event_loop(
                                         text: notice,
                                     });
                                 }
-                                send_message_with_prompt(terminal, app, &text, &prompt).await?;
+                                app.session.typed_prompt = Some(vec![text.clone()]);
+                                let sent =
+                                    send_message_with_prompt(terminal, app, &text, &prompt).await;
+                                app.session.typed_prompt = None;
+                                sent?;
                             }
                             SlashResult::SendPrompt(prompt) => {
                                 send_message(terminal, app, &prompt).await?;
@@ -8693,6 +8698,9 @@ async fn send_message_with_prompt(
             Box::pin(async move { broker.request(req).await })
         });
         app.session.on_tool_approval = Some(crate::agent::ToolApprovalSink(callback));
+        app.session
+            .auto_review
+            .set_standing_answer(Some(broker.standing_answer()));
     }
     release_unbound_remote_control(app);
     let remote_host = app.remote.as_ref().map(|link| Arc::clone(&link.host));
@@ -8744,6 +8752,7 @@ async fn send_message_with_prompt(
     let turn_input_tokens = app.session.total_input_tokens;
     let turn_output_tokens = app.session.total_output_tokens;
     let turn_context = app.context_snapshot();
+    let turn_window = app.session.known_context_window();
     let turn_context_percent = turn_context.percent;
     let turn_started = Instant::now();
     let turn_cost_str = app.session_credits_label();
@@ -8783,7 +8792,7 @@ async fn send_message_with_prompt(
                             statusline: &app.statusline_config,
                             provider_name: &app.provider_name,
                             git_branch: app.git_branch.as_deref(),
-                            context_window: model_context_window(&app.model_name),
+                            context_window: turn_window,
                             working_path: crate::onboarding::current_working_path(),
                             total_input_tokens: turn_input_tokens,
                             total_output_tokens: turn_output_tokens,
@@ -9030,7 +9039,7 @@ async fn send_message_with_prompt(
                         statusline: &app.statusline_config,
                         provider_name: &app.provider_name,
                         git_branch: app.git_branch.as_deref(),
-                        context_window: model_context_window(&app.model_name),
+                        context_window: turn_window,
                         working_path: crate::onboarding::current_working_path(),
                         total_input_tokens: turn_input_tokens,
                         total_output_tokens: turn_output_tokens,
@@ -9082,6 +9091,7 @@ async fn send_message_with_prompt(
     // a broker whose drain loop has ended. Any straggling request (none expected
     // once the turn future resolved) is cancelled defensively.
     app.session.on_tool_approval = None;
+    app.session.auto_review.set_standing_answer(None);
     broker.cancel_all().await;
 
     // Drain any tool events still buffered in the channel, then surface the
@@ -10069,7 +10079,7 @@ mod tests {
     }
 
     #[test]
-    fn auto_description_matches_the_classifier_gated_approval_behavior() {
+    fn auto_description_says_what_runs_and_who_checks_the_rest() {
         assert_eq!(InteractionMode::AcceptEdits.label(), "Auto");
         assert_eq!(
             InteractionMode::AcceptEdits.permission_mode().name(),
@@ -10081,7 +10091,7 @@ mod tests {
                 InteractionMode::AcceptEdits.label(),
                 mode_description(InteractionMode::AcceptEdits)
             ),
-            "Auto, file edits, read-only tools and commands the safety classifier clears run; everything else asks. /auto-mode-setup reviews this repository."
+            "Auto, file edits, read-only tools and commands known to be safe run. A second model checks other ordinary commands and lets them run, stops them or asks you. With a local model you are asked instead. It can be wrong. It sees the command, not the files a build or test runs, and the agent may have written those. /auto-mode-setup reviews this repository."
         );
     }
 
@@ -12885,16 +12895,6 @@ mod tests {
         assert_eq!(context_window_label(1_048_576), "1M context");
         assert_eq!(context_window_label(2_500_000), "2.5M context");
         assert_eq!(context_window_label(512), "512 context");
-    }
-
-    #[test]
-    fn header_context_label_comes_from_the_catalog_only() {
-        let model = crate::model_catalog::default_model();
-        assert_eq!(
-            model_context_window(model),
-            crate::model_catalog::find(model).map(|entry| entry.context_window)
-        );
-        assert_eq!(model_context_window("fixture-unknown-model"), None);
     }
 
     #[test]

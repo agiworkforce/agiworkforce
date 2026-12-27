@@ -265,6 +265,14 @@ pub struct ApprovalRequest {
     /// The tool remembers an "allow for this session" answer. Without it that
     /// answer allows this one request.
     pub saves_session_allow: bool,
+    /// The automatic check is not asked about this: something about it is not
+    /// in the text the check would judge.
+    pub person_must_allow: bool,
+    /// The folder a command starts in, when that is not the project's.
+    pub runs_in: Option<std::path::PathBuf>,
+    /// The whole step, for the automatic check, where the kind names only its
+    /// target and `detail` is shortened to be shown.
+    pub full_step: Option<String>,
 }
 
 impl ApprovalRequest {
@@ -281,6 +289,9 @@ impl ApprovalRequest {
             requires_explicit_decision: false,
             ask_reason: None,
             saves_session_allow: false,
+            person_must_allow: false,
+            runs_in: None,
+            full_step: None,
         }
     }
 
@@ -291,6 +302,21 @@ impl ApprovalRequest {
 
     pub fn saving_session_allow(mut self) -> Self {
         self.saves_session_allow = true;
+        self
+    }
+
+    pub fn person_must_allow_if(mut self, marked: bool) -> Self {
+        self.person_must_allow |= marked;
+        self
+    }
+
+    pub fn running_in(mut self, folder: Option<std::path::PathBuf>) -> Self {
+        self.runs_in = folder;
+        self
+    }
+
+    pub fn with_full_step(mut self, step: impl Into<String>) -> Self {
+        self.full_step = Some(step.into());
         self
     }
 
@@ -422,6 +448,21 @@ impl ApprovalBroker {
             crate::tools::record_approval_note(note);
         }
         decision
+    }
+
+    /// Whether [`Self::request`] would settle this one by an answer the person
+    /// already gave for the rest of the turn.
+    pub(crate) async fn answers_without_asking(&self, request: &ApprovalRequest) -> bool {
+        let state = self.state.lock().await;
+        state.deny_all || (state.allow_all && request.covered_by_turn_grant())
+    }
+
+    pub(crate) fn standing_answer(&self) -> crate::safety::auto_review::StandingAnswer {
+        let broker = self.clone();
+        crate::safety::auto_review::StandingAnswer(Arc::new(move |request| {
+            let broker = broker.clone();
+            Box::pin(async move { broker.answers_without_asking(&request).await })
+        }))
     }
 
     /// TUI-side: park until a request may be pending. Pairs with `drain_pending`

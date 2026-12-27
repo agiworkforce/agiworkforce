@@ -33,6 +33,11 @@
 //! operators, a command made only of redirections, and a command whose
 //! program word is a reserved word, holds an unquoted `=` (an assignment), is
 //! empty, or is one the shell expands.
+//!
+//! [`written_commands`] is the same reader for a check that also has to know
+//! what a line sets and writes. It accepts two more forms, `NAME=value` before
+//! a program and `>` or `>>` to a file, and refuses four that this one takes:
+//! `&`, a comment, a newline between commands and a backslash outside quotes.
 
 /// What follows a command: the operator written after it, or the end of the
 /// line, which reads like `;`.
@@ -97,20 +102,55 @@ impl PlainCommand {
     }
 }
 
+/// A file a redirection opens to write.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenedFile {
+    /// The name after quote removal. Never empty and never expanded.
+    pub path: String,
+    /// `>>`, which keeps what the file holds.
+    pub appends: bool,
+}
+
+/// A simple command with what [`PlainCommand`] refuses to carry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WrittenCommand {
+    pub command: PlainCommand,
+    /// The `NAME=value` words before the program.
+    pub settings: Vec<(String, String)>,
+    pub opens: Vec<OpenedFile>,
+}
+
 /// Every simple command `line` runs, in order, or `None` when the line holds
 /// anything this reader does not model (see the module documentation). A line
 /// that is blank or only comments runs nothing and returns `Some` of an empty
 /// list, so a caller asking "does every command pass" must decide what an
 /// empty line means to it.
 pub fn plain_commands(line: &str) -> Option<Vec<PlainCommand>> {
+    let commands = read(line, Reading::Plain)?;
+    Some(commands.into_iter().map(|read| read.command).collect())
+}
+
+/// [`plain_commands`] with settings and written files, and without `&`,
+/// comments, newlines between commands and unquoted backslashes.
+pub fn written_commands(line: &str) -> Option<Vec<WrittenCommand>> {
+    read(line, Reading::Written)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Reading {
+    Plain,
+    Written,
+}
+
+fn read(line: &str, reading: Reading) -> Option<Vec<WrittenCommand>> {
     if line
         .chars()
         .any(|ch| ch.is_control() && !matches!(ch, '\t' | '\n'))
     {
         return None;
     }
-    let tokens = lex(&line.chars().collect::<Vec<char>>())?;
-    parse(tokens)
+    let tokens = lex(&line.chars().collect::<Vec<char>>(), reading)?;
+    parse(tokens, reading)
 }
 
 /// Whether a word can begin right after this unquoted, unescaped character,
@@ -161,22 +201,28 @@ struct Word {
     text: String,
     expands: bool,
     unquoted_equals: bool,
+    /// Where the value starts in `text`, for a word the shell reads as a
+    /// setting when it stands before the program.
+    setting_value: Option<usize>,
 }
 
 #[derive(Debug)]
 enum Token {
     Word(Word),
     Redirect(Redirection),
+    Open(OpenedFile),
     Connector(Connector),
     Newline,
 }
 
-fn lex(chars: &[char]) -> Option<Vec<Token>> {
+fn lex(chars: &[char], reading: Reading) -> Option<Vec<Token>> {
+    let written = reading == Reading::Written;
     let mut tokens = Vec::new();
     let mut index = 0;
     while let Some(&ch) = chars.get(index) {
         match ch {
             ' ' | '\t' => index += 1,
+            '\n' if written => return None,
             '\n' => {
                 tokens.push(Token::Newline);
                 index += 1;
@@ -196,6 +242,7 @@ fn lex(chars: &[char]) -> Option<Vec<Token>> {
                 }
                 // bash reads `&>` as a redirection, dash as `&` then `>`.
                 Some('>') => return None,
+                _ if written => return None,
                 _ => {
                     tokens.push(Token::Connector(Connector::Background));
                     index += 1;
@@ -215,24 +262,25 @@ fn lex(chars: &[char]) -> Option<Vec<Token>> {
             },
             // Only reached where no word has started, which every caller of
             // this loop guarantees: a word is read to its end in one call.
+            '#' if written => return None,
             '#' if index == 0 || a_word_may_start_after(chars[index - 1]) => {
                 while chars.get(index).is_some_and(|ch| *ch != '\n') {
                     index += 1;
                 }
             }
-            '>' => tokens.push(Token::Redirect(read_redirection(chars, &mut index, 1)?)),
+            '>' => tokens.push(read_redirection(chars, &mut index, 1, reading)?),
             _ => {
-                let (word, fd_digits) = read_word(chars, &mut index)?;
+                let (word, fd_digits) = read_word(chars, &mut index, reading)?;
                 if chars.get(index) == Some(&'>') {
                     // `2>&1`: digits written right before the operator name a
                     // descriptor; any other word before it is an argument.
                     if fd_digits {
                         let fd = word.text.parse().ok()?;
-                        tokens.push(Token::Redirect(read_redirection(chars, &mut index, fd)?));
+                        tokens.push(read_redirection(chars, &mut index, fd, reading)?);
                         continue;
                     }
                     tokens.push(Token::Word(word));
-                    tokens.push(Token::Redirect(read_redirection(chars, &mut index, 1)?));
+                    tokens.push(read_redirection(chars, &mut index, 1, reading)?);
                     continue;
                 }
                 tokens.push(Token::Word(word));
@@ -253,12 +301,14 @@ fn is_literal(ch: char) -> bool {
 
 /// Read one word from `index` to its end. The flag is true when the word is
 /// only unquoted digits, which names a descriptor when `>` follows at once.
-fn read_word(chars: &[char], index: &mut usize) -> Option<(Word, bool)> {
+fn read_word(chars: &[char], index: &mut usize, reading: Reading) -> Option<(Word, bool)> {
     let mut word = Word {
         text: String::new(),
         expands: false,
         unquoted_equals: false,
+        setting_value: None,
     };
+    let mut quoted = false;
     let start = *index;
     let mut fd_digits = true;
 
@@ -275,6 +325,7 @@ fn read_word(chars: &[char], index: &mut usize) -> Option<(Word, bool)> {
 
     while !ends_a_word(chars.get(*index)) && chars.get(*index) != Some(&'>') {
         let ch = chars[*index];
+        quoted |= matches!(ch, '\'' | '"' | '\\');
         match ch {
             '\'' => {
                 let close = *index + 1 + chars[*index + 1..].iter().position(|c| *c == '\'')?;
@@ -306,6 +357,7 @@ fn read_word(chars: &[char], index: &mut usize) -> Option<(Word, bool)> {
                 word.text.extend(inner);
                 *index = close + 1;
             }
+            '\\' if reading == Reading::Written => return None,
             '\\' => {
                 let escaped = *chars.get(*index + 1)?;
                 if escaped == '\n' {
@@ -324,6 +376,9 @@ fn read_word(chars: &[char], index: &mut usize) -> Option<(Word, bool)> {
             // does the same after an `=` or `:` (`opt==ls`, `a=b:=ls`).
             '=' if word.text.is_empty() || word.text.ends_with(['=', ':']) => return None,
             '=' => {
+                if !word.unquoted_equals && !quoted && is_a_name(&word.text) {
+                    word.setting_value = Some(word.text.len() + 1);
+                }
                 word.unquoted_equals = true;
                 word.text.push(ch);
                 *index += 1;
@@ -339,8 +394,14 @@ fn read_word(chars: &[char], index: &mut usize) -> Option<(Word, bool)> {
     Some((word, fd_digits))
 }
 
-/// Read `>&m`, `>/dev/null` or `>>/dev/null` from the `>` at `index`.
-fn read_redirection(chars: &[char], index: &mut usize, fd: u32) -> Option<Redirection> {
+fn is_a_name(text: &str) -> bool {
+    text.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// Read `>&m`, `>/dev/null` or `>>/dev/null` from the `>` at `index`, or a
+/// file when the caller reads those.
+fn read_redirection(chars: &[char], index: &mut usize, fd: u32, reading: Reading) -> Option<Token> {
     *index += 1;
     if chars.get(*index) == Some(&'&') {
         *index += 1;
@@ -356,9 +417,10 @@ fn read_redirection(chars: &[char], index: &mut usize, fd: u32) -> Option<Redire
             .collect::<String>()
             .parse()
             .ok()?;
-        return Some(Redirection::Duplicate { fd, target });
+        return Some(Token::Redirect(Redirection::Duplicate { fd, target }));
     }
-    if chars.get(*index) == Some(&'>') {
+    let appends = chars.get(*index) == Some(&'>');
+    if appends {
         *index += 1;
     }
     while matches!(chars.get(*index), Some(' ' | '\t')) {
@@ -366,26 +428,58 @@ fn read_redirection(chars: &[char], index: &mut usize, fd: u32) -> Option<Redire
     }
     const DISCARD: &str = "/dev/null";
     let end = *index + DISCARD.len();
-    let target: String = chars.get(*index..end)?.iter().collect();
-    if target != DISCARD || !ends_a_word(chars.get(end)) {
+    let discards = chars
+        .get(*index..end)
+        .is_some_and(|target| target.iter().copied().eq(DISCARD.chars()))
+        && ends_a_word(chars.get(end));
+    if discards {
+        *index = end;
+        return Some(Token::Redirect(Redirection::Discard { fd }));
+    }
+    if reading == Reading::Plain {
         return None;
     }
-    *index = end;
-    Some(Redirection::Discard { fd })
+    let (file, _) = read_word(chars, index, reading)?;
+    (!file.text.is_empty() && !file.expands && ends_a_word(chars.get(*index))).then_some(
+        Token::Open(OpenedFile {
+            path: file.text,
+            appends,
+        }),
+    )
 }
 
 #[derive(Default)]
 struct Building {
     words: Vec<Word>,
     redirections: Vec<Redirection>,
+    opens: Vec<OpenedFile>,
 }
 
 impl Building {
     fn is_empty(&self) -> bool {
-        self.words.is_empty() && self.redirections.is_empty()
+        self.words.is_empty() && self.redirections.is_empty() && self.opens.is_empty()
     }
 
-    fn finish(self, reads_a_pipe: bool, then: Connector) -> Option<PlainCommand> {
+    fn finish(
+        mut self,
+        reads_a_pipe: bool,
+        then: Connector,
+        reading: Reading,
+    ) -> Option<WrittenCommand> {
+        let mut settings = Vec::new();
+        if reading == Reading::Written {
+            let program = self
+                .words
+                .iter()
+                .position(|word| word.setting_value.is_none())?;
+            for word in self.words.drain(..program) {
+                let value = word.setting_value.filter(|_| !word.expands)?;
+                settings.push((
+                    word.text[..value - 1].to_string(),
+                    word.text[value..].to_string(),
+                ));
+            }
+        }
         let program = self.words.first()?;
         if program.text.is_empty()
             || program.expands
@@ -394,18 +488,22 @@ impl Building {
         {
             return None;
         }
-        Some(PlainCommand {
-            words_expand: self.words.iter().map(|word| word.expands).collect(),
-            argv: self.words.into_iter().map(|word| word.text).collect(),
-            redirections: self.redirections,
-            reads_a_pipe,
-            then,
+        Some(WrittenCommand {
+            command: PlainCommand {
+                words_expand: self.words.iter().map(|word| word.expands).collect(),
+                argv: self.words.into_iter().map(|word| word.text).collect(),
+                redirections: self.redirections,
+                reads_a_pipe,
+                then,
+            },
+            settings,
+            opens: self.opens,
         })
     }
 }
 
-fn parse(tokens: Vec<Token>) -> Option<Vec<PlainCommand>> {
-    let mut commands: Vec<PlainCommand> = Vec::new();
+fn parse(tokens: Vec<Token>, reading: Reading) -> Option<Vec<WrittenCommand>> {
+    let mut commands: Vec<WrittenCommand> = Vec::new();
     let mut current = Building::default();
     // After `&&`, `||` or `|` the line must go on to a command; newlines
     // before it are skipped.
@@ -416,10 +514,14 @@ fn parse(tokens: Vec<Token>) -> Option<Vec<PlainCommand>> {
         match token {
             Token::Word(word) => current.words.push(word),
             Token::Redirect(redirection) => current.redirections.push(redirection),
+            Token::Open(file) => current.opens.push(file),
             Token::Newline if current.is_empty() => {}
             Token::Newline => {
-                commands
-                    .push(std::mem::take(&mut current).finish(reads_a_pipe, Connector::Sequence)?);
+                commands.push(std::mem::take(&mut current).finish(
+                    reads_a_pipe,
+                    Connector::Sequence,
+                    reading,
+                )?);
                 awaiting_command = false;
                 reads_a_pipe = false;
             }
@@ -427,7 +529,11 @@ fn parse(tokens: Vec<Token>) -> Option<Vec<PlainCommand>> {
                 if current.is_empty() {
                     return None;
                 }
-                commands.push(std::mem::take(&mut current).finish(reads_a_pipe, connector)?);
+                commands.push(std::mem::take(&mut current).finish(
+                    reads_a_pipe,
+                    connector,
+                    reading,
+                )?);
                 awaiting_command =
                     matches!(connector, Connector::And | Connector::Or | Connector::Pipe);
                 reads_a_pipe = connector == Connector::Pipe;
@@ -436,7 +542,7 @@ fn parse(tokens: Vec<Token>) -> Option<Vec<PlainCommand>> {
     }
 
     if !current.is_empty() {
-        commands.push(current.finish(reads_a_pipe, Connector::Sequence)?);
+        commands.push(current.finish(reads_a_pipe, Connector::Sequence, reading)?);
     } else if awaiting_command {
         return None;
     }
@@ -445,7 +551,7 @@ fn parse(tokens: Vec<Token>) -> Option<Vec<PlainCommand>> {
 
 #[cfg(test)]
 mod tests {
-    use super::{plain_commands, Connector, PlainCommand, Redirection};
+    use super::{plain_commands, written_commands, Connector, PlainCommand, Redirection};
 
     fn argvs(line: &str) -> Option<Vec<Vec<String>>> {
         plain_commands(line).map(|commands| commands.into_iter().map(|c| c.argv).collect())
@@ -762,5 +868,61 @@ mod tests {
             argvs(r#"grep "a\.b" f "\d+" "x\ y""#),
             Some(vec![words(&["grep", r"a\.b", "f", r"\d+", r"x\ y"])])
         );
+    }
+
+    #[test]
+    fn a_written_line_says_what_it_sets_and_writes() {
+        let commands = written_commands("CI=1 LOG='a b' npm test 2>&1 >> out.txt >'b c' && ls")
+            .expect("written");
+        assert_eq!(commands.len(), 2);
+        assert_eq!(commands[0].command.argv, words(&["npm", "test"]));
+        assert_eq!(
+            commands[0].settings,
+            [("CI", "1"), ("LOG", "a b")].map(|(name, value)| (name.into(), value.into()))
+        );
+        let opens: Vec<(&str, bool)> = commands[0]
+            .opens
+            .iter()
+            .map(|file| (file.path.as_str(), file.appends))
+            .collect();
+        assert_eq!(opens, [("out.txt", true), ("b c", false)]);
+        // A quoted name is a program of that name, not a setting.
+        assert_eq!(written_commands("'CI'=1 ls"), None);
+        assert_eq!(written_commands("ls a=b").unwrap()[0].settings, []);
+    }
+
+    #[test]
+    fn a_written_line_refuses_what_it_does_not_name() {
+        for line in [
+            "ls & wc",
+            "ls\nwc",
+            "ls # x",
+            "l\\s",
+            "ls \\-l",
+            "CI=1",
+            "> out.txt",
+            "CI=1 > out.txt",
+            "CI=~/x ls",
+            "ls > *.txt",
+            "ls > ~/x",
+            "ls > \"$X\"",
+            "ls > ''",
+            "ls >",
+            "ls > 2>x",
+            "ls < in.txt",
+            "ls <> f",
+            "ls >| f",
+            "ls >! f",
+            "ls >& f",
+            "ls &> f",
+            "ls >(wc)",
+            "ls > =ls",
+            "a[1]=2 ls",
+            "a+=2 ls",
+            "if [[ -d src ]] then git push; fi",
+            "[[ -n x ]] git push",
+        ] {
+            assert_eq!(written_commands(line), None, "{line:?}");
+        }
     }
 }

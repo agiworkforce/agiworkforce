@@ -49,8 +49,8 @@ revision: "f51d16e747"
 
 **Agents, tasks and automation** (9)
 - VP23 Built-in specialist subagents (explore, plan, general purpose) ★: A dedicated read-only explore or plan agent is not selectable and none are listed in the editor
-- VP24 Custom subagents defined in files ★: The editor has no list or picker for them
-- VP25 Foreground and background subagents and commands, with a list to stop them ★: The editor shows no background command list, no run-in-background button and no stop control
+- VP24 Custom subagents defined in files ★: Built on 2026-12-26 and tested, not yet seen working by a person
+- VP25 Foreground and background subagents and commands, with a list to stop them ★: A running subagent cannot be moved to the background
 - VP26 Agent switches into a worktree by itself (Claude): Whether the panel follows a mid-session switch was not verified
 - VP27 Agent teams: named teammates that message each other (Claude): The editor has no teammate view and no way to message one
 - VP28 Local or cloud choice in the composer (ChatGPT): The composer has no local or cloud switch
@@ -90,7 +90,7 @@ revision: "f51d16e747"
 - VP56 Plugins and plugin marketplaces (Claude): Ours installs only from a Git URL or folder with a sha256 pin, toggles and removes (apps/extension-vscode/src/features/…
 
 **Cross-device continuity** (2)
-- VP57 Chats come back after reloading the editor (Claude): The sidebar chat is not reopened and interrupted steps are not resumed
+- VP57 Chats come back after reloading the editor (Claude): Built on 2026-12-26 and tested, not yet seen working by a person
 - VP58 Remote Control: drive an editor session from phone or browser (Claude): Conflicts with row 'Remote control of this window's sessions from a phone', rated Partial for the same feature; they ne…
 
 **Device and OS integration** (4)

@@ -7,15 +7,20 @@ use std::time::Duration;
 
 use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
-use tokio::sync::watch;
+use tokio::sync::{oneshot, watch};
 
-use crate::process_tree::DetachedProcessTree;
+use crate::process_tree::{DetachSlot, DetachedEnd, DetachedProcessTree, DetachedRun, OutputSink};
 
 const KEPT_OUTPUT_BYTES: usize = 1024 * 1024;
 const RECENT_OUTPUT_BYTES: usize = 4 * 1024;
 const INPUT_TIMEOUT: Duration = Duration::from_secs(5);
 const STOP_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long a killed command may take to hand over the last it printed.
+const LAST_OUTPUT_TIMEOUT: Duration = Duration::from_secs(1);
+const DETACH_TIMEOUT: Duration = Duration::from_secs(5);
 const KEPT_FINISHED_COMMANDS: usize = 20;
+/// A chat may never come back to hear how its commands ended.
+const KEPT_UNTOLD_COMMANDS: usize = 100;
 pub(crate) const FIRST_OUTPUT_WAIT: Duration = Duration::from_secs(2);
 pub(crate) const DEFAULT_WAIT: Duration = Duration::from_secs(2);
 pub(crate) const MAX_WAIT: Duration = Duration::from_secs(30);
@@ -31,10 +36,20 @@ static COMMANDS: OnceLock<Mutex<Vec<Arc<BackgroundCommand>>>> = OnceLock::new();
 
 tokio::task_local! {
     static COMMAND_OWNER: String;
+    static COMMAND_CALL: String;
 }
 
 pub(crate) async fn scope_owner<F: std::future::Future>(owner: String, future: F) -> F::Output {
     COMMAND_OWNER.scope(owner, future).await
+}
+
+/// Also name the tool call, so a person can move what it runs to the background.
+pub(crate) async fn scope_call<F: std::future::Future>(
+    owner: String,
+    call: String,
+    future: F,
+) -> F::Output {
+    scope_owner(owner, COMMAND_CALL.scope(call, future)).await
 }
 
 pub(crate) fn current_owner() -> Option<String> {
@@ -45,6 +60,8 @@ pub(crate) fn current_owner() -> Option<String> {
 pub(crate) enum CommandState {
     Running,
     Exited(Option<i32>),
+    /// Its time limit ended it in the moment it was moved to the background.
+    TimedOut,
     Stopped,
 }
 
@@ -54,6 +71,7 @@ impl CommandState {
             CommandState::Running => "running".to_string(),
             CommandState::Exited(Some(code)) => format!("exited {code}"),
             CommandState::Exited(None) => "killed by a signal".to_string(),
+            CommandState::TimedOut => "timed out".to_string(),
             CommandState::Stopped => "stopped".to_string(),
         }
     }
@@ -65,6 +83,7 @@ impl std::fmt::Display for CommandState {
             CommandState::Running => f.write_str("is running"),
             CommandState::Exited(Some(code)) => write!(f, "exited with code {code}"),
             CommandState::Exited(None) => f.write_str("was ended by a signal"),
+            CommandState::TimedOut => f.write_str("was ended by its time limit"),
             CommandState::Stopped => f.write_str("was stopped"),
         }
     }
@@ -157,6 +176,9 @@ pub(crate) async fn prepare_input(
         if command.state() != CommandState::Running {
             anyhow::bail!("{} is no longer taking input", command.id);
         }
+        if lock(&command.input).is_none() {
+            anyhow::bail!("{} takes no input", command.id);
+        }
         if state.history.len().saturating_add(text.len()) > KEPT_OUTPUT_BYTES {
             anyhow::bail!("The command input history limit was reached; start a new command");
         }
@@ -178,11 +200,16 @@ pub(crate) struct BackgroundCommand {
     owner: Option<String>,
     status: watch::Sender<Status>,
     stop_requested: AtomicBool,
+    /// The agent knows this command ended.
+    end_told: AtomicBool,
     input: Mutex<Option<Box<dyn Write + Send>>>,
     input_transaction: Arc<tokio::sync::Mutex<()>>,
     input_state: Mutex<InputState>,
     output: Mutex<OutputLog>,
     tree: Mutex<Option<DetachedProcessTree>>,
+    /// Ends the supervisor of a command that was moved here.
+    cancel: Mutex<Option<oneshot::Sender<()>>>,
+    left_a_process: AtomicBool,
     scratch: Mutex<Option<tempfile::TempDir>>,
     #[cfg(unix)]
     control: Option<Arc<std::fs::File>>,
@@ -301,7 +328,9 @@ impl BackgroundCommand {
         let (state, exit_code) = match self.state() {
             CommandState::Running => (BackgroundCommandState::Running, None),
             CommandState::Exited(code) => (BackgroundCommandState::Exited, code),
-            CommandState::Stopped => (BackgroundCommandState::Stopped, None),
+            CommandState::TimedOut | CommandState::Stopped => {
+                (BackgroundCommandState::Stopped, None)
+            }
         };
         BackgroundCommandSummary {
             id: self.id.clone(),
@@ -311,6 +340,7 @@ impl BackgroundCommand {
             state,
             started_at: self.started_at.to_rfc3339(),
             exit_code,
+            left_a_process: self.left_a_process(),
         }
     }
 
@@ -349,7 +379,7 @@ impl BackgroundCommand {
         (bytes, dropped)
     }
 
-    fn finish(&self, code: Option<i32>) {
+    fn finish(&self, end: CommandState) {
         let tree = lock(&self.tree).take();
         #[cfg(unix)]
         if self.terminal {
@@ -363,7 +393,7 @@ impl BackgroundCommand {
         let state = if self.stop_requested.load(Ordering::SeqCst) {
             CommandState::Stopped
         } else {
-            CommandState::Exited(code)
+            end
         };
         lock(&self.input).take();
         *lock(&self.input_state) = InputState::default();
@@ -376,6 +406,23 @@ impl BackgroundCommand {
         if let Some(tree) = lock(&self.tree).as_ref() {
             tree.kill();
         }
+    }
+
+    /// The end of a moved command is the end of its output, which a process that
+    /// left its group can hold open for as long as it lives.
+    fn stop_waiting_for_output(&self) {
+        if self.state() != CommandState::Running {
+            return;
+        }
+        if let Some(cancel) = lock(&self.cancel).take() {
+            self.left_a_process.store(true, Ordering::SeqCst);
+            let _ = cancel.send(());
+        }
+    }
+
+    /// Something it started left its process group and was not stopped with it.
+    pub(crate) fn left_a_process(&self) -> bool {
+        self.left_a_process.load(Ordering::SeqCst)
     }
 
     async fn settle(&self, wait: Duration) {
@@ -433,6 +480,7 @@ fn start_owned(
         owner: current_owner(),
         status,
         stop_requested: AtomicBool::new(false),
+        end_told: AtomicBool::new(false),
         input: Mutex::new(spawned.input),
         input_transaction: Arc::new(tokio::sync::Mutex::new(())),
         input_state: Mutex::new(InputState::default()),
@@ -451,6 +499,8 @@ fn start_owned(
                 DetachedProcessTree::track(Some(child.id()))
             }
         })),
+        cancel: Mutex::new(None),
+        left_a_process: AtomicBool::new(false),
         scratch: Mutex::new(spawned.scratch),
         #[cfg(unix)]
         control: spawned.control,
@@ -482,26 +532,188 @@ fn start_owned(
     let owner = Arc::clone(&command);
     std::thread::spawn(move || {
         let code = child.wait().ok().and_then(|status| status.code());
-        owner.finish(code);
+        owner.finish(CommandState::Exited(code));
     });
     if !register {
         return Ok(command);
     }
+    register_command(&command);
+    Ok(command)
+}
+
+fn register_command(command: &Arc<BackgroundCommand>) {
     let mut commands = commands();
+    let is_finished = |command: &Arc<BackgroundCommand>| command.state() != CommandState::Running;
     let finished = commands
         .iter()
-        .filter(|command| command.state() != CommandState::Running)
+        .filter(|command| is_finished(command))
         .count();
     if finished >= KEPT_FINISHED_COMMANDS {
-        if let Some(oldest) = commands
+        // The one that started it is still to hear of its end.
+        let is_untold = |command: &Arc<BackgroundCommand>| {
+            command.owner.is_some() && !command.end_told.load(Ordering::SeqCst)
+        };
+        let oldest = commands
             .iter()
-            .position(|command| command.state() != CommandState::Running)
-        {
+            .position(|command| is_finished(command) && !is_untold(command))
+            .or_else(|| {
+                (finished >= KEPT_UNTOLD_COMMANDS)
+                    .then(|| commands.iter().position(is_finished))
+                    .flatten()
+            });
+        if let Some(oldest) = oldest {
             commands.remove(oldest);
         }
     }
-    commands.push(Arc::clone(&command));
-    Ok(command)
+    commands.push(Arc::clone(command));
+}
+
+/// A command the agent waits for, while a person can still move it to the
+/// background.
+struct Foreground {
+    owner: String,
+    call: String,
+    started_at: DateTime<Utc>,
+    slot: Arc<DetachSlot>,
+    waiting: Mutex<Vec<oneshot::Sender<Arc<BackgroundCommand>>>>,
+}
+
+static FOREGROUND: OnceLock<Mutex<Vec<Arc<Foreground>>>> = OnceLock::new();
+
+fn foreground_commands() -> MutexGuard<'static, Vec<Arc<Foreground>>> {
+    lock(FOREGROUND.get_or_init(|| Mutex::new(Vec::new())))
+}
+
+pub(crate) struct ForegroundCommand(Arc<Foreground>);
+
+impl ForegroundCommand {
+    /// None outside a tool call, where nobody could name the command.
+    pub(crate) fn enter() -> Option<Self> {
+        let foreground = Arc::new(Foreground {
+            owner: current_owner()?,
+            call: COMMAND_CALL.try_with(Clone::clone).ok()?,
+            started_at: Utc::now(),
+            slot: Arc::default(),
+            waiting: Mutex::default(),
+        });
+        foreground_commands().push(Arc::clone(&foreground));
+        Some(Self(foreground))
+    }
+
+    pub(crate) fn slot(&self) -> Arc<DetachSlot> {
+        Arc::clone(&self.0.slot)
+    }
+
+    /// The background command this became, when a person moved it there.
+    pub(crate) fn detached(&self, command_line: &str) -> Option<Arc<BackgroundCommand>> {
+        let command = adopt(command_line, self.0.started_at, self.0.slot.take()?);
+        for waiting in lock(&self.0.waiting).drain(..) {
+            let _ = waiting.send(Arc::clone(&command));
+        }
+        Some(command)
+    }
+}
+
+impl Drop for ForegroundCommand {
+    fn drop(&mut self) {
+        foreground_commands().retain(|entry| !Arc::ptr_eq(entry, &self.0));
+        lock(&self.0.waiting).clear();
+    }
+}
+
+/// Move the command `call` waits for to the background. None when it is not
+/// running, or ended before it could move.
+pub(crate) async fn detach(owner: &str, call: &str) -> Option<Arc<BackgroundCommand>> {
+    let moved = {
+        // Under the registry lock, so a call that ends now cannot leave this
+        // waiting for an answer nobody will send.
+        let running = foreground_commands();
+        let foreground = running.iter().find(|entry| {
+            entry.owner == owner
+                && entry
+                    .call
+                    .strip_prefix(call)
+                    // A batch names its inner calls `<call>#<position>`.
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with('#'))
+        })?;
+        let (sender, moved) = oneshot::channel();
+        lock(&foreground.waiting).push(sender);
+        foreground.slot.ask();
+        moved
+    };
+    tokio::time::timeout(DETACH_TIMEOUT, moved).await.ok()?.ok()
+}
+
+fn adopt(
+    command_line: &str,
+    started_at: DateTime<Utc>,
+    mut run: DetachedRun,
+) -> Arc<BackgroundCommand> {
+    let (status, _) = watch::channel(Status {
+        state: CommandState::Running,
+        open_outputs: 1,
+    });
+    let command = Arc::new(BackgroundCommand {
+        id: format!("shell_{}", NEXT_ID.fetch_add(1, Ordering::Relaxed)),
+        command: command_line.to_string(),
+        started_at,
+        terminal: false,
+        owner: current_owner(),
+        status,
+        stop_requested: AtomicBool::new(false),
+        end_told: AtomicBool::new(false),
+        input: Mutex::new(None),
+        input_transaction: Arc::new(tokio::sync::Mutex::new(())),
+        input_state: Mutex::new(InputState::default()),
+        output: Mutex::new(OutputLog::default()),
+        tree: Mutex::new(Some(DetachedProcessTree::track(run.process_id()))),
+        cancel: Mutex::new(run.take_cancel()),
+        left_a_process: AtomicBool::new(false),
+        scratch: Mutex::new(run.take_scratch()),
+        #[cfg(unix)]
+        control: None,
+        #[cfg(unix)]
+        process_id: run.process_id().unwrap_or_default(),
+        observer: None,
+        #[cfg(unix)]
+        session_quiesced: AtomicBool::new(false),
+        #[cfg(unix)]
+        session_error: Mutex::new(None),
+    });
+    let recorder = Arc::clone(&command);
+    let sink: OutputSink = Arc::new(move |bytes: &[u8]| recorder.record(bytes));
+    run.forward_output(&sink);
+    let owner = Arc::clone(&command);
+    tokio::spawn(async move {
+        let end = match run.finished(&sink).await {
+            DetachedEnd::Exited(code) => CommandState::Exited(code),
+            DetachedEnd::TimedOut => CommandState::TimedOut,
+        };
+        owner.finish(end);
+        owner.status.send_modify(|status| status.open_outputs = 0);
+    });
+    register_command(&command);
+    command
+}
+
+/// What the agent is told about its background commands that ended since it
+/// last looked. Each end is told once.
+pub(crate) fn take_ended_notice(owner: &str) -> Option<String> {
+    let ended: Vec<String> = commands()
+        .iter()
+        .filter(|command| {
+            command.owner.as_deref() == Some(owner)
+                && command.state() != CommandState::Running
+                && !command.end_told.swap(true, Ordering::SeqCst)
+        })
+        .map(|command| format!("- {} {}: {}", command.id, command.state(), command.command))
+        .collect();
+    (!ended.is_empty()).then(|| {
+        format!(
+            "Background commands that ended since you last looked:\n{}\nRead what one printed with command_output.",
+            ended.join("\n")
+        )
+    })
 }
 
 #[cfg(unix)]
@@ -641,10 +853,14 @@ pub(crate) async fn read_new(command: &BackgroundCommand, wait: Duration) -> New
         command.settle(wait).await;
     }
     let (bytes, dropped) = command.take_new_output();
+    let state = command.state();
+    if state != CommandState::Running {
+        command.end_told.store(true, Ordering::SeqCst);
+    }
     NewOutput {
         text: plain_text(&bytes),
         dropped,
-        state: command.state(),
+        state,
     }
 }
 
@@ -674,6 +890,8 @@ async fn deliver_input(command: &Arc<BackgroundCommand>, text: &str) -> Result<(
 pub(crate) async fn stop(command: &BackgroundCommand) -> CommandState {
     if command.state() == CommandState::Running {
         command.kill();
+        command.settle(LAST_OUTPUT_TIMEOUT).await;
+        command.stop_waiting_for_output();
         command.settle(STOP_TIMEOUT).await;
     }
     command.state()
@@ -914,11 +1132,14 @@ mod input_tests {
             owner: None,
             status,
             stop_requested: AtomicBool::new(false),
+            end_told: AtomicBool::new(false),
             input: Mutex::new(Some(writer)),
             input_transaction: Arc::new(tokio::sync::Mutex::new(())),
             input_state: Mutex::new(InputState::default()),
             output: Mutex::new(OutputLog::default()),
             tree: Mutex::new(None),
+            cancel: Mutex::new(None),
+            left_a_process: AtomicBool::new(false),
             scratch: Mutex::new(None),
             #[cfg(unix)]
             control: None,
@@ -951,7 +1172,7 @@ mod input_tests {
         let second = second.await.unwrap();
         assert_eq!(second.cumulative_input(), "printf controlled\n");
         second.send().await.unwrap();
-        command.finish(Some(0));
+        command.finish(CommandState::Exited(Some(0)));
         assert!(lock(&command.input_state).history.is_empty());
     }
 
@@ -1016,11 +1237,17 @@ mod input_tests {
     }
 
     fn registered(id: &str, owner: Option<&str>) -> Arc<BackgroundCommand> {
+        let command = owned(id, owner);
+        commands().push(Arc::clone(&command));
+        command
+    }
+
+    fn owned(id: &str, owner: Option<&str>) -> Arc<BackgroundCommand> {
         let (status, _) = watch::channel(Status {
             state: CommandState::Running,
             open_outputs: 0,
         });
-        let command = Arc::new(BackgroundCommand {
+        Arc::new(BackgroundCommand {
             id: id.into(),
             command: format!("owned by {owner:?}"),
             started_at: Utc::now(),
@@ -1028,11 +1255,14 @@ mod input_tests {
             owner: owner.map(str::to_string),
             status,
             stop_requested: AtomicBool::new(false),
+            end_told: AtomicBool::new(false),
             input: Mutex::new(None),
             input_transaction: Arc::new(tokio::sync::Mutex::new(())),
             input_state: Mutex::new(InputState::default()),
             output: Mutex::new(OutputLog::default()),
             tree: Mutex::new(None),
+            cancel: Mutex::new(None),
+            left_a_process: AtomicBool::new(false),
             scratch: Mutex::new(None),
             #[cfg(unix)]
             control: None,
@@ -1043,9 +1273,33 @@ mod input_tests {
             session_quiesced: AtomicBool::new(false),
             #[cfg(unix)]
             session_error: Mutex::new(None),
-        });
-        commands().push(Arc::clone(&command));
-        command
+        })
+    }
+
+    #[test]
+    fn an_end_nobody_was_told_of_outlives_the_commands_of_other_chats() {
+        let waiting = owned("eviction-waiting", Some("eviction-idle-chat"));
+        register_command(&waiting);
+        waiting.finish(CommandState::Exited(Some(1)));
+        for n in 0..KEPT_FINISHED_COMMANDS * 2 {
+            let other = owned(&format!("eviction-{n}"), Some("eviction-busy-chat"));
+            register_command(&other);
+            other.finish(CommandState::Exited(Some(0)));
+            other.end_told.store(true, Ordering::SeqCst);
+        }
+        let of_busy_chat = commands()
+            .iter()
+            .filter(|command| command.owner.as_deref() == Some("eviction-busy-chat"))
+            .count();
+        let notice = take_ended_notice("eviction-idle-chat");
+        commands().retain(|command| !command.id.starts_with("eviction-"));
+
+        assert!(of_busy_chat <= KEPT_FINISHED_COMMANDS, "{of_busy_chat}");
+        let notice = notice.expect("the idle chat hears of its command");
+        assert!(
+            notice.contains("eviction-waiting exited with code 1"),
+            "{notice}"
+        );
     }
 
     #[tokio::test]
@@ -1098,6 +1352,142 @@ mod input_tests {
 #[cfg(all(test, unix))]
 mod native_terminal_tests {
     use super::*;
+
+    /// A command somebody waits for, already moved to the background of `chat`.
+    #[cfg(unix)]
+    async fn detached_fixture(chat: &str, script: &str) -> Arc<BackgroundCommand> {
+        let script = script.to_string();
+        scope_call(chat.to_string(), "call-1".to_string(), async move {
+            let foreground = ForegroundCommand::enter().expect("inside a tool call");
+            let ended = crate::process_tree::detachable(
+                foreground.slot(),
+                crate::process_tree::output(
+                    crate::process_tree::shell_command(&script),
+                    None,
+                    Some(Duration::from_millis(400)),
+                ),
+            );
+            let owner = current_owner().unwrap();
+            let (ended, moved) = tokio::join!(
+                async {
+                    ended.await.expect_err("the call ends without a result");
+                    foreground.detached(&script).expect("it was moved")
+                },
+                detach(&owner, "call-1")
+            );
+            assert!(Arc::ptr_eq(
+                &ended,
+                &moved.expect("the request is answered")
+            ));
+            ended
+        })
+        .await
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_detached_command_loses_its_time_limit_and_its_end_is_told_once() {
+        let _children = crate::process_tree::CHILD_SPAWNING_TESTS.lock().await;
+        let chat = "detach-limit-fixture";
+        let command = detached_fixture(chat, "sleep 1; echo finished; exit 3").await;
+        assert_eq!(take_ended_notice(chat), None);
+
+        command.settle(Duration::from_secs(10)).await;
+
+        assert_eq!(command.state(), CommandState::Exited(Some(3)));
+        assert_eq!(command.recent_output().trim(), "finished");
+        assert_eq!(take_ended_notice("another-chat"), None);
+        let notice = take_ended_notice(chat).expect("the agent is told");
+        assert!(
+            notice.contains(&format!("{} exited with code 3", command.id)),
+            "{notice}"
+        );
+        assert_eq!(take_ended_notice(chat), None);
+        assert!(detach(chat, "call-1").await.is_none());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_detached_command_refuses_input_without_ending_and_can_be_stopped() {
+        let _children = crate::process_tree::CHILD_SPAWNING_TESTS.lock().await;
+        let chat = "detach-stop-fixture";
+        let command = detached_fixture(chat, "sleep 30").await;
+
+        let refused = prepare_input(Arc::clone(&command), "y\n").await;
+        assert!(refused.is_err());
+        assert_eq!(command.state(), CommandState::Running);
+
+        assert_eq!(stop(&command).await, CommandState::Stopped);
+        assert!(!command.left_a_process());
+        assert!(take_ended_notice(chat).is_some_and(|notice| notice.contains("was stopped")));
+    }
+
+    #[tokio::test]
+    async fn a_detached_command_ends_on_stop_when_a_process_that_left_holds_its_output() {
+        let _children = crate::process_tree::CHILD_SPAWNING_TESTS.lock().await;
+        let chat = "detach-escaped-fixture";
+        let command = detached_fixture(
+            chat,
+            "echo started; perl -MPOSIX -e 'fork or (POSIX::setsid(), sleep 20)'",
+        )
+        .await;
+        tokio::time::sleep(Duration::from_millis(300)).await;
+
+        assert_eq!(stop(&command).await, CommandState::Stopped);
+        assert_eq!(command.recent_output().trim(), "started");
+        assert!(command.left_a_process());
+        assert!(command.developer_snapshot().command.left_a_process);
+        assert!(take_ended_notice(chat).is_some_and(|notice| notice.contains("was stopped")));
+    }
+
+    async fn moved_when_over(chat: &str, result: std::io::Result<std::process::Output>) -> String {
+        let run = DetachedRun::already_over(result);
+        let command = scope_owner(chat.to_string(), async {
+            adopt("make all", Utc::now(), run)
+        })
+        .await;
+        command.settle(Duration::from_secs(5)).await;
+        format!(
+            "{}\n{}",
+            take_ended_notice(chat).expect("the agent is told"),
+            command.recent_output()
+        )
+    }
+
+    #[tokio::test]
+    async fn a_command_moved_as_it_ends_keeps_what_it_printed() {
+        use std::os::unix::process::ExitStatusExt;
+        let told = moved_when_over(
+            "detach-over-fixture",
+            Ok(std::process::Output {
+                status: std::process::ExitStatus::from_raw(2 << 8),
+                stdout: b"built 3 files\n".to_vec(),
+                stderr: b"one warning\n".to_vec(),
+            }),
+        )
+        .await;
+        for expected in ["exited with code 2", "built 3 files", "one warning"] {
+            assert!(told.contains(expected), "{told}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_command_moved_as_its_time_limit_ends_it_is_told_as_that() {
+        let told = moved_when_over(
+            "detach-timeout-fixture",
+            Err(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                crate::process_tree::TimedOutOutput {
+                    stdout: b"half way\n".to_vec(),
+                    stderr: Vec::new(),
+                },
+            )),
+        )
+        .await;
+        for expected in ["time limit", "half way"] {
+            assert!(told.contains(expected), "{told}");
+        }
+    }
 
     #[tokio::test]
     async fn stopping_one_owner_leaves_the_sibling_command_running() {

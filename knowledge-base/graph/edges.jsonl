@@ -82930,7 +82930,7 @@
 {"from": "F072-04", "rel": "blocked_by", "to": "GAP-F072-04-05", "evidence": ["apps/cli/src/agent/mod.rs:1144"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F072-04", "rel": "blocked_by", "to": "GAP-F072-04-06", "evidence": ["apps/cli/src/tui/widgets/model_picker.rs:206-214"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F072-05", "rel": "blocked_by", "to": "GAP-F072-05-01", "evidence": ["apps/cli/src/usage_summary.rs:343-356, 497-503"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F072-05", "rel": "blocked_by", "to": "GAP-F072-05-02", "evidence": ["apps/cli/src/tui/tui_app.rs:3395, apps/cli/src/compaction.rs:28-35"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F072-05", "rel": "blocked_by", "to": "GAP-F072-05-02", "evidence": ["apps/cli/src/local_models.rs, apps/cli/src/agent/room/mod.rs, audit/registers/known-flaws.md (CLI-OLLAMA-CONTEXT-WINDOW-01)"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F072-05", "rel": "blocked_by", "to": "GAP-F072-05-03", "evidence": ["apps/cli/src/usage_summary.rs:540-555"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F072-05", "rel": "blocked_by", "to": "GAP-F072-05-04", "evidence": ["apps/cli/src/compaction.rs:354-376 tests cover receipts only"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F072-05", "rel": "blocked_by", "to": "GAP-F072-05-05", "evidence": ["brief S72.17-S72.19 versus apps/cli/src/tui/tui_app.rs:5820, 5995, 6498"], "basis": "code", "source": "feature page (code reading)"}
@@ -88104,8 +88104,8 @@
 {"from": "F054-09", "rel": "blocked_by", "to": "CMP-VP56", "evidence": ["apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:337-400"], "basis": "competitor", "source": "comparison of 2026-11-22"}
 {"from": "F098-08", "rel": "blocked_by", "to": "CMP-VP56", "evidence": ["apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:337-400"], "basis": "competitor", "source": "comparison of 2026-11-22"}
 {"from": "F098-09", "rel": "blocked_by", "to": "CMP-VP56", "evidence": ["apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:337-400"], "basis": "competitor", "source": "comparison of 2026-11-22"}
-{"from": "F068-02", "rel": "blocked_by", "to": "CMP-VP57", "evidence": ["apps/extension-vscode/src/providers/chatEditorPanel.ts:79-100"], "basis": "competitor", "source": "comparison of 2026-11-22"}
-{"from": "F090-08", "rel": "blocked_by", "to": "CMP-VP57", "evidence": ["apps/extension-vscode/src/providers/chatEditorPanel.ts:79-100"], "basis": "competitor", "source": "comparison of 2026-11-22"}
+{"from": "F068-02", "rel": "blocked_by", "to": "CMP-VP57", "evidence": ["apps/extension-vscode/src/providers/chatEditorPanel.ts; apps/extension-vscode/src/features/sidebar-webview/interruptedTurn.ts"], "basis": "competitor", "source": "comparison of 2026-11-22"}
+{"from": "F090-08", "rel": "blocked_by", "to": "CMP-VP57", "evidence": ["apps/extension-vscode/src/providers/chatEditorPanel.ts; apps/extension-vscode/src/features/sidebar-webview/interruptedTurn.ts"], "basis": "competitor", "source": "comparison of 2026-11-22"}
 {"from": "F068-07", "rel": "blocked_by", "to": "CMP-VP58", "evidence": ["apps/extension-vscode/src/features/remote-control/index.ts:10-14,133-139"], "basis": "competitor", "source": "comparison of 2026-11-22"}
 {"from": "F110-10", "rel": "blocked_by", "to": "CMP-VP58", "evidence": ["apps/extension-vscode/src/features/remote-control/index.ts:10-14,133-139"], "basis": "competitor", "source": "comparison of 2026-11-22"}
 {"from": "F070-11", "rel": "blocked_by", "to": "CMP-VP60", "evidence": ["apps/extension-vscode/src/features/context-handoff/index.ts:289-308"], "basis": "competitor", "source": "comparison of 2026-11-22"}

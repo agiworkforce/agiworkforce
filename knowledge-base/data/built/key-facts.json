@@ -8067,9 +8067,10 @@
  },
  {
   "page": "ENG-troubleshooting",
-  "fact": "The CLI local Ollama path sends no num_ctx and budgets against a 128,000-token window, which can silently drop the system prompt and tools. Open defect.",
-  "basis": "requirement",
+  "fact": "The CLI keeps a Local chat within the context LM Studio or Ollama loaded the model with. It cannot ask Ollama for more, and the first request to a model that is not loaded yet goes out before the figure is known.",
+  "basis": "code",
   "evidence": [
+   "apps/cli/src/agent/room/mod.rs",
    "audit/registers/known-flaws.md (CLI-OLLAMA-CONTEXT-WINDOW-01)"
   ]
  },

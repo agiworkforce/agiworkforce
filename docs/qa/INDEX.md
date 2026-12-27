@@ -8,7 +8,7 @@ Last updated: 2026-12-27
 
 Written by `node scripts/qa/write-index.mjs` from `scripts/qa/modules.json` and the code. Change those, not this file. How to run a file is in [README.md](README.md), how to write one in [TEMPLATE.md](TEMPLATE.md).
 
-158 files cover 3077 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
+158 files cover 3079 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
 
 ## Smoke path, 20 minutes
 
@@ -154,7 +154,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [messages/emails.md](messages/emails.md) | Emails a person or the operator receives | second | `free`, `premium`, `team` | needs sign-in | 34 | 22 | `apps/web/lib/services`, `apps/web/lib/server/incident` and 7 more | 5 flows, 0 confirmed |
 | [messages/error-pages-and-dialogs.md](messages/error-pages-and-dialogs.md) | Error pages, confirm question, not found, shared building blocks | second | `none`, `free` | here | 8 | 12 | `packages/ui/ui/src/primitives`, `apps/web/shared/components` and 1 more | 4 flows, 0 confirmed |
 
-## Writer 6: 25 files, 864 parts, 1331 labels
+## Writer 6: 25 files, 866 parts, 1332 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -172,10 +172,10 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [cli/flags-and-one-shot-runs.md](cli/flags-and-one-shot-runs.md) | CLI: flags, one-shot runs, output formats, limits | first | `lane-cli` | Mac | 70 | 73 | `apps/cli/src` | 7 flows, 0 confirmed |
 | [chrome/answers-artifacts-and-files.md](chrome/answers-artifacts-and-files.md) | Answers, artifacts, memory, tasks, schedules in the side panel | second | `lane-chrome` | Mac | 45 | 80 | `apps/extension/src/features/side-panel` | 5 flows, 0 confirmed |
 | [chrome/options.md](chrome/options.md) | Extension options and site rules | second | `lane-chrome` | Mac | 26 | 73 | `apps/extension/src/features/options`, `apps/extension/src` and 2 more | 6 flows, 0 confirmed |
-| [vscode/commands-account-and-lists.md](vscode/commands-account-and-lists.md) | VS Code commands: account, memory, projects, artifacts, add-ons | second | `lane-vscode` | Mac | 51 | 51 | `apps/extension-vscode` | 3 flows, 0 confirmed |
+| [vscode/commands-account-and-lists.md](vscode/commands-account-and-lists.md) | VS Code commands: account, memory, projects, artifacts, add-ons | second | `lane-vscode` | Mac | 52 | 52 | `apps/extension-vscode` | 3 flows, 0 confirmed |
 | [vscode/commands-cloud-work.md](vscode/commands-cloud-work.md) | VS Code commands: cloud tasks, schedules, AGI Code sessions, Cloud models | second | `lane-vscode` | Mac | 19 | 19 | `apps/extension-vscode` | 3 flows, 0 confirmed |
 | [vscode/commands-sessions-and-context.md](vscode/commands-sessions-and-context.md) | VS Code commands: chats, permissions, worktrees, context | second | `lane-vscode` | Mac | 30 | 30 | `apps/extension-vscode` | 2 flows, 0 confirmed |
-| [vscode/settings.md](vscode/settings.md) | VS Code settings and the settings page | second | `lane-vscode` | Mac | 38 | 44 | `apps/extension-vscode`, `apps/extension-vscode/src/features/settings` | 4 flows, 0 confirmed |
+| [vscode/settings.md](vscode/settings.md) | VS Code settings and the settings page | second | `lane-vscode` | Mac | 39 | 44 | `apps/extension-vscode`, `apps/extension-vscode/src/features/settings` | 4 flows, 0 confirmed |
 | [cli/slash-commands.md](cli/slash-commands.md) | CLI: slash commands about the session, tools and account | second | `lane-cli` | Mac | 72 | 72 | `crates/agiworkforce-command-registry/src` | 4 flows, 0 confirmed |
 | [cli/commands-tools-and-rules.md](cli/commands-tools-and-rules.md) | CLI: servers, hooks, triggers and approvals | second | `local` | Mac | 37 | 30 | `apps/cli/src` | 2 flows, 0 confirmed |
 | [cli/commands-sessions-and-background.md](cli/commands-sessions-and-background.md) | CLI: saved sessions, history and background runs | second | `local` | Mac | 20 | 15 | `apps/cli/src` | 2 flows, 0 confirmed |

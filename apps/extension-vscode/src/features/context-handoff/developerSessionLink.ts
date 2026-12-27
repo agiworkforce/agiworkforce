@@ -2,6 +2,7 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import type { DeveloperSessionHandoffLink } from '@agiworkforce/types';
+import { noticeText } from '../../platform/noticeText';
 import { HANDOFF_MAX_AGE_MS } from '../../integrations/developerSessionHandoff';
 
 export const CONTINUE_DEVELOPER_SESSION_COMMAND = 'agi-workforce.continueCliSession';
@@ -36,7 +37,9 @@ export async function openDeveloperSessionLink(
     return;
   }
   const choice = await vscode.window.showInformationMessage(
-    `${PRODUCT_NAMES.code}: this session works in ${link.cwd}, which is not open in this window.`,
+    noticeText(
+      `${PRODUCT_NAMES.code}: this session works in ${link.cwd}, which is not open in this window.`,
+    ),
     OPEN_FOLDER,
   );
   if (choice !== OPEN_FOLDER) return;

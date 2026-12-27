@@ -2,6 +2,7 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 import type { ContextInstructionsResponse } from '@agiworkforce/types/protocol';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { noticeText } from '../../platform/noticeText';
 import {
   composeSurfaceSections,
   showSurfaceQuickPick,
@@ -37,6 +38,7 @@ export {
   BUILT_IN_SLASH_COMMANDS,
   SURFACE_MENU_ITEMS,
   commandForSurface,
+  slashCommandForPanel,
   slashMenuEntries,
 } from './surfaceMenu';
 export type {
@@ -48,6 +50,7 @@ export type {
 export { formatSessionAge, mergeSessionRows } from './sessionRows';
 export {
   chooseSessionTools,
+  manageAgents,
   manageHooks,
   manageMcpServers,
   managePlugins,
@@ -357,7 +360,7 @@ export function openContextSurface(provider: TreeSource): Promise<void> {
 export async function openInstructionsSurface(adapter: CliCapabilityAdapter): Promise<void> {
   const result = await adapter.call<ContextInstructionsResponse>('instructions');
   if (result.status !== 'ok') {
-    void vscode.window.showWarningMessage(result.reason);
+    void vscode.window.showWarningMessage(noticeText(result.reason));
     return;
   }
   const files = result.value.files.filter((file) => path.isAbsolute(file.path));
@@ -381,6 +384,6 @@ export async function openInstructionsSurface(adapter: CliCapabilityAdapter): Pr
   try {
     await vscode.window.showTextDocument(vscode.Uri.file(picked.file.path));
   } catch {
-    void vscode.window.showWarningMessage(`Could not open ${picked.file.path}.`);
+    void vscode.window.showWarningMessage(noticeText(`Could not open ${picked.file.path}.`));
   }
 }

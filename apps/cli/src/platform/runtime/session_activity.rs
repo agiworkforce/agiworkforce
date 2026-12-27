@@ -372,6 +372,9 @@ pub fn recording_approval_callback(
                 requires_explicit_decision: request.requires_explicit_decision,
                 ask_reason: request.ask_reason,
                 saves_session_allow: request.saves_session_allow,
+                person_must_allow: request.person_must_allow,
+                runs_in: None,
+                full_step: None,
             };
             let decision = inner(request).await;
             if let Ok(mut activity) = activity.lock() {
@@ -741,7 +744,7 @@ mod tests {
         .await;
         let mut session = ManagedSession::new("questions", Utc::now());
         activity.lock().unwrap().write_to(&mut session);
-        assert_eq!(notes, ["Thursday"]);
+        assert_eq!(notes.from_person, ["Thursday"]);
         assert_eq!(
             session.approvals[0].question_answer.as_deref(),
             Some("Thursday")

@@ -388,11 +388,13 @@ impl Desktop {
             input: vec![UserInput::Text {
                 text: text.clone(),
                 text_elements: Vec::new(),
+                typed: Some(true),
             }],
             model: conversation.transcript.thread.model.clone(),
             cwd: None,
             agent_mode: Some(DeveloperAgentMode::Ask),
             require_shell_approval: false,
+            unattended: false,
             client_turn_id: Some(uuid::Uuid::new_v4().to_string()),
             routing_task_type: None,
             reasoning_effort: None,

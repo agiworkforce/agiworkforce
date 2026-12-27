@@ -92,6 +92,9 @@ pub enum AgentEvent {
         message: String,
         hint: String,
     },
+    /// The automatic check stopped a step, or left it to a person in a run
+    /// that has nobody to ask. The turn goes on.
+    StepNotRun { session_id: String, message: String },
 }
 
 /// The session id for the machine event stream, when one is running.
@@ -117,6 +120,27 @@ pub fn release_machine_stream() {
     }
 }
 
+fn machine_stream_session() -> Option<String> {
+    MACHINE_STREAM_SESSION
+        .lock()
+        .ok()
+        .and_then(|held| held.clone())
+}
+
+/// The event for a step that did not run, when a machine stream is running.
+pub(crate) fn step_not_run(message: &str) -> Option<AgentEvent> {
+    Some(AgentEvent::StepNotRun {
+        session_id: machine_stream_session()?,
+        message: message.to_string(),
+    })
+}
+
+pub(crate) fn emit_step_not_run(message: &str) {
+    if let Some(event) = step_not_run(message) {
+        event.emit_stdout();
+    }
+}
+
 /// Emit a terminal [`AgentEvent::Error`] when a machine stream is running.
 /// Does nothing otherwise, so a human-facing run stays unchanged.
 pub fn emit_terminal_error(
@@ -124,12 +148,8 @@ pub fn emit_terminal_error(
     message: impl Into<String>,
     hint: impl Into<String>,
 ) {
-    let session_id = match MACHINE_STREAM_SESSION.lock() {
-        Ok(held) => match held.as_ref() {
-            Some(id) => id.clone(),
-            None => return,
-        },
-        Err(_) => return,
+    let Some(session_id) = machine_stream_session() else {
+        return;
     };
     AgentEvent::Error {
         session_id,
@@ -315,6 +335,22 @@ mod tests {
     /// A delivered answer the provider cut short is its own event, not an
     /// error: the text above it is real. It still carries the kind a runbook
     /// matches on and the one next move.
+    #[test]
+    fn a_step_that_did_not_run_is_an_event_of_its_own() {
+        let event = AgentEvent::StepNotRun {
+            session_id: "s1".to_string(),
+            message: "The automatic check stopped it.".to_string(),
+        };
+        assert_eq!(
+            serde_json::to_value(&event).unwrap(),
+            serde_json::json!({
+                "event": "step_not_run",
+                "session_id": "s1",
+                "message": "The automatic check stopped it.",
+            })
+        );
+    }
+
     #[test]
     fn turn_incomplete_carries_the_kind_the_message_and_the_hint() {
         let event = AgentEvent::turn_incomplete(

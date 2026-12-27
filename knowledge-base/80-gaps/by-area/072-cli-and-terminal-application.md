@@ -411,12 +411,12 @@ revision: "f51d16e747"
 
 ## GAP-F072-05-02
 
-**Discovered local models have window 0 in the picker catalog, so context percent uses a 128,000 assumption.**
+**The first request to an Ollama model that is not loaded yet goes out before its context length is known, so the CLI assumes 128,000 tokens for it.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F072-05](../../20-features/072-cli-and-terminal-application/F072-05-context-usage-and-compaction.md)
-- Detail: Affects: surface:cli users with local models.. Work needed: Read the real window from the local server or label the number as assumed.
-- Evidence: apps/cli/src/tui/tui_app.rs:3395, apps/cli/src/compaction.rs:28-35
+- Detail: Affects: surface:cli users with an Ollama model that is not loaded.. Work needed: Decide a memory policy for the window the CLI asks Ollama for.
+- Evidence: apps/cli/src/local_models.rs, apps/cli/src/agent/room/mod.rs, audit/registers/known-flaws.md (CLI-OLLAMA-CONTEXT-WINDOW-01)
 
 ## GAP-F072-05-03
 

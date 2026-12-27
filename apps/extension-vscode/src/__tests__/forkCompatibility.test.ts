@@ -86,12 +86,16 @@ describe('Code-OSS fork compatibility', () => {
     await handlers.get('agi-workforce.mentionFileInChat')?.(uri);
 
     expect(vscode.commands.executeCommand).toHaveBeenCalledWith('agi-workforce.sidebar.focus');
-    expect(prefillComposer).toHaveBeenCalledWith('@src/app.ts#L5-L7 ', [
-      {
-        path: 'src/app.ts',
-        range: { startLine: 4, startCharacter: 0, endLine: 6, endCharacter: 8 },
-      },
-    ]);
+    expect(prefillComposer).toHaveBeenCalledWith(
+      '@src/app.ts#L5-L7 ',
+      [
+        {
+          path: 'src/app.ts',
+          range: { startLine: 4, startCharacter: 0, endLine: 6, endCharacter: 8 },
+        },
+      ],
+      ['@src/app.ts#L5-L7 '],
+    );
     expect(vi.mocked(vscode.commands.executeCommand).mock.calls.map(([id]) => id)).not.toEqual(
       expect.arrayContaining([
         'workbench.action.chat.open',

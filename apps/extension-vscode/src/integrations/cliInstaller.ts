@@ -1,5 +1,6 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
+import { noticeText } from '../platform/noticeText';
 import { getCloudWebOrigin } from '../utils/api';
 
 export const CLI_INSTALL_COMMAND = 'curl -fsSL https://agiworkforce.com/install.sh | bash';
@@ -76,13 +77,17 @@ export async function installCli(): Promise<boolean> {
   }
   if (release.state === 'unreachable') {
     void vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: Could not reach ${new URL(origin).host} to find the AGI CLI release. Check the connection, then try again.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: Could not reach ${new URL(origin).host} to find the AGI CLI release. Check the connection, then try again.`,
+      ),
     );
     return false;
   }
   if (process.platform === 'win32') {
     const choice = await vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: The AGI CLI installer runs in Git Bash or WSL. Run this there, then reload VS Code: ${installCommandFor(release.version, true)}`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: The AGI CLI installer runs in Git Bash or WSL. Run this there, then reload VS Code: ${installCommandFor(release.version, true)}`,
+      ),
       'Copy command',
     );
     if (choice === 'Copy command') {

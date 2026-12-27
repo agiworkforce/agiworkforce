@@ -1,6 +1,7 @@
 import { PRODUCT_BRAND, PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
 import { z } from 'zod';
+import { noticeText } from '../../platform/noticeText';
 import { getAccountToken, getCloudWebOrigin } from '../../utils/api';
 import { platformRequestHeaders } from '../../platform/platformHeaders';
 import { connectionFailureMessage, readAccountRefusal } from '../../utils/accountRefusal';
@@ -82,7 +83,9 @@ export async function showApprovalHistory(
 
   if (local === undefined && account.kind === 'failed') {
     void vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: approval history could not be loaded, ${account.message}.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: approval history could not be loaded, ${account.message}.`,
+      ),
     );
     return;
   }

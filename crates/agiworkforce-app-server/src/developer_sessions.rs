@@ -23,20 +23,20 @@ use agiworkforce_protocol::cloud_uploads::*;
 use agiworkforce_protocol::developer_session::{
     method, AccountLoginResponse, AccountLoginWaitParams, AccountLoginWaitResponse,
     AccountStatusParams, AccountStatusResponse, AccountTokenResponse, AcknowledgedResponse,
-    AppServerCapabilities, AppServerClientInfo, AppServerNotification, AppServerRequest,
-    AppServerResponse, ApprovalResponseParams, CheckpointDiffResponse, CheckpointFileParams,
-    CheckpointFileResponse, CheckpointListResponse, CheckpointSectionsParams,
+    AgentListResponse, AppServerCapabilities, AppServerClientInfo, AppServerNotification,
+    AppServerRequest, AppServerResponse, ApprovalResponseParams, CheckpointDiffResponse,
+    CheckpointFileParams, CheckpointFileResponse, CheckpointListResponse, CheckpointSectionsParams,
     CheckpointSectionsResponse, CheckpointTurnParams, ChildTaskStopParams, ChildTaskStopResponse,
     ChildTaskTranscriptParams, ChildTaskTranscriptResponse, ContextInstructionsParams,
-    ContextInstructionsResponse, DeveloperSessionHandoff, GitPullRequestParams,
-    GitPullRequestPlanParams, GitPullRequestPlanResponse, GitPullRequestResponse, HandoffAdmission,
-    HookAddParams, HookListResponse, HookRemoveParams, InitializeParams, InitializeResponse,
-    LocalModelListResponse, ManagedWorktreeCreateParams, ManagedWorktreeListResponse,
-    ManagedWorktreeSummary, McpAddParams, McpApprovalGrantParams, McpApprovalReadParams,
-    McpApprovalRequest, McpLoginParams, McpLoginResponse, McpServerInspectResponse,
-    McpServerListResponse, McpServerParams, McpServerTestResponse, McpServerToolsResponse,
-    McpSetEnabledParams, MemoryAddParams, MemoryAddResponse, ModelListParams,
-    PermissionRulesResponse, PermissionsAddParams, PermissionsListResponse,
+    ContextInstructionsResponse, DeveloperSessionHandoff, EditorRespondParams,
+    GitPullRequestParams, GitPullRequestPlanParams, GitPullRequestPlanResponse,
+    GitPullRequestResponse, HandoffAdmission, HookAddParams, HookListResponse, HookRemoveParams,
+    InitializeParams, InitializeResponse, LocalModelListResponse, ManagedWorktreeCreateParams,
+    ManagedWorktreeListResponse, ManagedWorktreeSummary, McpAddParams, McpApprovalGrantParams,
+    McpApprovalReadParams, McpApprovalRequest, McpLoginParams, McpLoginResponse,
+    McpServerInspectResponse, McpServerListResponse, McpServerParams, McpServerTestResponse,
+    McpServerToolsResponse, McpSetEnabledParams, MemoryAddParams, MemoryAddResponse,
+    ModelListParams, PermissionRulesResponse, PermissionsAddParams, PermissionsListResponse,
     PermissionsRemoveParams, PlanDecideParams, PluginInstallParams, PluginListResponse,
     PluginRemoveParams, PluginSetEnabledParams, PluginSettingSetParams, PluginSettingsReadParams,
     PluginSettingsResponse, PluginUpdateResponse, ProtocolVersionUnsupportedData, ProviderParams,
@@ -170,6 +170,13 @@ pub trait DeveloperSessionHost: Send + Sync {
         _params: BackgroundCommandIdParams,
     ) -> Result<BackgroundCommandReadResponse, DeveloperSessionHostError> {
         Err(unsupported(method::BACKGROUND_COMMAND_STOP))
+    }
+
+    async fn background_command_detach(
+        &self,
+        _params: BackgroundCommandDetachParams,
+    ) -> Result<BackgroundCommandReadResponse, DeveloperSessionHostError> {
+        Err(unsupported(method::BACKGROUND_COMMAND_DETACH))
     }
     async fn workspace_files_list(
         &self,
@@ -744,6 +751,14 @@ pub trait DeveloperSessionHost: Send + Sync {
         Err(unsupported(method::USER_INPUT_RESPOND))
     }
 
+    /// Take what the editor answered to a question a tool asked it mid-turn.
+    async fn respond_to_editor_request(
+        &self,
+        _params: EditorRespondParams,
+    ) -> Result<(), DeveloperSessionHostError> {
+        Err(unsupported(method::EDITOR_RESPOND))
+    }
+
     /// Report the signed-in account from the runtime's own credential store.
     ///
     /// Defaults exist for every v8 surface so an embedder that owns none of
@@ -881,6 +896,10 @@ pub trait DeveloperSessionHost: Send + Sync {
 
     async fn list_hooks(&self) -> Result<HookListResponse, DeveloperSessionHostError> {
         Err(unsupported("hooks/list"))
+    }
+
+    async fn list_agents(&self) -> Result<AgentListResponse, DeveloperSessionHostError> {
+        Err(unsupported("agents/list"))
     }
 
     async fn install_skill(
@@ -1323,6 +1342,10 @@ pub const METHOD_EFFECTS: &[(&str, MethodEffect)] = &[
     (method::BACKGROUND_COMMAND_LIST, MethodEffect::ReadOnly),
     (method::BACKGROUND_COMMAND_READ, MethodEffect::ReadOnly),
     (method::BACKGROUND_COMMAND_STOP, MethodEffect::ChangesState),
+    (
+        method::BACKGROUND_COMMAND_DETACH,
+        MethodEffect::ChangesState,
+    ),
     (method::THREAD_RECONNECT, MethodEffect::ReadOnly),
     (method::THREAD_WRITER_RELEASE, MethodEffect::ChangesState),
     (method::THREAD_WRITER_TAKEOVER, MethodEffect::ChangesState),
@@ -1345,6 +1368,8 @@ pub const METHOD_EFFECTS: &[(&str, MethodEffect)] = &[
     (method::APPROVAL_RESPOND, MethodEffect::GrantsTrust),
     (method::USER_INPUT_REQUESTED, MethodEffect::Notification),
     (method::USER_INPUT_RESPOND, MethodEffect::ChangesState),
+    (method::EDITOR_REQUESTED, MethodEffect::Notification),
+    (method::EDITOR_RESPOND, MethodEffect::ChangesState),
     (method::TASK_STATE_CHANGED, MethodEffect::Notification),
     (method::SHUTDOWN, MethodEffect::ChangesState),
     (method::ACCOUNT_STATUS, MethodEffect::ReadOnly),
@@ -1461,6 +1486,7 @@ pub const METHOD_EFFECTS: &[(&str, MethodEffect)] = &[
     (method::MCP_APPROVAL_READ, MethodEffect::ReadsForOwner),
     (method::MCP_APPROVAL_GRANT, MethodEffect::GrantsTrust),
     (method::HOOKS_LIST, MethodEffect::ReadOnly),
+    (method::AGENTS_LIST, MethodEffect::ReadOnly),
     (method::SETTINGS_READ, MethodEffect::ReadOnly),
     (method::SETTINGS_WRITE, MethodEffect::GrantsTrust),
     (
@@ -1715,6 +1741,7 @@ pub fn runs_detached(method: &str) -> bool {
             | method::BACKGROUND_COMMAND_LIST
             | method::BACKGROUND_COMMAND_READ
             | method::BACKGROUND_COMMAND_STOP
+            | method::BACKGROUND_COMMAND_DETACH
             | method::WORKSPACE_FILE_READ
             | method::WORKSPACE_FILE_WRITE
             | method::WORKSPACE_FILE_CREATE
@@ -1912,6 +1939,8 @@ pub struct DeveloperSessionProcessor {
 pub struct TurnClient {
     /// The client answers `userInput/requested`; see `InitializeParams::user_input`.
     pub answers_user_input: bool,
+    /// The client answers `editor/requested`; see `InitializeParams::editor_context`.
+    pub answers_editor: bool,
 }
 
 impl DeveloperSessionProcessor {
@@ -2321,6 +2350,16 @@ impl DeveloperSessionProcessor {
                     .await
                     .map(serde_json::to_value)
             }
+            method::BACKGROUND_COMMAND_DETACH => {
+                let params = match parse_params::<BackgroundCommandDetachParams>(&request) {
+                    Ok(params) => params,
+                    Err(response) => return *response,
+                };
+                self.host
+                    .background_command_detach(params)
+                    .await
+                    .map(serde_json::to_value)
+            }
             method::BACKGROUND_COMMAND_READ | method::BACKGROUND_COMMAND_STOP => {
                 let params = match parse_params::<BackgroundCommandIdParams>(&request) {
                     Ok(params) => params,
@@ -2560,6 +2599,16 @@ impl DeveloperSessionProcessor {
                 };
                 self.host
                     .respond_to_user_input(params)
+                    .await
+                    .map(|()| serde_json::to_value(AcknowledgedResponse { acknowledged: true }))
+            }
+            method::EDITOR_RESPOND => {
+                let params = match parse_params::<EditorRespondParams>(&request) {
+                    Ok(params) => params,
+                    Err(response) => return *response,
+                };
+                self.host
+                    .respond_to_editor_request(params)
                     .await
                     .map(|()| serde_json::to_value(AcknowledgedResponse { acknowledged: true }))
             }
@@ -3265,6 +3314,12 @@ impl DeveloperSessionProcessor {
                 }
                 self.host.list_hooks().await.map(serde_json::to_value)
             }
+            method::AGENTS_LIST => {
+                if let Err(response) = parse_optional_params::<NoParams>(&request) {
+                    return *response;
+                }
+                self.host.list_agents().await.map(serde_json::to_value)
+            }
             method::SETTINGS_INSTRUCTIONS_READ => {
                 let params = match parse_params::<InstructionSettingsReadParams>(&request) {
                     Ok(params) => params,
@@ -3709,6 +3764,7 @@ impl DeveloperSessionProcessor {
         self.negotiated_version = negotiated;
         self.turn_client = TurnClient {
             answers_user_input: params.user_input,
+            answers_editor: params.editor_context,
         };
         self.client = Some(params.client_info);
         response_from_serializable(

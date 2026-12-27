@@ -926,6 +926,7 @@ mod tests {
             hosted_message_ids: Vec::new(),
             account_copy: Default::default(),
             memory_nonce: None,
+            no_step_refused: true,
             persistence: Default::default(),
         };
         let first_path = super::save_session_in(base, &first).unwrap();
@@ -968,6 +969,7 @@ mod tests {
             hosted_message_ids: Vec::new(),
             account_copy: Default::default(),
             memory_nonce: None,
+            no_step_refused: true,
             persistence: Default::default(),
         };
         let second_path = super::save_session_in(base, &second).unwrap();
