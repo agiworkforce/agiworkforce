@@ -999,6 +999,8 @@ sends and keeps is stated on `/privacy`, sections 01 and 05.
 - **Storage.** The list of dictations and requests is encrypted with Electron's `safeStorage`, whose key is in the macOS
   keychain, in one file for each account that signs in; the app opens only the signed-in account's. The saved words, the excluded apps and the answers about windows are in `settings.json`
   without encryption. The desktop event log takes fixed outcome codes, with no field for text or app names.
+- **Inactivity limit.** A press counts as use of the account. Once the limit hides the account, a recording that
+  runs ends without its text, and neither a press nor "Paste Last Quick Write" does anything.
 - **Server.** `/api/quick-write` stores usage and a hash of the request's sizes. Its logs hold outcomes,
   the model and, for a refused or flagged request, the rule and a SHA-256 of the text.
 

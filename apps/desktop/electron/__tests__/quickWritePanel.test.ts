@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { QuickWritePanelRequest } from '@agiworkforce/local-runtime-contract';
+import {
+  ACCOUNT_COVERED_ATTRIBUTE,
+  type QuickWritePanelRequest,
+} from '@agiworkforce/local-runtime-contract';
 import { ELECTRON_IPC_CHANNELS } from '../../src/lib/tauri-electron/bridgeContract';
 import { CLOUD_APP_ORIGIN } from '../config';
 
@@ -26,6 +29,7 @@ class FakeWindow {
       if (channel === ELECTRON_IPC_CHANNELS.quickWriteRequest) this.sent.push(request);
     },
     focus: vi.fn(),
+    executeJavaScript: vi.fn(async (_script: string): Promise<unknown> => undefined),
   };
   constructor(readonly options: { webPreferences: { additionalArguments: string[] } }) {
     shell.windows.push(this);
@@ -158,6 +162,26 @@ describe('requests for the page', () => {
     expect(deps.onLost).not.toHaveBeenCalled();
     window.happens('did-fail-load', -105, 'offline', '', true);
     expect(deps.onLost).toHaveBeenCalledOnce();
+  });
+});
+
+describe('an account the inactivity limit hides', () => {
+  it('is known from the mark on the page', async () => {
+    const { panel, window } = warm();
+    panel.setReady();
+    window.webContents.executeJavaScript.mockImplementation(async (script) =>
+      script.includes(ACCOUNT_COVERED_ATTRIBUTE),
+    );
+    expect(await panel.accountIsCovered()).toBe(true);
+  });
+
+  it('counts as shown when no page is there to ask, or it cannot answer', async () => {
+    const { panel, window } = warm();
+    expect(await panel.accountIsCovered()).toBe(false);
+    expect(window.webContents.executeJavaScript).not.toHaveBeenCalled();
+    panel.setReady();
+    window.webContents.executeJavaScript.mockRejectedValue(new Error('gone'));
+    expect(await panel.accountIsCovered()).toBe(false);
   });
 });
 

@@ -235,6 +235,12 @@ export const HOST_SHORTCUT_CHOICES: Record<HostShortcutKey, readonly string[]> =
  */
 export const DICTATION_ACTIVE_ATTRIBUTE = 'data-agi-dictating';
 
+/**
+ * On `<html>` while the inactivity limit hides the account. The shell reads it
+ * before it puts words of that account anywhere.
+ */
+export const ACCOUNT_COVERED_ATTRIBUTE = 'data-account-covered';
+
 /** These claim no key for the whole computer until the person chooses one. */
 export const OFF_BY_DEFAULT_HOST_SHORTCUTS: readonly HostShortcutKey[] = [
   'voiceNewChat',

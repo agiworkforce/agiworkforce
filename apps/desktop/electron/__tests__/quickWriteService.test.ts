@@ -60,6 +60,7 @@ const panel = vi.hoisted(() => ({
   reload: vi.fn(),
   destroy: vi.fn(),
   belongsToSomeone: vi.fn(() => true),
+  accountIsCovered: vi.fn(async () => false),
   open: vi.fn(() => true),
   ask: vi.fn((_request: QuickWritePanelRequest) => undefined),
   setLayout: vi.fn(),
@@ -429,11 +430,21 @@ describe('what the shell passes on', () => {
     session.deps?.history()?.add(entry('older'), new Date(0));
     session.deps?.history()?.add(entry('newest'), new Date(1));
     enabled = false;
-    quickWrite.pasteLast();
+    await quickWrite.pasteLast();
     enabled = true;
     expect(helper.focus).not.toHaveBeenCalled();
-    quickWrite.pasteLast();
-    await vi.waitFor(() => expect(helper.insert).toHaveBeenCalledExactlyOnceWith(42, 'newest'));
+    await quickWrite.pasteLast();
+    expect(helper.insert).toHaveBeenCalledExactlyOnceWith(42, 'newest');
+  });
+
+  it('pastes nothing while the inactivity limit hides the account', async () => {
+    const quickWrite = service();
+    quickWrite.accountIs('person-a');
+    session.deps?.history()?.add(entry('a private word'), new Date(0));
+    panel.accountIsCovered.mockResolvedValueOnce(true);
+    await quickWrite.pasteLast();
+    expect(helper.focus).not.toHaveBeenCalled();
+    expect(helper.insert).not.toHaveBeenCalled();
   });
 });
 

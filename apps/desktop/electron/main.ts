@@ -279,7 +279,7 @@ import {
 } from './quickAsk';
 import { deliverBrowserHandoff } from './browserHandoff';
 import { focusComposerWhenReady } from './composerFocus';
-import { openSettingsOverPage } from './pageSettings';
+import { openSettingsOverPage, settingsAreOverPage } from './pageSettings';
 import { captureToChat, captureWindowToChat } from './screenshot';
 import { frontWindowIdOutside } from './runtime/computerUseService';
 import { registerQuickWriteIpc } from './quickWrite/ipc';
@@ -1639,7 +1639,8 @@ const NEW_CHAT_COMPOSER_WAIT_MS = 5000;
 
 /**
  * The main window, in front, on a new chat. A window already on an untouched
- * new chat is only raised, so a draft typed there survives a second press.
+ * new chat is only raised, so a draft typed there survives a second press. With
+ * Settings over that chat it is loaded again, which closes Settings.
  */
 async function showNewChat(): Promise<BrowserWindow | null> {
   showMainWindow();
@@ -1649,7 +1650,9 @@ async function showNewChat(): Promise<BrowserWindow | null> {
   const onNewChat =
     entry?.route === NEW_CHAT_ROUTE &&
     showsTrustedPage(win.webContents) &&
-    !win.webContents.isLoading();
+    !win.webContents.isLoading() &&
+    !(await settingsAreOverPage(win));
+  if (win.isDestroyed()) return null;
   if (!onNewChat) {
     if (entry) entry.route = NEW_CHAT_ROUTE;
     await win.loadURL(windowUrlFor(null)).catch(() => undefined);
@@ -2364,7 +2367,7 @@ const garnishHandlers = {
     void captureWindowToChat(windowInUse(), () => frontWindowIdOutside(process.pid)),
   onVoice: () => void dictateFromShortcut(),
   onVoiceNewChat: () => void dictateNewChat(mainWindow, showNewChat),
-  onPasteLast: () => quickWrite?.pasteLast(),
+  onPasteLast: () => void quickWrite?.pasteLast(),
   quickWriteOn: () => quickWrite !== null && getPreferences().quickWriteEnabled,
   onStopAgents: () => void stopAgentsFromShortcut(),
   onStopAll: () => void confirmStopAll(),

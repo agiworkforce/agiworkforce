@@ -1132,6 +1132,28 @@ describe('the shortcut that dictates a new chat', () => {
     }
     expect(createdWindows[0]?.show).toHaveBeenCalled();
   });
+
+  it('keeps an untouched new chat as it is, unless Settings lies over it', async () => {
+    shortcutHandlers?.['onVoiceNewChat']?.();
+    const openNewChat = dictateNewChat.mock.calls.at(-1)?.[1];
+    const page = createdWindows[0] as unknown as {
+      webContents: { executeJavaScript: ReturnType<typeof vi.fn> };
+    };
+    const before = loading;
+    loading = false;
+    try {
+      await openNewChat?.();
+      loadedUrls.length = 0;
+      await openNewChat?.();
+      expect(loadedUrls).toEqual([]);
+
+      page.webContents.executeJavaScript.mockResolvedValueOnce(true);
+      await openNewChat?.();
+      expect(loadedUrls).toEqual(['https://agiworkforce.com/chat']);
+    } finally {
+      loading = before;
+    }
+  });
 });
 
 describe('stopping agents', () => {

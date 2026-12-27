@@ -1,8 +1,9 @@
 import { BrowserWindow, screen, type WebPreferences } from 'electron';
-import type {
-  QuickWriteLayout,
-  QuickWriteMode,
-  QuickWritePanelRequest,
+import {
+  ACCOUNT_COVERED_ATTRIBUTE,
+  type QuickWriteLayout,
+  type QuickWriteMode,
+  type QuickWritePanelRequest,
 } from '@agiworkforce/local-runtime-contract';
 import {
   ELECTRON_IPC_CHANNELS,
@@ -31,6 +32,7 @@ const SIGN_IN_FIRST = [
 const KEYBOARD_RETURN_MS = 120;
 /** A page that failed is tried again at the next press, but not while it is still loading. */
 const LOAD_PATIENCE_MS = 15_000;
+const COVERED_SCRIPT = `document.documentElement.hasAttribute(${JSON.stringify(ACCOUNT_COVERED_ATTRIBUTE)})`;
 
 export type PanelBridge = Pick<WebPreferences, 'preload' | 'additionalArguments'>;
 
@@ -243,6 +245,15 @@ export function createQuickWritePanel(deps: QuickWritePanelDeps) {
     hide(): void {
       waiting = [];
       if (win && !win.isDestroyed() && win.isVisible()) win.hide();
+    },
+
+    /** Whether the inactivity limit hides the account. A page that cannot answer shows no cover. */
+    async accountIsCovered(): Promise<boolean> {
+      if (!win || !ready) return false;
+      const covered: unknown = await win.webContents
+        .executeJavaScript(COVERED_SCRIPT, true)
+        .catch(() => false);
+      return covered === true;
     },
 
     /** Whether the page has a signed-in person behind it, or is still finding out. */

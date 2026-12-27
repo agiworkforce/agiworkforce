@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QuickWriteEngine } from '@agiworkforce/local-runtime-contract';
 import { useVoiceInputStore } from '@features/chat/stores/voice-input-store';
+import { ACCOUNT_COVERED_ATTRIBUTE } from '@shared/lib/account-cover';
+import { SPOKEN_TURN_EVENT } from '@shared/stores/session-note';
 import {
   CLEANED,
   SILENT,
@@ -131,6 +133,48 @@ describe('while it listens', () => {
     await sound();
     await act(async () => microphone.tracks[0]?.unplug());
     expect(await inserted()).toMatchObject({ kind: 'dictation', text: SPOKEN });
+  });
+});
+
+describe('the inactivity limit', () => {
+  const cover = () =>
+    act(async () => void document.documentElement.toggleAttribute(ACCOUNT_COVERED_ATTRIBUTE, true));
+
+  afterEach(() => document.documentElement.removeAttribute(ACCOUNT_COVERED_ATTRIBUTE));
+
+  it('counts every press as use, because nothing on the page is touched', async () => {
+    const used = vi.fn();
+    window.addEventListener(SPOKEN_TURN_EVENT, used);
+    await open();
+    expect(used).not.toHaveBeenCalled();
+    await speak();
+    await inserted();
+    window.removeEventListener(SPOKEN_TURN_EVENT, used);
+    expect(used).toHaveBeenCalledOnce();
+  });
+
+  it.each(ENGINES)('ends a recording that it interrupts, on %s', async (engine) => {
+    await open();
+    await panel.begin({ engine });
+    await sound();
+    await cover();
+
+    expect(microphone.tracks.every((track) => track.stopped)).toBe(true);
+    expect(panel.close).toHaveBeenCalledExactlyOnceWith(1);
+    await panel.ask({ kind: 'finish', id: 1 });
+    await pass(1_000);
+    expect(panel.insert).not.toHaveBeenCalled();
+    expect(server.transcribe).not.toHaveBeenCalled();
+  });
+
+  it('starts nothing once the account is hidden', async () => {
+    await open();
+    await cover();
+    await panel.begin();
+    await pass(1_000);
+
+    expect(microphone.open).not.toHaveBeenCalled();
+    expect(panel.close).toHaveBeenCalledExactlyOnceWith(1);
   });
 });
 

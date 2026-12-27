@@ -4,7 +4,7 @@ import { HOST_SETTINGS_HASH, HOST_SETTINGS_PANE_ID } from '@agiworkforce/local-r
 
 vi.mock('electron', () => ({}));
 
-const { openSettingsOverPage } = await import('../pageSettings');
+const { openSettingsOverPage, settingsAreOverPage } = await import('../pageSettings');
 
 /** A window whose page is the document of this test, where the script really runs. */
 const page = {
@@ -86,6 +86,12 @@ describe('opening Settings over the page in a window', () => {
     await vi.advanceTimersByTimeAsync(3_100);
     expect(await opened).toBe(false);
     expect(address()).toBe(CHAT);
+  });
+
+  it('knows whether Settings lies over the page, on any section', async () => {
+    expect(await settingsAreOverPage(page)).toBe(false);
+    document.body.innerHTML = `<div role="dialog"><section id="${HOST_SETTINGS_PANE_ID}"></section></div>`;
+    expect(await settingsAreOverPage(page)).toBe(true);
   });
 
   it('says so when the page does not run it', async () => {

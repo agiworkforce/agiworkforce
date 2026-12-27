@@ -27,6 +27,16 @@ const OPEN_SETTINGS_SCRIPT = `(async () => {
   return false;
 })()`;
 
+const SETTINGS_OPEN_SCRIPT = `document.getElementById(${JSON.stringify(HOST_SETTINGS_PANE_ID)}) !== null`;
+
+/** Whether Settings lies over the page, whose message box takes no words until it closes. */
+export async function settingsAreOverPage(win: BrowserWindow): Promise<boolean> {
+  const open: unknown = await win.webContents
+    .executeJavaScript(SETTINGS_OPEN_SCRIPT, true)
+    .catch(() => false);
+  return open === true;
+}
+
 /** False when the page in the window has no Settings to open over itself. */
 export async function openSettingsOverPage(win: BrowserWindow): Promise<boolean> {
   if (win.isDestroyed()) return true;

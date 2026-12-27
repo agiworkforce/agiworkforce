@@ -1,7 +1,8 @@
+import { ACCOUNT_COVERED_ATTRIBUTE } from '@agiworkforce/local-runtime-contract';
 import { SITE_DISPLAY_NAME } from '@/lib/seo/site';
 
-/** On `<html>` while the inactivity limit hides the account; the rule for it is in `globals.css`. */
-export const ACCOUNT_COVERED_ATTRIBUTE = 'data-account-covered';
+/** The rule for it is in `globals.css`. */
+export { ACCOUNT_COVERED_ATTRIBUTE };
 
 /**
  * The title of the tab names the open chat, so it goes with the account. It waits on `window`, where

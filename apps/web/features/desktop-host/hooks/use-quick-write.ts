@@ -15,6 +15,8 @@ import { isMicrophoneRefusal, useVoiceInputStore } from '@features/chat/stores/v
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import { toUserMessage } from '@/lib/user-error-message';
+import { accountIsCovered, whenAccountCovered } from '@shared/lib/account-cover';
+import { SPOKEN_TURN_EVENT } from '@shared/stores/session-note';
 import { useDesktopHost } from '../lib/host';
 import type { QuickWriteRequest } from '@agiworkforce/cloud-contracts';
 import { askQuickWrite } from '../lib/quick-write-api';
@@ -489,6 +491,12 @@ export function useQuickWrite() {
       // A dictation that is being tidied goes on by itself, unseen.
       if (earlier && !tidying) drop(earlier);
       run.current = null;
+      window.dispatchEvent(new Event(SPOKEN_TURN_EVENT));
+      if (accountIsCovered()) {
+        setView({ at: 'idle' });
+        panel?.close(request.id);
+        return;
+      }
       const session = captureSession();
       if (!session) {
         setView({ at: 'failed', message: SIGNED_OUT, retry: false });
@@ -661,6 +669,15 @@ export function useQuickWrite() {
       if (run.current) drop(run.current);
     };
   }, [checkSpeech, drop, panel]);
+
+  useEffect(
+    () =>
+      whenAccountCovered(() => {
+        lastDraft.current = null;
+        if (run.current) close(run.current);
+      }),
+    [close],
+  );
 
   const act = (work: (current: Run) => void) => () => {
     if (run.current) work(run.current);

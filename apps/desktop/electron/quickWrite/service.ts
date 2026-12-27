@@ -203,8 +203,9 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
       return true;
     },
 
-    pasteLast(): void {
-      if (deps.enabled()) void session.pasteLast();
+    async pasteLast(): Promise<void> {
+      if (!deps.enabled() || (await panel.accountIsCovered())) return;
+      await session.pasteLast();
     },
 
     /** The page holds one person's session, so another person's needs another page. */
