@@ -866,6 +866,8 @@
     "copyLink": "링크 복사",
     "copyMarkdown": "Markdown으로 복사",
     "duplicate": "복제",
+    "duplicated": "채팅을 복제했습니다",
+    "duplicateFailed": "채팅을 복제할 수 없습니다",
     "editInstructions": "채팅 지침 편집",
     "export": "내보내기",
     "exportMarkdown": "Markdown",

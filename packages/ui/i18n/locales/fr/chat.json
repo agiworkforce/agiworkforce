@@ -869,6 +869,8 @@
     "copyLink": "Copier le lien",
     "copyMarkdown": "Copier en Markdown",
     "duplicate": "Dupliquer",
+    "duplicated": "Conversation dupliquée",
+    "duplicateFailed": "Impossible de dupliquer la conversation",
     "editInstructions": "Modifier les instructions",
     "export": "Exporter",
     "exportMarkdown": "Markdown",

@@ -1164,7 +1164,7 @@ describe('ChatMessageList actions', () => {
 
     expect(screen.getByTestId('branch-count-fork-point')).toHaveTextContent('2');
     fireEvent.click(screen.getByRole('button', { name: 'branch-fork-point' }));
-    expect(onBranch).toHaveBeenCalledWith('fork-point');
+    expect(onBranch).toHaveBeenCalledWith('fork-point', 'branch');
     fireEvent.click(screen.getByRole('button', { name: 'switch-branch-fork-point' }));
     expect(onSwitchBranch).toHaveBeenCalledWith('conversation-branch');
   });

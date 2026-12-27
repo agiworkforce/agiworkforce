@@ -869,6 +869,8 @@
     "copyLink": "लिंक कॉपी करें",
     "copyMarkdown": "Markdown के रूप में कॉपी करें",
     "duplicate": "डुप्लिकेट बनाएँ",
+    "duplicated": "चैट का डुप्लिकेट बनाया गया",
+    "duplicateFailed": "चैट का डुप्लिकेट नहीं बन सका",
     "editInstructions": "चैट निर्देश संपादित करें",
     "export": "निर्यात करें",
     "exportMarkdown": "Markdown",
