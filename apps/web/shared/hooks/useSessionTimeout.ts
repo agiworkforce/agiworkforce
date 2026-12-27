@@ -19,7 +19,7 @@ import {
   usedUpSessionId,
 } from '@shared/stores/session-note';
 import { clearCsrfToken, getCsrfToken } from '@/lib/client/csrf';
-import { clerkSessionEnded, clerkSessionId } from '@/lib/clerk-session';
+import { clerkSessionId, hasClerkSessionCookie } from '@/lib/clerk-session';
 
 const WARNING_TIME_BEFORE_TIMEOUT_MS = 2 * 60 * 1000;
 const ACTIVITY_CHECK_INTERVAL_MS = 30 * 1000;
@@ -539,8 +539,9 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
     if (loggedOutRef.current) return;
     // A lookup that has no answer yet says nothing about a session whose use has ended.
     if (!isAuthenticated && usedUpSessionId() === null) {
-      // Another tab ended it, and this page still shows what it held.
-      if (timedOutRef.current && clerkSessionEnded()) {
+      // Another tab ended it, and this page still shows what it held. That tab takes the note away
+      // before the session token, so a token alone does not say that anybody is signed in.
+      if (timedOutRef.current && !hasClerkSessionCookie()) {
         waitForTheNextPage();
         return;
       }

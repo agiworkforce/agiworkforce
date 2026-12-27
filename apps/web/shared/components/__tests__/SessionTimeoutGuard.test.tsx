@@ -251,6 +251,37 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
     expect(document.documentElement).not.toHaveAttribute('data-account-covered');
   });
 
+  it('stays covered while the tab that ended the session has yet to take its token away', async () => {
+    const setCookie = (name: string, value: string) =>
+      (document.cookie = `${name}=${value}; path=/`);
+    setCookie('__client_uat', '1760000000');
+    setCookie('__session', `h.${btoa(JSON.stringify({ sub: 'u1', sid: 'session-1' }))}.s`);
+    noteSignedInAccount('u1');
+    // This tab's own log out has no answer yet.
+    mocks.auth.logout = vi.fn(() => new Promise<void>(() => undefined));
+    try {
+      const view = render(<SessionTimeoutGuard />);
+      await advance(15 * MINUTE_MS + 1000);
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+
+      setCookie('__client_uat', '0');
+      localStorage.removeItem('agi.session-note');
+      mocks.auth.isAuthenticated = false;
+      view.rerender(<SessionTimeoutGuard />);
+      await advance(10);
+      expect(screen.getByRole('alertdialog', { name: 'Logging you out' })).toBeInTheDocument();
+      expect(document.documentElement).toHaveAttribute('data-account-covered');
+
+      setCookie('__session', '; max-age=0');
+      await advance(5_000);
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+      expect(document.documentElement).toHaveAttribute('data-account-covered');
+    } finally {
+      document.cookie = '__client_uat=; path=/; max-age=0';
+      document.cookie = '__session=; path=/; max-age=0';
+    }
+  });
+
   describe('once the session is over and the next page is slow to come', () => {
     const replace = vi.fn();
 

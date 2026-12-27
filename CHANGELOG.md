@@ -166,7 +166,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Closing a window that was opened from a menu puts the keyboard back on the menu's button. Escape and Command F act only on the window that is open.
 - Uploading a document while the search index provider is briefly busy no longer leaves it with keyword search only.
 - "Change password" works on the first click, and the code field of "Confirm it is you" is ready for typing.
-- After the inactivity limit your account stays hidden until the next page is there, also when our server is slow, and the browser tab never shows the title of your chat meanwhile.
+- After the inactivity limit your account stays hidden in every open tab until the next page is there, also when our server is slow, and the browser tab never shows the title of your chat meanwhile.
 - Logging out while our server cannot be reached removes everything the browser had saved for your account, as any other log out does. Unsent words of an inactivity log out are still kept for you, also when the next page is slow to come or a second tab is open.
 - "Sign-in methods" shows Google or GitHub as connected only once you have finished connecting it. On the phone, an account that only started to connect Apple is no longer logged out when Apple reports a revoked sign-in.
 - When a log out takes long, your unsent words leave the page at once and "Logging you out…" stays until the next page is there.
