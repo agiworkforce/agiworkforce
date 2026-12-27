@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { Message } from '@shared/stores/web-chat-store';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { useArtifactsStore } from '../../stores/artifacts-store';
+import { useSidePanelStore } from '../side-panel/side-panel-store';
 import { WorkSessionPanel } from './WorkSessionPanel';
 
 vi.mock('../../utils/downloadArtifacts', () => ({
@@ -61,8 +62,10 @@ const tool = (id: string, overrides: Record<string, unknown>) => ({
 });
 
 function renderPanel(messages: Message[]) {
-  render(<WorkSessionPanel messages={messages} open onClose={vi.fn()} agiWork />);
+  render(<WorkSessionPanel messages={messages} agiWork />);
 }
+
+beforeEach(() => useSidePanelStore.setState({ overviewFolded: [] }));
 
 describe('WorkSessionPanel step groups', () => {
   beforeEach(() => {
@@ -311,8 +314,6 @@ describe('WorkSessionPanel active tool header', () => {
         messages={run('running', [
           tool('read', { category: 'filesystem', status: 'running', input: { path: '/a.md' } }),
         ])}
-        open
-        onClose={vi.fn()}
         agiWork
       />,
     );

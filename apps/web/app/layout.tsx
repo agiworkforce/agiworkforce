@@ -38,6 +38,15 @@ const monaSans = Mona_Sans({
   display: 'swap',
 });
 
+/* The signed-in app reads the same file as AGI Code, so a letter has one shape in both. */
+const monaApp = localFont({
+  src: '../../../packages/ui/design-tokens/assets/mona-sans/MonaSans.woff2',
+  variable: '--font-mona-app',
+  weight: '200 900',
+  display: 'swap',
+  preload: false,
+});
+
 const monaMono = localFont({
   src: '../../../packages/ui/design-tokens/assets/mona-sans/MonaSansMono.woff2',
   variable: '--font-mona-mono',
@@ -137,7 +146,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${monaSans.variable} ${monaMono.variable} ${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
+      className={`${monaSans.variable} ${monaApp.variable} ${monaMono.variable} ${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
     >
       <body className="antialiased">
         {/*

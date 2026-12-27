@@ -247,5 +247,10 @@
     "usageRemainingValue": "남은 사용량, {{value}}",
     "usageRemainingChecking": "남은 사용량, 확인 중…",
     "usageRemainingUnavailable": "남은 사용량, 사용할 수 없음"
-  }
+  },
+  "navNotifications": "알림",
+  "navNotificationsNew": "알림, 새 알림 {{number}}개",
+  "navAccountMenuFor": "{{name}} 계정 메뉴",
+  "navUpdateReady": "업데이트 준비됨",
+  "navUpdateRestart": "다시 시작"
 }

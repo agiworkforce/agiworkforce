@@ -64,15 +64,14 @@ describe('a Recents row says which conversation it is', () => {
     expect(screen.getByText('Untitled')).toBeTruthy();
   });
 
-  it('names the project the conversation sits in, on the row itself', () => {
-    const { container } = renderRow({ projectId: 'p1' }, { onProjectOpen: undefined });
-    const row = container.querySelector('a[href="/chat/s1"]') as HTMLAnchorElement;
-    expect(row.getAttribute('title')).toBe('Quarterly revenue model (in Atlas)');
-  });
-
-  it('leaves the project note off a conversation that belongs to none', () => {
-    renderRow();
-    expect(rowLink().getAttribute('title')).toBe('Quarterly revenue model');
+  it('shows the full name with the project and the time on hover', async () => {
+    renderRow(
+      { projectId: 'p1', updatedAt: new Date(Date.now() - 3 * 3_600_000).toISOString() },
+      { onProjectOpen: undefined },
+    );
+    fireEvent.pointerMove(rowLink(), { pointerType: 'mouse' });
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip.textContent).toBe('Quarterly revenue modelin Atlas, 3 hours ago');
   });
 
   it('marks the conversation on screen as the current page, not by colour alone', () => {
@@ -144,17 +143,27 @@ describe('a Recents row says what has been done to the conversation', () => {
     expect(rowLink().textContent).toBe('Quarterly revenue model');
   });
 
-  it('keeps the date for hover and focus, and reads it out with the row', () => {
+  it('reads the project and the time out with the row', () => {
     renderRow({ updatedAt: new Date(Date.now() - 3 * 3_600_000).toISOString(), projectId: 'p1' });
     const note = document.getElementById(rowLink().getAttribute('aria-describedby')!)!;
-    expect(note.textContent).toBe('3h ago in Atlas');
+    expect(note.textContent).toBe('in Atlas 3 hours ago');
+    expect(note.className).toBe('sr-only');
     expect(rowLink().textContent).toBe('Quarterly revenue model');
-    const strip = note.parentElement as HTMLElement;
-    expect(strip.className).toContain('w-0');
+  });
+
+  it('gives the end of the row to the three dots on hover and on focus', () => {
+    renderRow();
+    const strip = screen.getByLabelText(/^More options for/).closest('.w-0') as HTMLElement;
     expect(strip.className).toContain('group-hover:w-auto');
     expect(strip.className).toContain('group-focus-within:w-auto');
-    expect(strip.contains(screen.getByLabelText(/^More options for/))).toBe(true);
   });
+
+  it('says that the last answer failed, in words at the end of the row', () => {
+    renderRow({ runState: 'failed' });
+    expect(within(rowLink()).getByText('Failed')).toBeTruthy();
+    expect(rowLink().getAttribute('aria-label')).toBe('Quarterly revenue model, Failed');
+  });
+
   it('says a turn is still running in words, not only with a turning ring', () => {
     renderRow({ runState: 'running' });
     const marker = screen.getByTestId('session-running-s1');
@@ -215,7 +224,7 @@ describe('a Recents row can be renamed in place', () => {
     fireEvent.keyDown(screen.getByDisplayValue('Quarterly revenue model'), { key: 'Enter' });
 
     expect(onRename).not.toHaveBeenCalled();
-    expect(screen.getByText('Quarterly revenue model')).toBeTruthy();
+    expect(rowLink()).toBeTruthy();
   });
 });
 

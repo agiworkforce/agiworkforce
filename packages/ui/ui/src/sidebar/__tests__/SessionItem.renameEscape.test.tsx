@@ -101,4 +101,11 @@ describe('inline rename escape signal for a hosting drawer', () => {
     expect(escape.preventDefault).not.toHaveBeenCalled();
     expect(isInlineEditActive()).toBe(false);
   });
+
+  it('opens no hint on the row the focus comes back to, which would take that next Escape', async () => {
+    fireEvent.keyDown(startRename(), { key: 'Escape' });
+    const row = screen.getByRole('link', { name: /Repository structure overview/ });
+    await waitFor(() => expect(document.activeElement).toBe(row));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
 });

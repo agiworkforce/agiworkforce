@@ -199,7 +199,7 @@ From reading the code. Not a test result.
 | component | InteractiveCardBlock (web) | `apps/web/features/chat/components/messages/InteractiveCardBlock.tsx` | Card registry by kind. |
 | component | InteractiveCardBlock (mobile) | `apps/mobile/src/features/chat/components/InteractiveCardBlock.tsx` | Mobile cards. |
 | component | Chrome interactive cards | `apps/extension/src/features/side-panel/interactiveCards.ts` | Side panel cards. |
-| component | SidePanelResizeHandle | `apps/web/features/chat/components/SidePanelResizeHandle.tsx` | Separator with pointer and keyboard resize. |
+| component | SidePanelResizeHandle | `apps/web/features/chat/components/side-panel/SidePanelResizeHandle.tsx` | Separator with pointer and keyboard resize. |
 | store | uiStore | `packages/ui/unified-chat/src/stores/uiStore.ts` | Width state, clamp, persisted as chat-ui-store. |
 | component | Mobile AgentActivityTimeline | `apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx` | Mobile timeline. |
 | component | ArtifactVersionHistorySheet | `apps/mobile/src/features/chat/components/ArtifactVersionHistorySheet.tsx` | Mobile version list. |

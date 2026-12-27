@@ -6,8 +6,8 @@
 
 .panel {
   overflow: hidden;
-  border: 1px solid var(--chat-border-strong);
-  border-radius: var(--corner-panel);
+  border: 1px solid var(--chat-border);
+  border-radius: var(--corner-bubble);
   background: var(--chat-surface-elevated);
   color: var(--chat-text-primary);
   font-size: 14px;
@@ -16,10 +16,6 @@
 
 .panel:focus {
   outline: none;
-}
-
-.panel:focus-visible {
-  border-color: var(--chat-border-strong);
 }
 
 .header {

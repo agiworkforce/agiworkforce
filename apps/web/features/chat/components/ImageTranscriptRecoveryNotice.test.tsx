@@ -39,11 +39,11 @@ describe('ImageTranscriptRecoveryNotice', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry saving chat card' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss image save recovery' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it('disables both actions while the same row is being retried', () => {
+  it('cannot be retried twice or put away while the same row is being retried', () => {
     render(
       <ImageTranscriptRecoveryNotice
         phase="result"
@@ -54,6 +54,6 @@ describe('ImageTranscriptRecoveryNotice', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Dismiss image save recovery' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
   });
 });

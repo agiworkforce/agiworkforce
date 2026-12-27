@@ -15,6 +15,7 @@ import {
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { SIDEBAR_EXPANDED_WIDTH, Spinner, SurfaceSwitch } from '@agiworkforce/ui';
 import { WebAppShell } from '@shared/components/layout/WebAppShell';
+import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 import {
   actOnAgiCode,
   hideAgiCode,
@@ -245,6 +246,11 @@ export function AgiCodeSurface() {
             </p>
           )}
         </div>
+        {!state.visible && (
+          <div className="mx-auto w-full max-w-3xl shrink-0 px-4">
+            <ProductNoticeHost atTheBox />
+          </div>
+        )}
       </section>
     </WebAppShell>
   );

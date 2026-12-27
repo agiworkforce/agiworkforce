@@ -455,9 +455,9 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
     const word = within(pill).getByText('Fast mode');
     const icon = pill.querySelector('svg');
 
-    expect(word).toHaveClass('@max-[32rem]:hidden');
+    expect(word).toHaveClass('@max-[32.5rem]:hidden');
     expect(icon).toHaveAttribute('aria-hidden', 'true');
-    expect(icon).toHaveClass('hidden', '@max-[32rem]:block');
+    expect(icon).toHaveClass('hidden', '@max-[32.5rem]:block');
     expect(pill).toHaveAttribute('aria-pressed', 'false');
     expect(pill.getAttribute('title')).toContain('Fast mode');
   });

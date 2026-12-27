@@ -23,17 +23,9 @@ import {
   type ComposerEditorMode,
 } from '@features/chat/lib/composer-editor-gate';
 
-const MESSAGE_INPUT_LABEL = 'Message input';
+export const MESSAGE_INPUT_LABEL = 'Message input';
 
-/**
- * The row heights feed a one-row rest state (plus, textbox, right cluster all
- * on one flex-nowrap line): a 36px content row plus the card's compact inset
- * lands inside the 48-52px rest-height target in an existing chat; the empty
- * (home) row stays 40px from `sm`, its second row (mode toggle) absorbed
- * separately.
- */
-export const COMPOSER_INPUT_ROW_CLASS = 'min-h-[36px] py-1 sm:min-h-[36px] sm:py-1.5';
-export const COMPOSER_INPUT_EMPTY_ROW_CLASS = 'min-h-[36px] py-1 sm:min-h-[40px] sm:py-1.5';
+export const COMPOSER_INPUT_ROW_CLASS = 'min-h-8 py-1';
 
 /**
  * The placeholder is pinned to one line. The input's height is fixed at rest,
@@ -50,10 +42,18 @@ const INPUT_PLACEHOLDER_CLASS =
  */
 const INPUT_SHARED_CLASS =
   'relative z-[var(--z-control)] block w-full resize-none overflow-y-auto border-0 bg-transparent px-2 text-foreground outline-none disabled:cursor-not-allowed disabled:opacity-50';
-const INPUT_RESTING_HEIGHT_CLASS = 'max-h-[240px]';
+export const INPUT_RESTING_HEIGHT_CLASS = 'max-h-[240px]';
 const INPUT_EXPANDED_HEIGHT_CLASS = 'h-[min(60dvh,40rem)] max-h-[min(60dvh,40rem)]';
 const INPUT_END_INSET_CLASS = 'pe-9';
-const INPUT_TEXT_SIZE_CLASS = 'text-base leading-6';
+/** 16px on a touch screen, where a smaller field makes the browser zoom in. */
+const INPUT_TEXT_SIZE_CLASS = 'text-[15px] leading-6 pointer-coarse:text-base';
+/** The plain message field at rest, which grows with its text to a cap. */
+export const MESSAGE_FIELD_CLASS = cn(
+  INPUT_SHARED_CLASS,
+  INPUT_PLACEHOLDER_CLASS,
+  COMPOSER_INPUT_ROW_CLASS,
+  INPUT_TEXT_SIZE_CLASS,
+);
 
 /**
  * The editor owns its own box through `composer-editor.css`, which is not
@@ -66,13 +66,9 @@ const EDITOR_RESTING_HEIGHT_CLASS = '[&_.ProseMirror]:max-h-[240px]';
 const EDITOR_EXPANDED_HEIGHT_CLASS =
   '[&_.ProseMirror]:h-[min(60dvh,40rem)]! [&_.ProseMirror]:max-h-[min(60dvh,40rem)]!';
 const EDITOR_END_INSET_CLASS = '[&_.ProseMirror]:pe-9';
-const EDITOR_ROW_CLASS =
-  '[&_.ProseMirror]:min-h-[36px] [&_.ProseMirror]:py-1 sm:[&_.ProseMirror]:min-h-[36px] sm:[&_.ProseMirror]:py-1.5';
-const EDITOR_EMPTY_ROW_CLASS =
-  '[&_.ProseMirror]:min-h-[36px] [&_.ProseMirror]:py-1 sm:[&_.ProseMirror]:min-h-[40px] sm:[&_.ProseMirror]:py-1.5';
-const EDITOR_TEXT_SIZE_CLASS = '[&_.ProseMirror]:text-base [&_.ProseMirror]:leading-6';
-const EDITOR_EMPTY_TEXT_SIZE_CLASS =
-  '[&_.ProseMirror]:text-base [&_.ProseMirror]:leading-6 [&_.composer-editor\\_\\_placeholder]:text-base';
+const EDITOR_ROW_CLASS = '[&_.ProseMirror]:min-h-8 [&_.ProseMirror]:py-1';
+const EDITOR_TEXT_SIZE_CLASS =
+  '[&_.ProseMirror]:text-[15px] [&_.ProseMirror]:leading-6 pointer-coarse:[&_.ProseMirror]:text-base [&_.composer-editor\\_\\_placeholder]:text-[15px] pointer-coarse:[&_.composer-editor\\_\\_placeholder]:text-base';
 
 export interface ComposerInputProps {
   /**
@@ -104,7 +100,6 @@ export interface ComposerInputProps {
   placeholder: string | undefined;
   disabled: boolean;
   maxLength: number;
-  emptyState: boolean;
   expanded: boolean;
   reserveEndInset: boolean;
   ariaDescribedBy: string | undefined;
@@ -123,7 +118,6 @@ function ComposerTextarea({
   placeholder,
   disabled,
   maxLength,
-  emptyState,
   expanded,
   reserveEndInset,
   ariaDescribedBy,
@@ -143,10 +137,7 @@ function ComposerTextarea({
       placeholder={placeholder}
       disabled={disabled}
       className={cn(
-        INPUT_SHARED_CLASS,
-        INPUT_PLACEHOLDER_CLASS,
-        emptyState ? COMPOSER_INPUT_EMPTY_ROW_CLASS : COMPOSER_INPUT_ROW_CLASS,
-        INPUT_TEXT_SIZE_CLASS,
+        MESSAGE_FIELD_CLASS,
         expanded ? INPUT_EXPANDED_HEIGHT_CLASS : INPUT_RESTING_HEIGHT_CLASS,
         reserveEndInset && INPUT_END_INSET_CLASS,
       )}
@@ -171,7 +162,6 @@ function ComposerRichEditor({
   placeholder,
   disabled,
   maxLength,
-  emptyState,
   expanded,
   reserveEndInset,
   ariaDescribedBy,
@@ -216,8 +206,8 @@ function ComposerRichEditor({
       maxLength={maxLength}
       className={cn(
         EDITOR_SHARED_CLASS,
-        emptyState ? EDITOR_EMPTY_ROW_CLASS : EDITOR_ROW_CLASS,
-        emptyState ? EDITOR_EMPTY_TEXT_SIZE_CLASS : EDITOR_TEXT_SIZE_CLASS,
+        EDITOR_ROW_CLASS,
+        EDITOR_TEXT_SIZE_CLASS,
         expanded ? EDITOR_EXPANDED_HEIGHT_CLASS : EDITOR_RESTING_HEIGHT_CLASS,
         reserveEndInset && EDITOR_END_INSET_CLASS,
       )}

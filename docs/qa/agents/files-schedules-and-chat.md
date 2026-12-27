@@ -16,7 +16,7 @@ Give an agent files and a schedule, chat with it and look at what it did. An age
 - `panel:web/agent-thread-opener`
 - `panel:web/agent-thread-header`
 - `panel:web/agent-thread-intro`
-- `sheet:web/agent-thread-panel`
+- `panel:web/agent-thread-panel`
 - `panel:web/agent-panel`
 - `panel:web/agent-thread-card`
 - `web:/chat/computer/[agentId]`
@@ -121,7 +121,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow AGENTS-05: Chat with an agent and look at what it keeps
 
-Covers: `web:/chat/agents/[id]`, `panel:web/agent-thread-opener`, `panel:web/agent-thread-header`, `panel:web/agent-thread-intro`, `sheet:web/agent-thread-panel`, `panel:web/agent-panel`, `panel:web/agent-thread-card`
+Covers: `web:/chat/agents/[id]`, `panel:web/agent-thread-opener`, `panel:web/agent-thread-header`, `panel:web/agent-thread-intro`, `panel:web/agent-thread-panel`, `panel:web/agent-panel`, `panel:web/agent-thread-card`
 
 First run: to confirm
 
@@ -129,7 +129,7 @@ First run: to confirm
 
 - Start: the settings page of "QA Helper" (Set up MAKE-AGENT) with one conversation starter `Say hello` saved, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: No chat with "QA Helper" yet.
-- Anchors: "Chat" at the top of the settings page; in the chat the header with "QA Helper", a gear and "Activity".
+- Anchors: "Chat" at the top of the settings page; in the chat the header with "QA Helper" and, as its last button, "Open side panel".
 
 ### Steps
 
@@ -138,48 +138,52 @@ First run: to confirm
 | 1 | Click "Chat" | A turning ring (read aloud "Opening agent") at most briefly, then a chat showing "QA Helper" and the button "Say hello" (in a list read aloud "Conversation starters") | 20 s |
 | 2 | Click "Say hello" | "Say hello" is in the message box, not sent | 10 s |
 | 3 | Press Return | The message is sent and the test model answers | 30 s |
-| 4 | Click "Activity" (read aloud "Open QA Helper panel") | A panel: "QA Helper", "Settings", an x, the tabs "Activity" (chosen), "Upcoming", "Memory", "Outputs" and no "Computer"; under "Activity" the runs or "No runs yet.", write which | 15 s |
-| 5 | Click the tab "Upcoming" | "Nothing scheduled." | 15 s |
-| 6 | Click the tab "Outputs" | "No files yet." | 15 s |
-| 7 | Click the tab "Memory" | "Use memory" with "On", "Use my account memory" with "Also lets QA Helper read what you saved in your account memory.", and "Nothing saved." | 15 s |
-| 8 | Click "On" beside "Use memory" | It reads "Off", "Memory is off. The agent neither reads nor saves memory." and the second switch is gone | 10 s |
-| 9 | Click "Off" beside "Use memory" | "On" again and the second switch is back | 10 s |
-| 10 | Click the button beside "Use my account memory" | It changes between "On" and "Off" | 10 s |
-| 11 | Click the x (read aloud "Close QA Helper panel") | The panel closes | 3 s |
-| 12 | Open `http://localhost:3000/chat/agents/00000000-0000-0000-0000-000000000000` | "Agent not found" with "Try again" and "Back to Agents" | 20 s |
+| 4 | Click "Open side panel" at the top right | The start page of the panel; its first line is "QA Helper" | 5 s |
+| 5 | Click "QA Helper" in the panel | A tab "QA Helper" with "Settings", the tabs "Activity" (chosen), "Upcoming", "Memory", "Outputs" and no "Computer"; under "Activity" the runs or "No runs yet.", write which | 15 s |
+| 6 | Click the tab "Upcoming" | "Nothing scheduled." | 15 s |
+| 7 | Click the tab "Outputs" | "No files yet." | 15 s |
+| 8 | Click the tab "Memory" | "Use memory" with "On", "Use my account memory" with "Also lets QA Helper read what you saved in your account memory.", and "Nothing saved." | 15 s |
+| 9 | Click "On" beside "Use memory" | It reads "Off", "Memory is off. The agent neither reads nor saves memory." and the second switch is gone | 10 s |
+| 10 | Click "Off" beside "Use memory" | "On" again and the second switch is back | 10 s |
+| 11 | Click the button beside "Use my account memory" | It changes between "On" and "Off" | 10 s |
+| 12 | Click the x of the tab (read aloud "Close QA Helper") | The panel closes | 3 s |
+| 13 | Open `http://localhost:3000/chat/agents/00000000-0000-0000-0000-000000000000` | "Agent not found" with "Try again" and "Back to Agents" | 20 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 13 | Loading | Click the row "QA Helper" | The chat with "QA Helper" | 20 s |
-| 14 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 15 | Loading | Click "Activity" in the header | The panel with a turning ring (read aloud "Loading") | 30 s |
-| 16 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 17 | Repeated press | Rapid-click "Activity" in the header | One panel at most; five presses from open leave it closed | 5 s |
-| 18 | Input limits | Clear the message box | The field is empty | 3 s |
-| 19 | Input limits | Press Return | Nothing is sent | 3 s |
-| 20 | Empty | Click "Activity" in the header | The panel | 5 s |
-| 21 | Empty | Click the tab "Outputs" | "No files yet." | 15 s |
-| 22 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 23 | Error | Click the tab "Memory" | "The network gate answered instead of the server." with "Try again" | 30 s |
-| 24 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 25 | Error | Click "Try again" | The switches and "Nothing saved." | 20 s |
-| 26 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
-| 27 | Offline | Click the button beside "Use my account memory" | It changes, changes back, and a notice says "You appear to be offline. Check your connection." | 20 s |
-| 28 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" in the Network tab | 5 s |
-| 29 | Refresh | Reload | The same chat with the panel closed | 30 s |
-| 30 | Session ends while idle | Click "Activity" in the header | The panel | 5 s |
-| 31 | Session ends while idle | Click the tab "Memory" | The two switches | 15 s |
-| 32 | Session ends while idle | Set up SESSION-REVOKED | The other browser says this session was logged out | 30 s |
-| 33 | Session ends while idle | Wait 90 s | The first browser may stay as it is or move to sign-in by itself; write which | 90 s |
-| 34 | Session ends while idle | Click the button beside "Use memory" | It changes back with a notice "Your session has expired. Sign in again to continue.", or sign-in already shows; write which | 20 s |
-| 35 | Session ends while idle | Set up SIGN-IN premium | You are signed in | 30 s |
-| 36 | Session ends mid-action | Open `http://localhost:3000/chat/agents` | The list | 15 s |
-| 37 | Session ends mid-action | Click the row "QA Helper" | The same chat with "Say hello" and its answer | 20 s |
-| 38 | Session ends mid-action | Type `QA half` in the message box | The words are in the box | 3 s |
-| 39 | Session ends mid-action | Set up SESSION-END | Sign-in or still the chat; write which | 30 s |
-| 40 | Session ends mid-action | Set up SIGN-IN premium | No "QA half" message was sent | 30 s |
+| 14 | Loading | Click the row "QA Helper" | The chat with "QA Helper" | 20 s |
+| 15 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 16 | Loading | Click "Open side panel" at the top right | The panel opens on its start page | 5 s |
+| 17 | Loading | Click "QA Helper" in the panel | The tab with a turning ring (read aloud "Loading") | 30 s |
+| 18 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 19 | Repeated press | Rapid-click the last button at the top right | One panel at most; five presses from open leave it closed | 5 s |
+| 20 | Input limits | Clear the message box | The field is empty | 3 s |
+| 21 | Input limits | Press Return | Nothing is sent | 3 s |
+| 22 | Empty | Click "Open side panel" at the top right | The panel opens on its start page | 5 s |
+| 23 | Empty | Click "QA Helper" in the panel | The tab "QA Helper" with its runs | 5 s |
+| 24 | Empty | Click the tab "Outputs" | "No files yet." | 15 s |
+| 25 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 26 | Error | Click the tab "Memory" | "The network gate answered instead of the server." with "Try again" | 30 s |
+| 27 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 28 | Error | Click "Try again" | The switches and "Nothing saved." | 20 s |
+| 29 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
+| 30 | Offline | Click the button beside "Use my account memory" | It changes, changes back, and a notice says "You appear to be offline. Check your connection." | 20 s |
+| 31 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" in the Network tab | 5 s |
+| 32 | Refresh | Reload | The same chat with the panel closed | 30 s |
+| 33 | Session ends while idle | Click "Open side panel" at the top right | The panel opens on its start page | 5 s |
+| 34 | Session ends while idle | Click "QA Helper" in the panel | The tab "QA Helper" with its runs | 5 s |
+| 35 | Session ends while idle | Click the tab "Memory" | The two switches | 15 s |
+| 36 | Session ends while idle | Set up SESSION-REVOKED | The other browser says this session was logged out | 30 s |
+| 37 | Session ends while idle | Wait 90 s | The first browser may stay as it is or move to sign-in by itself; write which | 90 s |
+| 38 | Session ends while idle | Click the button beside "Use memory" | It changes back with a notice "Your session has expired. Sign in again to continue.", or sign-in already shows; write which | 20 s |
+| 39 | Session ends while idle | Set up SIGN-IN premium | You are signed in | 30 s |
+| 40 | Session ends mid-action | Open `http://localhost:3000/chat/agents` | The list | 15 s |
+| 41 | Session ends mid-action | Click the row "QA Helper" | The same chat with "Say hello" and its answer | 20 s |
+| 42 | Session ends mid-action | Type `QA half` in the message box | The words are in the box | 3 s |
+| 43 | Session ends mid-action | Set up SESSION-END | Sign-in or still the chat; write which | 30 s |
+| 44 | Session ends mid-action | Set up SIGN-IN premium | No "QA half" message was sent | 30 s |
 
 ### Pass
 

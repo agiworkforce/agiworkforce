@@ -624,7 +624,7 @@ function ToolTimeline({
   const summary = useMemo(
     () =>
       waitingStep
-        ? `Needs approval: ${stepLabel(waitingStep)}`
+        ? translateUi('chat', 'question.waiting', 'Waiting for your answer')
         : lapsedStep
           ? `${LAPSED_STEP_LEAD}: ${stepLabel(lapsedStep)}`
           : buildCompactSummary(tools),

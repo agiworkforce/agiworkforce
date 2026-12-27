@@ -35,7 +35,7 @@ vi.mock('@/features/settings/components/SettingsModalProvider', async (importOri
   }),
 }));
 
-import { COMPOSER_NOTICE_WAIT_MS, HomeStarters, type HomeStartersLayout } from '../HomeStarters';
+import { COMPOSER_NOTICE_WAIT_MS, HomeStarters } from '../HomeStarters';
 
 function renderWithLocale(ui: ReactElement, lng = 'en') {
   const instance = createInstance();
@@ -43,17 +43,11 @@ function renderWithLocale(ui: ReactElement, lng = 'en') {
   return render(<I18nextProvider i18n={instance}>{ui}</I18nextProvider>);
 }
 
-function renderStarters(layout: HomeStartersLayout = 'list') {
+function renderStarters() {
   const onPrefill = vi.fn();
   const onRequest = vi.fn();
   renderWithLocale(
-    <HomeStarters
-      layout={layout}
-      isFreeTrial
-      hostCanGenerateImage
-      onPrefill={onPrefill}
-      onRequest={onRequest}
-    />,
+    <HomeStarters isFreeTrial hostCanGenerateImage onPrefill={onPrefill} onRequest={onRequest} />,
   );
   return { onPrefill, onRequest };
 }
@@ -89,28 +83,12 @@ describe('HomeStarters', () => {
     expect(labels()).toEqual(['Create image', 'Help me write', 'Connect your apps']);
   });
 
-  it('renders touching rows on a phone and pills on a wide screen from the same list', () => {
-    const phone = renderWithLocale(
-      <HomeStarters
-        layout="list"
-        isFreeTrial
-        hostCanGenerateImage
-        onPrefill={vi.fn()}
-        onRequest={vi.fn()}
-      />,
-    );
-    const rowClass = screen.getAllByRole('button')[0]!.className;
-    expect(rowClass).toContain('min-h-11');
-    expect(rowClass).toContain('w-full');
-    expect(rowClass).not.toContain('border');
-    phone.unmount();
-
-    renderStarters('pills');
-    const pillClass = screen.getAllByRole('button')[0]!.className;
-    expect(pillClass).toContain('rounded-md');
-    expect(pillClass).toContain('border-[var(--chat-border)]');
-    expect(pillClass).toContain('h-9');
-    expect(pillClass).toContain('pointer-coarse:min-h-11');
+  it('draws each as a plain row, without an outline', () => {
+    renderStarters();
+    for (const row of screen.getAllByRole('button')) {
+      expect(row).toHaveClass('h-8', 'w-full', 'text-muted-foreground', 'pointer-coarse:min-h-11');
+      expect(row.className).not.toMatch(/\bborder\b/);
+    }
   });
 
   it('names the list and each row by its visible label, with the icons hidden', () => {
@@ -168,7 +146,6 @@ describe('HomeStarters', () => {
 
   it('keeps the reserved height hidden until the composer notices have settled, then shows the rows in it', () => {
     const props = {
-      layout: 'list' as const,
       isFreeTrial: true,
       hostCanGenerateImage: true,
       onPrefill: vi.fn(),
@@ -200,7 +177,6 @@ describe('HomeStarters', () => {
       render(
         <I18nextProvider i18n={instance}>
           <HomeStarters
-            layout="list"
             isFreeTrial
             hostCanGenerateImage
             onPrefill={vi.fn()}
@@ -228,7 +204,6 @@ describe('HomeStarters', () => {
   it('keeps its place, out of sight and out of reach, while it is held', () => {
     renderWithLocale(
       <HomeStarters
-        layout="pills"
         isFreeTrial
         hostCanGenerateImage
         onPrefill={vi.fn()}
@@ -237,7 +212,7 @@ describe('HomeStarters', () => {
       />,
     );
     const list = document.querySelector('ul')!;
-    expect(list).toHaveClass('invisible', 'mt-4');
+    expect(list).toHaveClass('invisible');
     expect(list).toHaveAttribute('aria-hidden', 'true');
     expect(list.querySelectorAll('li')).toHaveLength(3);
   });
@@ -253,13 +228,7 @@ describe('HomeStarters', () => {
   it('is translated: Arabic shows its own labels and prompt', () => {
     const onPrefill = vi.fn();
     renderWithLocale(
-      <HomeStarters
-        layout="list"
-        isFreeTrial
-        hostCanGenerateImage
-        onPrefill={onPrefill}
-        onRequest={vi.fn()}
-      />,
+      <HomeStarters isFreeTrial hostCanGenerateImage onPrefill={onPrefill} onRequest={vi.fn()} />,
       'ar',
     );
     const [first] = screen.getAllByRole('button');

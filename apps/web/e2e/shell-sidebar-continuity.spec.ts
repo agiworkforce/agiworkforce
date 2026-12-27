@@ -4,8 +4,8 @@ import { signIn } from './qa-capability-harness';
 
 /**
  * The rail is chrome, not page content: its list scrolls independently of the
- * conversation beside it, it is not rebuilt when the user opens another
- * destination, and its collapsed state outlives a route change.
+ * page beside it, it never leaves the screen while another destination loads,
+ * and its place and its folded state outlive a route change.
  *
  * A browser spec rather than a jsdom one for two reasons named in
  * .claude/rules/ui-colour-and-interaction.md. Computed overflow and element
@@ -18,8 +18,7 @@ import { signIn } from './qa-capability-harness';
 const DESKTOP_VIEWPORT = { width: 1440, height: 900 } as const;
 const LOAD_TIMEOUT_MS = 20_000;
 const SETTLE_MS = 700;
-const RAIL_SELECTOR = 'nav[style*="width"]';
-const MARKER = 'shell-continuity';
+const RAIL_SELECTOR = 'nav[aria-label="Chat history"]';
 
 async function openChat(page: Page): Promise<void> {
   await signIn(page);
@@ -30,7 +29,7 @@ async function openChat(page: Page): Promise<void> {
 
 function railWidth(page: Page) {
   return page.evaluate(
-    (selector) => (document.querySelector(selector) as HTMLElement | null)?.style.width ?? '',
+    (selector) => document.querySelector(selector)?.getBoundingClientRect().width ?? Number.NaN,
     RAIL_SELECTOR,
   );
 }
@@ -41,6 +40,8 @@ test.describe('app shell rail continuity', () => {
 
   test('the rail and the content column each own a scroll container', async ({ page }) => {
     await openChat(page);
+    await page.goto('/chat/library', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator(RAIL_SELECTOR)).toBeVisible({ timeout: LOAD_TIMEOUT_MS });
 
     const regions = await page.evaluate((selector) => {
       const rail = document.querySelector(selector);
@@ -62,46 +63,46 @@ test.describe('app shell rail continuity', () => {
     expect(regions.contentInsideRail).toBe(false);
   });
 
-  test('opening another destination reuses the rail rather than rebuilding it', async ({
-    page,
-  }) => {
+  test('the rail stays on the screen while another destination loads', async ({ page }) => {
     await openChat(page);
 
-    await page.evaluate(
-      ([selector, marker]) => {
-        const rail = document.querySelector(selector) as HTMLElement | null;
-        if (rail) rail.dataset['continuity'] = marker;
-      },
-      [RAIL_SELECTOR, MARKER] as const,
-    );
+    await page.evaluate((selector) => {
+      const widths = ((window as unknown as { railWidths: number[] }).railWidths = [] as number[]);
+      const look = () => {
+        widths.push(document.querySelector(selector)?.getBoundingClientRect().width ?? 0);
+        requestAnimationFrame(look);
+      };
+      look();
+    }, RAIL_SELECTOR);
 
     await page.getByRole('button', { name: 'Library' }).first().click();
     await page.waitForURL(/\/chat\/library/, { timeout: LOAD_TIMEOUT_MS });
     await page.waitForTimeout(SETTLE_MS);
 
-    const survived = await page.evaluate(
-      (selector) =>
-        (document.querySelector(selector) as HTMLElement | null)?.dataset['continuity'] ?? null,
-      RAIL_SELECTOR,
-    );
-    expect(survived).toBe(MARKER);
+    const widths = await page.evaluate(() => [
+      ...new Set((window as unknown as { railWidths: number[] }).railWidths),
+    ]);
+    expect(widths, 'the list left the screen or changed its width').toHaveLength(1);
+    expect(widths[0]).toBeGreaterThan(0);
   });
 
-  test('the collapsed rail stays collapsed across a route change', async ({ page }) => {
+  test('the folded rail stays folded across a route change', async ({ page }) => {
     await openChat(page);
 
     const expanded = await railWidth(page);
-    await page.locator('[aria-label="Toggle sidebar"]').first().click();
+    await page.getByRole('button', { name: 'Close list' }).click();
     await page.waitForTimeout(SETTLE_MS);
 
-    const collapsed = await railWidth(page);
-    expect(Number.parseInt(collapsed, 10)).toBeLessThan(Number.parseInt(expanded, 10));
+    const folded = await railWidth(page);
+    expect(expanded).toBeGreaterThan(0);
+    expect(folded).toBe(0);
 
     await page.goto('/chat/library', { waitUntil: 'domcontentloaded' }).catch(() => undefined);
     await page.waitForLoadState('networkidle', { timeout: LOAD_TIMEOUT_MS }).catch(() => undefined);
     await page.waitForTimeout(SETTLE_MS);
 
-    expect(await railWidth(page)).toBe(collapsed);
+    expect(await railWidth(page)).toBe(folded);
+    await expect(page.getByRole('button', { name: 'Open list' })).toBeVisible();
   });
 
   test('the rail list handler never takes an arrow key from the composer', async ({ page }) => {

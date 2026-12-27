@@ -7,6 +7,7 @@ import type {
 } from '@agiworkforce/local-runtime-contract';
 import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { DesktopUpdateNotice } from '../components/DesktopUpdateNotice';
+import { DesktopUpdateReadyRow } from '../components/DesktopUpdateReadyRow';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 function host(overrides: Partial<HostBridge> = {}): HostBridge {
@@ -230,5 +231,43 @@ describe('DesktopUpdateNotice', () => {
 
     await waitFor(() => expect(checkForUpdate).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+});
+
+describe('an update that waits for a restart, on a page with a list', () => {
+  function ready(restartToUpdate: HostBridge['restartToUpdate']) {
+    let receive!: (event: DesktopRuntimeEvent) => void;
+    const shell = host({
+      ...(restartToUpdate ? { restartToUpdate } : {}),
+      onRuntimeEvent: (callback) => {
+        receive = callback;
+        return () => undefined;
+      },
+    });
+    const view = render(
+      <>
+        <DesktopUpdateReadyRow />
+        <DesktopUpdateNotice host={shell} />
+      </>,
+    );
+    act(() => receive({ kind: 'update-ready', version: '1.3.0' }));
+    return view;
+  }
+
+  it('is one row of the list and no card over the page', async () => {
+    const restartToUpdate = vi.fn(async () => 'not-ready' as const);
+    ready(restartToUpdate);
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent('Update readyRestart');
+    expect(screen.queryByRole('button', { name: 'Relaunch to update' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+    expect(restartToUpdate).toHaveBeenCalledOnce();
+    expect(await screen.findByRole('alert')).toHaveTextContent('has not finished downloading');
+  });
+
+  it('stays the card where the shell can only open an installer', () => {
+    ready(undefined);
+    expect(screen.queryByRole('button', { name: 'Restart' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Download installer' })).toBeEnabled();
   });
 });

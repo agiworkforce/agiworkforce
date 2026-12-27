@@ -10,6 +10,7 @@ import {
   describeMcpTool,
   isCustomConnectorServerId,
   mcpServerLabel,
+  mcpToolQuestion,
   parseQualifiedMcpToolName,
 } from '../mcp-tool-name';
 
@@ -50,5 +51,18 @@ describe('qualified MCP tool names', () => {
       label: 'Create Pull Request in GitHub',
     });
     expect(describeMcpTool('read_file')).toBeNull();
+  });
+
+  it.each([
+    ['mcp__gmail__send_email', 'Send this email from Gmail?'],
+    ['mcp__github__create_pull-request', 'Create this pull request in GitHub?'],
+    ['mcp__github__createIssue', 'Create this issue in GitHub?'],
+    ['mcp__gmail__delete_messages', 'Delete these messages in Gmail?'],
+    ['mcp__gmail__list_labels', 'List labels in Gmail?'],
+    ['mcp__github__add_to_project', 'Add to project in GitHub?'],
+    ['mcp__gmail__search', 'Search in Gmail?'],
+    ['mcp__custom-1234__do_thing', 'Do thing in Custom connector?'],
+  ])('asks about %s in plain words', (name, question) => {
+    expect(mcpToolQuestion(describeMcpTool(name)!)).toBe(question);
   });
 });

@@ -208,6 +208,10 @@ const USER_SCOPED_STORE_MODULES: ReadonlyArray<{ label: string; load: () => Prom
     load: () => import('@/features/agents/stores/agent-roster-store'),
   },
   {
+    label: 'side-panel-store',
+    load: () => import('@/features/chat/components/side-panel/side-panel-store'),
+  },
+  {
     label: 'research-panel-store',
     load: () => import('@/features/chat/stores/research-panel-store'),
   },
@@ -232,6 +236,7 @@ const WORKSPACE_SCOPED_STORE_LABELS = new Set([
   'web-chat-store',
   'media-store',
   'artifacts-store',
+  'side-panel-store',
   'connectors-cache',
   'connector-capabilities-cache',
   'unread-conversations-store',

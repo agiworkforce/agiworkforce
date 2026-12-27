@@ -36,7 +36,11 @@ const RESPONSIBILITIES: readonly ShellResponsibility[] = [
   { concern: 'user entitlements', host: 'appShell', symbol: 'useBillingStore' },
   { concern: 'effective policies', host: 'appShell', symbol: 'useDisabledWorkspaceFeatures' },
   { concern: 'network status', host: 'runtimeMounts', symbol: 'OfflineIndicator' },
-  { concern: 'global notifications', host: 'accountFooter', symbol: 'NotificationBell' },
+  {
+    concern: 'global notifications',
+    host: 'accountFooter',
+    symbol: 'AccountNotificationsProvider',
+  },
   { concern: 'push notifications', host: 'runtimeMounts', symbol: 'WebPushOptIn' },
   { concern: 'modal stack', host: 'productProviders', symbol: 'SettingsModalProvider' },
   { concern: 'toast stack', host: 'providers', symbol: 'SonnerToaster' },

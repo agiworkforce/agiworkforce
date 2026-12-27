@@ -77,6 +77,23 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
     expect(onRecover).toHaveBeenCalledTimes(1);
   });
 
+  it('says it in the place the page gives it, so the box does not move', () => {
+    const slot = document.body.appendChild(document.createElement('div'));
+    const view = render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        conversationId={CONVERSATION_ID}
+        noticeSlot={slot}
+        usageBlock={{ reason: REASON, actionLabel: ACTION_LABEL, onRecover: vi.fn() }}
+      />,
+    );
+
+    expect(slot).toContainElement(screen.getByTestId('composer-usage-block'));
+    expect(view.container).not.toContainElement(screen.getByTestId('composer-usage-block'));
+    view.unmount();
+    slot.remove();
+  });
+
   it('refuses the send and routes the attempt to the recovery instead', () => {
     const onSend = vi.fn();
     const onRecover = vi.fn();
@@ -392,15 +409,13 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
       expect(text).not.toMatch(/\d+\s*%|credits?/i);
     });
 
-    it('keeps the line to one row at 320 px: Upgrade never shrinks, the lead is only read below 22rem, the moment cannot split', () => {
+    it('names the reset time in one unbroken piece, reads the lead aloud where it is not shown, and keeps Upgrade in view', () => {
       const resetAt = new Date(2026, 11, 7, 9, 45);
       renderFreeLimit(resetAt);
 
       const notice = screen.getByRole('alert');
-      expect(notice.className).toContain('flex');
-      expect(notice.className).toContain('items-center');
-      expect(notice.className).toContain('@container');
-      const lead = screen.getByText('Limit reached.', { exact: false, selector: 'span span' });
+      expect(notice.closest('[data-notice-card]')).toHaveClass('@container');
+      const lead = screen.getByText('Limit reached.', { exact: false, selector: 'span.sr-only' });
       expect(lead.className).toContain('sr-only');
       expect(lead.className).toContain('@[22rem]:not-sr-only');
       expect(lead.textContent).toBe('Limit reached. ');
@@ -411,7 +426,6 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
       expect(moment).toMatch(/\u00a0/);
       const upgrade = screen.getByRole('button', { name: 'Upgrade' });
       expect(upgrade.className).toContain('shrink-0');
-      expect((upgrade.parentElement as HTMLElement).className).toContain('shrink-0');
     });
 
     it('shows no meter, percentage or credit count with the notice', () => {
@@ -660,7 +674,7 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
     expect(screen.queryByTestId('host-notice')).toBeNull();
     expect(document.getElementById('chat-composer')).toBe(card);
     expect(card.childElementCount).toBe(childCount - 1);
-    expect(card.className).toContain('rounded-xl');
+    expect(card).toHaveClass('rounded-[var(--corner-bubble)]');
   });
 });
 

@@ -247,5 +247,10 @@
     "usageRemainingValue": "Uso restante, {{value}}",
     "usageRemainingChecking": "Uso restante, Comprobando…",
     "usageRemainingUnavailable": "Uso restante, No disponible"
-  }
+  },
+  "navNotifications": "Notificaciones",
+  "navNotificationsNew": "Notificaciones, {{number}} nuevas",
+  "navAccountMenuFor": "Menú de la cuenta de {{name}}",
+  "navUpdateReady": "Actualización lista",
+  "navUpdateRestart": "Reiniciar"
 }

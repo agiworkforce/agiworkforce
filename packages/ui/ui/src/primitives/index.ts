@@ -24,6 +24,14 @@ export {
   type ApprovalAnswersProps,
   type ApprovalFurtherAnswer,
 } from './ApprovalQuestion';
+export {
+  NOTICE_BUTTON_CLASS,
+  NOTICE_MAIN_CLASS,
+  NOTICE_QUIET_CLASS,
+  NoticeCard,
+  type NoticeCardAction,
+  type NoticeCardProps,
+} from './NoticeCard';
 export { ApprovalCard, type ApprovalCardProps, type ApprovalCardRequest } from './ApprovalCard';
 export { ModelBadge, type ModelBadgeProps } from './ModelBadge';
 export { SearchInput, searchInputVariants, type SearchInputProps } from './SearchInput';
@@ -96,7 +104,7 @@ export {
   AlertDialogAction,
   AlertDialogCancel,
 } from './AlertDialog';
-export { Popover, PopoverTrigger, PopoverContent } from './Popover';
+export { Popover, PopoverAnchor, PopoverTrigger, PopoverContent } from './Popover';
 export { Label } from './Label';
 export { Tabs, TabsList, TabsTrigger, TabsContent, TAB_LIST_CLASS, tabClass } from './Tabs';
 export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from './Tooltip';

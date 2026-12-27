@@ -27,7 +27,7 @@ Settings carries one **Default approval for tool actions** with three settings:
   still ask, and so do spending money and deletes that cannot be undone. Saved
   per-tool Ask and Deny choices and workspace restrictions still apply.
 
-When a connected app's tool asks, choose **Allow for this conversation** to stop it
+When a connected app's tool asks, choose **Allow in this chat** to stop it
 asking in this chat, or **Always allow** to stop it asking anywhere. A send right
 after the chat has read untrusted content while private data is in reach asks even
 then. Spending money and deletes that cannot be undone ask every time.
@@ -48,7 +48,8 @@ ask rather than assuming automatic approval.
 Each connector has a **Tool Permissions** panel that overrides the default for
 one tool at a time: **Always run without asking**, **Needs approval each time**,
 or **Never run this tool**. **Reset all to default** clears every override for
-that connector and applies the account policy.
+that connector and applies the account policy. What you allow in one chat lasts
+until you delete that chat or use **Reset all to default** for its connector.
 
 ## Approving in the moment
 

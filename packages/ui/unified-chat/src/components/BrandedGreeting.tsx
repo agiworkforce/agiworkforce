@@ -1,10 +1,8 @@
-import { useMemo } from 'react';
+import { useUiTranslation } from '@agiworkforce/ui';
 import { cn } from '../lib/utils';
-import { resolveGreetingHeadline } from '@agiworkforce/utils/greeting';
 
 export interface BrandedGreetingProps {
   headline?: string;
-  userName?: string | null;
   workspaceLabel?: string | null;
   onSelectWorkspace?: () => void;
   className?: string;
@@ -12,15 +10,11 @@ export interface BrandedGreetingProps {
 
 export function BrandedGreeting({
   headline,
-  userName = null,
   workspaceLabel = null,
   onSelectWorkspace,
   className,
 }: BrandedGreetingProps) {
-  const resolvedHeadline = useMemo(
-    () => headline ?? resolveGreetingHeadline(new Date(), userName),
-    [headline, userName],
-  );
+  const { t } = useUiTranslation('chat');
   const workspace = workspaceLabel?.trim() || null;
 
   return (
@@ -31,7 +25,7 @@ export function BrandedGreeting({
       )}
     >
       <h1
-        className="text-display font-normal"
+        className="text-2xl font-medium leading-[1.25] text-balance sm:text-[28px] sm:leading-[1.215]"
         style={{
           color: 'var(--chat-text-primary)',
           fontFamily: 'var(--chat-font-greeting)',
@@ -58,7 +52,7 @@ export function BrandedGreeting({
             ?
           </>
         ) : (
-          resolvedHeadline
+          (headline ?? t('start.heading', 'What do you want to get done?'))
         )}
       </h1>
     </div>

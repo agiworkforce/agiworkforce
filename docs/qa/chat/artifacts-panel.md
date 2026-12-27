@@ -6,14 +6,21 @@ Owner: Repository maintainers
 
 Last updated: 2026-12-26
 
-The things a reply makes (a web page, a document, a deck) in the chat and in the panel at the right: open, read, copy, download, change the source, versions, publish and save. Editing documents, slides, study sets and design briefs is in `chat/artifact-editing.md`; the public page of a published artifact is in `chat/shared-artifacts-and-gallery.md`.
+The things a reply makes (a web page, a document, a deck) in the chat and as tabs of the side panel at the right: open, read, copy, download, change the source, versions, publish and save. Editing documents, slides, study sets and design briefs is in `chat/artifact-editing.md`; the public page of a published artifact is in `chat/shared-artifacts-and-gallery.md`.
 
 ## Covers
 
 - `panel:web/inline-interactive-artifact`
 - `panel:web/artifact-creating-row`
 - `panel:web/artifacts-panel`
-- `panel:web/header-count-button`
+- `panel:web/side-panel`
+- `panel:web/side-panel-button`
+- `panel:web/side-panel-start`
+- `panel:web/files-panel`
+- `panel:web/panel-search`
+- `panel:web/panel-row`
+- `panel:web/header-icon-button`
+- `menu:web/overview`
 - `menu:web/artifact-preview`
 - `menu:web/artifact-more`
 - `panel:web/inline-artifact-cards`
@@ -28,7 +35,7 @@ The things a reply makes (a web page, a document, a deck) in the chat and in the
 
 ## Flow ARTIFACT-PANEL-01: See a made page, open it in the panel, copy it and download it
 
-Covers: `panel:web/inline-interactive-artifact`, `panel:web/artifact-creating-row`, `panel:web/artifacts-panel`, `panel:web/header-count-button`, `menu:web/artifact-preview`, `menu:web/artifact-more`, `panel:web/inline-artifact-cards`, `panel:web/artifact-card`, `shortcut:web/toggle-artifacts`
+Covers: `panel:web/inline-interactive-artifact`, `panel:web/artifact-creating-row`, `panel:web/artifacts-panel`, `panel:web/side-panel`, `panel:web/side-panel-button`, `panel:web/side-panel-start`, `panel:web/files-panel`, `panel:web/panel-search`, `panel:web/panel-row`, `panel:web/header-icon-button`, `menu:web/overview`, `menu:web/artifact-preview`, `menu:web/artifact-more`, `panel:web/inline-artifact-cards`, `panel:web/artifact-card`, `shortcut:web/toggle-artifacts`
 
 First run: to confirm
 
@@ -45,7 +52,7 @@ First run: to confirm
 | 1 | Set up MAKE-PAGE | The line "Here is a page.", a closed line "Created a file", and under it a frame with the name "Test page" at its top and the button "Press me" inside. While it writes, a row "Creating" with a file name, a line count and seconds (read aloud "Show the code being written") may flash by | 15 s |
 | 2 | Click "Press me", inside the frame | The button now reads "Pressed". If a yellow line says the scripts cannot run, the preview frame of "Set up for this file" is not running: write BLOCKED for the steps that press it. A button that does nothing, with no such line, is FAIL | 3 s |
 | 3 | Click "Created a file", above the frame | The line opens and reads "Created test-page.html" and "8 lines" | 3 s |
-| 4 | Click the "Open in panel" button at the top right of the frame | A panel opens at the right with the name "Test page" and under it its kind, "v1" and a time; an eye button ("Preview"), a brackets button ("Source"), a three-dot button ("More artifact actions", tip "More") and an x ("Close artifact viewer"). A wider panel also shows "Download" and "Expand" (read aloud "Enter fullscreen") as buttons | 3 s |
+| 4 | Click the "Open in panel" button at the top right of the frame | The side panel opens at the right with a tab "Test page"; under it one row with an eye button ("Preview"), a brackets button ("Source"), the name, its kind, "v1", "Download" and a three-dot button ("More artifact actions", tip "More"). The chat keeps its own header beside it | 5 s |
 | 5 | Click "Source" | The text of the page starting with "<!doctype html>" is shown, not the page | 2 s |
 | 6 | Click "Preview" | The page with "Press me" is shown again | 3 s |
 | 7 | Click the three-dot button | A list with "Full screen", "Download source (.html)", "Download as Markdown", "Request edits", "Comments", "Version history", "Refresh preview", "Open in new tab", "Copy contents", "Publish", "Save to Library", "Rename", "Duplicate", then "New from template" and "Privacy settings" under "All artifacts" | 2 s |
@@ -60,56 +67,54 @@ First run: to confirm
 | 16 | Click the three-dot button | The list opens | 2 s |
 | 17 | Click "Open in new tab" | A new tab shows the heading "Test page" and the button "Press me" | 5 s |
 | 18 | Close the new tab | The chat and the panel are in front | 2 s |
-| 19 | Click the three-dot button | The list holds "Full screen" (in full screen the line reads "Exit full screen") | 2 s |
-| 20 | Click "Full screen" | The panel fills the screen and shows "Download" and the button "Exit fullscreen" | 3 s |
-| 21 | Click the diagonal-arrows button ("Exit fullscreen") at the top of the full screen | The panel is at the right again | 3 s |
-| 22 | Click the x ("Close artifact viewer") | The panel closes | 2 s |
-| 23 | Click the message box | The cursor blinks in it | 2 s |
-| 24 | Press Command Shift A | The panel opens with "Test page". Chrome's "Search tabs" list does not open (the app takes the keys first) | 3 s |
-| 25 | Press Command Shift A | The panel closes | 3 s |
-| 26 | Click the file button with the number 1 at the top right of the chat (tip "Outputs") | A small list "Outputs" 1 with a picture of the page, "Test page", "Artifact", a download button (tip "Download") and "Show the artifacts panel" | 5 s |
-| 27 | Click "Show the artifacts panel" | The panel opens with "Test page" | 3 s |
+| 19 | Click the diagonal-arrows button in the row of tabs (tip "Full view") | The panel takes the place of the chat; the list stays, the message box stands at the bottom and the button reads "Exit full view" | 3 s |
+| 20 | Click "Exit full view" (Escape does the same) | The chat is back beside the panel. "Full screen" for the whole screen is in the three-dot list ("Enter fullscreen" on a web page), and "Exit full screen" (the button "Exit fullscreen") ends it | 3 s |
+| 21 | Click the x of its tab ("Close Test page") | The panel closes | 2 s |
+| 22 | Click the message box | The cursor blinks in it | 2 s |
+| 23 | Press Command Shift A | The panel opens with "Test page". Chrome's "Search tabs" list does not open (the app takes the keys first) | 3 s |
+| 24 | Press Command Shift A | The panel closes | 3 s |
+| 25 | Click the button with lines at the top right of the chat (tip "Overview") | A column at the right under the header, or in a narrower window a card under the button, with "Files made": "Test page" and its kind, then "About this chat" | 5 s |
+| 26 | Click "Test page" there | The side panel opens with "Test page" and the overview is gone | 3 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 28 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 29 | Loading | Reload | The chat comes back with the frame, and the panel opens again by itself because it was open. Until then a turning ring or "Loading preview…", never a chat without the page | 30 s |
-| 30 | Loading | Click the "Open in panel" button | The panel still shows "Test page"; nothing doubles. When a preview fails, the panel says "This artifact couldn't be rendered." with "View source" and "Retry" | 20 s |
-| 31 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 32 | Repeated press | Click the three-dot button | The list opens | 2 s |
-| 33 | Repeated press | Rapid-click "Copy contents" | The list closes at the first press; nothing else opens and nothing is added to the chat | 3 s |
-| 34 | Repeated press | Rapid-click the x ("Close artifact viewer") | One panel closes; nothing else happens | 3 s |
-| 35 | Repeated press | Rapid-click the file button with the number 1 (tip "Outputs") | After the five presses the list "Outputs" is open, once | 3 s |
-| 36 | Repeated press | Press Escape | The list closes | 2 s |
-| 37 | Session ends while idle | Set up SESSION-REVOKED | The page has gone by itself to a sign-in page, which says "Your session ended. Sign in again to continue." | 75 s |
-| 38 | Session ends while idle | Look | No chat, no frame and no panel | 10 s |
-| 39 | Session ends while idle | Wait 90 s | The sign-in page still stands | 100 s |
-| 40 | Session ends while idle | Reload | The sign-in page, or "Your session expired." with "Sign in again". No line says that unsent work stays on this device | 20 s |
-| 41 | Session ends while idle | Set up SIGN-IN premium | The same chat with the frame "Test page" once | 20 s |
-| 42 | Session ends mid-action | Set up MAKE-PAGE | The frame "Test page" in a new chat | 15 s |
-| 43 | Session ends mid-action | Set up SESSION-END | The first tab shows the sign-in page or words that say the session ended | 30 s |
-| 44 | Session ends mid-action | Set up SIGN-IN premium | The chat from step 42 opens with one question and one page | 20 s |
-| 45 | Input limits | Not applicable: this flow has no field to type in; the name field is checked in flow ARTIFACT-PANEL-02 step 61. | - | - |
-| 46 | Empty | Click "New chat", top of the sidebar | An empty chat with no frame and no file button with a number | 5 s |
-| 47 | Empty | Press Command Shift A | A panel titled "Artifacts" saying "No artifacts yet" and "Renderable code and generated files will appear here", with an x ("Close artifacts panel") | 3 s |
-| 48 | Empty | Click the x ("Close artifacts panel") | The panel closes | 3 s |
-| 49 | Empty | Type `QA short` | The words stand in the message box | 3 s |
-| 50 | Empty | Press Return | The answer "Short answer from the test model." | 10 s |
-| 51 | Empty | Click the code button at the top right (tip "Artifacts", read aloud "Open artifacts panel") | The panel opens and says "No artifacts yet"; the header's buttons fold into one button "Panels" | 3 s |
-| 52 | Empty | Click "Panels", at the top right of the chat | A small row of buttons with the code button, read aloud "Close artifacts panel" | 2 s |
-| 53 | Empty | Click the code button in that row | The panel closes | 3 s |
-| 54 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 55 | Error | Click the chat made in step 42, in the sidebar | The chat and its frame from what the page still holds, or an error with a way to try again; the address stays the one of the chat; never a blank new chat, and never a chat that looks complete without its page | 15 s |
-| 56 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 57 | Error | Reload | The chat and the frame "Test page" | 15 s |
-| 58 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
-| 59 | Offline | Click the "Open in panel" button | The panel opens and shows the name "Test page" | 20 s |
-| 60 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" | 5 s |
-| 61 | Offline | Click the three-dot button | The list holds "Refresh preview" | 5 s |
-| 62 | Offline | Click "Refresh preview" | The page with "Press me" | 10 s |
-| 63 | Refresh | Reload | The chat, the frame "Test page" and, if it was open, the panel are back | 15 s |
+| 27 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 28 | Loading | Reload | The chat comes back with the frame, and the panel opens again by itself because it was open. Until then a turning ring or "Loading preview…", never a chat without the page | 30 s |
+| 29 | Loading | Click the "Open in panel" button | The panel still shows "Test page"; nothing doubles. When a preview fails, the panel says "This artifact couldn't be rendered." with "View source" and "Retry" | 20 s |
+| 30 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 31 | Repeated press | Click the three-dot button | The list opens | 2 s |
+| 32 | Repeated press | Rapid-click "Copy contents" | The list closes at the first press; nothing else opens and nothing is added to the chat | 3 s |
+| 33 | Repeated press | Rapid-click the x of its tab ("Close Test page") | One panel closes; nothing else happens | 3 s |
+| 34 | Repeated press | Rapid-click "Overview" | After the five presses the overview is open, once | 3 s |
+| 35 | Repeated press | Press Escape | The list closes | 2 s |
+| 36 | Session ends while idle | Set up SESSION-REVOKED | The page has gone by itself to a sign-in page, which says "Your session ended. Sign in again to continue." | 75 s |
+| 37 | Session ends while idle | Look | No chat, no frame and no panel | 10 s |
+| 38 | Session ends while idle | Wait 90 s | The sign-in page still stands | 100 s |
+| 39 | Session ends while idle | Reload | The sign-in page, or "Your session expired." with "Sign in again". No line says that unsent work stays on this device | 20 s |
+| 40 | Session ends while idle | Set up SIGN-IN premium | The same chat with the frame "Test page" once | 20 s |
+| 41 | Session ends mid-action | Set up MAKE-PAGE | The frame "Test page" in a new chat | 15 s |
+| 42 | Session ends mid-action | Set up SESSION-END | The first tab shows the sign-in page or words that say the session ended | 30 s |
+| 43 | Session ends mid-action | Set up SIGN-IN premium | The chat from step 41 opens with one question and one page | 20 s |
+| 44 | Input limits | Not applicable: this flow has no field to type in; the name field is checked in flow ARTIFACT-PANEL-02 step 59. | - | - |
+| 45 | Empty | Click "New chat", top of the sidebar | An empty chat with no frame and no file button with a number | 5 s |
+| 46 | Empty | Press Command Shift A | The panel with a tab "Files": "Files made" and "Files that AGI makes in this chat show up here."; in a chat that was already started also the button "New document" | 3 s |
+| 47 | Empty | Click the x of the tab ("Close Files") | The panel closes, as with every last tab | 3 s |
+| 48 | Empty | Type `QA short` | The words stand in the message box | 3 s |
+| 49 | Empty | Press Return | The answer "Short answer from the test model." | 10 s |
+| 50 | Empty | Click the last button at the top right (tip "Open side panel") | The panel opens on its start page: "Search files", "Files", "Side chat" and "Research reports"; the button stands at the same place and its tip reads "Close side panel". In the Mac and Windows app the field reads "Search files or enter an address" and "Browser" is one of the lines. With a tab open the start page is behind the plus ("New tab"). Used with Return in place of the mouse, the focus stays in the panel: on this button, on the new tab, or in the search field after the plus | 3 s |
+| 51 | Empty | Click the same button again | The panel closes | 3 s |
+| 52 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 53 | Error | Click the chat made in step 41, in the sidebar | The chat and its frame from what the page still holds, or an error with a way to try again; the address stays the one of the chat; never a blank new chat, and never a chat that looks complete without its page | 15 s |
+| 54 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 55 | Error | Reload | The chat and the frame "Test page" | 15 s |
+| 56 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
+| 57 | Offline | Click the "Open in panel" button | The panel opens and shows the name "Test page" | 20 s |
+| 58 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" | 5 s |
+| 59 | Offline | Click the three-dot button | The list holds "Refresh preview" | 5 s |
+| 60 | Offline | Click "Refresh preview" | The page with "Press me" | 10 s |
+| 61 | Refresh | Reload | The chat, the frame "Test page" and, if it was open, the panel are back | 15 s |
 
 ### Pass
 
@@ -134,7 +139,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: PREVIEW-FRAME done. Set up MAKE-PAGE, then open the panel with the "Open in panel" button.
-- Anchors: the name "Test page" at the top left of the panel; "Preview" and "Source" left of it; the three-dot button at the top right; the x at the far right.
+- Anchors: the name "Test page" at the top left of the panel; "Preview" and "Source" left of it; the three-dot button at the right of that row; above it the tabs, with an x on the open one.
 
 ### Steps
 
@@ -144,8 +149,8 @@ First run: to confirm
 | 2 | Click the three-dot button | A list that holds "Edit source" and no "Request edits" (that line is on the preview only) | 2 s |
 | 3 | Click "Edit source" (read aloud "Edit artifact source") | The text can be typed in; a tick (read aloud "Save artifact source", tip "Save as a new version") and an x (read aloud "Discard artifact source edit", tip "Discard changes") appear at the top. A wider panel writes "Save" and "Cancel" beside them | 3 s |
 | 4 | Click just after "<h1>Test page" in the text | The cursor blinks right after "Test page" | 5 s |
-| 5 | Type ` two` | The line reads "<h1>Test page two</h1>" and "Draft kept on this device" stands under the name | 3 s |
-| 6 | Click "Save" | The text can no longer be typed in; under the name the letter "v", the number shown, "/" and the count, written "v2/2", between two arrows ("Previous version", "Next version") and a time. "Draft kept on this device" is gone | 5 s |
+| 5 | Type ` two` | The line reads "<h1>Test page two</h1>" and resting the pointer on "Save" shows "Save as a new version. Draft kept on this device" | 3 s |
+| 6 | Click "Save" | The text can no longer be typed in; under the name the letter "v", the number shown, "/" and the count, written "v2/2", between two arrows ("Previous version", "Next version") and a time. Used with Return in place of the mouse, the focus goes to "Source" | 5 s |
 | 7 | Click "Preview" | The heading reads "Test page two" | 5 s |
 | 8 | Click the left arrow ("Previous version") | "v1/2" and the heading "Test page" | 3 s |
 | 9 | Click the right arrow ("Next version") | "v2/2" and "Test page two" | 3 s |
@@ -163,7 +168,7 @@ First run: to confirm
 | 21 | Type `QA name` | The box holds "QA name" | 3 s |
 | 22 | Press Return | The name at the top reads "QA name" | 3 s |
 | 23 | Click the three-dot button | The list holds "Duplicate" | 2 s |
-| 24 | Click "Duplicate" (read aloud "Duplicate this artifact") | A toast "Duplicated. Edits here no longer touch the original.", a row of two tabs "QA name" and "QA name (copy)", and the copy shown with "v1" | 5 s |
+| 24 | Click "Duplicate" (read aloud "Duplicate this artifact") | A toast "Duplicated. Edits here no longer touch the original.", two tabs "QA name" and "QA name (copy)", and the copy shown with "v1" | 5 s |
 | 25 | Click the tab "QA name" | "v3/3" again | 3 s |
 | 26 | Click the three-dot button | The list holds "Download all" (read aloud "Download all artifacts as zip") | 2 s |
 | 27 | Click "Download all" | A toast "Preparing artifact download…", then "Artifact download ready", and "artifacts.zip" in Downloads | 15 s |
@@ -193,7 +198,7 @@ First run: to confirm
 | 46 | Session ends mid-action | Click "Source" | The text of the artifact | 3 s |
 | 47 | Session ends mid-action | Click the three-dot button | The list holds "Edit source" | 5 s |
 | 48 | Session ends mid-action | Click "Edit source" | The text of the artifact can be typed in | 5 s |
-| 49 | Session ends mid-action | Type ` HALF` | The words are in the text and "Draft kept on this device" shows under the name | 5 s |
+| 49 | Session ends mid-action | Type ` HALF` | The words are in the text; resting the pointer on "Save" shows "Draft kept on this device" | 5 s |
 | 50 | Session ends mid-action | Set up SECOND-TAB | The chat page opens in the second tab | 10 s |
 | 51 | Session ends mid-action | Click the account button at the bottom of the sidebar | A list with "Log out" at its end | 3 s |
 | 52 | Session ends mid-action | Click "Log out" | A question "Log out and lose unsaved changes?" that names "QA name" and says the changes cannot be brought back | 5 s |
@@ -320,8 +325,8 @@ First run: to confirm
 | 12 | Click the three-dot button | The list holds "Privacy settings" under "All artifacts" | 5 s |
 | 13 | Click "Privacy settings" | The settings window opens on Privacy | 5 s |
 | 14 | Press Escape | The chat and panel are back | 3 s |
-| 15 | Look at the bottom of the panel | A note "Saved to your account" with "Got it" and "Privacy settings", shown until "Got it" is pressed once in this browser | 3 s |
-| 16 | Click "Got it" if the note is there | The note is gone | 3 s |
+| 15 | Look at the bottom of the panel | A note on one row, "Saved to your account" with the link "Privacy settings" and an x (read aloud "Got it"), shown until the x is pressed once in this browser | 3 s |
+| 16 | Click the x ("Got it") of the note if it is there | The note is gone | 3 s |
 | 17 | Click the three-dot button | One line "Save to project: " and the name for each of your projects. With no project there is no such line: write BLOCKED for the next step | 3 s |
 | 18 | Click the line "Save to project: " with your project's name | A toast "Saved to " and the project's name | 15 s |
 | 19 | Look at the three-dot list again for "Undo" (tip "Undo last change"), "Redo" (tip "Redo change"), "Review changes", "Design brief", "Save as template" and "Apply brand voice: " | None of them is there for a web page with one version; chat/artifact-editing.md runs them | 3 s |
@@ -369,7 +374,7 @@ First run: to confirm
 | 56 | Offline | Click the three-dot button of the panel | The list holds "Save to Library" | 5 s |
 | 57 | Offline | Click "Save to Library" | Toast "Saved to your Library" | 15 s |
 | 58 | Refresh | Reload | The chat page is back with its sidebar | 20 s |
-| 59 | Refresh | Click the file button with the number 1 (tip "Outputs") if the panel is closed, else look | The panel shows the link bar of the published page | 10 s |
+| 59 | Refresh | Click "Open side panel" at the top right if the panel is closed, else look | The panel shows the link bar of the published page | 10 s |
 
 ### Pass
 
@@ -403,10 +408,10 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Type `QA document` | The words stand in the message box | 3 s |
 | 2 | Press Return | "Here is a document.", a card "Test document" with "Document · MD" under the name, and the panel opens by itself with the headings "Test document" and "Second part" and two points | 15 s |
-| 3 | Look at the top of the panel | "Edit", "Download", "Expand", the three dots and the x; the eye ("Preview") and brackets ("Source") buttons are left of the name | 3 s |
+| 3 | Look at the top of the panel | "Edit", "Download" and the three dots; the eye ("Preview") and brackets ("Source") buttons are left of the name | 3 s |
 | 4 | Click the download button ("Download artifact") | Five lines: "Download as HTML", "Download source (.markdown)", "Download as Markdown", "Download as Word (.docx)" and "Download as PDF" | 3 s |
 | 5 | Choose "Download as Word (.docx)" | A file whose name starts "Test document" and ends ".docx" is in Downloads | 20 s |
-| 6 | Click the x ("Close artifact viewer") | The panel closes; the card stays | 3 s |
+| 6 | Click the x of its tab ("Close Test document") | The panel closes; the card stays | 3 s |
 | 7 | Hover the card | A download button shows at its right (tip "Download") | 2 s |
 | 8 | Click that download button | A file whose name starts "Test document" is in Downloads; the panel stays closed | 10 s |
 | 9 | Click the middle of the card (read aloud "Open artifact: Test document") | The panel opens with the document, and its card is marked as the one shown (read aloud as "current") | 3 s |

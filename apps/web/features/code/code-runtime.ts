@@ -30,7 +30,7 @@ export function runtimeHelpText(
 ): string {
   if (runtimeCount === 0) return CODE_COPY.emptyRuntimeCatalogue;
   if (!selectedRuntime?.agentCommand) {
-    return 'Pick an agent to preinstall, or an environment to drive yourself. It can’t be changed later.';
+    return 'AGI does the work unless you choose another agent. This cannot be changed once the chat has started.';
   }
   const headless = headlessHarnessCommand(selectedRuntime.id);
   if (!headless) {

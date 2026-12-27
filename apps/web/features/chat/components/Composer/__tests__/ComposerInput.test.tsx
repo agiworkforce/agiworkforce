@@ -10,12 +10,7 @@ import {
   COMPOSER_EDITOR_QUERY_PARAM,
   COMPOSER_EDITOR_STORAGE_KEY,
 } from '@features/chat/lib/composer-editor-gate';
-import {
-  ComposerInput,
-  COMPOSER_INPUT_EMPTY_ROW_CLASS,
-  COMPOSER_INPUT_ROW_CLASS,
-  type ComposerInputProps,
-} from '../ComposerInput';
+import { ComposerInput, COMPOSER_INPUT_ROW_CLASS, type ComposerInputProps } from '../ComposerInput';
 
 const ENV_KEY = 'NEXT_PUBLIC_COMPOSER_EDITOR';
 const MAX_LENGTH = 4000;
@@ -45,7 +40,6 @@ function props(overrides: Partial<ComposerInputProps> = {}): ComposerInputProps 
     placeholder: PLACEHOLDER,
     disabled: false,
     maxLength: MAX_LENGTH,
-    emptyState: false,
     expanded: false,
     reserveEndInset: false,
     ariaDescribedBy: undefined,
@@ -156,43 +150,35 @@ describe('ComposerInput hydration', () => {
   });
 });
 
-/**
- * M11: the resting composer ran to ~130px at 390px against ChatGPT's ~87px.
- * These are the mobile steps; every `sm:` half restores the desktop value the
- * slice deliberately did not touch.
- */
-describe('ComposerInput mobile density', () => {
-  it('gives the textarea a shorter resting row below sm and the old one above it', () => {
+describe('ComposerInput size', () => {
+  it('rests at one 32px row and reads at 15px, 16px where a smaller field would zoom', () => {
     const view = render(<ComposerInput {...props()} />);
 
     const textarea = view.getByRole('textbox');
     for (const token of COMPOSER_INPUT_ROW_CLASS.split(' ')) {
       expect(textarea).toHaveClass(token);
     }
-    expect(textarea).toHaveClass('text-base', 'leading-6');
+    expect(textarea).toHaveClass(
+      'min-h-8',
+      'text-[15px]',
+      'leading-6',
+      'pointer-coarse:text-base',
+      'max-h-[240px]',
+    );
   });
 
-  it('uses the empty-state row on the new-chat surface', () => {
-    const view = render(<ComposerInput {...props({ emptyState: true })} />);
-
-    const textarea = view.getByRole('textbox');
-    for (const token of COMPOSER_INPUT_EMPTY_ROW_CLASS.split(' ')) {
-      expect(textarea).toHaveClass(token);
-    }
-  });
-
-  it('applies the same mobile step to the editor arm, which has no textarea utilities', async () => {
+  it('gives the editor the same row, which has no textarea utilities', async () => {
     setQuery(COMPOSER_EDITOR_MODES.editor);
 
     const view = render(<ComposerInput {...props()} />);
 
     await waitFor(() => expect(view.container.querySelector(EDITOR_SELECTOR)).not.toBeNull());
     const root = view.container.querySelector('.composer-editor');
-    expect(root).toHaveClass('[&_.ProseMirror]:min-h-[36px]');
-    expect(root).toHaveClass('[&_.ProseMirror]:text-base', '[&_.ProseMirror]:leading-6');
-    // Chat (non-empty): 36px at `sm:` too, mirroring the merged one-row rest
-    // state; 36 + the card's 8px padding lands on the 52px parity target.
-    expect(root).toHaveClass('sm:[&_.ProseMirror]:min-h-[36px]');
+    expect(root).toHaveClass(
+      '[&_.ProseMirror]:min-h-8',
+      '[&_.ProseMirror]:text-[15px]',
+      '[&_.ProseMirror]:leading-6',
+    );
   });
 });
 

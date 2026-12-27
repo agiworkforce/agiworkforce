@@ -63,10 +63,10 @@ describe('the strip the shell hands back to the page', () => {
     expect(titleStripHeight()).toBe(token('chat-window-title-strip'));
   });
 
-  it('hands the strip back on macOS only, where the buttons float over it', () => {
-    expect(titleBarChrome('darwin')).toMatchObject({ titleBarStyle: 'hiddenInset' });
-    expect(titleBarChrome('win32')).toEqual({});
-    expect(titleBarChrome('linux')).toEqual({});
+  it('hands the strip back on macOS and Windows, where the buttons float over it', () => {
+    expect(titleBarChrome('darwin', false)).toMatchObject({ titleBarStyle: 'hiddenInset' });
+    expect(titleBarChrome('win32', false)).toMatchObject({ titleBarStyle: 'hidden' });
+    expect(titleBarChrome('linux', false)).toEqual({});
   });
 
   it('is draggable in the page, because the native title bar is gone', () => {
@@ -94,33 +94,55 @@ describe('the strip the shell hands back to the page', () => {
   it('drags the window from nowhere in full screen, or under AGI Code', () => {
     const rules = [...HOSTED_PAGE_CSS.matchAll(/([^{}]+)\{[^{}]*-webkit-app-region:\s*drag;/g)];
     expect(rules).toHaveLength(1);
-    expect(rules[0]?.[1]).toContain(':not([data-host-full-screen], [data-agi-code-shown])');
+    expect(rules[0]?.[1]?.replace(/\s+/g, ' ')).toContain(
+      ":not( [data-host-full-screen], [data-desktop-host^='electron-darwin'][data-agi-code-shown] )",
+    );
   });
 
-  it('leaves the first row of the list room for fold, back, forward, Home and Code', () => {
-    const list = Number(
+  it('keeps the right end of the row free for the window buttons of Windows, and only there', () => {
+    expect(HOSTED_PAGE_CSS.replace(/\s+/g, ' ')).toContain(
+      '--agi-window-buttons-end: calc( 100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) )',
+    );
+  });
+
+  it('puts fold, back, forward and New chat at 96, 128, 160 and 192, the title at 216', () => {
+    const inset = token('chat-window-title-strip-inset');
+    const value = (name: string) => HOSTED_PAGE_CSS.match(new RegExp(`${name}: ([^;]+);`, 'g'));
+    expect(value('--agi-window-fold-left')).toEqual([
+      '--agi-window-fold-left: 10px;',
+      '--agi-window-fold-left: 4px;',
+      '--agi-window-fold-left: calc(var(--agi-window-traffic-inset) - 4px);',
+      '--agi-window-fold-left: 10px;',
+    ]);
+    const fold = inset - 4;
+    const history = Number(HOSTED_PAGE_CSS.match(/--agi-window-history-width: (6\d)px/)?.[1]);
+    const centre = (left: number) => left + 16;
+    expect([
+      centre(fold),
+      centre(fold + 32),
+      centre(fold + 64),
+      centre(fold + 32 + history),
+      fold + 32 + history + 40,
+    ]).toEqual([96, 128, 160, 192, 216]);
+  });
+
+  it('leaves the icon of fold where it is when its button grows to the size of a finger', () => {
+    const mouse = HOSTED_PAGE_CSS.match(/--agi-window-fold-left: (\d+)px;/)?.[1];
+    const finger = HOSTED_PAGE_CSS.match(
+      /@media \(pointer: coarse\) \{\s*:root \{\s*--agi-window-fold-left: (\d+)px;/,
+    )?.[1];
+    expect(Number(finger) + 44 / 2).toBe(Number(mouse) + 32 / 2);
+  });
+
+  it('is as wide as that row needs at its narrowest, with Home and Code behind forward', () => {
+    const narrowest = Number(
       readFileSync(resolve(REPO, 'packages/ui/ui/src/sidebar/width.ts'), 'utf8').match(
-        /SIDEBAR_EXPANDED_WIDTH = (\d+)/,
+        /SIDEBAR_WINDOW_MIN_WIDTH = (\d+)/,
       )?.[1],
     );
-    const history = Number(HOSTED_PAGE_CSS.match(/--agi-window-history-width: (\d+)px/)?.[1]);
-    const switchWidth = 32 + 2 + 32;
-    const foldAndGap = 28 + 4;
-    const edge = 10 + 1;
-    expect(HOSTED_PAGE_CSS).toContain(
-      '--agi-window-fold-left: calc(var(--agi-window-traffic-inset) + 12px)',
-    );
-    const fold = token('chat-window-title-strip-inset') + 12;
-    expect(list - fold - history - edge).toBeGreaterThanOrEqual(foldAndGap + switchWidth);
-  });
-
-  it('puts the fold button before back and forward, with the list open and with it folded', () => {
-    expect(HOSTED_PAGE_CSS).toMatch(
-      /:has\(\[data-sidebar-fold\]\) \{\s*--agi-window-history-left: calc\(var\(--agi-window-fold-left\) \+ 32px\)/,
-    );
-    expect(HOSTED_PAGE_CSS).toMatch(
-      /\[data-sidebar-region='rail-top'\] \[data-sidebar-fold\] \{\s*position: fixed;[^}]*left: var\(--agi-window-fold-left\)/,
-    );
+    const forwardEnds = token('chat-window-title-strip-inset') - 4 + 3 * 32;
+    const switchStarts = narrowest - 8 - 68;
+    expect(switchStarts).toBeGreaterThanOrEqual(forwardEnds);
   });
 });
 

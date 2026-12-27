@@ -36,7 +36,7 @@ Requirement items for this area: [10-requirements/capabilities/012-new-chat-expe
 
 1. **Open the new-chat page.** The web route reads an x-agi-pathname header; the AGI work path switches the initial work mode to agiwork. It renders WebChatRoot with that mode. WebChatRoot loads the chat page client-only (no server rendering), finishes any sign-in handoff and applies the new-chat entry. (`apps/web/app/chat/page.tsx`, `apps/web/features/chat/components/WebChatRoot.tsx`)
 2. **Apply a deep link once.** If the URL carries new-chat parameters (work mode, draft text), the hook writes them to the pending conversation in the chat store exactly once, then removes the parameters from the URL so a reload does not re-fill the draft. (`apps/web/features/chat/hooks/use-new-chat.ts`)
-3. **Build the greeting.** The greeting picks a time-of-day headline. It uses the preferred name, then the account name, unless the person opted out. The opt-out is read from the general preference namespace and updates live when the preference is saved. (`apps/web/features/chat/components/GreetingBanner/useGreeting.ts`, `apps/web/features/chat/components/GreetingBanner/useNameOptedOut.ts`, `apps/web/features/chat/components/GreetingBanner/GreetingBanner.tsx`)
+3. **Build the greeting.** The web and Desktop start page asks one fixed question, "What do you want to get done?", with no name in it. Mobile and Chrome keep a time-of-day greeting with the preferred name. (`apps/web/features/chat/components/GreetingBanner/GreetingBanner.tsx`, `packages/ui/unified-chat/src/components/BrandedGreeting.tsx`, `packages/platform/utils/src/greeting.ts`)
 4. **Show the workspace line.** The workspace line reads the account's workspaces. It shows the organization name when the active scope is an organization, and 'Personal' otherwise. If the account has no organization workspace, it renders nothing. (`apps/web/features/chat/components/GreetingBanner/NewChatWorkspace.tsx`)
 5. **Compose and choose modes.** The composer holds the draft, the mode toggles (work, image, video, temporary, search, research), the project choice and the model. The plus menu rows and the slash command list set these. Temporary chat is allowed only when the project policy allows it. Voice needs the voice capability. (`apps/web/features/chat/components/Composer/ChatComposerNew.tsx`, `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx`, `packages/ui/unified-chat/src/lib/slashCommands.ts`)
 6. **Keep the unsent draft.** Typed text is saved in browser local storage under an owner key, with the owner list kept in session storage. A reload retires previous owners so an old draft does not leak into a new document. (`apps/web/features/chat/components/Composer/composer-draft-storage.ts`, `apps/web/features/chat/components/Composer/ChatComposerNew.tsx`)
@@ -53,7 +53,7 @@ Requirement items for this area: [10-requirements/capabilities/012-new-chat-expe
 | `apps/web/features/chat/components/WebChatRoot.tsx` | Client wrapper that loads the web chat page without server rendering and applies the new-chat entry hook. |
 | `apps/web/app/chat/page.tsx` | Route for the new chat; sets the agiwork work mode from the request path header. |
 | `apps/web/features/chat/hooks/use-new-chat.ts` | Applies new-chat deep links once, then strips the URL parameters. |
-| `apps/web/features/chat/components/GreetingBanner/useGreeting.ts` | Builds the time-of-day greeting and decides whether a name can be shown. |
+| `apps/web/features/chat/components/GreetingBanner/GreetingBanner.tsx` | Shows the start page's fixed question and, for members of an organization, the workspace line. |
 | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | The composer: draft, mode toggles, temporary chat policy, voice, dictation, project choice and slash command handling. |
 | `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx` | The plus menu rows: image, video, temporary chat, local folder and connectors. |
 | `packages/ui/unified-chat/src/lib/slashCommands.ts` | Shared built-in slash command list (search, think, image and others) used by the web composer. |
@@ -67,7 +67,7 @@ Requirement items for this area: [10-requirements/capabilities/012-new-chat-expe
 - Unsent draft text (per owner, with owner list): Browser local storage and session storage on the web (composer-draft-storage.ts)
 - Dismissed pairing banner flag: Device storage on mobile (MMKV key dismissedDesktopPairingBanner, ChatEmptyState.tsx)
 - Dismissed connector suggestions flag: Device storage on mobile (DISMISSED_KEY in NewChatConnectorSuggestions.tsx)
-- Preferred name and its opt-out (empty preferred name): Stored preference namespace 'general' (read by useNameOptedOut.ts through preferences-client)
+- Preferred name and its opt-out (empty preferred name): Stored preference namespace 'general' (read through preferences-client)
 - Pending new-chat draft and work mode: Web chat store, key PENDING_CONVERSATION_KEY (use-new-chat.ts); persistence of that store not verified
 - Guest spend counter per visitor: Server-side store under the key prefix guest-chat:spend: (guest-chat-service.ts:40); the backing store was not verified
 

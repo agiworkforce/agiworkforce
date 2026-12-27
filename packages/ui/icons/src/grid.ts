@@ -1,7 +1,7 @@
 export const ICON_GRID = {
   size: 24,
   viewBox: '0 0 24 24',
-  strokeWidth: 2,
+  strokeWidth: 1.5,
   fill: 'none',
   stroke: 'currentColor',
   linecap: 'round',

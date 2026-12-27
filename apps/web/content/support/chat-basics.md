@@ -42,10 +42,10 @@ steps between variants, and a variant can be deleted from there.
 
 ## Branch a conversation
 
-Hover a message and choose **Branch conversation from here**. A new conversation
-opens holding everything up to and including that message, and the chat you
-branched from stays as it was. **Duplicate as branch** in the conversation title
-menu does the same from the last message, so it copies the whole thread.
+Open the three dots under a message and choose **Branch conversation from here**.
+A new conversation opens holding everything up to and including that message, and
+the chat you branched from stays as it was. **Duplicate** in the conversation title menu does
+the same from the last message, so it copies the whole thread.
 
 A message that has been branched shows a branch pager, which steps between the
 conversations that share it. While a branch is being created the control reads

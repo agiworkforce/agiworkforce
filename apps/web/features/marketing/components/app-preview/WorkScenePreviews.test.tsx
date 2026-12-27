@@ -79,7 +79,7 @@ describe('the chat scenes are scaled, passive pictures of the web app', () => {
     expect(container.querySelectorAll('.agi-app-session[data-active]')).toHaveLength(1);
     expect(container.querySelector('.agi-app-seg')).toBeNull();
     expect(texts(container, '.agi-app-model')).toEqual(['Auto']);
-    expect(container.querySelector('.agi-app-model svg')).not.toBeNull();
+    expect(container.querySelector('.agi-app-under .agi-app-model')).not.toBeNull();
   });
 
   it.each(chatScenes)('%s names no model, provider, plan, price or local route', (_scene, make) => {
@@ -299,7 +299,7 @@ describe('Work run in the thread', () => {
     ]);
     expectSource('apps/web/features/chat/components/Composer/SendButton.tsx', [
       '<Square className="h-4 w-4" fill="currentColor" aria-hidden="true" />',
-      'rounded-md bg-foreground text-background',
+      "'bg-foreground text-background hover:bg-foreground/90'",
     ]);
   });
 });

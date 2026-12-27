@@ -75,7 +75,7 @@ function ReportNotes({ notes }: { notes: readonly ReportNote[] }) {
   const { t } = useTranslation('settings');
   if (notes.length === 0) return null;
   return (
-    <div className="flex items-start justify-between gap-2 rounded-lg border border-border bg-muted px-3 py-2">
+    <div className="flex items-start justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2">
       <ul role="status" className="space-y-1 text-xs text-foreground">
         {notes.map((note) => {
           const date = writtenAt.format(new Date(note.writtenAt));
@@ -121,7 +121,7 @@ export function UnsentFeedbackReports() {
       {reports.length > 0 ? (
         <section
           aria-label="Feedback waiting to be sent"
-          className="space-y-2 rounded-lg border border-border bg-muted px-3 py-2"
+          className="space-y-2 rounded-lg border border-border bg-card px-3 py-2"
         >
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-medium text-foreground">

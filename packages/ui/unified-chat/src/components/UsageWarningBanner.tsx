@@ -1,7 +1,7 @@
 'use client';
 
-import { X } from 'lucide-react';
-import { Button } from '@agiworkforce/ui';
+import { Gauge, X } from 'lucide-react';
+import { Button, NoticeCard } from '@agiworkforce/ui';
 import type { ManagedUsageWarning } from '@agiworkforce/types';
 import { cn } from '../lib/utils';
 import { useBrowserActivity } from '../hooks/useBrowserActivity';
@@ -29,6 +29,26 @@ export function UsageWarningBanner({
 
   const critical = warning.severity === 'critical';
 
+  if (!attached) {
+    const details = [warning.note, warning.resetLabel].filter((line): line is string =>
+      Boolean(line),
+    );
+    return (
+      <NoticeCard
+        role="status"
+        data-testid="usage-warning-banner"
+        data-severity={warning.severity}
+        data-bucket={warning.bucket}
+        icon={Gauge}
+        title={warning.headline}
+        {...(details.length > 0 ? { detail: details.map((line) => <p key={line}>{line}</p>) } : {})}
+        actions={onUpgrade ? [{ label: upgradeLabel, onChoose: onUpgrade }] : []}
+        {...(onDismiss ? { onDismiss, dismissLabel: 'Dismiss usage warning' } : {})}
+        {...(className ? { className } : {})}
+      />
+    );
+  }
+
   return (
     <ComposerNoticeBar
       role="status"
@@ -36,7 +56,7 @@ export function UsageWarningBanner({
       data-severity={warning.severity}
       data-bucket={warning.bucket}
       tone={critical ? 'warning' : 'neutral'}
-      attached={attached}
+      attached
       className={className}
     >
       <div className="min-w-0 flex-1">

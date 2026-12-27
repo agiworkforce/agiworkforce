@@ -3455,7 +3455,7 @@ describe('background service worker security guards', () => {
       const chats = ['A', 'B', 'C', 'D'] as const;
       type Chat = (typeof chats)[number];
       const tabOf = (chat: Chat): number => 60 + chats.indexOf(chat);
-      const runOf = (chat: Chat): string => `cu_run_chat_${chat}`;
+      const runOf = (chat: Chat): string => `cu_run_chat_${chat}_${cases}`;
       const replyOf = (chat: Chat): string => `reply-of-chat-${chat}-${cases}`;
       const tasks = new Map<Chat, CapturedAgentLoopOptions>();
       let cases = 0;
@@ -3514,6 +3514,16 @@ describe('background service worker security guards', () => {
           await vi.advanceTimersByTimeAsync(10 * 60_000);
         }
       };
+
+      /** Checking a start takes real time, which the fake clock does not wait for. */
+      const inLine = (chat: Chat): Promise<void> =>
+        vi.waitFor(
+          () =>
+            expect(harness.chromeMock.runtime.sendMessage).toHaveBeenCalledWith(
+              expect.objectContaining({ status: 'queued', runId: runOf(chat) }),
+            ),
+          { interval: 1 },
+        );
 
       const allowedChats = async (): Promise<string> => {
         const allowed: string[] = [];
@@ -3614,6 +3624,7 @@ describe('background service worker security guards', () => {
         const askedForD = await askedByReply(replyOf('D'));
         harness.captured.options = null;
         const waiting = startFor('D', askedForD);
+        await inLine('D');
         await wait(60, 'A', 'B', 'C');
         expect(harness.captured.options).toBeNull();
         expect(await allowedChats()).toBe('ABCD');
@@ -3933,11 +3944,14 @@ describe('background service worker security guards', () => {
   });
 
   describe('native messaging handshake logging', () => {
-    it('never writes the session HMAC key to the console', () => {
+    it('never writes the session HMAC key to the console', async () => {
       const sessionSecret = 'a1b2c3d4'.repeat(8);
+      // The host in this file never answers, so the first connection lasts ten seconds at most.
+      const connections = harness.nativeListeners.length;
+      void dispatch({ type: 'RECONNECT_NATIVE' });
+      await vi.waitFor(() => expect(harness.nativeListeners.length).toBeGreaterThan(connections));
+      const listener = harness.nativeListeners.at(-1)!;
       const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {});
-      const listener = harness.nativeListeners[0];
-      if (!listener) throw new Error('background never attached a native message listener');
 
       listener({
         id: 'req-connect-1',

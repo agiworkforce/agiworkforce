@@ -1,50 +1,39 @@
 'use client';
 
-import { Check, ChevronDown, type Icon } from '@agiworkforce/icons';
+import type { Icon } from '@agiworkforce/icons';
+import { DropdownMenu, DropdownMenuTrigger } from '@agiworkforce/ui';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger,
-  Spinner,
-} from '@agiworkforce/ui';
+  BOX_ROW_GLYPH_CLASS,
+  BOX_ROW_ITEM_CLASS,
+} from '@features/chat/components/Composer/message-box';
+import {
+  PermissionMenuContent,
+  type PermissionMenuRow,
+} from '@features/chat/components/Composer/PermissionMenu';
+import { cn } from '@shared/lib/utils';
 import { menuCollisionPadding } from './menu-collision-padding';
-import styles from './CodePermissionMenu.module.css';
 
-const TRIGGER_GLYPH = 15;
-const ROW_GLYPH = 16;
-const CHEVRON = 13;
-const MENU_OFFSET = 8;
-
-export interface CodePermissionRow<Value extends string> {
-  value: Value;
-  label: string;
-  hint: string;
+export interface CodePermissionRow<Value extends string> extends PermissionMenuRow<Value> {
+  /** Stands for the choice in the row under the box, where there is no room for its word. */
   icon: Icon;
-  /** Opens a group of its own, under this line. */
-  heading?: string;
 }
 
 export interface CodePermissionMenuProps<Value extends string> {
   heading: string;
   rows: readonly CodePermissionRow<Value>[];
-  /** Null until the saved choice is read. */
-  value: Value | null;
+  value: Value;
   /** What the button is called: the group and the choice in force. */
   name: string;
   title?: string;
   warning?: boolean;
-  busy?: boolean;
   disabled?: boolean;
   shortcut?: { keys: string; hint: string };
+  /** The choice belongs to where Code works, on the left of the row, with its picture in view. */
+  place?: boolean;
   onChange: (value: Value) => void;
 }
 
-/** How much the agent asks before it acts: one row for each choice, each with what it does. */
+/** One choice in the row under the message box: a word that opens a row for each answer, with what it does. */
 export function CodePermissionMenu<Value extends string>({
   heading,
   rows,
@@ -52,9 +41,9 @@ export function CodePermissionMenu<Value extends string>({
   name,
   title,
   warning = false,
-  busy = false,
   disabled = false,
   shortcut,
+  place = false,
   onChange,
 }: CodePermissionMenuProps<Value>) {
   const current = rows.find((row) => row.value === value);
@@ -64,71 +53,46 @@ export function CodePermissionMenu<Value extends string>({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className={`${styles['trigger']} ${warning ? styles['triggerWarning'] : ''}`}
+          className={cn(
+            BOX_ROW_ITEM_CLASS,
+            place && 'min-w-0 shrink',
+            warning && 'text-warning-text hover:text-warning-text',
+          )}
           disabled={disabled}
           aria-label={name}
-          aria-busy={value === null}
-          {...(title ? { title } : {})}
+          title={title ?? current?.hint}
         >
-          {CurrentGlyph && <CurrentGlyph size={TRIGGER_GLYPH} aria-hidden="true" />}
-          {current && <span className={styles['triggerText']}>{current.label}</span>}
-          {busy || value === null ? (
-            <Spinner size="sm" aria-label={value === null ? heading : undefined} />
-          ) : (
-            <span className={styles['chevron']}>
-              <ChevronDown size={CHEVRON} aria-hidden="true" />
+          {CurrentGlyph && (
+            <CurrentGlyph
+              className={cn(BOX_ROW_GLYPH_CLASS, !place && 'hidden @max-[32.5rem]:block')}
+              aria-hidden="true"
+            />
+          )}
+          {current && (
+            <span className={cn('truncate @max-[32.5rem]:hidden', place && 'max-w-44')}>
+              {current.label}
             </span>
           )}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        side="top"
-        sideOffset={MENU_OFFSET}
+      <PermissionMenuContent
+        heading={heading}
+        rows={rows}
+        value={value}
+        align={place ? 'start' : 'end'}
         collisionPadding={menuCollisionPadding()}
-        className={styles['menu']}
-      >
-        <DropdownMenuLabel className={styles['heading']}>{heading}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={value ?? ''}
-          onValueChange={(next) => {
-            const row = rows.find((candidate) => candidate.value === next);
-            if (row) onChange(row.value);
-          }}
-        >
-          {rows.map((row, index) => (
-            <div key={row.value}>
-              {row.heading && (
+        {...(shortcut
+          ? {
+              note: (
                 <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuLabel className={styles['heading']}>{row.heading}</DropdownMenuLabel>
+                  <kbd className="font-[inherit] text-foreground">{shortcut.keys}</kbd>{' '}
+                  {shortcut.hint}
                 </>
-              )}
-              <DropdownMenuRadioItem value={row.value} className={styles['row']}>
-                <row.icon size={ROW_GLYPH} aria-hidden="true" className={styles['glyph']} />
-                <span className={styles['text']}>
-                  <span className={styles['label']}>{row.label}</span>
-                  <span className={styles['hint']}>{row.hint}</span>
-                </span>
-                {row.value === value && (
-                  <span className={styles['tick']}>
-                    <Check size={TRIGGER_GLYPH} aria-hidden="true" />
-                  </span>
-                )}
-                <DropdownMenuShortcut className={styles['key']} aria-hidden="true">
-                  {index + 1}
-                </DropdownMenuShortcut>
-              </DropdownMenuRadioItem>
-            </div>
-          ))}
-        </DropdownMenuRadioGroup>
-        {shortcut && (
-          <p className={styles['shortcut']}>
-            <kbd className={styles['key']}>{shortcut.keys}</kbd>
-            {shortcut.hint}
-          </p>
-        )}
-      </DropdownMenuContent>
+              ),
+            }
+          : {})}
+        onChange={onChange}
+      />
     </DropdownMenu>
   );
 }

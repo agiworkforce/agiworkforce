@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Megaphone } from 'lucide-react';
-import { Button } from '@agiworkforce/ui';
+import { NOTICE_BUTTON_CLASS, NOTICE_MAIN_CLASS } from '@agiworkforce/ui';
 import { RELEASES, releasePath, type Release } from '@/lib/changelog-entries';
 import { ProductNoticeCard } from './ProductNotice';
 
@@ -52,11 +52,13 @@ export function ReleaseNotice() {
       tone="info"
       message={`What's new: ${unseen.headline}`}
       action={
-        <Button asChild size="sm" variant="outline" className="shrink-0 pointer-coarse:min-h-11">
-          <Link href={releasePath(unseen)} onClick={dismiss}>
-            Read more
-          </Link>
-        </Button>
+        <Link
+          className={`${NOTICE_BUTTON_CLASS} ${NOTICE_MAIN_CLASS}`}
+          href={releasePath(unseen)}
+          onClick={dismiss}
+        >
+          Read more
+        </Link>
       }
       onDismiss={dismiss}
     />

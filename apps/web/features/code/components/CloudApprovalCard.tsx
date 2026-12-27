@@ -1,7 +1,8 @@
 'use client';
 
 import type { CodeApprovalPrompt } from '@agiworkforce/cloud-contracts';
-import { COMMAND_APPROVAL_TITLE, LOCAL_APPROVAL_DECISION_LABELS } from '../local-code';
+import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
+import { COMMAND_APPROVAL_TITLE } from '../local-code';
 import { ApprovalPrompt } from './ApprovalPrompt';
 
 export interface CloudApprovalCardProps {
@@ -9,26 +10,34 @@ export interface CloudApprovalCardProps {
   waiting: number;
   busy: boolean;
   onDecide: (approval: CodeApprovalPrompt, decision: 'approve' | 'reject') => void;
+  onWrite?: (() => void) | undefined;
 }
 
 /** A command a cloud task waits on. The server names its reason and takes a yes or a no. */
-export function CloudApprovalCard({ approval, waiting, busy, onDecide }: CloudApprovalCardProps) {
+export function CloudApprovalCard({
+  approval,
+  waiting,
+  busy,
+  onDecide,
+  onWrite,
+}: CloudApprovalCardProps) {
   return (
     <ApprovalPrompt
       title={COMMAND_APPROVAL_TITLE}
       code={approval.command}
       facts={approval.reason === '' ? [] : [approval.reason]}
       deny={{
-        label: LOCAL_APPROVAL_DECISION_LABELS.deny,
+        label: TOOL_APPROVAL_ACTION_LABELS.deny,
         disabled: busy,
         onChoose: () => onDecide(approval, 'reject'),
       }}
       allow={{
-        label: LOCAL_APPROVAL_DECISION_LABELS.approve_once,
+        label: TOOL_APPROVAL_ACTION_LABELS.allow,
         disabled: busy,
         onChoose: () => onDecide(approval, 'approve'),
       }}
       waiting={waiting}
+      onWrite={onWrite}
       testId="cloud-approval"
     />
   );

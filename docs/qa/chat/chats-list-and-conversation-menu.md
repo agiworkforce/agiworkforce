@@ -126,13 +126,13 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: a new chat where you sent `QA short`, signed in as `premium`, gate on Normal. One project "Gamma" exists. A text editor is open.
-- Anchors: the chat's title at the top left of the chat with a small arrow ("Conversation options").
+- Anchors: the chat's title at the top left of the chat with three dots behind it ("Conversation options").
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the title ("Conversation options") | "Rename", "Add chat instructions", "Move to project", "Share…", "Print", "Export…", "Copy as Markdown", "Duplicate as branch", "Archive", "Delete" | 3 s |
+| 1 | Click the title ("Conversation options") | Four groups: "Pin", "Mark as unread", "Rename", "Copy link"; "Move to project", "Add chat instructions", "Duplicate"; "Share", "Export"; "Archive", "Delete" in red. A grey letter stands behind most of them, such as P behind "Pin", and that key runs the line while the menu is open | 3 s |
 | 2 | Click "Rename" | The title is a field ("Rename conversation") with the old name | 3 s |
 | 3 | Clear the field | It is empty | 2 s |
 | 4 | Type `Named chat` | The words stand in the field | 2 s |
@@ -144,79 +144,84 @@ First run: to confirm
 | 10 | Hover "Change project" | "Gamma" greyed out, and "Remove from project" | 3 s |
 | 11 | Click "Remove from project" | The chat is back in the sidebar's "Recents" | 10 s |
 | 12 | Click the title | The menu | 3 s |
-| 13 | Click "Copy as Markdown" | A toast "Copied to clipboard" | 5 s |
-| 14 | Click in the text editor | The cursor is in it | 3 s |
-| 15 | Press Command V | The chat as text with its title and both messages | 3 s |
-| 16 | Switch to the browser | The chat | 3 s |
-| 17 | Click the title | The menu | 3 s |
-| 18 | Click "Print" | The browser's print window | 10 s |
-| 19 | Press Escape | It closes | 5 s |
-| 20 | Click the title | The menu | 3 s |
-| 21 | Click "Export…" | "Export chat", "Choose a format for this chat.", "Markdown", "PDF", "Word document", "HTML", "JSON", "File name (optional)", two ticked options, a "Summary" with "Messages: 2", "Cancel", "Export Markdown" | 5 s |
-| 22 | Click "JSON" | The options are gone and the button reads "Export JSON" | 2 s |
-| 23 | Click "Markdown" | "Include metadata (title, date, message count)" and "Include message timestamps" are back | 2 s |
-| 24 | Click "Export Markdown" | The dialog closes, a toast "Exported as Markdown" and "named-chat.md" in Downloads | 20 s |
-| 25 | Click the title | The menu | 3 s |
-| 26 | Click "Duplicate as branch" | A toast "Conversation branch created" and a new chat with the same two messages | 20 s |
-| 27 | Click the title | The menu of the branch | 3 s |
-| 28 | Click "Archive" | An empty chat opens, and a toast "Chat archived" with "Undo" and "View archived" | 10 s |
-| 29 | Click "Undo" | The branch is back in the sidebar | 10 s |
-| 30 | Click the branch in the sidebar | Its transcript | 10 s |
-| 31 | Click the title | The menu | 3 s |
-| 32 | Click "Delete" | "Delete chat?" with "Cancel" and "Delete chat" | 3 s |
-| 33 | Press Escape | The chat is still there | 3 s |
+| 13 | Hover "Export" | "PDF", "Markdown", "Word and other formats", "Copy as Markdown", "Print" | 3 s |
+| 14 | Click "Copy as Markdown" | A toast "Copied to clipboard" | 5 s |
+| 15 | Click in the text editor | The cursor is in it | 3 s |
+| 16 | Press Command V | The chat as text with its title and both messages | 3 s |
+| 17 | Switch to the browser | The chat | 3 s |
+| 18 | Click the title | The menu | 3 s |
+| 19 | Hover "Export" | The same side list | 3 s |
+| 20 | Click "Print" | The browser's print window | 10 s |
+| 21 | Press Escape | It closes | 5 s |
+| 22 | Click the title | The menu | 3 s |
+| 23 | Hover "Export" | The same side list | 3 s |
+| 24 | Click "Markdown" | "Export chat", "Choose a format for this chat.", "Markdown" chosen, "PDF", "Word document", "HTML", "JSON", "File name (optional)", two ticked options, a "Summary" with "Messages: 2", "Cancel", "Export Markdown" | 5 s |
+| 25 | Click "JSON" | The options are gone and the button reads "Export JSON" | 2 s |
+| 26 | Click "Markdown" | "Include metadata (title, date, message count)" and "Include message timestamps" are back | 2 s |
+| 27 | Click "Export Markdown" | The dialog closes, a toast "Exported as Markdown" and "named-chat.md" in Downloads | 20 s |
+| 28 | Click the title | The menu | 3 s |
+| 29 | Click "Duplicate" | A toast "Conversation branch created" and a new chat with the same two messages | 20 s |
+| 30 | Click the title | The menu of the branch | 3 s |
+| 31 | Click "Archive" | An empty chat opens, and a toast "Chat archived" with "Undo" and "View archived" | 10 s |
+| 32 | Click "Undo" | The branch is back in the sidebar | 10 s |
+| 33 | Click the branch in the sidebar | Its transcript | 10 s |
+| 34 | Click the title | The menu | 3 s |
+| 35 | Click "Delete" | "Delete chat?" with "Cancel" and "Delete chat" | 3 s |
+| 36 | Press Escape | The chat is still there | 3 s |
 
-"Edit chat instructions" replaces "Add chat instructions" once some are set. An archived chat's menu reads "Unarchive". "Share…" is in `chat/share-and-continue.md`.
+"Edit chat instructions" replaces "Add chat instructions" once some are set. An archived chat's menu reads "Unarchive", a pinned one "Unpin", an unread one "Mark as read". "Word and other formats" opens the same dialog on "Word document". A temporary chat has no "Pin", "Mark as unread", "Copy link", "Move to project" and "Share", and a grey word "Temporary" after its title opens what that means and the switch "Personalized". "Copy link" says "Link copied. Only you can open it." "Share" is in `chat/share-and-continue.md`.
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 34 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 35 | Loading | Reload | A grey bar where the title comes, then the title; "Untitled" never shows | 60 s |
-| 36 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 37 | Repeated press | Click the title | The menu | 3 s |
-| 38 | Repeated press | Click "Export…" | The dialog | 3 s |
-| 39 | Repeated press | Rapid-click "Export Markdown" | The dialog closes; one new file in Downloads | 20 s |
-| 40 | Input limits | Click the title | The menu | 3 s |
-| 41 | Input limits | Click "Rename" | The field | 3 s |
-| 42 | Input limits | Clear the field | It is empty | 2 s |
-| 43 | Input limits | Press Return | The old title stays | 3 s |
+| 37 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 38 | Loading | Reload | A grey bar where the title comes, then the title; "Untitled" never shows | 60 s |
+| 39 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 40 | Repeated press | Click the title | The menu | 3 s |
+| 41 | Repeated press | Hover "Export" | The side list | 3 s |
+| 42 | Repeated press | Click "Markdown" | The dialog | 3 s |
+| 43 | Repeated press | Rapid-click "Export Markdown" | The dialog closes; one new file in Downloads | 20 s |
 | 44 | Input limits | Click the title | The menu | 3 s |
 | 45 | Input limits | Click "Rename" | The field | 3 s |
 | 46 | Input limits | Clear the field | It is empty | 2 s |
-| 47 | Input limits | Type `<b>😀 سلام` | The words stand in the field | 2 s |
-| 48 | Input limits | Press Return | The title shows the characters as text | 10 s |
-| 49 | Input limits | Click the title | The menu | 3 s |
-| 50 | Input limits | Click "Rename" | The field | 3 s |
-| 51 | Input limits | Run `head -c 501 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 3 s |
-| 52 | Input limits | Press Command V in the field | The field takes 500 letters and no more, with "A name can hold 500 characters." beside the title | 3 s |
-| 53 | Input limits | Press Escape | The title of step 48 is back | 3 s |
-| 54 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
-| 55 | Error | Click the title | The menu | 3 s |
-| 56 | Error | Click "Rename" | The field | 3 s |
-| 57 | Error | Type ` two` | The words stand in the field | 2 s |
-| 58 | Error | Press Return | The new title shows, then the old one comes back with a toast "Could not rename this conversation" | 15 s |
-| 59 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 2 s |
-| 60 | Offline | Click the title | The menu | 3 s |
-| 61 | Offline | Click "Export…" | The dialog | 3 s |
-| 62 | Offline | Click "Export Markdown" | "Exported as Markdown": the file is made on this computer | 20 s |
-| 63 | Refresh | Set up BROWSER-ONLINE | The list says "No throttling" | 2 s |
-| 64 | Refresh | Reload | The title of step 48; no dialog | 20 s |
-| 65 | Empty | Open `http://localhost:3000/chat` | A new chat has no title and no menu | 10 s |
-| 66 | Session ends while idle | Go back | The chat with its title | 15 s |
-| 67 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the chat | 10 s |
-| 68 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
-| 69 | Session ends while idle | Click the title | The menu, unless the page already asked you to sign in. Write which | 5 s |
-| 70 | Session ends while idle | Click "Duplicate as branch" | "Could not create conversation branch" or a sign-in page; no branch. Write which | 20 s |
-| 71 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 72 | Session ends mid-action | Open the chat from the sidebar | The chat | 15 s |
-| 73 | Session ends mid-action | Click the title | The menu | 3 s |
-| 74 | Session ends mid-action | Click "Rename" | The field | 3 s |
-| 75 | Session ends mid-action | Type ` lost` | The words stand in the field | 2 s |
-| 76 | Session ends mid-action | Set up SESSION-END | Leaving the tab saves the name first: the first tab shows the new title | 20 s |
-| 77 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 78 | Session ends mid-action | Open the chat from the sidebar | The title ends in "lost" | 15 s |
+| 47 | Input limits | Press Return | The old title stays | 3 s |
+| 48 | Input limits | Click the title | The menu | 3 s |
+| 49 | Input limits | Click "Rename" | The field | 3 s |
+| 50 | Input limits | Clear the field | It is empty | 2 s |
+| 51 | Input limits | Type `<b>😀 سلام` | The words stand in the field | 2 s |
+| 52 | Input limits | Press Return | The title shows the characters as text | 10 s |
+| 53 | Input limits | Click the title | The menu | 3 s |
+| 54 | Input limits | Click "Rename" | The field | 3 s |
+| 55 | Input limits | Run `head -c 501 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 3 s |
+| 56 | Input limits | Press Command V in the field | The field takes 500 letters and no more, with "A name can hold 500 characters." beside the title | 3 s |
+| 57 | Input limits | Press Escape | The title of step 52 is back | 3 s |
+| 58 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
+| 59 | Error | Click the title | The menu | 3 s |
+| 60 | Error | Click "Rename" | The field | 3 s |
+| 61 | Error | Type ` two` | The words stand in the field | 2 s |
+| 62 | Error | Press Return | The new title shows, then the old one comes back with a toast "Could not rename this conversation" | 15 s |
+| 63 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 2 s |
+| 64 | Offline | Click the title | The menu | 3 s |
+| 65 | Offline | Hover "Export" | The side list | 3 s |
+| 66 | Offline | Click "Markdown" | The dialog | 3 s |
+| 67 | Offline | Click "Export Markdown" | "Exported as Markdown": the file is made on this computer | 20 s |
+| 68 | Refresh | Set up BROWSER-ONLINE | The list says "No throttling" | 2 s |
+| 69 | Refresh | Reload | The title of step 52; no dialog | 20 s |
+| 70 | Empty | Open `http://localhost:3000/chat` | A new chat has no title and no menu | 10 s |
+| 71 | Session ends while idle | Go back | The chat with its title | 15 s |
+| 72 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the chat | 10 s |
+| 73 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
+| 74 | Session ends while idle | Click the title | The menu, unless the page already asked you to sign in. Write which | 5 s |
+| 75 | Session ends while idle | Click "Duplicate" | "Could not create conversation branch" or a sign-in page; no branch. Write which | 20 s |
+| 76 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 77 | Session ends mid-action | Open the chat from the sidebar | The chat | 15 s |
+| 78 | Session ends mid-action | Click the title | The menu | 3 s |
+| 79 | Session ends mid-action | Click "Rename" | The field | 3 s |
+| 80 | Session ends mid-action | Type ` lost` | The words stand in the field | 2 s |
+| 81 | Session ends mid-action | Set up SESSION-END | Leaving the tab saves the name first: the first tab shows the new title | 20 s |
+| 82 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 83 | Session ends mid-action | Open the chat from the sidebar | The title ends in "lost" | 15 s |
 
 ### Pass
 

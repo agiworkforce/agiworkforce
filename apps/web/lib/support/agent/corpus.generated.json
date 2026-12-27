@@ -180,8 +180,8 @@
         "agent",
         "task",
         "autonomous",
-        "session dock",
-        "outputs",
+        "overview",
+        "files made",
         "progress",
         "sources",
         "approvals",
@@ -205,7 +205,7 @@
           "ordinal": 1,
           "heading": "Watching a session",
           "headingPath": "Run a multi-step task › Watching a session",
-          "text": "A running session opens a dock beside the conversation with four sections:\n\n- **Progress**: the steps the session planned. Before it plans, the section says\n  steps appear once the session plans its work.\n- **Sources**: the pages the session reads as it searches.\n- **Outputs**: the files the session produced, each with **Open** and\n  **Download**.\n- **Context**: the connectors the session used, empty until one is called.\n\nA plain chat gets the same dock titled **Chat details**, listing the files\ncreated in that chat, and does not claim to be a task."
+          "text": "The steps show in the answer as they happen. **Overview**, at the top right of the\nconversation, gathers what the chat used and made:\n\n- **Files made**: the files the chat produced. Press one to open it as a tab\n  beside the conversation, or use its **Download** button.\n- **Sources**: the pages read while searching.\n- **Side chats**: the chats you opened beside this one.\n- **Connections**: the connectors, skills and files that were used.\n- **Progress**: the steps the session planned, folded to one line until you\n  open it.\n\nPress a heading to fold its section. Drag a heading to move the section, or\npress Alt and an arrow key while the heading is selected. Every chat has the\nsame **Overview**, and only a chat that ran a task says so."
         },
         {
           "id": "agi-work#2",
@@ -260,7 +260,7 @@
           "ordinal": 0,
           "heading": "What an artifact is",
           "headingPath": "Artifacts: documents and code AGI writes for you › What an artifact is",
-          "text": "When an answer produces a document, a piece of code or a rendered page rather\nthan a paragraph, it opens as an artifact in a panel beside the conversation.\nThe panel can be opened and closed from the conversation, or with\nShift+Cmd/Ctrl+A, and has a fullscreen view. The header keeps the title, a\nversion stepper, Copy, Publish and the fullscreen and close buttons in view\n(on a narrow panel Publish moves under **More**); everything else (download,\nduplicate, refresh, open in a new tab, save to a project or the Library) is\nunder **More**, which works with the arrow keys and closes with Escape."
+          "text": "When an answer produces a document, a piece of code or a rendered page rather\nthan a paragraph, it opens as an artifact in the side panel beside the\nconversation. Each file is a tab, and the panel opens and closes with the last\nbutton at the top right or with Shift+Cmd/Ctrl+A. **Full view** gives the file\nthe place of the conversation, with the message box under it. The row above the\nfile keeps its title, a version stepper and Download in view; everything else\n(copy, publish, duplicate, refresh, open in a new tab, full screen, save to a\nproject or the Library) is under **More**, which works with the arrow keys and\ncloses with Escape."
         },
         {
           "id": "artifacts#1",
@@ -575,7 +575,7 @@
           "ordinal": 4,
           "heading": "Branch a conversation",
           "headingPath": "Start, steer and manage a chat › Branch a conversation",
-          "text": "Hover a message and choose **Branch conversation from here**. A new conversation\nopens holding everything up to and including that message, and the chat you\nbranched from stays as it was. **Duplicate as branch** in the conversation title\nmenu does the same from the last message, so it copies the whole thread.\n\nA message that has been branched shows a branch pager, which steps between the\nconversations that share it. While a branch is being created the control reads\n\"Creating branch…\" and cannot be pressed a second time. A message can hold only\nso many branches, and a conversation only so many branch points; past either\nlimit the request is refused and the message says which."
+          "text": "Open the three dots under a message and choose **Branch conversation from here**.\nA new conversation opens holding everything up to and including that message, and\nthe chat you branched from stays as it was. **Duplicate** in the conversation title menu does\nthe same from the last message, so it copies the whole thread.\n\nA message that has been branched shows a branch pager, which steps between the\nconversations that share it. While a branch is being created the control reads\n\"Creating branch…\" and cannot be pressed a second time. A message can hold only\nso many branches, and a conversation only so many branch points; past either\nlimit the request is refused and the message says which."
         },
         {
           "id": "chat-basics#5",
@@ -1301,7 +1301,7 @@
           "ordinal": 4,
           "heading": "Files AGI creates",
           "headingPath": "Attach files to a chat › Files AGI creates",
-          "text": "Generated images, documents and other outputs appear in the conversation and in\nthe Library alongside your uploads. In a multi-step task they also collect in\nthe session dock under **Outputs**, with **Open** and **Download** on each one."
+          "text": "Generated images, documents and other outputs appear in the conversation and in\nthe Library alongside your uploads. In a conversation they also collect in\n**Overview** under **Files made**, where a press opens a file and **Download** saves it."
         }
       ]
     },
@@ -3187,14 +3187,14 @@
           "ordinal": 0,
           "heading": "The account-wide default",
           "headingPath": "Approvals: what a tool may do without asking › The account-wide default",
-          "text": "Settings carries one **Default approval for tool actions** with three settings:\n\n- **Ask before every action.** Every connector, plugin and tool action waits for\n  your approval, including actions that only read data.\n- **Run read-only actions without asking.** Actions that only read data, search\n  the web, fetch a page, or run code in the AGI sandbox run on their own.\n  Anything that writes, deletes, sends, spends money, changes credentials, or runs on\n  your own machine still asks, and so does every connector tool AGI does not\n  know.\n- **Run actions without asking.** This is the website default for an unconfigured account.\n  Reads, searches, page fetches, sandboxed code and changes inside AGI, such as\n  files in the chat's own workspace, run without asking. Sending or posting\n  anything, changing data in a connected app, and any tool AGI does not know\n  still ask, and so do spending money and deletes that cannot be undone. Saved\n  per-tool Ask and Deny choices and workspace restrictions still apply.\n\nWhen a connected app's tool asks, choose **Allow for this conversation** to stop it\nasking in this chat, or **Always allow** to stop it asking anywhere. A send right\nafter the chat has read untrusted content while private data is in reach asks even\nthen. Spending money and deletes that cannot be undone ask every time.\n\nA scheduled or triggered task that reaches an action which asks pauses and\nnotifies you, and continues when you approve it. A tool you set to **Always\nallow** runs in scheduled tasks without pausing. In a task an email or other\noutside event started, a send or a change in a connected app still pauses for\nyour approval.\n\nYour saved choice syncs to your account. If the website cannot read it, tools\nask rather than assuming automatic approval."
+          "text": "Settings carries one **Default approval for tool actions** with three settings:\n\n- **Ask before every action.** Every connector, plugin and tool action waits for\n  your approval, including actions that only read data.\n- **Run read-only actions without asking.** Actions that only read data, search\n  the web, fetch a page, or run code in the AGI sandbox run on their own.\n  Anything that writes, deletes, sends, spends money, changes credentials, or runs on\n  your own machine still asks, and so does every connector tool AGI does not\n  know.\n- **Run actions without asking.** This is the website default for an unconfigured account.\n  Reads, searches, page fetches, sandboxed code and changes inside AGI, such as\n  files in the chat's own workspace, run without asking. Sending or posting\n  anything, changing data in a connected app, and any tool AGI does not know\n  still ask, and so do spending money and deletes that cannot be undone. Saved\n  per-tool Ask and Deny choices and workspace restrictions still apply.\n\nWhen a connected app's tool asks, choose **Allow in this chat** to stop it\nasking in this chat, or **Always allow** to stop it asking anywhere. A send right\nafter the chat has read untrusted content while private data is in reach asks even\nthen. Spending money and deletes that cannot be undone ask every time.\n\nA scheduled or triggered task that reaches an action which asks pauses and\nnotifies you, and continues when you approve it. A tool you set to **Always\nallow** runs in scheduled tasks without pausing. In a task an email or other\noutside event started, a send or a change in a connected app still pauses for\nyour approval.\n\nYour saved choice syncs to your account. If the website cannot read it, tools\nask rather than assuming automatic approval."
         },
         {
           "id": "tool-approvals#1",
           "ordinal": 1,
           "heading": "Per-tool permissions",
           "headingPath": "Approvals: what a tool may do without asking › Per-tool permissions",
-          "text": "{{AVAILABILITY.connectors}} These panels belong to a connector you have connected.\n\nEach connector has a **Tool Permissions** panel that overrides the default for\none tool at a time: **Always run without asking**, **Needs approval each time**,\nor **Never run this tool**. **Reset all to default** clears every override for\nthat connector and applies the account policy."
+          "text": "{{AVAILABILITY.connectors}} These panels belong to a connector you have connected.\n\nEach connector has a **Tool Permissions** panel that overrides the default for\none tool at a time: **Always run without asking**, **Needs approval each time**,\nor **Never run this tool**. **Reset all to default** clears every override for\nthat connector and applies the account policy. What you allow in one chat lasts\nuntil you delete that chat or use **Reset all to default** for its connector."
         },
         {
           "id": "tool-approvals#2",

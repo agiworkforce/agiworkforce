@@ -196,7 +196,7 @@ First run: to confirm
 | 7 | Type `QA tool browser_read_page {}` | The words are in the box | 2 s |
 | 8 | Press Return | An activity row "Worked for …" with a number of steps, then the answer | 30 s |
 | 9 | Click the activity row | It opens the steps | 2 s |
-| 10 | Look | A connector that needs approval shows "Allow once" style buttons "Approve", "Decline", "Allow for this chat" and a box "Add guidance to steer the run (optional)" ("Guidance for …"); BLOCKED: no connected service | 2 s |
+| 10 | Look | A connector that needs approval shows "Allow once" style buttons "Approve", "Decline", "Allow in this chat" and a box "Add guidance to steer the run (optional)" ("Guidance for …"); BLOCKED: no connected service | 2 s |
 | 11 | Look | Website access, browsing history and task start cards, and the task buttons "Take over", "Hand back" ("Let AGI continue the task on this page"), "Continue on …?" and "Previous screenshot", "Next screenshot" ("Screenshot 1 of 1"), are walked in page-control-and-approvals.md | 2 s |
 
 ### Edge cases

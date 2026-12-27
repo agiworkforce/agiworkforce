@@ -1,6 +1,5 @@
 import './scene-preview.css';
 import type { ReactNode } from 'react';
-import { toolApprovalReasonText } from '@agiworkforce/cloud-contracts';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { formatUpdatedLabel } from '@agiworkforce/utils/format';
 import {
@@ -22,7 +21,6 @@ import {
   Globe,
   Image as ImageIcon,
   Mail,
-  Maximize2,
   MoreHorizontal,
   PanelRightOpen,
   Pin,
@@ -36,7 +34,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import {
-  getToolDisplayLabel,
   MANAGED_MEMORY_MAX_CONTENT_CHARS,
   type ManagedMemoryCreateRequest,
   type ResearchStep,
@@ -45,7 +42,6 @@ import { RESEARCH_PLAN_AUTOSTART_SECONDS } from '@/features/chat/utils/research-
 import { WEB_SETTINGS_NAV_GROUPS } from '@/features/settings/components/web-settings-navigation';
 import { auditWords } from '@/features/workspace-console/audit-words';
 import { WORKSPACE_CONSOLE_SECTIONS } from '@/features/workspace-console/console-sections';
-import { WRITE_FILE_TOOL } from '@/lib/e2b/execution-tools';
 import {
   AppComposer,
   AppSidebar,
@@ -240,10 +236,8 @@ export const ARTIFACT_SCENE_MESSAGES: Record<ArtifactSceneExample, string> = {
 export const ARTIFACT_SCENE_MESSAGE = ARTIFACT_SCENE_MESSAGES.notes;
 export const ARTIFACT_SCENE_ACTIONS: readonly { label: string; icon: LucideIcon }[] = [
   { label: 'Download artifact', icon: Download },
-  { label: 'Enter fullscreen', icon: Maximize2 },
   { label: 'New from template', icon: FilePlus2 },
   { label: 'More artifact actions', icon: MoreHorizontal },
-  { label: 'Close artifact viewer', icon: X },
 ];
 
 function SceneArtifactFrame({ page }: { page: ArtifactPage }) {
@@ -270,7 +264,6 @@ export function ArtifactScenePreview({
 }) {
   const { request, reply, pages } = ARTIFACT_EXAMPLES[example];
   const open = pages[0];
-  const several = pages.length > 1;
   return (
     <PreviewRoot
       kind="web"
@@ -296,19 +289,17 @@ export function ArtifactScenePreview({
           <AppComposer placeholder={WEB_COMPOSER_PLACEHOLDER.thread} />
         </div>
         <aside className="agi-scene-artifacts">
-          {several ? (
-            <div className="agi-scene-artifacts-strip">
-              {pages.map((page) => (
-                <span
-                  key={page.title}
-                  className="agi-scene-file-tab"
-                  data-on={page === open ? 'true' : undefined}
-                >
-                  {page.title}
-                </span>
-              ))}
-            </div>
-          ) : null}
+          <div className="agi-scene-artifacts-strip">
+            {pages.map((page) => (
+              <span
+                key={page.title}
+                className="agi-scene-file-tab"
+                data-on={page === open ? 'true' : undefined}
+              >
+                {page.title}
+              </span>
+            ))}
+          </div>
           <div className="agi-scene-artifacts-bar">
             <span className="agi-scene-viewtoggle">
               <span data-on="true" data-view="Preview">
@@ -321,7 +312,6 @@ export function ArtifactScenePreview({
             <span className="agi-scene-artifact-meta">
               <span className="agi-scene-artifact-name">{open.title}</span>
               <span className="agi-scene-artifact-sub">
-                <Globe className="agi-scene-icon" />
                 <span className="agi-scene-artifact-type">HTML</span>
                 <span className="agi-scene-version">
                   <ChevronLeft className="agi-scene-icon" />
@@ -501,7 +491,7 @@ export function ProjectScenePreview({ className }: { className?: string }) {
           </span>
           <span className="agi-scene-project-name">{PROJECT.name}</span>
         </div>
-        <AppComposer placeholder={`New chat in ${PROJECT.name}`} />
+        <AppComposer startPage placeholder={`New chat in ${PROJECT.name}`} />
         <div className="agi-scene-tabs">
           {PROJECT_TABS.map((tab, index) => (
             <span key={tab} data-on={index === 0 || undefined}>
@@ -727,7 +717,7 @@ export function MemoryScenePreview({
     >
       <div className="agi-app-main" data-view="new-chat">
         <NewChatGreeting />
-        <AppComposer placeholder={WEB_COMPOSER_PLACEHOLDER.empty} />
+        <AppComposer startPage placeholder={WEB_COMPOSER_PLACEHOLDER.empty} />
       </div>
     </SceneShell>
   );
@@ -926,8 +916,6 @@ export const APPROVAL_SCENE_REQUEST = {
   content:
     '# Q3 launch summary\n\nShipped: project sharing, voice in five languages.\nSlipped: offline mode, now planned for Q4.\nWatch: support volume is up 40% since launch.',
 } as const;
-const APPROVAL_SCENE_LABEL = getToolDisplayLabel(WRITE_FILE_TOOL).displayName;
-export const APPROVAL_SCENE_REASON = toolApprovalReasonText('approval_level');
 
 export function ApprovalScenePreview({
   children,
@@ -965,14 +953,10 @@ export function ApprovalScenePreview({
           </p>
           <div className="agi-app-reply">
             <p>I will write the summary to q3-launch-summary.md once you approve the step below.</p>
-            <SceneWaitingStep label={APPROVAL_SCENE_LABEL} />
+            <SceneWaitingStep />
           </div>
         </div>
-        <SceneQuestion
-          label={APPROVAL_SCENE_LABEL}
-          reason={APPROVAL_SCENE_REASON}
-          change={APPROVAL_SCENE_REQUEST}
-        />
+        <SceneQuestion question="Write a file?" change={APPROVAL_SCENE_REQUEST} />
       </div>
     </SceneShell>
   );

@@ -451,8 +451,8 @@
 :is([data-design='agi'], [data-site]) .agi-scene-artifact-meta {
   display: flex;
   flex: 1;
-  flex-direction: column;
-  justify-content: center;
+  align-items: center;
+  gap: calc(var(--u) * 8);
   min-inline-size: 0;
 }
 
@@ -1164,7 +1164,7 @@
   inline-size: 100%;
   max-inline-size: calc(var(--u) * var(--app-content-w));
   border: 1px solid var(--chat-border);
-  border-radius: calc(var(--u) * 16);
+  border-radius: calc(var(--u) * 14);
   background: var(--chat-input-bg);
   font-size: calc(var(--u) * 14);
   line-height: 1.5;
@@ -1178,11 +1178,11 @@
 :is([data-design='agi'], [data-site]) .agi-scene-question-head {
   display: grid;
   gap: calc(var(--u) * 4);
-  padding: calc(var(--u) * 14) calc(var(--u) * 16) calc(var(--u) * 12);
+  padding: calc(var(--u) * 14) calc(var(--u) * 16) calc(var(--u) * 8);
 }
 
 :is([data-design='agi'], [data-site]) .agi-scene-question-title {
-  font-size: calc(var(--u) * 16);
+  font-size: calc(var(--u) * 15);
   font-weight: 600;
 }
 
@@ -1190,9 +1190,7 @@
   display: grid;
   gap: calc(var(--u) * 8);
   margin: 0;
-  padding: calc(var(--u) * 12) calc(var(--u) * 16);
-  border-block: 1px solid var(--chat-border);
-  background: var(--chat-bg);
+  padding-inline: calc(var(--u) * 16);
 }
 
 :is([data-design='agi'], [data-site]) .agi-scene-question-change > div:not([data-long]) {

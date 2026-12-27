@@ -1,7 +1,9 @@
 'use client';
 
 import { useMemo, type ReactNode } from 'react';
+import { useUiTranslation } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
+import { approvalField } from './approval-words';
 import {
   TOOL_APPROVAL_DESTRUCTIVE_NOTICE,
   TOOL_APPROVAL_NO_PARAMETERS,
@@ -18,17 +20,24 @@ export function ToolApprovalFacts({
   request?: ToolApprovalRequestContext | undefined;
   destructive: boolean;
 }) {
+  const { t } = useUiTranslation('chat');
   const agentName = request?.agent?.name;
   return (
     <>
-      {agentName ? <p className="mt-1 text-muted-foreground">{`${agentName} asks.`}</p> : null}
-      {request?.reason ? (
+      {agentName ? (
         <p className="mt-1 text-muted-foreground">
-          {toolApprovalReasonText(request.reason, agentName)}
+          {t('approval.asks', '{{name}} asks.', { name: agentName })}
+        </p>
+      ) : null}
+      {request?.reason && request.reason !== 'approval_level' ? (
+        <p className="mt-1 text-muted-foreground">
+          {toolApprovalReasonText(request.reason, agentName, t)}
         </p>
       ) : null}
       {destructive ? (
-        <p className="mt-1 text-muted-foreground">{TOOL_APPROVAL_DESTRUCTIVE_NOTICE}</p>
+        <p className="mt-1 text-muted-foreground">
+          {t('approval.cannotUndo', TOOL_APPROVAL_DESTRUCTIVE_NOTICE)}
+        </p>
       ) : null}
     </>
   );
@@ -40,7 +49,7 @@ function isShortContent(text: string): boolean {
   return text.length <= SHORT_CONTENT_CHARS && !text.includes('\n');
 }
 
-/** What will happen, set apart from the question; it scrolls so the answers under it stay in view. */
+/** What will happen; it scrolls so the answers under it stay in view. */
 export function ToolApprovalChange({
   label,
   className,
@@ -57,7 +66,7 @@ export function ToolApprovalChange({
       tabIndex={0}
       data-approval-change=""
       className={cn(
-        'overflow-y-auto border-y border-border bg-background px-4 py-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+        'overflow-y-auto px-4 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
         className,
       )}
     >
@@ -67,10 +76,11 @@ export function ToolApprovalChange({
 }
 
 function FieldRow({ field, value }: { field: string; value: string }) {
+  const { t } = useUiTranslation('chat');
   return (
     <>
       <span className="min-w-16 shrink-0 text-muted-foreground first-letter:uppercase">
-        {field}
+        {approvalField(field, t)}
       </span>
       <span className="min-w-0 break-words text-foreground [overflow-wrap:anywhere]">{value}</span>
     </>
@@ -87,6 +97,7 @@ export function ToolApprovalActionDetails({
 }: {
   parameters?: Record<string, unknown> | undefined;
 }) {
+  const { t } = useUiTranslation('chat');
   const view = useMemo(() => toolApprovalActionView(parameters), [parameters]);
   const rows = [
     ...view.amounts.map(({ field, value }) => ({ key: field, value })),
@@ -96,13 +107,20 @@ export function ToolApprovalActionDetails({
   const longContent = view.content.filter(({ text }) => !isShortContent(text));
 
   if (view.recipients.length + view.content.length + rows.length === 0) {
-    return <p className="text-sm text-muted-foreground">{TOOL_APPROVAL_NO_PARAMETERS}</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t('approval.noDetails', TOOL_APPROVAL_NO_PARAMETERS)}
+      </p>
+    );
   }
 
   return (
-    <div className="space-y-3 text-sm">
+    <div className="space-y-1 text-sm">
       {view.recipients.length > 0 ? (
-        <ul aria-label="Recipients and destinations" className="space-y-1">
+        <ul
+          aria-label={t('approval.recipients', 'Recipients and destinations')}
+          className="space-y-1"
+        >
           {view.recipients.map(({ field, value }, index) => (
             <li key={`${field}:${index}`} className="flex gap-3">
               <FieldRow field={field} value={value} />
@@ -122,9 +140,9 @@ export function ToolApprovalActionDetails({
       ) : null}
 
       {longContent.map(({ field, text }) => (
-        <div key={field}>
-          <p className="text-muted-foreground first-letter:uppercase">{field}</p>
-          <p className="mt-1 whitespace-pre-wrap break-words text-foreground">{text}</p>
+        <div key={field} className="pt-2">
+          <p className="sr-only">{approvalField(field, t)}</p>
+          <p className="whitespace-pre-wrap break-words text-foreground">{text}</p>
         </div>
       ))}
 
@@ -133,7 +151,7 @@ export function ToolApprovalActionDetails({
           {rows.map(({ key, value }) => (
             <div key={key} className="contents">
               <dt className="min-w-16 truncate text-muted-foreground first-letter:uppercase">
-                {key}
+                {approvalField(key, t)}
               </dt>
               <dd className="whitespace-pre-wrap break-words text-foreground">{value}</dd>
             </div>

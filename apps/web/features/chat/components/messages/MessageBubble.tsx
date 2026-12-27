@@ -104,7 +104,6 @@ import { addCsrfHeaders } from '@/lib/client/csrf';
 import { describeReportingClient } from '@/lib/feedback/reporting-client';
 import { postFeedback } from '@/lib/feedback/post';
 import { pageReaderId } from '@shared/stores/page-account';
-import { toolApprovalLabel } from '@/lib/tool-copy';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useProjectAnswerSave } from '@/features/projects/components/project-answer-save';
 import { SAVE_ANSWER_AS_DOCUMENT_LABEL } from '@agiworkforce/unified-chat/answer-document';
@@ -279,6 +278,7 @@ import {
   turnWaitsForDevice,
 } from '../../lib/pending-approval';
 import { deviceStepProgress, useDeviceStepProgressVersion } from '@/features/desktop-host';
+import { approvalWords } from '../approvals/approval-words';
 import { ToolApprovalCard } from '../approvals/ToolApprovalCard';
 import { useApprovalDock } from '../approvals/ApprovalDock';
 import { ConnectorInputRequestForm } from '@/features/connectors/components/ConnectorInputRequestForm';
@@ -1247,29 +1247,24 @@ const MessageBubbleComponent = function MessageBubble({
   );
   const renderApprovalRequest = useCallback(
     (toolCallId: string) => {
+      const tool = message.metadata?.tools?.find(
+        (candidate) => candidate.toolCallId === toolCallId,
+      );
       if (approvalDock?.holds(message.id, toolCallId)) {
         return (
           <p className="py-1 text-muted-foreground">
-            {t('question.waiting', 'Waiting for your answer')}
+            {tool
+              ? approvalWords(tool.name, t).question
+              : t('question.waiting', 'Waiting for your answer')}
           </p>
         );
       }
       if (!resolveToolApproval || approvalTurnExpired) return null;
-      const tool = message.metadata?.tools?.find(
-        (candidate) => candidate.toolCallId === toolCallId,
-      );
       if (!tool?.approvalReview) return null;
-      const described = describeMcpTool(tool.name);
       return (
         <ToolApprovalCard
           toolCallId={toolCallId}
-          label={
-            described
-              ? `${described.toolLabel} in ${described.serverLabel}`
-              : (toolApprovalLabel(tool.name) ?? tool.name)
-          }
-          connectorName={described?.serverLabel}
-          toolLabel={described?.toolLabel}
+          {...approvalWords(tool.name, t)}
           parameters={tool.parameters}
           review={tool.approvalReview}
           request={tool.approvalRequest}
@@ -3177,14 +3172,14 @@ const MessageBubbleComponent = function MessageBubble({
           returnFocusRef={moreActionsRef}
         />
       )}
-      {/* Inner content row · constrained to max-w-3xl. No avatars: user messages
+      {/* Inner content row, no wider than the chat column. No avatars: user messages
           read as a right-aligned bubble, assistant messages as a flat left column. */}
       <div className={cn('message-inner', isUser && 'flex-row-reverse')}>
         {/* Content */}
         <div
           className={cn(
             'message-body',
-            isUser ? 'flex min-w-0 max-w-[75%] flex-col items-end' : 'flex-1 min-w-0',
+            isUser ? 'flex min-w-0 max-w-[80%] flex-col items-end' : 'flex-1 min-w-0',
             isEditing && 'w-full max-w-full items-stretch',
           )}
         >
@@ -3263,7 +3258,7 @@ const MessageBubbleComponent = function MessageBubble({
           {!isUser && showWaitingLabel && !voiceModeActive && (
             <p
               aria-hidden="true"
-              className="mb-3 flex h-8 items-center text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-muted-foreground pointer-coarse:h-11"
+              className="mb-3 flex h-6 items-center text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-muted-foreground pointer-coarse:h-11"
               data-testid="activity-row-reserve"
             >
               <RunningRing className="me-2" />
@@ -4395,10 +4390,7 @@ const MessageBubbleComponent = function MessageBubble({
 
           {!isEditing && (
             <div
-              className={cn(
-                'flex flex-wrap items-center gap-x-2',
-                isUser ? 'mt-1 justify-end' : 'mt-2',
-              )}
+              className={cn('flex flex-wrap items-center gap-x-2', isUser ? 'justify-end' : 'mt-2')}
             >
               {!isUser && trustBoundary.privacyMode === 'local' && (
                 <span
@@ -4565,23 +4557,6 @@ const MessageBubbleComponent = function MessageBubble({
                       </>
                     )}
 
-                    {hasTurnSources && hasReadableTurn && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className={cn(ACTION_BUTTON_SIZE, ACTION_BUTTON_TONE)}
-                            onClick={openTurnSources}
-                            aria-label="Show sources"
-                          >
-                            <BookOpen className={ACTION_ICON_SIZE} aria-hidden="true" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>Sources</TooltipContent>
-                      </Tooltip>
-                    )}
-
                     {!isUser && variantPager}
 
                     {!isUser &&
@@ -4641,30 +4616,6 @@ const MessageBubbleComponent = function MessageBubble({
                           <TooltipContent>Regenerate</TooltipContent>
                         </Tooltip>
                       ))}
-
-                    {!isUser && !voiceModeActive && onBranch && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className={cn(ACTION_BUTTON_SIZE, ACTION_BUTTON_TONE)}
-                            disabled={isBranching}
-                            onClick={() => onBranch(message.id)}
-                            aria-label={
-                              isBranching ? 'Creating branch…' : 'Branch conversation from here'
-                            }
-                          >
-                            <GitFork className={ACTION_ICON_SIZE} aria-hidden="true" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          {isBranching
-                            ? 'Creating branch…'
-                            : 'Branch conversation: this chat stays unchanged'}
-                        </TooltipContent>
-                      </Tooltip>
-                    )}
 
                     <DropdownMenu open={moreActionsOpen} onOpenChange={setMoreActionsOpen}>
                       <DropdownMenuTrigger asChild>
@@ -4727,7 +4678,13 @@ const MessageBubbleComponent = function MessageBubble({
                             {message.metadata?.isPinned ? 'Unpin message' : 'Pin message'}
                           </DropdownMenuItem>
                         )}
-                        {isUser && onBranch && (
+                        {hasTurnSources && hasReadableTurn && (
+                          <DropdownMenuItem onSelect={() => openTurnSources()}>
+                            <BookOpen className="me-2 h-4 w-4" aria-hidden="true" />
+                            Show sources
+                          </DropdownMenuItem>
+                        )}
+                        {(isUser || !voiceModeActive) && onBranch && (
                           <DropdownMenuItem
                             disabled={isBranching}
                             onClick={() => onBranch(message.id)}

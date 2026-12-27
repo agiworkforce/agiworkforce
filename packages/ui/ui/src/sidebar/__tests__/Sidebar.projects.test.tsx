@@ -47,26 +47,23 @@ function revealContract(el: HTMLElement, group: string) {
 }
 
 describe('Sidebar projects section (hover pattern)', () => {
-  it('offers New project in words at the end of the projects', () => {
+  it('has New project as a plus on the Projects heading, revealed on hover/focus-within', () => {
     renderSidebar();
 
     const newProject = screen.getByRole('button', { name: 'New project' });
-    expect(newProject.textContent).toBe('New project');
-    expect(newProject.className).not.toContain('opacity-0');
-    const last = screen.getByRole('button', { name: 'Mobile App', expanded: false });
-    expect(
-      last.compareDocumentPosition(newProject) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const heading = newProject.closest('[data-sidebar-region="projects-header"]');
+    expect(heading?.querySelector('h2')?.textContent).toBe('Projects');
+    revealContract(newProject.parentElement as HTMLElement, 'heading');
   });
 
   it('keeps the Organize chats control on the Recents header, revealed on hover/focus-within', () => {
     renderSidebar();
 
     const organize = screen.getByRole('button', { name: 'Organize chats' });
-    const container = organize.closest('.group\\/recentshdr') as HTMLElement;
+    const container = organize.closest('.group\\/heading') as HTMLElement;
     expect(container).not.toBeNull();
     expect(container.querySelector('h2')?.textContent).toBe('Recents');
-    revealContract(organize.parentElement?.parentElement as HTMLElement, 'recentshdr');
+    revealContract(organize.parentElement?.parentElement as HTMLElement, 'heading');
   });
 
   it('hides project-row compose and "…" at rest, revealing on hover/focus-within', () => {
@@ -93,7 +90,7 @@ describe('Sidebar projects section (hover pattern)', () => {
     renderSidebar();
 
     const expand = screen.getByRole('button', { name: 'Website Redesign', expanded: false });
-    expect(expand.className).toContain('pointer-coarse:min-h-11');
+    expect(expand.className).toContain('pointer-coarse:h-11');
   });
 
   it('expands a project inline on click: its chats + Show more, collapses on second click', () => {
@@ -141,7 +138,7 @@ describe('Sidebar projects section (hover pattern)', () => {
   });
 });
 
-describe('Sidebar project heading', () => {
+describe('Sidebar project row', () => {
   const working: SidebarSession = {
     id: 'w1',
     title: 'Round the prices',
@@ -149,18 +146,19 @@ describe('Sidebar project heading', () => {
     updatedAt: new Date().toISOString(),
     needsYou: true,
   };
-  const expand = () => screen.getByRole('button', { name: 'Website Redesign', expanded: false });
+  const expand = () => screen.getByRole('button', { name: /^Website Redesign/, expanded: false });
   const row = () =>
-    screen.getByRole('button', { name: 'Website Redesign' }).closest('.group\\/projrow')!;
+    screen.getByRole('button', { name: /^Website Redesign/ }).closest('.group\\/projrow')!;
 
-  it('is a quiet word without an icon of its own, whatever the project carries', () => {
+  it('is a row with a folder and its name in plain text, whatever the project carries', () => {
     renderSidebar({
       projects: [{ id: 'p1', name: 'Website Redesign', iconEmoji: 'terminal', accentColor: 'sky' }],
     });
     expect(expand().textContent).toBe('Website Redesign');
     expect(expand().querySelectorAll('svg')).toHaveLength(1);
     expect(expand().querySelector('[style]')).toBeNull();
-    expect(expand().className).toContain('text-muted-foreground');
+    expect(expand().className).toContain('text-foreground');
+    expect(expand().className).toContain('px-2.5');
   });
 
   it('opens by itself for the chat on the screen, and stays folded once the person folds it', () => {

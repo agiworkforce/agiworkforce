@@ -94,7 +94,7 @@ function ImproveMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
+        className="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
         data-testid="selection-improve"
       >
         <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -107,7 +107,7 @@ function ImproveMenu({
           id={menuId}
           role="menu"
           aria-label={IMPROVE_SELECTION_LABEL}
-          className="absolute start-0 top-full z-[var(--z-dropdown)] mt-1 max-h-72 w-56 overflow-y-auto rounded-xl border border-[var(--chat-border-strong)] bg-[var(--chat-surface-overlay)] p-1 shadow-e2"
+          className="absolute start-0 top-full z-[var(--z-dropdown)] mt-1 max-h-72 w-56 overflow-y-auto rounded-lg border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] p-1 shadow-e2"
         >
           {SELECTION_ACTIONS.map((action, index) => (
             <Fragment key={action.id}>
@@ -130,7 +130,7 @@ function ImproveMenu({
                   setMenuOpen(false);
                   onPick(action.instruction);
                 }}
-                className="flex min-h-11 w-full items-center rounded-lg px-2.5 text-start text-sm text-foreground hover:bg-[var(--chat-surface-hover)] focus-visible:bg-[var(--chat-surface-hover)] focus-visible:outline-none sm:min-h-9"
+                className="flex min-h-11 w-full items-center rounded-md px-2.5 text-start text-sm text-foreground hover:bg-[var(--chat-surface-hover)] focus-visible:bg-[var(--chat-surface-hover)] focus-visible:outline-none sm:min-h-9"
                 data-testid={`selection-action-${action.id}`}
               >
                 {action.label}
@@ -258,7 +258,7 @@ export function ArtifactSelectionToolbar({
       {asking ? (
         <form
           onSubmit={submit}
-          className="flex items-center gap-1 rounded-xl border border-[var(--chat-border-strong)] bg-[var(--chat-surface-overlay)] p-1 shadow-e2"
+          className="flex items-center gap-1 rounded-lg border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] p-1 shadow-e2"
           aria-label={EDIT_SELECTION_LABEL}
         >
           <label htmlFor={inputId} className="sr-only">
@@ -277,12 +277,12 @@ export function ArtifactSelectionToolbar({
             }}
             placeholder={DESCRIBE_SELECTION_CHANGE}
             autoComplete="off"
-            className="min-h-11 min-w-0 flex-1 rounded-lg bg-transparent px-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
+            className="min-h-11 min-w-0 flex-1 rounded-md bg-transparent px-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
           />
           <button
             type="submit"
             disabled={!normalizeEditInstruction(instruction)}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-opacity disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 sm:w-8"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground transition-opacity disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 sm:w-8"
             aria-label={SEND_SELECTION_CHANGE}
             title={SEND_SELECTION_CHANGE}
           >
@@ -291,7 +291,7 @@ export function ArtifactSelectionToolbar({
           <button
             type="button"
             onClick={dismiss}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 sm:w-8"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 sm:w-8"
             aria-label="Cancel"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -301,7 +301,7 @@ export function ArtifactSelectionToolbar({
         <div
           role="toolbar"
           aria-label={SELECTION_TOOLBAR_LABEL}
-          className="flex items-center gap-0.5 whitespace-nowrap rounded-xl border border-[var(--chat-border-strong)] bg-[var(--chat-surface-overlay)] p-1 shadow-e2"
+          className="flex items-center gap-0.5 whitespace-nowrap rounded-lg border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] p-1 shadow-e2"
         >
           <button
             type="button"
@@ -310,7 +310,7 @@ export function ArtifactSelectionToolbar({
               holdRef.current = true;
               setAsking(true);
             }}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
             data-testid="selection-edit-with-ai"
           >
             <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -334,7 +334,7 @@ export function ArtifactSelectionToolbar({
                 dismiss();
                 onComment(text, origin, rendered);
               }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
               data-testid="selection-comment"
             >
               <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />

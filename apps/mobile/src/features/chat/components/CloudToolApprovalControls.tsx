@@ -427,7 +427,7 @@ export function CloudToolApprovalControls({
       </View>
       {offersSession && !decided ? (
         <Text style={{ fontSize: typeScale.caption, color: colors.textMuted }}>
-          {TOOL_APPROVAL_SESSION_SCOPE_NOTE}
+          {`${TOOL_APPROVAL_SCOPE_LABELS.session}. ${TOOL_APPROVAL_SESSION_SCOPE_NOTE}`}
         </Text>
       ) : null}
     </View>

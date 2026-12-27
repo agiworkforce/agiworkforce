@@ -66,7 +66,7 @@ pub enum TuiAppEvent {
         output: String,
         duration_ms: u64,
     },
-    ApprovalRequested(ApprovalRequest),
+    ApprovalRequested(Box<ApprovalRequest>),
     ApprovalResolved {
         request_id: Uuid,
         decision: ApprovalDecision,

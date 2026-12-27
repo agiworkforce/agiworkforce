@@ -8,7 +8,7 @@ Last updated: 2026-12-27
 
 Written by `node scripts/qa/write-index.mjs` from `scripts/qa/modules.json` and the code. Change those, not this file. How to run a file is in [README.md](README.md), how to write one in [TEMPLATE.md](TEMPLATE.md).
 
-162 files cover 3117 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
+162 files cover 3122 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
 
 ## Smoke path, 20 minutes
 
@@ -48,43 +48,43 @@ A new version needs the smoke path, every file whose parts the change touched (`
 
 The first run on the Mac goes through every "to confirm" flow, corrects words and places, and sets the date.
 
-## Writer 1: 14 files, 208 parts, 1081 labels
+## Writer 1: 14 files, 204 parts, 1018 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [chat/composer-new-chat.md](chat/composer-new-chat.md) | Composer of a new chat: type, send, stop, attach, model, tools, limits | first | `free`, `premium` | needs sign-in | 17 | 186 | `packages/ui/unified-chat/src/lib`, `apps/web/features/chat/components/Composer` and 1 more | 4 flows, 0 confirmed |
-| [chat/composer-drafts-queue-and-files.md](chat/composer-drafts-queue-and-files.md) | Composer: files menu, follow-ups, drafts, dictation, media modes | first | `premium` | needs sign-in | 8 | 99 | `apps/web/features/chat/components/Composer`, `apps/web/features/chat/components` and 1 more | 5 flows, 0 confirmed |
-| [chat/models-and-effort.md](chat/models-and-effort.md) | Model picker, catalogue, free models, styles, effort | first | `free`, `premium`, `ultra` | needs sign-in | 11 | 85 | `apps/web/features/models/components`, `apps/web/features/chat/components/Composer` and 4 more | 5 flows, 2 confirmed |
+| [chat/composer-new-chat.md](chat/composer-new-chat.md) | Composer of a new chat: type, send, stop, attach, model, tools, limits | first | `free`, `premium` | needs sign-in | 17 | 164 | `packages/ui/unified-chat/src/lib`, `apps/web/features/chat/components/Composer` and 1 more | 4 flows, 0 confirmed |
+| [chat/composer-drafts-queue-and-files.md](chat/composer-drafts-queue-and-files.md) | Composer: files menu, follow-ups, drafts, dictation, media modes | first | `premium` | needs sign-in | 8 | 80 | `apps/web/features/chat/components/Composer`, `apps/web/features/chat/components` and 1 more | 5 flows, 0 confirmed |
+| [chat/models-and-effort.md](chat/models-and-effort.md) | Model picker, catalogue, free models, styles, effort | first | `free`, `premium`, `ultra` | needs sign-in | 10 | 83 | `apps/web/features/models/components`, `apps/web/features/chat/components/Composer` and 3 more | 5 flows, 2 confirmed |
 | [chat/transcript-and-message-actions.md](chat/transcript-and-message-actions.md) | Transcript: messages, copy, edit, retry, branch, rate, report | first | `free` | needs sign-in | 28 | 92 | `apps/web/features/chat/components/messages`, `packages/ui/unified-chat/src/components` and 3 more | 4 flows, 0 confirmed |
-| [chat/tools-approvals-and-tasks.md](chat/tools-approvals-and-tasks.md) | Tool steps, approvals, plans, tasks and research runs | first | `premium` | needs sign-in | 21 | 117 | `apps/web/features/chat/components/research`, `packages/ui/unified-chat/src/components` and 3 more | 4 flows, 0 confirmed |
-| [chat/limits-and-upgrade-cards.md](chat/limits-and-upgrade-cards.md) | Usage limits, extra usage, upgrade cards and notices in a chat | first | `free`, `window-full-extra-usage`, `window-nearly-full` | needs sign-in | 10 | 47 | `packages/ui/unified-chat/src/components`, `apps/web/features/chat/components` and 2 more | 4 flows, 0 confirmed |
-| [chat/sidebar-and-shell.md](chat/sidebar-and-shell.md) | Sidebar, app frame, account menu, plan nudge, offline notice | first | `free`, `premium` | needs sign-in | 18 | 84 | `apps/web/shared/components/layout`, `apps/web/shared/components` and 7 more | 5 flows, 0 confirmed |
-| [chat/chats-list-and-conversation-menu.md](chat/chats-list-and-conversation-menu.md) | Chats and tasks list, title menu, rename, move, archive, delete | first | `free` | needs sign-in | 10 | 75 | `packages/ui/unified-chat/src/components/tasks`, `apps/web/features/chat/components` and 4 more | 5 flows, 0 confirmed |
+| [chat/tools-approvals-and-tasks.md](chat/tools-approvals-and-tasks.md) | Tool steps, approvals, plans, tasks and research runs | first | `premium` | needs sign-in | 18 | 103 | `apps/web/features/chat/components/research`, `packages/ui/unified-chat/src/components` and 2 more | 4 flows, 0 confirmed |
+| [chat/limits-and-upgrade-cards.md](chat/limits-and-upgrade-cards.md) | Usage limits, extra usage, upgrade cards and notices in a chat | first | `free`, `window-full-extra-usage`, `window-nearly-full` | needs sign-in | 8 | 40 | `packages/ui/unified-chat/src/components`, `apps/web/features/chat/components` and 3 more | 4 flows, 0 confirmed |
+| [chat/sidebar-and-shell.md](chat/sidebar-and-shell.md) | Sidebar, app frame, account menu, plan nudge, offline notice | first | `free`, `premium` | needs sign-in | 20 | 79 | `packages/ui/ui/src/sidebar`, `apps/web/shared/components` and 8 more | 5 flows, 0 confirmed |
+| [chat/chats-list-and-conversation-menu.md](chat/chats-list-and-conversation-menu.md) | Chats and tasks list, title menu, rename, move, archive, delete | first | `free` | needs sign-in | 10 | 82 | `packages/ui/unified-chat/src/components/tasks`, `apps/web/features/chat/components` and 4 more | 5 flows, 0 confirmed |
 | [chat/share-and-continue.md](chat/share-and-continue.md) | Share a chat, open a shared chat, continue it, revoke it | first | `free`, `none` | needs sign-in | 7 | 25 | `apps/web/features/chat/components/share`, `apps/web/app/chat/from-share/[token]` and 2 more | 3 flows, 0 confirmed |
 | [chat/council-setup.md](chat/council-setup.md) | Council: turn it on, choose or build one, saved councils, limits | first | `premium`, `free` | needs sign-in | 7 | 24 | `apps/web/features/council/components` | 3 flows, 0 confirmed |
-| [chat/council-run.md](chat/council-run.md) | Council at work: progress, agents, messages, pause, stop, report | first | `premium` | needs sign-in | 9 | 28 | `apps/web/features/council/components` | 4 flows, 0 confirmed |
+| [chat/council-run.md](chat/council-run.md) | Council at work: progress, agents, messages, pause, stop, report | first | `premium` | needs sign-in | 9 | 27 | `apps/web/features/council/components` | 4 flows, 0 confirmed |
 | [chat/answer-blocks.md](chat/answer-blocks.md) | Answers on screen: tables, code, maps, cards, diagrams, sources | second | `free` | needs sign-in | 42 | 129 | `packages/ui/unified-chat/src/components/markdown`, `apps/web/features/chat/components/messages/cards` and 5 more | 4 flows, 0 confirmed |
 | [chat/search-palette-and-shortcuts.md](chat/search-palette-and-shortcuts.md) | Search, command palette, shortcut list, slash commands | second | `free` | needs sign-in | 18 | 81 | `packages/ui/unified-chat/src/lib`, `apps/web/features/chat/components/dialogs` and 3 more | 4 flows, 0 confirmed |
 | [chat/guest-chat.md](chat/guest-chat.md) | Chat without an account | second | `none` | here | 2 | 9 | `apps/web/features/chat/guest` | 2 flows, 0 confirmed |
 
-## Writer 2: 14 files, 146 parts, 928 labels
+## Writer 2: 14 files, 155 parts, 945 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [chat/artifacts-panel.md](chat/artifacts-panel.md) | Artifact panel: preview, code, edit, versions, comments, publish | first | `premium` | needs sign-in | 11 | 109 | `apps/web/features/chat/components/artifacts`, `apps/web/features/chat/components` and 1 more | 4 flows, 0 confirmed |
+| [chat/artifacts-panel.md](chat/artifacts-panel.md) | Artifact panel: preview, code, edit, versions, comments, publish | first | `premium` | needs sign-in | 20 | 132 | `apps/web/features/chat/components/side-panel`, `apps/web/features/chat/components/artifacts` and 1 more | 4 flows, 0 confirmed |
 | [chat/images-and-video.md](chat/images-and-video.md) | Make and edit images and video, lightbox, the Images page | first | `premium` | needs sign-in | 4 | 54 | `apps/web/features/chat/components`, `apps/web/app/chat/images` and 1 more | 5 flows, 0 confirmed |
 | [library/library-and-files.md](library/library-and-files.md) | Library: files, images, search, preview, delete, downloads | first | `premium` | needs sign-in | 8 | 53 | `packages/ui/unified-chat/src/components/library`, `packages/ui/unified-chat/src/components` and 3 more | 4 flows, 0 confirmed |
 | [projects/projects-list-and-create.md](projects/projects-list-and-create.md) | Projects list, create, rename, archive, delete | first | `free`, `premium` | needs sign-in | 5 | 39 | `packages/ui/unified-chat/src/components`, `apps/web/app/chat/projects` and 2 more | 3 flows, 0 confirmed |
-| [projects/project-page-and-sources.md](projects/project-page-and-sources.md) | One project: chats, sources, instructions, memory, notes, studio | first | `premium` | needs sign-in | 17 | 102 | `apps/web/features/projects/components`, `apps/web/features/notebook` and 1 more | 5 flows, 1 confirmed |
+| [projects/project-page-and-sources.md](projects/project-page-and-sources.md) | One project: chats, sources, instructions, memory, notes, studio | first | `premium` | needs sign-in | 16 | 99 | `apps/web/features/projects/components`, `apps/web/features/notebook` and 1 more | 5 flows, 1 confirmed |
 | [agents/agents.md](agents/agents.md) | AGI Agents: list, make, edit, publish, share, pause, delete | first | `premium` | needs sign-in | 10 | 75 | `apps/web/features/agents/components`, `apps/web/app/chat/agents/[id]/edit` and 3 more | 3 flows, 0 confirmed |
-| [agents/files-schedules-and-chat.md](agents/files-schedules-and-chat.md) | AGI Agents: files, schedules, chat, what it keeps, computer | first | `premium` | needs sign-in | 13 | 31 | `apps/web/features/agents/components`, `packages/ui/unified-chat/src/components/agents` and 3 more | 3 flows, 0 confirmed |
-| [code/local-code-in-desktop-sessions.md](code/local-code-in-desktop-sessions.md) | AGI Code in Desktop, web screens: local sessions, folders, trust | first | `lane-desktop` | Mac | 15 | 105 | `apps/web/features/code/components`, `apps/web/app/code/computer` and 1 more | 4 flows, 0 confirmed |
+| [agents/files-schedules-and-chat.md](agents/files-schedules-and-chat.md) | AGI Agents: files, schedules, chat, what it keeps, computer | first | `premium` | needs sign-in | 13 | 26 | `apps/web/features/agents/components`, `packages/ui/unified-chat/src/components/agents` and 3 more | 3 flows, 0 confirmed |
+| [code/local-code-in-desktop-sessions.md](code/local-code-in-desktop-sessions.md) | AGI Code in Desktop, web screens: local sessions, folders, trust | first | `lane-desktop` | Mac | 15 | 104 | `apps/web/features/code/components`, `apps/web/app/code/computer` and 1 more | 4 flows, 0 confirmed |
 | [chat/artifact-editing.md](chat/artifact-editing.md) | Edit a document: editor, selection, comments, review of changes | second | `premium` | needs sign-in | 6 | 46 | `apps/web/features/chat/components/artifacts`, `apps/web/features/chat/components/artifacts/review` and 1 more | 2 flows, 0 confirmed |
 | [chat/artifact-editing-decks-and-study.md](chat/artifact-editing-decks-and-study.md) | Decks and charts, study sets, design briefs, templates | second | `premium` | needs sign-in | 11 | 85 | `apps/web/features/chat/components/artifacts/presentation`, `apps/web/features/chat/components/artifacts/study` and 3 more | 4 flows, 0 confirmed |
 | [chat/shared-artifacts-and-gallery.md](chat/shared-artifacts-and-gallery.md) | Published artifacts, live artifacts, gallery, connector consent | second | `premium`, `none` | needs sign-in | 17 | 65 | `apps/web/app/shared-artifact/[token]`, `packages/ui/unified-chat/src/components/artifact-components` and 4 more | 4 flows, 0 confirmed |
 | [chat/voice-mode.md](chat/voice-mode.md) | Voice conversation, voice settings, dictation permission | second | `premium` | needs sign-in | 14 | 50 | `apps/web/features/chat/components/Voice`, `scripts/qa` and 3 more | 4 flows, 0 confirmed |
 | [projects/project-sharing.md](projects/project-sharing.md) | Share a project, members and rights | second | `team`, `team-member` | needs sign-in | 3 | 17 | `apps/web/features/projects/components`, `apps/web/shared/components/people` | 1 flows, 0 confirmed |
-| [code/local-code-in-desktop-panes.md](code/local-code-in-desktop-panes.md) | AGI Code in Desktop, web screens: files, terminal, browser, simulator, review | second | `lane-desktop` | Mac | 12 | 97 | `apps/web/features/code/components`, `packages/ui/unified-chat/src/lib` | 6 flows, 0 confirmed |
+| [code/local-code-in-desktop-panes.md](code/local-code-in-desktop-panes.md) | AGI Code in Desktop, web screens: files, terminal, browser, simulator, review | second | `lane-desktop` | Mac | 13 | 100 | `apps/web/features/code/components`, `packages/ui/unified-chat/src/lib` | 6 flows, 0 confirmed |
 
 ## Writer 3: 18 files, 211 parts, 1099 labels
 
@@ -132,19 +132,19 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [public/trust-and-security.md](public/trust-and-security.md) | Trust, security, status of claims, accessibility, subprocessors, SLA | last | `none` | here | 7 | 104 | `apps/web/app/accessibility`, `apps/web/app/agent-permissions` and 5 more | 2 flows, 0 confirmed |
 | [public/legal.md](public/legal.md) | Terms, privacy, policies, archive, open source | last | `none` | here | 14 | 103 | `apps/web/app/legal/open-source`, `apps/web/app/acceptable-use` and 11 more | 2 flows, 0 confirmed |
 
-## Writer 5: 19 files, 318 parts, 1052 labels
+## Writer 5: 19 files, 318 parts, 1042 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [code/web-code-home-and-session.md](code/web-code-home-and-session.md) | AGI Code on the web: home, sessions, transcript, composer | first | `premium` | needs sign-in | 21 | 118 | `apps/web/features/code/components`, `apps/web/app/chat/code` and 3 more | 4 flows, 0 confirmed |
+| [code/web-code-home-and-session.md](code/web-code-home-and-session.md) | AGI Code on the web: home, sessions, transcript, composer | first | `premium` | needs sign-in | 22 | 107 | `apps/web/features/code/components`, `apps/web/app/chat/code` and 3 more | 4 flows, 0 confirmed |
 | [account/sign-in.md](account/sign-in.md) | Sign in: email, code, password, providers, second factor, errors | first | `none`, `free` | here | 27 | 29 | `apps/web/features/auth`, `apps/web/app/login/complete` and 7 more | 3 flows, 0 confirmed |
-| [account/sign-up-and-first-run.md](account/sign-up-and-first-run.md) | Sign up, terms, age, onboarding, welcome | first | `none`, `new` | here | 14 | 26 | `apps/web/app/signup`, `apps/web/features/onboarding/components` and 5 more | 3 flows, 0 confirmed |
+| [account/sign-up-and-first-run.md](account/sign-up-and-first-run.md) | Sign up, terms, age, onboarding, welcome | first | `none`, `new` | here | 14 | 25 | `apps/web/app/signup`, `apps/web/features/onboarding/components` and 5 more | 3 flows, 0 confirmed |
 | [account/device-sign-in-and-pairing.md](account/device-sign-in-and-pairing.md) | Sign in from Desktop, Chrome, the CLI and a phone; pair a phone | first | `free` | needs sign-in | 12 | 29 | `apps/web/app/auth/desktop/complete`, `apps/web/app/auth/desktop` and 6 more | 4 flows, 1 confirmed |
 | [support/messenger.md](support/messenger.md) | Support messenger: ask, answer, a person, a refund, rating | first | `none`, `free` | here | 13 | 65 | `apps/web/features/support/components` | 2 flows, 0 confirmed |
 | [admin/console-improvement.md](admin/console-improvement.md) | Console: product improvement, approvals, AI employees | first | `staff` | needs sign-in | 16 | 65 | `apps/web/features/improvement/components`, `apps/web/features/admin/components` and 1 more | 3 flows, 0 confirmed |
 | [workspace/console-people-and-policy.md](workspace/console-people-and-policy.md) | Workspace console: people, roles, policy, sharing, identity, audit | first | `team` | needs sign-in | 20 | 114 | `apps/web/features/workspace-console/components`, `apps/web/features/settings/sections` and 9 more | 5 flows, 0 confirmed |
-| [messages/notifications.md](messages/notifications.md) | Notification bell, browser notifications, pushes | first | `premium` | needs sign-in | 42 | 24 | `apps/web/lib/services`, `apps/web/features/notifications/components` and 8 more | 4 flows, 0 confirmed |
-| [code/web-code-changes-and-share.md](code/web-code-changes-and-share.md) | AGI Code on the web: changes, pull request, terminal, share, scan | second | `premium` | needs sign-in | 14 | 62 | `apps/web/features/code/components`, `apps/web/app/code/[sessionId]/security` and 4 more | 3 flows, 0 confirmed |
+| [messages/notifications.md](messages/notifications.md) | Notification bell, browser notifications, pushes | first | `premium` | needs sign-in | 42 | 26 | `apps/web/lib/services`, `apps/web/features/notifications/components` and 8 more | 4 flows, 0 confirmed |
+| [code/web-code-changes-and-share.md](code/web-code-changes-and-share.md) | AGI Code on the web: changes, pull request, terminal, share, scan | second | `premium` | needs sign-in | 13 | 62 | `apps/web/features/code/components`, `apps/web/app/code/[sessionId]/security` and 4 more | 3 flows, 0 confirmed |
 | [account/recovery-and-suspension.md](account/recovery-and-suspension.md) | Recover an account, change a password, suspended and refused accounts | second | `none`, `free` | here | 7 | 18 | `apps/web/features/auth`, `apps/web/app/auth/error` and 3 more | 3 flows, 0 confirmed |
 | [support/desk.md](support/desk.md) | Support desk for staff: inbox, case, replies, refunds, review | second | `staff` | needs sign-in | 17 | 62 | `apps/web/features/support-desk/components`, `apps/web/app/admin/support` and 2 more | 5 flows, 0 confirmed |
 | [admin/console-costs-and-operations.md](admin/console-costs-and-operations.md) | Console: costs, economics, data rights, settings, jobs | second | `staff` | needs sign-in | 10 | 78 | `apps/web/features/admin/components` | 2 flows, 0 confirmed |
@@ -156,13 +156,13 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [messages/emails.md](messages/emails.md) | Emails a person or the operator receives | second | `free`, `premium`, `team` | needs sign-in | 34 | 22 | `apps/web/lib/services`, `apps/web/lib/server/incident` and 7 more | 5 flows, 0 confirmed |
 | [messages/error-pages-and-dialogs.md](messages/error-pages-and-dialogs.md) | Error pages, confirm question, not found, shared building blocks | second | `none`, `free` | here | 8 | 12 | `packages/ui/ui/src/primitives`, `apps/web/shared/components` and 1 more | 4 flows, 0 confirmed |
 
-## Writer 6: 26 files, 880 parts, 1341 labels
+## Writer 6: 26 files, 880 parts, 1338 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [desktop/first-start-sign-in-and-updates.md](desktop/first-start-sign-in-and-updates.md) | Install, first start, sign in, updates, crash and offline screens | first | `lane-desktop` | Mac | 32 | 54 | `apps/desktop/electron`, `apps/web/features/desktop-host/components` and 1 more | 6 flows, 0 confirmed |
+| [desktop/first-start-sign-in-and-updates.md](desktop/first-start-sign-in-and-updates.md) | Install, first start, sign in, updates, crash and offline screens | first | `lane-desktop` | Mac | 33 | 55 | `apps/desktop/electron`, `apps/web/features/desktop-host/components` and 1 more | 6 flows, 0 confirmed |
 | [desktop/menus-tray-and-shortcuts.md](desktop/menus-tray-and-shortcuts.md) | Menu bar, tray, Dock menu, global and menu shortcuts | first | `lane-desktop` | Mac | 42 | 131 | `apps/desktop/electron`, `packages/contracts/local-runtime/src` | 4 flows, 0 confirmed |
-| [desktop/windows-tabs-and-panes.md](desktop/windows-tabs-and-panes.md) | Windows, tabs, find, side chat, browser pane, preview, quick ask | first | `lane-desktop` | Mac | 22 | 54 | `apps/web/features/desktop-host/components`, `apps/desktop/electron` and 4 more | 5 flows, 0 confirmed |
+| [desktop/windows-tabs-and-panes.md](desktop/windows-tabs-and-panes.md) | Windows, tabs, find, side chat, browser pane, preview, quick ask | first | `lane-desktop` | Mac | 21 | 50 | `apps/desktop/electron`, `apps/web/features/desktop-host/components` and 4 more | 5 flows, 0 confirmed |
 | [desktop/desktop-settings.md](desktop/desktop-settings.md) | Desktop settings: general, computer use, browser, storage, MCP | first | `lane-desktop` | Mac | 13 | 65 | `apps/web/features/desktop-host/components`, `apps/web/features/settings/lib` | 6 flows, 0 confirmed |
 | [desktop/permissions-computer-use-and-dialogs.md](desktop/permissions-computer-use-and-dialogs.md) | Native questions, computer use, folders, terminal, dictation, pairing | first | `lane-desktop` | Mac | 46 | 107 | `apps/desktop/electron/runtime`, `apps/desktop/electron` and 4 more | 5 flows, 0 confirmed |
 | [chrome/install-sign-in-and-panel.md](chrome/install-sign-in-and-panel.md) | Install, first run, sign in, side panel, chat, history | first | `lane-chrome` | Mac | 34 | 78 | `apps/extension/src`, `apps/extension` and 3 more | 5 flows, 0 confirmed |

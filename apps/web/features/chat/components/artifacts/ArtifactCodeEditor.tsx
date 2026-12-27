@@ -139,7 +139,11 @@ export function ArtifactCodeEditor({
       languageSlot.current.of([]),
       editorTheme,
       EditorView.lineWrapping,
-      EditorView.contentAttributes.of({ 'aria-label': ariaLabel, spellcheck: 'false' }),
+      EditorView.contentAttributes.of({
+        'aria-label': ariaLabel,
+        class: 'chat-quiet-field',
+        spellcheck: 'false',
+      }),
       EditorView.updateListener.of((update) => {
         if (
           !update.docChanged ||

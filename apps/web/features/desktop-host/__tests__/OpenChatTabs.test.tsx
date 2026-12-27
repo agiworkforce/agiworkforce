@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emitAppCommand } from '@shared/lib/app-commands';
 import { NEW_CHAT_PATH } from '@/features/chat/lib/new-chat-entry';
 import { cleanupAllStores } from '@shared/stores/authentication-store';
@@ -17,6 +17,18 @@ vi.mock('next/navigation', () => ({
 function Harness() {
   useOpenChatTabs();
   return null;
+}
+
+function openTwoTabs() {
+  const view = render(<Harness />);
+  pathname.current = '/chat/two';
+  view.rerender(<Harness />);
+  toggleChatTabsVisible();
+}
+
+async function tabsOfTheNextPage() {
+  vi.resetModules();
+  return (await import('../lib/chat-tab-strip')).getChatTabs();
 }
 
 describe('View tab steps on the public window', () => {
@@ -48,27 +60,29 @@ describe('View tab steps on the public window', () => {
     expect(push).toHaveBeenCalledWith('/chat/two');
   });
 
-  it('keeps the list when the window loads a new page, and gives it up at sign-out', async () => {
-    const view = render(<Harness />);
-    pathname.current = '/chat/two';
-    view.rerender(<Harness />);
-    toggleChatTabsVisible();
+  it('keeps the list when the window loads a new page', async () => {
+    openTwoTabs();
 
-    const nextPage = async () => {
-      vi.resetModules();
-      return (await import('../lib/chat-tab-strip')).getChatTabs();
-    };
-    expect(await nextPage()).toMatchObject({ visible: true, tabs: ['one', 'two'] });
+    expect(await tabsOfTheNextPage()).toMatchObject({ visible: true, tabs: ['one', 'two'] });
+  });
 
-    await cleanupAllStores();
-    expect(await nextPage()).toEqual({ visible: false, tabs: [], closed: [] });
+  describe('at sign-out', () => {
+    beforeAll(async () => {
+      await cleanupAllStores();
+    }, 60_000);
+
+    it('gives the list up', async () => {
+      openTwoTabs();
+
+      await cleanupAllStores();
+
+      expect(await tabsOfTheNextPage()).toEqual({ visible: false, tabs: [], closed: [] });
+    });
   });
 
   it('takes only the chats it can read from what the window kept', async () => {
     window.sessionStorage.setItem('agi.chat-tabs', '{"tabs":[7,"one"],"visible":"yes"}');
-    vi.resetModules();
-    const { getChatTabs } = await import('../lib/chat-tab-strip');
-    expect(getChatTabs()).toEqual({ visible: false, tabs: ['one'], closed: [] });
+    expect(await tabsOfTheNextPage()).toEqual({ visible: false, tabs: ['one'], closed: [] });
   });
 
   it('opens a new chat when New Tab reaches the public window', () => {

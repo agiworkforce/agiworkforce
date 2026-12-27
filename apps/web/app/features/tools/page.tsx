@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { toolApprovalReasonText } from '@agiworkforce/cloud-contracts';
 import { englishResources } from '@agiworkforce/i18n/en';
 import {
   CONNECTORS_COMING_SOON_LABEL,
@@ -202,11 +201,10 @@ export default function FeaturesToolsPage() {
         }}
         standing={{
           title: 'When private data could leave, AGI asks every time.',
-          reason: toolApprovalReasonText('approval_level'),
           leavesReason: TOOL_APPROVAL_HIGH_RISK_NOTICE,
           deny: { label: deny, result: 'Denied' },
           allow: { label: allow, result: 'Allowed this once' },
-          chat: { label: allowForChat, result: 'Allowed for this chat' },
+          chat: { label: allowForChat, result: 'Allowed in this chat' },
           write: { label: writeInstead, result: 'The question waits. Write your message.' },
           more: 'More answers',
           body: (

@@ -288,7 +288,7 @@ describe('what the plan copy says on every plan', () => {
     }
   });
 
-  it('scopes the line to sessions on this computer', () => {
+  it('scopes the line to chats on this computer', () => {
     const denial = new RegExp(`cloud models in ${PRODUCT_NAMES.code}`, 'i');
     for (const line of [
       localCloudModelsPlanLine(),
@@ -296,7 +296,7 @@ describe('what the plan copy says on every plan', () => {
       LOCAL_CODE_COPY.cloudModelsNotInPlan,
     ]) {
       expect(line).not.toMatch(denial);
-      expect(line).toMatch(/sessions on this computer/);
+      expect(line).toMatch(/chats on this computer/);
     }
   });
 

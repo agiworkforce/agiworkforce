@@ -2080,11 +2080,11 @@
     "description": "Accessible name of the delete button on a saved shortcut or recorded workflow"
   },
   "spApprovalAllowForChat": {
-    "message": "Allow for this chat",
+    "message": "Allow in this chat",
     "description": "Button that approves a tool call and answers later approvals for the same tool in this chat"
   },
   "spApprovalAllowForChatNamed": {
-    "message": "Allow $NAME$ for this chat",
+    "message": "Allow $NAME$ in this chat",
     "description": "Accessible name of the allow-for-this-chat button for a named tool",
     "placeholders": {
       "name": {

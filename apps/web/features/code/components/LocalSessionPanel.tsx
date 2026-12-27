@@ -8,7 +8,6 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
 } from 'react';
 import {
   Archive,
@@ -29,7 +28,6 @@ import {
   TerminalSquare,
   Minimize2,
   Trash2,
-  X,
 } from '@agiworkforce/icons';
 import {
   DropdownMenu,
@@ -68,6 +66,9 @@ import {
   resolveFollowUpState,
 } from '@agiworkforce/unified-chat';
 import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
+import { MESSAGE_INPUT_LABEL } from '@features/chat/components/Composer/ComposerInput';
+import { SendButton } from '@features/chat/components/Composer/SendButton';
+import { composerFocusEvents } from '@agiworkforce/unified-chat/composer-focus';
 import { AttachmentPreview } from '@features/chat/components/Composer/AttachmentPreview';
 import {
   CODE_AGENT_MODE_CYCLE_SHORTCUT,
@@ -139,7 +140,7 @@ import { useLocalTests } from '../hooks/use-local-tests';
 import { useLocalTurnOptions } from '../hooks/use-local-turn-options';
 import { localSessionMemory } from '../local-session-memory';
 import { runThreadSummary, useThreadSummarizing } from '../local-summaries';
-import { UsageRing } from './CodeComposer';
+import { UsageRing } from './UsageRing';
 import { LocalChangesPanel } from './LocalChangesPanel';
 import {
   WorkspaceTerminalDocks,
@@ -153,7 +154,8 @@ import { LocalBrowserPanel } from './LocalBrowserPanel';
 import { LocalSimulatorPane } from './LocalSimulatorPane';
 import { LocalExtensionsControl } from './LocalExtensionsControl';
 import { LocalMemoryControl } from './LocalMemoryControl';
-import { RouteLabel } from './CodeModelPanel';
+import { RouteFact } from './CodeModelPanel';
+import { CODE_FIELD_CLASS, CodeMessageBox, returnToMessageBox } from './CodeMessageBox';
 import { CodeSendMenu, type CodeSendChoice } from './CodeSendMenu';
 import { LocalModelChip } from './LocalModelChip';
 import { LocalApprovalCard } from './LocalApprovalCard';
@@ -168,11 +170,9 @@ import { CodeTranscriptBody } from './CodeTranscript';
 import { codeReadAloudUnavailable } from '@/lib/read-aloud-policy';
 import { keyCaps } from '../prompt-keys';
 import styles from '../CloudCodePage.module.css';
-import box from './CodeMessageBox.module.css';
 
 const HEADER_GLYPH_SIZE = 16;
-const SEND_GLYPH_SIZE = 16;
-const SESSION_DETAILS_LABEL = 'Session details';
+const SESSION_DETAILS_LABEL = 'Chat details';
 const SUBMIT_KEY = 'Enter';
 
 const SUBAGENT_STATE_ORDER = Object.keys(
@@ -247,7 +247,8 @@ export interface LocalSessionPanelProps {
   /** The models are the last ones read for this folder: the latest read failed. */
   modelsStale?: boolean;
   verbose: boolean;
-  sessionListControl?: ReactNode;
+  /** The list is hidden, so the header starts behind the buttons that open it. */
+  behindListButtons?: boolean;
   /** The task typed into the main composer, which opened this session. */
   initialPrompt?: LocalOpeningPrompt;
   onPromptSent?: () => void;
@@ -417,7 +418,7 @@ function LocalSessionView({
   onNewSessionWith,
   modelsStale = false,
   verbose,
-  sessionListControl,
+  behindListButtons = false,
   initialPrompt,
   onPromptSent,
   onSessionsChanged,
@@ -817,7 +818,6 @@ function LocalSessionView({
     });
   }, [remoteSsh]);
   const [composerNotice, setComposerNotice] = useState<string | null>(null);
-  const [pointerFocused, setPointerFocused] = useState(false);
   const testsRunning = tests.status === 'running';
   const memory = localSessionMemory(session.rootId, session.id);
   const [draft, setDraft] = useState(() => memory.draft);
@@ -883,8 +883,13 @@ function LocalSessionView({
   const [firstQuestion] = state.questions;
   const [foldedQuestion, setFoldedQuestion] = useState<string | null>(null);
   const questionShown = !archived && canAnswerQuestions && firstQuestion !== undefined;
-  const questionReplacesComposer =
-    questionShown && foldedQuestion !== firstQuestion.requestId && !hasDraft;
+  const [approvalAside, setApprovalAside] = useState<string | null>(null);
+  const approvalShown = !archived && firstApproval !== undefined;
+  const boxReplaced =
+    !hasDraft &&
+    (approvalShown
+      ? approvalAside !== firstApproval.requestId
+      : questionShown && foldedQuestion !== firstQuestion.requestId);
   const turn = withPlanTurnFailure(state.turn, planTier);
   const items = localTranscriptItems(state.messages, turn, cliProgram, {
     workspace: session.cwd,
@@ -909,6 +914,50 @@ function LocalSessionView({
     setDraft((current) => (current.trim() === '' ? prompt : current));
     composerInputRef.current?.focus();
   };
+  const approvalFailure =
+    firstApproval !== undefined && state.approvalError?.requestId === firstApproval.requestId
+      ? state.approvalError.message
+      : null;
+  const dockedQuestion = approvalShown ? (
+    firstApproval.question ? (
+      <QuestionPrompt
+        key={firstApproval.requestId}
+        question={firstApproval.question}
+        error={approvalFailure}
+        onAnswer={(option) => void state.decideApproval(firstApproval, 'approve_once', option)}
+        onSkip={() => void state.decideApproval(firstApproval, 'deny')}
+      />
+    ) : (
+      <LocalApprovalCard
+        key={firstApproval.requestId}
+        approval={firstApproval}
+        folder={session.cwd || group.name}
+        waiting={state.approvals.length - 1}
+        allDecisions={canChooseDecision}
+        error={approvalFailure}
+        onWrite={
+          boxReplaced
+            ? () => {
+                setApprovalAside(firstApproval.requestId);
+                requestAnimationFrame(returnToMessageBox);
+              }
+            : undefined
+        }
+        onDecide={state.decideApproval}
+      />
+    )
+  ) : questionShown ? (
+    <LocalQuestionCard
+      key={firstQuestion.requestId}
+      question={firstQuestion}
+      waiting={state.questions.length - 1}
+      onAnswer={state.answerQuestion}
+      onStop={() => void state.stop()}
+      stopping={state.stopping}
+      onFoldedChange={(folded) => setFoldedQuestion(folded ? firstQuestion.requestId : null)}
+      onReturnFocus={() => composerInputRef.current?.focus()}
+    />
+  ) : null;
   const failureAction = turn.failure ? localFailureAction(turn.failure, cliProgram) : null;
   const retryPrompt = localRetryPrompt(state.turn, state.messages);
   const queueKeys = (event: ReactKeyboardEvent<HTMLTextAreaElement>): boolean => {
@@ -1073,9 +1122,7 @@ function LocalSessionView({
     onSelect: () => void submit(steersByDefault),
   };
   const placeholder = !running
-    ? emptySession
-      ? CODE_COPY.composerPlaceholder
-      : LOCAL_CODE_COPY.composerPlaceholder
+    ? CODE_COPY.composerPlaceholder
     : steersByDefault
       ? LOCAL_CODE_COPY.steerPlaceholder
       : LOCAL_CODE_COPY.queuePlaceholder;
@@ -1096,9 +1143,8 @@ function LocalSessionView({
     <>
       <header
         className={`${styles['header']} ${styles['localHeader']}`}
-        data-window-edge={sessionListControl ? 'left' : undefined}
+        data-window-edge={behindListButtons ? '' : undefined}
       >
-        {sessionListControl}
         <button
           type="button"
           className={styles['headerButton']}
@@ -1490,12 +1536,10 @@ function LocalSessionView({
                   readAloudScope={JSON.stringify([session.rootId, session.id])}
                   readAloudUnavailableReason={codeReadAloudUnavailable(session.trustMode)}
                   items={items}
-                  approvals={[]}
                   busy={busy}
                   busySince={running ? (state.turn.startedAt ?? null) : null}
                   waitingForReader={firstApproval !== undefined || firstQuestion !== undefined}
                   verbose={verbose}
-                  onDecideApproval={() => undefined}
                   {...(!archived
                     ? { onRetryTask: (goal: string) => void sendOrRestore(goal) }
                     : {})}
@@ -1508,38 +1552,6 @@ function LocalSessionView({
                   forkDescription={LOCAL_CODE_COPY.forkHereLabel}
                 />
               )}
-
-              {!archived &&
-                firstApproval !== undefined &&
-                (firstApproval.question ? (
-                  <QuestionPrompt
-                    key={firstApproval.requestId}
-                    question={firstApproval.question}
-                    error={
-                      state.approvalError?.requestId === firstApproval.requestId
-                        ? state.approvalError.message
-                        : null
-                    }
-                    onAnswer={(option) =>
-                      void state.decideApproval(firstApproval, 'approve_once', option)
-                    }
-                    onSkip={() => void state.decideApproval(firstApproval, 'deny')}
-                  />
-                ) : (
-                  <LocalApprovalCard
-                    key={firstApproval.requestId}
-                    approval={firstApproval}
-                    folder={session.cwd || group.name}
-                    waiting={state.approvals.length - 1}
-                    allDecisions={canChooseDecision}
-                    error={
-                      state.approvalError?.requestId === firstApproval.requestId
-                        ? state.approvalError.message
-                        : null
-                    }
-                    onDecide={state.decideApproval}
-                  />
-                ))}
 
               {!archived &&
                 failureAction &&
@@ -1571,8 +1583,8 @@ function LocalSessionView({
             </div>
           </div>
 
-          <div className={styles['noticeArea']}>
-            <div className={styles['center']}>
+          <div className="shrink-0">
+            <div className="chat-box-column">
               {modelsStale && (
                 <div className={styles['notice']} role="status">
                   <span className={styles['hintText']}>{LOCAL_CODE_COPY.modelsStale}</span>
@@ -1713,18 +1725,7 @@ function LocalSessionView({
                   summary={LOCAL_CODE_COPY.cleanupFailuresList}
                   items={cleanupFailures.map(localCleanupFailureRow)}
                   testId="local-cleanup-failures"
-                  actions={
-                    onDismissCleanupFailures && (
-                      <button
-                        type="button"
-                        className={styles['secondaryButton']}
-                        onClick={onDismissCleanupFailures}
-                      >
-                        <X size={SEND_GLYPH_SIZE} aria-hidden="true" />
-                        {LOCAL_CODE_COPY.dismiss}
-                      </button>
-                    )
-                  }
+                  onDismiss={onDismissCleanupFailures}
                 />
               )}
 
@@ -1856,62 +1857,47 @@ function LocalSessionView({
               </div>
             </div>
           )}
-          {questionShown && (
-            <div className={box['area']} data-testid="local-question-dock">
-              <div className={styles['center']}>
-                <LocalQuestionCard
-                  key={firstQuestion.requestId}
-                  question={firstQuestion}
-                  waiting={state.questions.length - 1}
-                  onAnswer={state.answerQuestion}
-                  onStop={() => void state.stop()}
-                  stopping={state.stopping}
-                  onFoldedChange={(folded) =>
-                    setFoldedQuestion(folded ? firstQuestion.requestId : null)
-                  }
-                  onReturnFocus={() => composerInputRef.current?.focus()}
-                />
-              </div>
-            </div>
-          )}
-          <div
-            className={box['area']}
-            hidden={archived || questionReplacesComposer}
-            style={archived || questionReplacesComposer ? { display: 'none' } : undefined}
-            data-testid="local-code-composer"
-          >
-            <div className={styles['center']}>
-              <div className={box['box']} {...images.dropTarget}>
-                {images.previews.length > 0 && (
-                  <AttachmentPreview
-                    previews={images.previews}
-                    onRemove={images.removeFile}
-                    onLastRemovedByKey={() => composerInputRef.current?.focus()}
-                  />
-                )}
-                {canAttachFiles && (
-                  <LocalContextFileChips
-                    files={contextFiles}
-                    onRemove={(path) =>
-                      setContextFiles((current) => current.filter((file) => file !== path))
-                    }
-                    onRemovedByKey={() => composerInputRef.current?.focus()}
-                  />
-                )}
+          <div hidden={archived} className={archived ? 'hidden' : 'chat-box-column shrink-0'}>
+            <CodeMessageBox
+              testId="local-code-composer"
+              stacked={hasDraft || contextFiles.length > 0}
+              question={dockedQuestion}
+              boxHidden={boxReplaced}
+              boxProps={{ ...composerFocusEvents, ...images.dropTarget }}
+              attachments={
+                <>
+                  {images.previews.length > 0 && (
+                    <AttachmentPreview
+                      previews={images.previews}
+                      onRemove={images.removeFile}
+                      onLastRemovedByKey={() => composerInputRef.current?.focus()}
+                      className="px-1 pb-2 pt-0.5"
+                    />
+                  )}
+                  {canAttachFiles && (
+                    <LocalContextFileChips
+                      files={contextFiles}
+                      onRemove={(path) =>
+                        setContextFiles((current) => current.filter((file) => file !== path))
+                      }
+                      onRemovedByKey={() => composerInputRef.current?.focus()}
+                    />
+                  )}
+                </>
+              }
+              field={
                 <textarea
                   ref={composerInputRef}
-                  className={box['input']}
+                  className={CODE_FIELD_CLASS}
+                  dir="auto"
                   value={draft}
                   rows={1}
                   maxLength={CODE_LIMITS.task}
                   placeholder={placeholder}
-                  aria-label={placeholder}
+                  aria-label={MESSAGE_INPUT_LABEL}
                   data-composer-textarea
-                  data-pointer-focused={pointerFocused || undefined}
                   aria-describedby={followUpHint ? followUpHintId : undefined}
                   onChange={(event) => setDraft(event.target.value)}
-                  onPointerDown={() => setPointerFocused(true)}
-                  onBlur={() => setPointerFocused(false)}
                   onPaste={images.onPaste}
                   onKeyDown={(event) => {
                     if (isImeComposingKey(event.nativeEvent)) return;
@@ -1943,20 +1929,75 @@ function LocalSessionView({
                     void submit(invert);
                   }}
                 />
-                <div className={box['controls']}>
-                  {canAttachFiles && (
-                    <LocalContextFilePicker
-                      rootId={session.rootId}
-                      files={contextFiles}
-                      disabled={state.sending}
-                      full={contextFiles.length >= DEVELOPER_TURN_LIMITS.contextFiles}
-                      onAdd={(path) =>
-                        setContextFiles((current) =>
-                          current.includes(path) ? current : [...current, path],
-                        )
-                      }
+              }
+              attach={
+                canAttachFiles && (
+                  <LocalContextFilePicker
+                    rootId={session.rootId}
+                    files={contextFiles}
+                    disabled={state.sending}
+                    full={contextFiles.length >= DEVELOPER_TURN_LIMITS.contextFiles}
+                    onAdd={(path) =>
+                      setContextFiles((current) =>
+                        current.includes(path) ? current : [...current, path],
+                      )
+                    }
+                  />
+                )
+              }
+              options={
+                running &&
+                hasDraft &&
+                canChooseFollowUp && (
+                  <CodeSendMenu
+                    label={CODE_COPY.sendOptions}
+                    disabled={waitingForTranscript || images.preparing}
+                    choices={
+                      steersByDefault ? [steerChoice, queueChoice] : [queueChoice, steerChoice]
+                    }
+                  />
+                )
+              }
+              send={
+                <>
+                  {running && (
+                    <SendButton
+                      mode="stop"
+                      quiet={hasDraft}
+                      label={state.stopping ? LOCAL_CODE_COPY.stopping : LOCAL_CODE_COPY.stop}
+                      keyShortcuts="Escape"
+                      isSending={state.stopping}
+                      disabled={state.stopping}
+                      onClick={() => void state.stop()}
                     />
                   )}
+                  {(hasDraft || !running) && (
+                    <SendButton
+                      mode="send"
+                      label={running ? followUpLabel : LOCAL_CODE_COPY.send}
+                      keyShortcuts="Enter"
+                      hasContent={hasDraft}
+                      isSending={state.sending}
+                      disabled={waitingForTranscript || images.preparing || (!running && busy)}
+                      onClick={() => void submit(false)}
+                    />
+                  )}
+                </>
+              }
+              place={
+                <>
+                  <RouteFact
+                    route={localModelTrustMode(runtimeModels, activeModel) ?? session.trustMode}
+                  />
+                  <UsageRing
+                    contextTokens={state.contextTokens}
+                    contextWindow={contextWindow}
+                    showManagedUsage={session.trustMode !== 'local' && session.trustMode !== 'byok'}
+                  />
+                </>
+              }
+              choices={
+                <>
                   {(choices.length > 0 ||
                     setups.length > 0 ||
                     elsewhere.length > 0 ||
@@ -1982,73 +2023,17 @@ function LocalSessionView({
                       onModeChange={options.chooseMode}
                     />
                   )}
-                  <span className={box['spacer']} />
-                  <span className={box['route']}>
-                    <RouteLabel
-                      route={localModelTrustMode(runtimeModels, activeModel) ?? session.trustMode}
-                    />
-                  </span>
-                  <UsageRing
-                    contextTokens={state.contextTokens}
-                    contextWindow={contextWindow}
-                    showManagedUsage={session.trustMode !== 'local' && session.trustMode !== 'byok'}
-                  />
-                  {running && (
-                    <button
-                      type="button"
-                      className={box['stop']}
-                      disabled={state.stopping}
-                      aria-label={state.stopping ? LOCAL_CODE_COPY.stopping : LOCAL_CODE_COPY.stop}
-                      aria-keyshortcuts="Escape"
-                      title={LOCAL_CODE_COPY.stopShortcut}
-                      onClick={() => void state.stop()}
-                    >
-                      {state.stopping ? (
-                        <Spinner size="sm" aria-hidden="true" />
-                      ) : (
-                        <span className={box['stopMark']} aria-hidden="true" />
-                      )}
-                    </button>
-                  )}
-                  {running && hasDraft && canChooseFollowUp && (
-                    <CodeSendMenu
-                      label={CODE_COPY.sendOptions}
-                      disabled={waitingForTranscript || images.preparing}
-                      choices={
-                        steersByDefault ? [steerChoice, queueChoice] : [queueChoice, steerChoice]
-                      }
-                    />
-                  )}
-                  {(hasDraft || !running) && (
-                    <button
-                      type="button"
-                      className={box['send']}
-                      disabled={
-                        !hasDraft || waitingForTranscript || images.preparing || (!running && busy)
-                      }
-                      aria-label={running ? followUpLabel : LOCAL_CODE_COPY.send}
-                      aria-keyshortcuts="Enter"
-                      title={running ? followUpLabel : LOCAL_CODE_COPY.send}
-                      onClick={() => void submit(false)}
-                    >
-                      {state.sending ? (
-                        <Spinner size="sm" aria-hidden="true" />
-                      ) : (
-                        <ArrowUp size={SEND_GLYPH_SIZE} aria-hidden="true" />
-                      )}
-                    </button>
-                  )}
-                  <span className="sr-only" role="status">
-                    {modeAnnouncement}
-                  </span>
-                </div>
-              </div>
-              {followUpHint && (
-                <p id={followUpHintId} className="sr-only">
-                  {followUpHint}
-                </p>
-              )}
-            </div>
+                </>
+              }
+            />
+            <span className="sr-only" role="status">
+              {modeAnnouncement}
+            </span>
+            {followUpHint && (
+              <p id={followUpHintId} className="sr-only">
+                {followUpHint}
+              </p>
+            )}
           </div>
         </div>
         {!reviewOpen && review.dialog}

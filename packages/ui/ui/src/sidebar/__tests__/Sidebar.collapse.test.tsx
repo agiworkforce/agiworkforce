@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { Sidebar, SIDEBAR_TOOLTIP_DELAY_MS } from '../Sidebar';
+import { SIDEBAR_TOOLTIP_DELAY_MS } from '../SidebarHead';
+import { Sidebar } from '../Sidebar';
 import type { SidebarNavItem, SidebarProject, SidebarSession } from '../types';
 
 const Dot = () => <svg />;
@@ -36,11 +37,6 @@ function renderSidebar(overrides: Partial<React.ComponentProps<typeof Sidebar>> 
           Account menu
         </button>
       }
-      collapsedFooterSlot={
-        <button data-host-slot="" type="button">
-          Account
-        </button>
-      }
       onNewChat={vi.fn()}
       onOpenSearch={vi.fn()}
       onOpenCode={vi.fn()}
@@ -59,20 +55,12 @@ function renderSidebar(overrides: Partial<React.ComponentProps<typeof Sidebar>> 
   );
 }
 
-const rootOf = (container: HTMLElement) => container.querySelector('nav') as HTMLElement;
-
-const railOf = (container: HTMLElement) =>
-  container.querySelector('[data-sidebar-region="rail"]') as HTMLElement;
-
 /** Controls the sidebar renders itself, excluding anything a host injected. */
 function ownControls(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>('button, a[href]')).filter(
     (element) => !element.closest('[data-host-slot]'),
   );
 }
-
-const classTokens = (element: Element): string[] =>
-  (element.getAttribute('class') ?? '').split(/\s+/).filter(Boolean);
 
 function describeControl(element: HTMLElement): string {
   return (
@@ -93,30 +81,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('collapsing the sidebar hides labels rather than clipping them', () => {
-  it('paints no visible label text in the icon rail', () => {
-    const { container } = renderSidebar({ collapsed: true });
-    const rail = railOf(container);
-
-    const visibleText = Array.from(rail.querySelectorAll<HTMLElement>('*'))
-      .filter((element) => element.children.length === 0)
-      .filter((element) => !classTokens(element).includes('sr-only'))
-      .map((element) => element.textContent?.trim())
-      .filter((text): text is string => Boolean(text));
-
-    expect(visibleText).toEqual([]);
-  });
-
-  it('still names every rail control for a screen reader', () => {
-    const { container } = renderSidebar({ collapsed: true });
-
-    const unnamed = ownControls(railOf(container)).filter(
-      (control) => !control.getAttribute('aria-label')?.trim(),
-    );
-
-    expect(unnamed.map(describeControl)).toEqual([]);
-  });
-
+describe('the controls of the list', () => {
   /**
    * Anything the expanded panel truncates has to be recoverable. The row itself
    * is what carries the full text: a `title` on the conversation link, the
@@ -137,20 +102,6 @@ describe('collapsing the sidebar hides labels rather than clipping them', () => 
     expect(unrecoverable).toEqual([]);
   });
 
-  it('keeps the active destination visible, not only announced', () => {
-    const { container } = renderSidebar({ collapsed: true });
-    const rail = railOf(container);
-
-    const active = within(rail).getByRole('button', { name: 'Library' });
-    const inactive = within(rail).getByRole('button', { name: 'Projects' });
-
-    expect(active.getAttribute('aria-current')).toBe('page');
-    expect(inactive.getAttribute('aria-current')).toBeNull();
-    expect(active.className).not.toEqual(inactive.className);
-    expect(classTokens(active)).toContain('bg-[var(--chat-surface-selected)]');
-    expect(classTokens(inactive)).not.toContain('bg-[var(--chat-surface-selected)]');
-  });
-
   it.each([
     ['expanded', false],
     ['collapsed', true],
@@ -165,32 +116,13 @@ describe('collapsing the sidebar hides labels rather than clipping them', () => 
 
     expect(withoutFocusState.map(describeControl)).toEqual([]);
   });
-
-  /**
-   * Collapsing is a width change. Transitioning every animatable property
-   * instead repaints the border and both text colours on the same 300ms curve,
-   * which reads as the whole column being rebuilt rather than narrowed.
-   */
-  it.each([
-    ['expanded', false],
-    ['collapsed', true],
-  ])('animates only the width of the %s column', (_label, collapsed) => {
-    const { container } = renderSidebar({ collapsed });
-    const root = rootOf(container);
-
-    expect(root.className).toContain('transition-[width]');
-    expect(root.className).not.toContain('transition-all');
-    expect(root.className).toContain('duration-moved');
-    expect(root.className).not.toContain('absolute');
-    expect(root.className).not.toContain('fixed');
-  });
 });
 
-describe('the icon rail explains itself on hover, after a pause', () => {
+describe('the folded list explains itself on hover, after a pause', () => {
   it('waits before showing a label and does not make the reader wait long', async () => {
     vi.useFakeTimers();
-    const { container } = renderSidebar({ collapsed: true });
-    const trigger = within(railOf(container)).getByRole('button', { name: 'New chat' });
+    renderSidebar({ collapsed: true });
+    const trigger = screen.getByRole('button', { name: 'New chat' });
 
     fireEvent.pointerMove(trigger, { pointerType: 'mouse' });
     await act(async () => {

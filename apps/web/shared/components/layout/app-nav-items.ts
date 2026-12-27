@@ -57,8 +57,7 @@ function isUnder(pathname: string, prefix: string): boolean {
 }
 
 /**
- * An agent pinned at the top of the rail: the person's assistant and their
- * recent agents. Built by the agents feature from the roster; this module only
+ * An agent pinned in the list: the person's assistant and their recent agents. Built by the agents feature from the roster; this module only
  * places it and decides which row is active.
  */
 export interface AppNavAgentPin {
@@ -114,6 +113,16 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     href: '/chat',
     isActive: (pathname) => isUnder(pathname, '/chat') && !isChatSectionPath(pathname),
     onSwitch: true,
+  },
+  {
+    id: 'schedules',
+    label: 'Scheduled',
+    labelKey: 'navSchedules',
+    icon: CalendarClock,
+    href: '/chat/schedules',
+    isActive: (pathname) => isUnder(pathname, '/chat/schedules'),
+    hideable: true,
+    feature: 'schedules',
   },
   // Persistent Projects entry (claude.ai parity). The Projects *section* in the
   // sidebar body only renders once the user has at least one project, so a
@@ -172,17 +181,6 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     more: true,
   },
   {
-    id: 'schedules',
-    label: 'Scheduled',
-    labelKey: 'navSchedules',
-    icon: CalendarClock,
-    href: '/chat/schedules',
-    isActive: (pathname) => isUnder(pathname, '/chat/schedules'),
-    hideable: true,
-    feature: 'schedules',
-    more: true,
-  },
-  {
     id: 'live-artifacts',
     label: 'Live artifacts',
     labelKey: 'navLiveArtifacts',
@@ -200,6 +198,7 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     href: '/chat/agents',
     isActive: (pathname) => isUnder(pathname, '/chat/agents'),
     hideable: true,
+    more: true,
   },
   // Admin, directory sync is the org-scoped page an admin or owner can
   // actually use. The console at `/admin` itself is platform-operator only
@@ -237,7 +236,7 @@ export function buildAppNavItems(options: {
   disabledFeatures?: readonly WorkspaceFeature[];
   healthSpaceAvailable?: boolean;
   translate?: (key: string, fallback: string) => string;
-  /** The agents pinned above the destinations, assistant first. */
+  /** The agents pinned under the destinations, assistant first. */
   agentPins?: readonly AppNavAgentPin[];
 }): SidebarNavItem[] {
   const {
@@ -276,5 +275,5 @@ export function buildAppNavItems(options: {
         ...(destination.more ? { group: 'more' as const } : {}),
       };
     });
-  return [...pinItems, ...destinations];
+  return [...destinations, ...pinItems];
 }

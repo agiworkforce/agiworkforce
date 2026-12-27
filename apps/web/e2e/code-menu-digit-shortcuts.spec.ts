@@ -2,13 +2,13 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { TOOL_APPROVAL_POLICY_OPTIONS, type ToolApprovalPolicy } from '@agiworkforce/types';
 import { signIn } from './qa-capability-harness';
 
-const APPROVAL_MODE = 'Approval mode';
-const COMPOSER = 'Describe a task or ask a question';
+const APPROVAL_MODE = 'Tool approvals';
+const COMPOSER = 'Message input';
 const PLAN = 'Plan';
 const APPROVAL_LABELS: Record<ToolApprovalPolicy, string> = {
   ask_every_time: 'Ask first',
   auto_approve_read_only: 'Ask for changes',
-  autonomous: 'Edit and run',
+  autonomous: 'Routine actions',
 };
 const PLAN_DIGIT = String(TOOL_APPROVAL_POLICY_OPTIONS.length + 1);
 

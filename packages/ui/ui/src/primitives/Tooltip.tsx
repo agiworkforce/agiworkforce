@@ -8,7 +8,21 @@ const TooltipProvider = TooltipPrimitive.Provider;
 
 const Tooltip = TooltipPrimitive.Root;
 
-const TooltipTrigger = TooltipPrimitive.Trigger;
+/** Focus from the keyboard opens the hint. Focus the app moves back after a tap or a click does not. */
+function TooltipTrigger({
+  onFocus,
+  ...props
+}: React.ComponentPropsWithRef<typeof TooltipPrimitive.Trigger>) {
+  return (
+    <TooltipPrimitive.Trigger
+      {...props}
+      onFocus={(event) => {
+        onFocus?.(event);
+        if (!event.currentTarget.matches(':focus-visible')) event.preventDefault();
+      }}
+    />
+  );
+}
 
 interface TooltipContentProps extends React.ComponentPropsWithoutRef<
   typeof TooltipPrimitive.Content

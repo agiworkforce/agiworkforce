@@ -46,9 +46,9 @@ describe.each([
   ['a Linux host serving a Mac browser', 'Linux x86_64', 'MacIntel', 'Meta'],
 ])('sidebar shortcuts hydrate from %s', (_name, serverPlatform, clientPlatform, modifier) => {
   it.each([
-    ['expanded', false],
-    ['collapsed rail', true],
-  ])('renders the same chord on both sides in the %s sidebar', async (_view, collapsed) => {
+    ['open', false],
+    ['folded', true],
+  ])('renders the same chord on both sides in the %s list', async (_view, collapsed) => {
     stubPlatform(serverPlatform);
     const html = renderToString(sidebar(collapsed));
 
@@ -72,7 +72,9 @@ describe.each([
     expect(errors.map((args) => String(args[0]))).not.toEqual(
       expect.arrayContaining([expect.stringMatching(/hydrat|did(n't| not) match/i)]),
     );
-    expect(attribute('aria-keyshortcuts', 'Toggle sidebar')).toBe(`${modifier}+B`);
+    expect(attribute('aria-keyshortcuts', collapsed ? 'Open list' : 'Close list')).toBe(
+      `${modifier}+B`,
+    );
     if (!collapsed) {
       expect(attribute('aria-keyshortcuts', 'Search')).toBe(`${modifier}+Shift+F`);
     }

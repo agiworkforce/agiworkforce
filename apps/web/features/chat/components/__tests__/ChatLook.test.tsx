@@ -10,20 +10,18 @@ const read = (path: string) => readFileSync(resolve(REPO, path), 'utf8');
 const chat = (path: string) => read(`apps/web/features/chat/${path}`);
 
 describe('one line across the list, the chat and the panel beside it', () => {
-  it.each([
-    'components/artifacts/ArtifactsPanel.tsx',
-    'components/research/ResearchPanel.tsx',
-    'components/work-session/WorkSessionPanel.tsx',
-  ])('%s has a head of the same height and line as the chat', (path) => {
-    expect(chat(path)).toMatch(
-      /h-12 shrink-0 items-center[^"]*border-\[var\(--chat-border-subtle\)\]/,
+  it('gives the tabs of the side panel the height and line of the chat header', () => {
+    const row = /flex h-11 shrink-0 items-center[^"']*/;
+    expect(chat('components/side-panel/SidePanel.tsx').match(row)?.[0]).toContain(
+      'border-b border-[var(--chat-border)]',
+    );
+    expect(chat('pages/WebChatPage.tsx')).toMatch(
+      /flex h-11 shrink-0 items-center[^']*',\s*hasMessages && 'border-b border-\[var\(--chat-border\)\]'/,
     );
   });
 
   it('draws the message box with the soft line of everything else', () => {
-    const card = chat('components/Composer/ChatComposerNew.tsx').match(
-      /'chat-composer-focus [^']*'/,
-    );
+    const card = chat('components/Composer/message-box.ts').match(/'chat-composer-focus [^']*'/);
     expect(card?.[0]).toContain('border-[var(--chat-border)]');
   });
 
@@ -32,6 +30,31 @@ describe('one line across the list, the chat and the panel beside it', () => {
     const [, value] = chatCss.match(/--chat-sidebar-bg: #([0-9a-f]{6});/)!;
     const [red, green, blue] = [0, 2, 4].map((at) => parseInt(value!.slice(at, at + 2), 16));
     expect(Math.max(red!, green!, blue!) - Math.min(red!, green!, blue!)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('one family of icons and corners', () => {
+  it('draws the icons of the other set with the line of our own, except on the public site', () => {
+    expect(read('packages/ui/design-tokens/src/chat.css')).toMatch(
+      /svg\.lucide\[stroke-width='2'\]:not\(\[data-site\] \*\) \{\s*stroke-width: 1\.5;/,
+    );
+  });
+
+  it('gives buttons, tabs, rows and fields one corner, and menus and cards the other', () => {
+    const files = [
+      'ConversationTitleMenu.tsx',
+      'TemporaryChatState.tsx',
+      ...['HeaderIconButton', 'Overview', 'PanelRow', 'PanelSearch', 'SidePanel'].map(
+        (name) => `side-panel/${name}.tsx`,
+      ),
+    ];
+    for (const file of files) {
+      const lines = chat(`components/${file}`).split('\n');
+      expect(lines.filter((line) => /rounded-(xl|2xl)/.test(line))).toEqual([]);
+      for (const line of lines.filter((entry) => entry.includes('rounded-lg'))) {
+        expect(line).toMatch(/\bw-(60|56|\[|max)|max-w-60/);
+      }
+    }
   });
 });
 
@@ -75,7 +98,7 @@ describe('the menu of a chat in the list and beside its title', () => {
         onMoveToProject={vi.fn()}
       />,
     );
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Conversation options' }), {
+    fireEvent.keyDown(screen.getByRole('button', { name: /Conversation options/ }), {
       key: 'Enter',
     });
     const atTitle = names.map((name) => drawn(screen.getByRole('menuitem', { name })));

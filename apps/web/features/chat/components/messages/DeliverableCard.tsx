@@ -9,7 +9,7 @@ export const DELIVERABLE_DOWNLOAD_ACTION = 'Download';
 
 const DETAIL_SEPARATOR = ', ';
 const CARD_CLASS =
-  'flex min-w-0 max-w-full items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5';
+  'flex min-h-14 w-full min-w-0 items-center gap-3 rounded-lg border border-border bg-card px-3 py-2';
 
 export interface DeliverableCardProps {
   name: string;
@@ -37,12 +37,7 @@ export function DeliverableCard({
   const href = safeOpenTarget(uri);
   const details = (
     <>
-      <span
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-background"
-        aria-hidden="true"
-      >
-        <FileText className="h-4 w-4 text-muted-foreground" />
-      </span>
+      <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium text-foreground">{name}</span>
         <span className="truncate text-xs text-muted-foreground">{typeLine}</span>
@@ -71,9 +66,9 @@ export function DeliverableCard({
       )}
     >
       {details}
-      <span className="flex shrink-0 items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs font-medium text-foreground">
-        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-        {DELIVERABLE_DOWNLOAD_ACTION}
+      <span className="flex shrink-0 items-center text-muted-foreground">
+        <Download className="h-4 w-4" aria-hidden="true" />
+        <span className="sr-only">{DELIVERABLE_DOWNLOAD_ACTION}</span>
       </span>
     </a>
   );

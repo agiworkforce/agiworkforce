@@ -3,7 +3,7 @@ import { memo } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { closeServerTurns, openServerTurns, unattendedServerTurns } from '@shared/lib/server-turns';
-import { collectPendingApprovals } from '@/features/chat/components/approvals/ApprovalInbox';
+import { collectPendingApprovals } from '@/features/chat/components/approvals/pending-approvals';
 import {
   hasPendingApproval,
   hasPendingMessageApproval,

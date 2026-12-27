@@ -125,12 +125,8 @@ const UNLOCKED_HAND_ROLLED_MODALS: Record<string, string> = {
     'three hand-drawn gallery previews, no scroll lock on a scrolling page; owned by the public pages lane (apps/web/app/gallery)',
   'apps/web/features/chat/components/ImageGenerationCard.tsx':
     'hand-drawn image editor and aspect dialogs, no scroll lock; owned by the chat lanes (apps/web/features/chat)',
-  'apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx':
-    'hand-drawn full-screen sheet on a phone, no scroll lock; owned by the chat lanes (apps/web/features/chat)',
-  'apps/web/features/chat/components/research/ResearchPanel.tsx':
-    'hand-drawn full-screen sheet on a phone, no scroll lock; owned by the chat lanes (apps/web/features/chat)',
-  'apps/web/features/chat/components/work-session/WorkSessionPanel.tsx':
-    'hand-drawn full-screen sheet on a phone, no scroll lock; owned by the chat lanes (apps/web/features/chat)',
+  'apps/web/features/chat/components/side-panel/SidePanel.tsx':
+    'covers the chat where the row has no room for both, on a page that never scrolls itself; owned by the chat lanes (apps/web/features/chat)',
   'apps/web/features/desktop-host/components/BrowserToolsDialog.tsx':
     'hand-drawn desktop-host dialog, no scroll lock; owned by the desktop lane (apps/web/features/desktop-host)',
   'apps/web/features/desktop-host/components/LocalCommandDialog.tsx':

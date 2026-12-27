@@ -93,7 +93,7 @@ First run: to confirm
 | 9 | Click "File" | "New Chat" ⌘N, "New Temporary Chat", "New Project", "Open Folder" ⌘O, "Close Window" or "Close" ⌘W, "Close All", "Quick Ask" ⌥⇧Space, "Screenshot to Chat" ⌘⇧2, "Stop Computer Use" esc, "Take Over Screen Control" and "Hand Back Screen Control", the last three greyed out | 3 s |
 | 10 | Press Escape | The menu closes | 2 s |
 | 11 | Press Command N | A new chat with an empty message box | 15 s |
-| 12 | Choose "New Temporary Chat" in the menu "File" | A new chat headed "Temporary chat" | 10 s |
+| 12 | Choose "New Temporary Chat" in the menu "File" | A new chat with the word "Temporary" at the top | 10 s |
 | 13 | Choose "New Project" in the menu "File" | A dialog that makes a project, with "Project name" | 10 s |
 | 14 | Press Escape | The dialog closes and no project was made | 3 s |
 | 15 | Press Command O | The Mac's folder window "Choose a project folder" with "Approve folder" | 5 s |

@@ -35,6 +35,17 @@ describe('the approval prompt', () => {
     expect(screen.getByText(/Updated src\/greet\.ts/)).toBeInTheDocument();
   });
 
+  it('takes the next key at once, however soon it is pressed after an answer', () => {
+    render(<ApprovalSession label="Session" home="CLI" />);
+    fireEvent.click(screen.getByRole('button', { name: 'No' }));
+    const again = screen.getByRole('button', { name: 'Ask again' });
+    expect(again).toHaveFocus();
+    fireEvent.click(again);
+    expect(screen.getByRole('button', { name: 'Yes' })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'y' });
+    expect(screen.getByText(/Updated src\/greet\.ts/)).toBeInTheDocument();
+  });
+
   it('answers No on Escape, as the command line does', () => {
     render(<ApprovalSession label="Session" home="CLI" />);
     fireEvent.keyDown(screen.getByRole('button', { name: 'Yes' }), { key: 'Escape' });

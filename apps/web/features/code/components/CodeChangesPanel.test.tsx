@@ -89,7 +89,7 @@ function renderPanel(overrides: Partial<CodeChangesPanelProps> = {}) {
 describe('CodeChangesPanel, how long the session keeps its files', () => {
   const KEPT_HOURS = SANDBOX_MAX_AGE_MS / 3_600_000;
   const push = `Push what you want to keep. Files you have not pushed are deleted after ${KEPT_HOURS} hours without use.`;
-  const download = `Download what you want to keep. This session's files are deleted after ${KEPT_HOURS} hours without use.`;
+  const download = `Download what you want to keep. This chat's files are deleted after ${KEPT_HOURS} hours without use.`;
 
   it('names the way to keep them that the session has', () => {
     renderPanel();
@@ -119,7 +119,7 @@ describe('CodeChangesPanel session sections', () => {
     const user = userEvent.setup();
     const props = renderPanel();
 
-    expect(screen.getByText('Cloud, Isolated')).toBeInTheDocument();
+    expect(screen.getByText('Cloud, no internet')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Context' })).toHaveAttribute(
       'aria-valuenow',
       '10',
@@ -156,7 +156,9 @@ describe('CodeChangesPanel session sections', () => {
     await user.click(screen.getByRole('button', { name: 'Environment settings' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('/home/user')).toBeInTheDocument();
-    expect(within(dialog).getByText(/Commands can reach only AGI/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/cannot open a website or download anything/),
+    ).toBeInTheDocument();
   });
 
   it('lists the commands the agent ran in the terminal, collapsed until opened', async () => {
@@ -164,7 +166,7 @@ describe('CodeChangesPanel session sections', () => {
     renderPanel();
 
     await user.click(screen.getByRole('button', { name: /^Terminal/ }));
-    expect(screen.queryByText('No commands have run in this session.')).not.toBeInTheDocument();
+    expect(screen.queryByText('No commands have run in this chat.')).not.toBeInTheDocument();
     const command = screen.getByRole('button', { name: /Show output: python3 hello.py/ });
     expect(command).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText(/^0\n1\n1$/)).not.toBeInTheDocument();
@@ -177,11 +179,9 @@ describe('CodeChangesPanel session sections', () => {
   it('keeps the old line for a session that changed nothing', () => {
     renderPanel({ turns: [], outputPaths: [] });
     expect(
-      screen.getByText('This session has no repository, so there is nothing to push.'),
+      screen.getByText('This chat has no repository, so there is nothing to push.'),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText('Files this session creates or changes appear here.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Files this chat creates or changes appear here.')).toBeInTheDocument();
   });
 });
 

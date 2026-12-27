@@ -3,6 +3,12 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import {
+  BOX_ROW_ITEM_CLASS,
+  MESSAGE_BOX_BUTTON_CLASS,
+} from '@features/chat/components/Composer/message-box';
+import { START_ROW_CLASS } from '@features/chat/components/HomeStarters/start-row';
+import { CODE_FIELD_CLASS } from './CodeMessageBox';
 
 const featureRoot = join(process.cwd(), 'features/code');
 
@@ -16,6 +22,17 @@ const PROP_PASSED_CLASS_NAMES: Record<string, string> = {
   'components/LocalWorktreeSettings.tsx fieldClassName':
     'utility classes passed in by features/desktop-host',
 };
+
+const SHARED_CLASSES: Record<string, string> = {
+  BOX_ROW_ITEM_CLASS,
+  CODE_FIELD_CLASS,
+  MESSAGE_BOX_BUTTON_CLASS,
+  START_ROW_CLASS,
+};
+
+function sharedClassOf(key: string): string | undefined {
+  return SHARED_CLASSES[key.split(' ')[1] ?? ''];
+}
 
 type DisabledUse = { module: string; className: string; tag: string; at: string };
 type Unresolved = { key: string; at: string };
@@ -106,6 +123,22 @@ function scanDisabledElements(): { uses: DisabledUse[]; unresolved: Unresolved[]
               });
               return;
             }
+            if (ts.isCallExpression(expression)) {
+              expression.arguments.forEach(walk);
+              return;
+            }
+            if (
+              ts.isBinaryExpression(expression) &&
+              expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+            ) {
+              walk(expression.right);
+              return;
+            }
+            if (ts.isConditionalExpression(expression)) {
+              walk(expression.whenTrue);
+              walk(expression.whenFalse);
+              return;
+            }
             if (ts.isIdentifier(expression) && !seen.has(expression.text)) {
               seen.add(expression.text);
               const initializer = initializers.get(expression.text);
@@ -182,14 +215,26 @@ const { uses, unresolved } = scanDisabledElements();
 describe('Code hover rules on natively disabled controls (WEB-CODE-DISABLED-ICON-HOVER-01)', () => {
   it('finds the disabled controls it is meant to check', () => {
     const classNames = new Set(uses.map((use) => use.className));
-    for (const known of ['controlIconButton', 'headerButton', 'chip', 'iconButton', 'trigger']) {
+    for (const known of ['headerButton', 'iconButton', 'secondaryButton']) {
       expect(classNames).toContain(known);
     }
   });
 
   it('resolves the class of every natively disabled element', () => {
-    const unknown = unresolved.filter((entry) => !(entry.key in PROP_PASSED_CLASS_NAMES));
+    const unknown = unresolved.filter(
+      (entry) => !(entry.key in PROP_PASSED_CLASS_NAMES) && sharedClassOf(entry.key) === undefined,
+    );
     expect(unknown).toEqual([]);
+  });
+
+  it('gives no hover style to a disabled control that wears a class shared with Home', () => {
+    const shared = unresolved.map((entry) => sharedClassOf(entry.key)).filter(Boolean);
+    expect(shared).toContain(MESSAGE_BOX_BUTTON_CLASS);
+    expect(shared).toContain(BOX_ROW_ITEM_CLASS);
+    for (const classes of shared) {
+      const hovers = classes!.split(' ').filter((name) => name.includes('hover:'));
+      expect(hovers.filter((name) => !name.startsWith('not-disabled:'))).toEqual([]);
+    }
   });
 
   it('gives no hover style to a disabled control and keeps it for an enabled one', () => {
@@ -213,7 +258,7 @@ describe('Code hover rules on natively disabled controls (WEB-CODE-DISABLED-ICON
       }
     }
     expect(failures).toEqual([]);
-    for (const known of ['controlIconButton', 'headerButton', 'chip', 'iconButton', 'trigger']) {
+    for (const known of ['headerButton', 'iconButton', 'secondaryButton']) {
       expect(checkedClasses).toContain(known);
     }
   });
