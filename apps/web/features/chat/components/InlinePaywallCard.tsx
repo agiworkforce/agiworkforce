@@ -420,14 +420,10 @@ const InlinePaywallCardComponent = function InlinePaywallCard({
   const requiredPlanUsage = sellsPlan ? planUsageComparisonLabel(requiredTier) : null;
 
   return (
-    <Card
-      as="section"
-      aria-labelledby="paywall-card-title"
-      className="my-2 border-warning-fill/40 bg-warning-fill/5"
-    >
+    <Card as="section" aria-labelledby="paywall-card-title" className="my-2 border-border bg-muted">
       <CardHeader className="pb-3">
         <div className="flex items-center">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-warning-fill/10 text-warning-text">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-warning-text">
             {freeLimit ? (
               <Gauge className="h-5 w-5" aria-hidden="true" />
             ) : (

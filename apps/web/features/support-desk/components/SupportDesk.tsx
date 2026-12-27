@@ -129,7 +129,7 @@ export default function SupportDesk({ viewer: viewerProps }: { viewer: DeskViewe
 
   return (
     // Positioned, so text for screen readers stays inside it instead of making the page longer.
-    <div className="relative flex h-dvh min-h-[32rem] w-full overflow-hidden">
+    <div className="relative flex h-[calc(100dvh-3rem)] min-h-[32rem] w-full overflow-hidden">
       <DeskViewNav
         active={pane ? null : (query.view ?? 'all_open')}
         counts={counts}
@@ -196,7 +196,7 @@ function BackToCases({ onBack }: { onBack: () => void }) {
       <button
         type="button"
         onClick={onBack}
-        className="min-h-9 rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="min-h-9 rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         Back to cases
       </button>

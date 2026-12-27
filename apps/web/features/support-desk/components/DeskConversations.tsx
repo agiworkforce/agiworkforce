@@ -10,6 +10,7 @@ import {
 } from '@agiworkforce/cloud-contracts/support';
 
 import { toUserMessage } from '@/lib/user-error-message';
+import { inPhrase } from '@shared/utils/format';
 
 import { fetchStaffConversations } from '../lib/desk-api';
 import {
@@ -56,8 +57,8 @@ function ConversationEntry({
         </span>
       ) : null}
       <span className="font-mono text-metadata text-muted-foreground">
-        {entry.referenceId} ·{' '}
-        {entry.status === 'closed' ? 'Finished' : HANDLER_LABEL[entry.handler]}
+        {entry.referenceId},{' '}
+        {inPhrase(entry.status === 'closed' ? 'Finished' : HANDLER_LABEL[entry.handler])}
       </span>
       <span className="flex flex-wrap gap-2 pt-1">
         <button type="button" onClick={onRead} className={chip(false)}>

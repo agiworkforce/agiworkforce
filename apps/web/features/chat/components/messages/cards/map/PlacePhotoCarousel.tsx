@@ -93,7 +93,7 @@ export function PlacePhotoCarousel({ photos, placeName }: PlacePhotoCarouselProp
               )}
             </>
           ) : null}
-          {current.attribution && current.sourceUrl ? ' · ' : null}
+          {current.attribution && current.sourceUrl ? ', ' : null}
           {current.sourceUrl ? (
             <a
               href={current.sourceUrl}

@@ -62,7 +62,7 @@ export function DeskComposer({ detail }: { detail: SupportDeskCaseDetail }) {
             className={`min-h-9 rounded-t-lg px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               mode === name
                 ? name === 'note'
-                  ? 'bg-warning-fill/10 font-medium text-warning-text'
+                  ? 'bg-muted font-medium text-warning-text'
                   : 'bg-muted font-medium'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
@@ -224,7 +224,7 @@ function NoteBox({ detail }: { detail: SupportDeskCaseDetail }) {
   };
 
   return (
-    <div className="flex flex-col gap-2 bg-warning-fill/10 p-3 pt-2">
+    <div className="flex flex-col gap-2 bg-muted p-3 pt-2">
       <label htmlFor={`${ids}-note`} className="sr-only">
         Internal note
       </label>
@@ -236,7 +236,7 @@ function NoteBox({ detail }: { detail: SupportDeskCaseDetail }) {
         rows={4}
         placeholder="Only the support team sees notes"
         aria-describedby={`${ids}-note-hint`}
-        className="w-full resize-y rounded-xl border border-warning-fill/40 bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="w-full resize-y rounded-xl border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
       <p id={`${ids}-note-hint`} className="text-xs text-warning-text">
         Internal. Never shown to the customer and never emailed.
@@ -251,7 +251,7 @@ function NoteBox({ detail }: { detail: SupportDeskCaseDetail }) {
           type="button"
           onClick={() => void save()}
           disabled={saving || draft.text.trim().length === 0 || tooLong}
-          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-warning-fill/40 px-4 text-sm font-medium hover:bg-warning-fill/10 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {saving ? <Spinner size="sm" /> : null}
           Add note

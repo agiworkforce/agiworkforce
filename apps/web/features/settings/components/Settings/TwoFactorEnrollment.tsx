@@ -485,7 +485,7 @@ function OwnedTwoFactorEnrollment({
   return (
     <Card className="border-border bg-card">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-foreground">
+        <CardTitle className="flex items-center gap-2 text-h5 text-foreground">
           {enabled ? (
             <ShieldCheck className="h-4 w-4 text-success-text" aria-hidden="true" />
           ) : (
@@ -527,7 +527,7 @@ function OwnedTwoFactorEnrollment({
         {/* Backup codes · shown exactly once, gated behind acknowledgement    */}
         {/* ---------------------------------------------------------------- */}
         {stage.name === 'backup-codes' ? (
-          <div className="space-y-3 rounded-lg border border-border/50 p-4">
+          <div className="space-y-3 rounded-lg border border-border p-4">
             <Alert variant="success">
               <AlertDescription>
                 {stage.reason === 'enabled'
@@ -557,11 +557,7 @@ function OwnedTwoFactorEnrollment({
                 size="sm"
                 onClick={() => void copyText(stage.codes.join('\n'), 'codes')}
               >
-                {copied === 'codes' ? (
-                  <Check className="me-2 h-4 w-4" />
-                ) : (
-                  <Copy className="me-2 h-4 w-4" />
-                )}
+                {copied === 'codes' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 Copy codes
               </Button>
               <Button
@@ -570,7 +566,7 @@ function OwnedTwoFactorEnrollment({
                 size="sm"
                 onClick={() => downloadCodes(stage.codes)}
               >
-                <Download className="me-2 h-4 w-4" />
+                <Download className="h-4 w-4" />
                 Download codes
               </Button>
               <Button
@@ -579,7 +575,7 @@ function OwnedTwoFactorEnrollment({
                 size="sm"
                 onClick={() => printCodes(stage.codes)}
               >
-                <Printer className="me-2 h-4 w-4" />
+                <Printer className="h-4 w-4" />
                 Print codes
               </Button>
             </div>
@@ -612,7 +608,7 @@ function OwnedTwoFactorEnrollment({
         {/* Enrollment · scan, then verify                                    */}
         {/* ---------------------------------------------------------------- */}
         {stage.name === 'enrolling' ? (
-          <div className="space-y-3 rounded-lg border border-border/50 p-4">
+          <div className="space-y-3 rounded-lg border border-border p-4">
             <h4 className="font-medium text-foreground">Scan this in your authenticator app</h4>
             {qrDataUri ? (
               <img
@@ -645,9 +641,9 @@ function OwnedTwoFactorEnrollment({
                   onClick={() => void copyText(stage.secret, 'secret')}
                 >
                   {copied === 'secret' ? (
-                    <Check className="me-2 h-4 w-4" />
+                    <Check className="h-4 w-4" />
                   ) : (
-                    <Copy className="me-2 h-4 w-4" />
+                    <Copy className="h-4 w-4" />
                   )}
                   Copy key
                 </Button>
@@ -683,7 +679,7 @@ function OwnedTwoFactorEnrollment({
                 disabled={busy || code.trim().length === 0}
                 onClick={() => void handleVerify()}
               >
-                {busy ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}
+                {busy ? <Spinner size="sm" aria-hidden="true" /> : null}
                 Verify and enable
               </Button>
               <Button type="button" variant="outline" disabled={busy} onClick={resetFlow}>
@@ -743,7 +739,7 @@ function OwnedTwoFactorEnrollment({
                   disabled={busy || !enrollmentAvailable}
                   onClick={() => void handleStartSetup()}
                 >
-                  {busy ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}
+                  {busy ? <Spinner size="sm" aria-hidden="true" /> : null}
                   Set up authenticator app
                 </Button>
               )}

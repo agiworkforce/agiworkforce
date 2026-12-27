@@ -35,7 +35,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | "Theme" with three boxes, "Accent colour" with four round colours, "Contrast", "Motion", "Chat font", "Chat text size", "Wrap long code lines" and "Code theme" | 5 s |
+| 1 | Look | "Theme" with three boxes, "Accent color" with four round colours, "Contrast", "Motion", "Chat font", "Chat text size", "Wrap long code lines" and "Code theme" | 5 s |
 | 2 | Click "Dark" (read aloud as "Dark theme") | The whole app turns dark at once and the box "Dark" has the ring | 2 s |
 | 3 | Reload | The app is still dark and "Dark" is still marked | 15 s |
 | 4 | Click "Light" (read aloud as "Light theme") | The app is light | 2 s |
@@ -50,7 +50,7 @@ First run: to confirm
 | 13 | Choose `Serif` in the list "Chat font" | The list also offers "Default", "Sans" and "Dyslexic friendly"; under it "Applies to message text. Code always stays monospace." | 2 s |
 | 14 | Choose `Large` in the list "Chat text size" | The list also offers "Small" and "Default" | 2 s |
 | 15 | Click the switch "Wrap long code lines" | It changes side | 2 s |
-| 16 | Click the list "Code theme" | "GitHub", "GitHub dimmed", "GitHub high contrast", "Catppuccin", "Dracula soft" and "Everforest", under "Colours code blocks in dark mode. Light mode keeps high contrast." | 2 s |
+| 16 | Click the list "Code theme" | "GitHub", "GitHub dimmed", "GitHub high contrast", "Catppuccin", "Dracula soft" and "Everforest", under "Colors code blocks in dark mode. Light mode keeps high contrast." | 2 s |
 | 17 | Press Escape | The list closes | 1 s |
 | 18 | Press Escape | The window closes | 3 s |
 | 19 | Click the account button at the bottom of the sidebar | A menu with "Settings" and "Log out" | 2 s |
@@ -187,12 +187,12 @@ First run: to confirm
 | 1 | Look at "Sidebar items" | Buttons "Projects", "Library", "Sites", "Health", "Study", "Scheduled", "Live artifacts", "Agents" and maybe "Admin", under "Hide anything you do not use from the left rail." | 5 s |
 | 2 | Click "Library" in "Sidebar items" | It loses its mark and "Library" leaves the sidebar | 3 s |
 | 3 | Click "Library" in "Sidebar items" | It is back in the sidebar | 3 s |
-| 4 | Click the list "Display Language" (read aloud "Display language") | "English" and "Español", each with a flag, under "Translates menus, navigation and pricing. Settings labels and conversations are unaffected." | 3 s |
+| 4 | Click the list "Display Language" (read aloud "Display language") | "English" and "Español", under "Translates menus, navigation and pricing. Settings labels and conversations are unaffected." | 3 s |
 | 5 | Choose `Español` | The sidebar's words and the settings window's own list turn Spanish ("Cuenta", "Facturación"); the labels inside the parts stay English | 5 s |
 | 6 | Choose `English` in "Display Language" | English again | 5 s |
 | 7 | Look at "Default model" | "Last used" is chosen, under "New chats start with this model." | 10 s |
-| 8 | Click the list "Default model" | "Last used", the plan's models, and others as the model's name then "· Upgrade to use (Premium)" or "(Max)" | 3 s |
-| 9 | Choose one that says "Upgrade to use" | The list goes back, and under it a line with the model's name, "needs", the plan, and a link "Upgrade to use" | 3 s |
+| 8 | Click the list "Default model" | "Last used", the plan's models, and others as the model's name then "(needs Premium)" or "(needs Max)" | 3 s |
+| 9 | Choose one that says "needs" | The list goes back, and under it a line with the model's name, "needs", the plan, and a link "Upgrade to use" | 3 s |
 | 10 | Look at "Image model" | A list starting "Automatic", with "Used when you ask any model for an image. Picking a model for one image overrides it." | 10 s |
 | 11 | Look at "Video model" | The same for video, with "Used when you ask any model for a video. Picking a model for one video overrides it." | 10 s |
 | 12 | Click the switch "Show model name under responses" | It is on (it starts off). Under it: "Off hides the model line. It stays in the reply's menu, and notices about a change still show." | 3 s |

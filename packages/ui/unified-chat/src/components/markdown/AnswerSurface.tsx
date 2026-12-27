@@ -64,7 +64,7 @@ function Pill({
   state: StatusRow['state'] | 'complete' | 'progress' | 'todo';
 }) {
   return (
-    <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', statusClass(state))}>
+    <span className={cn('rounded-compact px-2 py-0.5 text-xs font-medium', statusClass(state))}>
       {label}
     </span>
   );
@@ -442,7 +442,7 @@ export function AnswerSurface({
                 <span className="text-xs text-[var(--chat-text-secondary)]">{file.note}</span>
               ) : null}
             </span>
-            <span className="rounded-full bg-[var(--chat-surface-hover)] px-2 py-0.5 text-xs uppercase">
+            <span className="rounded-compact bg-[var(--chat-surface-hover)] px-2 py-0.5 text-xs ">
               {file.kind}
             </span>
           </li>

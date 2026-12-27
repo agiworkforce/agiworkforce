@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Button, Spinner } from '@agiworkforce/ui';
 
 import { toUserMessage } from '@/lib/user-error-message';
+import { PageTitle } from '@shared/components/PaneTitle';
 import { agentsApi, type AgentsApi } from '../services/agents-client';
 import { AGENTS_HREF } from '../lib/agent-display';
 import {
@@ -57,11 +58,12 @@ export function AgentThreadOpener({
 
   if (error) {
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-10 sm:px-6">
-        <p role="alert" className="text-sm text-danger-text">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 py-10 sm:px-6">
+        <PageTitle>This agent cannot be opened</PageTitle>
+        <p role="alert" className="text-sm text-muted-foreground">
           {error}
         </p>
-        <div className="flex gap-2">
+        <div className="mt-2 flex gap-2">
           <Button
             variant="outline"
             className="pointer-coarse:min-h-11"

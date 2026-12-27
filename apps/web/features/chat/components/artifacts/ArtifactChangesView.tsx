@@ -96,7 +96,7 @@ export function ArtifactChangesView({
 
   return (
     <div className="flex h-full w-full flex-col bg-background" data-testid="artifact-changes">
-      <p className="shrink-0 border-b border-border/30 px-4 py-2 text-xs text-muted-foreground">
+      <p className="shrink-0 border-b border-border px-4 py-2 text-xs text-muted-foreground">
         {summary}
       </p>
       <div

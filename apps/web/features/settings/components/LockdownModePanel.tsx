@@ -65,7 +65,7 @@ export function LockdownModePanel() {
 
   return (
     <section className="space-y-3" aria-labelledby="lockdown-heading">
-      <h3 id="lockdown-heading" className="text-h5 text-muted-foreground">
+      <h3 id="lockdown-heading" className="text-h3 text-foreground">
         Lockdown mode
       </h3>
 
@@ -79,7 +79,7 @@ export function LockdownModePanel() {
             connected.
           </p>
           {enabled ? (
-            <p className="mt-2 text-xs font-medium text-[var(--chat-accent-primary-text)]">
+            <p className="mt-2 text-xs font-medium text-foreground">
               Connector tools and web tools are unavailable in every chat on this account.
             </p>
           ) : null}
@@ -103,7 +103,7 @@ export function LockdownModePanel() {
               setLoadError(null);
               setReload((value) => value + 1);
             }}
-            className="rounded-md border border-border/60 px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/60"
+            className="rounded-md border border-border px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted"
           >
             Try again
           </button>

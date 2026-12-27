@@ -97,7 +97,7 @@ describe('selectUsageWarning', () => {
     expect(warning).toMatchObject({
       severity: 'warning',
       headline: 'Session limit reached',
-      note: 'Now using extra usage · 999.8 credits left',
+      note: 'Now using extra usage, 999.8 credits left',
     });
   });
 

@@ -6,7 +6,7 @@ import type { MessageMetadata } from '@shared/stores/web-chat-store';
 import { mcpServerLabel } from '@agiworkforce/cloud-contracts';
 
 const CHIP_CLASS =
-  'inline-flex max-w-64 items-center gap-1.5 rounded-lg border border-border/50 bg-muted/40 px-2.5 py-1 text-xs text-foreground';
+  'inline-flex max-w-64 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs text-foreground';
 const CHIP_ICON_CLASS = 'h-3.5 w-3.5 shrink-0 text-muted-foreground';
 
 interface MessageContextChipsProps {

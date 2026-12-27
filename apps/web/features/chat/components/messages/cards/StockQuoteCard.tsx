@@ -286,7 +286,7 @@ function PriceChart({
       </svg>
       {baseline !== undefined && baselineLabel ? (
         <span
-          className="pointer-events-none absolute right-14 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] px-2 py-0.5 text-caption text-[color:var(--chat-text-muted)] tabular-nums"
+          className="pointer-events-none absolute right-14 rounded-compact border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] px-2 py-0.5 text-caption text-[color:var(--chat-text-muted)] tabular-nums"
           style={{ top: `calc(${(g.y(baseline) / H) * 100}% - 22px)` }}
         >
           {baselineLabel} {money(baseline, currency)}
@@ -295,7 +295,7 @@ function PriceChart({
       {hovered ? (
         <div
           data-testid="stock-quote-tooltip"
-          className="pointer-events-none absolute top-1 rounded-lg border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] px-2 py-1 text-xs shadow-sm"
+          className="pointer-events-none absolute top-1 rounded-lg border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] px-2 py-1 text-xs "
           style={{
             left: `clamp(0px, calc(${(g.x(hovered[0]) / W) * 100}% - 60px), calc(100% - 140px))`,
           }}
@@ -502,13 +502,13 @@ export function StockQuoteCard({ body, fetchChart = defaultFetchChart }: StockQu
           </p>
           <p className="truncate text-xs text-[color:var(--chat-text-muted)]">
             {body.symbol}
-            {body.exchange ? ` · ${body.exchange}` : ''}
+            {body.exchange ? `, ${body.exchange}` : ''}
           </p>
         </div>
         {body.sample ? (
           <span
             data-testid="stock-quote-sample"
-            className="shrink-0 rounded-full border border-[var(--chat-warning-border)] bg-[var(--chat-warning-bg)] px-2 py-0.5 text-caption font-medium text-[color:var(--chat-warning-fg)]"
+            className="shrink-0 rounded-compact border border-[var(--chat-warning-border)] bg-[var(--chat-warning-bg)] px-2 py-0.5 text-caption font-medium text-[color:var(--chat-warning-fg)]"
           >
             Sample data
           </span>
@@ -581,7 +581,7 @@ export function StockQuoteCard({ body, fetchChart = defaultFetchChart }: StockQu
                     ? () => void choose(option)
                     : undefined
                 }
-                className="min-h-8 rounded-full px-2.5 py-0 text-xs font-medium tabular-nums text-[color:var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-border)] focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11 data-[state=active]:bg-[var(--chat-text-primary)] data-[state=active]:text-[color:var(--chat-surface-elevated)] data-[state=active]:shadow-none"
+                className="min-h-8 rounded-compact px-2.5 py-0 text-xs font-medium tabular-nums text-[color:var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-border)] focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11 data-[state=active]:bg-[var(--chat-text-primary)] data-[state=active]:text-[color:var(--chat-surface-elevated)] data-[state=active]:shadow-none"
               >
                 {option}
               </TabsTrigger>

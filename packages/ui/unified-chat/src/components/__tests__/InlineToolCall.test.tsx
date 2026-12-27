@@ -435,6 +435,26 @@ describe('KIND_TO_BADGE map', () => {
 });
 
 describe('InlineToolCall, surface mark and failure reason', () => {
+  it('starts a plain row with its words and stands the mark behind them', () => {
+    const { container } = render(
+      <InlineToolCall
+        id="mark-0"
+        label="Searched Gmail"
+        status="success"
+        iconStyle="plain"
+        mark={<svg data-testid="mark" />}
+        body={<p>Result</p>}
+      />,
+    );
+    const label = container.querySelector('.inline-tool-call__label');
+    const mark = container.querySelector('[data-badge-kind="mark"]');
+    const chevron = container.querySelector('.inline-tool-call__chevron');
+
+    expect(label?.previousElementSibling).toBeNull();
+    expect(label?.nextElementSibling).toBe(mark);
+    expect(mark?.nextElementSibling).toBe(chevron);
+  });
+
   it('draws the mark in place of the glyph in the default icon style', () => {
     const { container } = render(
       <InlineToolCall

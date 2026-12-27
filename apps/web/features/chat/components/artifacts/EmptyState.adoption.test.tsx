@@ -10,15 +10,9 @@ vi.mock('./ArtifactPreview', () => ({ ArtifactPreview: () => null }));
 
 const CONVERSATION_ID = 'conv-empty-state';
 
-/**
- * The shared primitive renders `role="status"` and the accessible icon recipe
- * (`bg-primary/10` + `text-primary`); the local copies it replaced used
- * `bg-muted/50` + `text-muted-foreground`, which is the low-contrast pairing
- * the primitive exists to prevent.
- */
 function assertSharedEmptyState(title: string) {
   const region = screen.getByRole('status', { name: title });
-  expect(region.querySelector('.bg-primary\\/10')).not.toBeNull();
+  expect(region).toHaveAttribute('data-slot', 'empty-state');
   expect(region.querySelector('.bg-muted\\/50')).toBeNull();
   expect(region.querySelector('.text-muted-foreground\\/60')).toBeNull();
 }

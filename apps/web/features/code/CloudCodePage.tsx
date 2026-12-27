@@ -19,6 +19,7 @@ import {
   X,
 } from '@agiworkforce/icons';
 import {
+  MOBILE_NAV_DRAWER_WIDTH,
   Dialog,
   DialogContent,
   DialogTitle,
@@ -162,6 +163,7 @@ import { WorkspaceTerminalDocks, useWorkspaceTerminalDocks } from './components/
 import { useShowPane } from './use-show-pane';
 import { useShowTerminal } from './use-show-terminal';
 import { LocalListNotice } from './components/LocalListNotice';
+import { useUIStore } from '@shared/stores/layout-store';
 import { CodeRail } from './components/CodeRail';
 import {
   CodeComposer,
@@ -201,7 +203,7 @@ const GREETING_MARK_SIZE = 28;
 const CODE_RAIL_DRAWER_ID = 'code-rail-drawer';
 const UPGRADE_PLAN_SLOT = '{plan}';
 const UPGRADE_PATH = '/upgrade';
-const DOCUMENT_TITLE_SEPARATOR = ' · ';
+const DOCUMENT_TITLE_SEPARATOR = ', ';
 const MISSING_SESSION_STATUSES = new Set([403, 404]);
 const ACTIVE_CLOUD_TURN_POLL_INTERVAL_MS = 4_000;
 const FOLLOWED_SESSION_STATES: ReadonlySet<CloudCodeSession['state']> = new Set([
@@ -397,6 +399,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const [renaming, setRenaming] = useState(false);
   const [titleDraft, setTitleDraft] = useState('');
   const [hintDismissed, setHintDismissed] = useState(false);
+  const sidebarWidth = useUIStore((state) => state.sidebarWidth);
   const [railDrawerOpen, setRailDrawerOpen] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
   const collapseRailRef = useRef<HTMLButtonElement>(null);
@@ -2807,7 +2810,11 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         data-pane-count={panes.active ? panes.panes.length + 1 : undefined}
       >
         {!narrow && !railCollapsed && !pane && (
-          <div className={`${styles['rail']} ${styles['railDocked']}`} data-sidebar-region="header">
+          <div
+            className={`${styles['rail']} ${styles['railDocked']}`}
+            style={{ width: sidebarWidth }}
+            data-sidebar-region="header"
+          >
             <CodeRail
               {...railProps}
               collapseButtonRef={collapseRailRef}
@@ -2819,9 +2826,17 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         {narrow && !pane && (
           <Sheet open={railDrawerOpen} onOpenChange={setRailDrawerOpen}>
             <SheetContent
+              // The switch at the top of the list has tooltips, and one opened by the first
+              // focus would take the Escape meant for the drawer.
+              onOpenAutoFocus={(event) => {
+                event.preventDefault();
+                (event.currentTarget as HTMLElement).focus();
+              }}
               id={CODE_RAIL_DRAWER_ID}
               side="left"
-              className="w-[290px] max-w-[85vw] gap-0 overflow-y-auto p-0"
+              hideCloseButton
+              style={{ width: MOBILE_NAV_DRAWER_WIDTH }}
+              className="max-w-[85vw] gap-0 overflow-y-auto p-0"
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
                 railTriggerRef.current?.focus();
@@ -2832,7 +2847,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                 className={`${styles['rail']} ${styles['railDrawer']}`}
                 data-sidebar-region="header"
               >
-                <CodeRail {...railProps} />
+                <CodeRail {...railProps} onCollapse={() => setRailDrawerOpen(false)} />
               </div>
             </SheetContent>
           </Sheet>
@@ -3176,7 +3191,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                         <div className={styles['homeConnectLink']}>
                           <CodeGitHubAuthorizationLink
                             className={styles['homeConnect']}
-                            label={`${CODE_COPY.homeConnectGithub} · ${CODE_COPY.homeConnectGithubHint}`}
+                            label={`${CODE_COPY.homeConnectGithub}, ${CODE_COPY.homeConnectGithubHint}`}
                           />
                         </div>
                       ) : (

@@ -116,7 +116,7 @@ export function SharedSessionViewer({
   return (
     <main id="main-content" className="min-h-screen bg-background text-foreground">
       {/* Top banner */}
-      <div className="border-b border-border bg-primary/10 px-4 py-3 text-center text-sm text-foreground">
+      <div className="border-b border-border bg-muted px-4 py-3 text-center text-sm text-foreground">
         Read-only shared session.
         {signedIn ? null : (
           <>
@@ -208,7 +208,7 @@ export function SharedSessionViewer({
                   {message.attachments.map((attachment, ai) => (
                     <div
                       key={ai}
-                      className="rounded-compact bg-background/60 px-2 py-1 text-xs italic text-muted-foreground"
+                      className="rounded-compact bg-background px-2 py-1 text-xs italic text-muted-foreground"
                     >
                       {attachment.name}, [attachment omitted from shared snapshot]
                     </div>

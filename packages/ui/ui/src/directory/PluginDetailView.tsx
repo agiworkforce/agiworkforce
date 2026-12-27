@@ -122,7 +122,7 @@ const EMPTY_CONNECTORS: readonly DirectoryPluginConnectorSetting[] = [];
 function formatUpdatedAt(value: string | undefined): string {
   return value ? formatDaysAgo(value) : '';
 }
-const CHIP_CLASS = 'rounded-full bg-muted px-2.5 py-0.5 text-xs text-foreground';
+const CHIP_CLASS = 'rounded-compact bg-muted px-2.5 py-0.5 text-xs text-foreground';
 const MONO_CHIP_CLASS =
   'truncate rounded-md bg-muted px-2.5 py-1.5 font-mono text-xs text-foreground';
 
@@ -895,7 +895,6 @@ export function PluginDetailView({
             detail.publisher || detail.category ? (
               <span className="flex flex-wrap items-center gap-x-1.5">
                 {detail.publisher ? <span>{detail.publisher}</span> : null}
-                {detail.publisher && detail.category ? <span aria-hidden>&middot;</span> : null}
                 {detail.category ? <span>{detail.category}</span> : null}
               </span>
             ) : undefined
@@ -1100,7 +1099,6 @@ export function PluginDetailView({
                     <span>{publisherProfile.name}</span>
                     {publisherProfile.kindLabel ? (
                       <>
-                        <span aria-hidden>&middot;</span>
                         <span className="text-muted-foreground">{publisherProfile.kindLabel}</span>
                       </>
                     ) : null}
@@ -1115,7 +1113,7 @@ export function PluginDetailView({
                       type="button"
                       onClick={onShowPublisher}
                       className={cn(
-                        'inline-flex min-h-8 items-center text-sm text-foreground underline underline-offset-4',
+                        'inline-flex min-h-8 items-center text-sm text-[var(--chat-accent-primary-text)] underline underline-offset-4',
                         DIRECTORY_FOCUS_RING,
                       )}
                     >

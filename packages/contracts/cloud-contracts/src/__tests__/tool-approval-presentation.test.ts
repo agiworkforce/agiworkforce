@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  TOOL_APPROVAL_RISK_LABELS,
   TOOL_APPROVAL_SCOPE_LABELS,
   effectiveToolApprovalReview,
   toolApprovalParameterRows,
@@ -41,5 +42,11 @@ describe('tool approval presentation', () => {
     const session = toolApprovalScopeConfirmation('session', 'Create issue');
     expect(session.title).toBe('Allow Create issue for the rest of this chat?');
     expect(session.confirmLabel).toBe(TOOL_APPROVAL_SCOPE_LABELS.session);
+  });
+
+  it('says how closely to read a request, and never speaks of risk', () => {
+    const words = Object.values(TOOL_APPROVAL_RISK_LABELS);
+    expect(new Set(words).size).toBe(4);
+    for (const word of words) expect(word).not.toMatch(/risk/i);
   });
 });

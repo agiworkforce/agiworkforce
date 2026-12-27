@@ -27,7 +27,7 @@ const INSTALL_FAILED = 'The browser host was not registered.';
 const UNPAIR_FAILED = 'The browser was not unpaired.';
 
 const BUTTON_CLASS =
-  'min-h-[32px] rounded-md border border-border/60 px-3 py-1 text-xs text-foreground transition-colors hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-60';
+  'min-h-[32px] rounded-md border border-border px-3 py-1 text-xs text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60';
 const CODE_SHOWN_BY_APP =
   'The code is in a dialog Desktop opened on this Mac. It is never shown on this page.';
 
@@ -149,7 +149,7 @@ export function BrowserPairingSection() {
         <div className="flex flex-col gap-2">
           <p className="text-xs text-foreground" aria-live="polite">
             {state.connected ? 'Paired and answering' : 'Paired, not answering right now'}
-            {state.fingerprint ? ` · ${state.fingerprint}` : ''}
+            {state.fingerprint ? `, ${state.fingerprint}` : ''}
           </p>
           {!state.hostInstalled ? (
             <p className="text-xs text-muted-foreground">{HOST_MISSING}</p>

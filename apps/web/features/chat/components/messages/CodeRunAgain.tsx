@@ -24,7 +24,7 @@ const NO_OUTPUT = '(no output)';
 const RUN_FAILED = 'The code did not run.';
 const BASE64_IMAGE_DATA = /^[A-Za-z0-9+/]+={0,2}$/;
 const BUTTON_CLASS =
-  'inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-border/60 px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] disabled:cursor-not-allowed disabled:opacity-60';
 const PRE_CLASS =
   'max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-compact px-3 py-2 font-mono text-xs leading-relaxed';
 
@@ -141,7 +141,7 @@ export function CodeRunAgain({ conversationId, language, code }: CodeRunAgainPro
         <div className="flex flex-col gap-2" aria-live="polite">
           <div>
             <p className="mb-1 text-xs font-medium text-muted-foreground">{OUTPUT_LABEL}</p>
-            <pre className={cn(PRE_CLASS, 'bg-background/60 text-foreground')}>
+            <pre className={cn(PRE_CLASS, 'bg-background text-foreground')}>
               {result.output || NO_OUTPUT}
             </pre>
           </div>
@@ -153,7 +153,7 @@ export function CodeRunAgain({ conversationId, language, code }: CodeRunAgainPro
               <pre
                 className={cn(
                   PRE_CLASS,
-                  'border border-[var(--chat-destructive)]/20 bg-[var(--chat-destructive)]/5 text-[var(--chat-destructive-text)]',
+                  'border border-[var(--chat-border)] bg-[var(--chat-surface-hover)] text-[var(--chat-destructive-text)]',
                 )}
               >
                 {result.error}
@@ -167,7 +167,7 @@ export function CodeRunAgain({ conversationId, language, code }: CodeRunAgainPro
                 key={index}
                 src={`data:image/png;base64,${image}`}
                 alt={`Code output ${index + 1}`}
-                className="max-w-full rounded-compact border border-border/40"
+                className="max-w-full rounded-compact border border-border"
               />
             ))}
         </div>

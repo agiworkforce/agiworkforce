@@ -237,7 +237,7 @@ function GeneratingCard({
           <span className="text-xs text-muted-foreground">Generating with {modelLabel}</span>
         )}
         <span className="text-xs tabular-nums text-muted-foreground">
-          Waiting for the image provider ·{' '}
+          Waiting for the image provider,{' '}
           <span aria-live="off">{formatElapsed(elapsedSeconds)}</span> elapsed
         </span>
       </div>
@@ -305,20 +305,20 @@ export function ShareModal({ imageUrl, prompt, onClose, mediaKind = 'image' }: S
       aria-modal="true"
       aria-label={`Share ${mediaKind}`}
     >
-      <div className="relative w-full max-w-sm rounded-2xl border border-border/40 bg-card p-6 shadow-e4">
+      <div className="relative w-full max-w-sm rounded-2xl border border-border bg-card p-6">
         <div className="mb-4 flex items-start justify-between gap-2">
           <h2 className="text-h5 text-foreground">{title}</h2>
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 rounded-full p-1.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+            className="shrink-0 rounded-compact p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mb-5 overflow-hidden rounded-xl border border-border/30 bg-muted/30">
+        <div className="mb-5 overflow-hidden rounded-xl border border-border bg-card">
           {mediaKind === 'video' ? (
             <video
               src={imageUrl}
@@ -342,7 +342,7 @@ export function ShareModal({ imageUrl, prompt, onClose, mediaKind = 'image' }: S
             <button
               type="button"
               onClick={() => void handleCopy()}
-              className="flex h-12 w-12 items-center justify-center rounded-full border border-border/40 bg-muted/50 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               aria-label={copyFailed ? 'Copying the link failed' : 'Copy link'}
             >
               {copied ? <Check className="h-5 w-5 text-primary" /> : <Copy className="h-5 w-5" />}
@@ -356,7 +356,7 @@ export function ShareModal({ imageUrl, prompt, onClose, mediaKind = 'image' }: S
             <button
               type="button"
               onClick={handleDownload}
-              className="flex h-12 w-12 items-center justify-center rounded-full border border-border/40 bg-muted/50 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               aria-label={`Download ${mediaKind}`}
             >
               <Download className="h-5 w-5" />
@@ -623,18 +623,18 @@ function EditPanel({
         aria-modal="true"
         aria-label="Revise this image"
         className={cn(
-          'flex flex-col border-s border-border/30',
+          'flex flex-col border-s border-border',
           'bg-card',
           'fixed inset-y-0 end-0 z-[var(--z-overlay-panel)] w-full sm:max-w-[480px]',
           'animate-in slide-in-from-right duration-moved',
         )}
       >
-        <div className="flex items-center justify-between border-b border-border/30 px-4 py-3">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={onClose}
-              className="shrink-0 rounded-full p-1 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+              className="shrink-0 rounded-compact p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
               aria-label="Close"
             >
               <X className="h-4 w-4" />
@@ -650,7 +650,7 @@ function EditPanel({
                 onClick={() => setShowAspectMenu((p) => !p)}
                 disabled={generating || retryBlocked}
                 className={cn(
-                  'flex h-7 items-center gap-1 rounded-lg border border-border/40 px-2 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground',
+                  'flex h-7 items-center gap-1 rounded-lg border border-border px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
                   (generating || retryBlocked) && 'cursor-not-allowed opacity-50',
                 )}
                 aria-haspopup="menu"
@@ -666,7 +666,7 @@ function EditPanel({
                   ref={aspectMenuRef}
                   role="menu"
                   aria-label="Aspect ratio"
-                  className="absolute end-0 top-full z-[var(--z-dropdown)] mt-1 w-44 rounded-xl border border-border/60 bg-popover p-1 shadow-e4"
+                  className="absolute end-0 top-full z-[var(--z-dropdown)] mt-1 w-44 rounded-xl border border-border bg-popover p-1 shadow-e4"
                 >
                   {aspectOptions.map((opt) => (
                     <button
@@ -679,9 +679,7 @@ function EditPanel({
                       className={cn(
                         'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
                         (generating || retryBlocked) && 'cursor-not-allowed opacity-50',
-                        currentAspect === opt.id
-                          ? 'bg-primary/10 text-primary'
-                          : 'hover:bg-muted/60',
+                        currentAspect === opt.id ? 'bg-muted text-primary' : 'hover:bg-muted',
                       )}
                     >
                       <span className="flex-1 text-start">{opt.label}</span>
@@ -697,7 +695,7 @@ function EditPanel({
             <button
               type="button"
               onClick={onShare}
-              className="flex h-7 items-center gap-1 rounded-lg border border-border/40 px-2 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+              className="flex h-7 items-center gap-1 rounded-lg border border-border px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <Share2 className="h-3 w-3" />
               <span>Share</span>
@@ -706,7 +704,7 @@ function EditPanel({
             <button
               type="button"
               onClick={handleDownload}
-              className="flex h-7 w-7 items-center justify-center rounded-lg border border-border/40 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+              className="flex h-7 w-7 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               aria-label="Download"
             >
               <Download className="h-3.5 w-3.5" />
@@ -714,7 +712,7 @@ function EditPanel({
           </div>
         </div>
 
-        <div className="flex flex-1 flex-col items-center justify-center overflow-hidden bg-muted/40 p-4">
+        <div className="flex flex-1 flex-col items-center justify-center overflow-hidden bg-muted p-4">
           {/* The image itself carries the new prompt as its alt text, which a
               screen reader only reaches by navigating to it. This says, at the
               moment it happens, that the request started and that it landed. */}
@@ -733,7 +731,7 @@ function EditPanel({
             <img
               src={currentUrl}
               alt="Generated image"
-              className="max-h-full max-w-full rounded-xl object-contain shadow-lg"
+              className="max-h-full max-w-full rounded-xl object-contain"
             />
           )}
           {genError && (
@@ -743,7 +741,7 @@ function EditPanel({
           )}
         </div>
 
-        <div className="border-t border-border/30 p-3 space-y-2">
+        <div className="border-t border-border p-3 space-y-2">
           <p className="px-1 text-caption leading-snug text-muted-foreground">
             {canEdit
               ? selecting
@@ -764,10 +762,10 @@ function EditPanel({
                   : 'This image model cannot revise an existing image'
               }
               className={cn(
-                'flex h-7 items-center rounded-lg border border-border/40 px-2.5 text-xs text-muted-foreground transition-colors',
+                'flex h-7 items-center rounded-lg border border-border px-2.5 text-xs text-muted-foreground transition-colors',
                 !canEdit || generating || retryBlocked
                   ? 'cursor-not-allowed opacity-50'
-                  : 'hover:bg-muted/60 hover:text-foreground',
+                  : 'hover:bg-muted hover:text-foreground',
               )}
             >
               Variation
@@ -791,11 +789,11 @@ function EditPanel({
                   className={cn(
                     'flex h-7 items-center rounded-lg border px-2.5 text-xs transition-colors',
                     selecting
-                      ? 'border-primary/40 bg-primary/10 text-primary'
-                      : 'border-border/40 text-muted-foreground',
+                      ? 'border-border bg-muted text-primary'
+                      : 'border-border text-muted-foreground',
                     generating || retryBlocked || (maskFile && !selecting)
                       ? 'cursor-not-allowed opacity-50'
-                      : 'hover:bg-muted/60 hover:text-foreground',
+                      : 'hover:bg-muted hover:text-foreground',
                   )}
                 >
                   {selecting ? 'Cancel selection' : 'Select area'}
@@ -804,7 +802,7 @@ function EditPanel({
                   <button
                     type="button"
                     onClick={clearSelection}
-                    className="flex h-7 items-center rounded-lg border border-border/40 px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                    className="flex h-7 items-center rounded-lg border border-border px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     Clear selection
                   </button>
@@ -830,10 +828,10 @@ function EditPanel({
                       : 'Attach a PNG the same size as this image, transparent where the model should redraw'
                   }
                   className={cn(
-                    'flex h-7 items-center rounded-lg border border-border/40 px-2.5 text-xs text-muted-foreground transition-colors',
+                    'flex h-7 items-center rounded-lg border border-border px-2.5 text-xs text-muted-foreground transition-colors',
                     generating || retryBlocked || selecting
                       ? 'cursor-not-allowed opacity-50'
-                      : 'hover:bg-muted/60 hover:text-foreground',
+                      : 'hover:bg-muted hover:text-foreground',
                   )}
                 >
                   {maskFile ? 'Replace mask' : 'Add mask'}
@@ -845,7 +843,7 @@ function EditPanel({
                       type="button"
                       onClick={() => setMaskFile(null)}
                       aria-label="Remove mask"
-                      className="rounded-full p-0.5 hover:bg-muted/60 hover:text-foreground"
+                      className="rounded-compact p-0.5 hover:bg-muted hover:text-foreground"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -865,7 +863,7 @@ function EditPanel({
             </p>
           ) : null}
 
-          <div className="flex items-center gap-2 rounded-xl border border-border/40 bg-[var(--chat-bg-elevated)] px-3 py-2 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]">
+          <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 focus-within:border-[color:var(--rule-strong)]">
             <input
               ref={editInputRef}
               type="text"
@@ -941,7 +939,7 @@ function ResultCard({
   const ratioText = aspectRatio && aspectRatio !== 'auto' ? aspectRatio : null;
   const captionText =
     modelLabel && showModelName
-      ? `Generated with ${modelLabel}${ratioText ? ` · ${ratioText}` : ''}`
+      ? `Generated with ${modelLabel}${ratioText ? `, ${ratioText}` : ''}`
       : ratioText;
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const [loadedImage, setLoadedImage] = useState<string | null>(null);
@@ -1001,7 +999,7 @@ function ResultCard({
     <div className="mt-3 w-full max-w-[420px]">
       <div
         className={cn(
-          'group relative overflow-hidden rounded-2xl border border-border/30 bg-muted/20',
+          'group relative overflow-hidden rounded-2xl border border-border bg-card',
           !imgError && !imgLoaded && imageAspectClass(aspectRatio),
         )}
         data-generated-image-state={imgError ? 'failed' : imgLoaded ? 'loaded' : 'loading'}
@@ -1021,7 +1019,7 @@ function ResultCard({
                   setFailedImage(null);
                   setLoadedImage(null);
                 }}
-                className="rounded-full border border-border/60 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/60"
+                className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
               >
                 Retry
               </button>
@@ -1069,7 +1067,7 @@ function ResultCard({
                 <button
                   type="button"
                   onClick={onEdit}
-                  className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-[var(--scrim)] px-3 py-1.5 text-xs font-medium text-[color:var(--scrim-on-fill)] transition-opacity hover:opacity-85"
+                  className="pointer-events-auto flex items-center gap-1.5 rounded-md bg-[var(--scrim)] px-3 py-1.5 text-xs font-medium text-[color:var(--scrim-on-fill)] transition-opacity hover:opacity-85"
                   title="Revise this image"
                 >
                   <Pencil className="h-3 w-3" />
@@ -1094,7 +1092,7 @@ function ResultCard({
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className="flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+          className="flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           aria-label={copyFailed ? 'Copying the image failed' : 'Copy image'}
           title="Copy image"
         >
@@ -1113,7 +1111,7 @@ function ResultCard({
             ref={moreTriggerRef}
             type="button"
             onClick={() => setShowMore((p) => !p)}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label="More actions"
             aria-haspopup="menu"
             aria-expanded={showMore}
@@ -1125,7 +1123,7 @@ function ResultCard({
               ref={morePanelRef}
               role="menu"
               aria-label="More actions"
-              className="absolute bottom-full start-0 z-[var(--z-dropdown)] mb-1 w-40 rounded-xl border border-border/60 bg-popover p-1 shadow-e4"
+              className="absolute bottom-full start-0 z-[var(--z-dropdown)] mb-1 w-40 rounded-xl border border-border bg-popover p-1 shadow-e4"
             >
               {modelLabel && (
                 <p
@@ -1142,7 +1140,7 @@ function ResultCard({
                   handleDownload();
                   setShowMore(false);
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-muted/60"
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-muted"
               >
                 <Download className="h-3.5 w-3.5" />
                 Download
@@ -1154,7 +1152,7 @@ function ResultCard({
                   onShare();
                   setShowMore(false);
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-muted/60"
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-muted"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 Share
@@ -1167,7 +1165,7 @@ function ResultCard({
                     onEdit();
                     setShowMore(false);
                   }}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-muted/60"
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-muted"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   New version
@@ -1181,7 +1179,7 @@ function ResultCard({
                     onKeep();
                     setShowMore(false);
                   }}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-muted/60"
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-muted"
                 >
                   <Library className="h-3.5 w-3.5" />
                   Save to Library
@@ -1197,7 +1195,7 @@ function ResultCard({
               type="button"
               onClick={version.onPrevious}
               disabled={version.index === 0}
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:h-11 pointer-coarse:w-11"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:h-11 pointer-coarse:w-11"
               aria-label="Previous version"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
@@ -1212,7 +1210,7 @@ function ResultCard({
               type="button"
               onClick={version.onNext}
               disabled={version.index === version.total - 1}
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:h-11 pointer-coarse:w-11"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:h-11 pointer-coarse:w-11"
               aria-label="Next version"
             >
               <ChevronRight className="h-3.5 w-3.5" />
@@ -1312,7 +1310,7 @@ export function ImageGenerationCard({
   if (!imageUrl) {
     return (
       <div
-        className="mt-3 flex w-full max-w-[420px] items-center justify-between gap-3 rounded-xl border border-border/50 bg-muted/20 px-4 py-3"
+        className="mt-3 flex w-full max-w-[420px] items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3"
         role="status"
         aria-label="Image generation stopped"
       >
@@ -1331,7 +1329,7 @@ export function ImageGenerationCard({
         {onRegenerate && prompt ? (
           <button
             type="button"
-            className="shrink-0 rounded-lg border border-border/60 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-60"
+            className="shrink-0 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
             disabled={retryBlocked}
             aria-live="polite"
             onClick={() => {

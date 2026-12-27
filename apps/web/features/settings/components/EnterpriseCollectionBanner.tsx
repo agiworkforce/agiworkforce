@@ -33,7 +33,7 @@ const WARNING_STYLE: React.CSSProperties = {
 const DESTRUCTIVE_STYLE: React.CSSProperties = {
   padding: 'var(--space-3) var(--space-3)',
   borderRadius: 'var(--radius-md)',
-  border: '1px solid var(--settings-destructive-text)',
+  border: '1px solid var(--settings-border)',
   color: 'var(--settings-destructive-text)',
   fontSize: 13,
   lineHeight: 1.5,

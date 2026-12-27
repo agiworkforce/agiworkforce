@@ -29,7 +29,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | With nothing published: "Ask AGI to build an app, then Publish it from the artifact panel." and "Start a chat" | 15 s |
+| 1 | Look | With nothing published: "No sites yet", "Ask AGI to build an app, then publish it from the artifact panel." and "Start a chat" | 15 s |
 | 2 | Click "Start a chat" | A new chat | 10 s |
 | 3 | Type `QA html` | The words are in the message box | 2 s |
 | 4 | Press Return | An answer with a small web page titled "Test page" and its panel or card | 30 s |

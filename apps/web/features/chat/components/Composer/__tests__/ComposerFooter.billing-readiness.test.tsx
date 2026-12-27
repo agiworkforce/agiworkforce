@@ -293,7 +293,7 @@ describe('ComposerFooter · plan claims wait for billing readiness', () => {
     expect(shortListUpgradeClaims()).toEqual([]);
   });
 
-  it('expands the Free section and marks paid models Upgrade to use for a signed-out visitor', () => {
+  it('expands the Free section and marks paid models with the plan they need for a signed-out visitor', () => {
     billingState.unauthenticated = true;
 
     render(<ComposerFooter />);
@@ -305,10 +305,10 @@ describe('ComposerFooter · plan claims wait for billing readiness', () => {
     expect(
       within(screen.getByTestId('popover-content')).getByRole('button', { name: /Free Router/i }),
     ).toBeVisible();
-    expect(premiumRowLabel()).toBe('Premium Model - Upgrade to use, Premium');
+    expect(premiumRowLabel()).toBe('Premium Model - Needs Premium');
   });
 
-  it('expands the Free section and marks paid models Upgrade to use on the free plan', () => {
+  it('expands the Free section and marks paid models with the plan they need on the free plan', () => {
     billingState.subscription = { tier: 'free' };
 
     render(<ComposerFooter />);
@@ -320,6 +320,6 @@ describe('ComposerFooter · plan claims wait for billing readiness', () => {
     expect(
       within(screen.getByTestId('popover-content')).getByRole('button', { name: /Free Router/i }),
     ).toBeVisible();
-    expect(premiumRowLabel()).toBe('Premium Model - Upgrade to use, Premium');
+    expect(premiumRowLabel()).toBe('Premium Model - Needs Premium');
   });
 });

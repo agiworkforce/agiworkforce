@@ -36,7 +36,7 @@ describe('ApprovalHistoryPanel', () => {
     const rows = within(screen.getByRole('list', { name: 'Approval history entries' }));
     expect(rows.getByText(/Save a memory/)).toBeInTheDocument();
     expect(rows.getByText(/Create a scheduled task/)).toBeInTheDocument();
-    expect(rows.getByText(/GitHub · Create Issue/)).toBeInTheDocument();
+    expect(rows.getByText(/Create Issue in GitHub/)).toBeInTheDocument();
     expect(screen.queryByText(/_/)).toBeNull();
   });
 });

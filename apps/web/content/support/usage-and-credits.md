@@ -65,6 +65,6 @@ in-flight response finishes.
 
 ## Free routing
 
-The free lane is offered as **Auto (free) · community models, capacity varies**.
+The free lane is offered as **Auto (free), community models, capacity varies**.
 Its capacity is not guaranteed, which is what "capacity varies" means, so a free
 request can be refused when a paid one would not be.

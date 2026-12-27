@@ -4,7 +4,12 @@ import { useMemo } from 'react';
 import { Button, SearchInput, Spinner } from '@agiworkforce/ui';
 import type { DirectoryAdapter, DirectorySectionKey } from '@agiworkforce/ui';
 import { usePluginsSections } from '../hooks/usePluginsSections';
-import { buildPluginsRows, matchesPluginsQuery, type PluginsRow } from '../lib/plugins-pane-model';
+import {
+  rowMeta,
+  buildPluginsRows,
+  matchesPluginsQuery,
+  type PluginsRow,
+} from '../lib/plugins-pane-model';
 import {
   PLUGINS_DIRECTORY_ADDED_LABEL,
   PLUGINS_DIRECTORY_CONNECTED_LABEL,
@@ -17,7 +22,6 @@ import {
   PLUGINS_DIRECTORY_YOURS_HEADING,
   PLUGINS_KIND_FAILED_COPY,
   PLUGINS_LOADING_LABEL,
-  PLUGINS_META_SEPARATOR,
   PLUGINS_NO_MATCH_COPY,
 } from '../plugins-pane-copy';
 import { PluginEntryIcon } from './PluginEntryIcon';
@@ -48,8 +52,7 @@ function DirectoryTile({ row, onOpen }: { row: PluginsRow; onOpen: (row: Plugins
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium text-foreground">{row.name}</span>
           <span className="block truncate text-sm text-muted-foreground">
-            {row.description ||
-              [row.kindLabel, row.publisher].filter(Boolean).join(PLUGINS_META_SEPARATOR)}
+            {row.description || rowMeta(row)}
           </span>
         </span>
         {state ? <span className="shrink-0 text-sm text-muted-foreground">{state}</span> : null}

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
+import { idleRuntimePool } from './idleRuntimePool';
 import { formatPrivacyModeLabel } from '@agiworkforce/types';
 import {
   ChatStateManager,
@@ -58,6 +59,7 @@ function makeHarness(localModels: Array<{ id: string; provider: 'ollama' | 'lmst
     offers: vi.fn().mockResolvedValue(false),
   };
   const pool = {
+    ...idleRuntimePool(),
     forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
   } as unknown as LocalRuntimePool;
   const context = new vscode.ExtensionContext();

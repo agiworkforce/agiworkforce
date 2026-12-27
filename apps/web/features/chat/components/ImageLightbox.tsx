@@ -181,7 +181,7 @@ export function ImageLightbox({ images, initialIndex = 0, onClose, onEdit }: Ima
             type="button"
             onClick={onEdit}
             className={cn(
-              'flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium',
+              'flex h-9 items-center gap-1.5 rounded-md px-3 text-xs font-medium',
               'bg-white/10 text-[color:var(--scrim-on-fill)] hover:bg-white/20 transition-colors',
             )}
             aria-label="Edit image"

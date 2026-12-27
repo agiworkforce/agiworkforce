@@ -81,7 +81,7 @@ function ReviewEntry({
         )}
       </p>
       <p className="text-xs text-muted-foreground">
-        <span className="font-mono">{item.referenceId}</span> · Reason: {item.reason}
+        <span className="font-mono">{item.referenceId}</span>, {item.reason.replaceAll('_', ' ')}
       </p>
       <div className="flex flex-wrap gap-2">
         {item.ticketId ? (
@@ -132,7 +132,7 @@ function ReviewEntry({
               type="button"
               onClick={ask}
               disabled={busy}
-              className="inline-flex min-h-9 items-center gap-2 rounded-full bg-foreground px-4 text-sm text-background disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-9 items-center gap-2 rounded-md bg-foreground px-4 text-sm text-background disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {busy ? <Spinner size="sm" /> : null}
               Mark reviewed

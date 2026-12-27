@@ -116,7 +116,7 @@ First run: to confirm
 | 3 | Click "Manage cards" | Stripe's customer page on "Overview"; the cards are under "Wallet" | 30 s |
 | 4 | Look at the top of Stripe's page before anything is typed | The page shows no "Test mode" words; its address holds "secret=test_" | 5 s |
 | 5 | Click Stripe's link that goes back | The Billing page of this Mac, where you came from | 20 s |
-| 6 | Open `http://localhost:3000/billing/invoices` | "Invoices and receipts", a note with a link "Settings, Billing", a table "Date", "Invoice", "Total", "Status", "Receipt" with "View" and "PDF", then "Credit purchases" | 30 s |
+| 6 | Open `http://localhost:3000/billing/invoices` | "Invoices and receipts", a note with a link "billing settings", a table "Date", "Invoice", "Total", "Status", "Receipt" with "View" and "PDF", then "Credit purchases" | 30 s |
 | 7 | Click "PDF" | The invoice file opens or is saved | 30 s |
 | 8 | Click "Settings, Billing" | The Billing page | 20 s |
 | 9 | Resize the window to 390 by 844 | The window is narrow | 3 s |
@@ -179,7 +179,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Look at the block "Buy credits" | "Credits you buy are added to your balance", "Purchased credits expire 12 months after purchase, or 6 months in Japan.", "refund policy" and "Up to $2,000 a day." | 30 s |
 | 2 | Look at the packs | "800 credits" "$10", "1,600 credits" "$20", "4,000 credits" "Save 5%" "$47.50", "8,000 credits" "Save 10%" "$90", "20,000 credits" "Save 10%" "$225" | 5 s |
-| 3 | Look under the packs | "$10 · Tax calculated at checkout", "Buy 800 credits", and "Max gives you more usage for the money than this pack." with "See Max" | 5 s |
+| 3 | Look under the packs | "$10, Tax calculated at checkout", "Buy 800 credits", and "Max gives you more usage for the money than this pack." with "See Max" | 5 s |
 | 4 | Click "Other amount" | A field "Amount in US dollars" with "$" and "Whole dollars from $10 to $1,000"; "Buy credits" greyed and "Choose a pack or enter an amount" | 3 s |
 | 5 | Type `9` | Still greyed, the same hint | 2 s |
 | 6 | Clear the field | The field is empty | 2 s |

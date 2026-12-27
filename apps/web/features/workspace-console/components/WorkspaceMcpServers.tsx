@@ -243,7 +243,7 @@ export function WorkspaceMcpServers() {
         <Server
           size={16}
           aria-hidden
-          style={{ color: 'var(--text-3)', marginTop: 'var(--space-1)' }}
+          style={{ color: 'var(--text-3)', marginTop: 'var(--space-1)', flexShrink: 0 }}
         />
         <div>
           <h3 className="text-sm font-medium" style={{ color: 'var(--text-1)' }}>

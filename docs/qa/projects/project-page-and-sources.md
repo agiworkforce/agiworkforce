@@ -43,7 +43,7 @@ First run: confirmed 2026-12-26 (Mac, Chromium, test model)
 
 - Start: the page of "QA Page" (Set up MAKE-PAGE-PROJECT), signed in as `premium` (Set up SIGN-IN premium), window 1280 by 800, gate on Normal.
 - State: The project has no chat and is not pinned.
-- Anchors: an arrow "←" at the top left with the tip "Back to projects"; three dots at the top right; a picture button above the name "QA Page"; the message box "New chat in QA Page"; the tabs "Chats", "Artifacts", "Tasks", "Sources", "Scheduled".
+- Anchors: an arrow to the left at the top left with the tip "Back to projects"; three dots at the top right; a picture button above the name "QA Page"; the message box "New chat in QA Page"; the tabs "Chats", "Artifacts", "Tasks", "Sources", "Scheduled".
 
 ### Steps
 
@@ -66,7 +66,7 @@ First run: confirmed 2026-12-26 (Mac, Chromium, test model)
 | 15 | Press Return | A new chat opens and shows "Short answer from the test model." | 20 s |
 | 16 | Set up OPEN-PAGE-PROJECT | Under "Chats" one row for the new chat with its time | 15 s |
 | 17 | Click the arrow at the top left ("Back to projects") | The projects list opens | 10 s |
-| 18 | Open `http://localhost:3000/chat/projects/00000000-0000-0000-0000-000000000000` | "Back to projects", "Project not found" and "This cloud project does not exist, is unavailable to this account, or was deleted." | 15 s |
+| 18 | Open `http://localhost:3000/chat/projects/00000000-0000-0000-0000-000000000000` | "Project not found", "It does not exist, was deleted, or belongs to a different account." and the button "Back to projects" | 15 s |
 
 ### Edge cases
 
@@ -140,7 +140,7 @@ First run: to confirm
 | 3 | Click "Upload" | The Mac's file window | 5 s |
 | 4 | Choose `notes.txt` | "Upload" greys while "Uploading “notes.txt”..." with a percent shows on the page behind the window; then the window closes, with "1 source" and "notes.txt" | 30 s |
 | 5 | Look under "notes.txt" | "Indexing for search"; where no embedding service answers, as on this stack, then "The embedding provider did not respond; keyword search still works and indexing retries automatically." with "Retry indexing" | 60 s |
-| 6 | Click "+ Add sources" | The window "Add sources" | 5 s |
+| 6 | Click "Add sources" | The window "Add sources" | 5 s |
 | 7 | Click "Text input" | The window "Add text": "Title (optional)" (grey "e.g. Project notes"), "Content" (grey "Paste or type text to add as a source...") with the cursor, "Back", a greyed "Add text" | 5 s |
 | 8 | Click "Back" | "Add sources" with its choices again | 3 s |
 | 9 | Click "Text input" | The "Add text" form | 3 s |
@@ -173,7 +173,7 @@ First run: to confirm
 | 31 | Loading | Click the tab "Chats" | "No chats yet" | 15 s |
 | 32 | Loading | Click the tab "Sources" | "Loading..." for some seconds, then the two sources; never "Give AGI more context" first | 30 s |
 | 33 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 34 | Repeated press | Click "+ Add sources" | The window "Add sources" | 3 s |
+| 34 | Repeated press | Click "Add sources" | The window "Add sources" | 3 s |
 | 35 | Repeated press | Click "Text input" | The "Add text" form | 3 s |
 | 36 | Repeated press | Type `QA rapid` | The words are in "Content" | 3 s |
 | 37 | Repeated press | Rapid-click "Add text" | The button reads "Saving..." and greys; one new source "Text note.txt" | 20 s |
@@ -184,14 +184,14 @@ First run: to confirm
 | 42 | Session ends while idle | Set up SIGN-IN premium | You are signed in | 30 s |
 | 43 | Session ends mid-action | Set up OPEN-PAGE-PROJECT | The page of "QA Page" | 15 s |
 | 44 | Session ends mid-action | Click the tab "Sources" | Three sources, "notes.txt" among them | 15 s |
-| 45 | Session ends mid-action | Click "+ Add sources" | The window "Add sources" | 3 s |
+| 45 | Session ends mid-action | Click "Add sources" | The window "Add sources" | 3 s |
 | 46 | Session ends mid-action | Click "Text input" | The "Add text" form | 3 s |
 | 47 | Session ends mid-action | Type `QA half` | The words are in "Content" | 3 s |
 | 48 | Session ends mid-action | Set up SESSION-END | The first tab shows sign-in or still the window; write which | 30 s |
 | 49 | Session ends mid-action | Set up SIGN-IN premium | You are signed in | 30 s |
 | 50 | Session ends mid-action | Set up OPEN-PAGE-PROJECT | The page of "QA Page" | 15 s |
 | 51 | Session ends mid-action | Click the tab "Sources" | Three sources and no source made from "QA half" | 15 s |
-| 52 | Input limits | Click "+ Add sources" | The window "Add sources" | 3 s |
+| 52 | Input limits | Click "Add sources" | The window "Add sources" | 3 s |
 | 53 | Input limits | Click "Text input" | The "Add text" form | 3 s |
 | 54 | Input limits | Type three spaces | "Add text" stays greyed | 3 s |
 | 55 | Input limits | Run `printf '%0120dZZ' 0 \| pbcopy` | Terminal is ready for the next command | 5 s |
@@ -202,7 +202,7 @@ First run: to confirm
 | 60 | Input limits | Click the box "Content" | The cursor is in it | 2 s |
 | 61 | Input limits | Type `QA arabic` | "Add text" is no longer grey | 3 s |
 | 62 | Input limits | Click "Add text" | The new source is named "سلام.txt", after its title | 20 s |
-| 63 | Input limits | Click "+ Add sources" | The window "Add sources" | 3 s |
+| 63 | Input limits | Click "Add sources" | The window "Add sources" | 3 s |
 | 64 | Input limits | Click "Text input" | The "Add text" form with "Title (optional)" empty | 3 s |
 | 65 | Input limits | Click the box "Content" | The cursor is in it | 2 s |
 | 66 | Input limits | Type `QA note one` | "Add text" is no longer grey | 3 s |

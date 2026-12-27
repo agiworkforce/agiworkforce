@@ -57,7 +57,7 @@ export function AppearanceSection() {
                 >
                   <span
                     aria-hidden="true"
-                    className={`flex h-10 w-16 items-center justify-center rounded-lg border bg-muted transition-colors ${isActive ? 'border-foreground text-foreground ring-1 ring-inset ring-foreground' : 'border-border text-muted-foreground group-hover:text-foreground'}`}
+                    className={`flex h-10 w-16 items-center justify-center rounded-lg border border-border transition-colors ${isActive ? 'bg-[var(--chat-surface-selected)] text-foreground' : 'text-muted-foreground group-hover:text-foreground'}`}
                   >
                     <Icon className="h-4 w-4" />
                   </span>
@@ -89,8 +89,8 @@ function AccentColorRow() {
   const setAccentColor = useSettingsStore((state) => state.setAccentColor);
 
   return (
-    <SettingsPreferenceRow label="Accent colour">
-      <div className="flex gap-1.5 pointer-coarse:gap-4" role="group" aria-label="Accent colour">
+    <SettingsPreferenceRow label="Accent color">
+      <div className="flex gap-1.5 pointer-coarse:gap-4" role="group" aria-label="Accent color">
         {ACCENT_COLORS.map((accent) => {
           const isActive =
             accentColor === accent.value || (accent.value === 'default' && accentColor === 'blue');
@@ -138,7 +138,7 @@ function MotionRow() {
             onClick={() => setMotion(option.value)}
             className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
               motion === option.value
-                ? 'bg-accent text-accent-foreground ring-1 ring-inset ring-primary'
+                ? 'bg-[var(--chat-surface-selected)] text-foreground'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -250,7 +250,7 @@ function CodeThemeRow() {
   return (
     <SettingsPreferenceRow
       label="Code theme"
-      hint="Colours code blocks in dark mode. Light mode keeps high contrast."
+      hint="Colors code blocks in dark mode. Light mode keeps high contrast."
     >
       <select
         value={codeTheme}

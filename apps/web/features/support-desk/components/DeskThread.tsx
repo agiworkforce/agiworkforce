@@ -90,9 +90,9 @@ function ThreadItem({
       <div className="flex flex-col items-start gap-1">
         <span className="text-xs text-muted-foreground">
           {sentFromEmailLink(message) ? (
-            <span className="font-medium text-warning-text">Sent from an email link · </span>
+            <span className="font-medium text-warning-text">Sent from an email link, </span>
           ) : (
-            'Customer · '
+            'Customer, '
           )}
           <time dateTime={message.createdAt}>{at}</time>
         </span>
@@ -109,7 +109,7 @@ function ThreadItem({
   return (
     <div className="flex flex-col items-end gap-1">
       <span className="text-xs text-muted-foreground">
-        {label} · <time dateTime={message.createdAt}>{at}</time>
+        {label}, <time dateTime={message.createdAt}>{at}</time>
       </span>
       <div
         className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-tr-md px-3.5 py-2 text-sm ${

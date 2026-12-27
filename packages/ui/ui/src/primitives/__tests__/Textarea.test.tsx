@@ -7,14 +7,14 @@ describe('Textarea', () => {
     render(<Textarea aria-label="Bio" />);
     const el = screen.getByLabelText('Bio');
     expect(el.getAttribute('aria-invalid')).toBeNull();
-    expect(el.className).not.toContain('border-destructive');
+    expect(el.className).not.toContain('--rule-strong');
   });
 
-  it('sets aria-invalid and destructive styling when hasError is set', () => {
+  it('sets aria-invalid and a stronger grey line, never a coloured one, when hasError is set', () => {
     render(<Textarea aria-label="Bio" hasError />);
     const el = screen.getByLabelText('Bio');
     expect(el.getAttribute('aria-invalid')).toBe('true');
-    expect(el.className).toContain('border-destructive');
+    expect(el.className).toContain('border-[color:var(--rule-strong)]');
   });
 
   it('merges errorMessageId into aria-describedby', () => {

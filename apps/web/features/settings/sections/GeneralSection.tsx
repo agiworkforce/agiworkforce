@@ -215,7 +215,7 @@ export function GeneralSection() {
                   type="button"
                   onClick={() => avatarInputRef.current?.click()}
                   disabled={avatarBusy}
-                  className="rounded-full border border-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+                  className="rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
                 >
                   {avatarBusy ? 'Working…' : avatarUrl ? 'Change photo' : 'Upload photo'}
                 </button>
@@ -224,7 +224,7 @@ export function GeneralSection() {
                     type="button"
                     onClick={() => void handleAvatarRemove()}
                     disabled={avatarBusy}
-                    className="rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+                    className="rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
                   >
                     Remove
                   </button>
@@ -261,7 +261,7 @@ export function GeneralSection() {
             Response style, instructions and what AGI knows about you are in{' '}
             <SettingsSectionLink
               section="personalization"
-              className="font-medium text-foreground underline"
+              className="font-medium text-[var(--chat-accent-primary-text)] underline"
             >
               Personalization
             </SettingsSectionLink>
@@ -273,7 +273,7 @@ export function GeneralSection() {
               type="button"
               onClick={handleSave}
               disabled={!profileReady || displayName.trim().length === 0 || saving}
-              className="rounded-full bg-[var(--action-primary)] px-4 py-2 text-sm font-semibold text-[var(--action-primary-foreground)] transition-opacity disabled:cursor-not-allowed disabled:opacity-50 hover:opacity-90"
+              className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-50 hover:opacity-90"
             >
               {saving ? 'Saving...' : 'Save profile'}
             </button>
@@ -423,12 +423,12 @@ function DefaultModelRow() {
               );
           }}
           aria-label="Default model"
-          className={`${SETTINGS_SELECT_CLASS} max-w-[220px]`}
+          className={SETTINGS_SELECT_CLASS}
         >
           <option value={LAST_USED_MODEL_VALUE}>Last used</option>
           {choices.map(({ model, plan }) => (
             <option key={model.id} value={model.id}>
-              {plan ? `${model.name} · Upgrade to use (${PLAN_LABEL[plan]})` : model.name}
+              {plan ? `${model.name} (needs ${PLAN_LABEL[plan]})` : model.name}
             </option>
           ))}
         </select>
@@ -437,7 +437,7 @@ function DefaultModelRow() {
             {`${lockedChoice.name} needs ${PLAN_LABEL[lockedChoice.plan]}. `}
             <Link
               href={`/upgrade/${lockedChoice.plan}`}
-              className="font-medium text-foreground underline"
+              className="font-medium text-[var(--chat-accent-primary-text)] underline"
             >
               Upgrade to use
             </Link>
@@ -586,7 +586,11 @@ function SidebarItemsRow() {
       label="Sidebar items"
       hint="Hide anything you do not use from the left rail."
     >
-      <div className="flex flex-wrap justify-end gap-1.5" role="group" aria-label="Sidebar items">
+      <div
+        className="flex flex-wrap sm:justify-end gap-1.5"
+        role="group"
+        aria-label="Sidebar items"
+      >
         {hideable.map((destination) => {
           const visible = !hiddenNavIds.includes(destination.id);
           return (
@@ -599,7 +603,7 @@ function SidebarItemsRow() {
               onClick={() => setNavItemVisible(destination.id, !visible)}
               className={`rounded-md border px-2.5 py-1 text-xs transition-colors max-md:px-3 max-md:py-1.5 max-md:text-sm ${
                 visible
-                  ? 'border-transparent bg-accent text-accent-foreground ring-1 ring-inset ring-primary'
+                  ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
                   : 'border-border text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -735,7 +739,7 @@ function OpenSourceLicensesRow() {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="View open source licenses"
-        className="inline-flex h-8 shrink-0 items-center self-start rounded-full border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:self-auto"
+        className="inline-flex h-8 shrink-0 items-center self-start rounded-md border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:self-auto"
       >
         View
       </SettingsPageLink>
@@ -748,7 +752,7 @@ function KeyboardShortcutsRow() {
     <SettingsPreferenceRow label="Keyboard shortcuts">
       <SettingsSectionLink
         section="keyboard"
-        className="text-sm font-medium text-foreground underline"
+        className="self-start text-sm font-medium sm:self-auto text-[var(--chat-accent-primary-text)] underline"
       >
         View shortcuts
       </SettingsSectionLink>
@@ -781,7 +785,7 @@ function VoiceSpeedRow() {
             onClick={() => setVoiceSpeed(option.value)}
             className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
               voiceSpeed === option.value
-                ? 'bg-primary text-primary-foreground'
+                ? 'bg-[var(--chat-surface-selected)] text-foreground'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -819,7 +823,7 @@ function LiveVoicePaceRow() {
             onClick={() => setPace(option.value)}
             className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
               clampVoicePace(pace) === option.value
-                ? 'bg-primary text-primary-foreground'
+                ? 'bg-[var(--chat-surface-selected)] text-foreground'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -904,7 +908,7 @@ function FieldRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-stretch gap-2 border-b border-border/40 pb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+    <div className="flex flex-col items-stretch gap-2 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
       <label htmlFor={htmlFor} className="flex min-w-0 flex-col gap-0.5">
         <span className="text-sm font-medium text-foreground">{label}</span>
         {helper && <span className="text-xs text-muted-foreground">{helper}</span>}

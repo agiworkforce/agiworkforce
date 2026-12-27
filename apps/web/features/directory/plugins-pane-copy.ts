@@ -58,8 +58,7 @@ export const PLUGINS_ROW_SWITCH_PREFIX = 'Use';
 export const PLUGINS_ROW_INCLUDED_LABEL = 'Included';
 export const PLUGINS_ROW_INCLUDED_SKILLS = 'Skills';
 export const PLUGINS_ROW_INCLUDED_CONNECTORS = 'Connectors';
-export const PLUGINS_ROW_PUBLISHER_PREFIX = 'By';
-export const PLUGINS_META_SEPARATOR = ' · ';
+export const PLUGINS_ROW_PUBLISHER_PREFIX = 'by';
 
 export const PLUGINS_SHOW_MORE_PREFIX = 'Show';
 export const PLUGINS_SHOW_MORE_SUFFIX = 'more';

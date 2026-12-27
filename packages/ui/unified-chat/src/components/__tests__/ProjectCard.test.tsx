@@ -22,6 +22,13 @@ beforeEach(() => {
 const openMenu = () => userEvent.click(screen.getByRole('button', { name: 'Project options' }));
 
 describe('ProjectCard, valid HTML nesting', () => {
+  it('puts the name, the star and the menu on one middle line', () => {
+    render(<ProjectCard project={PROJECT} onDelete={vi.fn()} />);
+    const row = screen.getByText(PROJECT.name).parentElement?.parentElement;
+    expect(row?.className.split(' ')).toContain('items-center');
+    expect(row?.contains(screen.getByRole('button', { name: 'Project options' }))).toBe(true);
+  });
+
   it('does not render a <button> nested inside another <button>', () => {
     const { container } = render(<ProjectCard project={PROJECT} onDelete={vi.fn()} />);
     const nested = container.querySelectorAll('button button');
@@ -60,7 +67,7 @@ describe('ProjectCard, independent click handlers', () => {
       <ProjectCard project={{ ...PROJECT, conversationIds: undefined, conversationCount: 2 }} />,
     );
 
-    expect(screen.getByText('2 conversations')).toBeTruthy();
+    expect(screen.getByText('2 chats')).toBeTruthy();
   });
 
   it('opens the project when the card body is clicked', () => {

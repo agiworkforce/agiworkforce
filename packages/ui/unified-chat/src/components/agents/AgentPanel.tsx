@@ -353,7 +353,7 @@ function OutputsTab({ section }: { section: AgentPanelSection<AgentPanelOutput> 
                   <a
                     href={href}
                     className={cn(
-                      'min-w-0 flex-1 break-words rounded-md text-sm font-medium text-foreground underline underline-offset-4',
+                      'min-w-0 flex-1 break-words rounded-md text-sm font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-4',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       'pointer-coarse:min-h-11',
                     )}

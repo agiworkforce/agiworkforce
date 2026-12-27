@@ -5,7 +5,10 @@ import { httpStatusMessage } from '@/lib/user-error-message';
 import { SignInAgain } from './SignInAgain';
 
 export const SETTINGS_SELECT_CLASS =
-  'h-8 w-full min-w-0 truncate rounded-md border border-border bg-background px-2 text-sm text-foreground sm:w-auto';
+  'h-8 w-full min-w-0 truncate rounded-md border border-border bg-background px-2 text-sm text-foreground sm:w-56 sm:shrink-0';
+
+/** Rows under one another with a hairline between them. */
+export const SETTINGS_ROWS_CLASS = 'flex flex-col divide-y divide-border *:py-4';
 
 export function PreferenceSyncNotice() {
   const { error, retry } = useCloudSettingsSyncStatus();
@@ -36,17 +39,23 @@ export function SettingsPreferenceRow({
   label,
   hint,
   hintId,
+  htmlFor,
   children,
 }: {
   label: string;
   hint?: string;
   hintId?: string;
+  /** The field this row names, when the field does not name itself. */
+  htmlFor?: string;
   children: React.ReactNode;
 }) {
+  const Label = htmlFor ? 'label' : 'span';
   return (
-    <div className="flex min-h-9 flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+    <div className="flex min-h-9 flex-col items-stretch gap-2 has-[[role=switch]]:flex-row has-[[role=switch]]:items-center has-[[role=switch]]:justify-between has-[[role=switch]]:gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
       <span className={`flex min-w-0 flex-col gap-0.5 ${hint ? '' : 'sm:shrink-0'}`}>
-        <span className="text-sm text-foreground">{label}</span>
+        <Label htmlFor={htmlFor} className="text-sm text-foreground">
+          {label}
+        </Label>
         {hint && (
           <span id={hintId} className="text-xs text-muted-foreground">
             {hint}

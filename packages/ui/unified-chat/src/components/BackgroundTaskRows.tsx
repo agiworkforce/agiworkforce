@@ -127,7 +127,7 @@ export function BackgroundTaskRows({
         return (
           <div
             key={row.taskId}
-            className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm"
+            className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2 text-sm"
           >
             <div className="flex min-w-0 items-center gap-2">
               {tone === 'running' ? (
@@ -150,7 +150,7 @@ export function BackgroundTaskRows({
                       ? UNLISTED_STATUS_LABEL
                       : UNREAD_STATUS_LABEL}
                   {task?.statusMessage ? (
-                    <span title="Written by the connector">{` · ${task.statusMessage}`}</span>
+                    <span title="Written by the connector">{`, ${task.statusMessage}`}</span>
                   ) : null}
                 </p>
               </div>

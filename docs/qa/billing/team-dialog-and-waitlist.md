@@ -41,7 +41,7 @@ First run: to confirm
 | 1 | Click "Team & Enterprise" | The Team card says "Team starts as a new plan. Contact sales to move from Premium, or get Team here after Premium ends.", with "Contact sales" and no "Get Team" button | 5 s |
 | 2 | Click "Contact sales" in the Team card | The contact sales page | 20 s |
 | 3 | Press the browser's back button | The pricing page | 20 s |
-| 4 | Look for the dialog that changes seats | BLOCKED here: "Change seats" with "Order details", "Renews " a date, "Add a promotion code", "Cancel", "Confirm · 3 seats" and "Changing seats…" need an account on Team. The same dialog reads "Upgrade to Max" with "Confirm and pay " an amount and "Upgrading…" when Max is chosen in the Upgrade dialog of the chat; "Start Max · pay " an amount needs a plan with no card charge, and "Start free trial" needs an invite | 2 s |
+| 4 | Look for the dialog that changes seats | BLOCKED here: "Change seats" with "Order details", "Renews " a date, "Add a promotion code", "Cancel", "Confirm, 3 seats" and "Changing seats…" need an account on Team. The same dialog reads "Upgrade to Max" with "Confirm and pay " an amount and "Upgrading…" when Max is chosen in the Upgrade dialog of the chat; "Start Max · pay " an amount needs a plan with no card charge, and "Start free trial" needs an invite | 2 s |
 
 ### Edge cases
 

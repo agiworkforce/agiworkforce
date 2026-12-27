@@ -24,7 +24,7 @@ export function useModel() {
       const routedMeta = modelsById[lastRoutingDecision.routedModelId];
       const taskLabel = TASK_LABEL[lastRoutingDecision.taskType as keyof typeof TASK_LABEL];
       if (routedMeta) {
-        return taskLabel ? `${routedMeta.name} · ${taskLabel}` : routedMeta.name;
+        return taskLabel ? `${routedMeta.name}, ${taskLabel}` : routedMeta.name;
       }
     }
     if (!selectedModel) return 'Select model';

@@ -9,7 +9,6 @@
   border: 1px solid var(--chat-border-strong);
   border-radius: var(--corner-panel);
   background: var(--chat-surface-elevated);
-  box-shadow: var(--elevation-2);
   color: var(--chat-text-primary);
   font-size: 14px;
   line-height: 20px;
@@ -20,7 +19,7 @@
 }
 
 .panel:focus-visible {
-  border-color: var(--chat-accent-primary);
+  border-color: var(--chat-border-strong);
 }
 
 .header {
@@ -251,7 +250,7 @@
 
 .next .key {
   border-color: transparent;
-  background: color-mix(in srgb, var(--chat-accent-on-primary) 18%, transparent);
+  background: color-mix(in srgb, var(--chat-accent-on-primary) 18%, var(--chat-accent-primary));
   color: inherit;
 }
 

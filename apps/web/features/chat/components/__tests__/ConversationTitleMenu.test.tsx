@@ -50,6 +50,21 @@ describe('ConversationTitleMenu', () => {
     expect(trigger.textContent).toContain('Domain strategy');
   });
 
+  it('writes the title in full ink with three dots after it', () => {
+    render(
+      <ConversationTitleMenu
+        title="Domain strategy"
+        projects={projects}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    const trigger = screen.getByRole('button', { name: /conversation options/i });
+    expect(trigger).toHaveClass('text-foreground');
+    expect(trigger.textContent).toBe('Domain strategy');
+    expect(trigger.lastElementChild?.querySelectorAll('circle')).toHaveLength(3);
+  });
+
   it('stays in the header flex flow so side panels cannot overlap it', () => {
     render(
       <ConversationTitleMenu

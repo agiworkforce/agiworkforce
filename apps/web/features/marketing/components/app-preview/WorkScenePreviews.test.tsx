@@ -71,11 +71,11 @@ describe('the chat scenes are scaled, passive pictures of the web app', () => {
 
   it.each(chatScenes)('%s keeps the signed-in sidebar and the Auto picker', (_scene, make) => {
     const { container } = render(make());
-    const destinations = APP_NAV_DESTINATIONS.filter(
-      (item) => !item.adminOnly && !item.requiresHealthSpace && !item.feature,
-    ).map((item) => item.label);
-    expect(texts(container, '.agi-app-navrow')).toEqual(destinations);
-    expect(texts(container, '.agi-app-navrow[data-active]')).toEqual([destinations[0]]);
+    const direct = APP_NAV_DESTINATIONS.filter((item) => !item.onSwitch && !item.more).map(
+      (item) => item.label,
+    );
+    expect(texts(container, '.agi-app-navrow')).toEqual(['New chat', 'Search', ...direct, 'More']);
+    expect(texts(container, '.agi-app-navrow[data-active]')).toEqual([]);
     expect(container.querySelectorAll('.agi-app-session[data-active]')).toHaveLength(1);
     expect(container.querySelector('.agi-app-seg')).toBeNull();
     expect(texts(container, '.agi-app-model')).toEqual(['Auto']);
@@ -107,7 +107,7 @@ describe('the work stylesheet keeps to the web app palette and to scale', () => 
 
   it('uses only the web app tokens', () => {
     const allowed =
-      /^--(?:u|app-w|corner-pill|font-geist-mono|chat-(?:bg|sidebar-bg|input-bg|surface-hover|border|border-strong|text-primary|text-secondary|text-muted|text-placeholder|user-bubble-bg|success|success-text|destructive|destructive-text|code-bg|code-syntax-[a-z]+))$/u;
+      /^--(?:u|app-w|corner-pill|chat-font-mono|chat-(?:bg|sidebar-bg|input-bg|surface-hover|border|border-strong|text-primary|text-secondary|text-muted|text-placeholder|user-bubble-bg|success|success-text|destructive|destructive-text|code-bg|code-syntax-[a-z]+))$/u;
     const used = new Set(Array.from(css.matchAll(/var\((--[a-z0-9-]+)/gu), (match) => match[1]));
     expect(used.size).toBeGreaterThan(3);
     for (const token of used) expect(token).toMatch(allowed);
@@ -265,7 +265,9 @@ describe('Work run in the thread', () => {
     const composer = container.querySelector('.agi-app-composer') as HTMLElement;
     expect(container.querySelector('.agi-app-seg')).toBeNull();
     expect(container.querySelector('.agi-work-bar')).toBeNull();
-    expect(text(composer, '.agi-app-placeholder')).toBe('Follow up');
+    expect(text(composer, '.agi-app-placeholder')).toBe(
+      'Add a message. It waits until this is done.',
+    );
     expect(composer.querySelector('.agi-app-send.agi-app-stop svg')).not.toBeNull();
   });
 
@@ -292,12 +294,12 @@ describe('Work run in the thread', () => {
       "if (toolName === 'execute_code') return 'code-execution';",
     ]);
     expectSource('apps/web/features/chat/components/Composer/ChatComposerNew.tsx', [
-      "const TURN_ACTIVE_PLACEHOLDER = 'Follow up';",
+      "const TURN_ACTIVE_PLACEHOLDER = 'Add a message. It waits until this is done.';",
       "const sendButtonMode = isTurnActive ? 'stop' : 'send';",
     ]);
     expectSource('apps/web/features/chat/components/Composer/SendButton.tsx', [
       '<Square className="h-4 w-4" fill="currentColor" aria-hidden="true" />',
-      'rounded-full bg-foreground text-background',
+      'rounded-md bg-foreground text-background',
     ]);
   });
 });

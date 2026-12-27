@@ -158,7 +158,7 @@ describe('WorkspaceConsoleShell', () => {
     expect(document.activeElement).toBe(updatedDisclosure);
   });
 
-  it('gives every console state a phone-only row that leads back to chat', () => {
+  it('gives every console state a row that leads back to chat, at every width', () => {
     const states = [
       { role: 'owner' as const },
       { role: 'member' as const },
@@ -167,12 +167,12 @@ describe('WorkspaceConsoleShell', () => {
     ];
     for (const state of states) {
       const { unmount } = shell(state);
-      const row = screen.getByTestId('workspace-phone-top-row');
+      const row = screen.getByTestId('back-to-chat-row');
       expect(row.className).toContain('h-12');
-      expect(row.className).toContain('md:hidden');
+      expect(row.className).not.toContain('hidden');
       const back = within(row).getByRole('link', { name: 'Back to chat' });
       expect(back).toHaveAttribute('href', '/chat');
-      expect(back.className).toContain('h-11');
+      expect(back.className).toContain('pointer-coarse:h-11');
       unmount();
     }
   });

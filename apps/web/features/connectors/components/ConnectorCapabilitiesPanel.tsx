@@ -59,7 +59,7 @@ function CompatibilityDetails({ catalog }: { catalog: ConnectorCapabilityCatalog
     ),
   ];
   return (
-    <section className="rounded-lg border border-border/80 p-3" aria-label="Compatibility">
+    <section className="rounded-lg border border-border p-3" aria-label="Compatibility">
       <h4 className="text-xs font-semibold text-foreground">Compatibility</h4>
       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-caption">
         <dt className="text-muted-foreground">Protocol</dt>
@@ -112,7 +112,7 @@ function CapabilityGroup({
 }) {
   if (items.length === 0) return null;
   return (
-    <section className="rounded-lg border border-border/80 p-3">
+    <section className="rounded-lg border border-border p-3">
       <h4 className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
         {icon}
         {title} <span className="font-normal text-muted-foreground">({items.length})</span>
@@ -173,7 +173,7 @@ export function ConnectorCapabilitiesPanel({
   if (!connected) return null;
   if (loading) {
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-border/80 px-3 py-3 text-xs text-muted-foreground">
+      <div className="flex items-center gap-2 rounded-lg border border-border px-3 py-3 text-xs text-muted-foreground">
         <Spinner size="sm" className="h-3.5 w-3.5" aria-label={CAPABILITY_DISCOVERY_COPY} />
         {CAPABILITY_DISCOVERY_COPY}
       </div>
@@ -181,7 +181,7 @@ export function ConnectorCapabilitiesPanel({
   }
   if (error && needsUpdate) {
     return (
-      <div className="rounded-lg border border-border/80 px-3 py-3 text-xs text-muted-foreground">
+      <div className="rounded-lg border border-border px-3 py-3 text-xs text-muted-foreground">
         <p className="flex items-start gap-1.5">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {CONNECTOR_NEEDS_UPDATE_COPY}
@@ -191,14 +191,14 @@ export function ConnectorCapabilitiesPanel({
   }
   if (error) {
     return (
-      <div className="rounded-lg border border-border/80 px-3 py-3 text-xs text-muted-foreground">
+      <div className="rounded-lg border border-border px-3 py-3 text-xs text-muted-foreground">
         <p className="flex items-center gap-1.5">
           <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
           Live capabilities could not be loaded.
         </p>
         <button
           type="button"
-          className="mt-2 font-medium text-foreground underline"
+          className="mt-2 font-medium text-[var(--chat-accent-primary-text)] underline"
           onClick={retry}
         >
           Retry discovery
@@ -222,14 +222,14 @@ export function ConnectorCapabilitiesPanel({
   return (
     <div className="space-y-2" aria-label="Live MCP capabilities">
       <div className="flex flex-wrap items-center gap-1.5 text-caption text-muted-foreground">
-        <span className="rounded-full border border-border px-2 py-0.5">
+        <span className="rounded-compact border border-border px-2 py-0.5">
           {protocolLabel(catalog)}
         </span>
         {catalog.tasksSupported ? (
-          <span className="rounded-full border border-border px-2 py-0.5">Tasks</span>
+          <span className="rounded-compact border border-border px-2 py-0.5">Tasks</span>
         ) : null}
         {catalog.apps.length > 0 ? (
-          <span className="rounded-full border border-border px-2 py-0.5">
+          <span className="rounded-compact border border-border px-2 py-0.5">
             {translateUiPlural('settings', 'counts.connectorApps', catalog.apps.length, {
               one: '{{count}} App',
               other: '{{count}} Apps',
@@ -238,7 +238,7 @@ export function ConnectorCapabilitiesPanel({
         ) : null}
       </div>
       {nothingPublished ? (
-        <p className="rounded-lg border border-border/80 px-3 py-3 text-xs text-muted-foreground">
+        <p className="rounded-lg border border-border px-3 py-3 text-xs text-muted-foreground">
           {NO_CAPABILITIES_COPY}
         </p>
       ) : null}
@@ -302,7 +302,7 @@ export function ConnectorCapabilitiesPanel({
       />
       {selectedTool ? (
         <section
-          className="space-y-2 rounded-lg border border-border/80 p-3"
+          className="space-y-2 rounded-lg border border-border p-3"
           aria-label={`Tool ${selectedTool.name}`}
         >
           <div className="flex items-start justify-between gap-2">
@@ -338,7 +338,7 @@ export function ConnectorCapabilitiesPanel({
       ) : null}
       {pendingPromptName ? (
         <form
-          className="space-y-2 rounded-lg border border-border/80 p-3"
+          className="space-y-2 rounded-lg border border-border p-3"
           onSubmit={(event) => {
             event.preventDefault();
             publishMcpContextSelection({

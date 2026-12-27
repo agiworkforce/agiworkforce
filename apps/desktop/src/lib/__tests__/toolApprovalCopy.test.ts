@@ -33,9 +33,9 @@ describe('tool approval copy', () => {
   });
 
   it('names each risk band', () => {
-    expect(describeApprovalRisk(request({ riskLevel: 'low' }))).toBe('Low risk');
-    expect(describeApprovalRisk(request({ riskLevel: 'medium' }))).toBe('Medium risk');
-    expect(describeApprovalRisk(request({ riskLevel: 'high' }))).toBe('High risk');
+    expect(describeApprovalRisk(request({ riskLevel: 'low' }))).toBe('Minor action');
+    expect(describeApprovalRisk(request({ riskLevel: 'medium' }))).toBe('Check it first');
+    expect(describeApprovalRisk(request({ riskLevel: 'high' }))).toBe('Check it carefully');
   });
 
   it('treats only a pending user approval as answerable', () => {

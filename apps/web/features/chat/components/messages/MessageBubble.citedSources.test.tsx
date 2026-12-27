@@ -64,7 +64,7 @@ describe('MessageBubble cited sources', () => {
     );
 
     expect(screen.queryByRole('button', { name: /^View \d+ sources?$/ })).toBeNull();
-    expect(screen.queryByText(/Sources · /)).toBeNull();
+    expect(screen.queryByText(/Sources, /)).toBeNull();
   });
 
   it('keeps the four uncited results one level down, under More in the sources panel', () => {
@@ -98,7 +98,7 @@ describe('MessageBubble cited sources', () => {
     );
 
     const pill = screen.getByRole('button', { name: 'View 3 sources' });
-    expect(pill).toHaveTextContent('Sources · 3');
+    expect(pill).toHaveTextContent('Sources (3)');
 
     fireEvent.click(pill);
     const shown = useResearchPanelStore.getState().sourcesFor(CONVERSATION_ID);

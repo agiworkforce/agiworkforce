@@ -46,11 +46,11 @@ export function CodeExecutionBlock({ isExecuting, result }: CodeExecutionBlockPr
   const success = result && result.returnCode === 0;
 
   return (
-    <div className="my-2 rounded-lg border border-border/60 bg-muted/20 text-sm">
+    <div className="my-2 rounded-lg border border-border bg-card text-sm">
       {/* Header */}
       <button
         onClick={() => setExpanded((v) => !v)}
-        className="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-muted/30 rounded-lg transition-colors"
+        className="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-muted rounded-lg transition-colors"
         aria-expanded={expanded}
       >
         <Code2 className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -78,13 +78,13 @@ export function CodeExecutionBlock({ isExecuting, result }: CodeExecutionBlockPr
 
       {/* Output */}
       {expanded && result && hasOutput && (
-        <div className="border-t border-border/40 px-3 pb-3 pt-2 space-y-2">
+        <div className="border-t border-border px-3 pb-3 pt-2 space-y-2">
           {result.stdout && (
             <div>
               <p className="text-xs font-medium text-muted-foreground mb-1">Output</p>
               <pre
                 className={cn(
-                  'rounded-compact bg-background/60 px-3 py-2 text-xs font-mono leading-relaxed',
+                  'rounded-compact bg-background px-3 py-2 text-xs font-mono leading-relaxed',
                   'overflow-x-auto whitespace-pre-wrap break-words text-foreground',
                   'max-h-64 overflow-y-auto',
                 )}
@@ -99,7 +99,7 @@ export function CodeExecutionBlock({ isExecuting, result }: CodeExecutionBlockPr
               <p className="text-xs font-medium text-[var(--chat-destructive-text)] mb-1">Stderr</p>
               <pre
                 className={cn(
-                  'rounded-compact bg-[var(--chat-destructive)]/5 border border-[var(--chat-destructive)]/20 px-3 py-2',
+                  'rounded-compact bg-[var(--chat-surface-hover)] border border-[var(--chat-border)] px-3 py-2',
                   'text-xs font-mono leading-relaxed text-[var(--chat-destructive-text)]',
                   'overflow-x-auto whitespace-pre-wrap break-words',
                   'max-h-48 overflow-y-auto',
@@ -117,7 +117,7 @@ export function CodeExecutionBlock({ isExecuting, result }: CodeExecutionBlockPr
               <img
                 src={image.src}
                 alt={`Code execution output ${i + 1}`}
-                className="max-w-full rounded-compact border border-border/40"
+                className="max-w-full rounded-compact border border-border"
               />
             </div>
           ))}

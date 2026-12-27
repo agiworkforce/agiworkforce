@@ -89,7 +89,7 @@ function OwnedSharedCodeSessionPage({ token, api: injectedApi }: SharedCodeSessi
               <span className={styles['headerChip']}>
                 <span className={styles['headerChipText']}>
                   {cloudCodeRepositoryLabel(shared.repositoryUrl)}
-                  {shared.workingBranch ? ` · ${shared.workingBranch}` : ''}
+                  {shared.workingBranch ? `, ${shared.workingBranch}` : ''}
                 </span>
               </span>
             )}

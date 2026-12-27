@@ -111,109 +111,94 @@
 }
 
 .cardHead {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0.875rem 1.125rem;
-  font-size: var(--s-t-small);
-}
-
-.cardHead i {
   display: grid;
-  place-items: center;
-  inline-size: 1.625rem;
-  block-size: 1.625rem;
-  border-radius: 50%;
-  background: var(--chat-surface-hover);
-  color: var(--chat-text-secondary);
-  font-size: var(--s-t-tiny);
-  font-style: normal;
-  font-weight: 600;
+  gap: 0.25rem;
+  padding: 0.875rem 1rem 0.75rem;
 }
 
 .cardHead b {
-  font-weight: 560;
+  font-size: var(--s-t-small);
+  font-weight: 600;
 }
 
-.cardHead span {
-  margin-inline-start: auto;
+.cardHead span,
+.answers p {
   color: var(--chat-text-secondary);
   font-size: var(--s-t-tiny);
 }
 
-.cardBody {
+.change {
   display: grid;
-  gap: 0.75rem;
-  margin-inline: 0.5rem;
-  padding: 0.75rem;
-  border: 1px solid var(--chat-border);
-  border-radius: var(--s-r-control);
-  background: var(--chat-code-bg);
-  font:
-    400 var(--s-t-tiny)/1.55 var(--font-mona-mono, ui-monospace),
-    ui-monospace,
-    monospace;
-  font-variant-ligatures: none;
-}
-
-.cardBody p {
-  display: flex;
-  align-items: start;
-  gap: 0.625rem;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--chat-border-strong);
-  border-radius: var(--s-r-small);
-  background: var(--chat-surface-hover);
-}
-
-.cardBody p[data-high] {
-  border-color: var(--chat-text-primary);
-  background: var(--chat-bg);
-}
-
-.cardBody svg {
-  flex: none;
-  inline-size: 1rem;
-  block-size: 1rem;
-  margin-block-start: 0.125rem;
-}
-
-.cardBody pre {
+  gap: 0.375rem;
   margin: 0;
-  padding: 0.25rem 0.75rem;
-  font: inherit;
-  white-space: pre-wrap;
+  padding: 0.75rem 1rem;
+  border-block: 1px solid var(--chat-border);
+  background: var(--chat-bg);
+  font-size: var(--s-t-tiny);
+}
+
+.change div {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.change dt {
+  min-inline-size: 4rem;
+  color: var(--chat-text-secondary);
+}
+
+.change dd {
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .answers {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 0.5rem;
-  padding: 0.875rem 0.5rem 0.5rem;
+  min-block-size: 4.25rem;
+  padding: 0.75rem 1rem;
+}
+
+.answers p {
+  margin-inline-end: auto;
 }
 
 .answers button {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
-  padding-inline: 1.125rem;
+  padding-inline: 0.875rem;
   border: 1px solid var(--chat-border-strong);
   border-radius: var(--corner-field);
-  background: var(--chat-bg);
+  background: none;
   font-size: var(--s-t-note);
   font-weight: 540;
   cursor: pointer;
-  transition:
-    background-color var(--s-quick) linear,
-    transform var(--s-move) var(--s-out);
+  transition: background-color var(--s-quick) linear;
 }
 
-.answers button:active {
-  transform: scale(0.97);
+.answers button[data-allow] {
+  border-color: var(--action-primary);
+  background: var(--action-primary);
+  color: var(--action-primary-foreground);
 }
 
-.answers button[data-first] {
-  border-color: var(--chat-text-primary);
-  background: var(--chat-text-primary);
-  color: var(--chat-bg);
+.answers svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.further {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 
 .standingBody {
@@ -227,15 +212,15 @@
 }
 
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .inChat[data-act='wait'] :global(.agi-scene-tool) {
+  .inChat[data-act='wait'] :global(.agi-scene-question) {
     opacity: 0;
   }
 
-  .inChat[data-act='run'] :global(.agi-scene-tool) {
+  .inChat[data-act='run'] :global(.agi-scene-question) {
     animation: ask 560ms var(--s-out) 500ms both;
   }
 
-  .inChat[data-act='run'] :global(.agi-scene-tool-actions) {
+  .inChat[data-act='run'] :global(.agi-scene-question-answers) {
     animation: ask 420ms var(--s-out) 1000ms both;
   }
 
@@ -448,7 +433,7 @@
 }
 
 @media (hover: hover) {
-  .answers button:not([data-first]):hover {
+  .answers button:not([data-allow]):hover {
     background: var(--chat-surface-hover);
   }
 }

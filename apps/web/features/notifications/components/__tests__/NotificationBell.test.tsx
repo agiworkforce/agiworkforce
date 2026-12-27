@@ -69,6 +69,15 @@ describe('NotificationBell', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('marks an unread one by a bold title alone, without a dot or a colour', async () => {
+    render(<NotificationBell />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
+    await waitFor(() => expect(document.querySelector('[data-unread]')).not.toBeNull());
+    const unread = document.querySelector('[data-unread]')!;
+    expect(unread.querySelector('.font-semibold')).not.toBeNull();
+    expect(unread.querySelector('[class*="rounded-full"], [class*="accent-primary"]')).toBeNull();
+  });
+
   it('announces the unread count on the trigger', async () => {
     render(<NotificationBell />);
     expect(

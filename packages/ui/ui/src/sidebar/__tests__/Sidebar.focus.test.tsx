@@ -1,0 +1,142 @@
+import { useState } from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Sidebar, type SidebarProps } from '../Sidebar';
+import type { SidebarSession } from '../types';
+
+const chat = (id: string, extra: Partial<SidebarSession> = {}): SidebarSession => ({
+  id,
+  title: `Chat ${id}`,
+  updatedAt: new Date(Date.UTC(2026, 11, 26, 12, 0, 60 - Number(id))).toISOString(),
+  ...extra,
+});
+
+function sidebar(props: Partial<SidebarProps> = {}) {
+  return (
+    <Sidebar
+      sessions={[chat('1'), chat('2')]}
+      onNewChat={vi.fn()}
+      onOpenSearch={vi.fn()}
+      onSelect={vi.fn()}
+      onRename={vi.fn()}
+      onDelete={vi.fn()}
+      onTogglePin={vi.fn()}
+      {...props}
+    />
+  );
+}
+
+const row = (id: string) => screen.getByRole('button', { name: `Chat ${id}` });
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('the arrow keys and the list', () => {
+  it('leaves them to whatever holds the keyboard outside the list', () => {
+    const onSelect = vi.fn();
+    render(
+      <>
+        <div tabIndex={-1} data-testid="question">
+          <button type="button">Allow</button>
+        </div>
+        {sidebar({ onSelect })}
+      </>,
+    );
+    for (const place of [screen.getByTestId('question'), screen.getByText('Allow')]) {
+      place.focus();
+      expect(fireEvent.keyDown(place, { key: 'ArrowDown' })).toBe(true);
+      expect(document.activeElement).toBe(place);
+      fireEvent.keyDown(place, { key: 'Enter' });
+    }
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('walks the chats from the page itself and from a chat', () => {
+    render(sidebar());
+    fireEvent.keyDown(document.body, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(row('1'));
+    fireEvent.keyDown(row('1'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(row('2'));
+  });
+
+  it('marks the chat it reached with one ring, on the chat itself', () => {
+    render(sidebar());
+    fireEvent.keyDown(document.body, { key: 'ArrowDown' });
+    const ringed = [row('1'), ...ancestors(row('1'))].filter((element) =>
+      /(^|\s)(focus-visible:)?ring-2(\s|$)/.test(element.className),
+    );
+    expect(ringed).toEqual([row('1')]);
+  });
+});
+
+function ancestors(element: HTMLElement): HTMLElement[] {
+  return element.parentElement ? [element.parentElement, ...ancestors(element.parentElement)] : [];
+}
+
+describe('the keyboard stays where it was', () => {
+  function Folding() {
+    const [collapsed, setCollapsed] = useState(false);
+    return sidebar({ collapsed, onToggleCollapse: () => setCollapsed((value) => !value) });
+  }
+
+  it('is on the button of the other state after folding and unfolding', async () => {
+    render(<Folding />);
+    for (let press = 0; press < 2; press += 1) {
+      const before = screen.getByRole('button', { name: 'Toggle sidebar' });
+      before.focus();
+      await userEvent.keyboard('{Enter}');
+      const after = screen.getByRole('button', { name: 'Toggle sidebar' });
+      expect(after).not.toBe(before);
+      expect(document.activeElement).toBe(after);
+    }
+  });
+
+  it('moves on to the first new chat once Show more has loaded', async () => {
+    const onLoadMoreSessions = vi.fn();
+    const { rerender } = render(sidebar({ hasMoreSessions: true, onLoadMoreSessions }));
+    screen.getByRole('button', { name: 'Show more' }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onLoadMoreSessions).toHaveBeenCalledTimes(1);
+
+    rerender(sidebar({ hasMoreSessions: true, isLoadingMoreSessions: true, onLoadMoreSessions }));
+    const loading = screen.getByRole('button', { name: /Loading chats/ });
+    expect(document.activeElement).toBe(loading);
+    await userEvent.keyboard('{Enter}');
+    expect(onLoadMoreSessions).toHaveBeenCalledTimes(1);
+
+    rerender(sidebar({ sessions: ['1', '2', '3', '4'].map((id) => chat(id)) }));
+    expect(document.activeElement).toBe(row('3'));
+  });
+});
+
+describe('the archived chats', () => {
+  it('include the chats of a project, and put the projects themselves away', () => {
+    render(
+      sidebar({
+        sessions: [chat('1'), chat('2', { projectId: 'shop', archived: true })],
+        projects: [{ id: 'shop', name: 'Shop' }],
+        onProjectOpen: vi.fn(),
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }));
+    expect(row('2')).toBeTruthy();
+    expect(screen.queryByText('No archived chats')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Shop' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show active' }));
+    expect(screen.getByRole('button', { name: 'Shop', expanded: false })).toBeTruthy();
+  });
+});
+
+describe('the edge of the list in a narrow window', () => {
+  it('reports the width the list has, and its first step back moves it', () => {
+    vi.stubGlobal('innerWidth', 1024);
+    const onWidthChange = vi.fn();
+    render(sidebar({ onWidthChange, width: 400 }));
+    const edge = screen.getByRole('separator');
+    expect(edge.getAttribute('aria-valuenow')).toBe('384');
+    expect(edge.getAttribute('aria-valuemax')).toBe('384');
+    fireEvent.keyDown(edge, { key: 'ArrowLeft' });
+    fireEvent.keyDown(edge, { key: 'End' });
+    expect(onWidthChange.mock.calls).toEqual([[368], [384]]);
+  });
+});

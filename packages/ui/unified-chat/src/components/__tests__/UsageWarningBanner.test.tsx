@@ -111,12 +111,12 @@ describe('UsageWarningBanner', () => {
           severity: 'warning',
           percentRemaining: 0,
           headline: 'You have used your 50 credits for this 5-hour window',
-          note: 'Now using extra usage · 999.8 credits left',
+          note: 'Now using extra usage, 999.8 credits left',
           resetLabel: null,
         }}
       />,
     );
-    const note = screen.getByText('Now using extra usage · 999.8 credits left');
+    const note = screen.getByText('Now using extra usage, 999.8 credits left');
     expect(note.className).toContain('line-clamp-2');
     expect(note.className).not.toContain('truncate');
   });

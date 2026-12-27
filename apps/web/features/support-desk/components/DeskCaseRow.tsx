@@ -49,7 +49,7 @@ export const DeskCaseRow = memo(function DeskCaseRow({
       onClick={onOpen}
       aria-current={selected ? 'true' : undefined}
       className={`flex w-full flex-col gap-1 border-b border-border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
-        selected ? 'bg-muted' : 'hover:bg-muted/50'
+        selected ? 'bg-muted' : 'hover:bg-surface-active'
       }`}
     >
       <span className="flex items-baseline justify-between gap-2">
@@ -77,7 +77,7 @@ export const DeskCaseRow = memo(function DeskCaseRow({
       <span className="flex flex-wrap items-center gap-1 pt-0.5">
         <span className={`${CHIP} font-mono`}>{row.reference}</span>
         <span className={CHIP}>{TICKET_STATUS_LABEL[row.status]}</span>
-        <span className={`${CHIP} ${urgent ? 'border-warning-fill/40 text-warning-text' : ''}`}>
+        <span className={`${CHIP} capitalize ${urgent ? 'border-border text-warning-text' : ''}`}>
           {row.priority}
         </span>
         <span className={CHIP}>{SUPPORT_CASE_CATEGORY_LABEL[row.category]}</span>
@@ -85,12 +85,12 @@ export const DeskCaseRow = memo(function DeskCaseRow({
         {row.productSurface ? <span className={CHIP}>{row.productSurface}</span> : null}
         <span className={CHIP}>{row.assignee ? row.assignee.displayName : 'Unassigned'}</span>
         {row.handler !== 'human' ? (
-          <span className={`${CHIP} border-info-fill/30 text-info-text`}>
+          <span className={`${CHIP} border-border text-foreground`}>
             {HANDLER_LABEL[row.handler]}
           </span>
         ) : null}
         {row.pendingRefund ? (
-          <span className={`${CHIP} border-warning-fill/40 text-warning-text`}>
+          <span className={`${CHIP} border-border text-warning-text`}>
             Refund {formatMoney(row.pendingRefund.amountMinor, row.pendingRefund.currency)} pending
           </span>
         ) : null}

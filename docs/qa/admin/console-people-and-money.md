@@ -36,7 +36,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/admin`, signed in as `staff`, window 1280 by 800, gate on Normal.
 - State: act only on `lane-credits` and `lane-cli`. A change asks you to sign in again: the code is `424242`.
-- Anchors: the title "Founder console", the tabs "Today" to "Operations", "Staff access" above the title, "Get help".
+- Anchors: the title "Founder console", the tabs "Today" to "Operations", "Staff access" and "Get help" beside the title, "Chat" in the row above.
 
 ### Steps
 

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+type ApprovalInboxModule = typeof import('../../components/approvals/ApprovalInbox');
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
 type ScanModule2 = typeof import('@/lib/hooks/useMediaGeneration');
@@ -220,7 +221,10 @@ vi.mock('@features/billing/components/UpgradeConfirmDialog', () => ({
   UpgradeConfirmDialog: () => null,
 }));
 vi.mock('@/features/time-focus/TimeFocusReminder', () => ({ TimeFocusReminder: () => null }));
-vi.mock('../../components/approvals/ApprovalInbox', () => ({ ApprovalInbox: () => null }));
+vi.mock('../../components/approvals/ApprovalInbox', async (importOriginal) => ({
+  ...(await importOriginal<ApprovalInboxModule>()),
+  ApprovalInbox: () => null,
+}));
 vi.mock('../../components/work-session/WorkSessionPanel', () => ({
   hasWorkSession: () => false,
   WorkSessionPanel: () => null,

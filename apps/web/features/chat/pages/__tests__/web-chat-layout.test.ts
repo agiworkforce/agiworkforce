@@ -161,6 +161,7 @@ describe('usePanelSidebarLatch', () => {
           panelOpen,
           sidebarCollapsed: useUIStore((state) => state.sidebarCollapsed),
           setSidebarCollapsed: useUIStore((state) => state.setSidebarCollapsed),
+          sidebarWidth: useUIStore((state) => state.sidebarWidth),
           panelWidth: PANEL,
         }),
       { initialProps: { panelOpen: initialPanelOpen } },
@@ -178,7 +179,7 @@ describe('usePanelSidebarLatch', () => {
     act(() => useUIStore.getState().setSidebarCollapsed(false));
   });
 
-  it('shows the rail at 1024 without persisting it, and restores 260 on close', () => {
+  it('shows the rail at 1024 without persisting it, and restores the list on close', () => {
     setViewport(1024);
     const { result, rerender } = renderLatch(false);
     expect(result.current.shownCollapsed).toBe(false);
@@ -191,6 +192,15 @@ describe('usePanelSidebarLatch', () => {
     rerender({ panelOpen: false });
     expect(result.current.shownCollapsed).toBe(false);
     expect(useUIStore.getState().sidebarCollapsed).toBe(false);
+  });
+
+  it('goes by the width the person dragged the list to', () => {
+    setViewport(1024 + 120);
+    act(() => useUIStore.getState().setSidebarWidth(272));
+    expect(renderLatch(true).result.current.shownCollapsed).toBe(false);
+    act(() => useUIStore.getState().setSidebarWidth(400));
+    expect(renderLatch(true).result.current.shownCollapsed).toBe(true);
+    act(() => useUIStore.getState().reset());
   });
 
   it('hands the sidebar back on the toggle instead of persisting a collapse', () => {

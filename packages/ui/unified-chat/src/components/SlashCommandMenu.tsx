@@ -72,8 +72,8 @@ export const SlashCommandList: React.FC<SlashCommandListProps> = ({
             aria-selected={index === selectedIndex}
             data-active={index === selectedIndex || undefined}
             className={cn(
-              'w-full text-start px-4 py-3 transition-colors border-b border-border/50 last:border-b-0',
-              index === selectedIndex ? 'bg-primary/10' : 'hover:bg-accent',
+              'w-full text-start px-4 py-3 transition-colors border-b border-border last:border-b-0',
+              index === selectedIndex ? 'bg-muted' : 'hover:bg-accent',
             )}
           >
             <div className="flex items-center gap-3">
@@ -105,7 +105,7 @@ export const SlashCommandList: React.FC<SlashCommandListProps> = ({
                     )}
                   </div>
                   {suggestion.isSkill && (
-                    <span className="ms-auto shrink-0 rounded-full bg-warning-fill/10 px-1.5 py-0.5 text-caption font-medium text-warning-text">
+                    <span className="ms-auto shrink-0 rounded-compact bg-muted px-1.5 py-0.5 text-caption font-medium text-warning-text">
                       skill
                     </span>
                   )}

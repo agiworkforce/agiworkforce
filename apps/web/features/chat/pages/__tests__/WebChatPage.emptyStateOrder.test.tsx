@@ -77,12 +77,13 @@ const usageFixture = vi.hoisted(() => ({
   usage: null as Record<string, unknown> | null,
   error: null as string | null,
   agiWork: false,
+  buckets: [] as Record<string, unknown>[],
 }));
 
 vi.mock('@/lib/hooks/useManagedUsageSummary', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getWorstUsagePercent: () => 0,
-  readManagedUsageBuckets: () => [],
+  readManagedUsageBuckets: () => usageFixture.buckets,
   useManagedUsageSummary: () => ({ usage: usageFixture.usage, error: usageFixture.error }),
 }));
 
@@ -242,7 +243,8 @@ vi.mock('@agiworkforce/unified-chat', async (importOriginal) => {
   return {
     ...actual,
     LocalByokHandoffDialog: () => null,
-    UsageWarningBanner: () => <div data-testid="usage-warning-banner" />,
+    UsageWarningBanner: ({ warning }: { warning: unknown }) =>
+      warning ? <div data-testid="usage-warning-banner" /> : null,
     useCapability: (name: Parameters<ScanModule4['useCapability']>[0]) =>
       name === 'canUseAgiWork' ? usageFixture.agiWork : actual.useCapability(name),
   };
@@ -317,6 +319,7 @@ describe('WebChatPage empty state on a new account', () => {
     usageFixture.usage = null;
     usageFixture.error = null;
     usageFixture.agiWork = false;
+    usageFixture.buckets = [];
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('{}', { status: 200 })),
@@ -427,20 +430,42 @@ describe('WebChatPage empty state on a new account', () => {
     expect(screen.getByTestId('home-starters').dataset['held']).toBe('true');
   });
 
-  it('shows the usage line under the centred block without taking room in it, and above the composer on a phone', async () => {
-    await renderAt(DESKTOP);
-    const starters = await screen.findByTestId('home-starters');
+  const usageRunsLow = () => {
+    usageFixture.usage = {};
+    usageFixture.buckets = [
+      { bucket: 'session', percentRemaining: 5, percentUsed: 95, resetAt: null },
+    ];
+  };
+
+  it.each([
+    ['a wide screen', DESKTOP],
+    ['a phone', PHONE],
+  ])('shows the usage line above the composer on %s', async (_name, viewport) => {
+    usageRunsLow();
+    await renderAt(viewport);
+    const composer = await screen.findByTestId('chat-composer');
     const line = screen.getByTestId('usage-warning-banner');
-    expect(follows(starters, line)).toBe(true);
+    expect(follows(line, composer)).toBe(true);
+
+    await act(async () => composerProps.latest.onTypingChange?.(true));
+    expect(follows(screen.getByTestId('usage-warning-banner'), composer)).toBe(true);
+  });
+
+  it('hangs a usage line that arrives under a draft below the block, so the composer stays still', async () => {
+    await renderAt(DESKTOP);
+    const composer = await screen.findByTestId('chat-composer');
+    expect(screen.queryByTestId('usage-warning-banner')).toBeNull();
+
+    await act(async () => composerProps.latest.onTypingChange?.(true));
+    usageRunsLow();
+    await act(async () => useChatStore.getState().setComposerToggles({}, null));
+    const line = screen.getByTestId('usage-warning-banner');
+    expect(follows(composer, line)).toBe(true);
     expect(line.parentElement).toHaveClass('absolute', 'top-full');
     expect(line.parentElement?.parentElement).toHaveClass('relative');
-    cleanup();
 
-    await renderAt(PHONE);
-    const composer = await screen.findByTestId('chat-composer');
-    const phoneLine = screen.getByTestId('usage-warning-banner');
-    expect(follows(phoneLine, composer)).toBe(true);
-    expect(phoneLine.parentElement).not.toHaveClass('absolute');
+    await act(async () => composerProps.latest.onTypingChange?.(false));
+    expect(follows(screen.getByTestId('usage-warning-banner'), composer)).toBe(true);
   });
 
   it('hides the starters while a past task is loaded to run again', async () => {

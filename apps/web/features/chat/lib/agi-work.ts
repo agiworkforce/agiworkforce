@@ -4,7 +4,7 @@ export const TASKS_PAGE_LABEL = 'Tasks';
 
 export const TASKS_PAGE_ROUTE = '/tasks';
 
-export const AGI_WORK_TITLE_SUFFIX = ` · ${TASK_LABEL}`;
+export const AGI_WORK_TITLE_SUFFIX = `, ${TASK_LABEL}`;
 
 export const AGI_WORK_AUTONOMY_NOTICE_BODY = 'Some tools run without asking.';
 

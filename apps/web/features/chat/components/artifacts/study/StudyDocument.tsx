@@ -106,7 +106,7 @@ export function StudyDocument({
                       onClick={() => setEditing(segment.start)}
                       data-testid="study-edit"
                     >
-                      <Pencil className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       Edit {quiz ? 'quiz' : 'cards'}
                     </Button>
                   ) : null}
@@ -119,7 +119,7 @@ export function StudyDocument({
                     }
                     data-testid="study-print"
                   >
-                    <Printer className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+                    <Printer className="h-3.5 w-3.5" aria-hidden="true" />
                     Print
                   </Button>
                 </div>

@@ -19,7 +19,7 @@ import { buildTaskDockSummary, type TaskDockOutput, type TaskDockSummary } from 
 
 const BYTES_PER_KILOBYTE = 1_024;
 const BYTES_PER_MEGABYTE = 1_048_576;
-const DETAIL_SEPARATOR = ' · ';
+const DETAIL_SEPARATOR = ', ';
 const ARTIFACT_OUTPUT_DETAIL = 'Artifact';
 
 export function useTaskDockSummary(messages: Message[]): TaskDockSummary {

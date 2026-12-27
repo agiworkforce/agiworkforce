@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ArrowUpRight, Link2, Settings as SettingsIcon } from 'lucide-react';
+import { ArrowLeft, Link2, Settings as SettingsIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { cn } from '../cn';
@@ -42,12 +42,11 @@ export function OutboundLink({
       type="button"
       onClick={() => void onOpenHref?.(href)}
       className={cn(
-        'inline-flex w-fit items-center gap-1 text-sm text-foreground underline underline-offset-4',
+        'inline-flex w-fit items-center gap-1 text-sm text-[var(--chat-accent-primary-text)] underline underline-offset-4',
         DIRECTORY_FOCUS_RING,
       )}
     >
       {children}
-      <ArrowUpRight aria-hidden className="size-3.5" />
     </button>
   );
 }

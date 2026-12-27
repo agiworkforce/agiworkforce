@@ -20,6 +20,7 @@ import {
   formatAgo,
 } from '../lib/desk-format';
 import { useNow } from '../lib/use-now';
+import { inPhrase } from '@shared/utils/format';
 
 const LIVE_POLL_MS = 15_000;
 
@@ -116,7 +117,7 @@ export function DeskLiveConversations({ onOpenCase }: { onOpenCase: (ticketId: s
                 ) : null}
                 <span className="flex items-center justify-between gap-2 pt-1">
                   <span className="font-mono text-metadata text-muted-foreground">
-                    {conversation.referenceId} · {HANDLER_LABEL[conversation.handler]}
+                    {conversation.referenceId}, {inPhrase(HANDLER_LABEL[conversation.handler])}
                   </span>
                   <button
                     type="button"

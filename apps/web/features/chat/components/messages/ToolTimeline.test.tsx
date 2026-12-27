@@ -405,6 +405,29 @@ describe('ToolTimeline · manual approval', () => {
   });
 });
 
+describe('ToolTimeline · the live line', () => {
+  it('shows a ring, what runs and for how long, and counts each step from its own start', () => {
+    vi.useFakeTimers();
+    try {
+      const running = (statusPhrase: string) => [
+        { id: statusPhrase, name: 'run_code', status: 'running' as const, statusPhrase },
+      ];
+      const { container, rerender } = render(<ToolTimeline tools={running('Running code')} />);
+      const line = screen.getByRole('button', { name: 'Toggle tool timeline' });
+      expect(container.querySelector('[data-running-ring]')).not.toBeNull();
+      act(() => vi.advanceTimersByTime(7_000));
+      expect(line).toHaveTextContent('Running code 7s');
+      rerender(<ToolTimeline tools={running('Reading files')} />);
+      act(() => vi.advanceTimersByTime(3_000));
+      expect(line).toHaveTextContent('Reading files 3s');
+      rerender(<ToolTimeline tools={[{ ...running('Reading files')[0]!, status: 'completed' }]} />);
+      expect(container.querySelector('[data-running-ring]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('ToolTimeline · expired approval', () => {
   const awaitingTool = {
     id: 'entry-1',
@@ -422,6 +445,10 @@ describe('ToolTimeline · expired approval', () => {
     expect(screen.queryByRole('button', { name: 'Allow' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Deny' })).not.toBeInTheDocument();
     expect(screen.getByText(/this approval request expired/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Toggle tool timeline' })).toHaveTextContent(
+      /^Did not run: /,
+    );
+    expect(screen.queryByText('Completed')).not.toBeInTheDocument();
   });
 
   it('shows a Resend affordance when onResend is provided, and calls it', () => {

@@ -27,12 +27,13 @@ import type {
 import { formatDateTime } from '../lib/operator-format';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
 import { sendWithStepUp } from '../components/staff-admin-request';
+import { PageTitle } from '@shared/components/PaneTitle';
 
 const ENDPOINT = '/api/admin/billing-refunds';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
-  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 
 const ASSESSMENT_LABEL: Record<RefundAssessment, string> = {
   statutory_withdrawal: 'Statutory withdrawal',
@@ -150,11 +151,11 @@ function RequestRow({
           {formatDateTime(request.chargeCreatedAt)}
         </p>
         <p className="text-sm text-muted-foreground">
-          {REFUND_REQUEST_REASON_LABELS[request.reason]} · {ASSESSMENT_LABEL[request.assessment]}
+          {REFUND_REQUEST_REASON_LABELS[request.reason]}, {ASSESSMENT_LABEL[request.assessment]}
           {request.assessedRefundCents !== null
-            ? ` · assessed ${formatPaymentAmount(request.assessedRefundCents, request.chargeCurrency)}`
+            ? `, assessed ${formatPaymentAmount(request.assessedRefundCents, request.chargeCurrency)}`
             : ''}
-          {request.billingCountry ? ` · billed in ${request.billingCountry}` : ''} · asked{' '}
+          {request.billingCountry ? `, billed in ${request.billingCountry}` : ''}, asked{' '}
           {formatDateTime(request.createdAt)}
         </p>
         {statutory ? (
@@ -164,7 +165,7 @@ function RequestRow({
               {statutory.minimumCents !== null
                 ? formatPaymentAmount(statutory.minimumCents, request.chargeCurrency)
                 : 'an amount the records could not work out, so the whole payment unless you record why not'}
-              , refund by {formatDateTime(statutory.repayment.dueAt)} ·{' '}
+              , refund by {formatDateTime(statutory.repayment.dueAt)},{' '}
             </span>
             <span
               className={
@@ -179,7 +180,7 @@ function RequestRow({
           <p className="break-words text-sm text-muted-foreground">“{request.details}”</p>
         ) : null}
         <p className="font-mono text-sm text-muted-foreground">
-          {request.userId} · {request.chargeId}
+          {request.userId}, {request.chargeId}
         </p>
       </div>
       <div className="flex shrink-0 gap-2">
@@ -520,7 +521,7 @@ export default function RefundOperationsPage() {
     <div className="min-h-screen bg-background text-foreground">
       <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12">
         <header>
-          <h1 className="text-h1 text-foreground">Refunds and disputes</h1>
+          <PageTitle>Refunds and disputes</PageTitle>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             Refund a payment in full or in part through Stripe, and decide the refund requests
             customers filed. A charge taken by the App Store or Google Play is refunded there and
@@ -665,7 +666,7 @@ export default function RefundOperationsPage() {
                   <div>
                     <dt className="text-sm text-muted-foreground">Plan</dt>
                     <dd className="mt-1">
-                      {account.planTier ?? 'none'} · {account.subscriptionStatus ?? 'no status'}
+                      {account.planTier ?? 'none'}, {account.subscriptionStatus ?? 'no status'}
                     </dd>
                   </div>
                   <div>
@@ -692,13 +693,13 @@ export default function RefundOperationsPage() {
                             {charge.kind === 'plan' ? 'plan payment' : 'credit top-up'} on{' '}
                             {formatDateTime(charge.createdAt)}
                             {charge.refundedCents > 0
-                              ? ` · ${formatPaymentAmount(charge.refundedCents, charge.currency)} refunded`
+                              ? `, ${formatPaymentAmount(charge.refundedCents, charge.currency)} refunded`
                               : ''}
-                            {charge.disputed ? ' · disputed' : ''}
+                            {charge.disputed ? ', disputed' : ''}
                             {charge.withdrawalEligible
                               ? charge.statutoryOwedCents !== null
-                                ? ` · 14-day withdrawal owed ${formatPaymentAmount(charge.statutoryOwedCents, charge.currency)}${charge.statutoryOwedProrated ? ', prorated by use' : ', in full: no consent to immediate access'}${charge.withdrawalRefundCents === null ? ', decided by a person' : ''}`
-                                : ' · inside the 14-day withdrawal window'
+                                ? `, 14-day withdrawal owed ${formatPaymentAmount(charge.statutoryOwedCents, charge.currency)}${charge.statutoryOwedProrated ? ', prorated by use' : ', in full: no consent to immediate access'}${charge.withdrawalRefundCents === null ? ', decided by a person' : ''}`
+                                : ', inside the 14-day withdrawal window'
                               : ''}
                             <span className="ms-2 font-mono text-sm text-muted-foreground">
                               {charge.id}
@@ -761,11 +762,11 @@ export default function RefundOperationsPage() {
                     <ul className="mt-2 divide-y divide-border">
                       {account.disputes.map((dispute) => (
                         <li key={dispute.id} className="py-2 text-sm">
-                          {formatPaymentAmount(dispute.amountCents, dispute.currency)} ·{' '}
-                          {dispute.outcome} ({dispute.stripeStatus}) · opened{' '}
+                          {formatPaymentAmount(dispute.amountCents, dispute.currency)},{' '}
+                          {dispute.outcome} ({dispute.stripeStatus}), opened{' '}
                           {formatDateTime(dispute.openedAt)}
                           {dispute.restoredAt
-                            ? ` · restored ${formatDateTime(dispute.restoredAt)}`
+                            ? `, restored ${formatDateTime(dispute.restoredAt)}`
                             : ''}
                           <span className="ms-2 font-mono text-sm text-muted-foreground">
                             {dispute.id}
@@ -782,10 +783,10 @@ export default function RefundOperationsPage() {
                     <ul className="mt-2 divide-y divide-border">
                       {account.requests.map((request) => (
                         <li key={request.id} className="py-2 text-sm">
-                          {request.chargeId} · {REFUND_REQUEST_REASON_LABELS[request.reason]} ·{' '}
+                          {request.chargeId}, {REFUND_REQUEST_REASON_LABELS[request.reason]},{' '}
                           {request.status}
                           {request.refundAmountCents !== null
-                            ? ` · ${formatPaymentAmount(request.refundAmountCents, request.chargeCurrency)}`
+                            ? `, ${formatPaymentAmount(request.refundAmountCents, request.chargeCurrency)}`
                             : ''}
                         </li>
                       ))}

@@ -52,7 +52,7 @@ describe('composer focus ring', () => {
 
   it('keeps the resting border neutral', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
-    expect(box()).toHaveClass('border-[var(--chat-border-strong)]', 'chat-composer-focus');
+    expect(box()).toHaveClass('border-[var(--chat-border)]', 'chat-composer-focus');
     expect(box().className).not.toMatch(/\bshadow-(?!none)/);
     expect(box().className).not.toContain('chat-accent-primary');
   });

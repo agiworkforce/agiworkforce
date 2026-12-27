@@ -33,6 +33,7 @@ import {
 import { toUserMessage } from '@/lib/user-error-message';
 import { useSettingsModal } from '@features/settings/components/SettingsModalProvider';
 import { useOverlayDialog, useOverlayLayout } from '../../hooks/use-overlay-dialog';
+import { HeaderCountButton } from '../HeaderCountButton';
 import { SidePanelResizeHandle, useSidePanelWidth } from '../SidePanelResizeHandle';
 import { dockedPanelStyle, useRoomToDock } from '../useRoomToDock';
 import {
@@ -112,7 +113,7 @@ function SourceRow({ source, badge }: { source: ResearchSource; badge?: number }
     retrievedOn ? `Retrieved ${retrievedOn}` : null,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 
   // Fall back to this app's own favicon route when no favicon was provided, drawn
   // for the PUBLISHER's domain. A grounded result's URL host is the routing
@@ -125,7 +126,7 @@ function SourceRow({ source, badge }: { source: ResearchSource; badge?: number }
   const content = (
     <>
       {badge !== undefined && (
-        <span className="mt-0.5 flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-compact bg-primary/10 px-1 text-caption font-semibold text-primary">
+        <span className="mt-0.5 flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-compact bg-muted px-1 text-caption font-semibold text-primary">
           {badge}
         </span>
       )}
@@ -158,7 +159,7 @@ function SourceRow({ source, badge }: { source: ResearchSource; badge?: number }
 
   if (!href) {
     return (
-      <div className="flex items-start gap-3 rounded-lg border border-border/20 bg-muted/20 p-3">
+      <div className="flex items-start gap-3 rounded-lg border border-border bg-card p-3">
         {content}
       </div>
     );
@@ -171,8 +172,8 @@ function SourceRow({ source, badge }: { source: ResearchSource; badge?: number }
       rel="noopener noreferrer"
       className={cn(
         'group flex items-start gap-3 rounded-lg p-3 no-underline',
-        'bg-muted/20 hover:bg-muted/40',
-        'border border-border/20 hover:border-border/50',
+        'bg-muted hover:bg-surface-active',
+        'border border-border hover:border-border',
         'transition-colors duration-quick',
       )}
     >
@@ -189,12 +190,12 @@ function MemorySources({ memories }: { memories: ManagedMemoryCitations }) {
   const unlisted = memories.count - memories.memories.length;
   return (
     <section className="space-y-2" aria-label="Memory">
-      <h3 className={SECTION_HEADING_CLASS}>Memory · {memories.count}</h3>
+      <h3 className={SECTION_HEADING_CLASS}>Memory ({memories.count})</h3>
       <ul className="space-y-2">
         {memories.memories.map((memory) => (
           <li
             key={memory.id}
-            className="flex items-start gap-3 rounded-lg border border-border/20 bg-muted/20 p-3"
+            className="flex items-start gap-3 rounded-lg border border-border bg-card p-3"
           >
             <Brain className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <p className="line-clamp-3 min-w-0 flex-1 text-[13px] leading-snug text-foreground">
@@ -445,7 +446,7 @@ export function ResearchPanel({
           detached
             ? 'flex min-h-0 flex-1 flex-col bg-card'
             : cn(
-                'flex flex-col border-s border-border/30',
+                'flex flex-col border-s border-border',
                 'bg-card',
                 'fixed inset-y-0 end-0 z-[var(--z-panel)] w-full',
                 layout === 'unknown' || docked
@@ -467,7 +468,7 @@ export function ResearchPanel({
         {...(isModalOverlay ? { role: 'dialog' as const, 'aria-modal': true, tabIndex: -1 } : {})}
       >
         {docked && <SidePanelResizeHandle label="Resize research panel" />}
-        <div className="flex items-center justify-between border-b border-border/30 px-4 py-3">
+        <div className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--chat-border-subtle)] px-4">
           <div className="flex items-center gap-2">
             <PanelRight className="h-4 w-4 text-muted-foreground" />
             <div className="flex items-center gap-1" role="tablist" aria-label="Research views">
@@ -480,7 +481,7 @@ export function ResearchPanel({
                   className={cn(
                     'rounded-md px-2 py-0.5 text-sm font-semibold transition-colors',
                     tab === 'activity'
-                      ? 'bg-primary/10 text-primary'
+                      ? 'bg-[var(--chat-surface-selected)] text-foreground'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -495,7 +496,7 @@ export function ResearchPanel({
                 className={cn(
                   'rounded-md px-2 py-0.5 text-sm font-semibold transition-colors',
                   tab === 'sources'
-                    ? 'bg-primary/10 text-primary'
+                    ? 'bg-[var(--chat-surface-selected)] text-foreground'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -509,7 +510,7 @@ export function ResearchPanel({
                 className={cn(
                   'rounded-md px-2 py-0.5 text-sm font-semibold transition-colors',
                   tab === 'report'
-                    ? 'bg-primary/10 text-primary'
+                    ? 'bg-[var(--chat-surface-selected)] text-foreground'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -523,7 +524,7 @@ export function ResearchPanel({
                 className={cn(
                   'rounded-md px-2 py-0.5 text-sm font-semibold transition-colors',
                   tab === 'library'
-                    ? 'bg-primary/10 text-primary'
+                    ? 'bg-[var(--chat-surface-selected)] text-foreground'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -531,7 +532,7 @@ export function ResearchPanel({
               </button>
             </div>
             {tab === 'sources' && usedCount > 0 && (
-              <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-caption font-medium text-primary">
+              <span className="rounded-compact bg-muted px-1.5 py-0.5 text-caption font-medium text-primary">
                 {usedCount}
               </span>
             )}
@@ -576,8 +577,8 @@ export function ResearchPanel({
         ) : (
           <>
             {query && (
-              <div className="border-b border-border/20 px-4 py-2">
-                <div className="inline-flex items-center gap-1.5 rounded-compact bg-muted/50 px-2 py-1 text-xs text-muted-foreground">
+              <div className="border-b border-border px-4 py-2">
+                <div className="inline-flex items-center gap-1.5 rounded-compact bg-muted px-2 py-1 text-xs text-muted-foreground">
                   <Search className="h-3 w-3 shrink-0" />
                   <span className="font-mono">{query}</span>
                 </div>
@@ -626,24 +627,14 @@ export function ResearchToggleButton({ onToggle }: { onToggle?: () => void }) {
   );
 
   return (
-    <button
-      onClick={onToggle ?? togglePanel}
-      className={cn(
-        'relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors',
-        panelOpen
-          ? 'bg-primary/15 text-primary'
-          : 'bg-card text-muted-foreground shadow-e1 hover:bg-muted/60 hover:text-foreground',
-      )}
-      aria-label={panelOpen ? 'Close sources panel' : 'Open sources panel'}
+    <HeaderCountButton
+      icon={Globe}
+      label={panelOpen ? 'Close sources panel' : 'Open sources panel'}
       title="Research sources"
-    >
-      <Globe className="h-4 w-4" />
-      {count > 0 && !panelOpen && (
-        <span className="absolute -end-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-caption font-bold text-primary-foreground">
-          {count}
-        </span>
-      )}
-    </button>
+      open={panelOpen}
+      count={count}
+      onToggle={onToggle ?? togglePanel}
+    />
   );
 }
 
@@ -698,7 +689,7 @@ export function SourcesControl({
     <button
       type="button"
       onClick={() => openPanel(activeConversationId, messageId, cited, more, query, memories)}
-      className="inline-flex items-center gap-2 rounded-full border border-border/30 bg-muted/20 py-1.5 ps-1.5 pe-3 text-[13px] text-muted-foreground transition-colors hover:border-border/60 hover:bg-muted/50 hover:text-foreground"
+      className="inline-flex items-center gap-2 rounded-md border border-border bg-card py-1.5 ps-1.5 pe-3 text-[13px] text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground"
       aria-label={translateUiPlural('chat', 'counts.viewSources', shownCount, {
         one: 'View {{count}} source',
         other: 'View {{count}} sources',
@@ -709,7 +700,7 @@ export function SourcesControl({
           <SourceFavicon key={`${source.url}-${index}`} source={source} />
         ))}
       </span>
-      <span className="font-medium">Sources{shownCount > 1 ? ` · ${shownCount}` : ''}</span>
+      <span className="font-medium">Sources{shownCount > 1 ? ` (${shownCount})` : ''}</span>
     </button>
   );
 }

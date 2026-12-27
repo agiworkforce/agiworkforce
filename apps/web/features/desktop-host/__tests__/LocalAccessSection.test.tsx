@@ -214,12 +214,12 @@ describe('LocalAccessSection', () => {
     render(<LocalAccessSection />);
 
     expect(await screen.findByText('Run commands and coding sessions')).toBeInTheDocument();
-    expect(screen.getByText('/Users/me/project · Always allowed')).toBeInTheDocument();
+    expect(screen.getByText('/Users/me/project, Always allowed')).toBeInTheDocument();
     expect(
       screen.getByText('Read the screen and control the mouse and keyboard'),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(`This Mac · Refused until you quit ${PRODUCT_NAMES.desktop}`),
+      screen.getByText(`This Mac, Refused until you quit ${PRODUCT_NAMES.desktop}`),
     ).toBeInTheDocument();
   });
 

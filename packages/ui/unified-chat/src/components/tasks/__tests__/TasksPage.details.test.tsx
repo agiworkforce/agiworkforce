@@ -101,7 +101,7 @@ describe('Tasks task-detail panel', () => {
       expect(screen.getByText('Unavailable model')).toBeTruthy();
       expect(screen.queryByText(run.model)).toBeNull();
       expect(await screen.findByText('Prepared the benchmark')).toBeTruthy();
-      expect(screen.getByText('Outputs · 1')).toBeTruthy();
+      expect(screen.getByText('Outputs (1)')).toBeTruthy();
       expect(screen.getByText('benchmark.csv')).toBeTruthy();
       expect(screen.getByRole('link', { name: 'Download and open' }).getAttribute('href')).toBe(
         '/api/files/asset-1',

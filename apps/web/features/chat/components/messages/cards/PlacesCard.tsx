@@ -80,7 +80,7 @@ export function PlacesCard({ body, assistantText }: PlacesCardProps) {
         </span>
         {body.termsUrl ? (
           <>
-            {' · '}
+            {', '}
             <a
               href={body.termsUrl}
               target="_blank"

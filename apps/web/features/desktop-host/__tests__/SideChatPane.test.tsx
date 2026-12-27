@@ -6,6 +6,7 @@ import { emitAppCommand } from '@shared/lib/app-commands';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { SideChatPane } from '../components/SideChatPane';
+import { offerSideChatSlot } from '../lib/side-chat-slot';
 
 const pathname = vi.hoisted(() => ({ current: '/chat' }));
 const push = vi.hoisted(() => vi.fn());
@@ -255,5 +256,21 @@ describe('asking in the side chat', () => {
 
     expect(await screen.findByText(/It waits for your answer/u)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+  });
+
+  it('puts its button in the row under the message box, where it covers nothing', () => {
+    const row = document.createElement('div');
+    document.body.append(row);
+    act(() => offerSideChatSlot(row));
+    render(pane());
+
+    const button = screen.getByRole('button', { name: 'New side chat' });
+    expect(row).toContainElement(button);
+    expect(button.className).not.toMatch(/fixed|absolute/);
+    fireEvent.click(button);
+    expect(screen.getByRole('complementary', { name: 'Side chat' })).toBeInTheDocument();
+
+    act(() => offerSideChatSlot(null));
+    row.remove();
   });
 });

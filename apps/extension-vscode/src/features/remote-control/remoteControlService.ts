@@ -28,7 +28,6 @@ import {
   type RemotePhoneToConfirm,
 } from '@agiworkforce/utils/remote-control';
 import { REMOTE_CODE_LIMITS, type ThreadSummary, PRODUCT_NAMES } from '@agiworkforce/types';
-import { Config } from '../../platform/config';
 import { accountRequestHeaders } from '../../platform/accountHeaders';
 import { getExtensionVersion } from '../../platform/version';
 import { getAccountToken, getCloudWebOrigin } from '../../utils/api';
@@ -36,7 +35,7 @@ import { boundedRefusalText } from '../../utils/accountRefusal';
 import { t } from '../../l10n';
 import { type LocalRuntimePool } from '../../integrations/localRuntimePool';
 import { type LocalRuntimeClient } from '../../integrations/localRuntimeClient';
-import { enforceAgentModeConsent } from '../permissions/agentModeConsent';
+import { chatMode, rememberChatMode } from '../permissions/chatModes';
 import {
   approvalAnsweredOnPhone,
   onApprovalAnsweredInEditor,
@@ -44,6 +43,7 @@ import {
 } from './approvalAnswers';
 
 const GIT_TIMEOUT_MS = 10_000;
+const REPLY_WAIT_MS = 20_000;
 const GIT_MAX_BUFFER = 8 * 1024 * 1024;
 
 const pairingResponseSchema = z.object({
@@ -403,12 +403,22 @@ export class VscodeRemoteControl implements vscode.Disposable {
       readActivity: (rootId, threadId) => this._readActivity(this._root(rootId), threadId),
       startTurn: async (request) => {
         const root = this._root(request.rootId);
-        const turn = await this._runtime(root).startTurn({
-          threadId: request.threadId,
-          cwd: root.path,
-          input: [{ type: 'text', text: request.text, text_elements: [] }],
-          agentMode: enforceAgentModeConsent(Config.agentMode()),
-        });
+        const lease = await this._runtimes
+          .startingTurn(root.path, AbortSignal.timeout(REPLY_WAIT_MS))
+          .catch(() => {
+            throw new Error(t('runtime.sendAgainLater'));
+          });
+        const shown = chatMode(this._context, request.threadId);
+        void rememberChatMode(this._context, request.threadId, shown).catch(() => undefined);
+        const turn = await this._runtime(root)
+          .startTurn({
+            threadId: request.threadId,
+            cwd: root.path,
+            input: [{ type: 'text', text: request.text, text_elements: [] }],
+            agentMode: shown.mode,
+            ...(shown.editAutomatically ? { requireShellApproval: true } : {}),
+          })
+          .finally(() => lease.done());
         return { turnId: turn.id };
       },
       interruptTurn: async (rootId, threadId, turnId) => {

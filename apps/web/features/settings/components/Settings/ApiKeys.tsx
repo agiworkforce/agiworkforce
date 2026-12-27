@@ -149,16 +149,8 @@ function ApiKeySubmitButton({ control, isCreatePending }: ApiKeySubmitButtonProp
   const { isValid } = useFormState({ control });
 
   return (
-    <Button
-      type="submit"
-      disabled={isCreatePending || !isValid}
-      className="bg-success-fill text-success-on-fill hover:brightness-95"
-    >
-      {isCreatePending ? (
-        <Spinner size="sm" className="me-2" aria-hidden="true" />
-      ) : (
-        <Key className="me-2 h-4 w-4" />
-      )}
+    <Button type="submit" disabled={isCreatePending || !isValid}>
+      {isCreatePending ? <Spinner size="sm" aria-hidden="true" /> : <Key className="h-4 w-4" />}
       Generate Key
     </Button>
   );
@@ -189,7 +181,7 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-foreground">API Keys</CardTitle>
+            <CardTitle className="text-h5 text-foreground">API Keys</CardTitle>
             <CardDescription className="text-xs">
               Manage API keys for external integrations
             </CardDescription>
@@ -199,11 +191,10 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
           ) : (
             <Button
               onClick={() => onSetShowAPIKeyDialog(true)}
-              className="bg-success-fill text-success-on-fill hover:brightness-95"
               size="sm"
               disabled={Boolean(loadError) || isLoading || busy}
             >
-              <Plus className="me-2 h-4 w-4" />
+              <Plus className="h-4 w-4" />
               New Key
             </Button>
           )}
@@ -223,7 +214,7 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
               </p>
               {onRetry ? (
                 <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-                  <RefreshCw className="me-2 h-4 w-4" />
+                  <RefreshCw className="h-4 w-4" />
                   Retry
                 </Button>
               ) : null}
@@ -246,7 +237,7 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
               {apiKeys.map((apiKey) => (
                 <div
                   key={apiKey.id}
-                  className="flex items-center justify-between rounded-lg border border-border bg-accent/50 p-3"
+                  className="flex items-center justify-between rounded-lg border border-border bg-card p-3"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium text-foreground">{apiKey.name}</p>
@@ -266,7 +257,7 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
                             API_KEY_SCOPE_OPTIONS.find((option) => option.value === scope)?.label ??
                             scope,
                         )
-                        .join(' · ')}
+                        .join(', ')}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       Created {formatDaysAgo(apiKey.created_at)}
@@ -298,10 +289,7 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
 
     {/* API Key Generation Dialog */}
     <AlertDialog open={showAPIKeyDialog} onOpenChange={onSetShowAPIKeyDialog}>
-      <AlertDialogContent
-        {...ENGLISH_ONLY}
-        className="max-w-[calc(100vw-2rem)] border-border bg-popover p-4 sm:p-6"
-      >
+      <AlertDialogContent {...ENGLISH_ONLY} className="max-w-[calc(100vw-2rem)] p-4 sm:p-6">
         <AlertDialogHeader>
           <AlertDialogTitle className="text-foreground">
             {generatedAPIKey ? 'API Key Generated' : 'Generate New API Key'}
@@ -314,11 +302,11 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
                     <AlertTriangle className="me-2 inline h-4 w-4" />
                     Save this key now. You will not be able to see it again!
                   </p>
-                  <div className="break-all rounded-compact border border-border bg-background/50 p-3 font-mono text-sm text-success-text">
+                  <div className="break-all rounded-compact border border-border bg-background p-3 font-mono text-sm text-success-text">
                     {generatedAPIKey}
                   </div>
                   <Button onClick={() => onCopyAPIKey(generatedAPIKey)} className="w-full">
-                    <Copy className="me-2 h-4 w-4" />
+                    <Copy className="h-4 w-4" />
                     Copy to Clipboard
                   </Button>
                 </div>
@@ -459,7 +447,7 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
                         onClick={() => {
                           onSetShowAPIKeyDialog(false);
                         }}
-                        className="border-border bg-secondary text-foreground hover:bg-secondary/80"
+                        className="border-border bg-secondary text-foreground hover:bg-surface-active"
                       >
                         Cancel
                       </Button>
@@ -905,7 +893,7 @@ export function ApiKeysManager() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>API Keys</CardTitle>
+          <CardTitle className="text-h5">API Keys</CardTitle>
         </CardHeader>
         <CardContent>
           <p>

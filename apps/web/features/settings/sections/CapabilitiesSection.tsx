@@ -71,7 +71,7 @@ export function CapabilitiesSection() {
   return (
     <div className="space-y-8">
       <div>
-        <PaneTitle className="max-md:font-medium">Capabilities</PaneTitle>
+        <PaneTitle>Capabilities</PaneTitle>
         <p className="mt-1 text-xs text-muted-foreground">
           Control what AGI can do in your conversations.
         </p>
@@ -93,7 +93,7 @@ export function CapabilitiesSection() {
           <button
             type="button"
             onClick={retry}
-            className="mt-2 rounded-md border border-border/60 px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/60"
+            className="mt-2 rounded-md border border-border px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted"
           >
             Try again
           </button>
@@ -102,7 +102,7 @@ export function CapabilitiesSection() {
           <button
             type="button"
             onClick={retrySave}
-            className="mt-2 rounded-md border border-border/60 px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/60"
+            className="mt-2 rounded-md border border-border px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted"
           >
             Try saving again
           </button>

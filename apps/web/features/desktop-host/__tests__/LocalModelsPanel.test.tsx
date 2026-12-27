@@ -113,7 +113,7 @@ beforeEach(() => {
 describe('the Local models row in settings', () => {
   it('reports which server is running and at which address', async () => {
     render(<LocalAccessSection />);
-    expect(await screen.findByText('Running · 3 models')).toBeInTheDocument();
+    expect(await screen.findByText('Running, 3 models')).toBeInTheDocument();
     expect(screen.getByText('Not running')).toBeInTheDocument();
     const addresses = screen.getAllByLabelText(/Address/i);
     expect((addresses[0] as HTMLInputElement).value).toBe(SETTINGS.baseUrls.ollama);

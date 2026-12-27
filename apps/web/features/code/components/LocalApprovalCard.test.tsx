@@ -149,14 +149,15 @@ describe('LocalApprovalCard words', () => {
   it('says why it asks when the CLI said so', () => {
     renderCard(0, { askReason: 'permission_mode', agentMode: 'ask', riskLevel: 'medium' });
     expect(card()).toHaveTextContent(
-      'Asks because permissions are set to Ask first. Runs in orders-api. Medium risk.',
+      'Asks because permissions are set to Ask first. Runs in orders-api.',
     );
+    expect(card()).not.toHaveTextContent(/risk/i);
   });
 
   it('names no reason an older CLI did not give', () => {
     renderCard();
     expect(card()).not.toHaveTextContent('Asks because');
-    expect(card()).toHaveTextContent('Runs in orders-api. High risk. Cannot be undone.');
+    expect(card()).toHaveTextContent('Runs in orders-api. Cannot be undone.');
   });
 
   it('gives the mode as a fact, not as the reason, when only the mode is known', () => {

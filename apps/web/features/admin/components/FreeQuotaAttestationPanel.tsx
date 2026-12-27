@@ -33,20 +33,21 @@ const CLOCK_TICK_MS = 30_000;
 const STATUS_UNREADABLE = 'The free model gates could not be read.';
 const RECORD_FAILED = 'The console check could not be recorded.';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const ACTION_CLASS =
-  'rounded-full border border-border px-4 py-2 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50 pointer-coarse:min-h-11';
-const LINK_CLASS = 'font-medium text-foreground underline underline-offset-2';
+  'rounded-md border border-border px-4 py-2 text-sm transition-colors hover:border-input disabled:opacity-50 pointer-coarse:min-h-11';
+const LINK_CLASS =
+  'font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2';
 const CHOICE_CLASS = 'flex min-h-7 items-start gap-2 text-sm pointer-coarse:min-h-11';
-const INPUT_CLASS = 'mt-0.5 h-4 w-4 shrink-0 accent-primary';
+const INPUT_CLASS = 'mt-0.5 h-4 w-4 shrink-0';
 const DETAILS_CLASS = 'mt-4 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[auto_1fr]';
 
 type Tone = 'ok' | 'warn' | 'danger';
 
 const TONE_CLASS: Record<Tone, string> = {
-  ok: 'border-success-fill/30 bg-success-fill/10 text-success-text',
-  warn: 'border-warning-fill/30 bg-warning-fill/10 text-warning-text',
-  danger: 'border-danger-fill/30 bg-danger-fill/10 text-danger-text',
+  ok: 'border-border bg-muted text-success-text',
+  warn: 'border-border bg-muted text-warning-text',
+  danger: 'border-border bg-muted text-danger-text',
 };
 
 const OUTCOME_LABEL: Record<FreeQuotaBlockedOutcome, string> = {
@@ -280,7 +281,7 @@ function NoticeLine({ notice, role }: { notice: Notice; role?: 'status' | 'alert
     <p
       role={role}
       data-tone={notice.tone}
-      className={`rounded-2xl border px-4 py-3 text-sm ${TONE_CLASS[notice.tone]}`}
+      className={`rounded-xl border px-4 py-3 text-sm ${TONE_CLASS[notice.tone]}`}
     >
       {notice.text}
     </p>

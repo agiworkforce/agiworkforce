@@ -45,14 +45,14 @@ export function FlashcardsView({ set }: { set: FlashcardSet }) {
 
   return (
     <section
-      className="flex flex-col gap-3 rounded-xl border border-border/50 bg-card p-4"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
       aria-label={set.title || 'Flashcards'}
       data-testid="flashcards-view"
     >
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>{set.title || 'Flashcards'}</span>
         <span className="tabular-nums">
-          Card {position + 1} of {total} · {known.size} known
+          Card {position + 1} of {total}, {known.size} known
         </span>
       </div>
       <button
@@ -125,7 +125,7 @@ export function FlashcardsView({ set }: { set: FlashcardSet }) {
             }}
             data-testid="flashcards-review-learning"
           >
-            <RotateCcw className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             Review {learning.length} still learning
           </Button>
         ) : null}

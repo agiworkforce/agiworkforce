@@ -73,7 +73,7 @@ describe('agent skill selection', () => {
   it('keeps inherited null distinct from an explicitly empty selection', async () => {
     render(<Harness />);
     expect(screen.getByRole('radio', { name: "Use each person's enabled skills" })).toBeChecked();
-    expect(screen.getByText('Inherited · 3 available to you')).toBeInTheDocument();
+    expect(screen.getByText('Inherited, 3 available to you')).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Search skills' })).toBeNull();
     expect(screen.queryByRole('option')).toBeNull();
     expect(configuration()).toBeNull();

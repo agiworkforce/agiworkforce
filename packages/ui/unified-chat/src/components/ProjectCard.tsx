@@ -56,7 +56,7 @@ function ProjectCardIcon({ project }: { project: Project }) {
       <FolderOpen
         size={16}
         strokeWidth={1.75}
-        className="shrink-0 text-[var(--chat-accent-secondary)]"
+        className="shrink-0 text-[var(--chat-text-muted)]"
         aria-hidden="true"
       />
     );
@@ -106,7 +106,8 @@ export function ProjectCard({
 
   const conversationCount = project.conversationCount ?? project.conversationIds?.length ?? 0;
 
-  const menuItemCls = 'gap-2 pointer-coarse:min-h-11';
+  const menuItemCls =
+    'gap-2 rounded-none px-3 text-start text-[var(--chat-text-secondary)] focus:bg-[var(--chat-surface-hover)] focus:text-[var(--chat-text-primary)] pointer-coarse:min-h-11';
 
   const ownerArchiveAction = project.isArchived ? onUnarchive : onArchive;
   const archiveAction = isOwner ? ownerArchiveAction : undefined;
@@ -124,10 +125,8 @@ export function ProjectCard({
         aria-current={active ? 'true' : undefined}
         className={cn(
           'group relative flex w-full flex-col gap-2 rounded-xl border bg-[var(--chat-surface-elevated)] p-4 text-start transition-colors',
-          'hover:bg-[var(--chat-surface-hover)] focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]',
-          active
-            ? 'border-[var(--chat-accent-primary)] shadow-[0_0_0_2px_color-mix(in_srgb,var(--chat-accent-primary)_18%,transparent)]'
-            : 'border-[var(--chat-border)]',
+          'hover:bg-[var(--chat-surface-hover)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--chat-focus-ring)]',
+          active ? 'border-[var(--chat-border-strong)]' : 'border-[var(--chat-border)]',
           className,
         )}
       >
@@ -161,7 +160,7 @@ export function ProjectCard({
             className="absolute inset-0 z-[var(--z-base)] cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
           />
         )}
-        <div className="pointer-events-none relative flex items-start justify-between gap-3">
+        <div className="pointer-events-none relative flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <ProjectCardIcon project={project} />
             <span className="truncate text-sm font-semibold text-[var(--chat-text-primary)]">
@@ -206,7 +205,7 @@ export function ProjectCard({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
-                  className="min-w-[152px]"
+                  className="min-w-[152px] rounded-lg border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] px-0 shadow-e3"
                   aria-label={`Options for ${project.name}`}
                 >
                   {/* Order matches the leaders' project row menu: share,
@@ -266,7 +265,7 @@ export function ProjectCard({
 
                   {deleteAction && (
                     <DropdownMenuItem
-                      className={cn(menuItemCls, 'text-danger-text focus:text-danger-text')}
+                      className={cn(menuItemCls, 'text-danger-text')}
                       onSelect={() =>
                         confirm({
                           title: `Delete "${project.name}"?`,
@@ -318,10 +317,10 @@ export function ProjectCard({
         <div className="pointer-events-none relative z-[var(--z-control)] flex items-center justify-between text-caption text-[var(--chat-text-muted)]">
           <span>
             {conversationCount === 0
-              ? 'No conversations yet'
+              ? 'No chats yet'
               : plural('counts.conversations', conversationCount, {
-                  one: '{{count}} conversation',
-                  other: '{{count}} conversations',
+                  one: '{{count}} chat',
+                  other: '{{count}} chats',
                 })}
           </span>
           <span>Updated {formatRelativeDate(project.updatedAt)}</span>

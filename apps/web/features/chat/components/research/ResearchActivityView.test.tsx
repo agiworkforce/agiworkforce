@@ -32,7 +32,7 @@ describe('ResearchActivityView', () => {
         }}
       />,
     );
-    expect(screen.getByText('1 source · 1m 1s')).toBeInTheDocument();
+    expect(screen.getByText('1 source, 1m 1s')).toBeInTheDocument();
     expect(
       screen.getAllByTestId('research-activity-step').map((step) => step.dataset['status']),
     ).toEqual(['completed', 'running']);

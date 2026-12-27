@@ -56,11 +56,12 @@ export function unsavedConnectorToolLevel(
   return answer?.connectorId === connectorId ? (answer.levels[toolName] ?? 'ask') : 'ask';
 }
 
+/** How closely to read a request, for each tier the server sends. */
 export const TOOL_APPROVAL_RISK_LABELS: Readonly<Record<ToolApprovalRiskTier, string>> = {
-  low: 'Low risk',
-  medium: 'Medium risk',
-  high: 'High risk',
-  critical: 'Critical risk',
+  low: 'Minor action',
+  medium: 'Check it first',
+  high: 'Check it carefully',
+  critical: 'Check every detail',
 };
 
 export const TOOL_APPROVAL_DESTRUCTIVE_NOTICE =

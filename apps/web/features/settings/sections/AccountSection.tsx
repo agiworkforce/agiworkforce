@@ -67,6 +67,7 @@ import {
 } from '../hooks/use-account-deletion-status';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { useEmbeddedSignInPath } from '@shared/components/layout/EmbeddedPage';
+import { PaneTitle } from '@shared/components/PaneTitle';
 
 type DeletionStatusSnapshot = OwnedAccountDeletionSnapshot;
 
@@ -137,14 +138,6 @@ export function readApiError(data: unknown, fallback: string): string {
   return toUserMessage(new Error(raw), fallback);
 }
 
-const titleStyle: CSSProperties = {
-  fontFamily: 'var(--sans)',
-  fontSize: 24,
-  fontWeight: 500,
-  color: 'var(--text-1)',
-  margin: '0 0 var(--space-1)',
-};
-
 const sectionHeadingStyle: CSSProperties = {
   fontSize: 16,
   fontWeight: 600,
@@ -206,7 +199,7 @@ const dangerButtonStyle: CSSProperties = {
   fontWeight: 500,
   color: 'var(--settings-destructive-text)',
   background: 'transparent',
-  border: '1px solid var(--settings-destructive)',
+  border: '1px solid var(--settings-border)',
   borderRadius: 'var(--radius-md)',
   cursor: 'pointer',
 };
@@ -215,7 +208,6 @@ const blockedDangerButtonStyle: CSSProperties = {
   ...dangerButtonStyle,
   color: 'var(--text-disabled)',
   background: 'var(--bg-hover)',
-  border: '1px solid var(--settings-border)',
   cursor: 'not-allowed',
 };
 
@@ -449,7 +441,7 @@ export function AccountSection({
         </>
       ) : (
         <>
-          <h1 style={titleStyle}>Account</h1>
+          <PaneTitle className="mb-1">Account</PaneTitle>
           <HelpArticleLink docId="account-security" label="Sessions, email and API keys" />
 
           <div>
@@ -538,7 +530,10 @@ export function AccountSection({
                         href={STORE_SUBSCRIPTION_MANAGEMENT_URL[renewingStore]}
                         target="_blank"
                         rel="noopener noreferrer"
-                        style={{ color: 'var(--text-1)', textDecoration: 'underline' }}
+                        style={{
+                          color: 'var(--chat-accent-primary-text)',
+                          textDecoration: 'underline',
+                        }}
                       >
                         cancel it there
                       </a>
@@ -590,7 +585,7 @@ export function AccountSection({
                     background: 'none',
                     border: 'none',
                     padding: 0,
-                    color: 'inherit',
+                    color: 'var(--chat-accent-primary-text)',
                     textDecoration: 'underline',
                     cursor: 'pointer',
                   }}
@@ -738,13 +733,10 @@ export function AccountSection({
                           {row.isCurrent && (
                             <span
                               style={{
-                                marginLeft: 'var(--space-2)',
+                                display: 'block',
                                 fontSize: 14,
                                 fontWeight: 500,
-                                color: 'var(--teal-text)',
-                                background: 'rgba(33,128,141,0.12)',
-                                borderRadius: 'var(--corner-compact)',
-                                padding: 'var(--space-1) var(--space-1)',
+                                color: 'var(--text-3)',
                               }}
                             >
                               Current
@@ -893,7 +885,11 @@ export function AccountSection({
               not recognize, or log out of all devices in{' '}
               <SettingsSectionLink
                 section="security"
-                style={{ color: 'inherit', textDecoration: 'underline', cursor: 'pointer' }}
+                style={{
+                  color: 'var(--chat-accent-primary-text)',
+                  textDecoration: 'underline',
+                  cursor: 'pointer',
+                }}
               >
                 Security
               </SettingsSectionLink>
@@ -947,7 +943,11 @@ export function AccountSection({
                   href={deletedReceiptStore.manageUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ fontSize: 14, color: 'var(--text-1)', textDecoration: 'underline' }}
+                  style={{
+                    fontSize: 14,
+                    color: 'var(--chat-accent-primary-text)',
+                    textDecoration: 'underline',
+                  }}
                 >
                   {`Cancel your subscription in ${STORE_BILLING_NAME[deletedReceiptStore.store]}`}
                 </a>

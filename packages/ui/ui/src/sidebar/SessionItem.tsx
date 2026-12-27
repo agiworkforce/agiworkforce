@@ -1,6 +1,7 @@
 'use client';
 
-import { memo, useEffect, useRef, useState, type MouseEvent } from 'react';
+import i18next from 'i18next';
+import { memo, useEffect, useId, useRef, useState, type MouseEvent } from 'react';
 import {
   Archive,
   ArchiveRestore,
@@ -11,16 +12,18 @@ import {
   Pencil,
   Pin,
   PinOff,
+  Share2,
   Star,
   Trash2,
-  Upload,
 } from '@agiworkforce/icons';
 import { cn } from '../cn';
+import { RunningRing } from '../primitives/RunningRing';
 import { useUiTranslation } from '../i18n';
 import { isImeComposingKey } from '../lib/ime-composition';
 import { Menu, MenuItem, MenuSeparator, MenuSubmenu } from './Menu';
 import { INLINE_EDIT_ATTRIBUTE } from './escape-guard';
 import { resolveProjectIcon, resolveProjectAccentHex, hasKnownProjectIcon } from './project-icons';
+import { compactAgo, toSafeDate } from './temporal';
 import type { SidebarProject, SidebarSession } from './types';
 
 function ProjectFlyoutIcon({ project }: { project: SidebarProject }) {
@@ -56,17 +59,29 @@ export interface SessionItemHandlers {
 export interface SessionItemProps extends SessionItemHandlers {
   session: SidebarSession;
   isActive: boolean;
-  isKeyboardFocused?: boolean;
   projectName?: string;
   projects?: SidebarProject[];
   simple?: boolean;
   href?: string;
 }
 
+// What the chat asks for stands at the end of its row and gives its place to the row's buttons.
+const ROW_STATE_CLASS =
+  'ms-auto shrink-0 text-xs text-foreground group-focus-within:hidden group-hover:hidden [@media(hover:none)]:!block';
+
+export function RunningState({ className, testId }: { className?: string; testId?: string }) {
+  const { t } = useUiTranslation('chat');
+  return (
+    <span data-testid={testId} className={className}>
+      <RunningRing />
+      <span className="sr-only">{t('sidebar.running', 'Running')}</span>
+    </span>
+  );
+}
+
 function SessionItemBase({
   session,
   isActive,
-  isKeyboardFocused = false,
   projectName,
   projects,
   simple = false,
@@ -83,8 +98,10 @@ function SessionItemBase({
 }: SessionItemProps) {
   const { t } = useUiTranslation('chat');
   const [isRenaming, setIsRenaming] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [renameValue, setRenameValue] = useState(session.title);
   const inputRef = useRef<HTMLInputElement>(null);
+  const agoId = useId();
   // The row this instance renders for is tied to session.id, not to its index
   // in the list (the parent keys it by id), so a ref here keeps pointing at
   // the right row even when a rename reorders the visible list out from
@@ -146,52 +163,33 @@ function SessionItemBase({
   };
 
   const rowContent = (
-    <div className="flex min-w-0 items-center gap-1.5">
+    <div className="flex w-full min-w-0 items-center gap-1.5">
       {session.starred && <Star className="h-3 w-3 shrink-0 fill-warning-fill text-warning-text" />}
-      {session.runState === 'running' && (
-        <span
-          data-testid={`session-running-${session.id}`}
-          className="relative flex h-2 w-2 shrink-0"
-        >
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75 motion-reduce:animate-none" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-          <span className="sr-only">{t('sidebar.running', 'Running')}</span>
-        </span>
-      )}
-      {session.needsYou && (
-        <span
-          data-testid={`session-needs-you-${session.id}`}
-          className="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-warning-fg)]"
-          aria-hidden="true"
-        />
-      )}
-      {session.agiWork && (
-        <span
-          data-testid={`session-agi-work-${session.id}`}
-          className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
-          aria-hidden="true"
-        />
-      )}
       <span
         className={cn(
           'truncate text-sm text-foreground',
-          session.unread ? 'font-semibold' : 'font-medium',
+          session.unread ? 'font-semibold' : 'font-normal',
         )}
       >
         {rowLabel}
       </span>
-      {session.unread && (
+      {session.needsYou && (
         <span
-          data-testid={`session-unread-${session.id}`}
-          className="pointer-events-none absolute end-3 top-1/2 h-1.5 w-1.5 shrink-0 -translate-y-1/2 rounded-full bg-[var(--chat-info)] transition-opacity group-focus-within:opacity-0 group-hover:opacity-0 [@media(hover:none)]:static [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100"
+          data-testid={`session-needs-you-${session.id}`}
+          className={ROW_STATE_CLASS}
           aria-hidden="true"
-        />
+        >
+          {t('sidebar.needsYou', 'Needs you')}
+        </span>
+      )}
+      {session.runState === 'running' && !session.needsYou && (
+        <RunningState testId={`session-running-${session.id}`} className={ROW_STATE_CLASS} />
       )}
     </div>
   );
 
-  // The dot is the only thing separating a task from a chat, so the row's
-  // accessible name has to carry the mode rather than leave it to colour.
+  // The row shows one state at most and shows unread by weight alone, so its
+  // accessible name carries every one of them in words.
   const rowNameParts = [
     rowLabel,
     session.agiWork ? t('sidebar.agiWork', 'Task') : null,
@@ -200,9 +198,10 @@ function SessionItemBase({
     session.unread ? t('sidebar.unread', 'Unread') : null,
   ].filter((part): part is string => Boolean(part));
   const rowAccessibleName = rowNameParts.length > 1 ? rowNameParts.join(', ') : undefined;
+  const updatedAt = toSafeDate(session.updatedAt);
 
   const rowClassName = cn(
-    'flex h-[34px] min-w-0 flex-1 items-center overflow-hidden px-3 text-start pointer-coarse:h-11',
+    'flex h-8 min-w-0 flex-1 items-center overflow-hidden rounded-md px-2.5 text-start focus-visible:ring-inset pointer-coarse:h-11',
     ROW_FOCUS_RING,
   );
 
@@ -211,7 +210,7 @@ function SessionItemBase({
 
   if (isRenaming) {
     return (
-      <div className="mb-1 rounded-lg px-2 py-1.5">
+      <div className="mb-px py-0.5">
         <input
           ref={inputRef}
           {...{ [INLINE_EDIT_ATTRIBUTE]: '' }}
@@ -234,7 +233,7 @@ function SessionItemBase({
           }}
           onClick={(e) => e.stopPropagation()}
           className={cn(
-            'w-full rounded-md border bg-background px-2 py-1 text-sm',
+            'h-7 w-full rounded-md border bg-background px-2 text-sm pointer-coarse:h-10',
             'border-border text-foreground',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
           )}
@@ -251,9 +250,8 @@ function SessionItemBase({
   return (
     <div
       className={cn(
-        'group relative mb-1 rounded-lg transition-colors',
-        isActive ? 'bg-accent' : 'hover:bg-accent',
-        isKeyboardFocused && 'ring-2 ring-[var(--focus-ring)] ring-offset-1',
+        'group relative mb-px rounded-md transition-colors',
+        isActive ? 'bg-[var(--chat-surface-selected)]' : 'hover:bg-accent',
         session.incognito && 'ring-1 ring-border',
       )}
     >
@@ -268,6 +266,7 @@ function SessionItemBase({
             onDoubleClick={startRename}
             aria-current={isActive ? 'page' : undefined}
             aria-label={rowAccessibleName}
+            aria-describedby={updatedAt.getTime() > 0 ? agoId : undefined}
             title={rowTitle}
             className={rowClassName}
           >
@@ -283,6 +282,7 @@ function SessionItemBase({
             onDoubleClick={startRename}
             aria-current={isActive ? 'page' : undefined}
             aria-label={rowAccessibleName}
+            aria-describedby={updatedAt.getTime() > 0 ? agoId : undefined}
             title={rowTitle}
             className={rowClassName}
           >
@@ -298,9 +298,31 @@ function SessionItemBase({
          * meant for the conversation row. `(hover: none)` is the correct query.
          * `pointer: coarse` also matches some hybrid laptops that DO hover.
          */}
-        <div className="flex items-center gap-0.5 pe-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+        <div
+          className={cn(
+            'flex w-0 shrink-0 items-center gap-1 overflow-hidden opacity-0 group-hover:w-auto group-hover:overflow-visible group-hover:px-1 group-hover:opacity-100 group-focus-within:w-auto group-focus-within:overflow-visible group-focus-within:px-1 group-focus-within:opacity-100 [@media(hover:none)]:w-auto [@media(hover:none)]:overflow-visible [@media(hover:none)]:pe-1 [@media(hover:none)]:opacity-100',
+            menuOpen && 'w-auto overflow-visible px-1 opacity-100',
+          )}
+        >
+          {updatedAt.getTime() > 0 && (
+            <span
+              id={agoId}
+              className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground [@media(hover:none)]:hidden"
+            >
+              <time dateTime={updatedAt.toISOString()} suppressHydrationWarning>
+                {compactAgo(updatedAt, Date.now(), i18next.resolvedLanguage)}
+              </time>
+              {projectName && (
+                <span className="sr-only">
+                  {' '}
+                  {t('sidebar.inProject', 'in {{name}}', { name: projectName })}
+                </span>
+              )}
+            </span>
+          )}
           <Menu
             align="end"
+            onOpenChange={setMenuOpen}
             trigger={({ toggle }) => (
               <button
                 type="button"
@@ -332,7 +354,7 @@ function SessionItemBase({
                   <MenuItem
                     close={close}
                     onSelect={() => onShare(session.id)}
-                    icon={<Upload className="h-4 w-4" />}
+                    icon={<Share2 className="h-4 w-4" />}
                   >
                     {t('sidebar.share', 'Share')}
                   </MenuItem>
@@ -370,6 +392,42 @@ function SessionItemBase({
                   </MenuItem>
                 )}
                 {!simple &&
+                  onMoveToProject &&
+                  ((projects?.length ?? 0) > 0 || Boolean(session.projectId)) && (
+                    <MenuSubmenu
+                      label={t('sidebar.moveToProject', 'Move to project')}
+                      icon={<Folder className="h-4 w-4" />}
+                    >
+                      {projects?.map((project) => (
+                        <MenuItem
+                          key={project.id}
+                          close={close}
+                          onSelect={() => {
+                            if (session.projectId !== project.id) {
+                              onMoveToProject(session.id, project.id);
+                            }
+                          }}
+                          icon={<ProjectFlyoutIcon project={project} />}
+                          active={session.projectId === project.id}
+                        >
+                          {project.name}
+                        </MenuItem>
+                      ))}
+                      {session.projectId && (
+                        <>
+                          {(projects?.length ?? 0) > 0 && <MenuSeparator />}
+                          <MenuItem
+                            close={close}
+                            onSelect={() => onMoveToProject(session.id, null)}
+                            icon={<Minus className="h-4 w-4" />}
+                          >
+                            {t('sidebar.removeFromProject', 'Remove from project')}
+                          </MenuItem>
+                        </>
+                      )}
+                    </MenuSubmenu>
+                  )}
+                {!simple &&
                   (session.archived
                     ? onRestore && (
                         <MenuItem
@@ -400,45 +458,6 @@ function SessionItemBase({
                 >
                   {t('sidebar.delete', 'Delete')}
                 </MenuItem>
-                {!simple &&
-                  onMoveToProject &&
-                  ((projects?.length ?? 0) > 0 || Boolean(session.projectId)) && (
-                    <>
-                      <MenuSeparator />
-                      <MenuSubmenu
-                        label={t('sidebar.moveToProject', 'Move to project')}
-                        icon={<Folder className="h-4 w-4" />}
-                      >
-                        {projects?.map((project) => (
-                          <MenuItem
-                            key={project.id}
-                            close={close}
-                            onSelect={() => {
-                              if (session.projectId !== project.id) {
-                                onMoveToProject(session.id, project.id);
-                              }
-                            }}
-                            icon={<ProjectFlyoutIcon project={project} />}
-                            active={session.projectId === project.id}
-                          >
-                            {project.name}
-                          </MenuItem>
-                        ))}
-                        {session.projectId && (
-                          <>
-                            {(projects?.length ?? 0) > 0 && <MenuSeparator />}
-                            <MenuItem
-                              close={close}
-                              onSelect={() => onMoveToProject(session.id, null)}
-                              icon={<Minus className="h-4 w-4" />}
-                            >
-                              {t('sidebar.removeFromProject', 'Remove from project')}
-                            </MenuItem>
-                          </>
-                        )}
-                      </MenuSubmenu>
-                    </>
-                  )}
               </>
             )}
           </Menu>

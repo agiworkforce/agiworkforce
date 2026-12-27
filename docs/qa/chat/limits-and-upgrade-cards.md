@@ -43,7 +43,7 @@ First run: to confirm
 | 4 | Click the x ("Dismiss usage warning") | The line is gone | 3 s |
 | 5 | Reload | The line stays gone | 15 s |
 | 6 | Set up SIGN-IN window-full-extra-usage | The account button shows your name | 15 s |
-| 7 | Look above the message box | "Session limit reached", "Now using extra usage · " a number " credits left" and "Resets in " a time | 10 s |
+| 7 | Look above the message box | "Session limit reached", "Now using extra usage, " a number " credits left" and "Resets in " a time | 10 s |
 | 8 | Type `QA short` | The words are in the box | 2 s |
 | 9 | Press Return | The answer, and once a toast "Now using your credits. They pay for what your plan does not include, and once a plan limit is reached." with "View usage" | 30 s |
 | 10 | Click "View usage" | The Usage settings | 10 s |

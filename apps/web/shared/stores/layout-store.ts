@@ -1,5 +1,5 @@
 /**
- * Sidebar collapse state for the chat shell.
+ * The state of the list for the chat shell: folded or not, and how wide.
  *
  * Theme, notifications and the settings modal have their own owners
  * (`ThemeContext`, `NotificationsSection`, `SettingsModalProvider`); they do
@@ -13,9 +13,13 @@
 import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
+import { SIDEBAR_EXPANDED_WIDTH, clampSidebarWidth } from '@agiworkforce/ui/sidebar-width';
 
 export interface UIState {
   sidebarCollapsed: boolean;
+
+  /** The width the person dragged the list to; folding it keeps the width. */
+  sidebarWidth: number;
 
   /**
    * The Work autonomy disclosure has been dismissed. Deliberately NOT in
@@ -41,6 +45,8 @@ export interface UIState {
 export interface UIActions {
   setSidebarCollapsed: (collapsed: boolean) => void;
 
+  setSidebarWidth: (width: number) => void;
+
   dismissAgiWorkAutonomyNotice: () => void;
 
   setTaskDockOpen: (open: boolean) => void;
@@ -60,6 +66,7 @@ export type UIStore = UIState & UIActions;
 
 const INITIAL_STATE: UIState = {
   sidebarCollapsed: false,
+  sidebarWidth: SIDEBAR_EXPANDED_WIDTH,
   agiWorkAutonomyNoticeDismissed: false,
   taskDockOpen: false,
   taskDockRunKey: null,
@@ -76,6 +83,11 @@ export const useUIStore = create<UIStore>()(
         setSidebarCollapsed: (collapsed: boolean) =>
           set((state) => {
             state.sidebarCollapsed = collapsed;
+          }),
+
+        setSidebarWidth: (width: number) =>
+          set((state) => {
+            state.sidebarWidth = clampSidebarWidth(width);
           }),
 
         dismissAgiWorkAutonomyNotice: () =>
@@ -106,12 +118,14 @@ export const useUIStore = create<UIStore>()(
             typeof (persisted as UIState | undefined)?.sidebarCollapsed === 'boolean'
               ? (persisted as UIState).sidebarCollapsed
               : INITIAL_STATE.sidebarCollapsed,
+          sidebarWidth: INITIAL_STATE.sidebarWidth,
           agiWorkAutonomyNoticeDismissed: INITIAL_STATE.agiWorkAutonomyNoticeDismissed,
           taskDockOpen: INITIAL_STATE.taskDockOpen,
           taskDockRunKey: INITIAL_STATE.taskDockRunKey,
         }),
         partialize: (state) => ({
           sidebarCollapsed: state.sidebarCollapsed,
+          sidebarWidth: state.sidebarWidth,
         }),
       },
     ),

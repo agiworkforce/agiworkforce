@@ -275,7 +275,7 @@ function OwnedMemoryExclusions({ owner }: { owner: PreferenceOwner | null }) {
                   color: 'var(--text-1)',
                   background: 'var(--bg-base)',
                   border: '1px solid var(--settings-border)',
-                  borderRadius: 'var(--corner-pill)',
+                  borderRadius: 'var(--corner-control)',
                 }}
               >
                 {term}

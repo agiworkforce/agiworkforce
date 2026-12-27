@@ -22,9 +22,6 @@ function ChipBody({
       <span className="truncate">{citation.fileName}</span>
       {location && (
         <>
-          <span aria-hidden="true" className="shrink-0 text-[var(--chat-text-muted)]">
-            &middot;
-          </span>
           <span className="shrink-0 whitespace-nowrap">{location}</span>
         </>
       )}
@@ -40,7 +37,7 @@ function ProjectFileChip({ citation }: { citation: ProjectFileCitation }) {
     : `Project file ${citation.fileName}`;
   const chipClassName = cn(
     'inline-flex h-7 max-w-[16rem] items-center gap-1 align-middle',
-    'rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-hover)]',
+    'rounded-md border border-[var(--chat-border)] bg-[var(--chat-surface-hover)]',
     'px-2.5 text-xs font-medium text-[var(--chat-text-secondary)] no-underline',
     'transition-colors duration-instant hover:bg-[var(--chat-surface-elevated)] hover:text-[var(--chat-text-primary)]',
   );

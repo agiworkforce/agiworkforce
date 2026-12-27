@@ -24,12 +24,12 @@ replaced with a different provider.
 ## What the badges mean
 
 {{#purchase}}
-- **Upgrade**: the model exists but your plan does not include it.
+- **Needs Premium**, or another plan: the model exists but your plan does not include it.
 
 {{/purchase}}
 - **Coming soon, not yet available**: it is in the catalogue but not live.
 - **Unavailable right now**: it is live but not answering at the moment.
-- **Auto (free) · community models, capacity varies**: the free routing lane,
+- **Auto (free), community models, capacity varies**: the free routing lane,
   whose capacity is not guaranteed.
 
 ## Thinking and effort

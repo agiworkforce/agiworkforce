@@ -10,7 +10,7 @@ export function SignInAgain({ error }: { error: string | null | undefined }) {
   return (
     <a
       href={`${AUTH_LOGIN_PATH}?redirectTo=${encodeURIComponent(here)}`}
-      className="whitespace-nowrap font-medium text-foreground underline underline-offset-2"
+      className="whitespace-nowrap font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2"
     >
       {translateUi('errors', 'http.signInAgain', 'Sign in again')}
     </a>
