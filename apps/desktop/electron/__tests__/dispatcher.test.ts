@@ -18,6 +18,7 @@ import {
   BROWSER_PANE_COMMANDS,
   DEVICE_HOST_COMMANDS,
   DEVICE_REGISTRY_PROFILE_COMMAND,
+  DEVICE_STEP_END_COMMAND,
   DEVICE_STEP_TOOLS,
   DISPATCH_TASK_REPORT,
   DISPATCH_TASK_RUNNER_READY,
@@ -1143,6 +1144,63 @@ describe('the account the shell hands its app-servers', () => {
 
     expect(reportShellIdentity).toHaveBeenCalledExactlyOnceWith({ signedIn: false, email: null });
     expect(syncDeveloperAccounts).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a step a chat asks this computer for', () => {
+  const command = {
+    rootId: root.id,
+    runId: 'command-1',
+    command: 'make',
+    stepId: 'run-1:call-1',
+  };
+
+  function commandThatRuns(): (value: unknown) => void {
+    let finish: (value: unknown) => void = () => undefined;
+    runShellCommand.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+    return (value) => finish(value);
+  }
+
+  it('is run once for the page that asked and the page that took over', async () => {
+    getPermissionState.mockReturnValue('granted');
+    const finish = commandThatRuns();
+    const first = dispatch(window, 'shell_run', command);
+    await vi.waitFor(() => expect(runShellCommand).toHaveBeenCalledTimes(1));
+    const second = dispatch(window, 'shell_run', { ...command, runId: 'command-2' });
+    finish({ exitCode: 0 });
+    expect(await first).toEqual({ ok: true, value: { exitCode: 0 } });
+    expect(await second).toEqual({ ok: true, value: { exitCode: 0 } });
+    expect(runShellCommand).toHaveBeenCalledTimes(1);
+    await dispatch(window, DEVICE_STEP_END_COMMAND, { stepId: command.stepId });
+  });
+
+  it('stops its command when the chat is stopped, without asking anything', async () => {
+    getPermissionState.mockReturnValue('granted');
+    const finish = commandThatRuns();
+    const running = dispatch(window, 'shell_run', command);
+    await vi.waitFor(() => expect(runShellCommand).toHaveBeenCalledTimes(1));
+    const ended = await dispatch(window, DEVICE_STEP_END_COMMAND, { stepId: command.stepId });
+    expect(ended).toEqual({ ok: true, value: true });
+    expect(cancelShellRun).toHaveBeenCalledExactlyOnceWith('command-1');
+    expect(requestPermission).not.toHaveBeenCalled();
+    finish({ exitCode: null, signal: 'SIGTERM' });
+    await running;
+  });
+
+  it('runs nothing when the chat is stopped while the permission is asked for', async () => {
+    getPermissionState.mockReturnValue('prompt');
+    let allow: (state: string) => void = () => undefined;
+    requestPermission.mockImplementation(() => new Promise((resolve) => (allow = resolve)));
+    const asked = dispatch(window, 'file_write_text', {
+      rootId: root.id,
+      path: 'a.txt',
+      text: 'a',
+      stepId: 'run-1:call-2',
+    });
+    await vi.waitFor(() => expect(requestPermission).toHaveBeenCalledTimes(1));
+    await dispatch(window, DEVICE_STEP_END_COMMAND, { stepId: 'run-1:call-2' });
+    allow('granted');
+    expect(await asked).toMatchObject({ ok: false, error: { code: 'cancelled' } });
   });
 });
 
@@ -3923,6 +3981,7 @@ describe('the commands the contract lists', () => {
     BROWSER_SIGN_IN_STATE,
     BROWSER_STEP_COMMAND,
     DEVICE_REGISTRY_PROFILE_COMMAND,
+    DEVICE_STEP_END_COMMAND,
     DISPATCH_TASK_REPORT,
     DISPATCH_TASK_RUNNER_READY,
   };

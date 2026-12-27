@@ -44,6 +44,7 @@ export const APP_COMMANDS = [
   'open-feedback',
   'toggle-terminal',
   'toggle-side-chat',
+  'stop-running-turns',
 ] as const;
 
 export type AppCommand = (typeof APP_COMMANDS)[number];

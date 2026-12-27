@@ -4,10 +4,22 @@ import { useEffect } from 'react';
 import type { HostBridge, HostCommand } from '@agiworkforce/local-runtime-contract';
 import { useUIStore } from '@shared/stores/layout-store';
 import { accountIsCovered } from '@shared/lib/account-cover';
+import { useChatStore } from '@shared/stores/web-chat-store';
 import { emitAppCommand } from '@shared/lib/app-commands';
 import { openGrantedFolder } from '../lib/open-granted-folder';
 import { toggleChatTabsVisible } from '../lib/chat-tab-strip';
 import { toggleDesktopPerformanceTrace } from '../lib/performance-trace';
+
+/** A message waiting for a reply to end is sent when that reply is stopped, which would start the work again. */
+function holdQueuedFollowUps(): void {
+  const { queuedFollowUpsByConversation, setQueuedFollowUps } = useChatStore.getState();
+  for (const [conversationId, queued] of Object.entries(queuedFollowUpsByConversation)) {
+    if (queued.every((message) => message.held)) continue;
+    setQueuedFollowUps(conversationId, (current) =>
+      current.map((message) => ({ ...message, held: true })),
+    );
+  }
+}
 
 /**
  * Carries out the menu items the shell cannot do itself.
@@ -143,6 +155,11 @@ export function useHostCommands(host: HostBridge | null): void {
       }
       if (command === 'focus-follow-up') {
         emitAppCommand('focus-follow-up');
+        return;
+      }
+      if (command === 'stop-running-turns') {
+        holdQueuedFollowUps();
+        emitAppCommand('stop-running-turns');
         return;
       }
       if (command === 'show-keyboard-shortcuts') emitAppCommand('open-shortcuts');

@@ -165,7 +165,8 @@ vi.mock('../browser/bridgeServer', () => ({
   startBrowserBridge: vi.fn(),
   stopBrowserBridge: vi.fn(),
 }));
-vi.mock('../quickAsk', () => ({
+vi.mock('../quickAsk', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   configureQuickAskBridge: vi.fn(),
   destroyQuickAsk: vi.fn(),
   toggleQuickAsk: vi.fn(),
@@ -174,8 +175,6 @@ vi.mock('../quickAsk', () => ({
 vi.mock('../screenshot', () => ({
   captureToChat: vi.fn(),
   captureWindowToChat: vi.fn(),
-  putCaptureOnClipboard: vi.fn(),
-  takeCaptureBackFromClipboard: vi.fn(),
 }));
 vi.mock('../voiceDictation', () => ({ toggleGlobalDictation: vi.fn() }));
 vi.mock('../windowPolicy', async (importOriginal) => ({

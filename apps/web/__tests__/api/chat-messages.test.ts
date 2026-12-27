@@ -280,7 +280,7 @@ describe('Chat Messages API', () => {
         expect(mockQuery).toHaveBeenNthCalledWith(
           2,
           expect.stringContaining('insert into web_messages'),
-          [null, CONVERSATION_ID, 'assistant', content, null, '{}', null, 'user-123', null, 0],
+          [null, CONVERSATION_ID, 'assistant', content, null, '{}', null, 'user-123', null],
         );
         expect((await response.json()).message.model).toBeNull();
         expect(mockFetch).not.toHaveBeenCalled();

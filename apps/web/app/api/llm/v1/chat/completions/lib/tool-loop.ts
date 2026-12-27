@@ -315,6 +315,11 @@ import {
 } from '@agiworkforce/client-runtime';
 import { executeCloudHostStep } from '@/lib/device-steps/cloud-host-executor';
 import {
+  deviceClearanceProgressId,
+  deviceStepWithdrawnMessage,
+  deviceWithdrawnSummary,
+} from '@/lib/device-steps/device-withdrawal';
+import {
   assessCloudHostCall,
   type CloudHostAssessment,
 } from '@/lib/device-steps/cloud-host-safety';
@@ -5243,6 +5248,8 @@ export async function* runToolLoop(
   }
 
   const deviceHost: DesktopHostDeclaration | undefined = processed.deviceHost;
+  const deviceWithdrawal =
+    deviceHost || processed.cloudHost ? undefined : processed.deviceWithdrawal;
   const turnToolProhibition = processed.turnToolProhibition;
   const turnWithheldTools = new Set(processed.turnWithheldTools ?? []);
   const mcpTools = turnToolProhibition?.allTools ? [] : (options.mcpTools ?? []);
@@ -10424,6 +10431,27 @@ export async function* runToolLoop(
       const unofferedCalls = pendingToolCalls.filter(
         (tc) => !prohibitedCalls.includes(tc) && toolCallUnofferedThisStep(tc.qualifiedName),
       );
+      // A step for a device the run had to leave out can only fail, so it is
+      // refused here with the reason instead of asking the person to allow it.
+      const withdrawnCalls = deviceWithdrawal
+        ? pendingToolCalls.filter(
+            (tc) =>
+              isDeviceStepTool(tc.qualifiedName) &&
+              !prohibitedCalls.includes(tc) &&
+              !unofferedCalls.includes(tc),
+          )
+        : [];
+      if (deviceWithdrawal && withdrawnCalls.length > 0) {
+        yield encoder.encode(
+          eventStream.emit({
+            type: 'progress-update',
+            progressId: deviceClearanceProgressId(turnId, deviceWithdrawal.deviceId),
+            summary: deviceWithdrawnSummary(deviceWithdrawal.deviceName),
+            detail: deviceWithdrawal.reason,
+            status: 'failed',
+          }),
+        );
+      }
       await assessCloudCalls(
         pendingToolCalls.filter(
           (tc) => !prohibitedCalls.includes(tc) && !unofferedCalls.includes(tc),
@@ -10431,7 +10459,12 @@ export async function* runToolLoop(
       );
       const gatedCalls = pendingToolCalls
         .filter((tc) => !callerContinuation || !callerOwnedTools.has(tc.qualifiedName))
-        .filter((tc) => !prohibitedCalls.includes(tc) && !unofferedCalls.includes(tc))
+        .filter(
+          (tc) =>
+            !prohibitedCalls.includes(tc) &&
+            !unofferedCalls.includes(tc) &&
+            !withdrawnCalls.includes(tc),
+        )
         .map((tc) => ({
           tc,
           gate: gateForToolCall(tc, pendingToolCalls),
@@ -10462,6 +10495,7 @@ export async function* runToolLoop(
       const refusedCalls = [
         ...prohibitedCalls.map((tc) => ({ tc, gate: null, offered: true })),
         ...unofferedCalls.map((tc) => ({ tc, gate: null, offered: false })),
+        ...withdrawnCalls.map((tc) => ({ tc, gate: null, offered: true })),
         ...blockedCalls.map((entry) => ({ ...entry, offered: true })),
       ];
       for (const { tc, gate, offered } of refusedCalls) {
@@ -10471,40 +10505,51 @@ export async function* runToolLoop(
             ? (cloudAssessments.get(tc.id)?.message ?? CLOUD_COMPUTER_STEP_REFUSED_MESSAGE)
             : null;
         const withheld = gate === null && turnWithholdsTool(turnWithheldTools, tc.qualifiedName);
+        const withdrawn = withdrawnCalls.includes(tc) ? deviceWithdrawal : undefined;
         logger.warn(
           {
             tool: tc.qualifiedName,
             requestId: processed.requestId,
             reason:
               gate?.reason ??
-              (!offered ? 'not_offered' : withheld ? 'turn_withheld' : 'turn_prohibition'),
+              (!offered
+                ? 'not_offered'
+                : withdrawn
+                  ? 'device_withdrawn'
+                  : withheld
+                    ? 'turn_withheld'
+                    : 'turn_prohibition'),
           },
           !offered
             ? '[tool-loop] tool call refused: the tool was not offered on this turn'
-            : cloudRefusal !== null
-              ? `[tool-loop] cloud computer step refused: ${gate?.reason}`
-              : withheld
-                ? '[tool-loop] tool call refused: the request does not call for this tool'
-                : gate === null
-                  ? '[tool-loop] tool call refused: the user ruled this tool out for the turn'
-                  : escalationDenied
-                    ? '[tool-loop] egress escalation denied on an unattended run: untrusted content + sensitive source + egress path, no human to approve'
-                    : '[tool-loop] tool call blocked by the user permission store',
+            : withdrawn
+              ? '[tool-loop] tool call refused: the device was withdrawn from the run'
+              : cloudRefusal !== null
+                ? `[tool-loop] cloud computer step refused: ${gate?.reason}`
+                : withheld
+                  ? '[tool-loop] tool call refused: the request does not call for this tool'
+                  : gate === null
+                    ? '[tool-loop] tool call refused: the user ruled this tool out for the turn'
+                    : escalationDenied
+                      ? '[tool-loop] egress escalation denied on an unattended run: untrusted content + sensitive source + egress path, no human to approve'
+                      : '[tool-loop] tool call blocked by the user permission store',
         );
         const content = await applyToolResultSecretPolicy(
           options.userId,
           tc.qualifiedName,
           !offered
             ? notOfferedToolResultMessage(tc.qualifiedName)
-            : cloudRefusal !== null
-              ? cloudRefusal
-              : withheld
-                ? withheldToolResultMessage(tc.qualifiedName)
-                : gate === null
-                  ? prohibitedToolResultMessage(tc.qualifiedName)
-                  : escalationDenied
-                    ? refusedToolResultMessage(tc.qualifiedName)
-                    : blockedToolResultMessage(tc.qualifiedName),
+            : withdrawn
+              ? deviceStepWithdrawnMessage(withdrawn)
+              : cloudRefusal !== null
+                ? cloudRefusal
+                : withheld
+                  ? withheldToolResultMessage(tc.qualifiedName)
+                  : gate === null
+                    ? prohibitedToolResultMessage(tc.qualifiedName)
+                    : escalationDenied
+                      ? refusedToolResultMessage(tc.qualifiedName)
+                      : blockedToolResultMessage(tc.qualifiedName),
         );
         await auditToolCall(tc.qualifiedName, 'blocked');
         if (gate?.reason === 'cloud_computer_takeover') {

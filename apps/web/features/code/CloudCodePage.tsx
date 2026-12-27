@@ -66,6 +66,8 @@ import { AgiMark } from '@shared/components/agi/AgiMark';
 import { useShellLayout } from '@shared/components/layout/app-shell-layout';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { emitAppCommand, onAppCommand, openUpgrade } from '@shared/lib/app-commands';
+import { reportRunningTurns } from '@shared/lib/running-turns';
+import { attendServerTurn, leaveServerTurn } from '@shared/lib/server-turns';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { useModelStore } from '@shared/stores/model-store';
 import { getModelMetadata } from '@shared/config/llm';
@@ -1518,6 +1520,26 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     [api, replaceSession],
   );
 
+  const shellStopFor = useCallback(
+    (
+      session: CloudCodeSession,
+      text: string,
+      identity: NonNullable<ReturnType<typeof sessionSnapshot>>,
+    ) => ({
+      stop: () => {
+        if (!identity.isCurrent()) return;
+        void backgroundApi.cancelAgentTurn(session.id).catch((cause: unknown) => {
+          if (identity.isCurrent())
+            toast.error(friendlyError(cause), { description: session.title });
+        });
+      },
+      giveBack: () => {
+        if (identity.isCurrent()) setDraftText(session.id, text);
+      },
+    }),
+    [backgroundApi, setDraftText],
+  );
+
   const startBackgroundTurn = useCallback(
     (
       session: CloudCodeSession,
@@ -1539,6 +1561,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         {
           goal: text,
           mode: runtimeRunsOwnAgent(session.runtimeId) ? CLOUD_CODE_DEFAULT_TURN_MODE : mode,
+          ...shellStopFor(session, text, identity),
         },
         () => requestTurn(backgroundApi, session, text, mode),
       );
@@ -1576,6 +1599,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       runtimeRunsOwnAgent,
       sessionSnapshot,
       setTask,
+      shellStopFor,
     ],
   );
 
@@ -1591,6 +1615,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       const task = {
         goal: text,
         mode: runtimeRunsOwnAgent(session.runtimeId) ? CLOUD_CODE_DEFAULT_TURN_MODE : mode,
+        ...shellStopFor(session, text, identity),
       };
       const running =
         session.state === 'provisioning'
@@ -1617,7 +1642,15 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         },
       );
     },
-    [backgroundApi, loadSessions, requestTurn, runtimeRunsOwnAgent, sessionSnapshot, setDraftText],
+    [
+      backgroundApi,
+      loadSessions,
+      requestTurn,
+      runtimeRunsOwnAgent,
+      sessionSnapshot,
+      setDraftText,
+      shellStopFor,
+    ],
   );
 
   const handleSubmit = useCallback(
@@ -1849,6 +1882,35 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     stopping,
     task,
   ]);
+
+  useEffect(() => {
+    reportRunningTurns('code', selectedId && selectedTurnRunning ? [selectedId] : []);
+    return () => reportRunningTurns('code', []);
+  }, [selectedId, selectedTurnRunning]);
+
+  const watchedSessionId = selectedTurnRunning && !selectedBackgroundTurn ? selectedId : null;
+  const watchedTurnId = activeStoredTurn?.turnId;
+  const shownTurnRef = useRef({ selectedId, running: selectedTurnRunning });
+  shownTurnRef.current = { selectedId, running: selectedTurnRunning };
+  useEffect(() => {
+    if (!watchedSessionId) return undefined;
+    const turn = { kind: 'code', id: watchedSessionId } as const;
+    const owner = {};
+    attendServerTurn({ ...turn, ...(watchedTurnId ? { runId: watchedTurnId } : {}) }, owner);
+    return () => {
+      const shown = shownTurnRef.current;
+      const sawEnd = shown.selectedId === watchedSessionId && !shown.running;
+      leaveServerTurn(turn, owner, { sawEnd });
+    };
+  }, [watchedSessionId, watchedTurnId]);
+
+  useEffect(
+    () =>
+      onAppCommand('stop-running-turns', () => {
+        if (!selectedBackgroundTurn) void handleStopTurn();
+      }),
+    [handleStopTurn, selectedBackgroundTurn],
+  );
 
   const handleRunCommand = useCallback(
     async (command: string) => {

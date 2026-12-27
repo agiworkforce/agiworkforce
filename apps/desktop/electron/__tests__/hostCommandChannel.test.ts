@@ -82,6 +82,7 @@ describe('the host command channel', () => {
       'toggle-changes',
       'toggle-files',
       'focus-follow-up',
+      'stop-running-turns',
     ]);
     for (const command of HOST_COMMANDS) {
       expect(isHostCommand(command)).toBe(true);

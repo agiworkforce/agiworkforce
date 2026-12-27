@@ -52,6 +52,7 @@ vi.mock('@/lib/server/rls-db', () => ({
 }));
 vi.mock('@/lib/device-steps/requesting-device', () => ({
   readRequestingDeviceId: vi.fn(),
+  requestComesFromDevice: vi.fn(),
   readRequestingDevice: mocks.readRequestingDevice,
 }));
 vi.mock('@/lib/services/agent-notification-service', () => ({

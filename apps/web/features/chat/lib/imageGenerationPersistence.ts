@@ -71,12 +71,12 @@ export function isTemporaryConversationById(
 }
 
 /**
- * A request can follow a message that was never saved, which the server cannot
+ * A message can follow one the server never got or no longer has, which it cannot
  * hang it from. The server then places it after the last one it has.
  */
-async function saveUnderParent(
-  parentId: string | undefined,
-  save: (parent: { parentId?: string }) => Promise<{ id: string }>,
+export async function saveUnderParent<Parent>(
+  parentId: Parent | undefined,
+  save: (parent: { parentId?: Parent }) => Promise<{ id: string }>,
 ): Promise<{ id: string }> {
   if (parentId === undefined) return save({});
   try {

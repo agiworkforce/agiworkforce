@@ -183,7 +183,57 @@ Windows and Linux Chromium fetches the word list for the system language from Go
 (`redirector.gvt1.com`), once per language; the words a person types stay on the computer. It is
 kept, because without it the message box there would underline nothing. Serving the lists from our
 own address (`setSpellCheckerDictionaryDownloadURL`) would end the request to Google. The AGI Code
-view fetches no list.
+view and the browser pane check spelling only on macOS, so neither fetches a list.
+
+A right-click opens a native menu (`electron/contextMenu.ts`) in the main window, Quick Ask, the
+windows they open, the browser pane and AGI Code. It lists only what applies to what was pressed. A
+page that draws its own menu keeps it. In the pane and in AGI Code a link is offered only as a web
+address without credentials, and it opens in the system browser: nothing there reaches the app. A
+picture saved from the pane goes through the same save question as a download a page starts
+(`electron/paneDownloads.ts`).
+
+Screenshot to Chat runs the area picker of macOS (`electron/areaPicker.ts`): drag an area, Space for a
+window, Escape to cancel, and Return, which the shell holds only while the picker is open, for the
+whole display. Other systems take the display under the pointer. The picture goes to Quick Ask when
+the capture began there, otherwise to the window the person used last, as a paste event the composer
+handles (`electron/composerPicture.ts`), so the clipboard keeps what the person copied. With Control
+held, macOS puts the picture on the clipboard and saves no file. Nothing the picker leaves behind tells
+that from Escape and a copy another program made meanwhile, so the shell attaches nothing, leaves the
+clipboard alone and says that a new picture is there. A picture that could not be attached goes to the
+clipboard, and a notification says so. A computer use run pauses for the capture and gives the clipboard
+back before the picker opens, and no step starts a run while it is open (`lendScreen` in
+`electron/runtime/computerUseSession.ts`).
+
+While a question about stopping, quitting, updating or clearing the cache is open, computer use takes no
+step (`holdScreenWhileAsking` in the same file): Escape and the mouse belong to the question then, so they
+can neither stop nor pause the run. A step already under way is cut off before the question is drawn, and
+the window that asks comes to the front. Cancel lets the run go on from a fresh screenshot. A yes takes
+the screen back, or refuses a step that waited to start a run, and after a yes that closes the app no step
+runs until the app is gone or has stayed open for a minute.
+
+The chats and tasks of the hosted page run on our servers, so only the page can stop them. Each page
+tells the shell which it has working, and which of those use this computer (`setRunningTurns`), when
+it opens and on every change. Stop Agents sends the host command `stop-running-turns` to every window
+and Quick Ask without bringing one to the front; the page presses its own Stop for each and holds its
+queued messages. The shell waits up to four seconds for the reports to clear, then says what ended,
+what was not confirmed, and whether a page never reported (`electron/hostedTurns.ts`,
+`electron/stopReport.ts`). A page that is being replaced cannot act on the command, and its turns go on
+without it, so for half a minute the shell tells a page that takes over a stopped turn again, and it
+claims no end for a turn whose page went before it said so. A page from before the command ignores it, and an older shell has no
+`setRunningTurns` for the page to call.
+
+A chat run or a coding turn goes on when the page that showed it is replaced (New Chat, a reload) or
+closed, so what the servers work on is kept per account in `localStorage`
+(`apps/web/shared/lib/server-turns.ts`). One page looks after each turn nothing shows any more: it holds
+the turn's Web Lock, which passes to another window when that page goes, asks the servers whether the
+turn still runs, reports it to the shell and cancels it on `stop-running-turns`
+(`apps/web/features/desktop-host/hooks/use-server-turns.ts`). A new page reports only once it knows these
+turns, so the shell never takes an unread list for nothing at work, and it does not report a turn the
+last page saw end. A run the server has not named is looked up by the id of the send that asked for it,
+never by its chat, so Stop cannot cancel a run that another window or a phone started there. A window that
+shows a turn another one looks after hears of its end from the stored list. In a browser without the shell
+nothing is stored, asked or cleared. Images are not covered: a picture cannot be recalled once its page is
+gone. What the questions cost is in `docs/runbooks/capacity-and-load-testing.md`.
 
 ## AGI Code view
 

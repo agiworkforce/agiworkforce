@@ -1185,6 +1185,7 @@ describe('durable cloud agent workflow settlement', () => {
   });
 
   it('writes the same row under the same id when a retried step settles twice', async () => {
+    // The database counts the row it saved. Without a count the save looks lost and is made again.
     mocks.execute.mockResolvedValue(1);
     await settleWorkflowInvocation(makeInput(), 'completed');
     await settleWorkflowInvocation(makeInput(), 'completed');

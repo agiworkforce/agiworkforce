@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   verifyDeveloperTokenSignature: vi.fn(),
   verifyIdentitySessionToken: vi.fn(),
   getRequestIdentity: vi.fn(),
+  getSession: vi.fn(),
   requireCsrfToken: vi.fn(async () => null),
   notifyNewDeviceRegistered: vi.fn(async (..._args: unknown[]) => undefined),
 }));
@@ -30,6 +31,7 @@ vi.mock('@/lib/server/identity', () => ({
   getIdentityAuthorizedParties: vi.fn(() => []),
   verifyIdentitySessionToken: (...args: unknown[]) => mocks.verifyIdentitySessionToken(...args),
   getRequestIdentity: (...args: unknown[]) => mocks.getRequestIdentity(...args),
+  getIdentityProvider: () => ({ name: 'clerk', getSession: mocks.getSession }),
 }));
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
@@ -112,6 +114,9 @@ describe('POST /api/devices/heartbeat', () => {
       false,
       'family-7',
       null,
+      null,
+      null,
+      false,
     ]);
   });
 
@@ -159,6 +164,73 @@ describe('POST /api/devices/heartbeat', () => {
     expect(values[14]).toBe(true);
     expect(values[15]).toBeNull();
     expect(values[16]).toBe('sess_shell');
+  });
+
+  describe('a desktop already registered to another sign-in', () => {
+    const DESKTOP_BODY = {
+      surface: 'desktop',
+      installId: 'desktop-install-01',
+      os: 'macos',
+      capabilities: { remoteControl: false },
+    };
+
+    /** The upsert refuses the row until it is told which recorded sign-in has ended. */
+    function heldBy(identitySessionId: string) {
+      mocks.query.mockImplementation(async (sql: string, params: unknown[]) => {
+        if (!sql.includes('insert into')) {
+          return [
+            {
+              credential_family_id: null,
+              identity_session_id: identitySessionId,
+              live_credential: null,
+            },
+          ];
+        }
+        return params[18] === identitySessionId && params[19] === true
+          ? [{ id: DEVICE_ID, first_seen: false }]
+          : [];
+      });
+    }
+
+    beforeEach(() => {
+      heldBy('sess_mac');
+      mocks.getRequestIdentity.mockResolvedValue({ sessionId: 'sess_other' });
+    });
+
+    it('stays with that sign-in while it is live', async () => {
+      mocks.getSession.mockResolvedValue({ id: 'sess_mac', userId: 'user-1', status: 'active' });
+
+      const response = await POST(heartbeat(DESKTOP_BODY));
+
+      expect(response.status).toBe(409);
+      expect(mocks.query.mock.calls.filter(([sql]) => sql.includes('insert into'))).toHaveLength(1);
+    });
+
+    it('moves to the new sign-in once the recorded one has ended', async () => {
+      mocks.getSession.mockResolvedValue({ id: 'sess_mac', userId: 'user-1', status: 'ended' });
+
+      const response = await POST(heartbeat(DESKTOP_BODY));
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({ deviceId: DEVICE_ID });
+    });
+
+    it('does not move while the recorded sign-in cannot be read', async () => {
+      mocks.getSession.mockRejectedValue(new Error('provider unreachable'));
+
+      const response = await POST(heartbeat(DESKTOP_BODY));
+
+      expect(response.status).toBeGreaterThanOrEqual(500);
+      expect(mocks.query.mock.calls.filter(([sql]) => sql.includes('insert into'))).toHaveLength(1);
+    });
+
+    it('is held in the write itself, so no reader in between can slip past', async () => {
+      await POST(heartbeat(DESKTOP_BODY));
+
+      const sql = mocks.query.mock.calls[0]?.[0] as string;
+      expect(sql).toContain("where excluded.surface <> 'desktop'");
+      expect(sql).toContain('identity_session_id is not distinct from $19::text');
+    });
   });
 
   it('never turns remote work back on after the user stopped it', async () => {

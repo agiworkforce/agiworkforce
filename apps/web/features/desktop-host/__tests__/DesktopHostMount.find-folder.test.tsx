@@ -27,6 +27,9 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/lib/identity/client', () => ({
   useCurrentUser: () => ({ isLoaded: true, isSignedIn: false, user: null }),
+  useSession: () => ({ isLoaded: true, isSignedIn: false, userId: null, sessionId: null }),
+  useProviderAuth: () => ({ isLoaded: true, isSignedIn: false, userId: null, sessionId: null }),
+  useProviderClerk: () => ({ loaded: true, session: null, user: null }),
 }));
 
 vi.mock('../components/DesktopChatRunner', () => ({
