@@ -72,6 +72,20 @@ describe.skipIf(!live)('a client save against PostgreSQL', () => {
     ).toMatchObject({ research: { phase: 'complete', runId: 'run-1' } });
   });
 
+  it('keeps what an answer offers when a page that never saw the offer saves it', async () => {
+    const offers = {
+      researchOffer: true,
+      connectorOffer: [{ id: 'notion', state: 'connect' }],
+    };
+    expect(await savedOnto(offers, { finishReason: 'stop' })).toEqual({
+      ...offers,
+      finishReason: 'stop',
+    });
+    expect(await savedOnto(offers, { researchOffer: false })).toMatchObject({
+      researchOffer: false,
+    });
+  });
+
   it('changes nothing else, and adds nothing to a row the server never marked', async () => {
     expect(await savedOnto({ reaction: 'thumbsUp' }, { reaction: null })).toEqual({
       reaction: null,

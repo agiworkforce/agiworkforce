@@ -1,5 +1,5 @@
 import { createRequestAuthority } from '@/lib/identity/request-authority';
-import { noteMessageSaving } from '@/features/chat/lib/cached-transcript';
+import { noteMessageSaved, noteMessageSaving } from '@/features/chat/lib/cached-transcript';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatProjectStore } from '@agiworkforce/unified-chat';
@@ -1228,6 +1228,23 @@ describe('useConversations.loadConversation pagination races', () => {
         await reopen([[...linear.slice(0, 3), { id: a2, metadata: { isPinned: true } }], null]);
 
         expect(useChatStore.getState().messages.at(-1)?.metadata).toEqual({ isPinned: true });
+      });
+
+      it.each<[string, object]>([
+        ['the run that answers it again', { answeringRunId: 'run-2' }],
+        ['that its answer was deleted', { answerDeleted: true }],
+      ])('takes %s for a question sent here and never read back', async (_name, metadata) => {
+        const sent = { sendReplay: { thinkingEffort: 'low' } };
+        const reopen = await reopened([linear, null], () => {
+          useChatStore
+            .getState()
+            .updateMessage(q2, { metadata: sent as never }, DEEP_LINK_CONVERSATION.id);
+          noteMessageSaved(q2);
+        });
+
+        await reopen([[...linear.slice(0, 2), { id: q2, metadata }, { id: a2 }], null]);
+
+        expect(useChatStore.getState().messages[2]?.metadata).toEqual({ ...sent, ...metadata });
       });
 
       it('drops deleted messages', async () => {

@@ -213,7 +213,7 @@ The sentence may not come when a tab learned of the other change before you type
 | 84 | Offline | Type ` offline` | The words stay in the box | 5 s |
 | 85 | Offline | Set up BROWSER-ONLINE | The list in Chrome's Network tab says "No throttling" | 30 s |
 | 86 | Offline | Open chat A in the second tab after 10 seconds | The second tab shows the words with " offline" | 30 s |
-| 87 | Refresh | Reload | The draft is still in the box and nothing was sent. After attaching a file, a reload may say "is no longer attached to this draft. Attach it again to send it." | 10 s |
+| 87 | Refresh | Reload at once after typing ` last words` at the end | The draft, with " last words", is still in the box and nothing was sent. After attaching a file, a reload may say "is no longer attached to this draft. Attach it again to send it." | 10 s |
 
 ### Pass
 

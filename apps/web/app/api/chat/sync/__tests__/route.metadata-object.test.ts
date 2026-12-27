@@ -190,10 +190,10 @@ describe('POST /api/chat/sync and metadata that is not an object', () => {
     );
     expect(sql).toContain(`${jsonbObjectSql("item -> 'metadata'")} as metadata`);
     expect(sql).not.toContain("coalesce(item -> 'metadata', '{}'::jsonb)");
-    // What the row holds of the research and sources comes first, then the pushed metadata read
+    // What the row holds of the research, sources and offers comes first, then the pushed metadata read
     // as an object, then the row's server-owned keys go back on.
     expect(sql).toMatch(
-      /where kept\.key in \('research', 'searchResults', 'citations'\)\s*\), '\{\}'::jsonb\)\s*\|\| \(\(select case jsonb_typeof\(candidate\.value\)/,
+      /where kept\.key in \('research', 'searchResults', 'citations', 'researchOffer', 'connectorOffer'\)\s*\), '\{\}'::jsonb\)\s*\|\| \(\(select case jsonb_typeof\(candidate\.value\)/,
     );
     expect(sql).toContain(
       "where kept.key in ('outsideContent', 'toolInvocations', 'council', 'answeringRunId')",

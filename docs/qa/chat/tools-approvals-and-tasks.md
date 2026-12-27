@@ -240,7 +240,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Type `QA question Compare solar and wind power across many sources` | The words are in the box | 5 s |
-| 2 | Press Return | An answer; under it "This could use a deeper look across many sources." with "Run Deep Research". The server chooses the questions that get this line. When it does not show, write that down and start from the plus ("Add attachments and tools"), "Deep Research", with the same words | 30 s |
+| 2 | Press Return | An answer; under it "This could use a deeper look across many sources." with "Run Deep Research". The server chooses the questions that get this line; on Free without credits and in Lockdown mode no answer has it. When it does not show, write that down and start from the plus ("Add attachments and tools"), "Deep Research", with the same words | 30 s |
 | 3 | Click "Run Deep Research" | Your question is sent as a Deep Research run, and the line under the first answer is gone, also after a reload | 10 s |
 | 4 | Wait | "A few details before I search" with "Which colour do you want?" and "How many do you want?", their choices, "Other", "Continue" and "Skip" with a countdown that presses it at zero | 60 s |
 | 5 | Click "Skip" | "Planning research", then the plan, titled with the topic, with "Read the first page", "Read the second page", "Compare both pages" and "Start research" ("Start") with a countdown; untouched, it starts by itself | 120 s |
@@ -303,6 +303,11 @@ The asking card's own field is read aloud "Your answer", a plan step "Research s
 | 53 | Offline | Click "Download" | A Markdown file is made in the browser, so it downloads even offline. A failure says "Could not reach the server." or "Export failed" | 30 s |
 | 54 | Offline | Set up GATE-NORMAL | The download works | 15 s |
 | 55 | Refresh | Reload during a run | The run card is back with its steps so far, "Steer" and "Pause", and at the end it says "Research complete" without a second reload | 30 s |
+| 56 | Refresh | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 30 s |
+| 57 | Refresh | Type `QA question Compare solar and wind power across many sources` in a new chat | The words are in the box | 5 s |
+| 58 | Refresh | Press Return | The answer begins | 30 s |
+| 59 | Refresh | Reload before the answer ends | The answer goes on to its end, and under it stands "This could use a deeper look across many sources." with "Run Deep Research". BLOCKED when the answer had ended before the reload | 60 s |
+| 60 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 15 s |
 
 ### Pass
 

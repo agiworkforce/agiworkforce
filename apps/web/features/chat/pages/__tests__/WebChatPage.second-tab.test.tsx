@@ -238,6 +238,7 @@ import WebChatPage from '../WebChatPage';
 
 const workspaceFixture = createWebChatWorkspaceFixture();
 import { useChatStore } from '@shared/stores/web-chat-store';
+import { __resetSavedCopiesForTests, noteMessageSaved } from '../../lib/cached-transcript';
 import { __resetUnsentQuestionsForTests, takeUnsentQuestions } from '../../lib/unsent-questions';
 import { __resetComposerDraftStorageForTests } from '../../components/Composer/composer-draft-storage';
 
@@ -392,6 +393,7 @@ describe('a page whose chat is being answered in another tab', () => {
     window.sessionStorage.clear();
     __resetComposerDraftStorageForTests();
     __resetUnsentQuestionsForTests();
+    __resetSavedCopiesForTests();
     useChatStore.getState().reset();
   });
   afterEach(() => {
@@ -458,5 +460,34 @@ describe('a page whose chat is being answered in another tab', () => {
     __resetUnsentQuestionsForTests();
     __resetComposerDraftStorageForTests();
     expect(takeUnsentQuestions(CONVERSATION_ID, () => false)).toEqual(['refused words']);
+  }, 30_000);
+
+  it('follows the answer another tab asks again for a question this tab sent', async () => {
+    const answered = [
+      message(QUESTION_ID, 'user', 0, 'QA long'),
+      message(PLAN_ID, 'assistant', 1, 'line 0', { finishReason: 'stopped' }),
+    ];
+    const rows = [...answered];
+    let answering = false;
+    serveAnswering(rows, () => answering);
+    const page = await openPage([QUESTION_ID, PLAN_ID]);
+    await screen.findByRole('button', { name: 'Send' }, { timeout: 8_000 });
+    // Its own turn: the tab saved the question and has not read it back.
+    act(() => answered.forEach(({ id }) => noteMessageSaved(id)));
+
+    rows[0] = message(QUESTION_ID, 'user', 0, 'QA long', { answeringRunId: RUN_ID });
+    answering = true;
+    act(() => void window.dispatchEvent(new Event('focus')));
+
+    await vi.waitFor(() => expect(shown()).toEqual([QUESTION_ID, OTHER_ANSWER_ID]), {
+      timeout: 8_000,
+    });
+    await vi.waitFor(() =>
+      expect(useChatStore.getState().messages.at(-1)).toMatchObject({
+        content: 'line 1',
+        isStreaming: true,
+      }),
+    );
+    page.unmount();
   }, 30_000);
 });

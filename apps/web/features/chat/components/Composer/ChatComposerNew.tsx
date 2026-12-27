@@ -3488,6 +3488,17 @@ const ChatComposerNewComponent = ({
     return false;
   }, []);
 
+  /** The box of a saved chat holds these words now, so they are what its draft is saved as. */
+  const syncDraft = useCallback(
+    (words: string) => {
+      if (!words.trim() || !conversationId || isIncognito) return;
+      clearPendingDraftClear(conversationId);
+      seenParkedDraftRef.current = words;
+      setDraftContent(words, conversationId);
+    },
+    [conversationId, isIncognito, setDraftContent],
+  );
+
   const handleUserDraftEdit = useCallback(
     (value: string) => {
       const restoredFingerprint = restoredParkedSendRef.current;
@@ -3499,11 +3510,7 @@ const ChatComposerNewComponent = ({
         clearDraftContent(conversationId);
         clearPersistedDraft(conversationId ?? null);
         if (conversationId && !isIncognito) markPendingDraftClear(conversationId);
-      } else if (value.trim() && conversationId && !isIncognito) {
-        clearPendingDraftClear(conversationId);
-        seenParkedDraftRef.current = value;
-        setDraftContent(value, conversationId);
-      }
+      } else syncDraft(value);
       messageRef.current = value;
       setMessage(value);
       setLocalNotice((current) =>
@@ -3514,7 +3521,7 @@ const ChatComposerNewComponent = ({
           : current,
       );
     },
-    [clearDraftContent, clearParkedSend, conversationId, isIncognito, setDraftContent],
+    [clearDraftContent, clearParkedSend, conversationId, isIncognito, syncDraft],
   );
 
   // Handle input change: detect @mention and /command.
@@ -5100,8 +5107,10 @@ const ChatComposerNewComponent = ({
   }, [conversationId, deferredUnsentDraft, isIncognito]);
 
   const putDeferredDraftBack = useCallback(() => {
+    const both = composerTextWithIncoming(messageRef.current, deferredUnsentDraft);
     retireClipboardDraft();
-    writeComposerMessage(composerTextWithIncoming(messageRef.current, deferredUnsentDraft));
+    writeComposerMessage(both);
+    syncDraft(both);
     clearDeferredUnsentDraft(conversationId);
     setTimeout(focusComposerEnd, FOCUS_AFTER_COMMIT_MS);
   }, [
@@ -5110,6 +5119,7 @@ const ChatComposerNewComponent = ({
     deferredUnsentDraft,
     focusComposerEnd,
     retireClipboardDraft,
+    syncDraft,
     writeComposerMessage,
   ]);
 
@@ -5118,6 +5128,7 @@ const ChatComposerNewComponent = ({
     setSendPendingFlag(false);
     retireClipboardDraft();
     writeComposerMessage(deferredUnsentDraft);
+    syncDraft(deferredUnsentDraft);
     setLocalNotice(restoredDraftNotice());
     clearDeferredUnsentDraft(conversationId);
   }, [
@@ -5126,6 +5137,7 @@ const ChatComposerNewComponent = ({
     conversationId,
     deferredUnsentDraft,
     message,
+    syncDraft,
     writeComposerMessage,
   ]);
 

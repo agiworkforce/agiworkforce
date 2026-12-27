@@ -1,0 +1,286 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useEffect, useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MANAGED_CLOUD_DRAFT_SAVE_DEBOUNCE_MS } from '@agiworkforce/cloud-contracts';
+import {
+  __resetConversationListLoadForTests,
+  useConversations,
+} from '@/lib/hooks/useConversations';
+import { useConversationDraftSync } from '@/features/chat/hooks/use-conversation-draft-sync';
+import { __resetSavedCopiesForTests } from '@/features/chat/lib/cached-transcript';
+import { parkUnsentDraft } from '@/features/chat/lib/parked-draft';
+import {
+  __resetUnsentQuestionsForTests,
+  takeUnsentQuestions,
+} from '@/features/chat/lib/unsent-questions';
+import { clearObservedConversationDraftRevisions } from '@/features/chat/services/conversation-draft';
+import { useChatStore } from '@shared/stores/web-chat-store';
+import { ChatComposerNew, resetSendPendingFlagForTests } from './ChatComposerNew';
+import { __resetComposerDraftStorageForTests } from './composer-draft-storage';
+
+/**
+ * A saved chat's draft is kept twice, in this browser at once and on the server a moment later.
+ * Every case here ends the page in between and asks what the next one shows.
+ */
+vi.mock('@clerk/nextjs', async () => {
+  const { createClerkSessionFixture } =
+    await import('@/lib/identity/__tests__/clerk-session-fixture');
+  return createClerkSessionFixture(
+    () => ({
+      getToken: async () => 'fixture-token',
+      isLoaded: true,
+      userId: 'fixture-user',
+      isSignedIn: true,
+      sessionId: 'fixture-session',
+    }),
+    { signOut: vi.fn() },
+  );
+});
+
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  addCsrfHeaders: async (headers: HeadersInit = {}) => headers,
+}));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
+}));
+
+vi.mock('@features/settings/components/SettingsModalProvider', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useSettingsModal: () => ({ isOpen: false, openSettings: vi.fn(), closeSettings: vi.fn() }),
+}));
+
+vi.mock('@features/chat/hooks/use-skills-list', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useSkillsList: () => ({ skills: [], loading: false, error: null }),
+}));
+
+vi.mock('@features/chat/hooks/use-media-model-availability', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useMediaModelAvailability: () => ({
+    status: 'ready',
+    error: null,
+    admissionFor: vi.fn(),
+    retry: vi.fn(),
+  }),
+}));
+
+vi.mock('@features/connectors/hooks/use-connectors', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useConnectors: () => ({
+    connectedIds: new Set<string>(),
+    sources: {} as Record<string, string>,
+    customNames: {} as Record<string, string>,
+    toolConnectorIds: {} as Record<string, string>,
+  }),
+}));
+
+type WorkspacePolicyModule = typeof import('@shared/hooks/use-workspace-policy');
+vi.mock('@shared/hooks/use-workspace-policy', async (importOriginal) => ({
+  ...(await importOriginal<WorkspacePolicyModule>()),
+  useWorkspacePolicy: () => ({ policy: null, source: 'none', stale: false, checkedAt: null }),
+  useDisabledWorkspaceFeatures: () => [],
+}));
+
+const CHAT = '00000000-0000-4000-8000-0000000000d1';
+const NEXT = 'next words';
+const REFUSED = 'refused words';
+
+/** What the server holds of the draft, and whether an answer to a save still reaches the page. */
+const server = { draft: '', revision: 0, saves: 0, answers: true };
+
+const revision = () => new Date(Date.UTC(2026, 11, 27) + server.revision * 1_000).toISOString();
+const changedElsewhere = (draft: string) => {
+  server.draft = draft;
+  server.revision += 1;
+};
+const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+
+function Chat() {
+  const { loadConversation } = useConversations();
+  useConversationDraftSync();
+  const [read, setRead] = useState(false);
+  useEffect(() => {
+    let left = false;
+    void loadConversation(CHAT).then(() => !left && setRead(true));
+    return () => {
+      left = true;
+    };
+  }, [loadConversation]);
+  return read ? <ChatComposerNew onSend={vi.fn()} conversationId={CHAT} /> : null;
+}
+
+const box = () => screen.findByRole('textbox', { name: /message input/i });
+const type = async (value: string) => fireEvent.change(await box(), { target: { value } });
+
+async function open(): Promise<void> {
+  await act(async () => {
+    render(<Chat />);
+  });
+  await box();
+}
+
+/** The page ends without any cleanup of its own, as a reload or a crash ends it. */
+async function reload(): Promise<void> {
+  const stored = { ...window.localStorage };
+  const tab = { ...window.sessionStorage };
+  cleanup();
+  await act(async () => undefined);
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  Object.entries(stored).forEach(([key, value]) => window.localStorage.setItem(key, value));
+  Object.entries(tab).forEach(([key, value]) => window.sessionStorage.setItem(key, value));
+  forgetPage();
+  await open();
+}
+
+function forgetPage(): void {
+  __resetComposerDraftStorageForTests();
+  __resetUnsentQuestionsForTests();
+  __resetSavedCopiesForTests();
+  __resetConversationListLoadForTests();
+  clearObservedConversationDraftRevisions();
+  useChatStore.getState().reset();
+  resetSendPendingFlagForTests();
+}
+
+const saved = (draft: string) =>
+  waitFor(() => expect(server.draft).toBe(draft), {
+    timeout: MANAGED_CLOUD_DRAFT_SAVE_DEBOUNCE_MS + 3_000,
+  });
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  forgetPage();
+  Object.assign(server, { draft: '', revision: 0, saves: 0, answers: true });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!String(input).includes(CHAT)) {
+        return json({ conversations: [], hasMore: false, nextOffset: 0 });
+      }
+      if (init?.method === 'PUT') {
+        const { draft } = JSON.parse(String(init.body)) as { draft: string | null };
+        changedElsewhere(draft ?? '');
+        server.saves += 1;
+        if (!server.answers) return new Promise<Response>(() => undefined);
+        return json({ saved: true, draftUpdatedAt: revision() });
+      }
+      return json({
+        conversation: {
+          id: CHAT,
+          title: 'Iron and gold',
+          model: 'auto',
+          project_id: null,
+          pinned: false,
+          starred: false,
+          archived: false,
+          is_temporary: false,
+          created_at: '2026-12-27T00:00:00.000Z',
+          updated_at: '2026-12-27T00:00:00.000Z',
+          draft: server.draft || null,
+          draft_updated_at: server.revision > 0 ? revision() : null,
+        },
+        messages: [],
+        total: 0,
+        hasMore: false,
+      });
+    }),
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('the draft of a saved chat after a reload', () => {
+  const refuseAndPutBack = async () => {
+    await type(NEXT);
+    await saved(NEXT);
+    act(() => parkUnsentDraft(CHAT, REFUSED));
+    fireEvent.click(await screen.findByRole('button', { name: /^Put in the message box/ }));
+    expect(await box()).toHaveValue(`${NEXT}\n\n${REFUSED}`);
+  };
+
+  it('still has the refused words that were just put back', async () => {
+    await open();
+    await refuseAndPutBack();
+    expect(server.draft).toBe(NEXT);
+
+    await reload();
+
+    expect(await box()).toHaveValue(`${NEXT}\n\n${REFUSED}`);
+    expect(takeUnsentQuestions(CHAT, () => false)).toEqual([]);
+    await saved(`${NEXT}\n\n${REFUSED}`);
+  });
+
+  it('is saved for the other devices once the words are put back, without another key', async () => {
+    await open();
+    await refuseAndPutBack();
+
+    await saved(`${NEXT}\n\n${REFUSED}`);
+  });
+
+  it('is saved as well when refused words come into an emptied box by themselves', async () => {
+    await open();
+    await type(NEXT);
+    act(() => parkUnsentDraft(CHAT, REFUSED));
+    await type('');
+    expect(await box()).toHaveValue(REFUSED);
+
+    await saved(REFUSED);
+  });
+
+  it.each([
+    ['added', `${NEXT} and more`],
+    ['changed', 'other words'],
+  ])('has the words %s since the last save', async (_name, words) => {
+    await open();
+    await type(NEXT);
+    await saved(NEXT);
+    await type(words);
+
+    await reload();
+
+    expect(await box()).toHaveValue(words);
+  });
+
+  it('has the words typed anew after the old ones were deleted', async () => {
+    await open();
+    await type(NEXT);
+    await saved(NEXT);
+    await type('');
+    await type('a new start');
+
+    await reload();
+
+    expect(await box()).toHaveValue('a new start');
+  });
+
+  it('has the words written while a save was still unanswered', async () => {
+    await open();
+    server.answers = false;
+    await type(NEXT);
+    await saved(NEXT);
+    await type('other words');
+
+    await reload();
+
+    expect(await box()).toHaveValue('other words');
+  });
+
+  it('is the other device its version when that one wrote last', async () => {
+    await open();
+    await type(NEXT);
+    await saved(NEXT);
+    changedElsewhere('from the phone');
+
+    await reload();
+    expect(await box()).toHaveValue('from the phone');
+    await reload();
+    expect(await box()).toHaveValue('from the phone');
+  });
+});

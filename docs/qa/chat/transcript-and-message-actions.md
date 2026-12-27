@@ -228,6 +228,18 @@ With more than one version of an answer the menu has "Delete this response and w
 | 78 | Refresh | Look at the second tab | "This conversation already has a response in progress. Stop it before sending a new message." and a row with a clock above the box: "Not sent: QA echo sent words" with "Put in the message box". "QA long" and its lines show. BLOCKED when the message was queued instead, because the tab had noticed the answer | 20 s |
 | 79 | Refresh | Reload the second tab | "next words" is in the box and the row "Not sent: QA echo sent words" is still above it | 30 s |
 | 80 | Refresh | Click "Put in the message box" | Both texts are in the box, one under the other, and the row is gone | 3 s |
+| 81 | Refresh | Reload the second tab at once | Both texts are still in the box, and there is no row above it | 30 s |
+| 82 | Refresh | Clear the box in the second tab | The field is empty | 2 s |
+| 83 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 84 | Refresh | Switch to the first tab | The chat with the lines of "QA long" | 5 s |
+| 85 | Refresh | Wait until the stop button is gone | "Line 120 of 120" ends the answer | 90 s |
+| 86 | Refresh | Type `QA long` in the first tab | The words are in the box | 1 s |
+| 87 | Refresh | Press Return | Numbered lines appear | 5 s |
+| 88 | Refresh | Wait until the stop button is gone | "Line 120 of 120" ends the answer | 90 s |
+| 89 | Refresh | Switch to the second tab | The same question and answer are there | 10 s |
+| 90 | Refresh | Click "Regenerate response" | "Try again" is on screen | 3 s |
+| 91 | Refresh | Click "Try again" | New lines appear, with "2/2" | 5 s |
+| 92 | Refresh | Switch to the first tab, which asked the question itself | The new lines go on there without a reload, with the stop button. The old answer is behind the left arrow | 15 s |
 
 ### Pass
 
