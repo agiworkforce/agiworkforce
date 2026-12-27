@@ -29,6 +29,7 @@ import {
   recordSupportDataAccess,
   requestSupportAccess,
   revokeSupportAccess,
+  supportAccessEntryHash,
   verifySupportAccessTrail,
   withSupportAccess,
   type SupportAccessPurpose,
@@ -874,6 +875,34 @@ describe('the trail cannot be quietly rewritten', () => {
       intact: false,
       reason: 'an entry names a predecessor that is not the entry before it',
     });
+  });
+
+  it('finds no break when the newest entries were removed, as the public pages say', async () => {
+    const h = harness();
+    await approvedGrant(h);
+    h.events.pop();
+
+    await expect(verifySupportAccessTrail(h.db, ORG)).resolves.toMatchObject({
+      intact: true,
+      entries: 1,
+    });
+  });
+
+  it('finds no break when the chain was computed again from a changed entry on, as the public pages say', async () => {
+    const h = harness();
+    await approvedGrant(h);
+    const changed = h.events[0];
+    if (!changed) throw new Error('expected the entry of the request');
+    changed.detail = { ...changed.detail, reason: 'A reason that nobody gave back then.' };
+    await expect(verifySupportAccessTrail(h.db, ORG)).resolves.toMatchObject({ intact: false });
+
+    let previousHash = '0'.repeat(64);
+    for (const [index, entry] of (await listSupportAccessEvents(h.db, ORG)).entries()) {
+      const entryHash = supportAccessEntryHash(previousHash, entry);
+      Object.assign(h.events[index] ?? {}, { previous_hash: previousHash, entry_hash: entryHash });
+      previousHash = entryHash;
+    }
+    await expect(verifySupportAccessTrail(h.db, ORG)).resolves.toMatchObject({ intact: true });
   });
 
   it('reads a trail longer than one page to its end', async () => {

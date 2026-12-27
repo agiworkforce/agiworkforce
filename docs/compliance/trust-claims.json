@@ -1019,7 +1019,7 @@
       "owner": "Security",
       "reviewedOn": "2026-12-27",
       "asOf": "2026-12-25",
-      "digest": "05b6a4123ff6026f",
+      "digest": "8407753e084af69d",
       "implementation": [
         "docs/runbooks/break-glass-production-access.md",
         "apps/web/app/api/admin/support-access/route.ts"
@@ -1039,6 +1039,16 @@
           "kind": "test",
           "file": "apps/web/db/neon/support-access-grants-migration.test.ts",
           "name": "chains each entry to the one before it and refuses a malformed digest"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/server/support-access-service.test.ts",
+          "name": "finds no break when the newest entries were removed, as the public pages say"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/server/support-access-service.test.ts",
+          "name": "finds no break when the chain was computed again from a changed entry on, as the public pages say"
         }
       ]
     },

@@ -511,9 +511,11 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - The staff console shows the plan a member has through a workspace seat, with the name of the workspace, instead of Free.
 - Where an account's own plan no longer counts, the staff console never calls that plan active beside Free: it says how the plan ended, or that it is on hold.
 - Looking at accounts in the staff console no longer counts as if those people had been refused something, and no longer opens a usage record for a member with a seat.
-- The list of support access in Workspace, Audit takes the purpose, the reason, the data and the end time from the log that shows any change, so a request rewritten afterwards still reads as it was made. A suspended owner or admin cannot read it.
+- The list of support access in Workspace, Audit takes the purpose, the reason, the data and the end time from the log of each step, no longer from the request itself, which can be changed afterwards. A suspended owner or admin cannot read it.
 - The support access form tells our staff that the workspace's owners and admins read the reason, and to name nobody else in it.
-- The security and trust pages no longer say that every refused read is in the support access log, or that a workspace can verify that log itself. A page that leaves content out for want of an approved access makes no entry, and our staff run the check of the log.
+- The security and trust pages no longer say that every refused read is in the support access log, or that a workspace can verify that log itself. A page that leaves content out for want of an approved access makes no entry, and our staff run the check of the log. They also say what that check does not show: that the newest entries were removed, or that the chain was computed again after a change.
+- Add to my account files a support conversation only under the account that was asked. When somebody else signs in while the question is open, it closes and nothing is added.
+- A support message written while the browser could not tell who was signed in is never passed on to the next account. It stays when nobody is signed in any more, and is sent only for the person who wrote it.
 - Searching the support desk by an account's e-mail address also finds a request to recover that account, and the number of pending refund requests in Metrics is that of the requests Refund review lists.
 
 ## [Unreleased, new look in VS Code], 2026-12-26

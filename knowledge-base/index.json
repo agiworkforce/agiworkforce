@@ -11168,7 +11168,7 @@
    "type": "feature",
    "title": "Billing, compliance, legal holds and support access",
    "path": "20-features/087-enterprise-administration-screens/F087-12-billing-compliance-legal-holds-and-support-access.md",
-   "words": 2896,
+   "words": 2900,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11438,7 +11438,7 @@
    "type": "feature",
    "title": "Support staff access to customer data",
    "path": "20-features/089-account-and-access-components/F089-12-support-staff-access-to-customer-data.md",
-   "words": 2745,
+   "words": 2850,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13918,7 +13918,7 @@
    "type": "system",
    "title": "Authentication and identity",
    "path": "40-systems/authentication-and-identity.md",
-   "words": 5750,
+   "words": 5839,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13928,7 +13928,7 @@
    "type": "system",
    "title": "Authorization, workspaces and sharing",
    "path": "40-systems/authorization-and-workspaces.md",
-   "words": 5674,
+   "words": 5705,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13938,7 +13938,7 @@
    "type": "system",
    "title": "Chat turn pipeline",
    "path": "40-systems/chat-turn-pipeline.md",
-   "words": 6203,
+   "words": 6295,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14568,7 +14568,7 @@
    "type": "engineering",
    "title": "Recovery",
    "path": "60-engineering/recovery.md",
-   "words": 5152,
+   "words": 5166,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"

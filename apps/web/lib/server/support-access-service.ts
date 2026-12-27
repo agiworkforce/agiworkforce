@@ -1113,7 +1113,8 @@ export interface SupportAccessTrailVerification {
  *
  * `intact: false` does not say who broke it; it says the rows on disk are not
  * the rows that were written, which is the only claim a hash chain can make and
- * the only one worth publishing.
+ * the only one worth publishing. `intact: true` says less: a chain computed again from a changed
+ * entry on is intact too, and so is one whose newest entries were removed.
  */
 export async function verifySupportAccessTrail(
   db: DatabaseAdapter,

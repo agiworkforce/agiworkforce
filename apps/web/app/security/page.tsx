@@ -220,7 +220,7 @@ const ACCESS: { label: string; value: string }[] = [
   {
     label: 'Whether that log can be edited',
     value:
-      'The application role holds no write privilege on it, a trigger refuses updates and deletes for every role including the connection an operator holds, and each entry carries the hash of the entry before it for that workspace. A row removed or rewritten by someone who disabled the trigger still leaves a break, and a check that our staff run recomputes the chain and names the first entry that does not reconcile.',
+      'The application role holds no write privilege on it, a trigger refuses updates and deletes for every role including the connection an operator holds, and each entry carries the hash of the entry before it for that workspace. Whoever opens the database directly could turn that trigger off. A check that our staff run recomputes the chain and names the first entry that does not fit. It shows an entry that was changed, or removed from the middle, unless the chain from there on was computed again. It does not show that the newest entries were removed.',
   },
   {
     label: 'Whether support can read around encryption',

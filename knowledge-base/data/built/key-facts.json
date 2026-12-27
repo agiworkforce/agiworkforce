@@ -1889,7 +1889,7 @@
  },
  {
   "page": "SYS-authorization-and-workspaces",
-  "fact": "Operator access to customer content goes through support access grants with scopes and a hash-chained trail that also records refused reads.",
+  "fact": "Operator access to customer content goes through support access grants with scopes and a hash-chained trail of requests, decisions and reads. A page without a grant leaves the content out and appends nothing; a refusal is appended only by the gate before the encryption keys, which no caller asks as support today.",
   "basis": "code",
   "evidence": [
    "apps/web/lib/server/support-access-service.ts:11-30"
