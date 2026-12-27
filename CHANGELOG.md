@@ -182,6 +182,9 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - On a phone the project button no longer lies on the picture controls below the message box; the tool approvals move to the next line.
 - The form for a custom style can be filled in with the keyboard: Tab goes to the next field, the arrow keys stay in the text, and the menu no longer closes and loses what you typed.
 - A rating that could not be saved shows one notice instead of two.
+- When research, an edit or a new answer could not start, a short notice says why and the turn that was there stays. It no longer offers a Retry that gave an ordinary answer in place of the research.
+- Regenerate is no longer offered under an answer whose question was deleted, and its keyboard shortcut says why.
+- The red line of a failed answer goes away when you step to another version.
 
 ## [Unreleased, account, limits, projects and settings], 2026-12-26
 

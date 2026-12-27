@@ -130,6 +130,7 @@ import {
 import { translateUi } from '@agiworkforce/ui/translate';
 import {
   ContinuedFromHeader,
+  REGENERATE_NEEDS_QUESTION_MESSAGE,
   UsageWarningBanner,
   isVoiceSessionActive,
   useCapability,
@@ -410,6 +411,7 @@ import { useTurnErrorNotice } from '../hooks/use-turn-error-notice';
 import {
   IMAGE_GENERATION_FAILED_CODE,
   isImageGenerationFailure,
+  isIncompleteTurn,
   presentSafetyDeclinedTurn,
   turnNeedsTwoFactor,
 } from '../lib/turn-error-notice';
@@ -2354,11 +2356,13 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       const leafId = resolveLeafForSibling(rows, messageId);
       setActiveLeaf(conversationId, leafId);
       setVariantAnchorMessageId(messageId);
+      // The reported failure and its Retry belong to the version being left.
+      setChatError(null, conversationId);
       // Fire-and-forget: the selection is already on screen, and the durable
       // write only decides which variant the next device to open this chat sees.
       void persistActiveLeaf(conversationId, leafId);
     },
-    [displayedConversationId, isStreaming, persistActiveLeaf, setActiveLeaf],
+    [displayedConversationId, isStreaming, persistActiveLeaf, setActiveLeaf, setChatError],
   );
   const displayedConversationIdRef = useRef(displayedConversationId);
   displayedConversationIdRef.current = displayedConversationId;
@@ -6129,6 +6133,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         serverRowsDeleted = true;
         serverDeletePromise = deleteServerMessages(conversationId, mutationIds);
       };
+      setChatError(null, conversationId);
       try {
         const committed = await runReplacingSend(
           {
@@ -6155,6 +6160,19 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             }),
         );
         await serverDeletePromise;
+        // The turn it was to replace stands, so the red line's Retry would ask that one again,
+        // without what this request carried.
+        const failure = useChatStore.getState().error;
+        const standing = selectConversationMessages(conversationId)(useChatStore.getState()).at(-1);
+        if (
+          !committed &&
+          failure &&
+          useChatStore.getState().activeConversationId === conversationId &&
+          !isIncompleteTurn(standing)
+        ) {
+          setChatError(null, conversationId);
+          toast.error(failure, { id: `message-action:${standing?.id ?? conversationId}` });
+        }
         // The server may have replaced the rows before its answer was lost.
         if (!committed && !serverRowsDeleted) {
           void refreshOpenConversation(conversationId, mutationIds);
@@ -6172,6 +6190,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       refreshOpenConversation,
       releaseImageTranscriptMutation,
       removeImageTranscriptRecoveriesForMessages,
+      setChatError,
       tryAcquireImageTranscriptMutation,
     ],
   );
@@ -6231,6 +6250,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             conversationId,
           );
           removeImageTranscriptRecoveriesForMessages(doomedIds);
+          setChatError(null, conversationId);
         } catch (error) {
           reportMessageActionFailure(notDeletedLabel, messageId, error);
         } finally {
@@ -6246,6 +6266,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       releaseImageTranscriptMutation,
       removeImageTranscriptRecoveriesForMessages,
       reportMessageActionFailure,
+      setChatError,
       tryAcquireImageTranscriptMutation,
     ],
   );
@@ -6670,9 +6691,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               rollbackIds: displayedMessages.slice(userRetryIndex).map((m) => m.id),
             }
           : planRegenerateRollback(displayedMessages, id);
-      if (!plan) return;
-      const userMsg = displayedMessages[plan.userIndex];
-      if (!userMsg) return;
+      const userMsg = plan ? displayedMessages[plan.userIndex] : undefined;
+      if (!plan || !userMsg) {
+        toast.error(REGENERATE_NEEDS_QUESTION_MESSAGE);
+        return;
+      }
       const assistantMsg = userRetryIndex >= 0 ? undefined : targetMsg;
       if (isTrialExhausted) {
         handleOpenUpgradeDialog();
