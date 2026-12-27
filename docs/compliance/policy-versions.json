@@ -1156,8 +1156,13 @@
         {
           "date": "2026-12-25",
           "digest": "9509680d8dced796",
-          "summary": "Cloud now runs on a server we operate ourselves in the United States. The page says what protects it (an encrypted disk, no port open to the internet, backups encrypted before they leave) and what does not: it is one server, not in a commercial data centre, with no second one to take over; up to one day of data can be lost; Cloudflare can technically see traffic as it passes; and the founder, who runs the server, could open the database directly. No certificate covers this server. The file storage row is corrected: new uploads and generated files go to a private bucket.",
+          "summary": "Cloud now runs on a server we operate ourselves in the United States. The page says what protects it (an encrypted disk, no port open to the internet, backups encrypted before they leave) and what does not: it is one server, not in a commercial data centre, with no second one to take over; up to one day of data can be lost; Cloudflare can technically see traffic as it passes; and the founder, who runs the server, could open the database directly. No certificate covers this server. The file storage row is corrected: new uploads and generated files go to a private bucket. The log of staff access to a workspace is described as it is: it holds requests, decisions and reads, not views from which the content was left out.",
           "note": "Substantive. True only from the day the service runs on our own server (D-2026-12-25-02), so it must not ship before. Evidence: infrastructure/self-host/host.sh, live.sh, compose.yaml and Caddyfile, and docs/runbooks/self-host.md. It replaces the 2026-12-08 version, which production serves. Written on 2026-12-25; under the owner's standing rule that a release carrying policy text moves the date to the ship day, re-date it when it ships. Not legal advice; no counsel is retained (D-2026-12-02-24). The page title and search description, reworded on 2026-12-22 and never published, ship with this version."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "ad195e12a1c62276",
+          "note": "Substantive correction, recorded 2026-12-27, of the rows Support access to your workspace and Whether that log can be edited. The page said that every read refused for want of a grant is appended to the log. The console never did that: readOperatorContentUnderGrants in apps/web/lib/server/support-access-service.ts leaves the content out and appends nothing, and assertSupportAccess, which does append a refusal, has no caller that reads as support. An entry for each opened list would tell an owner that somebody tried to read their data when nobody did, so the text is corrected and not the code. The endpoint that recomputes the chain answers platform admins only (apps/web/app/api/admin/support-access/route.ts), so the page says our staff run it. The 2026-12-25 version has not been published by the last publications record, so this change carries its date and moves with it. Its public summary stands on the first entry for this date, revised the same day to name this change. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
     },
@@ -1463,8 +1468,13 @@
         {
           "date": "2026-12-25",
           "digest": "82d2b1a393d4d94e",
-          "summary": "Six rows change because Cloud now runs on a server we operate ourselves: business continuity and the two documents behind it, production access, DPDP data residency and Cloud maturity. They say it is one server with no second one, that up to one day of data can be lost, that the founder can open the database directly, and that no certificate covers the server.",
+          "summary": "Six rows change because Cloud now runs on a server we operate ourselves: business continuity and the two documents behind it, production access, DPDP data residency and Cloud maturity. They say it is one server with no second one, that up to one day of data can be lost, that the founder can open the database directly, and that no certificate covers the server. The production access row also no longer says that refused reads are logged or that a workspace can verify the log itself.",
           "note": "Substantive, recorded 2026-12-25. The live site printed the 2026-12-21 version on 2026-12-24 (publications), so this is a version of its own; the date moves to the day it ships. True only from the day the service runs on our own server, so it must not ship before. docs/compliance/trust-claims.json records the review of the six rows and their proofs, among them 'restores each nightly copy on the server before it is encrypted and sent away' in apps/web/app/trust/posture-claims.test.ts. Not legal advice; no counsel is retained (D-2026-12-02-24). Also in this version: Not substantive: only the page title and the search description in the metadata were reworded. No statement in the body changed, so the date stays."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "2f24b43673718ece",
+          "note": "Substantive correction, recorded 2026-12-27, of the row Production access governance and of the change record's entry of 2026-09-18 about it. A view that leaves content out for want of a grant makes no entry in the log, and a workspace can read the log but not verify it: the check is run by our staff. The security page's entry of the same day names the code. The 2026-12-25 version has not been published by the last publications record, so this change carries its date and moves with it. Its public summary stands on the first entry for this date, revised the same day to name this change. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
     },

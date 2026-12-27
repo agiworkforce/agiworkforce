@@ -30,25 +30,49 @@ beforeEach(() => {
   mocks.resolveEntitlementBundle.mockImplementation(async (_db: unknown, userId: string) => {
     if (userId === 'broken') throw new Error('seat lookup failed');
     return userId === 'member'
-      ? { plan: 'team', seatSource: { organizationId: ORG, ownerUserId: 'owner' } }
-      : { plan: 'free', seatSource: null };
+      ? {
+          plan: 'team',
+          seatSource: { organizationId: ORG, ownerUserId: 'owner' },
+          status: 'active',
+        }
+      : { plan: 'free', seatSource: null, status: 'expired' };
   });
 });
 
 describe('the plan of an account in the console', () => {
   it('is the plan of its seat with the workspace that pays, and unknown when unreadable', async () => {
     const plans = await readAccountPlans(db, ['member', 'free', 'broken', 'member']);
-    expect(plans.get('member')).toEqual({ tier: 'team', seat: { workspaceName: 'Acme' } });
-    expect(plans.get('free')).toEqual({ tier: 'free', seat: null });
+    expect(plans.get('member')).toEqual({
+      tier: 'team',
+      seat: { workspaceName: 'Acme' },
+      status: null,
+    });
+    expect(plans.get('free')).toEqual({ tier: 'free', seat: null, status: 'expired' });
     expect(plans.get('broken')).toBeNull();
     expect(mocks.resolveEntitlementBundle).toHaveBeenCalledTimes(3);
   });
 
-  it('asks for a failed seat lookup to fail, so a member is never shown as Free', async () => {
+  it('asks to only read, and for a failed seat lookup to fail, so a member is never Free', async () => {
     await readAccountPlans(db, ['member']);
     expect(mocks.resolveEntitlementBundle).toHaveBeenCalledWith(db, 'member', {
       throwOnSeatLookupError: true,
+      readOnly: true,
     });
+  });
+
+  it('leaves the shared pool room while it reads a full list', async () => {
+    let open = 0;
+    let most = 0;
+    mocks.resolveEntitlementBundle.mockImplementation(async () => {
+      open += 1;
+      most = Math.max(most, open);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      open -= 1;
+      return { plan: 'free', seatSource: null, status: null };
+    });
+    const ids = Array.from({ length: 100 }, (_, index) => `account-${index}`);
+    expect((await readAccountPlans(db, ids)).size).toBe(100);
+    expect(most).toBe(5);
   });
 
   it('is what the list of newest accounts carries too', async () => {

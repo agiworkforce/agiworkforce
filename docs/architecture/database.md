@@ -62,7 +62,7 @@ workspace. The organization binding is a scope selector, never a grant.
 
 ## Entity model
 
-On 2026-12-26 the chain in `apps/web/db/neon/` runs from 0001 to 0509. Its text creates 335 tables, of
+On 2026-12-27 the chain in `apps/web/db/neon/` runs from 0001 to 0510. Its text creates 335 tables, of
 which 0031 and 0058 later drop three, so 332 remain. The migration runner adds two of its own. The 315 tables
 measured on a real database with 486 migrations agree with that (`docs/runbooks/self-host.md`, "What was
 proven"): 0490 creates thirteen, 0507 creates six, and the other files after 0486 create none. This

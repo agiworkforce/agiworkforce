@@ -504,6 +504,11 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Staff access to a workspace on a member's consent now needs words that member wrote in a support ticket while signed in, and is approved only while they belong to the workspace and their account is open. A request to recover an account, an appeal or a message written signed out does not count.
 - In the staff console, the answer to a button stands beside that button, a request for support access takes the reference the support desk shows, its questions say what the access really opens, and Back from a case returns to the same account.
 - The staff console shows the plan a member has through a workspace seat, with the name of the workspace, instead of Free.
+- Where an account's own plan no longer counts, the staff console never calls that plan active beside Free: it says how the plan ended, or that it is on hold.
+- Looking at accounts in the staff console no longer counts as if those people had been refused something, and no longer opens a usage record for a member with a seat.
+- The list of support access in Workspace, Audit takes the purpose, the reason, the data and the end time from the log that shows any change, so a request rewritten afterwards still reads as it was made. A suspended owner or admin cannot read it.
+- The support access form tells our staff that the workspace's owners and admins read the reason, and to name nobody else in it.
+- The security and trust pages no longer say that every refused read is in the support access log, or that a workspace can verify that log itself. A page that leaves content out for want of an approved access makes no entry, and our staff run the check of the log.
 - Searching the support desk by an account's e-mail address also finds a request to recover that account, and the number of pending refund requests in Metrics is that of the requests Refund review lists.
 
 ## [Unreleased, new look in VS Code], 2026-12-26

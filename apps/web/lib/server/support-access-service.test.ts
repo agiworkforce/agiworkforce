@@ -26,6 +26,7 @@ import {
   listSupportAccessEvents,
   listWorkspaceSupportAccess,
   readOperatorContentUnderGrants,
+  recordSupportDataAccess,
   requestSupportAccess,
   revokeSupportAccess,
   verifySupportAccessTrail,
@@ -292,7 +293,10 @@ function harness(
       ) as never[];
     }
     if (sql.includes('from public.support_access_events')) {
-      return events.filter((row) => row.organization_id === params[0]) as never[];
+      const [organizationId, limit, afterId = '0'] = params as [string, number, string?];
+      return events
+        .filter((row) => row.organization_id === organizationId && row.id > Number(afterId))
+        .slice(0, limit) as never[];
     }
     throw new Error(`unexpected query: ${sql.slice(0, 80)}`);
   });
@@ -869,6 +873,29 @@ describe('the trail cannot be quietly rewritten', () => {
     await expect(verifySupportAccessTrail(h.db, ORG)).resolves.toMatchObject({
       intact: false,
       reason: 'an entry names a predecessor that is not the entry before it',
+    });
+  });
+
+  it('reads a trail longer than one page to its end', async () => {
+    const h = harness();
+    const grant = await approvedGrant(h);
+    for (let read = 0; read < 1_000; read += 1) {
+      await recordSupportDataAccess({
+        db: h.db,
+        grant,
+        actorUserId: REQUESTER,
+        resourceType: 'conversations',
+        rowCount: 1,
+      });
+    }
+    await expect(verifySupportAccessTrail(h.db, ORG)).resolves.toMatchObject({
+      intact: true,
+      entries: 1_002,
+    });
+    h.events.at(-1)!.row_count = 0;
+    await expect(verifySupportAccessTrail(h.db, ORG)).resolves.toMatchObject({
+      intact: false,
+      brokenAtEventId: '1002',
     });
   });
 

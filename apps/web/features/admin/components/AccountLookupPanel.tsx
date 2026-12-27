@@ -61,6 +61,7 @@ const MIN_ACCESS_REASON = MIN_SUPPORT_ACCESS_REASON_LENGTH;
 const ACCOUNT_QUERY_PARAM = 'account';
 const WORKSPACE_QUERY_PARAM = 'workspace';
 const TICKET_HINT_ID = 'support-access-ticket-hint';
+const REASON_HINT_ID = 'support-access-reason-hint';
 
 function readAddress(param: string): string | null {
   return new URLSearchParams(window.location.search).get(param);
@@ -864,6 +865,7 @@ export default function AccountLookupPanel() {
                         value={accessReason}
                         onChange={(event) => setAccessReason(event.target.value)}
                         maxLength={2000}
+                        aria-describedby={REASON_HINT_ID}
                         className={FIELD_CLASS}
                       />
                     </label>
@@ -876,6 +878,10 @@ export default function AccountLookupPanel() {
                       Request access
                     </button>
                   </div>
+                  <p id={REASON_HINT_ID} className="text-sm text-muted-foreground">
+                    Reason: the workspace&apos;s owners and admins read this, and it stays on
+                    record. Name no other customer, no colleague and no member.
+                  </p>
                   <ActionAnswer answer={answer} place="access" />
                   {grantsError ? (
                     <p role="alert" className="text-sm text-danger">

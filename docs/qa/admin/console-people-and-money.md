@@ -73,7 +73,7 @@ First run: to confirm
 | 29 | Click "Look up" | The card, with "Support access" and the workspace of the member | 30 s |
 | 30 | Choose "customer consent" in "Purpose" | The line under the fields says that the ticket is the support case in which a member, signed in, agreed | 3 s |
 | 31 | Type the reference `AGI-` of a case that `team-member` wrote signed in, as the support desk shows it, in "Ticket reference" | The reference shows | 5 s |
-| 32 | Type `QA: the member asked us to look` in "Reason, at least 20 characters" | The words show | 3 s |
+| 32 | Type `QA: the member asked us to look` in "Reason, at least 20 characters" | The words show, and the line under the field says that the workspace's owners and admins read this and to name no other customer, no colleague and no member | 3 s |
 | 33 | Click "Request access" | "Request support access to" the workspace "?" naming the data in words and that no page of the console shows conversations yet | 5 s |
 | 34 | Click "Request access" in the question | After the sign-in question, "Support access requested." under the button and a new line "Waiting for approval, customer consent, conversations" by "you", without "Approve" | 40 s |
 | 35 | Click "Open the case" on the new line | The support desk with that case | 30 s |

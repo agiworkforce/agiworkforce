@@ -24,8 +24,9 @@ import { MEMBERSHIP_STATUSES_THAT_MAY_ACT } from '@/lib/server/workspace-scope';
 import { caseSenderSql, ownerWroteSignedInSql } from '@/lib/support/tickets/case-words';
 import { REFERENCE_ID_PATTERN } from '@/lib/support/handoff/reference-id';
 
-// A refused read is appended to the trail as well as a granted one, and each
-// event carries the hash of the one before it, so a removed row leaves a break.
+// A read the gate refuses is appended to the trail as well as a granted one, and
+// each event carries the hash of the one before it, so a removed row leaves a
+// break. A listing that leaves content out read none of it, so it appends nothing.
 
 // The scope and purpose lists, and the request bounds below, are the wire
 // contract the console builds its request from; this service enforces them.
@@ -68,6 +69,7 @@ const GENESIS_HASH = '0'.repeat(64);
 const SUPPORT_ACCESS_HASH_VERSION = 'agi:support-access-entry:v2';
 const MAX_GRANT_PAGE = 100;
 const MAX_EXPIRY_BATCH = 100;
+const MAX_EVENT_PAGE = 1_000;
 
 export interface SupportAccessGrant {
   id: string;
@@ -964,13 +966,14 @@ export async function listSupportAccessEvents(
   db: DatabaseAdapter,
   organizationId: string,
   limit = 200,
+  afterId = '0',
 ): Promise<SupportAccessEvent[]> {
   const rows = await db.query<EventRow>(
     `select ${EVENT_COLUMNS} from public.support_access_events
-      where organization_id = $1
+      where organization_id = $1 and id > $3::bigint
       order by id asc
       limit $2`,
-    [organizationId, Math.min(Math.max(Math.trunc(limit), 1), 1_000)],
+    [organizationId, Math.min(Math.max(Math.trunc(limit), 1), MAX_EVENT_PAGE), afterId],
   );
   return rows.map(mapEvent);
 }
@@ -1007,9 +1010,9 @@ interface WorkspaceEntryRow extends Record<string, unknown> {
   occurred_at: string | Date;
   purpose: string | null;
   reason: string | null;
-  scopes: string[] | null;
+  scopes: unknown;
   approved: boolean | null;
-  expires_at: string | Date | null;
+  expires_at: string | null;
 }
 
 function workspaceStep(row: WorkspaceEntryRow): WorkspaceSupportAccessStep {
@@ -1020,7 +1023,8 @@ function dataOfEntry(row: WorkspaceEntryRow): SupportAccessScope[] {
   const named = row.resource_type
     ? (RESOURCE_SCOPES[row.resource_type] ?? row.resource_type)
     : undefined;
-  return isSupportAccessScope(named) ? [named] : (row.scopes ?? []).filter(isSupportAccessScope);
+  if (isSupportAccessScope(named)) return [named];
+  return Array.isArray(row.scopes) ? row.scopes.filter(isSupportAccessScope) : [];
 }
 
 function toWorkspaceEntry(row: WorkspaceEntryRow): WorkspaceSupportAccessEntry {
@@ -1047,9 +1051,10 @@ export class SupportAccessCursorError extends Error {
 
 /**
  * The trail of one workspace for its owners and admins, newest first. `db` is their own scoped
- * connection, so the row policies of both tables apply beside the workspace named here. The
- * statement reads no account id and no ticket: staff stay unnamed, and so does the member whose
- * consent a request rests on.
+ * connection, so the row policy of the trail applies beside the workspace named here. What was
+ * asked for and when it ends come from the entries that logged them, never from the grant row:
+ * that row can be rewritten, and these entries are hash-chained. The statement reads no account
+ * id and no ticket: staff stay unnamed, and so does the member whose consent a request rests on.
  */
 export async function listWorkspaceSupportAccess(
   db: DatabaseAdapter,
@@ -1061,11 +1066,26 @@ export async function listWorkspaceSupportAccess(
   if (before !== null && !/^\d{1,18}$/.test(before)) throw new SupportAccessCursorError();
   const rows = await db.query<WorkspaceEntryRow>(
     `select entry.id, entry.event, entry.resource_type, entry.row_count, entry.occurred_at,
-            access.purpose, access.reason, access.scopes, access.expires_at,
-            access.approved_by_user_id is not null as approved
+            asked.detail->>'purpose' as purpose, asked.detail->>'reason' as reason,
+            asked.detail->'scopes' as scopes, approval.detail->>'expiresAt' as expires_at,
+            approval.id is not null as approved
        from public.support_access_events as entry
-       left join public.support_access_grants as access
-         on access.id = entry.grant_id and access.organization_id = entry.organization_id
+       left join lateral (
+         select logged.detail from public.support_access_events as logged
+          where logged.grant_id = entry.grant_id
+            and logged.organization_id = entry.organization_id
+            and logged.event = 'requested'
+          order by logged.id
+          limit 1
+       ) as asked on true
+       left join lateral (
+         select logged.id, logged.detail from public.support_access_events as logged
+          where logged.grant_id = entry.grant_id
+            and logged.organization_id = entry.organization_id
+            and logged.event = 'approved'
+          order by logged.id
+          limit 1
+       ) as approval on true
       where entry.organization_id = $1
         and ($2::bigint is null or entry.id < $2::bigint)
       order by entry.id desc
@@ -1081,6 +1101,7 @@ export async function listWorkspaceSupportAccess(
 
 export interface SupportAccessTrailVerification {
   organizationId: string;
+  /** The entries read, which end at the broken one. */
   entries: number;
   intact: boolean;
   brokenAtEventId: string | null;
@@ -1098,48 +1119,37 @@ export async function verifySupportAccessTrail(
   db: DatabaseAdapter,
   organizationId: string,
 ): Promise<SupportAccessTrailVerification> {
-  const events = await listSupportAccessEvents(db, organizationId, 1_000);
   let previousHash = GENESIS_HASH;
-  for (const entry of events) {
-    if (entry.previousHash !== previousHash) {
-      return {
-        organizationId,
-        entries: events.length,
-        intact: false,
-        brokenAtEventId: entry.id,
-        reason: 'an entry names a predecessor that is not the entry before it',
-      };
+  let entries = 0;
+  let afterId = '0';
+  let page: SupportAccessEvent[];
+  do {
+    page = await listSupportAccessEvents(db, organizationId, MAX_EVENT_PAGE, afterId);
+    for (const entry of page) {
+      entries += 1;
+      const fault = faultOfEntry(previousHash, entry);
+      if (fault) {
+        return {
+          organizationId,
+          entries,
+          intact: false,
+          brokenAtEventId: entry.id,
+          reason: fault,
+        };
+      }
+      previousHash = entry.entryHash;
+      afterId = entry.id;
     }
-    const stored = {
-      grantId: entry.grantId,
-      organizationId: entry.organizationId,
-      actorUserId: entry.actorUserId,
-      event: entry.event,
-      resourceType: entry.resourceType,
-      resourceId: entry.resourceId,
-      rowCount: entry.rowCount,
-      detail: entry.detail,
-      occurredAt: entry.occurredAt,
-    };
-    if (
-      supportAccessEntryHash(previousHash, stored) !== entry.entryHash &&
-      legacySupportAccessEntryHash(previousHash, stored) !== entry.entryHash
-    ) {
-      return {
-        organizationId,
-        entries: events.length,
-        intact: false,
-        brokenAtEventId: entry.id,
-        reason: 'an entry no longer hashes to the digest it was written with',
-      };
-    }
-    previousHash = entry.entryHash;
+  } while (page.length === MAX_EVENT_PAGE);
+  return { organizationId, entries, intact: true, brokenAtEventId: null, reason: null };
+}
+
+function faultOfEntry(previousHash: string, entry: SupportAccessEvent): string | null {
+  if (entry.previousHash !== previousHash) {
+    return 'an entry names a predecessor that is not the entry before it';
   }
-  return {
-    organizationId,
-    entries: events.length,
-    intact: true,
-    brokenAtEventId: null,
-    reason: null,
-  };
+  const reproduced =
+    supportAccessEntryHash(previousHash, entry) === entry.entryHash ||
+    legacySupportAccessEntryHash(previousHash, entry) === entry.entryHash;
+  return reproduced ? null : 'an entry no longer hashes to the digest it was written with';
 }
