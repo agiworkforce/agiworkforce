@@ -167,6 +167,7 @@ class MockStripe {
       retrieve: async () => ({ id: 'cs_1', line_items: { data: [] }, total_details: {} }),
     },
   };
+  invoices = { list: async () => ({ has_more: false, data: [] }) };
   subscriptions = {
     retrieve: async () => ({
       id: 'sub_1',

@@ -8,6 +8,8 @@ import {
   isFlagshipModel,
   isModelLive,
   listChatModels,
+  resolveMaxOutputTokens,
+  resolveModelOutputTokenLimit,
 } from '@agiworkforce/types';
 import {
   buildManagedComputeGateResponse,
@@ -403,7 +405,10 @@ describe('POST /api/voice/live/sessions', () => {
       session: {
         model: string;
         audio: { output: { voice: string } };
-        delegation: { type: string; responses: { model: string; tools: { type: string }[] } };
+        delegation: {
+          type: string;
+          responses: { model: string; tools: { type: string }[]; max_output_tokens: number };
+        };
       };
       transport: { type: string; sdp: string };
     };
@@ -412,6 +417,13 @@ describe('POST /api/voice/live/sessions', () => {
     expect(sent.session.delegation.type).toBe('responses');
     expect(sent.session.delegation.responses.model).toBe(
       BACKEND_MODEL.apiModelId ?? BACKEND_MODEL.id,
+    );
+    // One reply cannot write to the model's own limit before the server sees its cost.
+    expect(sent.session.delegation.responses.max_output_tokens).toBeGreaterThanOrEqual(
+      resolveMaxOutputTokens(BACKEND_MODEL.id),
+    );
+    expect(sent.session.delegation.responses.max_output_tokens).toBeLessThan(
+      resolveModelOutputTokenLimit(BACKEND_MODEL.id),
     );
     // Tied to the resolver, not to a copy of its answer: the delegated turn runs
     // inside the provider, so a tool shape written out here would drift from the

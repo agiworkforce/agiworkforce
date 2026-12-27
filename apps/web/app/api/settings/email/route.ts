@@ -13,7 +13,11 @@ import { readJsonBody } from '@/lib/read-json-body';
 import { getIdentityProvider } from '@/lib/server/identity';
 import { getSessionAccount, getSessionAccountDb } from '@/lib/server/session-account';
 import { requireStepUp } from '@/lib/server/step-up-auth';
-import { announceTwoFactorChange } from '@/lib/server/two-factor-security-events';
+import { moveBillingEmail } from '@/lib/services/billing-account-email';
+import {
+  announceTwoFactorChange,
+  emailChangeHeldUntil,
+} from '@/lib/server/two-factor-security-events';
 
 const ENDPOINT = '/api/settings/email';
 
@@ -46,6 +50,16 @@ function rejected(error: unknown): never {
   throw error;
 }
 
+async function refuseWhileHeld(userId: string): Promise<void> {
+  const until = await emailChangeHeldUntil(userId);
+  if (!until) return;
+  throw createError
+    .forbidden(
+      `Your email address cannot be changed until ${until.toISOString().slice(0, 16).replace('T', ' ')} UTC, because we signed out your sessions after a possible account takeover. If that was not you, reset your password now.`,
+    )
+    .asUserSafe();
+}
+
 async function handleAdd(request: NextRequest) {
   const csrfError = await requireCsrfToken(request);
   if (csrfError) return csrfError as NextResponse;
@@ -73,6 +87,7 @@ async function handleAdd(request: NextRequest) {
     request,
     endpoint: ENDPOINT,
   });
+  await refuseWhileHeld(userId);
 
   const confirmed = user.emailAddresses.find(
     (address) =>
@@ -160,7 +175,9 @@ async function handleMakePrimary(request: NextRequest) {
     endpoint: ENDPOINT,
   });
 
-  await announceTwoFactorChange({
+  await refuseWhileHeld(userId);
+
+  const { response: takeover } = await announceTwoFactorChange({
     userId,
     identitySubject: sessionIdentity.subject,
     event: 'email_changed',
@@ -169,6 +186,14 @@ async function handleMakePrimary(request: NextRequest) {
     organizationId,
     detail: { source: grant.method, status: previousId === null ? 'added' : 'replaced' },
   });
+
+  if (takeover) {
+    throw createError
+      .forbidden(
+        'Your email address was not changed. This request came from an unusual place, so we signed out your sessions to protect your account. If that was not you, reset your password now. You can change the address after 24 hours.',
+      )
+      .asUserSafe();
+  }
 
   const identity = getIdentityProvider();
   await identity.setPrimaryEmailAddress(sessionIdentity.subject, emailAddressId).catch(rejected);
@@ -187,6 +212,13 @@ async function handleMakePrimary(request: NextRequest) {
       )
       .asUserSafe();
   }
+
+  await moveBillingEmail(db, {
+    userId,
+    previousEmail:
+      user.emailAddresses.find((address) => address.id === previousId)?.emailAddress ?? null,
+    nextEmail: next.emailAddress,
+  });
 
   let previousAddressRemoved = previousId === null;
   if (previousId !== null) {

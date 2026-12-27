@@ -134,9 +134,6 @@
             "nullable": true,
             "description": "The applied promotion code and its discount, when one was sent."
           },
-          "replacesScheduledChange": {
-            "type": "boolean"
-          },
           "previewToken": {
             "type": "string",
             "description": "Signed quote to send to POST /upgrade. It binds the plan, cadence, seats, promotion and proration time."
@@ -943,7 +940,7 @@
           },
           "connector_tools_enabled": {
             "type": "boolean",
-            "description": "A request made with an API key can use the connectors connected to the account. The model sees their tools by name and loads a tool's schema on demand with `load_connector_tools`, by exact name or by a keyword query that returns the best matches with their descriptions. A connector call that needs approval pauses the run, and `POST /llm/v1/chat/completions/approve` resumes it. `false` offers no connector tools for this turn."
+            "description": "A request made with an API key uses the apps connected to the account only when this is `true`; omitted or `false` offers no connector tools. Turn it on only where everyone who can write to the request, or reads its answer, may see what those apps hold: their mail, files and calendars can appear in the reply. The model sees their tools by name and loads a tool's schema on demand with `load_connector_tools`, by exact name or by a keyword query that returns the best matches with their descriptions. A connector call that needs approval pauses the run, and `POST /llm/v1/chat/completions/approve` resumes it."
           },
           "disabled_connector_ids": {
             "type": "array",
@@ -2825,7 +2822,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
-            "description": "Required with a session bearer token. Optional with an AGI API key: when it is absent the gateway assigns the request its own key, so a retry is billed as a new request. Reuse a key only to retry the same body. `GET /usage/turns/{requestId}` looks up what a request settled at by the key it was sent with.",
+            "description": "Required with a session bearer token. Optional with an AGI API key: when it is absent the gateway assigns the request its own key, so a retry is billed as a new request. Reuse a key only to retry the same body. With an API key, the same key runs a new attempt after one that failed. The model's work on a failed attempt is not charged; web searches and sandbox time that ran before the failure are, and the new attempt can run them again. A request that was charged answers 409 `idempotency_replay`, and one still running answers 409 `idempotency_in_progress`. `GET /usage/turns/{requestId}` looks up what a request settled at by the key it was sent with.",
             "schema": {
               "type": "string",
               "pattern": "^[A-Za-z0-9._:-]{8,128}$"
@@ -3093,7 +3090,7 @@
     "/llm/v1/audio/transcriptions": {
       "post": {
         "summary": "Transcribe audio",
-        "description": "OpenAI-compatible transcription. The upload is capped at 25 MB and its first bytes are sniffed, so a declared audio MIME type on non-audio content is rejected.",
+        "description": "OpenAI-compatible transcription. The upload is capped at 25 MB and its first bytes are sniffed, so a declared audio MIME type on non-audio content is rejected. A file sent without a type, or as `application/octet-stream`, takes its type from those bytes.",
         "tags": ["Inference"],
         "security": [
           {
@@ -3892,7 +3889,7 @@
     "/usage/turns/{requestId}": {
       "get": {
         "summary": "Get the settled cost of a request",
-        "description": "What a managed request settled at, looked up by the Idempotency-Key it was sent with. status is pending while the request is still running or settling, with credits null; poll until it is settled. When bought or given credits paid, funding is credits and credits is the cost. When the plan paid, funding is plan, credits is 0 and planSharePercent is the share of the plan's week it used (0 is under 1%). A request that failed or was released settles at 0 credits.",
+        "description": "What a managed request settled at, looked up by the Idempotency-Key it was sent with. status is pending while the request is still running or settling, with credits null; poll until it is settled. When bought or given credits paid, funding is credits and credits is the cost. When the plan paid, funding is plan, credits is 0 and planSharePercent is the share of the plan's week it used (0 is under 1%). A request that failed or was released settles at 0 credits. The figure covers the model's work: web searches and sandbox time the request ran are charged apart from it, also when the request failed.",
         "tags": ["Billing"],
         "security": [
           {
@@ -4128,7 +4125,7 @@
             }
           },
           "409": {
-            "description": "No paid subscription to credit (checkout_required, with a checkout quote), or a cancellation is pending",
+            "description": "No paid subscription to credit (checkout_required, with a checkout quote), a cancellation is pending (subscription_pending_cancellation), or a plan change is scheduled for the renewal (scheduled_change_pending)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4217,7 +4214,7 @@
             }
           },
           "409": {
-            "description": "No paid subscription to credit (checkout_required) or a cancellation is pending",
+            "description": "No paid subscription to credit (checkout_required), a cancellation is pending (subscription_pending_cancellation), or a plan change is scheduled for the renewal (scheduled_change_pending)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5771,7 +5768,7 @@
       },
       "post": {
         "summary": "Start a scheduled task run",
-        "description": "Starts one run of the task now, the same as Run now in the app, and answers when the run finishes, pauses for approval, or reaches the request's time limit. The `Idempotency-Key` header is required: repeating a request with the same key returns the run it started instead of starting another, and answers 409 while that run is still in progress.",
+        "description": "Starts one run of the task now, the same as Run now in the app, and answers when the run finishes, pauses for approval, or reaches the request's time limit. The `Idempotency-Key` header is required: repeating a request with the same key returns the run it started instead of starting another. It answers 409 while that run, or any other run of the task, is still in progress. A run keeps going after the caller disconnects.",
         "tags": ["Schedules"],
         "security": [
           {
@@ -5862,7 +5859,7 @@
             }
           },
           "409": {
-            "description": "The run this key started is still in progress, or the task cannot run now",
+            "description": "A run of this task is still in progress, or the task cannot run now",
             "content": {
               "application/json": {
                 "schema": {

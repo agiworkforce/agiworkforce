@@ -93,6 +93,51 @@ describe('a utility call resolves across the economy tier, never one pinned prov
   });
 });
 
+describe('a utility call about a chat stays with the provider the person chose', () => {
+  const modelOf = (provider: string): string =>
+    Object.values(modelRegistry.routes).find((route) => route.provider === provider)!.modelKey;
+  const everyProvider = new Set(ECONOMY_PROVIDERS);
+  const last = ECONOMY_PROVIDERS.at(-1)!;
+  const providerFor = async (
+    policy: Omit<InMemoryPolicy, 'deploymentRegion' | 'availableProviderIds'>,
+    call: Parameters<typeof admitManagedCloudRoute>[0],
+  ) => {
+    const admission = await admitManagedCloudRoute(
+      call,
+      source({ availableProviderIds: everyProvider, ...policy }),
+    );
+    return admission.status === 'admitted' && 'route' in admission
+      ? admission.route.provider
+      : null;
+  };
+  const chatCall = { kind: 'utility', account: { ...ACCOUNT, conversationId: 'chat-1' } } as const;
+
+  it.each(ECONOMY_PROVIDERS)('makes the title of a chat on %s there too', async (provider) => {
+    expect(await providerFor({ conversationModel: modelOf(provider) }, chatCall)).toBe(provider);
+  });
+
+  it('takes the turn model from a caller that has no chat to read', async () => {
+    expect(await providerFor({}, { ...TITLE_CALL, need: { besideModel: modelOf(last) } })).toBe(
+      last,
+    );
+  });
+
+  it('keeps the usual order for Auto and for a provider with no small model', async () => {
+    expect(await providerFor({ conversationModel: 'auto' }, chatCall)).toBe(ECONOMY_PROVIDERS[0]);
+    expect(await providerFor({ conversationModel: 'no-such-model' }, chatCall)).toBe(
+      ECONOMY_PROVIDERS[0],
+    );
+  });
+
+  it('is a preference: a provider out of funds still hands over', async () => {
+    const served = await providerFor(
+      { conversationModel: modelOf(last), unfundedProviderIds: new Set([last]) },
+      chatCall,
+    );
+    expect(served).toBe(ECONOMY_PROVIDERS[0]);
+  });
+});
+
 describe('a utility call never lands on a pick-only slot', () => {
   it('has a pick-only provider on the free tier, or this proves nothing', () => {
     expect(PICK_ONLY_PROVIDERS.length).toBeGreaterThan(0);

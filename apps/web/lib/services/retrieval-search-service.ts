@@ -57,12 +57,25 @@ export interface RetrievalSearchScope {
   residency?: SearchResidencyState;
   healthSpaceProjectId?: string | null;
   includeHealthSpaces?: boolean;
+  /** Set for the files of one chat; absent searches everything the caller owns. */
+  fileScope?: ProjectFileScope;
   /**
    * Whether documents holding Google user data are searched. They are left out
    * unless the caller serves results only to models that keep inputs out of
    * training, or only to the account itself.
    */
   googleUserData?: 'exclude' | 'include';
+}
+
+/**
+ * The project a chat belongs to, resolved on the server: the caller must have
+ * checked that the user may read `projectId`, because its sources are searched
+ * whoever owns them.
+ */
+export interface ProjectFileScope {
+  projectId: string | null;
+  /** False when the project draws on nothing outside itself. */
+  usesGlobalMemory: boolean;
 }
 
 const PRIVATE_INDEX_MODES = searchModesByCorpus('private_index');
@@ -191,6 +204,7 @@ function candidateSql(options: {
   lexicalParam: number | null;
   semanticParam: number | null;
   healthSpaceParam: number | null;
+  fileScopeParam: number | null;
   googleRefsParam: number;
   excludeGoogleUserData: boolean;
 }): string {
@@ -201,8 +215,12 @@ function candidateSql(options: {
     asset: 'asset',
     connectorRefsParam: options.googleRefsParam,
   });
-  const scope = `c.user_id = $1
-         and c.organization_id is not distinct from $2::uuid
+  const owned =
+    options.fileScopeParam === null
+      ? `c.user_id = $1
+         and c.organization_id is not distinct from $2::uuid`
+      : 'c.document_id in (select id from file_scope_documents)';
+  const scope = `${owned}
          and c.source_kind = any($3::text[])
          and ($4::uuid[] is null or c.source_id = any($4::uuid[]))${
            options.healthSpaceParam !== null
@@ -211,6 +229,7 @@ function candidateSql(options: {
          }`;
   const ctes: string[] =
     options.healthSpaceParam !== null ? [healthSpaceDocuments(options.healthSpaceParam)] : [];
+  if (options.fileScopeParam !== null) ctes.push(fileScopeDocuments(options.fileScopeParam));
   const joins: string[] = [];
   const present: string[] = [];
   if (options.lexicalParam !== null) {
@@ -263,8 +282,8 @@ function candidateSql(options: {
       left join media_assets asset on asset.id = d.media_asset_id
       ${joins.join('\n      ')}
      where (${present.join(' or ')})
-       and c.user_id = $1
-       and c.organization_id is not distinct from $2::uuid
+       and ${owned}
+       and (c.organization_id is null or c.organization_id = $2::uuid)
        and artifact.deleted_at is null
        and origin.deleted_at is null
        and coalesce(origin.is_temporary, false) = false
@@ -299,6 +318,76 @@ function healthSpaceDocuments(param: number): string {
     )`;
 }
 
+/**
+ * The documents one chat's files may come from. The parameter is the scope as
+ * one json value. A library file belongs to every project whose chat it was
+ * made in or sent in, so a file of another project stays out even when its own
+ * row names no chat, or when that chat has since been purged. One also used in
+ * a live chat of no project was never the project's alone, and stays findable
+ * outside it. A project of no workspace can be shared into one, so its sources
+ * carry no workspace there.
+ */
+function fileScopeDocuments(param: number): string {
+  const liveOutsideProjects = `chat.project_id is null and chat.deleted_at is null
+              and not coalesce(chat.is_temporary, false)`;
+  return `library_file_uses as (
+      select asset.id::text as asset_id, chat.project_id
+        from media_assets asset
+        join web_conversations chat on chat.id = asset.conversation_id
+       where asset.user_id = $1
+         and (chat.project_id is not null or (${liveOutsideProjects}))
+      union all
+      select asset.id::text, purged.project_id
+        from media_assets asset
+       cross join lateral unnest(asset.removed_chat_project_ids) purged(project_id)
+       where asset.user_id = $1
+      union all
+      select attachment->>'assetId', chat.project_id
+        from web_conversations chat
+        join web_messages message on message.conversation_id = chat.id
+       cross join lateral jsonb_array_elements(
+         case when jsonb_typeof(message.metadata->'attachments') = 'array'
+              then message.metadata->'attachments' else '[]'::jsonb end
+       ) attachment
+       where chat.user_id = $1
+         and (chat.project_id is not null
+              or (${liveOutsideProjects} and message.deleted_at is null))
+         and message.metadata ? 'attachments'
+         and attachment->>'assetId' is not null
+    ),
+    file_scope_documents as (
+      select document.id
+        from project_knowledge_files knowledge
+        join retrieval_documents document
+          on document.source_kind = 'project_knowledge' and document.source_id = knowledge.id
+       where knowledge.project_id = ($${param}::jsonb->>'projectId')::uuid
+         and (document.organization_id is null or document.organization_id = $2::uuid)
+      union all
+      select document.id
+        from retrieval_documents document
+       where document.user_id = $1
+         and document.organization_id is not distinct from $2::uuid
+         and document.source_kind = 'library_file'
+         and (
+           document.source_id::text in (
+             select asset_id from library_file_uses
+              where project_id = $${param}::jsonb->>'projectId'
+           )
+           or (
+             ($${param}::jsonb->>'usesGlobalMemory')::boolean
+             and (
+               document.source_id::text not in (
+                 select asset_id from library_file_uses where project_id is not null
+               )
+               or document.source_id::text in (
+                 select asset_id from library_file_uses where project_id is null
+               )
+             )
+           )
+         )
+    )`;
+}
+
 export interface IndexedSourceText {
   sourceId: string;
   sourceKind: SearchSourceKind;
@@ -320,19 +409,22 @@ interface IndexedSourceChunkRow {
 
 /**
  * One indexed source read whole, in order, from the current chunk version,
- * under the same scope as search: the caller's own rows, never a deleted or
- * temporary origin, and never another health space's documents. Overlapping
- * chunk windows are joined once.
+ * under the same scope as search: the caller's own rows or the chat's file
+ * scope when one is given, never a deleted or temporary origin, and never
+ * another health space's documents. Overlapping chunk windows are joined once.
  */
 export async function readIndexedSourceText(
-  scope: Pick<RetrievalSearchScope, 'db' | 'userId' | 'organizationId' | 'healthSpaceProjectId'>,
+  scope: Pick<
+    RetrievalSearchScope,
+    'db' | 'userId' | 'organizationId' | 'healthSpaceProjectId' | 'fileScope'
+  >,
   request: { sourceId: string; kinds: readonly SearchSourceKind[]; maxChars: number },
 ): Promise<IndexedSourceText | null> {
   // Only the chunks that start inside the cap leave the database. Windows
   // overlap, so a chunk's place is its start offset, not the characters
   // before it, and document_end says whether the file goes on past them.
   const rows = await scope.db.query<IndexedSourceChunkRow>(
-    `with ${healthSpaceDocuments(5)},
+    `with ${healthSpaceDocuments(5)},${scope.fileScope ? `\n      ${fileScopeDocuments(8)},` : ''}
       ordered as (
         select c.chunk_index, c.source_kind, c.title, c.content, c.start_offset, c.end_offset,
                ${retrievalDocumentGoogleUserDataSql({
@@ -353,8 +445,12 @@ export async function readIndexedSourceText(
           left join web_conversations origin
             on origin.id = coalesce(d.conversation_id, artifact.conversation_id, report.conversation_id)
           left join media_assets asset on asset.id = d.media_asset_id
-         where c.user_id = $1
-           and c.organization_id is not distinct from $2::uuid
+         where ${
+           scope.fileScope
+             ? 'c.document_id in (select id from file_scope_documents)'
+             : `c.user_id = $1
+           and c.organization_id is not distinct from $2::uuid`
+         }
            and c.source_kind = any($3::text[])
            and c.source_id = $4::uuid
            and c.document_id not in (select id from health_space_documents)
@@ -382,6 +478,7 @@ export async function readIndexedSourceText(
       scope.healthSpaceProjectId ?? null,
       request.maxChars,
       googleUserDataConnectorRefs(),
+      ...(scope.fileScope ? [JSON.stringify(scope.fileScope)] : []),
     ],
   );
   const first = rows[0];
@@ -479,11 +576,13 @@ export function createPostgresSearchProvider(scope: RetrievalSearchScope): Searc
       const healthSpaceParam = scope.includeHealthSpaces
         ? null
         : params.push(scope.healthSpaceProjectId ?? null);
+      const fileScopeParam = scope.fileScope ? params.push(JSON.stringify(scope.fileScope)) : null;
       const googleRefsParam = params.push(googleUserDataConnectorRefs());
       const sql = candidateSql({
         lexicalParam,
         semanticParam,
         healthSpaceParam,
+        fileScopeParam,
         googleRefsParam,
         excludeGoogleUserData: scope.googleUserData !== 'include',
       });

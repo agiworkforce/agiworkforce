@@ -1,8 +1,11 @@
 import { z } from 'zod';
 import {
   BILLING_DISPUTE_PATH,
+  BILLING_RESYNC_PATH,
+  BillingResyncResponseSchema,
   IDEMPOTENCY_KEY_HEADER,
   OpenDisputeResponseSchema,
+  type BillingResyncResponse,
 } from '@agiworkforce/cloud-contracts';
 import {
   isValidAutoReloadSettingsUpdate,
@@ -94,6 +97,14 @@ export async function keepCurrentPlan(): Promise<PlanChangeState> {
   return parseWith(
     PlanChangeStateSchema,
     await postJson('/api/billing/resume-cancellation', {}, 'Your plan could not be resumed.'),
+  );
+}
+
+/** Looks at the account's own payment in Stripe again and turns the paid plan on when it is there. */
+export async function resyncPaidPlan(): Promise<BillingResyncResponse> {
+  return parseWith(
+    BillingResyncResponseSchema,
+    await postJson(BILLING_RESYNC_PATH, {}, 'Your payment could not be checked. Please try again.'),
   );
 }
 

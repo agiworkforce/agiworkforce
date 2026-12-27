@@ -57,11 +57,23 @@
         "transaction_type": "adjustment"
       },
       {
+        "amount_cents": -2000,
+        "amount_microusd": -20000000,
+        "credit_account_id": "<id 1>",
+        "description": "Purchased credits carried to the new plan",
+        "id": "<id 3>",
+        "metadata": {
+          "purchased_credit_event": "carry_out:<id 4>",
+          "to_credit_account_id": "<id 4>"
+        },
+        "transaction_type": "reset"
+      },
+      {
         "amount_cents": 1000,
         "amount_microusd": 10000000,
         "credit_account_id": "<id 1>",
         "description": "initial credit allocation for billing period",
-        "id": "<id 3>",
+        "id": "<id 5>",
         "metadata": null,
         "transaction_type": "allocation"
       },
@@ -70,7 +82,7 @@
         "amount_microusd": 20000000,
         "credit_account_id": "<id 1>",
         "description": "Credit top-up purchase cs_test_ledgerReplayTopUp",
-        "id": "<id 4>",
+        "id": "<id 6>",
         "metadata": {
           "card_hash": "f54e61a93d55b060b0ddc6dc1aabfaed",
           "charge_id": "ch_ledgerReplayTopUp",
@@ -80,13 +92,25 @@
           "purchase_expires_at": "T0+12mo"
         },
         "transaction_type": "purchase"
+      },
+      {
+        "amount_cents": 2000,
+        "amount_microusd": 20000000,
+        "credit_account_id": "<id 4>",
+        "description": "Purchased credits carried from the previous plan",
+        "id": "<id 7>",
+        "metadata": {
+          "from_credit_account_id": "<id 1>",
+          "purchased_credit_event": "carry_in:<id 1>"
+        },
+        "transaction_type": "reset"
       }
     ],
     "expiring_credit_purchases": [
       {
         "created_by": null,
-        "credit_account_id": "<id 1>",
-        "credit_transaction_id": "<id 4>",
+        "credit_account_id": "<id 4>",
+        "credit_transaction_id": "<id 6>",
         "expired_at": null,
         "expires_at": "T0+12mo",
         "purchase_country": "US",
@@ -114,7 +138,7 @@
         "current_period_end": "T0+20d",
         "current_period_start": "T0-10d",
         "google_purchase_token": null,
-        "id": "<id 5>",
+        "id": "<id 8>",
         "last_stripe_event_at": "T0",
         "plan_catalog_version": 6,
         "plan_tier": "free",
@@ -127,15 +151,29 @@
     "token_credits": [
       {
         "bonus_granted_cents": 0,
-        "credits_allocated_cents": 3000,
-        "credits_allocated_microusd": 30000000,
+        "credits_allocated_cents": 1000,
+        "credits_allocated_microusd": 10000000,
         "credits_used_cents": 1000,
         "credits_used_microusd": 10000000,
         "id": "<id 1>",
-        "period_end": "T0+20d",
+        "period_end": "T0",
         "period_start": "T0-10d",
         "plan_catalog_version": 6,
-        "subscription_id": "<id 5>",
+        "subscription_id": "<id 8>",
+        "top_up_allocated_cents": 0,
+        "top_up_allocated_microusd": 0
+      },
+      {
+        "bonus_granted_cents": 0,
+        "credits_allocated_cents": 2000,
+        "credits_allocated_microusd": 20000000,
+        "credits_used_cents": 0,
+        "credits_used_microusd": 0,
+        "id": "<id 4>",
+        "period_end": "T0+36524d",
+        "period_start": "T0",
+        "plan_catalog_version": null,
+        "subscription_id": null,
         "top_up_allocated_cents": 2000,
         "top_up_allocated_microusd": 20000000
       }

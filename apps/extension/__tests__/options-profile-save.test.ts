@@ -32,6 +32,7 @@ const chromeHarness = vi.hoisted(() => {
     value: [],
   });
 
+  const stored: Record<string, unknown> = {};
   const storageSet = vi.fn((_items: unknown, cb?: () => void) => {
     if (cb) cb();
     return Promise.resolve();
@@ -47,8 +48,8 @@ const chromeHarness = vi.hoisted(() => {
     storage: {
       local: {
         get: (_keys: unknown, cb?: (result: Record<string, unknown>) => void) => {
-          if (cb) cb({});
-          return Promise.resolve({});
+          if (cb) cb({ ...stored });
+          return Promise.resolve({ ...stored });
         },
         set: storageSet,
         remove: () => Promise.resolve(),
@@ -79,7 +80,7 @@ const chromeHarness = vi.hoisted(() => {
         ]),
     },
   };
-  return { storageSet };
+  return { storageSet, stored };
 });
 
 vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) => ({
@@ -163,5 +164,40 @@ describe('options page, autofill profile save', () => {
     );
     expect(profileStatus().className).toBe('opt-save-status error');
     expect(saveProfileButton().disabled).toBe(false);
+  });
+
+  it('says a saved profile is hidden while signed out, and asks before replacing it', async () => {
+    Object.assign(chromeHarness.stored, {
+      [AUTOFILL_PROFILE_STORAGE_KEY]: { firstName: 'Ada', phone: '1' },
+      agi_local_data_account: { accountId: 'acct_a', signedIn: false },
+    });
+    document.body.replaceChildren();
+    vi.resetModules();
+    const { saveAutofillProfile: save } =
+      await import('../src/features/content/autofill/profile-storage');
+    vi.mocked(save).mockClear();
+    await import('../src/options');
+
+    const notice = document.getElementById('opt-profile-hidden') as HTMLElement;
+    await vi.waitFor(() => expect(notice.hidden).toBe(false));
+    expect(notice.textContent).toBe(
+      'Your saved profile is hidden while you are signed out. Sign in to the same account, then reload this page to see it.',
+    );
+    expect(field('firstName').value).toBe('');
+
+    field('firstName').value = 'Al';
+    const button = saveProfileButton();
+    button.click();
+    await vi.waitFor(() => expect(button.textContent).toBe('Click again to replace'));
+    expect(profileStatus().textContent).toBe(
+      'Click again to replace the hidden profile with these fields. It cannot be recovered.',
+    );
+    expect(save).not.toHaveBeenCalled();
+
+    button.click();
+    await vi.waitFor(() => expect(profileStatus().textContent).toBe('Saved'));
+    expect(save).toHaveBeenCalledExactlyOnceWith({ firstName: 'Al' });
+    expect(button.textContent).toBe('Save profile');
+    expect(notice.hidden).toBe(true);
   });
 });

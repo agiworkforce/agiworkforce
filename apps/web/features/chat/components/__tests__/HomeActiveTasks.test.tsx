@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';
 import { useAuthStore } from '@shared/stores/authentication-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
-import { HomeActiveTasks, HOME_ACTIVE_VISIBLE_LIMIT } from '../HomeActiveTasks';
+import {
+  HomeActiveTasks,
+  HOME_ACTIVE_POLL_INTERVAL_MS,
+  HOME_ACTIVE_VISIBLE_LIMIT,
+} from '../HomeActiveTasks';
 
 type ReactI18nextModule = typeof import('react-i18next');
 
@@ -275,5 +279,83 @@ describe('HomeActiveTasks', () => {
     const section = await screen.findByTestId('home-active-tasks');
     expect(within(section).getAllByRole('listitem')).toHaveLength(HOME_ACTIVE_VISIBLE_LIMIT);
     expect(within(section).getByRole('link', { name: 'Tasks' })).toHaveAttribute('href', '/tasks');
+  });
+});
+
+describe('HomeActiveTasks left on screen', () => {
+  const HOUR_MS = 60 * 60_000;
+
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it.each([
+    ['awaiting_input', false],
+    ['running', true],
+  ] as const)('with a task in %s, keeps being read untouched: %s', async (state, followed) => {
+    serve([run({ state })]);
+    render(<HomeActiveTasks />);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(60_000)));
+    expect(mocks.listRuns.mock.calls.length).toBeGreaterThan(1);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(HOUR_MS)));
+    const before = mocks.listRuns.mock.calls.length;
+    await act(async () => void (await vi.advanceTimersByTimeAsync(HOUR_MS)));
+    expect(mocks.listRuns.mock.calls.length > before).toBe(followed);
+  });
+
+  it('does not put a cleared task back when an older read answers', async () => {
+    const running = run({ state: 'running' });
+    const done = run({ state: 'completed' });
+    serve([running, done]);
+    mocks.setArchived.mockResolvedValue({});
+    render(<HomeActiveTasks />);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+    let answer!: (page: { runs: CloudAgentRun[]; nextCursor: null }) => void;
+    mocks.listRuns.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    await act(
+      async () => void (await vi.advanceTimersByTimeAsync(HOME_ACTIVE_POLL_INTERVAL_MS * 2)),
+    );
+    expect(mocks.listRuns).toHaveBeenCalledTimes(2);
+    serve([running]);
+
+    await act(
+      async () => void fireEvent.click(screen.getByRole('button', { name: 'Clear active' })),
+    );
+    expect(screen.queryByTestId(`home-active-task-${done.id}`)).not.toBeInTheDocument();
+    const shown: boolean[] = [];
+    mocks.listRuns.mockImplementationOnce(async () => {
+      shown.push(screen.queryByTestId(`home-active-task-${done.id}`) !== null);
+      return { runs: [running], nextCursor: null };
+    });
+    await act(async () => answer({ runs: [running, done], nextCursor: null }));
+
+    expect(screen.queryByTestId(`home-active-task-${done.id}`)).not.toBeInTheDocument();
+    expect(shown).toEqual([false]);
+    expect(screen.getByTestId(`home-active-task-${running.id}`)).toBeInTheDocument();
+  });
+
+  it('keeps a restored task when a read from before the restore answers last', async () => {
+    const running = run({ state: 'running' });
+    const done = run({ state: 'completed' });
+    serve([running, done]);
+    mocks.setArchived.mockResolvedValue({});
+    render(<HomeActiveTasks />);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+    await act(
+      async () => void fireEvent.click(screen.getByRole('button', { name: 'Clear active' })),
+    );
+    let answer!: (page: { runs: CloudAgentRun[]; nextCursor: null }) => void;
+    mocks.listRuns.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    await act(
+      async () => void (await vi.advanceTimersByTimeAsync(HOME_ACTIVE_POLL_INTERVAL_MS * 2)),
+    );
+    expect(mocks.listRuns).toHaveBeenCalledTimes(2);
+
+    const undo = mocks.toastSuccess.mock.calls[0]?.[1] as { action: { onClick: () => void } };
+    await act(async () => undo.action.onClick());
+    expect(screen.getByTestId(`home-active-task-${done.id}`)).toBeInTheDocument();
+    await act(async () => answer({ runs: [running], nextCursor: null }));
+
+    expect(screen.getByTestId(`home-active-task-${done.id}`)).toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 import {
   RESEARCH_STATUS_PROGRESS_ID,
+  RESEARCH_STOPPED_STEP_NOTE,
   isResearchStep,
   parseResearchStepProgressId,
   type AgentEventEnvelope,
@@ -9,6 +10,9 @@ import {
 } from '@agiworkforce/types';
 import type { Message, MessageResearchState } from '@shared/stores/web-chat-store';
 import type { WebSearchResults } from '../types/message-metadata';
+
+export { approvedResearchSteps } from '@agiworkforce/types';
+export { RESEARCH_STOPPED_STEP_NOTE };
 
 export function parseResearchPlanEvent(payload: unknown): ResearchStep[] | null {
   if (!payload || typeof payload !== 'object') return null;
@@ -200,11 +204,6 @@ export function researchResumeSources(
   return gathered.filter((source) => isAbsoluteWebUrl(source.url));
 }
 
-/** The plan steps a paused run is offering: what pressing Start commits to. */
-export function approvedResearchSteps(steps: ResearchStep[] | undefined): ResearchStep[] {
-  return (steps ?? []).filter((step) => step.status === 'pending' && step.type === 'search');
-}
-
 export function messagesAfterCount(messages: readonly { id: string }[], messageId: string): number {
   const index = messages.findIndex((message) => message.id === messageId);
   return index < 0 ? 0 : messages.length - index - 1;
@@ -251,8 +250,6 @@ export function researchTranscriptSummary(report: string): string {
   return sentenceEnd > 80 ? cut.slice(0, sentenceEnd + 1) : `${cut.trimEnd()}…`;
 }
 
-export const RESEARCH_STOPPED_STEP_NOTE = 'Stopped before it ran';
-
 export function stoppedResearchSteps(
   steps: ResearchStep[] | undefined,
   note: string,
@@ -260,7 +257,7 @@ export function stoppedResearchSteps(
   if (!steps) return steps;
   return steps.map((step) =>
     step.status === 'running' || step.status === 'pending'
-      ? { ...step, status: 'dropped', note: step.note ?? note }
+      ? { ...step, status: 'dropped', note }
       : step,
   );
 }

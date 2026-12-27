@@ -1,4 +1,5 @@
 import {
+  approvedResearchSteps,
   isResearchGap,
   isResearchStep,
   normalizeResearchDeliverable,
@@ -314,10 +315,6 @@ export function completedResearchSteps(steps: ResearchStep[] | undefined): Resea
   return (steps ?? []).filter(
     (step) => step.status === 'completed' && (step.type === 'search' || step.type === 'analyze'),
   );
-}
-
-export function approvedResearchSteps(steps: ResearchStep[] | undefined): ResearchStep[] {
-  return (steps ?? []).filter((step) => step.status === 'pending' && step.type === 'search');
 }
 
 export function isResearchRunActive(research: ResearchRunState | undefined): boolean {

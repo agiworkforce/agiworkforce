@@ -48,6 +48,7 @@ const ACCOUNT_TABLES = [
   'retrieval_documents',
   'web_conversations',
   'token_credits',
+  'subscriptions',
 ] as const;
 
 interface PlanDay {

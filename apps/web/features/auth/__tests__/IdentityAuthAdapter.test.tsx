@@ -92,7 +92,9 @@ vi.mock('@/features/desktop-host/lib/browser-sign-in', async (importOriginal) =>
 }));
 
 import { IdentitySsoCallback, useIdentityAuthClient } from '../IdentityAuthAdapter';
+import { PASSWORD_RESET_PATH } from '@agiworkforce/cloud-contracts';
 import { AUTH_ERROR_SOURCE_COPY, SECOND_FACTOR_REFUSED_COPY } from '@/lib/auth/error-taxonomy.copy';
+import { clearCsrfToken } from '@/lib/client/csrf';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 const REDIRECTS = {
@@ -1540,5 +1542,112 @@ describe('a request that never reached the identity service', () => {
       kind: 'network_unreachable',
       message: AUTH_ERROR_SOURCE_COPY.network_unreachable.message,
     });
+  });
+});
+
+describe('a password reset ends the sign-ins the provider does not know about', () => {
+  const RESET_PATH = PASSWORD_RESET_PATH;
+  const events: string[] = [];
+  const answers: number[] = [];
+
+  beforeEach(() => {
+    clearCsrfToken();
+    events.length = 0;
+    answers.length = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === '/api/csrf') {
+          return Response.json({ token: 'csrf-1', expiresIn: 3_600_000 });
+        }
+        events.push(String(input));
+        return new Response(null, { status: answers.shift() ?? 200 });
+      }),
+    );
+    signInState.finalize.mockImplementation(
+      async ({
+        navigate,
+      }: {
+        navigate: (params: { decorateUrl: (url: string) => string }) => unknown;
+      }) => {
+        await navigate({
+          decorateUrl: (url) => {
+            events.push(`navigate ${url}`);
+            return NAVIGABLE_HASH;
+          },
+        });
+        return ok;
+      },
+    );
+    signInState.resetPasswordEmailCode.submitPassword.mockImplementation(async () => {
+      signInState.status = 'complete';
+      return ok;
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    clearCsrfToken();
+  });
+
+  it('ends them once the new session is active and before the page moves on', async () => {
+    const result = await client().current.submitNewPassword('a new password', 'reset');
+
+    expect(result).toEqual({ status: 'complete' });
+    expect(events).toEqual([RESET_PATH, `navigate ${REDIRECTS.signInCompleteUrl}`]);
+  });
+
+  it('still ends them when the reset finishes behind a second factor', async () => {
+    signInState.resetPasswordEmailCode.submitPassword.mockImplementation(async () => {
+      signInState.status = 'needs_second_factor';
+      signInState.supportedSecondFactors = [{ strategy: 'totp' }];
+      return ok;
+    });
+    signInState.mfa.verifyTOTP.mockImplementation(async () => {
+      signInState.status = 'complete';
+      return ok;
+    });
+    const flow = client();
+
+    await flow.current.submitNewPassword('a new password', 'reset');
+    expect(events).toEqual([]);
+    await flow.current.submitSecondFactor('123456', {
+      kind: 'authenticator',
+      label: 'Authenticator code',
+      hint: null,
+    });
+
+    expect(events).toEqual([RESET_PATH, `navigate ${REDIRECTS.signInCompleteUrl}`]);
+  });
+
+  it('stays on the page with a message when they could not be ended, and finishes on the next try', async () => {
+    answers.push(503);
+    const flow = client();
+
+    const failed = await flow.current.submitNewPassword('a new password', 'reset');
+
+    expect(failed).toMatchObject({
+      status: 'failed',
+      message: expect.stringContaining('Your password was changed'),
+    });
+    expect(events).toEqual([RESET_PATH]);
+
+    await expect(flow.current.submitNewPassword('a new password', 'reset')).resolves.toEqual({
+      status: 'complete',
+    });
+    expect(signInState.resetPasswordEmailCode.submitPassword).toHaveBeenCalledOnce();
+    expect(signInState.finalize).toHaveBeenCalledOnce();
+    expect(events).toEqual([RESET_PATH, RESET_PATH, `navigate ${REDIRECTS.signInCompleteUrl}`]);
+  });
+
+  it('leaves an ordinary sign-in alone', async () => {
+    signInState.password.mockImplementation(async () => {
+      signInState.status = 'complete';
+      return ok;
+    });
+
+    await client().current.submitPassword('secret');
+
+    expect(events).toEqual([`navigate ${REDIRECTS.signInCompleteUrl}`]);
   });
 });

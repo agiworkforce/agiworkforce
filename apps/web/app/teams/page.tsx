@@ -6,6 +6,7 @@ import {
   PROVIDER_DISPLAY,
   connectorsAvailabilityNote,
   connectorsReleased,
+  enterpriseSsoAvailabilityNote,
 } from '@agiworkforce/types';
 import { PAID_UPGRADE_ACCESS_NOTE } from '@/lib/billing/paid-upgrade-copy';
 import { buildMetadata } from '@/lib/seo/metadata';
@@ -89,8 +90,7 @@ const GOVERNS = [
   },
   {
     label: 'Identity, audit and data',
-    value:
-      'SSO, SCIM directory sync, the audit trail and its JSONL export, legal holds and retention sweeps. These sit behind the enterprise entitlement, one step above the Team plan, and /enterprise states which of them are built and which are commitments.',
+    value: `SCIM directory sync, the audit trail and its JSONL export, legal holds and retention sweeps. These sit behind the enterprise entitlement, one step above the Team plan, and /enterprise states which of them are built and which are commitments. ${enterpriseSsoAvailabilityNote()}`,
   },
 ] as const;
 
@@ -212,7 +212,7 @@ export default function TeamsPage() {
             <ConnectorsBox
               name="Shared connectors"
               href="/connectors"
-              words={`Share a remote MCP connector once and every member can call it, while its stored credential stays out of their reach.${CONNECTORS_RELEASE_NOTE}`}
+              words={`Share a remote MCP connector once and every member can call it, while its stored credential stays out of their reach. Members act with the access of the person who shared it, so share one on an account with limited access.${CONNECTORS_RELEASE_NOTE}`}
             />
             <OwnKeysBox
               name="Your own keys and local models for developers"

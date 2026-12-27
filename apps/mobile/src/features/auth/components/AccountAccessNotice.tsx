@@ -123,15 +123,14 @@ export function AccountAccessNotice({
  */
 export function AccountAccessNoticeHost() {
   const denial = useAccountAccessNoticeStore((state) => state.denial);
-  const signOut = useAuthStore((state) => state.signOut);
 
   useEffect(() => {
     if (denial) Keyboard.dismiss();
   }, [denial]);
 
   const handleSignOut = useCallback(() => {
-    void logOutOrReport(signOut());
-  }, [signOut]);
+    void logOutOrReport(useAuthStore.getState().signOut());
+  }, []);
 
   const handleOpenPage = useCallback((path: string) => {
     void openWebContentPage(path);

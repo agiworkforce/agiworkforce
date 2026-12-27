@@ -864,7 +864,13 @@ export class OpenAIWireAssembler {
         if (payload?.type === 'code_execution_tool_result') {
           out.push(this.chunkEnvelope({ x_code_result: chunk.payload }, null));
         } else if (payload?.type === 'web_search_tool_result') {
-          out.push(this.chunkEnvelope({ x_search_results: capSearchResultPayload(payload) }, null));
+          const results = capSearchResultPayload(payload) as Record<string, unknown>;
+          out.push(
+            this.chunkEnvelope(
+              { x_search_results: chunk.isError ? { ...results, is_error: true } : results },
+              null,
+            ),
+          );
         } else if (payload?.type === 'gemini_grounding_result') {
           out.push(
             this.chunkEnvelope({ x_search_results: groundingSearchResultsDelta(payload) }, null),

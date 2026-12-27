@@ -44,6 +44,11 @@ export interface AlertStatus {
   severity: 'warning' | 'critical';
 }
 
+export interface AlertEvaluation {
+  alerts: AlertStatus[];
+  unevaluated: string[];
+}
+
 type StoredSecurityEventSeverity = SecurityAuditLogRow['severity'] | SecurityEventSeverity;
 type StoredSecurityAuditLogRow = Omit<SecurityAuditLogRow, 'severity'> & {
   severity: StoredSecurityEventSeverity;
@@ -80,6 +85,7 @@ function toSecurityEvent(row: StoredSecurityAuditLogRow): SecurityEvent {
   };
 }
 
+// A window shorter than the page-security-anomalies interval leaves events no run ever counts.
 const DEFAULT_THRESHOLDS: Array<
   AlertThreshold & { name: string; alert_severity: 'warning' | 'critical' }
 > = [
@@ -94,7 +100,7 @@ const DEFAULT_THRESHOLDS: Array<
     name: 'High Auth Failures',
     event_type: 'auth_failed',
     count_threshold: 50,
-    window_minutes: 15,
+    window_minutes: 30,
     alert_severity: 'warning',
   },
   {
@@ -232,72 +238,79 @@ export class SecurityMonitoringService {
     }
   }
 
-  static async checkAlerts(): Promise<AlertStatus[]> {
-    try {
-      const db = getNeonDb();
-      const alerts: AlertStatus[] = [];
+  /**
+   * Counts every threshold it can and names the ones it could not read, so a database that is
+   * down is never reported as a quiet night.
+   */
+  static async evaluateAlerts(): Promise<AlertEvaluation> {
+    const db = getNeonDb();
+    const alerts: AlertStatus[] = [];
+    const unevaluated: string[] = [];
 
-      for (const threshold of DEFAULT_THRESHOLDS) {
-        const windowStart = new Date(
-          Date.now() - threshold.window_minutes * 60 * 1000,
-        ).toISOString();
+    for (const threshold of DEFAULT_THRESHOLDS) {
+      const windowStart = new Date(Date.now() - threshold.window_minutes * 60 * 1000).toISOString();
 
-        const params: unknown[] = [windowStart];
-        const conditions: string[] = ['created_at >= $1'];
+      const params: unknown[] = [windowStart];
+      const conditions: string[] = ['created_at >= $1'];
 
-        if (threshold.event_type) {
-          params.push(threshold.event_type);
-          conditions.push(`event_type = $${params.length}`);
-        }
-        if (threshold.severity) {
-          params.push(storedSeveritiesFor(threshold.severity));
-          conditions.push(`severity = any($${params.length}::text[])`);
-        }
-
-        const where = conditions.join(' and ');
-
-        try {
-          const [row] = await db.query<{ count: number }>(
-            `select count(*)::int as count from security_audit_logs where ${where}`,
-            params,
-          );
-
-          const currentCount = row?.count ?? 0;
-          const triggered = currentCount >= threshold.count_threshold;
-
-          alerts.push({
-            alert_name: threshold.name,
-            triggered,
-            current_count: currentCount,
-            threshold: threshold.count_threshold,
-            window_minutes: threshold.window_minutes,
-            severity: threshold.alert_severity,
-          });
-
-          if (triggered) {
-            logger.warn(
-              {
-                alert: threshold.name,
-                count: currentCount,
-                threshold: threshold.count_threshold,
-                window: threshold.window_minutes,
-              },
-              'Security alert threshold exceeded',
-            );
-          }
-        } catch (queryError) {
-          logger.error(
-            { error: queryError, threshold: threshold.name },
-            'Failed to check alert threshold',
-          );
-        }
+      if (threshold.event_type) {
+        params.push(threshold.event_type);
+        conditions.push(`event_type = $${params.length}`);
+      }
+      if (threshold.severity) {
+        params.push(storedSeveritiesFor(threshold.severity));
+        conditions.push(`severity = any($${params.length}::text[])`);
       }
 
-      return alerts;
-    } catch (error) {
-      logger.error({ error }, 'Error in checkAlerts');
-      throw error;
+      const where = conditions.join(' and ');
+
+      try {
+        const [row] = await db.query<{ count: number }>(
+          `select count(*)::int as count from security_audit_logs where ${where}`,
+          params,
+        );
+
+        const currentCount = row?.count ?? 0;
+        const triggered = currentCount >= threshold.count_threshold;
+
+        alerts.push({
+          alert_name: threshold.name,
+          triggered,
+          current_count: currentCount,
+          threshold: threshold.count_threshold,
+          window_minutes: threshold.window_minutes,
+          severity: threshold.alert_severity,
+        });
+
+        if (triggered) {
+          logger.warn(
+            {
+              alert: threshold.name,
+              count: currentCount,
+              threshold: threshold.count_threshold,
+              window: threshold.window_minutes,
+            },
+            'Security alert threshold exceeded',
+          );
+        }
+      } catch (queryError) {
+        unevaluated.push(threshold.name);
+        logger.error(
+          { error: queryError, threshold: threshold.name },
+          'Failed to check alert threshold',
+        );
+      }
     }
+
+    return { alerts, unevaluated };
+  }
+
+  static async checkAlerts(): Promise<AlertStatus[]> {
+    const { alerts, unevaluated } = await this.evaluateAlerts();
+    if (unevaluated.length > 0) {
+      throw new Error(`Security alert thresholds could not be read: ${unevaluated.join(', ')}`);
+    }
+    return alerts;
   }
 
   static async getTopIpAddresses(

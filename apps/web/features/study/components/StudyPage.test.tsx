@@ -193,6 +193,38 @@ describe('starting a session', () => {
     expect(mocks.updateConversation).not.toHaveBeenCalled();
   });
 
+  it('says why the server refused the chat', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: unknown) =>
+        String(url) === '/api/chat/conversations'
+          ? Response.json(
+              {
+                error: {
+                  code: 'workspace_changed',
+                  message: 'Your workspace changed. Reload this page.',
+                },
+              },
+              { status: 409 },
+            )
+          : Response.json({}),
+      ),
+    );
+    try {
+      render(<StudyPage api={api()} />);
+
+      await user.type(screen.getByPlaceholderText(/eigenvalues/i), 'Eigenvalues');
+      await user.click(screen.getByRole('button', { name: 'Start studying' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Your workspace changed. Reload this page.',
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('archives nothing when the chat itself could not be made', async () => {
     const user = userEvent.setup();
     const studyApi = api();

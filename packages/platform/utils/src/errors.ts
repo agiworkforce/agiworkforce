@@ -380,6 +380,18 @@ export function getFriendlyErrorByCode(code: ErrorCodeValue): FriendlyError {
   );
 }
 
+const MISSING_PAGE_PART =
+  /failed to load chunk|loading (?:css )?chunk .+ failed|dynamically imported module|importing a module script failed/i;
+
+/**
+ * A part of the page the browser could not fetch, most often because a newer version replaced the
+ * one the open tab runs. The failure is remembered, so only a reload gets past it.
+ */
+export function isMissingPagePartError(error: Error | string): boolean {
+  if (typeof error === 'string') return MISSING_PAGE_PART.test(error);
+  return error.name === 'ChunkLoadError' || MISSING_PAGE_PART.test(error.message);
+}
+
 /**
  * Convert an error message to a user-friendly format.
  * Supports both Error objects (including AppError with codes) and string messages.
@@ -396,6 +408,16 @@ export function getFriendlyErrorByCode(code: ErrorCodeValue): FriendlyError {
 export function getFriendlyError(error: Error | string): FriendlyError {
   if (isAppError(error)) {
     return getFriendlyErrorByCode(error.code);
+  }
+
+  if (isMissingPagePartError(error)) {
+    return {
+      title: 'Reload to continue',
+      message: 'AGI was updated, or your connection dropped, while this page was open.',
+      suggestion: 'Reload the page to load the rest of it.',
+      icon: 'warning',
+      copyKey: 'pageOutdated',
+    };
   }
 
   const errorMessage = typeof error === 'string' ? error : error.message;

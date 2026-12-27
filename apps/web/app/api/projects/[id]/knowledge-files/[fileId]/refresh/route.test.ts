@@ -5,10 +5,10 @@ const mocks = vi.hoisted(() => {
   class GoogleDriveFileError extends Error {}
   return {
     GoogleDriveFileError,
-    query: vi.fn(),
     csrf: vi.fn(async (): Promise<Response | null> => null),
     access: vi.fn(),
     importFile: vi.fn(),
+    source: vi.fn(),
     assertProject: vi.fn(async () => undefined),
   };
 });
@@ -33,7 +33,7 @@ vi.mock('@/lib/logger', () => ({
 }));
 vi.mock('@/lib/server/rls-db', () => ({
   getUserScopedDb: async () => ({
-    db: { query: (...args: unknown[]) => mocks.query(...args) },
+    db: {},
     userId: 'user-1',
     organizationId: null,
   }),
@@ -43,6 +43,7 @@ vi.mock('@/lib/server/project-drive-import', () => ({
   resolveDriveAccess: () => mocks.access(),
   driveImportLimits: async () => ({ maxBytes: 100, tooLargeMessage: undefined }),
   importDriveFileIntoProject: (...args: unknown[]) => mocks.importFile(...args),
+  readDriveSource: (...args: unknown[]) => mocks.source(...args),
 }));
 
 const { POST } = await import('./route');
@@ -58,9 +59,11 @@ function call(fileId = FILE) {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.access.mockResolvedValue({ accessToken: 't', accountKey: 'k' });
-  mocks.query.mockResolvedValue([
-    { provider: 'google_drive', external_id: 'drive-1', version: '7' },
-  ]);
+  mocks.source.mockResolvedValue({
+    provider: 'google_drive',
+    external_id: 'drive-1',
+    version: '7',
+  });
 });
 
 describe('POST /api/projects/[id]/knowledge-files/[fileId]/refresh', () => {
@@ -74,10 +77,11 @@ describe('POST /api/projects/[id]/knowledge-files/[fileId]/refresh', () => {
     expect(await response.json()).toEqual({ status: 'refreshed', file: { id: 'new-version' } });
     const args = mocks.importFile.mock.calls[0]!;
     expect(args[3]).toBe('drive-1');
-    expect(args[4]).toEqual({ skipIfVersion: '7' });
-    const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
-    expect(sql).toContain('file.superseded_at is null');
-    expect(params).toEqual([FILE, 'p-1', 'user-1']);
+    expect(args[4]).toEqual({ skipIfVersion: '7', replacesFileId: FILE });
+    expect(mocks.source).toHaveBeenCalledWith(
+      expect.objectContaining({ projectId: 'p-1', userId: 'user-1' }),
+      FILE,
+    );
   });
 
   it('says so when Drive has nothing newer', async () => {
@@ -86,7 +90,7 @@ describe('POST /api/projects/[id]/knowledge-files/[fileId]/refresh', () => {
   });
 
   it('refuses a source that did not come from Drive', async () => {
-    mocks.query.mockResolvedValue([{ provider: 'github', external_id: 'x', version: null }]);
+    mocks.source.mockResolvedValue({ provider: 'github', external_id: 'x', version: null });
     expect((await call()).status).toBe(409);
     expect(mocks.importFile).not.toHaveBeenCalled();
   });
@@ -101,7 +105,7 @@ describe('POST /api/projects/[id]/knowledge-files/[fileId]/refresh', () => {
   });
 
   it('404s an unknown source or a malformed id', async () => {
-    mocks.query.mockResolvedValue([]);
+    mocks.source.mockResolvedValue(null);
     expect((await call()).status).toBe(404);
     expect((await call('nope')).status).toBe(404);
   });

@@ -16,6 +16,7 @@ import {
   grandfatheredYearlyBillingNotice,
   type SelfServeIndividualPlanTier,
 } from '@agiworkforce/types';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { toUserMessage } from '@/lib/user-error-message';
 import type { DowngradeBlock, PlanChangeState } from '../lib/billing-account-types';
 import { formatBillingDate, formatRecurringMoney } from '../lib/billing-format';
@@ -138,7 +139,7 @@ export function DowngradeReviewDialog({
         if (!next && !submitting) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent {...ENGLISH_ONLY} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
             {target ? `Switch to ${targetLabel}` : 'Switch to a smaller plan'}

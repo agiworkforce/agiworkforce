@@ -12,6 +12,7 @@ Everything that takes a plan or money back: cancelling and resuming, switching d
 
 - `panel:web/billing-plan-notices`
 - `panel:web/billing-section`
+- `panel:web/own-plan-panel`
 - `dialog:web/downgrade-review`
 - `web:/payment-failure`
 - `outside:stripe/billing-portal`
@@ -112,33 +113,35 @@ First run: to confirm
 | 6 | Open `http://localhost:3000/pricing` | The Premium card has "Switch to Premium" | 30 s |
 | 7 | Click "Switch to Premium" | The same dialog | 30 s |
 | 8 | Press Escape | The dialog is gone | 5 s |
-| 9 | Open `http://localhost:3000/settings/billing` | The scheduled notice is still there | 30 s |
-| 10 | Click "Keep Max" | The notice is gone | 30 s |
-| 11 | Look for the other words | BLOCKED or seen only in other states: "No smaller plan is available in your billing currency right now.", or the reason why not with a button "Close"; yearly plans, which are no longer sold, offer "Switch to monthly billing" | 2 s |
+| 9 | Open `http://localhost:3000/upgrade/ultra` | In red "You have a plan change scheduled for your renewal, so this plan cannot be upgraded yet. Nothing was charged. Keep your current plan in Settings > Billing, then upgrade."; "Subscribe to Ultra" is greyed | 30 s |
+| 10 | Click "Go to billing settings" | Settings, Billing | 15 s |
+| 11 | Open `http://localhost:3000/settings/billing` | The scheduled notice is still there | 30 s |
+| 12 | Click "Keep Max" | The notice is gone | 30 s |
+| 13 | Look for the other words | BLOCKED or seen only in other states: "No smaller plan is available in your billing currency right now.", or the reason why not with a button "Close"; yearly plans, which are no longer sold, offer "Switch to monthly billing" | 2 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 12 | Loading | Set up GATE-SLOW | The page of the gate says "Network gate: Slow" | 2 s |
-| 13 | Loading | Click "Switch to a smaller plan" | "Checking your plan…" and a ring; no switch button before the plan is read | 45 s |
-| 14 | Loading | Press Escape | The dialog is gone | 5 s |
-| 15 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
-| 16 | Repeated press | Click "Switch to a smaller plan" | The dialog | 30 s |
-| 17 | Repeated press | Rapid-click "Switch on " the date | One change: the gate counts one request and one notice shows | 30 s |
-| 18 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
-| 19 | Session ends mid-action | Look | No "Keep Max" button; the switch stays scheduled | 5 s |
-| 20 | Session ends mid-action | Set up SIGN-IN stripe-premium | The account button shows your name | 20 s |
-| 21 | Input limits | Not applicable: the dialog only chooses among the plans offered and has no field. | - | - |
-| 22 | Empty | Open `http://localhost:3000/settings/billing` | With a switch scheduled, no "Switch to a smaller plan" button | 30 s |
-| 23 | Error | Click "Keep Max" | The notice is gone | 30 s |
-| 24 | Error | Set up GATE-FAIL-ONCE | The page of the gate says "Network gate: One server error" | 2 s |
-| 25 | Error | Click "Switch to a smaller plan" | The dialog | 30 s |
-| 26 | Error | Click "Switch on " the date | "The network gate answered instead of the server." in the dialog; nothing changed | 30 s |
-| 27 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
-| 28 | Offline | Click "Switch on " the date | "Could not reach the server." | 15 s |
-| 29 | Refresh | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
-| 30 | Refresh | Reload | No dialog and no scheduled notice | 30 s |
+| 14 | Loading | Set up GATE-SLOW | The page of the gate says "Network gate: Slow" | 2 s |
+| 15 | Loading | Click "Switch to a smaller plan" | "Checking your plan…" and a ring; no switch button before the plan is read | 45 s |
+| 16 | Loading | Press Escape | The dialog is gone | 5 s |
+| 17 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
+| 18 | Repeated press | Click "Switch to a smaller plan" | The dialog | 30 s |
+| 19 | Repeated press | Rapid-click "Switch on " the date | One change: the gate counts one request and one notice shows | 30 s |
+| 20 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 21 | Session ends mid-action | Look | No "Keep Max" button; the switch stays scheduled | 5 s |
+| 22 | Session ends mid-action | Set up SIGN-IN stripe-premium | The account button shows your name | 20 s |
+| 23 | Input limits | Not applicable: the dialog only chooses among the plans offered and has no field. | - | - |
+| 24 | Empty | Open `http://localhost:3000/settings/billing` | With a switch scheduled, no "Switch to a smaller plan" button | 30 s |
+| 25 | Error | Click "Keep Max" | The notice is gone | 30 s |
+| 26 | Error | Set up GATE-FAIL-ONCE | The page of the gate says "Network gate: One server error" | 2 s |
+| 27 | Error | Click "Switch to a smaller plan" | The dialog | 30 s |
+| 28 | Error | Click "Switch on " the date | "The network gate answered instead of the server." in the dialog; nothing changed | 30 s |
+| 29 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
+| 30 | Offline | Click "Switch on " the date | "Could not reach the server." | 15 s |
+| 31 | Refresh | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
+| 32 | Refresh | Reload | No dialog and no scheduled notice | 30 s |
 
 ### Pass
 
@@ -424,3 +427,58 @@ Take a screenshot of the card, and write the step number and the address.
 ### Reset
 
 1. Set up GATE-NORMAL.
+
+## Flow CANCEL-07: A seat holder whose own plan could not renew
+
+Covers: `panel:web/own-plan-panel`, `panel:web/billing-section`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: `http://localhost:3000/settings/billing`, signed in as `team-member`, window 1280 by 800, gate on Normal.
+- State: run `pnpm dev:accounts reset team-member`. The member has a seat and no plan of their own.
+- Anchors: "Team plan" with "This plan is managed by your organization."; under it, once step 2 is done, the heading "Your own Premium plan".
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Open `http://localhost:3000/settings/billing` | "Team plan" and "This plan is managed by your organization. Contact an administrator to change it.", and no "Manage billing" | 30 s |
+| 2 | Run `psql "$DATABASE_URL" -c "insert into public.subscriptions (user_id, plan_tier, status, stripe_customer_id, stripe_subscription_id, current_period_start, current_period_end) select id, 'premium', 'past_due', 'cus_qaOwnPlan', 'sub_qaOwnPlan', now(), now() + interval '20 days' from public.profiles where email = 'agi-dev-team-member+clerk_test@example.com'"` | "INSERT 0 1" | 20 s |
+| 3 | Reload | Still "Team plan", then "Your own Premium plan" with "Past due", "You pay for this plan yourself. You are using your organization’s plan now, and you keep it if you cancel this one." and "Your last Premium payment didn’t go through, so the plan is past due." | 45 s |
+| 4 | Look at the buttons of "Your own Premium plan" | "Update payment method", "Manage billing" and "Cancel plan" | 5 s |
+| 5 | Look for "Manage in the App Store" and "Manage on Google Play" | BLOCKED: they stand here in place of the other buttons when Apple or Google bills the plan | 2 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 6 | Loading | Set up GATE-SLOW | The page of the gate says "Network gate: Slow" | 2 s |
+| 7 | Loading | Reload | Grey shapes, then both plans | 45 s |
+| 8 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
+| 9 | Repeated press | Rapid-click "Manage billing" | "Opening…" once, then "Could not open billing portal." or another plain sentence, because Stripe does not know this customer | 30 s |
+| 10 | Session ends while idle | Not applicable: this part only shows a plan; flow CANCEL-03 ends the session on the same page. | - | - |
+| 11 | Session ends mid-action | Not applicable: nothing is typed here; flow CANCEL-03 ends the session on the same page. | - | - |
+| 12 | Input limits | Not applicable: there is nothing to type. | - | - |
+| 13 | Empty | Run `psql "$DATABASE_URL" -c "delete from public.subscriptions where stripe_subscription_id = 'sub_qaOwnPlan'"` | "DELETE 1" | 20 s |
+| 14 | Empty | Reload | Only "Team plan"; "Your own Premium plan" is gone | 45 s |
+| 15 | Error | Set up GATE-FAILING | The page of the gate says "Network gate: Server errors" | 2 s |
+| 16 | Error | Reload | "We couldn’t load your billing account. Your plan has not been changed." with "Try again" | 30 s |
+| 17 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
+| 18 | Offline | Click "Try again" | The same words | 15 s |
+| 19 | Refresh | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
+| 20 | Refresh | Click "Try again" | "Team plan" again | 30 s |
+
+### Pass
+
+The member saw the plan they pay for themselves beside the seat, with a way to fix the card and a way to cancel.
+
+### Fail
+
+Take a screenshot of the page, and write the step number and the words.
+
+### Reset
+
+1. Set up GATE-NORMAL. Run the command of step 13.
+2. Run `pnpm dev:accounts reset team-member`.

@@ -440,6 +440,14 @@ describe('DELETE /api/settings/organization/members/[userId]', () => {
     });
   });
 
+  it('still removes a member once the workspace plan has lapsed', async () => {
+    mocks.teamAccess.mockRejectedValue(new Error('Team administration requires a plan'));
+    const response = await DELETE(request('DELETE', 'user-member'), context('user-member'));
+
+    expect(response.status).toBe(200);
+    expect(roleOf('user-member')).toBeUndefined();
+  });
+
   it('reports what deprovisioning could not reach and records the removal as failed', async () => {
     mocks.deprovisionMember.mockResolvedValueOnce({
       userId: 'user-member',

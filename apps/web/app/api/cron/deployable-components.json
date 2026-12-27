@@ -594,7 +594,7 @@
     {
       "name": "reap-agent-runs",
       "role": "cleanup",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "produces": [],
       "consumes": [],
       "inFlightWork": {
@@ -602,6 +602,11 @@
         "recovery": "next-tick"
       },
       "changelog": [
+        {
+          "version": "1.1.0",
+          "date": "2026-12-26",
+          "change": "Joins the streamed text pieces of runs that finished three days ago into whole passages."
+        },
         {
           "version": "1.0.0",
           "date": "2026-09-17",
@@ -666,7 +671,7 @@
     {
       "name": "reconcile-credits",
       "role": "billing",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "produces": [],
       "consumes": [],
       "inFlightWork": {
@@ -674,6 +679,11 @@
         "recovery": "next-tick"
       },
       "changelog": [
+        {
+          "version": "1.1.0",
+          "date": "2026-12-26",
+          "change": "Also finds paid Stripe subscriptions no account holds, applies the ones it can prove and reports the rest."
+        },
         {
           "version": "1.0.0",
           "date": "2026-09-17",
@@ -804,6 +814,24 @@
           "version": "1.0.0",
           "date": "2026-09-27",
           "change": "Added: renews the Gmail mailbox watch behind each Gmail trigger before it lapses and queues any mail received since the last read."
+        }
+      ]
+    },
+    {
+      "name": "replay-stripe-events",
+      "role": "billing",
+      "version": "1.0.0",
+      "produces": [],
+      "consumes": [],
+      "inFlightWork": {
+        "holds": "At most one Stripe event, applied in one transaction. A run cut off mid-event leaves it unapplied, and its claim goes stale after ten minutes, so the next run takes it again.",
+        "recovery": "next-tick"
+      },
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-26",
+          "change": "Applies the Stripe events that could not be delivered, through the webhook's own path."
         }
       ]
     },

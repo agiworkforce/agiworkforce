@@ -64,6 +64,12 @@ vi.mock('@/lib/server/generated-file-persist', () => ({
   MAX_GENERATED_FILE_BYTES: 20 * 1024 * 1024,
 }));
 
+type MediaStorageModule = typeof import('@/lib/server/media-storage');
+vi.mock('@/lib/server/media-storage', async (importOriginal) => ({
+  ...(await importOriginal<MediaStorageModule>()),
+  isGeneratedMediaStorageConfigured: () => true,
+}));
+
 const mockPersistGeneratedFiles = vi.fn();
 vi.mock('@/lib/server/container-files', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
@@ -100,7 +106,7 @@ vi.mock('@/lib/feature-flags/capability-gate', async (importOriginal) => ({
   ...(await importOriginal<CapabilityGateModule>()),
   assertCapabilityAvailable: vi.fn(async () => undefined),
 }));
-import type { E2BExecutor } from '@/lib/e2b/types';
+import { MAX_ATTACHED_SANDBOX_FILES, type E2BExecutor } from '@/lib/e2b/types';
 import { EXECUTE_CODE_TOOL, e2bExecutionToolDefs } from '@/lib/e2b/execution-tools';
 import { CHAT_TOOL_LOOP_BUDGET_MS, FUNCTION_TEARDOWN_RESERVE_MS } from '@/lib/deadline-policy';
 type CapabilityGateModule = typeof import('@/lib/feature-flags/capability-gate');
@@ -2157,6 +2163,63 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     expect(agentEvents(output).some((entry) => entry.event.type === 'artifact-produced')).toBe(
       true,
     );
+  });
+
+  it('names the files one reply has no room for at the end of the turn', async () => {
+    const step1 = sseStreamFrom([
+      chunk({
+        tool_calls: [{ index: 0, id: 'call_1', function: { name: 'execute_code', arguments: '' } }],
+      }),
+      chunk({
+        tool_calls: [
+          {
+            index: 0,
+            function: { arguments: JSON.stringify({ language: 'python', code: 'split()' }) },
+          },
+        ],
+      }),
+      chunk({}, 'tool_calls'),
+    ]);
+    mockBuildToolLoopStream
+      .mockResolvedValueOnce(step1)
+      .mockResolvedValueOnce(sseStreamFrom([chunk({ content: 'All split.' }), chunk({}, 'stop')]));
+    const names = Array.from({ length: MAX_ATTACHED_SANDBOX_FILES + 1 }, (_, i) => `part-${i}.csv`);
+    let ran = false;
+    mockGetE2BExecutor.mockResolvedValue({
+      runCode: vi.fn(async () => {
+        ran = true;
+        return { ok: true, output: 'done' };
+      }),
+      writeFile: vi.fn(),
+      createFolder: vi.fn(),
+      dispose: vi.fn().mockResolvedValue(undefined),
+      listFiles: async () =>
+        ran
+          ? names.map((name) => ({ path: `/home/user/${name}`, name, isDir: false, byteSize: 3 }))
+          : [],
+      readFileBytes: async () => new Uint8Array([1, 2, 3]),
+    } satisfies E2BExecutor);
+    mockPersistGeneratedFileBytes.mockImplementation(async ({ filename }) => ({
+      ok: true,
+      file: {
+        id: filename,
+        file_name: filename,
+        mime_type: 'text/csv',
+        uri: `/api/files/${filename}`,
+        byte_count: 3,
+        kind: 'document',
+        checksum_sha256: 'e'.repeat(64),
+      },
+    }));
+
+    const output = await drain(
+      runToolLoop(makeProcessed(), { approvalMode: 'auto', userId: 'user-1' }),
+    );
+
+    expect(mockPersistGeneratedFileBytes).toHaveBeenCalledTimes(MAX_ATTACHED_SANDBOX_FILES);
+    expect(output).toContain('1 more file was made but is not attached');
+    expect(output).toContain(names.at(-1));
+    expect(output).not.toContain('could not be retrieved');
   });
 
   it('emits an honest inline note (never silence) when chart persistence fails', async () => {

@@ -48,7 +48,7 @@ First run: to confirm
 | 9 | Click one file's box beside "Include in the commit:" to untick it | "Commits 1 of 2 changed files. The rest stay in the workspace.", with your numbers | 3 s |
 | 10 | Click "Discard the changes to" on one file | "Discard these changes?" naming the file, with "The workspace goes back to the last committed version of this file, and a new file is deleted. This cannot be undone:" and "Discard changes" | 5 s |
 | 11 | Click "Discard changes" | The file left the list | 30 s |
-| 12 | Type `QA commit` in "Commit message" | "Commit and push" is active | 3 s |
+| 12 | Type `QA commit` in "Commit message" | "Commit and push" is active. Under it: "Push what you want to keep. Files you have not pushed are deleted after 24 hours without use." | 3 s |
 | 13 | Click "Commit and push" | "Pushed to the repository." | 90 s |
 | 14 | Click "Create pull request" | "Opening the pull request", then a link to it | 90 s |
 | 15 | Click "Refresh the checks" | "Loading the checks", then "Checks passing", "Checks failing", "Checks running", "No checks reported" or "Check status is unavailable"; a finished one says "Merged", "Closed without merging", "Approved" or "Changes requested" | 60 s |
@@ -85,7 +85,7 @@ First run: to confirm
 | 41 | Input limits | Look at the panel with "Commit message" empty | "Commit and push" is inactive | 3 s |
 | 42 | Input limits | Click every file's box to untick it | "Choose at least one file to commit." | 5 s |
 | 43 | Input limits | Paste 2,100 letters into "Commit message" | It stops at 2,000 | 5 s |
-| 44 | Input limits | Open "Changes" in a session without a repository | "This session has no repository, so there is nothing to push."; "Create pull request" explains "A pull request needs a repository and a working branch." or "A closed or archived session cannot open a pull request." | 15 s |
+| 44 | Input limits | Open "Changes" in a session without a repository | "This session has no repository, so there is nothing to push."; "Download what you want to keep. This session's files are deleted after 24 hours without use."; "Create pull request" explains "A pull request needs a repository and a working branch." or "A closed or archived session cannot open a pull request." | 15 s |
 | 45 | Empty | Open "Changes" in a new session | "No changes to show" | 20 s |
 | 46 | Error | Set up GATE-FAILING | The shared steps are done and this screen is in front again | 30 s |
 | 47 | Error | Click "Refresh the changes" | A red message with "Try again" or "Dismiss" | 30 s |

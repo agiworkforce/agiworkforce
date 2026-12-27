@@ -282,7 +282,7 @@ export default function AgentPermissionsPage() {
               {
                 label: 'Purchases',
                 value:
-                  'Never completed by the extension, in any mode. A step that would place an order or complete a payment is refused, and the assistant is told to hand the page back to you so you can check the amount and finish it yourself.',
+                  'The extension is built to stop before a purchase, in every mode. A step it reads as placing an order or completing a payment is refused, and the assistant is told to hand the page back to you so you can check the amount and finish it yourself. It can miss an unusual checkout page, so watch it on any page with your card.',
               },
               {
                 label: 'Unanswered approvals',

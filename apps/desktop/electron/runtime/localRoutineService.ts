@@ -17,7 +17,7 @@ import {
 } from './localRoutineEngine';
 import { deviceIdentity } from './deviceIdentity';
 import { agentAllowedIn, AGENT_CAPABILITY, agentScope } from './agentAccess';
-import { permissionRevision } from './permissionManager';
+import { getPermissionDecision, permissionRevision } from './permissionManager';
 import { getRoot } from './workspaceStore';
 import { readRegularFile } from './regularFile';
 import {
@@ -34,7 +34,7 @@ let engine: LocalRoutineEngine | null = null;
 let loading: Promise<LocalRoutineEngine> | null = null;
 let timer: ReturnType<typeof setInterval> | undefined;
 let quitting = false;
-let noticeSink: ((rootId: string, event: DeveloperSessionEvent) => void) | undefined;
+let noticeSink: ((rootId: string, event: DeveloperSessionEvent) => boolean) | undefined;
 
 function authority(rootId: string): RoutineAuthority | null {
   const root = getRoot(rootId);
@@ -52,6 +52,20 @@ function authority(rootId: string): RoutineAuthority | null {
     return null;
   }
 }
+
+function awaitsGrant(rootId: string): boolean {
+  const scope = agentScope(rootId);
+  if (!scope) return false;
+  const decision = getPermissionDecision(AGENT_CAPABILITY, scope);
+  return decision === null || (decision.state === 'denied' && decision.duration === 'session');
+}
+
+/** The system can number a volume differently after a restart, so the device number is left out. */
+function sameFolder(saved: string, current: string): boolean {
+  const stable = (identity: string) => identity.replace(/:\d+(:\d+)$/u, '$1');
+  return stable(saved) === stable(current);
+}
+
 function storePath(): string {
   return path.join(app.getPath('userData'), 'local-routines.json');
 }
@@ -84,6 +98,8 @@ async function ownedEngine(): Promise<LocalRoutineEngine> {
         now: () => new Date(),
         save,
         authority,
+        awaitsGrant,
+        sameFolder,
         createSession: async (rootId, model, title) =>
           (await startDeveloperSession(rootId, model, { environment: 'local', title })).id,
         start: async (rootId, threadId, model, text, stillAuthorized) =>
@@ -94,9 +110,10 @@ async function ownedEngine(): Promise<LocalRoutineEngine> {
         },
         deliverNotice: (rootId, event) => {
           try {
-            noticeSink?.(rootId, event);
+            return noticeSink?.(rootId, event) ?? true;
           } catch (error) {
             console.warn('[local-routines] deferred notice failed:', error);
+            return true;
           }
         },
         keepAwake: () => {
@@ -150,7 +167,7 @@ async function confirm(
       type: 'question',
       title: 'Allow this local routine?',
       message: shownValue(input.name, { head: 200, tail: 0 }),
-      detail: `Model: ${shownValue(input.model, { head: 200, tail: 0 })}\nSchedule: ${reviewSchedule(input)}\n\nRuns in ${shownValue(root.path, { head: 400, tail: 100 })} on this device while the app is open. The selected model may run in the cloud; project content the agent reads may be sent to it. Tool approvals remain required. Missed runs: ${input.missedExecutionPolicy}. Keep awake while running: ${input.keepAwake ? 'yes' : 'no'}.\n\n${shownValue(input.prompt, { head: 800, tail: 0 })}`,
+      detail: `Model: ${shownValue(input.model, { head: 200, tail: 0 })}\nSchedule: ${reviewSchedule(input)}\n\nRuns in ${shownValue(root.path, { head: 400, tail: 100 })} on this device while the app is open. After the app restarts, the routine waits until you allow the agent in this folder again. The selected model may run in the cloud; project content the agent reads may be sent to it. Tool approvals remain required. Missed runs: ${input.missedExecutionPolicy}. Keep awake while running: ${input.keepAwake ? 'yes' : 'no'}.\n\n${shownValue(input.prompt, { head: 800, tail: 0 })}`,
       buttons: ['Cancel', 'Allow routine'],
       defaultId: 0,
       cancelId: 0,
@@ -224,7 +241,7 @@ const resumed = () => {
   engine?.resume();
 };
 export async function startLocalRoutines(
-  deliver: (rootId: string, event: DeveloperSessionEvent) => void,
+  deliver: (rootId: string, event: DeveloperSessionEvent) => boolean,
 ): Promise<void> {
   noticeSink = deliver;
   const owner = await ownedEngine();

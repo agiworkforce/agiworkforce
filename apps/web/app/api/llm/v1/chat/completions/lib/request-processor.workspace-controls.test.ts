@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_WORKSPACE_CONTROLS, type ResolvedWorkspaceControls } from '@agiworkforce/types';
+import { listRetiredModels } from '@agiworkforce/model-registry';
+import {
+  DEFAULT_WORKSPACE_CONTROLS,
+  getModelMetadataById,
+  isModelLive,
+  listChatModels,
+  resolveRetiredModelSuccessor,
+  type ResolvedWorkspaceControls,
+} from '@agiworkforce/types';
 import {
   applyWorkspaceDefaultModel,
   withoutWorkspaceDisabledDeviceCapabilities,
@@ -44,22 +52,105 @@ describe('workspaceFeaturesForChatRequest', () => {
   });
 });
 
+const WORKSPACE_DEFAULT = listChatModels().find(isModelLive)!.id;
+const retiredIds = listRetiredModels().map((model) => model.id);
+const RETIRED_WITH_SUCCESSOR = retiredIds.find((id) => resolveRetiredModelSuccessor(id))!;
+const RETIRED_FOR_GOOD = retiredIds.find(
+  (id) => !getModelMetadataById(id) && !resolveRetiredModelSuccessor(id),
+)!;
+
+const noPolicy = async () => ({ readable: true as const, policy: null });
+
 describe('applyWorkspaceDefaultModel', () => {
-  it('replaces Auto with the workspace default model', () => {
+  it('replaces Auto with the workspace default model', async () => {
     const request = { model: 'auto' };
-    applyWorkspaceDefaultModel(request, controls({ defaultModelId: 'workspace-default-model' }));
-    expect(request.model).toBe('workspace-default-model');
+    await applyWorkspaceDefaultModel(
+      request,
+      controls({ defaultModelId: WORKSPACE_DEFAULT }),
+      noPolicy,
+    );
+    expect(request.model).toBe(WORKSPACE_DEFAULT);
   });
 
-  it('leaves a model the member chose alone', () => {
+  it('leaves a model the member chose alone', async () => {
     const request = { model: 'member-choice' };
-    applyWorkspaceDefaultModel(request, controls({ defaultModelId: 'workspace-default-model' }));
+    await applyWorkspaceDefaultModel(
+      request,
+      controls({ defaultModelId: WORKSPACE_DEFAULT }),
+      noPolicy,
+    );
     expect(request.model).toBe('member-choice');
   });
 
-  it('does nothing outside a governed workspace', () => {
+  it('answers on the successor when the workspace default was retired', async () => {
     const request = { model: 'auto' };
-    applyWorkspaceDefaultModel(request, null);
+    await applyWorkspaceDefaultModel(
+      request,
+      controls({ defaultModelId: RETIRED_WITH_SUCCESSOR }),
+      noPolicy,
+    );
+    expect(request.model).toBe(resolveRetiredModelSuccessor(RETIRED_WITH_SUCCESSOR));
+    expect(getModelMetadataById(request.model)).not.toBeNull();
+  });
+
+  it('stays on Auto when the retired default has no successor', async () => {
+    const request = { model: 'auto' };
+    await applyWorkspaceDefaultModel(
+      request,
+      controls({ defaultModelId: RETIRED_FOR_GOOD }),
+      noPolicy,
+    );
+    expect(request.model).toBe('auto');
+  });
+
+  it('stays on Auto once the default passes its retirement date', async () => {
+    const metadata = getModelMetadataById(WORKSPACE_DEFAULT)!;
+    const before = metadata.deprecation_date;
+    metadata.deprecation_date = '2020-01-01';
+    try {
+      const request = { model: 'auto' };
+      await applyWorkspaceDefaultModel(
+        request,
+        controls({ defaultModelId: WORKSPACE_DEFAULT }),
+        noPolicy,
+      );
+      expect(request.model).toBe('auto');
+    } finally {
+      metadata.deprecation_date = before;
+    }
+  });
+
+  it('stays on Auto when the default is reachable only through routes the policy refuses', async () => {
+    const request = { model: 'auto' };
+    await applyWorkspaceDefaultModel(
+      request,
+      controls({ defaultModelId: WORKSPACE_DEFAULT }),
+      async () => ({
+        readable: true,
+        policy: {
+          allowedProviders: [],
+          blockedProviders: [],
+          allowedModels: [WORKSPACE_DEFAULT],
+          blockedModels: [],
+          inference: {
+            allowedDevelopers: null,
+            blockedDevelopers: [],
+            allowedOperators: [],
+            blockedOperators: [],
+            allowedGateways: null,
+            blockedGateways: [],
+            processingLocations: null,
+            storageLocations: null,
+          },
+        },
+      }),
+    );
+    expect(request.model).toBe('auto');
+  });
+
+  it('does nothing outside a governed workspace', async () => {
+    const request = { model: 'auto' };
+    await applyWorkspaceDefaultModel(request, null, noPolicy);
     expect(request.model).toBe('auto');
   });
 });

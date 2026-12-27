@@ -70,6 +70,7 @@ vi.mock('@/lib/services/free-trial-service', async (importOriginal) => {
   };
 });
 
+import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 import { CreditService } from '@/lib/services/credit-service';
 import { processRequest } from './request-processor';
 
@@ -371,5 +372,82 @@ describe('durable user-turn admission', () => {
         },
       });
     }
+  });
+
+  describe('a turn that replaces an earlier one', () => {
+    const replaced = [
+      '00000000-0000-4000-8000-0000000000a1',
+      '00000000-0000-4000-8000-0000000000a2',
+    ];
+    const replacing = (key: string) =>
+      processRequest(
+        chatRequest(
+          key,
+          {
+            conversation_id: conversationId,
+            user_message: { id: userMessageId, metadata: {}, replaces_message_ids: replaced },
+          },
+          'user-pro',
+        ),
+        { ok: true, userId: 'user-pro', token: 'session-token', subscription: proSubscription },
+      );
+
+    beforeEach(() => {
+      vi.spyOn(CreditService, 'getBalance').mockResolvedValue({
+        account_id: 'acct-pro',
+        credits_allocated_cents: 100_000,
+        credits_remaining_cents: 90_000,
+        credits_used_cents: 10_000,
+      } as Awaited<ReturnType<typeof CreditService.getBalance>>);
+      vi.spyOn(CreditService, 'checkAvailableMicrousd').mockResolvedValue(true);
+      mocks.reserveManagedUsage.mockImplementation(
+        async ({ estimatedCostCents }: { estimatedCostCents: number }) => ({
+          db: {},
+          userId: 'user-pro',
+          idempotencyKey: 'replacing-turn',
+          requestHash: 'hash',
+          leaseToken: 'lease',
+          estimatedCostCents,
+        }),
+      );
+    });
+
+    it('leaves the earlier turn alone when its usage is refused', async () => {
+      mocks.reserveManagedUsage.mockRejectedValue(
+        new ManagedUsageRequestError('The limit is reached.', 429, 'weekly_limit_reached'),
+      );
+
+      const result = await replacing('replace-refused-1');
+
+      expect(result.ok).toBe(false);
+      expect(mocks.persistMessage).not.toHaveBeenCalled();
+    });
+
+    it('replaces it only when the caller commits the admitted turn', async () => {
+      const result = await replacing('replace-admitted-1');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(mocks.persistMessage).not.toHaveBeenCalled();
+
+      expect(await result.commitReplacedTurn?.()).toBeNull();
+      expect(mocks.persistMessage).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          message: expect.objectContaining({ id: userMessageId, replacesMessageIds: replaced }),
+        }),
+      );
+    });
+
+    it('reports a question that cannot be saved', async () => {
+      mocks.persistMessage.mockRejectedValue(new Error('database unavailable'));
+
+      const result = await replacing('replace-unsaved-1');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const refusal = await result.commitReplacedTurn?.();
+      expect(refusal?.errorClass).toBe('user_message_persistence_failed');
+      expect(refusal?.response.status).toBe(503);
+    });
   });
 });

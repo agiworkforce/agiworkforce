@@ -82,9 +82,13 @@ export type AssistantTurnTruncationReason =
 // A stopped turn keeps the text the reader had when they pressed Stop. The run
 // goes on generating until it reads the stop, so its own write of the same turn
 // lands later and longer. Only a write that continued the stored text and ran
-// to its end replaces it; a plain Continue's text arrives with the client save.
+// to its end replaces it.
 const STOPPED_TURN_KEPT_SQL = `(web_messages.metadata ->> 'finishReason' = '${STOPPED_ASSISTANT_TURN_FINISH_REASON}'
           and not $12::boolean)`;
+
+// A leg that failed or was left before its first word has nothing to put over
+// an answer that is already saved.
+const SAVED_TEXT_KEPT_SQL = `(btrim(excluded.content) = '' and btrim(web_messages.content) <> '')`;
 
 // A Continue reuses the failed leg's message id, and the `||` merge keeps every
 // key the incoming write leaves out. A write that finished whole, with a finish
@@ -114,7 +118,7 @@ const insertAssistantTurnSql = (conversationFilter: string): string => `insert i
           and c.deleted_at is null
           ${conversationFilter}
        on conflict (id) do update
-          set content = case when ${STOPPED_TURN_KEPT_SQL}
+          set content = case when ${STOPPED_TURN_KEPT_SQL} or ${SAVED_TEXT_KEPT_SQL}
                 then web_messages.content else excluded.content end,
               model = excluded.model,
               provider = excluded.provider,

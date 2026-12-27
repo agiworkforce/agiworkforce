@@ -27,6 +27,7 @@ import {
   settingDefinition,
 } from '@/features/admin/lib/settings-definitions';
 import { MCP_TASK_MAXIMUM_AGE_DAYS } from '@/lib/connectors/mcp-background-task-retention';
+import { UNSAVED_CHAT_RUN_DAYS } from './cloud-agent-run-retention';
 
 export type DataClass =
   'customer_content' | 'derived_content' | 'operational_record' | 'audit_trail' | 'telemetry';
@@ -527,6 +528,12 @@ const MCP_BACKGROUND_TASKS_STORE = 'mcp_background_tasks';
 const MCP_BACKGROUND_TASK_PRUNE_PATH =
   'queue-drain prune of finished background tasks (lib/connectors/mcp-background-task-recovery.ts)';
 
+/** Runs of a saved chat live as long as the chat, so only this part of the store has a clock. */
+const CLOUD_AGENT_RUNS_STORE = 'cloud_agent_runs';
+const UNSAVED_CHAT_RUN_SWEEP_PATH =
+  'lib/services/cloud-agent-run-reaper.ts deleteUnsavedChatRuns, run hourly by api/cron/reap-agent-runs, ' +
+  `deletes a run that belongs to no chat, agent or task ${UNSAVED_CHAT_RUN_DAYS} days after it last changed`;
+
 function maximumAgeDays(store: string): number | null {
   if (store === 'security_audit_logs') return SECURITY_AUDIT_LOG_RETENTION_DAYS;
   if (store === MCP_BACKGROUND_TASKS_STORE) return MCP_TASK_MAXIMUM_AGE_DAYS;
@@ -563,6 +570,7 @@ function deletionPath(entry: {
   else if (entry.store === PRODUCT_ANALYTICS_STORE) paths.push(PRODUCT_ANALYTICS_PURGE_PATH);
   else if (AD_THIRTY_DAY_STORES.has(entry.store)) paths.push(AD_PURGE_PATH);
   else if (entry.store === MCP_BACKGROUND_TASKS_STORE) paths.push(MCP_BACKGROUND_TASK_PRUNE_PATH);
+  else if (entry.store === CLOUD_AGENT_RUNS_STORE) paths.push(UNSAVED_CHAT_RUN_SWEEP_PATH);
   else if (entry.maximumAgeDays !== null) paths.push('lib/billing/financial-record-retention.ts');
   const sweep = SUPPORT_SWEEP_PATHS.get(entry.store);
   if (sweep) paths.push(sweep);

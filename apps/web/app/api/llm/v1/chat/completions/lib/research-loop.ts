@@ -61,8 +61,11 @@ import type {
 } from '@agiworkforce/types';
 import {
   DEFAULT_RESEARCH_DELIVERABLE,
+  RESEARCH_NOT_SEARCHED_PREFIX,
   RESEARCH_PAUSED_REASON,
   RESEARCH_STATUS_PROGRESS_ID,
+  RESEARCH_STOPPED_STEP_NOTE,
+  SERVED_MODEL_DELTA_KEY,
   researchStepProgressId,
 } from '@agiworkforce/types';
 import { cloudAgentRunSteerProgressId } from '@agiworkforce/cloud-contracts';
@@ -138,9 +141,12 @@ import {
   researchConnectorSourcesPrompt,
   researchDomainAllowed,
   researchDomainDirective,
+  researchFileOutcomeNote,
+  researchFileOutcomePrompt,
   researchFileSourcesPrompt,
   type ResearchConnectorRead,
   type ResearchDomainPolicy,
+  type ResearchFileOutcome,
   type ResearchFileSource,
 } from './research-sources';
 import { normalizeSourceUrlKey } from '@/lib/web-search/source-url-key';
@@ -178,7 +184,10 @@ import {
   mergeObservedProviderUsage,
   type ObservedProviderUsage,
 } from '@/lib/services/managed-usage-accounting-service';
-import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
+import {
+  ManagedUsageRequestError,
+  type ManagedUsageLimitContext,
+} from '@/lib/services/managed-usage-request-service';
 import { withHostedToolLimits } from './step-hold';
 import {
   createRunHold,
@@ -215,7 +224,8 @@ export const DEFAULT_RESEARCH_MAX_PARALLEL_TOOL_CALLS = 3;
 /** Research notes appended back into the thread are capped per turn. */
 const MAX_NOTE_CHARS = 6_000;
 export const STOPPED_REPORT_LEAD = 'Stopped before the report was written.';
-export const STOPPED_STEP_NOTE = 'Stopped before it ran';
+const SEARCH_FAILED_NOTE = 'The search failed, so this was not researched';
+const SEARCH_NOT_RUN_NOTE = 'The search could not run, so this was not researched';
 const REPORT_PERSIST_ATTEMPTS = 3;
 const REPORT_PERSIST_RETRY_MS = 250;
 
@@ -361,6 +371,8 @@ export interface ResearchLoopOptions {
    * handle of its own, the same reason `persistReport` is injected.
    */
   fileSources?: readonly ResearchFileSource[];
+  /** What became of that search; absent when the person did not choose their files. */
+  fileOutcome?: ResearchFileOutcome;
   /**
    * What the run must produce, chosen before it starts. It carries the run's
    * explicit completion criteria (how many sources are enough, whether an
@@ -420,10 +432,18 @@ export interface ResearchInvocationLimits {
   onCheckpoint: (checkpoint: ResearchLoopCheckpoint) => Promise<void>;
 }
 
+/** How the searches a provider ran inside its own tool ended, one count per search. */
+export interface HostedSearchOutcomes {
+  answered: number;
+  failed: number;
+}
+
 export interface ResearchTurnRecord {
   text: string;
   finishReason: string | null;
   searchEvents: number;
+  /** Absent from a turn stored before it was counted. */
+  hostedSearches?: HostedSearchOutcomes;
   hadToolCalls: boolean;
   toolCalls: ResearchToolCall[];
   promptTokens: number;
@@ -435,12 +455,21 @@ export interface ResearchTurnRecord {
   usage: ObservedProviderUsage;
 }
 
+export interface ResearchUsageLimitRecord {
+  message: string;
+  status: number;
+  code: string;
+  limitContext: ManagedUsageLimitContext | null;
+}
+
 export interface ResearchToolRecord {
   content: string;
   isError: boolean;
   sourceAdds: ResearchSourceEntry[];
   readsUntrustedContent: boolean;
   outcome: 'ran' | 'refused';
+  /** The usage limit that refused the call, kept so a replayed refusal still names it. */
+  usageLimit?: ResearchUsageLimitRecord;
 }
 
 export interface ResearchOperation<T> {
@@ -1217,11 +1246,22 @@ interface TurnResult {
   text: string;
   finishReason: string | null;
   searchEvents: number;
+  hostedSearches?: HostedSearchOutcomes;
   hadToolCalls: boolean;
   /** Accumulated function tool_calls (only url_fetch is ever offered here). */
   toolCalls: ResearchToolCall[];
   promptTokens: number;
   completionTokens: number;
+}
+
+/** What one gathering round's own tool calls did. */
+interface ResearchRoundCounts {
+  fetches: number;
+  searches: number;
+  answered: string[];
+  unanswered: string[];
+  /** Why the last unanswered search brought nothing back. */
+  unansweredNote: string | null;
 }
 
 /** A completed turn plus the continuity data only the step sink can supply. */
@@ -1324,6 +1364,17 @@ export function checkpointToolCallIds(
     .slice(0, RESEARCH_CHECKPOINT_MAX_TOOL_CALL_IDS);
 }
 
+/** Anthropic's code for a search past the `max_uses` its tool was sent with. */
+const SEARCH_ALLOWANCE_SPENT_CODE = 'max_uses_exceeded';
+
+/** The code of a hosted search that answered with an error in place of its results. */
+function webSearchErrorCode(content: unknown): string | null {
+  if (typeof content !== 'object' || content === null || Array.isArray(content)) return null;
+  const { type, error_code: code } = content as { type?: unknown; error_code?: unknown };
+  if (type !== 'web_search_tool_result_error') return null;
+  return typeof code === 'string' ? code : 'unknown';
+}
+
 async function* collectTurn(
   stream: ReadableStream,
   sources: Pick<SourceAggregator, 'add'>,
@@ -1338,6 +1389,14 @@ async function* collectTurn(
   let text = '';
   let finishReason: string | null = null;
   let searchEvents = 0;
+  // One search is announced and then answered, so its two frames are joined by id.
+  // A frame with no id counts as a search that answered.
+  const searchAnsweredById = new Map<string, boolean>();
+  let answeredWithoutId = 0;
+  const noteSearch = (id: unknown, answered: boolean): void => {
+    if (typeof id === 'string' && id) searchAnsweredById.set(id, answered);
+    else if (answered) answeredWithoutId += 1;
+  };
   let hadToolCalls = false;
   let promptTokens = 0;
   let completionTokens = 0;
@@ -1385,7 +1444,10 @@ async function* collectTurn(
         // Tool status pass-through (e.g. provider server_tool_use searching events).
         const toolStatus = delta?.['x_tool_status'] as Record<string, unknown> | undefined;
         if (toolStatus) {
-          if (toolStatus['status'] === 'searching') searchEvents += 1;
+          if (toolStatus['status'] === 'searching') {
+            searchEvents += 1;
+            noteSearch(toolStatus['tool_use_id'], true);
+          }
           yield raw.trim() + '\n\n';
         }
 
@@ -1394,8 +1456,17 @@ async function* collectTurn(
         // which would clobber earlier rounds client-side).
         const searchResults = delta?.['x_search_results'] as Record<string, unknown> | undefined;
         const resultsContent = searchResults?.['content'];
+        const searchId = searchResults?.['tool_use_id'];
+        const searchError = webSearchErrorCode(resultsContent);
+        if (searchError === SEARCH_ALLOWANCE_SPENT_CODE) {
+          // The provider held the search to the run's own cap; it did not run.
+          if (typeof searchId === 'string') searchAnsweredById.delete(searchId);
+        } else if (searchError !== null) {
+          noteSearch(searchId, false);
+        }
         if (Array.isArray(resultsContent)) {
           searchEvents += 1;
+          noteSearch(searchId, searchResults?.['is_error'] !== true);
           // Ranked before insertion, because the aggregator's insertion order
           // IS the citation numbering: a frame's primary account has to enter
           // the list ahead of the aggregator copies that arrived with it.
@@ -1467,6 +1538,11 @@ async function* collectTurn(
     text,
     finishReason,
     searchEvents,
+    hostedSearches: {
+      answered:
+        answeredWithoutId + [...searchAnsweredById.values()].filter((answered) => answered).length,
+      failed: [...searchAnsweredById.values()].filter((answered) => !answered).length,
+    },
     hadToolCalls,
     toolCalls,
     promptTokens,
@@ -1631,7 +1707,7 @@ const ATTACHED_FILES_IN_PART_DIRECTIVE =
 function synthesisDirective(
   sources: SourceAggregator,
   cutShortReason: string | null,
-  droppedSteps: readonly ResearchStep[] = [],
+  unsearchedSteps: readonly ResearchStep[] = [],
   deliverable: ResearchDeliverableSpec = DEFAULT_RESEARCH_DELIVERABLE,
   attachedFilesSentInPart = false,
   sourceListAsked = false,
@@ -1644,10 +1720,13 @@ function synthesisDirective(
   // A planned query that was never run is a hole in the report, and the reader
   // finds it far later than the writer does. Naming it is cheaper than a reader
   // trusting a section that was never researched.
-  const dropped =
-    droppedSteps.length > 0
-      ? `\n\nThese planned searches were not run. Say so in the report, in the section each belongs to, with the reason given:\n${droppedSteps
-          .map((step) => `- ${step.description} (${step.note ?? 'no reason recorded'})`)
+  const unsearched =
+    unsearchedSteps.length > 0
+      ? `\n\nThese planned searches were not run or did not finish. Say so in the report, in the section each belongs to, with the reason given:\n${unsearchedSteps
+          .map(
+            (step) =>
+              `- ${step.description} (${step.note ?? (step.status === 'failed' ? 'the search did not finish' : 'no reason recorded')})`,
+          )
           .join('\n')}`
       : '';
   return (
@@ -1662,7 +1741,7 @@ function synthesisDirective(
     (attachedFilesSentInPart ? ATTACHED_FILES_IN_PART_DIRECTIVE : '') +
     cutShort +
     sourceList +
-    dropped
+    unsearched
   );
 }
 
@@ -1996,6 +2075,7 @@ export async function* runResearchLoop(
   // anything that is not an availability-class failure, so credential, safety
   // and context errors still fail fast.
   let servingProcessed: ProcessedRequest = processed;
+  let announcedServedModel = processed.chatRequest.model;
 
   function researchScopedDb() {
     return createClaimedUserScopedDb(getNeonDb(), {
@@ -2007,7 +2087,8 @@ export async function* runResearchLoop(
   async function admitResearchSearch(
     callRef: string,
   ): Promise<
-    { admitted: false; message: string } | { admitted: true; admission: SearchAdmission }
+    | { admitted: false; message: string; usageLimit?: ResearchToolRecord['usageLimit'] }
+    | { admitted: true; admission: SearchAdmission }
   > {
     try {
       const decision = await resolveSearchBudget({
@@ -2033,7 +2114,14 @@ export async function* runResearchLoop(
         db: researchScopedDb(),
       });
       if (reserved.outcome === 'refused') {
-        return { admitted: false, message: searchRefusalMessage(reserved.error) };
+        const { message, status: httpStatus, code, limitContext } = reserved.error;
+        return {
+          admitted: false,
+          message: searchRefusalMessage(reserved.error),
+          ...(isUsageLimitRefusal(reserved.error)
+            ? { usageLimit: { message, status: httpStatus, code, limitContext } }
+            : {}),
+        };
       }
       return { admitted: true, admission: reserved.admission };
     } catch (error) {
@@ -2063,6 +2151,8 @@ export async function* runResearchLoop(
   });
   let cancellationEmitted = false;
   let fewerSearchesAnnounced = false;
+  /** Searches the account's own usage would not cover. */
+  const searchRefusals: ManagedUsageRequestError[] = [];
 
   // A retry carries the previous attempt's sources forward so
   // their citation numbers stay stable and the model is told not to redo the
@@ -2122,14 +2212,15 @@ export async function* runResearchLoop(
     for (const step of plan) {
       const progress = progressStatusOf(step.status);
       if (!progress) continue;
-      const signature = `${progress}:${step.note ?? ''}`;
+      const note = progress === 'running' ? undefined : step.note;
+      const signature = `${progress}:${note ?? ''}`;
       if (emittedStepProgress.get(step.id) === signature) continue;
       emittedStepProgress.set(step.id, signature);
       events += eventStream.emit({
         type: 'progress-update',
         progressId: researchStepProgressId(step),
         summary: step.description,
-        ...(step.note ? { detail: step.note } : {}),
+        ...(note ? { detail: note } : {}),
         status: progress,
       });
     }
@@ -2200,6 +2291,11 @@ export async function* runResearchLoop(
     for (const step of plan) {
       if (ids.includes(step.id)) step.note = reason;
     }
+  };
+
+  const searchFailedOn = (id: string): boolean => {
+    const note = plan.find((step) => step.id === id)?.note;
+    return note === SEARCH_FAILED_NOTE || note === SEARCH_NOT_RUN_NOTE;
   };
 
   // ── Durable report persistence ──
@@ -2280,7 +2376,7 @@ export async function* runResearchLoop(
     const open = plan
       .filter((step) => step.status === 'running' || step.status === 'pending')
       .map((step) => step.id);
-    if (open.length > 0) dropPlanSteps(open, STOPPED_STEP_NOTE);
+    if (open.length > 0) dropPlanSteps(open, RESEARCH_STOPPED_STEP_NOTE);
   }
 
   function contentDelta(content: string): Uint8Array {
@@ -2734,6 +2830,25 @@ export async function* runResearchLoop(
       record.usage,
     );
     if (record.searchEvents > 0) untrustedContentInContext = true;
+    const servedModel = servingProcessed.chatRequest.model;
+    if (servedModel !== announcedServedModel) {
+      // The response header named the model the run started on.
+      announcedServedModel = servedModel;
+      const reason = servingProcessed.fallbackReason;
+      yield encoder.encode(
+        sseData({
+          choices: [
+            {
+              index: 0,
+              delta: {
+                [SERVED_MODEL_DELTA_KEY]: { model: servedModel, ...(reason ? { reason } : {}) },
+              },
+            },
+          ],
+          model: responseModel,
+        }),
+      );
+    }
     for (const call of record.toolCalls) runToolCallIds.add(call.id);
     const { sourceAdds: _sourceAdds, usage: _usage, ...turn } = record;
     return turn;
@@ -2950,6 +3065,12 @@ export async function* runResearchLoop(
       for (const added of record.sourceAdds) sources.add(added, true);
     }
     if (record.readsUntrustedContent) untrustedContentInContext = true;
+    if (record.usageLimit) {
+      const { message, status: httpStatus, code, limitContext } = record.usageLimit;
+      const refusal = new ManagedUsageRequestError(message, httpStatus, code);
+      refusal.limitContext = limitContext;
+      searchRefusals.push(refusal);
+    }
     return record;
   }
 
@@ -2968,7 +3089,7 @@ export async function* runResearchLoop(
     calls: ResearchToolCall[],
     turn: ResearchTurn,
     turnMessages: ProcessedRequest['llmRequest']['messages'],
-    roundCounts: { fetches: number; searches: number; queries: string[] },
+    roundCounts: ResearchRoundCounts,
   ): AsyncGenerator<Uint8Array, boolean> {
     // Anthropic extended-thinking continuity, mirroring runToolLoop: when
     // this turn produced signed thinking blocks, replay them ahead of the
@@ -3089,9 +3210,6 @@ export async function* runResearchLoop(
           );
         } else {
           roundCounts.searches += 1;
-          if (typeof call.args['query'] === 'string') {
-            roundCounts.queries.push(call.args['query']);
-          }
           // Deep research runs unattended and searches in bulk, so its calls
           // are charged at the rate card rather than included.
           yield encoder.encode(
@@ -3112,6 +3230,7 @@ export async function* runResearchLoop(
                 sourceAdds,
                 readsUntrustedContent: false,
                 outcome: 'refused',
+                ...(searchCharge.usageLimit ? { usageLimit: searchCharge.usageLimit } : {}),
               };
             }
             const outcome = await executeWebSearch(call.args, {
@@ -3240,6 +3359,14 @@ export async function* runResearchLoop(
       if (result instanceof Promise) {
         const record = await result;
         content = record.content;
+        if (kind === 'search') {
+          const query = typeof call.args['query'] === 'string' ? call.args['query'] : '';
+          (record.isError ? roundCounts.unanswered : roundCounts.answered).push(query);
+          if (record.isError) {
+            roundCounts.unansweredNote =
+              record.outcome === 'ran' ? SEARCH_FAILED_NOTE : SEARCH_NOT_RUN_NOTE;
+          }
+        }
         if (kind === 'fetch' || record.outcome === 'ran') {
           yield encoder.encode(
             loopToolStatusEvent(call, record.isError ? 'failed' : 'completed', responseModel),
@@ -3254,6 +3381,26 @@ export async function* runResearchLoop(
       turnMessages.push({ role: 'tool', content, tool_call_id: call.id });
     }
     return false;
+  }
+
+  /** Puts the file search on the plan and tells the report writer when it gave nothing. */
+  async function* reportFileSearch(outcome: ResearchFileOutcome): AsyncGenerator<Uint8Array, void> {
+    const stamp = new Date(now()).toISOString();
+    const note = researchFileOutcomeNote(outcome);
+    const firstPending = plan.findIndex((step) => step.status === 'pending');
+    plan.splice(firstPending === -1 ? plan.length : firstPending, 0, {
+      id: uniqueStepId(plan, 'saved-files'),
+      type: 'read',
+      description: 'Search your files',
+      status: outcome === 'failed' || outcome === 'temporary_chat' ? 'failed' : 'completed',
+      startedAt: stamp,
+      completedAt: stamp,
+      sourcesConsulted: options.fileSources?.length ?? 0,
+      ...(note ? { note } : {}),
+    });
+    const prompt = researchFileOutcomePrompt(outcome);
+    if (prompt) messages.push({ role: 'user', content: prompt });
+    yield planEvent();
   }
 
   async function* readConnectedApps(queries: readonly string[]): AsyncGenerator<Uint8Array, void> {
@@ -3685,6 +3832,7 @@ export async function* runResearchLoop(
         if (yield* flushCancellationIfRequested()) return;
         iteration = planningTurnEnabled ? round + 1 : round;
         gatherRound = round;
+        if (round === 1 && options.fileOutcome) yield* reportFileSearch(options.fileOutcome);
         if (round === 1 && options.readConnectorSources) {
           if (yield* flushCancellationIfRequested()) return;
           const plannedQueries = pendingPlannedQueries().map((step) => searchOf(step));
@@ -3737,8 +3885,18 @@ export async function* runResearchLoop(
 
         let turn: ResearchTurn;
         let roundSearchEvents = 0;
+        /** Searches this round that brought an answer back; one that failed covers nothing. */
+        let roundAnsweredSearches = 0;
+        /** Searches this round that a provider ran in its own tool and that failed. */
+        let roundFailedHostedSearches = 0;
+        const countHostedSearches = ({ hostedSearches, searchEvents }: ResearchTurn): void => {
+          roundAnsweredSearches += hostedSearches?.answered ?? searchEvents;
+          roundFailedHostedSearches += hostedSearches?.failed ?? 0;
+        };
         /** Queries the loop itself issued this round, when the model has no native search. */
-        let roundExecutedQueries: string[] = [];
+        let roundAnsweredQueries: string[] = [];
+        let roundUnansweredQueries: string[] = [];
+        let roundUnansweredNote: string | null = null;
         try {
           if (yield* flushCancellationIfRequested()) return;
           // Directives ride as 'user' turns: several providers (e.g. Google)
@@ -3767,6 +3925,7 @@ export async function* runResearchLoop(
           });
           if (yield* flushCancellationIfRequested()) return;
           roundSearchEvents += turn.searchEvents;
+          countHostedSearches(turn);
 
           // Tool resolution passes: when the turn ended on tool_calls, execute
           // them (bounded), feed the results back, and let the model finish its
@@ -3774,7 +3933,13 @@ export async function* runResearchLoop(
           // this round's turnMessages, the persistent thread gets the capped
           // notes below, so the token budget stays under control.
           let toolPasses = 0;
-          const roundCounts = { fetches: 0, searches: 0, queries: [] as string[] };
+          const roundCounts: ResearchRoundCounts = {
+            fetches: 0,
+            searches: 0,
+            answered: [],
+            unanswered: [],
+            unansweredNote: null,
+          };
           while (
             turn.finishReason === 'tool_calls' &&
             turn.toolCalls.length > 0 &&
@@ -3790,9 +3955,18 @@ export async function* runResearchLoop(
             });
             if (yield* flushCancellationIfRequested()) return;
             roundSearchEvents += turn.searchEvents;
+            countHostedSearches(turn);
           }
+          roundAnsweredSearches += roundCounts.answered.length;
           roundSearchEvents += roundCounts.searches;
-          roundExecutedQueries = roundCounts.queries;
+          roundAnsweredQueries = roundCounts.answered;
+          const answered = new Set(roundAnsweredQueries.map(normalizedQuery));
+          roundUnansweredQueries = roundCounts.unanswered.filter(
+            (query) => !answered.has(normalizedQuery(query)),
+          );
+          roundUnansweredNote =
+            roundCounts.unansweredNote ??
+            (roundFailedHostedSearches > 0 ? SEARCH_FAILED_NOTE : null);
         } catch (err) {
           if (err instanceof ManagedUsageRequestError) {
             yield encoder.encode(toolStatusEvent('failed', responseModel, round));
@@ -3868,16 +4042,46 @@ export async function* runResearchLoop(
         // could report a completed plan it had not executed.
         const plannedThisRound = roundStepIds.filter((id) => id.startsWith('plan-'));
         const unplannedThisRound = roundStepIds.filter((id) => !id.startsWith('plan-'));
+        const searchOfStep = (id: string): string => {
+          const step = plan.find((candidate) => candidate.id === id);
+          return step ? searchOf(step) : '';
+        };
+        const failedOnItsOwnWords = (id: string): boolean =>
+          roundUnansweredQueries.some(
+            (query) => queryOverlap(query, searchOfStep(id)) >= DROP_MATCH_THRESHOLD,
+          );
+        // A reworded search counts for the first planned one left, so those whose
+        // own search failed come last.
         const coveredThisRound = coveredPlanStepIds(
-          plannedThisRound,
-          roundExecutedQueries,
-          roundSearchEvents,
-          (id) => {
-            const step = plan.find((candidate) => candidate.id === id);
-            return step ? searchOf(step) : '';
-          },
+          [
+            ...plannedThisRound.filter((id) => !failedOnItsOwnWords(id)),
+            ...plannedThisRound.filter(failedOnItsOwnWords),
+          ],
+          roundAnsweredQueries,
+          roundAnsweredSearches,
+          searchOfStep,
         );
-        markPlanSteps([...unplannedThisRound, ...coveredThisRound], 'completed');
+        const everySearchFailed = roundAnsweredSearches === 0 && roundUnansweredNote !== null;
+        markPlanSteps(
+          [...(everySearchFailed ? [] : unplannedThisRound), ...coveredThisRound],
+          'completed',
+        );
+        if (everySearchFailed) markPlanSteps(unplannedThisRound, 'failed');
+        const failedThisRound = [
+          ...(everySearchFailed ? unplannedThisRound : []),
+          ...coveredPlanStepIds(
+            plannedThisRound.filter((id) => !coveredThisRound.includes(id)),
+            roundUnansweredQueries,
+            roundFailedHostedSearches,
+            searchOfStep,
+          ),
+        ];
+        for (const step of plan) {
+          if (coveredThisRound.includes(step.id)) delete step.note;
+          else if (roundUnansweredNote && failedThisRound.includes(step.id)) {
+            step.note = roundUnansweredNote;
+          }
+        }
         // A planned query this round did not reach goes back to pending, which is
         // what it is. Left running it would read as work in progress forever, and
         // the loop would take it for finished.
@@ -3888,7 +4092,10 @@ export async function* runResearchLoop(
           }
         }
         const dropped = parseDroppedPlanSteps(turn.canonicalText, pendingPlannedQueries());
-        for (const { id, reason } of dropped) dropPlanSteps([id], reason);
+        for (const { id, reason } of dropped) {
+          if (searchFailedOn(id)) markPlanSteps([id], 'failed');
+          else dropPlanSteps([id], reason);
+        }
         yield planEvent();
 
         // Append the model's notes (truncated) so later turns build on them.
@@ -3916,6 +4123,10 @@ export async function* runResearchLoop(
         ) {
           break;
         }
+        if (searchRefusals.length > 0) {
+          cutShortReason = 'the usage left would not cover more searches';
+          break;
+        }
         if (totalSearches >= maxSearches) {
           cutShortReason = 'the search budget was reached';
           break;
@@ -3941,14 +4152,35 @@ export async function* runResearchLoop(
       // nobody explains.
       const unsearched = pendingPlannedQueries();
       if (unsearched.length > 0) {
-        const reason = cutShortReason
-          ? `not searched: ${cutShortReason}`
-          : 'not searched: the run reached its last gathering round';
+        const reason = `${RESEARCH_NOT_SEARCHED_PREFIX}${cutShortReason ?? 'the run reached its last gathering round'}`;
+        const ids = unsearched.map((step) => step.id);
+        markPlanSteps(ids.filter(searchFailedOn), 'failed');
         dropPlanSteps(
-          unsearched.map((step) => step.id),
+          ids.filter((id) => !searchFailedOn(id)),
           reason,
         );
         yield planEvent();
+      }
+
+      const searchSteps = plan.filter((step) => step.type === 'search');
+      if (
+        sources.size === 0 &&
+        searchSteps.some((step) => searchFailedOn(step.id)) &&
+        searchSteps.every((step) => step.status !== 'completed')
+      ) {
+        const refusal = searchRefusals.at(-1);
+        if (refusal) {
+          yield* stopAtUsageLimit(refusal, []);
+          return;
+        }
+        yield status('error', 'No search could be completed');
+        yield contentDelta(
+          'Deep research could not search the web, so there is nothing to report. Every search failed. Try again in a few minutes.',
+        );
+        await persistRun('failed', '', 'Every web search failed.');
+        yield encoder.encode(eventStream.emit({ type: 'stop', reason: 'error' }));
+        yield encoder.encode(sseDone());
+        return;
       }
 
       if (
@@ -3986,7 +4218,10 @@ export async function* runResearchLoop(
           synthesisDirective(
             sources,
             cutShortReason,
-            plan.filter((step) => step.status === 'dropped'),
+            plan.filter(
+              (step) =>
+                step.status === 'dropped' || (step.type === 'search' && step.status === 'failed'),
+            ),
             deliverable,
             attachedFilesSentInPart(synthesisMessages),
             sourceListAsked,

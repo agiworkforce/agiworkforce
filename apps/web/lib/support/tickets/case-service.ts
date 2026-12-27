@@ -35,6 +35,7 @@ import {
   type SupportResponsePolicy,
 } from '@/lib/support/sla/policy';
 import { loadResponsePolicy } from '@/lib/support/sla/settings';
+import { storableJson } from '@/lib/storable-text';
 import { storable } from '@/lib/support/stored-text';
 
 import {
@@ -446,7 +447,7 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
         JSON.stringify(handover),
         dueAt,
         conversation.last_customer_message_at,
-        input.diagnostics ? JSON.stringify(storable(input.diagnostics)) : null,
+        input.diagnostics ? storableJson(input.diagnostics) : null,
       ],
     );
     const ticketId = (inserted[0] as { id: string }).id;
@@ -492,7 +493,7 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
   if (input.diagnostics) {
     await tx.query(`update public.support_tickets set diagnostics = $2::jsonb where id = $1`, [
       existing.id,
-      JSON.stringify(storable(input.diagnostics)),
+      storableJson(input.diagnostics),
     ]);
   }
 

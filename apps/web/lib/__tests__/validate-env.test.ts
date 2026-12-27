@@ -1053,6 +1053,32 @@ describe('the large chat file keys', () => {
   });
 });
 
+describe('the minimum client builds', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const problemsFor = (value: string) => {
+    vi.stubEnv('AGI_MINIMUM_CLIENT_VERSIONS', value);
+    const { errors, warnings } = validateConfigKeyRegistry();
+    return [...errors, ...warnings].filter((line) => line.includes('AGI_MINIMUM_CLIENT_VERSIONS'));
+  };
+
+  it('sets no minimum by default', () => {
+    expect(configKeyRegistry()['AGI_MINIMUM_CLIENT_VERSIONS']).toMatchObject({
+      defaultValue: null,
+    });
+    expect(problemsFor('')).toEqual([]);
+  });
+
+  it('accepts a version for each installed app and names what it cannot use', () => {
+    expect(problemsFor('cli=0.0.11, chrome=0.0.6,vscode=0.0.2,mobile=1.2')).toEqual([]);
+    for (const wrong of ['cli=latest', 'web=0.0.2', 'desktop=0.0.2', 'cli', 'cli=0.0.2=1']) {
+      expect(problemsFor(wrong).join(), wrong).toContain(wrong);
+    }
+  });
+});
+
 describe('retired billing variables', () => {
   afterEach(() => {
     for (const name of RETIRED_BILLING_ENV_VARS) delete process.env[name];

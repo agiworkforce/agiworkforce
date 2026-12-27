@@ -161,6 +161,7 @@ function rebasedPush(
 }
 
 type PendingCloudPushesById = Record<string, PendingCloudArtifactPush>;
+type TemporaryConversationIds = Readonly<Record<string, true>>;
 
 function cloudLinkOf(artifact: MobileArtifact): {
   conversationId?: string;
@@ -377,6 +378,53 @@ function cloudTextFor(
   };
 }
 
+interface ChatLookup {
+  isTemporary: (conversationId: string) => boolean;
+  holdsLocalAnswer: (made: { conversationId?: string; messageId?: string }) => boolean;
+}
+
+let chats: ChatLookup = { isTemporary: () => false, holdsLocalAnswer: () => true };
+
+/** The chat store imports this one, so it hands over what is asked of it here. */
+export function provideChatLookup(lookup: ChatLookup): void {
+  chats = lookup;
+}
+
+/**
+ * A Local artifact goes with its chat, and an open chat would only make a deleted one again, so
+ * only one whose chat is already gone can be deleted by itself.
+ */
+export function isLocalArtifactWithoutChat(artifact: MobileArtifact): boolean {
+  if (artifact.provenance?.scope !== 'local') return false;
+  const { conversationId } = cloudLinkOf(artifact);
+  const { messageId } = artifact;
+  return !chats.holdsLocalAnswer({
+    ...(conversationId ? { conversationId } : {}),
+    ...(messageId ? { messageId } : {}),
+  });
+}
+
+function withTemporaryChatsOf(
+  known: TemporaryConversationIds,
+  incoming: ReadonlyArray<MobileArtifact>,
+): TemporaryConversationIds {
+  let next = known;
+  for (const artifact of incoming) {
+    const { conversationId } = cloudLinkOf(artifact);
+    if (!conversationId || next[conversationId] || !chats.isTemporary(conversationId)) continue;
+    next = { ...next, [conversationId]: true };
+  }
+  return next;
+}
+
+export function isSessionOnlyArtifact(
+  state: Pick<ArtifactStoreState, 'temporaryConversationIds'>,
+  artifact: MobileArtifact,
+): boolean {
+  const { conversationId } = cloudLinkOf(artifact);
+  return conversationId !== undefined && state.temporaryConversationIds[conversationId] === true;
+}
+
 type IncomingArtifactOrigin = 'derived' | 'edited';
 
 function mergeIncomingArtifacts(
@@ -482,6 +530,19 @@ interface ArtifactStoreState {
 
   removeArtifact: (id: string) => void;
 
+  /**
+   * Temporary chats that made artifacts since the app opened. Their artifacts work while the chat
+   * is open and are never written to the phone; the mark outlives the chat, so that nothing it made
+   * is written after it is gone.
+   */
+  temporaryConversationIds: TemporaryConversationIds;
+
+  /** The person kept the temporary chat, so what it made is saved like any other artifact. */
+  keepConversationArtifacts: (conversationId: string) => void;
+
+  /** What a deleted chat made on this phone goes with it; the account's own copies are the server's. */
+  removeConversationArtifacts: (conversationId: string, messageIds?: ReadonlyArray<string>) => void;
+
   clearArtifacts: () => void;
 
   /** Drops the account's artifacts; the edits waiting to sync go through `clearUnsentArtifactWork`. */
@@ -521,7 +582,13 @@ export const useArtifactStore = create<ArtifactStoreState>()(
         });
         if (safeIncoming.length === 0) return;
 
-        set((state) => mergeIncomingArtifacts(state, safeIncoming, activeOwnerId, 'derived'));
+        set((state) => ({
+          ...mergeIncomingArtifacts(state, safeIncoming, activeOwnerId, 'derived'),
+          temporaryConversationIds: withTemporaryChatsOf(
+            state.temporaryConversationIds,
+            safeIncoming,
+          ),
+        }));
       },
 
       saveArtifactEdit: (edit) => {
@@ -592,6 +659,30 @@ export const useArtifactStore = create<ArtifactStoreState>()(
             pendingCloudPushes: withoutPendingPush(state.pendingCloudPushes, id),
           };
         });
+      },
+
+      temporaryConversationIds: {},
+
+      keepConversationArtifacts: (conversationId) => {
+        set((state) => {
+          const { [conversationId]: _kept, ...temporaryConversationIds } =
+            state.temporaryConversationIds;
+          return { temporaryConversationIds, artifacts: [...state.artifacts] };
+        });
+      },
+
+      removeConversationArtifacts: (conversationId, messageIds = []) => {
+        const state = get();
+        for (const artifact of state.artifacts) {
+          const madeByIt =
+            cloudLinkOf(artifact).conversationId === conversationId ||
+            (artifact.messageId !== undefined && messageIds.includes(artifact.messageId));
+          if (!madeByIt) continue;
+          if (artifact.provenance?.scope !== 'local' && !isSessionOnlyArtifact(state, artifact)) {
+            continue;
+          }
+          state.removeArtifact(artifact.id);
+        }
       },
 
       clearArtifacts: () => {
@@ -846,13 +937,19 @@ export const useArtifactStore = create<ArtifactStoreState>()(
         if (error) console.warn('[artifactStore] Hydration failed:', error);
       },
       partialize: (state) => {
-        const artifacts = state.artifacts.slice(0, MAX_ARTIFACTS);
+        const artifacts = state.artifacts
+          .filter((artifact) => !isSessionOnlyArtifact(state, artifact))
+          .slice(0, MAX_ARTIFACTS);
         return {
           artifacts,
           versionsById: versionsForArtifacts(state.versionsById, artifacts),
           ...storedCloudCopies(state.cloudArtifacts, state.cloudArtifactsCursor),
           cloudArtifactsOwnerId: state.cloudArtifactsOwnerId,
-          pendingCloudPushes: validPendingPushes(state.pendingCloudPushes),
+          pendingCloudPushes: Object.fromEntries(
+            Object.entries(validPendingPushes(state.pendingCloudPushes)).filter(
+              ([, push]) => !state.temporaryConversationIds[push.item.conversationId],
+            ),
+          ),
         };
       },
       version: ARTIFACT_STORE_VERSION,
@@ -1160,12 +1257,15 @@ function withoutSupersededLegacyRows(
 }
 
 export function mergeMobileArtifactsForGallery(
-  local: ReadonlyArray<MobileArtifact>,
+  held: ReadonlyArray<MobileArtifact>,
   cloud: ReadonlyArray<CloudArtifact>,
   themeColors: { teal: string; terraCotta: string; agentThinking: string; agentActive: string },
   cloudOwnerId?: string | null,
 ): MobileArtifact[] {
   const normalizedOwnerId = normalizedCloudOwnerId(cloudOwnerId);
+  const local = held.filter(
+    (artifact) => !isSessionOnlyArtifact(useArtifactStore.getState(), artifact),
+  );
   const ownedCloud = normalizedOwnerId ? withoutSupersededLegacyRows(cloud, local) : [];
   const merged = mergeCloudArtifacts(local.map(mobileToCanonicalArtifact), ownedCloud);
   const visibleIds = new Set(merged.map((artifact) => artifact.id));
@@ -1234,7 +1334,8 @@ export function generatedImageToMobileArtifact(input: {
   conversationTitle: string;
   provenance: MobileArtifactProvenance;
   accentColor: string;
-}): ScopedMobileArtifact {
+  conversationId?: string;
+}): CloudLinkedMobileArtifact {
   const prompt = input.prompt?.trim();
   return {
     id: `${GENERATED_IMAGE_ID_PREFIX}${input.messageId}`,
@@ -1248,6 +1349,7 @@ export function generatedImageToMobileArtifact(input: {
     accentColor: input.accentColor,
     previewLines: prompt ? [prompt] : ['Generated image'],
     provenance: requireArtifactProvenance(input.provenance),
+    ...(input.conversationId ? { conversationId: input.conversationId } : {}),
   };
 }
 

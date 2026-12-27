@@ -33,6 +33,9 @@ export const SETTLED = `status = 'completed'`;
  */
 export const UNSETTLED = `status = any (array['reserving', 'reserved', 'provider_started', 'outcome_unknown'])`;
 
+export const SEARCH_QUOTA_FEATURE = 'search';
+export const SANDBOX_COMPUTE_QUOTA_FEATURE = 'sandbox_compute';
+
 /**
  * Token counts live in the `usage` jsonb rather than in columns. Coalesced to
  * zero so a provider that reported no usage lowers nothing but the token count,
@@ -62,7 +65,13 @@ export const OWN_WORK_TYPES = [
 ] as const;
 
 export const OWN_WORK_LIST = `array[${OWN_WORK_TYPES.map((type) => `'${type}'`).join(', ')}]`;
-export const IS_REQUEST = `coalesce(usage->>'type', '') <> all (${OWN_WORK_LIST})`;
+
+/**
+ * A request the caller sent. The product's own calls beside it, and a search or a
+ * sandbox it starts, are booked as rows of their own: their cost counts, but they are
+ * not another request.
+ */
+export const IS_REQUEST = `coalesce(usage->>'type', '') <> all (${OWN_WORK_LIST}) and coalesce(usage->>'quotaFeature', '') <> all (array['${SEARCH_QUOTA_FEATURE}', '${SANDBOX_COMPUTE_QUOTA_FEATURE}'])`;
 export const REQUESTS = `count(*) filter (where ${IS_REQUEST})::int as requests`;
 
 /** A row left with neither came from the product's own calls, at no cost to anyone. */

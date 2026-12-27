@@ -188,6 +188,13 @@ export const rateLimitConfigs = {
     window: '1 h', // 20 GenAI content reports per hour, generous for real triage use, blocks spam
     failClosed: false, // Don't block a trust-and-safety report if Redis fails
   },
+  // The report is stored either way; this shared bucket caps only its email to
+  // the reviewers, because the intake takes signed-out reports.
+  'content-report-email-global': {
+    limit: 60,
+    window: '1 h',
+    failClosed: true,
+  },
   'mobile-iap-catalog': {
     limit: 30,
     window: '1 m',

@@ -13,6 +13,8 @@ export interface WorkspaceRouteAccess {
   deniedMessage: string;
   /** `members-only` refuses a workspace API key whatever scopes it carries. */
   servicePrincipals: 'allowed' | 'members-only';
+  /** It only takes access away, so an interactive member may use it after the plan has lapsed. */
+  outlivesPlan?: true;
 }
 
 /**
@@ -70,6 +72,7 @@ export const WORKSPACE_ROUTE_ACCESS: readonly WorkspaceRouteAccess[] = Object.fr
     permission: 'admin.members.manage',
     deniedMessage: 'Your workspace role does not allow removing members.',
     servicePrincipals: 'allowed',
+    outlivesPlan: true,
   },
   {
     route: '/api/settings/organization/invitations',
@@ -91,6 +94,7 @@ export const WORKSPACE_ROUTE_ACCESS: readonly WorkspaceRouteAccess[] = Object.fr
     permission: 'admin.members.manage',
     deniedMessage: 'Your workspace role does not allow revoking invitations.',
     servicePrincipals: 'allowed',
+    outlivesPlan: true,
   },
   {
     route: '/api/settings/organization/usage-report',

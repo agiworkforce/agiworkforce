@@ -41,6 +41,7 @@ import {
   useEndedSessionNotice,
 } from '@/src/features/auth/services/endedSession';
 import { KEPT_UNSENT_WORK_DAYS } from '@/src/features/auth/services/keptUnsentWork';
+import { isLoggedOutClerkSession } from '@/src/features/auth/services/clerkSessionRecord';
 import { logOutOrReport } from '@/src/features/accounts/confirmSignOut';
 import {
   activeDeviceAccount,
@@ -75,7 +76,9 @@ export default function LoginScreen() {
   const leaving = useRef(false);
   const router = useRouter();
   const colors = useThemeColors();
-  const { isLoaded, isSignedIn, userId } = useAuth(CLERK_NATIVE_AUTH_OPTIONS);
+  const clerkAuth = useAuth(CLERK_NATIVE_AUTH_OPTIONS);
+  const { isLoaded, userId } = clerkAuth;
+  const isSignedIn = clerkAuth.isSignedIn && !isLoggedOutClerkSession(clerkAuth.sessionId);
   const cloudUnlocked = useWaitlistStore((state) => state.cloudUnlocked);
   const subscriptionTier = useTierStore((state) => state.tier);
   const termsUserId = useTermsAcceptanceStore((state) => state.userId);

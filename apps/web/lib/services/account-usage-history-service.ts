@@ -30,6 +30,7 @@ import {
   type FreshnessRow,
 } from '@/lib/services/usage-aggregation';
 import type { UsageWorkload } from '@/lib/billing/usage-attribution';
+import { readManagedUsageAttempts } from '@/lib/services/managed-usage-attempts';
 import {
   creditFundedCostSql,
   planSharePercent,
@@ -368,18 +369,7 @@ export async function readManagedUsageTurnCost(
   userId: string,
   requestId: string,
 ): Promise<ManagedUsageTurnCost | null> {
-  const [row] = await db.query<{
-    status: string;
-    cost_microusd: string | number | null;
-    is_overage: boolean | null;
-  }>(
-    `select status, actual_cost_microusd as cost_microusd, is_overage
-       from public.managed_usage_requests
-      where user_id = $1
-        and idempotency_key = $2
-      limit 1`,
-    [userId, requestId],
-  );
+  const row = (await readManagedUsageAttempts(userId, requestId)).at(-1);
   if (!row) return null;
   if (!SETTLED_TURN_STATUSES.has(row.status)) {
     return { requestId, status: 'pending', credits: null };

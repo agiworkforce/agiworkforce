@@ -250,7 +250,7 @@
   "project.chats_one": "{count} चैट",
   "project.chats_other": "{count} चैट",
   "project.lastUsed": "अंतिम उपयोग {date}",
-  "project.deleteEverywhere": "\"{title}\" वेब ऐप, CLI, मोबाइल और हर दूसरे क्लाइंट से गायब हो जाएगा।",
+  "project.deleteEverywhere": "\"{title}\" वेब ऐप, CLI, मोबाइल और हर दूसरे क्लाइंट से गायब हो जाएगा। इसकी मेमोरी भी इसके साथ हटा दी जाती हैं।",
   "project.deleteKnowledge_one": "इसकी {count} नॉलेज फ़ाइल इसके साथ हटा दी जाती है और उसे पुनर्प्राप्त नहीं किया जा सकता।",
   "project.deleteKnowledge_other": "इसकी {count} नॉलेज फ़ाइलें इसके साथ हटा दी जाती हैं और उन्हें पुनर्प्राप्त नहीं किया जा सकता।",
   "project.keepConversations_one": "इसकी {count} बातचीत रखी जाती है, लेकिन वह प्रोजेक्ट से बाहर हो जाती है और प्रोजेक्ट के निर्देश और नॉलेज खो देती है।",

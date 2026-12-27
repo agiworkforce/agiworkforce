@@ -4,6 +4,7 @@ import { CLERK_PUBLISHABLE_KEY } from '@/src/integrations/clerk';
 import { getAuthToken } from '@/services/authSession';
 import { SessionNotEndedError, readSessionState } from '@/services/endClerkSession';
 import i18n from '@/src/i18n';
+import { isLoggedOutClerkSession } from '@/src/features/auth/services/clerkSessionRecord';
 import { releasePushDeviceForAccountChange } from '@/src/features/auth/services/pushTokenAccountLifecycle';
 
 export type DeviceAccountsClerk = ReturnType<typeof getClerkInstance>;
@@ -82,7 +83,7 @@ export function readDeviceAccounts(clerk: DeviceAccountsClerk | null): DeviceAcc
   const sessions = clerk.client?.signedInSessions ?? [];
   const accounts: DeviceAccount[] = [];
   for (const session of sessions) {
-    if (session.status !== 'active') continue;
+    if (session.status !== 'active' || isLoggedOutClerkSession(session.id)) continue;
     const account = accountFromSession(session, activeSessionId);
     if (account) accounts.push(account);
   }

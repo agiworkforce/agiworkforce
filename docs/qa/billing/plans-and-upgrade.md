@@ -57,7 +57,7 @@ First run: to confirm
 | 5 | Scroll to the bottom of the questions | Answers about Free and billing, and a link "Read the FAQ" | 5 s |
 | 6 | Scroll to the prices note above the table | "Prices are in US dollars and don't include applicable tax." and a link "Refund policy" | 5 s |
 | 7 | Click "Team & Enterprise" | A "Team" card with "Standard seat" and "Premium seat", fields "Seats" and "Premium seats (of the total)", a "Get Team" button, and an "Enterprise" card with "Contact sales" | 5 s |
-| 8 | Look at the foot of the "Team" card | "Minimum 2 seats" and a link "SSO, SCIM and contract terms: contact sales" | 3 s |
+| 8 | Look at the foot of the "Team" card | "Minimum 2 seats" and a link "SCIM and contract terms: contact sales" | 3 s |
 | 9 | Click "Monthly" in the group "Team billing cadence" | The seat prices read per month and "billed monthly". BLOCKED when no yearly test price is set up: the group is not there | 5 s |
 | 10 | Click "Annual" in the group "Team billing cadence" | "billed yearly" and "save 20% annually" | 5 s |
 | 11 | Click "Individual" | The four personal cards | 3 s |
@@ -133,7 +133,7 @@ First run: to confirm
 | 10 | Reload | The same welcome without the confetti | 30 s |
 | 11 | Click "View billing" | Settings, Billing: "Premium plan", "Status" "Active" | 20 s |
 
-Without STRIPE-HOOKS the welcome stops after 30 seconds at "Your Premium plan has not activated yet. Check its status in billing before you buy again." with "View billing".
+Without STRIPE-HOOKS the welcome stops after 30 seconds at "Your Premium plan has not activated yet. Check its status in billing before you buy again." with "View billing" and "Check again". "Check again" asks Stripe for the payment once more: it reads "Checking…" and cannot be pressed while it does, then the plan starts, or the same words stay.
 
 ### Edge cases
 

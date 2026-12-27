@@ -3019,6 +3019,15 @@ function validateAutoPolicy(autoPolicy, models, capabilities, harnessCatalog) {
       );
     }
   }
+  for (const [tier, slots] of Object.entries(autoPolicy.tierFallbackSlots ?? {})) {
+    assert.ok(autoPolicy.tierAllowedSlots[tier], `Tier fallback slots name unknown tier ${tier}`);
+    for (const slotId of slots) {
+      assert.ok(
+        autoPolicy.tierAllowedSlots[tier].includes(slotId),
+        `Tier ${tier} falls back to slot ${slotId}, which it does not allow`,
+      );
+    }
+  }
   for (const [slotId, backups] of Object.entries(autoPolicy.slotBackups ?? {})) {
     assert.ok(autoPolicy.slots[slotId], `Slot backups name unknown routing slot ${slotId}`);
     for (const backupId of backups) {
@@ -3051,6 +3060,9 @@ export function validatePickOnlySlots(autoPolicy) {
   }
   for (const [tier, slots] of Object.entries(autoPolicy.jurisdictionFallbackSlots ?? {})) {
     for (const slotId of slots) name(slotId, `jurisdictionFallbackSlots.${tier}`);
+  }
+  for (const [tier, slots] of Object.entries(autoPolicy.tierFallbackSlots ?? {})) {
+    for (const slotId of slots) name(slotId, `tierFallbackSlots.${tier}`);
   }
   name(autoPolicy.fallbackSlot, 'fallbackSlot');
 

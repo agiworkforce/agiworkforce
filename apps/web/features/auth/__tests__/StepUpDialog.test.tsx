@@ -1,6 +1,8 @@
 import { createRequestAuthority } from '@/lib/identity/request-authority';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import i18next from 'i18next';
+import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const signOut = vi.hoisted(() => vi.fn());
@@ -173,6 +175,41 @@ describe('StepUpDialog', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('That code was not accepted.');
     expect(onSatisfied).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('marks its English text as English and a translated refusal as Spanish', async () => {
+    const i18n = i18next.createInstance();
+    await i18n.use(initReactI18next).init({ lng: 'es', fallbackLng: 'en', resources: {} });
+    const user = userEvent.setup();
+    reverification.start.mockResolvedValue(AUTHENTICATOR_ONLY);
+    reverification.verifySecondFactor
+      .mockRejectedValueOnce({ errors: [{ code: 'form_code_incorrect' }] })
+      .mockRejectedValueOnce({ errors: [{ code: 'too_many_requests' }] });
+    render(
+      <I18nextProvider i18n={i18n}>
+        <StepUpDialog
+          open
+          action="organization.transfer_ownership"
+          consequence={CONSEQUENCE}
+          level="second_factor"
+          onCancel={vi.fn()}
+          onSatisfied={vi.fn()}
+        />
+      </I18nextProvider>,
+    );
+    await user.type(await screen.findByLabelText('Code from your authenticator app'), '000000');
+    expect(screen.getByText(CONSEQUENCE).closest('[lang]')).toHaveAttribute('lang', 'en');
+
+    await user.click(screen.getByRole('button', { name: /^confirm$/i }));
+    expect(
+      (await screen.findByText('That code was not accepted.')).closest('[lang]'),
+    ).toHaveAttribute('lang', 'en');
+
+    await user.click(screen.getByRole('button', { name: /^confirm$/i }));
+    expect((await screen.findByText(/Por seguridad pausamos/)).closest('[lang]')).toHaveAttribute(
+      'lang',
+      'es',
+    );
   });
 
   it('asks an account with no second factor for its password instead', async () => {

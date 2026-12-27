@@ -10,6 +10,7 @@ import {
   type EffectiveCapabilityDocumentWire,
   type MeBillingOwner,
   type MeDisabledFeature,
+  type MeOwnSubscription,
   type MeSubscriptionSource,
 } from '@agiworkforce/cloud-contracts';
 import { normalizeBillingPlanTier, type BillingPlanTier } from '@agiworkforce/types';
@@ -46,6 +47,8 @@ export interface SubscriptionPlan {
   plan_name: string;
   subscription_source?: MeSubscriptionSource;
   billing_owner?: MeBillingOwner;
+  /** The plan the person pays for themselves while `tier` comes from a seat. */
+  own_subscription?: MeOwnSubscription;
 }
 
 export interface FeatureFlags {
@@ -172,6 +175,7 @@ async function runRefresh(epoch: number): Promise<void> {
         ? { subscription_source: data.plan.subscription_source }
         : {}),
       ...(data.plan.billing_owner ? { billing_owner: data.plan.billing_owner } : {}),
+      ...(data.own_subscription ? { own_subscription: data.own_subscription } : {}),
     };
 
     const user: User = {

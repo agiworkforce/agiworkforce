@@ -34,7 +34,7 @@ import {
 } from './connector-tool-permissions';
 import type { ProcessedRequest } from './request-processor';
 import type { ResearchLoopOptions } from './research-loop';
-import type { ResearchFileSource } from './research-sources';
+import type { ResearchFileOutcome, ResearchFileSource } from './research-sources';
 import type { ToolLoopFailoverPlan } from './tool-loop';
 
 export interface ResearchRunContext {
@@ -44,6 +44,8 @@ export interface ResearchRunContext {
   db: DatabaseAdapter;
   connectorIds: readonly string[];
   fileSources: readonly ResearchFileSource[];
+  /** Set when the person chose their files as a source. */
+  fileOutcome?: ResearchFileOutcome | undefined;
   connectorPermissions: ConnectorToolPermissions;
   toolApprovalPolicy: ToolApprovalPolicy;
   signal: AbortSignal;
@@ -104,6 +106,8 @@ export function buildResearchRunOptions(context: ResearchRunContext): ResearchLo
   const { processed, userId, runId, db } = context;
   const resume = processed.researchResume;
   const connectorIds = [...context.connectorIds];
+  // The run may move to another model partway; the report names the one that wrote it.
+  let serving = processed;
   return {
     persistReport: async (report) => {
       const stored: PersistedResearchReport = {
@@ -111,8 +115,8 @@ export function buildResearchRunOptions(context: ResearchRunContext): ResearchLo
           userId,
           requestId: processed.requestId,
           conversationId: processed.conversationId ?? null,
-          model: processed.chatRequest.model,
-          provider: processed.provider,
+          model: serving.chatRequest.model,
+          provider: serving.provider,
           ...report,
         })),
         deliverable: report.deliverable,
@@ -187,6 +191,7 @@ export function buildResearchRunOptions(context: ResearchRunContext): ResearchLo
         }
       : {}),
     fileSources: context.fileSources,
+    ...(context.fileOutcome ? { fileOutcome: context.fileOutcome } : {}),
     toolApprovalPolicy: context.toolApprovalPolicy,
     connectorPermissions: processed.conversationIsTemporary
       ? withoutStandingApprovals(context.connectorPermissions)
@@ -210,6 +215,12 @@ export function buildResearchRunOptions(context: ResearchRunContext): ResearchLo
         runId,
       }),
     signal: context.signal,
-    failover: context.failover,
+    failover: {
+      next: (...failure) => {
+        const attempt = context.failover.next(...failure);
+        if (attempt) serving = attempt.processed;
+        return attempt;
+      },
+    },
   };
 }

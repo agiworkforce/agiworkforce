@@ -79,8 +79,7 @@ export function confirmSignOut(
       text: 'Log out',
       style: 'destructive',
       onPress: () => {
-        const auth = useAuthStore.getState();
-        if (auth.clerkUserId !== askedFor) {
+        if (useAuthStore.getState().clerkUserId !== askedFor) {
           Alert.alert(
             'Account changed',
             'A different account is active now, so nothing was logged out.',
@@ -88,7 +87,9 @@ export function confirmSignOut(
           return;
         }
         onBusyChange?.(true);
-        void logOutOrReport(auth.signOut(), onBusyChange).finally(() => onBusyChange?.(false));
+        void logOutOrReport(useAuthStore.getState().signOut(), onBusyChange).finally(() =>
+          onBusyChange?.(false),
+        );
       },
     },
   ]);

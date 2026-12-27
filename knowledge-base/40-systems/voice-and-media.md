@@ -48,9 +48,9 @@ Two models work together. The live model speaks. A text backend model (chosen by
 
 The browser is untrusted. The server sends an allow-list of data-channel events (`FRONTEND_CLIENT_EVENTS`: mute, unmute, instruction append, response create, session close) so the client cannot swap model, tools or reasoning. [code] (route.ts:138)
 
-**Billing in one-minute blocks.** `LIVE_VOICE_BLOCK_SECONDS` is 60. Paid plans reserve one block at start and extend block by block through `POST /api/voice/live/sessions/{sessionId}/extend`. The session settles on close at what it used, capped at what was reserved. A session with no check-in for `LIVE_VOICE_LEASE_SECONDS` (600) counts as abandoned and a sweep closes and settles it. [code] (apps/web/lib/voice/live-voice-billing.ts:20, :28; apps/web/app/api/voice/live/sessions/lib/voice-session-settlement.ts)
+**Billing in one-minute blocks.** `LIVE_VOICE_BLOCK_SECONDS` is 60. Paid plans reserve one block at start and extend block by block through `POST /api/voice/live/sessions/{sessionId}/extend`. That route refuses a block asked for long before it is needed, so the server is always listening while a call is funded. While a call runs, the server listens to it over the provider's sideband and stores what the backend spends, reply by reply, with the model that ran it (`voice_sessions.backend_usage`). Spend above the per-minute allowance raises the hold under the same usage limits as chat, and the call ends when that is refused. A Free call ends when its backend has cost more than the month's voice minutes would. The session settles once the provider has ended it and reported what a reply still being written used. It is charged for the minutes and the backend use that the server counted, each reply at its own model's rates. The browser's own report adds only what the server did not hear, and never charges past what was reserved. A session with no check-in for `LIVE_VOICE_LEASE_SECONDS` (600) counts as abandoned and a sweep closes and settles it. [code] (apps/web/lib/voice/live-voice-billing.ts; apps/web/app/api/voice/live/sessions/lib/{voice-session-meter,voice-session-schedule,voice-session-reconcile,voice-session-settlement}.ts)
 
-Other session routes: `GET /api/voice/live/sessions/active` (resume a session, optional history), `POST .../{sessionId}/settings` (voice, language, pace), `POST .../{sessionId}/tools` (run a tool call the voice model asked for, with approval handling and an audit event), `POST .../{sessionId}/close`. [code] (apps/web/app/api/voice/live/sessions/**/route.ts)
+Other session routes: `GET /api/voice/live/sessions/active` (resume a session, optional history), `POST .../{sessionId}/settings` (voice, language, pace), `POST .../{sessionId}/backend` (move a running call to another backend model), `POST .../{sessionId}/tools` (run a tool call the voice model asked for, with approval handling and an audit event), `POST .../{sessionId}/close`. [code] (apps/web/app/api/voice/live/sessions/**/route.ts)
 
 A new session for the same conversation supersedes and settles the older one. Context (recent turns, project prompt, memory) is loaded into the instructions; a failed context load starts the session without it. [code] (route.ts; lib/live-voice-context.ts)
 
@@ -73,7 +73,7 @@ Text (1 to 4000 characters), optional voice and speed (0.25 to 4), an `Idempoten
 5. A usage reservation is made under a required `Idempotency-Key` that must be a managed-media key for operation `image`. A durable job row is created in `image_generation_jobs` and a background drive is queued.
 6. Without `async: true` the request runs the first attempt inline and returns images (or an error). With `async: true` it returns HTTP 202 with a job snapshot and runs the attempt after the response.
 
-The job runs up to 3 attempts (`IMAGE_JOB_MAX_ATTEMPTS`). One reservation covers all attempts, so a retry costs nothing extra. [code] (apps/web/lib/server/image-generation-jobs.ts:84-86)
+The job runs up to 3 attempts (`IMAGE_JOB_MAX_ATTEMPTS`). One reservation covers all attempts, so a retry costs nothing extra. A failed job nobody tries again keeps its reservation for the hour a retry is offered, then `recover-reservations` releases it at zero and closes the job. [code] (apps/web/lib/server/image-generation-jobs.ts; `releaseUnresumedImageFailures` in apps/web/app/api/media/image/lib/image-job-executor.ts)
 
 ### Video generation (api:POST /api/media/video/generate)
 
@@ -85,9 +85,9 @@ Video providers in the wire contract are runway, google and openrouter. OpenRout
 
 | Route | Method | Purpose | Notes |
 | --- | --- | --- | --- |
-| `/api/media/image/status?job_id=` | GET | Snapshot of a durable image job | Owner only. A due job is re-driven after the response. Rate bucket `image-generation`. |
+| `/api/media/image/status?job_id=` or `?idempotency_key=` | GET | Snapshot of a durable image job | Owner only. A job whose attempt was interrupted is re-driven after the response, or closed when its images were not stored; a failed one waits for the person. Rate bucket `image-status`. |
 | `/api/media/image/cancel` | POST | Cancel by `job_id` or `idempotency_key` | Releases the reservation. |
-| `/api/media/image/retry` | POST | Retry a failed retryable job | 409 `image_job_not_retryable` when attempts are used up. |
+| `/api/media/image/retry` | POST | Retry a failed retryable job | 409 `image_job_not_retryable` when the attempts are used up or the hour a retry is offered is over. |
 | `/api/media/video/status?task_id=` | GET | Snapshot of a durable video job | Rate bucket `video-status`; task id must be a job UUID. Reconciles with the provider. |
 | `/api/media/video/cancel` | POST | Cancel a video job | Reports provider cancellation as requested or unconfirmed. |
 | `/api/media/availability` | GET | Which image and video models are admitted and what they support | No-store. |
@@ -97,7 +97,7 @@ Video providers in the wire contract are runway, google and openrouter. OpenRout
 
 [code] (apps/web/app/api/media/**/route.ts)
 
-Client polling cadence: web video every 5 s for up to 5 min; mobile image every 2 s for up to 170 s; mobile and Chrome video constants 5 s and 5 min. [code] (apps/web/lib/hooks/useMediaGeneration.ts:94-95; apps/mobile/src/features/image/services/imagegen.ts:36-37; apps/mobile/src/features/video/services/videogen.ts:49-50; apps/extension/src/features/cloud-bridge/videoGenerationClient.ts:11-12)
+Client polling cadence: web image every 3 s for up to 5 min, only when its own request ended without an answer; web video every 5 s for up to 5 min; mobile image every 2 s for up to 85 checks; mobile video every 5 s for up to 60 checks; Chrome video every 5 s for up to 5 min. The phone counts checks and not time, because a locked phone makes none. [code] (apps/web/lib/hooks/useMediaGeneration.ts; apps/mobile/src/features/image/services/imagegen.ts; apps/mobile/src/features/video/services/videogen.ts; apps/mobile/src/features/media/watchMediaJob.ts; apps/extension/src/features/cloud-bridge/videoGenerationClient.ts:11-12)
 
 ### What Free gets
 
@@ -111,8 +111,8 @@ Client polling cadence: web video every 5 s for up to 5 min; mobile image every 
 | Concern | Where | Basis |
 | --- | --- | --- |
 | Live voice create | `apps/web/app/api/voice/live/sessions/route.ts` | [code] |
-| Live voice extend, close, settings, tools, active | `apps/web/app/api/voice/live/sessions/[sessionId]/{extend,close,settings,tools}/route.ts`, `.../active/route.ts` | [code] |
-| Live voice store, budget, settlement, context | `apps/web/app/api/voice/live/sessions/lib/{voice-session-store,voice-session-budget,voice-session-settlement,live-voice-context}.ts` | [code] |
+| Live voice extend, close, settings, backend, tools, active | `apps/web/app/api/voice/live/sessions/[sessionId]/{extend,close,settings,backend,tools}/route.ts`, `.../active/route.ts` | [code] |
+| Live voice store, budget, backend meter, ending, settlement, context | `apps/web/app/api/voice/live/sessions/lib/{voice-session-store,voice-session-budget,voice-session-meter,voice-session-schedule,voice-session-reconcile,voice-session-settlement,live-voice-context}.ts` | [code] |
 | Voice pricing and failure mapping | `apps/web/lib/voice/live-voice-billing.ts` | [code] |
 | Free voice allowance | `apps/web/lib/voice/free-voice-allowance.ts` | [code] |
 | Voice tools, prompts, reasoning, voices | `apps/web/lib/voice/{live-voice-tools,live-voice-prompts,live-voice-reasoning,live-voice-tool-runner,speech-voices,live-voice-backend-cost}.ts` | [code] |
@@ -127,7 +127,7 @@ Client polling cadence: web video every 5 s for up to 5 min; mobile image every 
 | Contracts (request schemas, limits) | `packages/contracts/cloud-contracts/src/managed-media.ts` | [code] |
 | Plan policy | `packages/contracts/types/src/model-catalog.ts` (TIER_POLICIES, slots), `packages/contracts/types/src/billing-catalog.ts` (capability tiers, labels) | [code] |
 | Monthly unit limits | `apps/web/lib/services/tier-unit-quota-service.ts` | [code] |
-| Rate limits | `apps/web/lib/rate-limit.ts:384-412` | [code] |
+| Rate limits | `apps/web/lib/rate-limit.ts` | [code] |
 | Free media offer | `apps/web/config/free-pools.json`, `apps/web/lib/server/{free-pools,free-quota-catalogue,free-quota-turn,free-media-offer-reader}.ts`, `apps/web/app/api/models/free-quota/**` | [code] |
 | Web media hook | `apps/web/lib/hooks/useMediaGeneration.ts`, `apps/web/features/media/services/media-api-service.ts` | [code] |
 | Web live voice client | `apps/web/features/chat/lib/live-voice-session.ts` | [code] |
@@ -138,7 +138,7 @@ Client polling cadence: web video every 5 s for up to 5 min; mobile image every 
 | VS Code | `apps/extension-vscode/src/features/sidebar-webview/dictationClient.ts` | [code] |
 | Chrome | `apps/extension/src/features/side-panel/voice.ts`, `apps/extension/src/features/cloud-bridge/videoGenerationClient.ts` | [code] |
 
-Tests that exist (not run for this page): `apps/web/app/api/voice/live/sessions/route.test.ts`, `.../lib/__tests__/voice-session-budget.test.ts`, `.../voice-session-settlement.test.ts`, `.../voice-session-store.test.ts`, `apps/web/app/api/voice/speech/__tests__/route.test.ts`, `apps/web/app/api/voice/transcribe/__tests__/route.kill-switch.test.ts`, `apps/web/app/api/media/route.test.ts`, `apps/web/app/api/media/availability/route.test.ts`, `apps/web/app/api/media/jobs/__tests__/route.test.ts`, `apps/web/__tests__/api/media-video-generate.test.ts`, `apps/web/lib/services/tier-unit-quota-service.test.ts`, `apps/web/app/api/models/free-quota/completions/route.test.ts`, `apps/web/lib/server/free-pools.test.ts`, `apps/mobile/__tests__/live-voice-session.test.ts`, `apps/mobile/__tests__/live-voice-authority.test.ts`, `apps/mobile/__tests__/imagegen-idempotency.test.ts`, `apps/mobile/__tests__/video-generation-cancel.test.ts`, `apps/extension-vscode/src/__tests__/dictationClient.test.ts`, `apps/extension/__tests__/voice-input.test.ts`, `apps/extension/__tests__/side-panel-media.test.ts`, e2e `apps/web/e2e/voice-live-probe.spec.ts`.
+Tests that exist (not run for this page): `apps/web/app/api/voice/live/sessions/route.test.ts`, `.../lib/__tests__/voice-session-budget.test.ts`, `.../voice-session-meter.live.test.ts`, `.../voice-session-settlement.test.ts`, `.../voice-session-store.test.ts`, `apps/web/app/api/voice/speech/__tests__/route.test.ts`, `apps/web/app/api/voice/transcribe/__tests__/route.kill-switch.test.ts`, `apps/web/app/api/media/route.test.ts`, `apps/web/app/api/media/availability/route.test.ts`, `apps/web/app/api/media/jobs/__tests__/route.test.ts`, `apps/web/__tests__/api/media-video-generate.test.ts`, `apps/web/lib/services/tier-unit-quota-service.test.ts`, `apps/web/app/api/models/free-quota/completions/route.test.ts`, `apps/web/lib/server/free-pools.test.ts`, `apps/mobile/__tests__/live-voice-session.test.ts`, `apps/mobile/__tests__/live-voice-authority.test.ts`, `apps/mobile/__tests__/imagegen-idempotency.test.ts`, `apps/mobile/__tests__/video-generation-cancel.test.ts`, `apps/extension-vscode/src/__tests__/dictationClient.test.ts`, `apps/extension/__tests__/voice-input.test.ts`, `apps/extension/__tests__/side-panel-media.test.ts`, e2e `apps/web/e2e/voice-live-probe.spec.ts`.
 
 ## Data and state
 
@@ -146,17 +146,19 @@ Tests that exist (not run for this page): `apps/web/app/api/voice/live/sessions/
 
 | Table | Holds | Basis |
 | --- | --- | --- |
-| table:voice_sessions | One row per live session: provider session id, conversation, surface (web, mobile, desktop), voice, language, pace, active tools, last turn id, status (active or closed), close reason, timestamps | [code] (apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts; migration apps/web/db/neon/0260_voice_sessions.sql) |
+| table:voice_sessions | One row per live session: provider session id, conversation, surface (web, mobile, desktop), voice, language, pace, active tools, last turn id, status (active or closed), close reason, timestamps, and what the server counted of the backend for each reply (`backend_usage`) | [code] (apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts; migrations apps/web/db/neon/0260_voice_sessions.sql, 0496_voice_sessions_backend_usage.sql) |
 | table:usage_events | Free voice grants and settlements (`free_voice_seconds_granted`, `free_voice_seconds_settled`), keyed by session id and calendar month, under a per-user advisory lock | [code] (apps/web/lib/voice/free-voice-allowance.ts) |
 | table:managed_usage_requests | Reservations and settlements for paid voice, dictation, read-aloud, image and video. Monthly voice minutes are summed from rows whose `usage.operation` is `transcription` or `voice_live_session` | [code] (apps/web/lib/services/tier-unit-quota-service.ts, voice_minutes query) |
 | table:managed_usage_request_extensions | One row per extra voice block (extension) | [code] (voice-session-budget.ts, `readVoiceReservation`) |
-| table:image_generation_jobs | Durable image jobs: status, attempts (max 3), claim, lease, public error, cancel request, billing outcome, `temporary_chat` flag | [code] (apps/web/lib/server/image-generation-jobs.ts; migrations 0226, 0339) |
+| table:image_generation_jobs | Durable image jobs: status, attempts (max 3), claim, lease, public error, cancel request, billing outcome, `temporary_chat` flag | [code] (apps/web/lib/server/image-generation-jobs.ts; migrations 0226, 0339, 0501) |
 | table:image_generation_job_assets | Links a job to its stored images | [code] (image-generation-jobs.ts references it) |
-| table:video_generation_jobs | Durable video jobs: provider task, duration, status, cancellation, settlement and incident-alert state | [code] (apps/web/lib/server/video-generation-jobs.ts; migrations 0339, 0392) |
+| table:video_generation_jobs | Durable video jobs: provider task, duration, status, cancellation, settlement and incident-alert state | [code] (apps/web/lib/server/video-generation-jobs.ts; migrations 0339, 0392, 0501) |
 | table:media_assets | Stored images and videos; library, soft delete, temporary-chat assets | [code] (apps/web/lib/server/media-assets.ts) |
 | table:web_conversations | Owner check for `conversation_id` on image requests and temporary-chat marking | [code] (managed-image-generation.ts) |
 
-A background job kind `media-generation.image-attempt` is queued per image attempt, keyed by job id and attempt count, so a killed request still finishes. [code] (apps/web/app/api/media/image/lib/image-job-drive-queue.ts)
+A background job kind `media-generation.image-attempt` is queued per image attempt, keyed by job id and attempt count, so a killed request still finishes, or its job is closed when nothing was stored to replay. It never retries an attempt that failed: the person was told it was not made or charged. [code] (apps/web/app/api/media/image/lib/image-job-drive-queue.ts, image-job-drain.ts)
+
+A job goes with its chat. When the chat is deleted for good, the job is marked `temporary_chat`, a finished one loses its prompt at once, and the temporary-chat purge deletes the row 30 days after it was made. A finished image job also loses its prompt when its last image is deleted. [code] (apps/web/db/neon/0501_media_prompts_follow_their_chat.sql; apps/web/app/api/cron/purge-temporary-chats/route.ts)
 
 ### Device and client state
 
@@ -172,7 +174,7 @@ A background job kind `media-generation.image-attempt` is queued per image attem
 
 | Limit | Value | Source |
 | --- | --- | --- |
-| Live voice block | 60 s; lease 600 s | apps/web/lib/voice/live-voice-billing.ts:20, :28 |
+| Live voice block | 60 s; lease 600 s | apps/web/lib/voice/live-voice-billing.ts |
 | Pace range | 0.25 to 4, default 1 | voice-session-store.ts |
 | Dictation upload | 25 MiB | transcriptions/route.ts:398 |
 | Read-aloud text | 4000 characters (mobile chunks at 3800) | speech/route.ts; apps/mobile serverSpeech.ts |
@@ -180,10 +182,10 @@ A background job kind `media-generation.image-attempt` is queued per image attem
 | Images per request | up to 4 (1 for the Gemini image API) | managed-media.ts:87; image-generation-provider.ts `maxImagesPerRequest` |
 | Edit reference images | up to 3 | managed-media.ts:86 |
 | Image sync request | `maxDuration` 60 s | image/generate/route.ts |
-| Image job | 3 attempts; claim 180 s; lease 3600 s | image-generation-jobs.ts:84-86 |
+| Image job | 3 attempts, or 1 when a chat model asked for the image; claim 180 s; lease 3600 s | image-generation-jobs.ts; image-chat-tools.ts |
 | Video prompt | 2000 characters; clip 2 to 30 s, default 4 s; up to 4 candidates; up to 4 input images | managed-media.ts |
 | Video request | `maxDuration` 300 s; reservation lease 3600 s | video/generate/route.ts |
-| Rate limits per minute (base, tier scaled) | image 10, video 5, video status 30, transcription 20, read-aloud 30, live session 10 | apps/web/lib/rate-limit.ts:384-412, :940-949 |
+| Rate limits per minute (base, tier scaled) | image 10, image status 120, video 5, video status 30, transcription 20, read-aloud 30, live session 10 | apps/web/lib/rate-limit.ts |
 
 ## Rules: access, plans, modes
 
@@ -228,10 +230,10 @@ Nothing in these routes moves a Local chat to the cloud on its own; mobile live 
 
 | App | Live voice | Dictation | Read-aloud | Images | Video |
 | --- | --- | --- | --- | --- | --- |
-| surface:web | WebRTC to `/api/voice/live/sessions` (`features/chat/lib/live-voice-session.ts`) | Server transcription (`voice-input-store.ts`) | Server speech (`useTTS.ts`) | Generate and edit through the hook; sync request with 60 s deadline, then status and retry to resume | Start, then poll every 5 s for up to 5 min |
+| surface:web | WebRTC to `/api/voice/live/sessions` (`features/chat/lib/live-voice-session.ts`) | Server transcription (`voice-input-store.ts`) | Server speech (`useTTS.ts`) | Generate and edit through the hook; sync request with a 60 s deadline, then the page follows the job through status | Start, then poll every 5 s for up to 5 min |
 | surface:desktop (Electron, public) | Shows the hosted web app, so it is the web path [requirement] (AGENTS.md section 5) | Global dictation shortcut and bar in Electron (`electron/voiceDictation.ts`, `dictationBar.ts`) | Web path | Web path | Web path |
 | surface:desktop (Tauri, internal code) | Not found | Cloud, Web Speech or local Whisper.cpp (`useVoiceTranscription.ts`, `voice.rs`); local Piper for speech | Local Piper | Agent tool `media_tools.rs` | Not found |
-| surface:mobile | Native WebRTC (`react-native-webrtc`), needs a native build, an https server and Cloud mode | On device through `expo-speech-recognition`, on-device only | Server voice in Cloud conversations, device voice otherwise | Async job with 2 s polling for up to 170 s; flag `imageGen` is true | Code exists but flag `videoGen` is false |
+| surface:mobile | Native WebRTC (`react-native-webrtc`), needs a native build, an https server and Cloud mode | On device through `expo-speech-recognition`, on-device only | Server voice in Cloud conversations, device voice otherwise | Async job with 2 s polling for up to 85 checks; flag `imageGen` is true | Code exists but flag `videoGen` is false |
 | surface:cli | Not found | Push-to-talk: AGI account, own OpenAI key, or local `whisper` | Not found | `apps/cli/src/cloud/image.rs` (generate, cancel, retry, status, availability) | Not found |
 | surface:vscode | Not found | Posts audio to `/api/voice/transcribe?surface=vscode` with a bearer token | Not found | Not found | Not found |
 | surface:chrome | Not found | Browser Web Speech API (`webkitSpeechRecognition`) | Not found | Not found | `startChromeVideo` posts to the video route, polls every 5 s for up to 5 min |
@@ -254,19 +256,19 @@ Mobile has a per-path paywall helper: a 402 or plan error on `/api/media/image/*
 | Provider rejects the function tools (400) | Retries once with hosted tools only | [code] (route.ts) |
 | Session row cannot be saved | 503 `voice_session_not_recorded`; reservation or free grant released, nothing charged | [code] |
 | Billing unavailable | 503 `billing_unavailable` before any provider spend | [code] |
-| Tab closed or phone suspended | Session stays open until the lease (600 s) lapses; the next create, the active route or a sweep settles it at its last check-in | [code] (voice-session-settlement.ts; active/route.ts) |
+| Tab closed or phone suspended | The server ends the call when the block it holds runs out. If that is missed, the lease (600 s) lapses and the next create, the active route or a sweep settles it at its last check-in | [code] (voice-session-schedule.ts; voice-session-reconcile.ts; active/route.ts) |
 | Free minutes used up | Error code from `freeVoiceAllowanceUsedError` with a reset time; dictation replay of the same recording returns 409 `idempotency_replay` | [code] |
 | Transcription: bad type, size or content | 415, 413, 415; region block 451; training refusal 403 `model_may_train` | [code] |
 | Image prompt or upload blocked | 422 `content_policy_violation` or `invalid_source_image`, never charged | [code] |
-| Image provider fails | Job retried up to 3 attempts on one reservation; failure returns 422, or 429 with `Retry-After` when a retry time is known, or 502 when storing the result failed | [code] (managed-image-generation.ts) |
-| Image request killed mid-attempt | Queued drive or a status poll re-drives it. An edit started from uploaded bytes cannot be replayed, so only the sender can retry it | [code] (image-job-drive-queue.ts) |
+| Image provider fails | The person can try again, up to 3 attempts on one reservation and for the hour it lasts; an image a chat model asked for gets one attempt; failure returns 422, or 429 with `Retry-After` when a retry time is known, or 502 when storing the result failed | [code] (managed-image-generation.ts) |
+| Image request killed mid-attempt | Queued drive or a status poll re-drives it. An edit started from uploaded bytes cannot be replayed, so its job is closed and nothing is charged | [code] (image-job-drain.ts) |
 | Image storage not configured in production | 503 `media_storage_unavailable` | [code] |
-| Web image request exceeds the client deadline | Aborts with `image_generation_timeout`; the user can resume by job id through status and retry | [code] (useMediaGeneration.ts) |
+| Web image request ends without an answer (deadline, lost network) | The page follows the job through status and shows the image when it is ready. After 5 min it says that the image is still being made and will be in the Library (`image_job_in_progress`), and Try again resumes it by job id. If the server cannot be reached it ends with `image_generation_timeout` | [code] (useMediaGeneration.ts) |
 | Video admission busy | 409 `video_generation_admission_busy` | [code] (video/generate/route.ts) |
 | Video monthly seconds used up | `video_seconds_monthly_limit_reached` | [code] (tier-unit-quota-service.ts) |
 | Video provider outcome unknown | Reconciled by the workflow and status route; incident alerts for settlement problems | [code] (video-generation-workflow.ts; video/status/route.ts) |
 | Free-quota media task accepted but a status poll is refused | Polling continues; the turn ends interrupted with the reservation kept, never settled as failed | [requirement] (docs/runbooks/free-quota-models.md, section Free image and video) |
-| Rate limit | 429 `RATE_LIMIT_EXCEEDED` with `retry_after_seconds`; media, transcription, speech and live session buckets fail closed when the limiter is down | [code] (rate-limit.ts:384-412) |
+| Rate limit | 429 `RATE_LIMIT_EXCEEDED` with `retry_after_seconds`; media, transcription, speech and live session buckets fail closed when the limiter is down, and the image and video status buckets stay open | [code] (rate-limit.ts) |
 
 ## How it should work
 
@@ -276,7 +278,6 @@ These are product requirements and my proposals, kept apart.
 - [requirement] Local inference on mobile and desktop is free of any paid subscription. Mobile dictation and device read-aloud follow this. A consistent Local read-aloud and dictation story on every app that claims it is not shown in this code review.
 - [requirement] Execution boundaries must be explicit. The mobile app does this for live voice (a reason string per refusal). The other apps' wording was not reviewed.
 - [requirement] Free usage screens show only Upgrade, never meters (owner decision recorded in project memory). The Free voice allowance and Free daily media caps are enforced server-side; whether any screen shows a meter was not checked.
-- [proposed] Give image status polling its own rate bucket or exempt it from the 10 per minute image bucket, so a 2 second poll cannot trip the limit it shares with submission (see Gaps).
 - [proposed] Make the tier policy and the capability table agree about video. Today Max carries video slots and a 300 second cap in `TIER_POLICIES` while the capability table admits only Ultra and Enterprise. One owner should decide, and the other should be derived from it, per AGENTS.md section 3.
 - [proposed] Let `GET /api/media/availability` or the capability handshake publish voice minutes, image and video limits per plan for every app, so clients stop carrying their own copies. A capability handshake already lists `voice_minutes_per_month`. [code] (apps/web/lib/services/capability-handshake-service.ts:319-324)
 
@@ -284,15 +285,13 @@ These are product requirements and my proposals, kept apart.
 
 Implementation gaps and risks found by reading code. Each is a lead to confirm, not a proven defect.
 
-1. **Image status polling shares the submission rate bucket.** `/api/media/image/status` calls `withRateLimit(request, 'image-generation')` with no plan tier, so the base limit is 10 per minute (times a global scale), and the mobile client polls every 2 s, up to 85 polls. [inferred] (apps/web/app/api/media/image/status/route.ts; apps/web/lib/rate-limit.ts:384-388, :962-965; apps/mobile/src/features/image/services/imagegen.ts:36). Whether the identifier is per user or per address, and whether `rateLimitScale` is above 1 in production, were not checked. [unknown]
-2. **Plan table and tier policy disagree on video** (see How it should work). [code]
-3. **Free media offer depends on a promotional pool that mostly expired.** In `free-pools.json`, 244 of 279 inventory entries carry `expiresOn` 2026-10-21, and today is after that date. The terms-review and console-check gates decide whether anything still serves, and those records were not read. [code] (apps/web/config/free-pools.json) [unknown] for what serves today.
-4. **Mobile video is shipped but switched off** (`videoGen: false`). The runbook says mobile video UI is paid-only; the flag hides it entirely. [code] (apps/mobile/lib/v1FeatureFlags.ts:28)
-5. **Mobile has no consent notice for the named-provider Free quota models**, so those turns are refused until the account agrees on web. [requirement] (docs/runbooks/free-quota-models.md)
-6. **Read-aloud is not counted against voice minutes.** It reserves usage money but never calls the voice-minutes allowance. A Free user's read-aloud is not capped by the 10-minute pool; what does cap it is the managed-compute access check and the reservation. [code] (apps/web/app/api/voice/speech/route.ts) Whether this is intended is [unknown].
-7. **Surface matrix is stale** (see outdated_documents).
-8. **Stability image provider** is in the wire contract but its adapter throws 'not supported'. [code] (image-generation-provider.ts `getApiKey`, `isProviderAvailable`)
-9. **No recorded run** of live voice, image, video or the free media path. [requirement] (docs/runbooks/free-quota-models.md says no tests, probes or deployment validation were performed for the reconstructed free media changes).
+1. **Plan table and tier policy disagree on video** (see How it should work). [code]
+2. **Free media offer depends on a promotional pool that mostly expired.** In `free-pools.json`, 244 of 279 inventory entries carry `expiresOn` 2026-10-21, and today is after that date. The terms-review and console-check gates decide whether anything still serves, and those records were not read. [code] (apps/web/config/free-pools.json) [unknown] for what serves today.
+3. **Mobile video is shipped but switched off** (`videoGen: false`). The runbook says mobile video UI is paid-only; the flag hides it entirely. [code] (apps/mobile/lib/v1FeatureFlags.ts:28)
+4. **Mobile has no consent notice for the named-provider Free quota models**, so those turns are refused until the account agrees on web. [requirement] (docs/runbooks/free-quota-models.md)
+5. **Read-aloud is not counted against voice minutes.** It reserves usage money but never calls the voice-minutes allowance. A Free user's read-aloud is not capped by the 10-minute pool; what does cap it is the managed-compute access check and the reservation. [code] (apps/web/app/api/voice/speech/route.ts) Whether this is intended is [unknown].
+6. **Stability image provider** is in the wire contract but its adapter throws 'not supported'. [code] (image-generation-provider.ts `getApiKey`, `isProviderAvailable`)
+7. **No recorded run** of live voice, image, video or the free media path. [requirement] (docs/runbooks/free-quota-models.md says no tests, probes or deployment validation were performed for the reconstructed free media changes).
 
 ## How to verify
 
@@ -314,7 +313,7 @@ Nothing below has been run for this page. Commands are the intended checks; do n
 2. Premium account: generate an image with `async: true`, poll `/api/media/image/status`, cancel one, retry a failed one.
 3. Ultra account: start a video, watch `/api/media/video/status` to completion, cancel one.
 4. Phone: confirm dictation works with network off (on-device), and live voice is refused in Local Mode with the stated reason.
-5. Watch the image status poll from the phone for HTTP 429 (Gap 1).
+5. Watch the image status poll from the phone: it must not get HTTP 429, because `image-status` allows 120 a minute.
 
 The e2e probe `apps/web/e2e/voice-live-probe.spec.ts` exists but no record of a run was found.
 
@@ -323,35 +322,34 @@ The e2e probe `apps/web/e2e/voice-live-probe.spec.ts` exists but no record of a 
 | Fact | Basis | Source |
 |---|---|---|
 | Free plan voice is 10 minutes per calendar month, one pool shared by live voice and dictation; paid plans have no monthly voice-minute cap and pay from the usage budget in 1-minute blocks. | read in the code | `packages/contracts/types/src/model-catalog.ts:1255-1256`; `packages/contracts/types/src/model-catalog.ts:1290`; `apps/web/lib/voice/free-voice-allowance.ts:47`; `apps/web/app/api/llm/v1/audio/transcriptions/route.ts:594-660` |
-| Live voice billing block is 60 seconds; a session with no check-in for 600 seconds is treated as abandoned and settled at its last check-in. | read in the code | `apps/web/lib/voice/live-voice-billing.ts:20`; `apps/web/lib/voice/live-voice-billing.ts:28`; `apps/web/app/api/voice/live/sessions/lib/voice-session-settlement.ts` |
+| Live voice billing block is 60 seconds; the server itself counts what the backend spends on each reply, and settles after the provider has ended the call; a session with no check-in for 600 seconds is treated as abandoned and settled at its last check-in. | read in the code | `apps/web/lib/voice/live-voice-billing.ts`; `apps/web/app/api/voice/live/sessions/lib/voice-session-meter.ts`; `apps/web/app/api/voice/live/sessions/lib/voice-session-settlement.ts` |
 | Live voice uses two models: a live speaking model from the voice_live slot and a text backend chosen by plan (a cheaper slot for Free); the browser may send only an allow-list of data-channel events. | read in the code | `apps/web/app/api/voice/live/sessions/route.ts:138`; `packages/contracts/types/src/model-catalog.ts, getVoiceLiveBackendModel` |
 | Live voice requires a conversationId, an 18+ adult-eligibility pass, the canUseVoice flag, allowVoice on the plan, and the OPENAI_API_KEY server setting; Local Mode on mobile refuses live voice. | read in the code | `apps/web/app/api/voice/live/sessions/route.ts:259`; `apps/web/app/api/voice/live/sessions/route.ts:308-311`; `apps/mobile/src/features/voice/services/liveVoiceAvailability.ts` |
-| Dictation endpoint /api/voice/transcribe wraps /api/llm/v1/audio/transcriptions behind the dictation kill switch; max 25 MiB, MIME allow-list, 20 requests per minute base. | read in the code | `apps/web/app/api/voice/transcribe/route.ts`; `apps/web/app/api/llm/v1/audio/transcriptions/route.ts:398`; `apps/web/lib/rate-limit.ts:399-403` |
+| Dictation endpoint /api/voice/transcribe wraps /api/llm/v1/audio/transcriptions behind the dictation kill switch; max 25 MiB, MIME allow-list, 20 requests per minute base. | read in the code | `apps/web/app/api/voice/transcribe/route.ts`; `apps/web/app/api/llm/v1/audio/transcriptions/route.ts:398`; `apps/web/lib/rate-limit.ts` |
 | Read-aloud (/api/voice/speech) takes up to 4000 characters, requires an Idempotency-Key, returns mp3, and is not checked against the monthly voice-minutes allowance. | read in the code | `apps/web/app/api/voice/speech/route.ts` |
 | Image generation on the managed route needs a subscription and the image_generation capability: premium, max, ultra, team, team_premium, enterprise. Free get 403 plan_upgrade_required. | read in the code | `packages/contracts/types/src/billing-catalog.ts:356`; `apps/web/app/api/media/image/lib/managed-image-generation.ts` |
 | Video generation capability is limited to ultra and enterprise; Max does not pass it even though the Max tier policy has video slots and a 300 second monthly cap. | read in the code | `packages/contracts/types/src/billing-catalog.ts:357`; `packages/contracts/types/src/model-catalog.ts:1336-1343`; `apps/web/app/api/media/video/generate/route.ts:982` |
 | Video seconds are capped at 300 per month for the max product tier (which includes Ultra); enterprise has no cap in policy. The cap counts non-failed jobs this month. | read in the code | `packages/contracts/types/src/model-catalog.ts:1343`; `apps/web/lib/services/tier-unit-quota-service.ts:57-58`; `apps/web/lib/services/tier-unit-quota-service.ts:96-102` |
 | Free users get limited image and video through a separate route: a number per user per UTC day set by `limitedMediaOffer`, only when a free quota offering of that kind is ready. | read in the code | `apps/web/config/free-pools.json`; `apps/web/lib/server/free-quota-catalogue.ts:81-93`; `apps/web/lib/server/free-quota-turn.ts:858-900` |
 | Most free-quota inventory entries carry an expiry of 2026-10-21; whether anything still serves depends on terms-review and console-check gates not read for this page. | read in the code | `apps/web/config/free-pools.json (244 of 279 inventory entries expire 2026-10-21)`; `docs/runbooks/free-quota-models.md` |
-| Image jobs are durable: up to 3 attempts on one reservation, claim 180 s, lease 3600 s; with async true the route returns 202 and the client polls /api/media/image/status; the status call also re-drives a due job. | read in the code | `apps/web/lib/server/image-generation-jobs.ts:84-86`; `apps/web/app/api/media/image/lib/managed-image-generation.ts`; `apps/web/app/api/media/image/status/route.ts` |
+| Image jobs are durable: up to 3 attempts on one reservation, claim 180 s, lease 3600 s; with async true the route returns 202 and the client polls /api/media/image/status; the status call also re-drives a job whose attempt was interrupted, and never one that failed. | read in the code | `apps/web/lib/server/image-generation-jobs.ts`; `apps/web/app/api/media/image/lib/managed-image-generation.ts`; `apps/web/app/api/media/image/status/route.ts` |
 | Image requests accept prompt up to 4000 characters, up to 4 images (1 for the Gemini image API), up to 3 edit reference images, and operations generate, edit, inpaint, outpaint, variation; only the OpenAI image API supports edits. | read in the code | `packages/contracts/cloud-contracts/src/managed-media.ts:56-101`; `packages/contracts/cloud-contracts/src/managed-media.ts:86-87`; `apps/web/app/api/media/image/lib/image-generation-provider.ts:228` |
 | Video requests accept a prompt up to 2000 characters, clip 2 to 30 s (default 4), up to 4 candidates each billed as its own job, and optional first-frame or reference images (not both). | read in the code | `packages/contracts/cloud-contracts/src/managed-media.ts:47`; `packages/contracts/cloud-contracts/src/managed-media.ts:194-215`; `apps/web/app/api/media/video/generate/route.ts:1239-1245` |
 | Video is processed by a durable Vercel Workflow; the client polls /api/media/video/status (web and Chrome every 5 s for 5 min); OpenRouter can call a signed webhook. | read in the code | `apps/web/lib/workflows/video-generation-workflow.ts`; `apps/web/lib/hooks/useMediaGeneration.ts:94-95`; `apps/web/app/api/media/video/openrouter-webhook/route.ts:43` |
 | Prompt moderation and uploaded-image hash and structure checks run before any billing reservation or provider call, so a refused image request is never charged. | read in the code | `apps/web/app/api/media/image/lib/managed-image-generation.ts` |
-| Base rate limits per minute: image 10, video 5, video status 30, transcription 20, read-aloud 30, live session create 10; all but video status fail closed. | read in the code | `apps/web/lib/rate-limit.ts:384-412` |
+| Base rate limits per minute: image 10, image status 120, video 5, video status 30, transcription 20, read-aloud 30, live session 10; all but the two status limits fail closed. | read in the code | `apps/web/lib/rate-limit.ts` |
 | Mobile dictation runs fully on the device through expo-speech-recognition with on-device recognition required; mobile read-aloud uses server speech in Cloud conversations and the device voice otherwise. | read in the code | `apps/mobile/src/features/voice/services/voiceInput.ts:438`; `apps/mobile/src/features/voice/services/voiceInput.ts:493`; `apps/mobile/src/features/voice/services/voiceOutput.ts` |
 | Mobile live voice needs a native build with react-native-webrtc, an https server, a signed-in Cloud conversation; otherwise voice stays turn based. | read in the code | `apps/mobile/src/features/voice/services/liveVoiceAvailability.ts` |
-| Mobile image generation is enabled (imageGen true) and uses async jobs polled every 2 s for up to 170 s; mobile video generation code exists but the videoGen flag is false. | read in the code | `apps/mobile/lib/v1FeatureFlags.ts:28`; `apps/mobile/src/features/image/services/imagegen.ts:36-37`; `apps/mobile/src/features/video/services/videogen.ts` |
+| Mobile image generation is enabled (imageGen true) and uses async jobs polled every 2 s for up to 85 checks; mobile video generation code exists but the videoGen flag is false. | read in the code | `apps/mobile/lib/v1FeatureFlags.ts:28`; `apps/mobile/src/features/image/services/imagegen.ts`; `apps/mobile/src/features/video/services/videogen.ts` |
 | Chrome extension wires video generation (start and poll) and dictation through the browser Web Speech API; VS Code only dictation to /api/voice/transcribe?surface=vscode; CLI has push-to-talk voice and image generation. | read in the code | `apps/extension/src/side_panel.ts:395-401`; `apps/extension/src/features/side-panel/voice.ts:145`; `apps/extension-vscode/src/features/sidebar-webview/dictationClient.ts`; `apps/cli/src/voice.rs`; `apps/cli/src/cloud/image.rs` |
 | Live voice session records accept only surfaces web, mobile and desktop. | read in the code | `apps/web/app/api/voice/live/sessions/route.ts (CreateLiveSessionSchema)` |
-| Image status polling uses the same rate bucket as submission (base 10 per minute) while mobile polls every 2 seconds, so mobile could hit 429 during a long job; not confirmed. | inferred | `apps/web/app/api/media/image/status/route.ts`; `apps/web/lib/rate-limit.ts:384-388`; `apps/mobile/src/features/image/services/imagegen.ts:36` |
+| Image status polling has its own rate bucket, `image-status`, so a phone that polls every 2 seconds does not use up the submission limit. | read in the code | `apps/web/app/api/media/image/status/route.ts`; `apps/web/lib/rate-limit.ts` |
 | No document in the project records a real run of live voice, image or video generation; the free media changes are explicitly recorded as unvalidated. | stated requirement | `docs/runbooks/free-quota-models.md (Free image and video section)` |
-| Voice and media data lives in voice_sessions, image_generation_jobs, image_generation_job_assets, video_generation_jobs, media_assets, managed_usage_requests and usage_events; jobs started in temporary chats carry a temporary_chat flag purged with the chat. | read in the code | `apps/web/db/neon/0260_voice_sessions.sql`; `apps/web/db/neon/0226_durable_image_generation_jobs.sql`; `apps/web/db/neon/0339_temporary_chat_media_jobs.sql` |
+| Voice and media data lives in voice_sessions, image_generation_jobs, image_generation_job_assets, video_generation_jobs, media_assets, managed_usage_requests and usage_events; jobs started in temporary chats carry a temporary_chat flag and are purged with the chat, and a job whose chat is deleted for good is treated the same way. | read in the code | `apps/web/db/neon/0260_voice_sessions.sql`; `apps/web/db/neon/0226_durable_image_generation_jobs.sql`; `apps/web/db/neon/0339_temporary_chat_media_jobs.sql`; `apps/web/db/neon/0501_media_prompts_follow_their_chat.sql` |
 
 ## Open questions
 
 - Is the Free daily media offer (10 images, 5 videos) serving anything today? The terms review standing, the console check record and remaining allowances were not read, and most inventory entries show an expiry of 2026-10-21.
-- Does the mobile image status poll (every 2 s) hit the 10 per minute image rate bucket in production? The identifier used by the limiter and the production rate-limit scale were not checked.
 - Is it intended that Max (not Ultra) has video slots and a 300-second monthly cap in the tier policy while the capability table admits only Ultra and Enterprise?
 - Is read-aloud meant to be outside the Free 10-minute voice pool? The code reserves usage money but never checks voice minutes.
 - Do mobile on-device dictation and device read-aloud require sign-in? Not established.
@@ -363,5 +361,4 @@ The e2e probe `apps/web/e2e/voice-live-probe.spec.ts` exists but no record of a 
 
 ## Project documents found out of date
 
-- `docs/product/surface-feature-matrix.md`: Marks Image generation on mobile as Unverified ('Nothing under apps/mobile was found naming the image work mode') and Video generation on Chrome as Absent ('Nothing under apps/extension/src requests a video'). Last updated 2026-09-20. The code says: Mobile has image generation (async job with polling) and the imageGen flag is true. The Chrome side panel imports and calls startChromeVideo against /api/media/video/generate and polls /api/media/video/status. (apps/mobile/src/features/image/services/imagegen.ts:70-100; apps/mobile/lib/v1FeatureFlags.ts:27; apps/extension/src/side_panel.ts:395-401 and :6253; apps/extension/src/features/cloud-bridge/videoGenerationClient.ts:9-12)
 - `docs/runbooks/free-quota-models.md`: The sentence 'Mobile restores the eligible no-attachment image fallback; its video UI remains paid-only despite media-capable transport' implies a paid-only video UI exists on mobile. The code says: Mobile video is switched off by the v1 flag videoGen: false, and video messages are hidden from the message list when the flag is off, so there is no paid-only video UI. Also the runbook says 'Plans with the capability are not counted or capped per day', while video seconds are capped monthly by tier policy on the Max product tier. (apps/mobile/lib/v1FeatureFlags.ts:28; apps/mobile/src/features/chat/components/MessageList.tsx:113-114; apps/web/lib/services/tier-unit-quota-service.ts:57-58)

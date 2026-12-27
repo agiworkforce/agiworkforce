@@ -31,17 +31,22 @@ import {
   isImageStorageConfigured,
   storeMedia,
 } from '@/lib/server/media-storage';
+import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { insertMediaAssetsAtomically } from '@/lib/server/media-assets';
 import {
   claimImageGenerationJobAttempt,
+  closeAbandonedImageGenerationJob,
   closeCancelledImageGenerationJob,
   closeExhaustedImageGenerationJob,
+  closeUnresumedImageFailure,
   completeImageGenerationJob,
   deferImageGenerationJobFailure,
   failImageGenerationJob,
   getImageGenerationJob,
+  IMAGE_JOB_CLAIM_SECONDS,
   isImageGenerationJobRetryable,
   listImageGenerationJobAssetIds,
+  listUnresumedImageFailures,
   type ImageGenerationJob,
 } from '@/lib/server/image-generation-jobs';
 import { buildAiGeneratedProvenance, type AiGeneratedProvenance } from '@/lib/compliance/ai-act';
@@ -60,10 +65,7 @@ import {
   type ImageEditContext,
   type ImageGenerationResult,
 } from './image-generation-provider';
-import {
-  isImageGenerationJobDrivable,
-  scheduleImageGenerationJobDrive,
-} from './image-job-drive-queue';
+import { isImageGenerationJobDrivable } from './image-job-drive-queue';
 
 export interface ImageJobInlineEdit {
   sourceBytes: Uint8Array;
@@ -194,20 +196,16 @@ async function closeAttemptAsFailed(input: {
 }): Promise<ImageGenerationJob> {
   const attemptsLeft = input.job.attempts < input.job.maxAttempts;
   if (input.retryable && attemptsLeft) {
-    const retryAfterSeconds = input.retryAfterSeconds ?? IMAGE_ATTEMPT_BACKOFF_SECONDS;
-    const deferred = await deferImageGenerationJobFailure({
+    // Nothing is queued to run it: whoever asked is told the image was not made
+    // or charged, so the next attempt waits for them to ask for it. If they never
+    // do, releaseUnresumedImageFailures returns the hold.
+    return deferImageGenerationJobFailure({
       db: input.db,
       jobId: input.job.id,
       claimToken: input.claimToken,
       publicError: input.publicError,
-      retryAfterSeconds,
+      retryAfterSeconds: input.retryAfterSeconds ?? IMAGE_ATTEMPT_BACKOFF_SECONDS,
     });
-    await scheduleImageGenerationJobDrive({
-      db: input.db,
-      job: deferred,
-      delaySeconds: retryAfterSeconds,
-    });
-    return deferred;
   }
 
   const settlement = await settleFailure(input.db, input.job, input.reason);
@@ -287,6 +285,90 @@ export async function reconcileExhaustedImageGenerationJob(input: {
     billingOutcome: settlement.billingOutcome,
     billingSettlementStatus: settlement.billingSettlementStatus,
   });
+}
+
+const ABANDONED_ATTEMPT_PUBLIC_ERROR =
+  'This image was interrupted before it was finished, so it was not charged. Start it again.';
+/** For a job whose charge was already recorded, or could not be read. */
+const ABANDONED_SETTLED_PUBLIC_ERROR =
+  'This image was interrupted before it was finished. Check your Library before you start it again.';
+
+/** Whether an open job has no attempt left that could finish it. */
+export function isImageJobAbandoned(job: ImageGenerationJob, now: number): boolean {
+  if (job.terminalAt !== null || job.cancelRequestedAt !== null) return false;
+  if (job.status !== 'queued' && job.status !== 'processing') return false;
+  const heldUntil =
+    job.claimExpiresAt === null
+      ? Date.parse(job.updatedAt) + IMAGE_JOB_CLAIM_SECONDS * 1_000
+      : Date.parse(job.claimExpiresAt);
+  return heldUntil <= now;
+}
+
+/**
+ * Release the reservation of an interrupted job that cannot be replayed and
+ * close it. Starts no provider call.
+ */
+export async function reconcileAbandonedImageGenerationJob(input: {
+  db: DatabaseAdapter;
+  job: ImageGenerationJob;
+  now?: number;
+}): Promise<ImageGenerationJob | null> {
+  if (isImageGenerationJobDrivable(input.job)) return null;
+  if (!isImageJobAbandoned(input.job, input.now ?? Date.now())) return null;
+  const settlement = await settleFailure(input.db, input.job, 'attempt_abandoned');
+  return closeAbandonedImageGenerationJob({
+    db: input.db,
+    jobId: input.job.id,
+    userId: input.job.userId,
+    publicError:
+      settlement.billingOutcome === 'released'
+        ? ABANDONED_ATTEMPT_PUBLIC_ERROR
+        : ABANDONED_SETTLED_PUBLIC_ERROR,
+    billingOutcome: settlement.billingOutcome,
+    billingSettlementStatus: settlement.billingSettlementStatus,
+  });
+}
+
+/**
+ * Release the reservations of failed jobs nobody tried again and close them.
+ * Runs before lease recovery, which would otherwise take a failure the person
+ * was told about for a lost process and book its whole hold as provider cost.
+ * Never throws: recovery has to run whatever happens here.
+ */
+export async function releaseUnresumedImageFailures(
+  db: DatabaseAdapter,
+  limit: number,
+): Promise<number> {
+  const report = (error: unknown, jobId?: string) =>
+    logger.error(
+      { event: 'image_failure_release_incomplete', error, jobId },
+      'A failed image nobody tried again could not be released',
+    );
+  const failures = await listUnresumedImageFailures(db, limit).catch((error: unknown) => {
+    report(error);
+    return [];
+  });
+  let released = 0;
+  for (const job of failures) {
+    try {
+      const owned = createClaimedUserScopedDb(db, {
+        userId: job.userId,
+        organizationId: job.organizationId,
+      });
+      const settlement = await settleFailure(owned, job, 'failure_not_resumed');
+      const closed = await closeUnresumedImageFailure({
+        db: owned,
+        jobId: job.id,
+        userId: job.userId,
+        billingOutcome: settlement.billingOutcome,
+        billingSettlementStatus: settlement.billingSettlementStatus,
+      });
+      if (closed?.billingOutcome === 'released') released += 1;
+    } catch (error) {
+      report(error, job.id);
+    }
+  }
+  return released;
 }
 
 async function resolveEditContext(input: {
@@ -1001,10 +1083,12 @@ export function publicImageJobSnapshot(
 /**
  * Whether another attempt is owed: nothing holds the claim, the backoff has
  * elapsed, and the job is neither terminal nor out of attempts. This is what a
- * status poll uses to decide it has found work an interrupted request left.
+ * status poll uses to decide it has found work an interrupted request left. A
+ * failed attempt was reported, so it owes nothing until the person asks again.
  */
 export function isImageJobAttemptDue(job: ImageGenerationJob, now: number): boolean {
   if (job.terminalAt !== null || job.cancelRequestedAt !== null) return false;
+  if (job.status === 'failed') return false;
   if (job.attempts >= job.maxAttempts) return false;
   if (Date.parse(job.nextAttemptAt) > now) return false;
   return job.claimExpiresAt === null || Date.parse(job.claimExpiresAt) <= now;

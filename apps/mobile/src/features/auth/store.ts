@@ -22,6 +22,10 @@ import {
   recordedCloudAccountOwnerId,
 } from '@/src/features/auth/services/cloudAccountSession';
 import {
+  isLoggedOutClerkSession,
+  markClerkSessionsLoggedOut,
+} from '@/src/features/auth/services/clerkSessionRecord';
+import {
   CLOUD_CHAT_POST_AUTH_INTENT,
   clearPostAuthIntent,
   stagePostAuthIntent,
@@ -29,10 +33,7 @@ import {
 import {
   beginPendingSignOut,
   endPendingSignOut,
-  forgetSessions,
-  isForgottenSession,
   readPendingSignOut,
-  settleForgottenSessions,
 } from '@/src/features/auth/services/pendingSignOut';
 import {
   holdPushForSignOut,
@@ -94,8 +95,8 @@ interface AuthState {
   signOutAllAccounts: (options?: { regardless?: boolean }) => Promise<void>;
   /** Looks up what became of a log out that was under way when the app was closed. */
   settleInterruptedSignOut: () => void;
-  /** Ends sessions this device already forgot, when the identity SDK brings them back. */
-  endForgottenSessions: () => Promise<void>;
+  /** Ends sessions this device already logged out of, when the identity SDK brings them back. */
+  endLoggedOutSessions: () => Promise<void>;
   switchAccount: (sessionId: string) => Promise<void>;
 }
 
@@ -211,7 +212,7 @@ async function letPushComeBack({ ownerId }: Leaving, held: Promise<void>): Promi
 let running: { sessionIds: readonly string[]; end: Promise<void> } | null = null;
 let stopAsking: (() => void) | null = null;
 let unfinishedSignOut: (() => Promise<void>) | null = null;
-let endingForgotten = false;
+let endingLoggedOut = false;
 
 /** One log out at a time: a second one for the same sessions gets the answer of the first. */
 async function leave(set: SetAuthState, leaving: Leaving): Promise<void> {
@@ -260,7 +261,7 @@ async function attemptToLeave(set: SetAuthState, leaving: Leaving): Promise<void
     const alive = error instanceof SessionNotEndedError && error.session !== 'unknown';
     if (leaving.regardless === 'always' || (leaving.regardless === 'when-unknown' && !alive)) {
       console.warn('[auth] this device leaves a session nobody saw end:', error);
-      if (leaving.regardless === 'always') forgetSessions(sessionIds);
+      if (leaving.regardless === 'always') await markClerkSessionsLoggedOut(sessionIds);
     } else {
       unfinishedSignOut = () => leave(set, leaving);
       if (alive || !clerk) {
@@ -495,21 +496,20 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     askUntilKnown(set, clerk, leaving, NO_PROOF, Promise.resolve(), true);
   },
 
-  endForgottenSessions: async () => {
+  endLoggedOutSessions: async () => {
     const clerk = getDeviceAccountsClerk();
-    if (!clerk || endingForgotten) return;
-    const sessionIds = clerkSessionIds(clerk).filter(isForgottenSession);
+    if (!clerk || endingLoggedOut) return;
+    const sessionIds = clerkSessionIds(clerk).filter(isLoggedOutClerkSession);
     if (sessionIds.length === 0) return;
-    endingForgotten = true;
+    endingLoggedOut = true;
     try {
       const client = await endClerkSessions(clerk, sessionIds);
       await forgetClerkSessions(clerk, client, sessionIds);
-      settleForgottenSessions(sessionIds);
     } catch (error) {
-      console.warn('[auth] a session this device forgot could not be ended yet:', error);
-      setTimeout(() => void get().endForgottenSessions(), ASK_AGAIN_MS[1]);
+      console.warn('[auth] a logged-out session could not be ended yet:', error);
+      setTimeout(() => void get().endLoggedOutSessions(), ASK_AGAIN_MS[1]);
     } finally {
-      endingForgotten = false;
+      endingLoggedOut = false;
     }
   },
 

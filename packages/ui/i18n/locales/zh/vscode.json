@@ -228,7 +228,7 @@
   "project.files_other": "{count} 个文件",
   "project.chats_other": "{count} 个聊天",
   "project.lastUsed": "上次使用：{date}",
-  "project.deleteEverywhere": "“{title}”将从 Web 应用、CLI、移动端和所有其他客户端中消失。",
+  "project.deleteEverywhere": "“{title}”将从 Web 应用、CLI、移动端和所有其他客户端中消失。其记忆也会一并删除。",
   "project.deleteKnowledge_other": "其 {count} 个知识文件也会一并删除，且无法恢复。",
   "project.keepConversations_other": "其 {count} 个对话将保留，但会移出项目，且不再使用项目的说明和知识。",
   "project.paused": "已暂停",

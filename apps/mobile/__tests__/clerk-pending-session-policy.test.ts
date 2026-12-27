@@ -245,6 +245,6 @@ describe('Clerk native pending-session policy', () => {
     const routing = accountScoped.find((deps) => deps.includes('segments'));
     expect(routing).toBeDefined();
     expect(routing).toContain('clerkUserId');
-    expect(accountScoped.filter((deps) => deps.includes('clerkUserId'))).toHaveLength(6);
+    expect(accountScoped.filter((deps) => deps.includes('clerkUserId'))).toHaveLength(7);
   });
 });

@@ -278,7 +278,7 @@ First run: to confirm
 | 32 | Click the three dots on "QA Edit renamed (copy)" | The list with "Edit details" | 3 s |
 | 33 | Click "Edit details" | The window of the copy | 5 s |
 | 34 | Look at the bottom left of the window | "Delete project"; "Delete Health" shows there only in the settings of the Health project | 3 s |
-| 35 | Click "Delete project" | A dialog "Delete project?" saying "QA Edit renamed (copy)" and its knowledge files will be permanently deleted and its chats move to "All Chats" | 3 s |
+| 35 | Click "Delete project" | A dialog "Delete project?" saying "QA Edit renamed (copy)" its knowledge files and its memories will be permanently deleted and its chats move to "All Chats" | 3 s |
 | 36 | Click "Delete" | A notice "Project deleted", the window closes and the copy is gone | 15 s |
 
 ### Edge cases

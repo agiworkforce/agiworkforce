@@ -17,6 +17,7 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
 }));
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: () => ({
+    query: vi.fn(async () => []),
     transaction: (...args: unknown[]) => mocks.transaction(...args),
   }),
 }));

@@ -22,6 +22,12 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
   };
 });
 
+const reportProviderAccountWorks = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/server/incident/provider-account', () => ({
+  reportProviderAccountWorks,
+  reportProviderAccountFault: vi.fn(),
+}));
+
 const mockRecordRouteOutcome = vi.fn(async (..._args: unknown[]) => undefined);
 const mockRecordServedRouteAffinity = vi.fn(async (..._args: unknown[]) => undefined);
 vi.mock('@/lib/services/free-lane/runtime-state-service', () => ({
@@ -121,6 +127,21 @@ describe('runToolLoop, route outcome recording', () => {
       expect.objectContaining({ class: 'success', durationMs: expect.any(Number) }),
       expect.any(Number),
     );
+  });
+
+  it('says the account works, unless another credential on the same provider paid', async () => {
+    mockBuildToolLoopStream.mockImplementation(async () => textStream('Hi.'));
+    reportProviderAccountWorks.mockClear();
+
+    const promoted = {
+      ...makeProcessed(),
+      freeTrial: { promotion: { isolated: true } },
+    } as unknown as ProcessedRequest;
+    await drain(runToolLoop(promoted, { approvalMode: 'auto' }));
+    expect(reportProviderAccountWorks).not.toHaveBeenCalled();
+
+    await drain(runToolLoop(makeProcessed(), { approvalMode: 'auto' }));
+    expect(reportProviderAccountWorks).toHaveBeenCalledExactlyOnceWith('openrouter');
   });
 
   it('records affinity for the served route only when the turn has a conversation', async () => {
@@ -234,6 +255,18 @@ describe('runToolLoop, route outcome recording', () => {
         true,
         true,
       ]);
+    });
+
+    it('counts the repeat failover chose among its tries, so a busy route is asked three times', async () => {
+      mockBuildToolLoopStream.mockRejectedValue(providerRejection(529, 'busy'));
+      const processed = makeProcessed();
+      const next = vi
+        .fn<ToolLoopFailoverPlan['next']>(() => null)
+        .mockReturnValueOnce({ provider: processed.provider, processed });
+
+      await runToTheEnd({ next });
+
+      expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(3);
     });
 
     it('refuses a named wait that would outlast its first-token limit', async () => {

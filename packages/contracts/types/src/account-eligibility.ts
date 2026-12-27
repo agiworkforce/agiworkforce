@@ -1,3 +1,5 @@
+import { toAsciiDigits } from './typed-digits';
+
 export const ACCOUNT_MINIMUM_AGE = 18;
 
 const OLDEST_PLAUSIBLE_AGE = 120;
@@ -13,7 +15,7 @@ export const ACCOUNT_AGE_INELIGIBLE_MESSAGE = `You must be at least ${ACCOUNT_MI
 export type AccountAgeVerdict = 'missing' | 'invalid' | 'too_young' | 'eligible';
 
 export function evaluateAccountAge(entry: string): AccountAgeVerdict {
-  const typed = entry.trim();
+  const typed = toAsciiDigits(entry.trim());
   if (typed.length === 0) return 'missing';
   if (!/^\d{1,3}$/.test(typed)) return 'invalid';
   const age = Number(typed);

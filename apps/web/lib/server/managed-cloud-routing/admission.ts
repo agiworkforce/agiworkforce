@@ -50,6 +50,23 @@ const UTILITY_SLOTS: readonly string[] = (
   modelRegistry.policies.auto.tierAllowedSlots[UTILITY_TIER] ?? []
 ).filter((slotId) => !isPickOnlySlot(slotId));
 
+const SLOT_MODELS: Readonly<Record<string, { readonly modelKey: string }>> =
+  modelRegistry.policies.auto.slots;
+
+/**
+ * The person chose who reads the chat when they chose its model, so a helper
+ * call on its text tries that provider's own economy slot first. A provider
+ * without one, and Auto, leave the usual order.
+ */
+function utilitySlotsBeside(modelId: string | null | undefined): readonly string[] {
+  const provider = modelId ? getModelMetadataById(modelId)?.provider : undefined;
+  if (!provider) return UTILITY_SLOTS;
+  const own = UTILITY_SLOTS.filter(
+    (slotId) => getModelMetadataById(SLOT_MODELS[slotId]?.modelKey ?? '')?.provider === provider,
+  );
+  return [...own, ...UTILITY_SLOTS.filter((slotId) => !own.includes(slotId))];
+}
+
 /**
  * The resolver honours `usOnly` only on the plans that offer it, judged by the
  * request's tier. A utility call routes on the economy tier rather than the
@@ -114,7 +131,10 @@ export type ManagedCloudCall =
       need?: Pick<
         ManagedCloudNeed,
         'keepOutOfTraining' | 'turnPolicy' | 'requiredCapabilities' | 'preferSlots'
-      >;
+      > & {
+        /** The model whose turn this helps, from a caller that names no conversation. */
+        besideModel?: string | null;
+      };
     }
   | {
       kind: 'background' | 'unattended' | 'preview';
@@ -333,9 +353,12 @@ export async function managedCloudRoutingRequest(
     ? managedRouteIdForHop({ modelKey: selection, provider: need.provider })
     : undefined;
   if (requiredRouteId === null) return refused(call, 'no_route', 'explicit_route_ineligible');
-  const [read, killSwitches] = await Promise.all([
+  const [read, killSwitches, besideModel] = await Promise.all([
     need.turnPolicy ?? (account ? readPolicy(account, source) : OPEN_POLICY),
     source.killSwitches(account),
+    call.kind === 'utility'
+      ? (call.need?.besideModel ?? source.conversationModel(call.account))
+      : null,
   ]);
   if (!read || killSwitches.status === 'unverifiable') return refused(call, 'policy_unreadable');
   const policy: ManagedCloudPolicySnapshot = {
@@ -375,7 +398,7 @@ export async function managedCloudRoutingRequest(
       ...(need.preferSlots
         ? { preferSlots: need.preferSlots }
         : call.kind === 'utility'
-          ? { preferSlots: UTILITY_SLOTS }
+          ? { preferSlots: utilitySlotsBeside(besideModel) }
           : {}),
     }),
     ...(call.kind === 'utility' && policy.usOnly

@@ -127,7 +127,7 @@ First run: to confirm
 | 3 | Click "Forgot password?" | "Sending your code", then "Check your inbox" with "We sent a code to" and the address | 30 s |
 | 4 | Type `424242` | "Set a new password" with "This account needs a new password for" the address, the field "New password" and under it "Use at least 8 characters. Passwords that are easy to guess or found in a data breach are not accepted." | 30 s |
 | 5 | Type `Vela-74-lantern-quartz` | Dots in the field | 3 s |
-| 6 | Click "Continue" | "Checking what you entered", then "Signing you in" and the chat page | 40 s |
+| 6 | Click "Continue" | "Checking what you entered", then "Signing you in" and the chat page. A command line or editor signed in to this account before the reset has to sign in again | 40 s |
 
 ### Edge cases
 
@@ -156,12 +156,22 @@ First run: to confirm
 | 27 | Input limits | Type 200 characters | Dots in the field | 10 s |
 | 28 | Input limits | Click "Continue" | Accepted, or refused with the identity service's words; the page does not widen. Write which | 20 s |
 | 29 | Empty | Look | "New password" is empty when the screen opens | 3 s |
-| 30 | Error | Look | A server error cannot be planted: the new password goes to the identity service, which the gate does not stand in front of | 3 s |
+| 30 | Error | Look | A refusal by the identity service cannot be planted: the new password goes to it, and the gate does not stand in front of it. Our own part is steps 36 to 45 | 3 s |
 | 31 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 5 s |
 | 32 | Offline | Click "Continue" | A red message: "We could not reach the server. Check your connection and try again." or "Something went wrong. Try again." The screen stays. Write which | 40 s |
 | 33 | Offline | Set up BROWSER-ONLINE | The panel says "No throttling" | 5 s |
 | 34 | Offline | Click "Continue" | The chat page | 40 s |
 | 35 | Refresh | Reload on "Set a new password" in a fresh run | The first sign-in screen "Log in or sign up"; the password is not changed | 20 s |
+| 36 | Error | Open `http://localhost:3000/login` in a new private window | The sign-in page | 30 s |
+| 37 | Error | Type the password account's address | The words stand in the field | 2 s |
+| 38 | Error | Press Return | "Enter your password" | 30 s |
+| 39 | Error | Click "Forgot password?" | "Check your inbox" | 30 s |
+| 40 | Error | Type `424242` | "Set a new password" | 30 s |
+| 41 | Error | Type a new test password in "New password" | Dots in the field | 3 s |
+| 42 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 43 | Error | Click "Continue" | In red "Your password was changed, but signing out your other devices did not finish. Try again." The screen stays | 40 s |
+| 44 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 45 | Error | Click "Continue" | The chat page | 40 s |
 
 ### Pass
 

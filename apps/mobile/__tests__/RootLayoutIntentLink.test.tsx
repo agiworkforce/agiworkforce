@@ -127,6 +127,7 @@ const mockAuthState = {
   setClerkSignedIn: jest.fn(),
   setClerkUserId: jest.fn(),
   setClerkLoaded: jest.fn(),
+  endLoggedOutSessions: jest.fn(async () => undefined),
 };
 jest.mock('../src/features/auth/store', () => ({
   useAuthStore: Object.assign(
@@ -256,6 +257,9 @@ jest.mock('../src/integrations/universalLinks', () => ({
 }));
 jest.mock('../src/lib/Capabilities', () => ({
   CapabilityProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock('../src/features/chat/actions/resumeGeneratedMedia', () => ({
+  resumeGeneratedMedia: jest.fn(),
 }));
 jest.mock('../services/cloudSyncEngine', () => ({
   startCloudSyncLoop: jest.fn(),

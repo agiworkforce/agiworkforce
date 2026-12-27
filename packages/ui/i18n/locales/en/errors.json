@@ -340,6 +340,11 @@
     }
   },
   "friendly": {
+    "pageOutdated": {
+      "title": "Reload to continue",
+      "message": "AGI was updated, or your connection dropped, while this page was open.",
+      "suggestion": "Reload the page to load the rest of it."
+    },
     "server": {
       "title": "Something Went Wrong",
       "message": "We're experiencing technical difficulties.",

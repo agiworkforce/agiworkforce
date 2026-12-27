@@ -86,6 +86,35 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Settings opens at once on a slow connection, keeps its title and close button in view, and no longer passes the arrow keys and Return on to the chats behind it.
 - When the server cannot be reached, the memory settings say so instead of saying that your workspace has memory off.
 
+## [Unreleased, API keys and privacy], 2026-12-26
+
+### Changed
+
+- A request made with an API key no longer sees the apps connected to your account. Send `connector_tools_enabled: true` with a request that should use them. Keys that relied on the old behavior need that field.
+
+### Fixed
+
+- Ending a temporary chat on the website now deletes it from AGI Cloud too. Its reply log and files go with the next daily cleanup instead of after 30 days. In the browser extension, a chat that could not be deleted now stays open and says so.
+- The working record of an answer that belongs to no saved chat, such as an API request or an extension chat kept in the browser, is deleted after three days.
+- The coding agent refuses to open or change a credential file such as `.env` with its file tools, as it already did with commands.
+- The transcription endpoint accepts a recording sent as a file stream from OpenAI's Node library.
+- Signing in from the command line or a code editor is recorded as a sign-in in the audit log. Before, only the approval was.
+- Turning product analytics off for a whole workspace now also stops Google Analytics in members' browsers, and turning it off anywhere deletes its cookies.
+- Chat titles, follow-up suggestions and saved memories are made by the provider of the model you chose, where that provider has a small model for it.
+
+## [Unreleased, connected accounts], 2026-12-26
+
+### Changed
+
+- If you connected GitHub for an organization before this version, connect it again. If you connected it for your own account before December 8, 2026, connect it again too. Until you do, AGI cannot read the private repositories of that connection or write to any of its repositories, automatic pull request reviews stop, and schedules that start on a GitHub event in a private repository do not run.
+
+### Fixed
+
+- AGI asks GitHub what your account may do before it reads a private repository or pushes for you. If you left the organization or lost the repository, it stops, also for Code sessions a colleague shared with you.
+- Signing in to a connected app with another account disconnects the first account and clears the approvals you saved for it. Some apps, such as Linear and Notion, do not tell AGI which account signed in. For those, every new sign-in clears your saved approvals, and AGI does not remove the first account's access at the app. Tools you blocked stay blocked.
+- When an email was sent but no answer came back, AGI no longer sends it again. It asks you to check your sent mail.
+- Browser notifications stay on when their server cannot be found for a moment.
+
 ## [Unreleased, messages and the message box], 2026-12-26
 
 ### Changed

@@ -261,7 +261,7 @@ First run: to confirm
 | 17 | Look | Two screens need an account no seed makes, so they are BLOCKED: "Confirm your email address" (unconfirmed address), and "Finish signing in" with "Review the details below to continue.", "Sign out", "Acceptable Use Policy" and "Data Use Guidelines" (at `/login/complete?review=terms`, for an account on older terms) | 3 s |
 | 18 | Set up SIGN-IN suspended in a second browser | "This account is suspended", an appeal form with "Submit appeal", "When accounts are suspended" and "Sign out" | 60 s |
 | 19 | Close the second browser | The first window is as before, signed in as `free` | 5 s |
-| 20 | Look | The words "Authentication Error" with "Try again" and "Go to sign in", and "Something went wrong" with "Try Again" and "Go Home", show only when a sign-in page crashes. They cannot be forced here: BLOCKED. If you ever see one, press "Try again" and write what follows | 3 s |
+| 20 | Look | The words "Authentication Error" with "Try again" and "Go to sign in", and "Something went wrong" with "Try Again", "Go Home" and the "contact@agiworkforce.com" link, show only when a sign-in page crashes. During an outage the second one reads "We are having a problem right now" and links the "status page". They cannot be forced here: BLOCKED. If you ever see one, press "Try again" and write what follows | 3 s |
 
 ### Edge cases
 

@@ -329,7 +329,7 @@ First run: to confirm
 | 33 | Press Command Shift S | Dictation starts: a strip replaces the row, or Chrome asks for the microphone. It is the "Toggle dictation" key | 3 s |
 | 34 | Press Command Shift S | The strip is gone and nothing was sent | 5 s |
 
-In a temporary chat that already holds a message the menu also has "End temporary chat" under "More".
+In a temporary chat that already holds a message the menu also has "End temporary chat" under "More". It asks "End this temporary chat?"; "End and discard" reads "Working…" while the server deletes the chat, then an empty new chat opens. If the server cannot be reached the chat stays and the message box says "This temporary chat could not be ended. Try again."
 
 Each of these leads to another page or dialog with its own file. Click it once, see that the right one opens, and come back: "Browse all" (Library), "Manage connectors", "Add custom connector" (where connectors are released), "Manage skills", "Manage plugins" (Settings), "Create image" and "Create video" (the message box changes its mode), "Study" (the Study page), "Style" (the list of styles).
 

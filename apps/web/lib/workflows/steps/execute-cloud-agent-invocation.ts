@@ -478,6 +478,13 @@ const ResearchTurnRecordSchema = z
     text: z.string(),
     finishReason: z.string().nullable(),
     searchEvents: z.number().int().nonnegative(),
+    hostedSearches: z
+      .object({
+        answered: z.number().int().nonnegative(),
+        failed: z.number().int().nonnegative(),
+      })
+      .strict()
+      .optional(),
     hadToolCalls: z.boolean(),
     toolCalls: z.array(
       z
@@ -510,6 +517,18 @@ const ResearchToolRecordSchema = z
     sourceAdds: z.array(ResearchSourceAddSchema),
     readsUntrustedContent: z.boolean(),
     outcome: z.enum(['ran', 'refused']),
+    usageLimit: z
+      .object({
+        message: z.string(),
+        status: z.number().int(),
+        code: z.string(),
+        limitContext: z
+          .object({ resetsAt: z.string().nullable(), alternativeModel: z.string().nullable() })
+          .strict()
+          .nullable(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 const researchToolRecordSchemaCoversRecord: SameKeys<
@@ -792,6 +811,7 @@ async function runRestoredInvocation(
             db: managedUsageDb,
             connectorIds: research.connectorIds,
             fileSources: research.fileSources,
+            fileOutcome: research.fileOutcome,
             connectorPermissions: currentConnectorPermissions,
             toolApprovalPolicy: input.toolApprovalPolicy ?? DEFAULT_TOOL_APPROVAL_POLICY,
             signal: cancellation.signal,
@@ -935,6 +955,7 @@ async function runRestoredInvocation(
             processed.largeFileTurn,
             checkpoint.turnTrust ?? processed.untrustedContextPresent,
             processed.llmRequest.turnContext,
+            processed.assistantContinuationSeed,
           ),
           messages: checkpoint.messages,
           events: checkpoint.events,
@@ -961,6 +982,7 @@ async function runRestoredInvocation(
             processed.largeFileTurn,
             checkpoint.turnTrust ?? processed.untrustedContextPresent,
             processed.llmRequest.turnContext,
+            processed.assistantContinuationSeed,
           ),
           messages: checkpoint.messages,
           pendingToolCalls: checkpoint.pendingToolCalls,
@@ -989,6 +1011,7 @@ async function runRestoredInvocation(
             processed.largeFileTurn,
             checkpoint.turnTrust ?? processed.untrustedContextPresent,
             processed.llmRequest.turnContext,
+            processed.assistantContinuationSeed,
           ),
           messages: checkpoint.messages,
           pendingToolCalls: checkpoint.pendingToolCalls,
@@ -1016,6 +1039,7 @@ async function runRestoredInvocation(
             processed.largeFileTurn,
             checkpoint.turnTrust ?? processed.untrustedContextPresent,
             processed.llmRequest.turnContext,
+            processed.assistantContinuationSeed,
           ),
           messages: checkpoint.messages,
           pendingToolCalls: checkpoint.pendingToolCalls,
@@ -1045,6 +1069,7 @@ async function runRestoredInvocation(
             processed.largeFileTurn,
             checkpoint.turnTrust ?? processed.untrustedContextPresent,
             processed.llmRequest.turnContext,
+            processed.assistantContinuationSeed,
           ),
           messages: checkpoint.messages,
           pendingToolCalls: checkpoint.pendingToolCalls,

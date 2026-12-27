@@ -12,7 +12,7 @@ import {
   isReleased,
 } from '@/lib/marketing-constants';
 import { joinSurfaceNames } from '@/lib/surface-status';
-import { BILLING_PLAN_PRICING, ENTERPRISE_SSO_COMING_SOON_LABEL } from '@agiworkforce/types';
+import { BILLING_PLAN_PRICING, enterpriseSsoAvailabilityNote } from '@agiworkforce/types';
 
 const BYOK_RELEASE_SURFACES = [
   { id: 'cli', label: SURFACE_NAMES.cli },
@@ -94,9 +94,9 @@ export default function WaitlistPage() {
           <>
             <p className="s-lead">
               This list is for <strong>contract-scoped {ENTERPRISE_PLAN} access</strong>. SCIM,
-              audit export, and retention controls are built in for entitled workspaces, and single
-              sign-on is {ENTERPRISE_SSO_COMING_SOON_LABEL}; leave your email to discuss contracts,
-              custom governance, and additional capabilities beyond self-serve {TEAM_PLAN}.
+              audit export, and retention controls are built in for entitled workspaces.{' '}
+              {enterpriseSsoAvailabilityNote()} Leave your email to discuss contracts, custom
+              governance, and additional capabilities beyond self-serve {TEAM_PLAN}.
             </p>
             <p>
               You do not need this list to use AGI. The {FREE_PLAN} plan on Cloud is open by

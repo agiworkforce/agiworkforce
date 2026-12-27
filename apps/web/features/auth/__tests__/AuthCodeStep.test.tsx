@@ -77,6 +77,15 @@ describe('AuthCodeStep', () => {
     expect(props.onSubmit).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['Arabic', '١٢٣٤٥٦'],
+    ['full-width', '１２３４５６'],
+  ])('takes a code typed in %s digits', async (_script, typed) => {
+    const props = renderStep();
+    await userEvent.type(screen.getByLabelText('Code'), typed);
+    expect(props.onSubmit).toHaveBeenCalledWith('123456');
+  });
+
   it('sends a typed code once when Continue lands before the screen turns busy', async () => {
     const props = renderStep();
 

@@ -3,6 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/server/key-value', () => ({ getKeyValueStore: () => null }));
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() } }));
 
+const reportProviderAccountFault = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/server/incident/provider-account', () => ({
+  reportProviderAccountFault,
+  reportProviderAccountWorks: vi.fn(),
+}));
+
 const routeHealthMocks = vi.hoisted(() => ({
   getCredentialCooldownSnapshot: vi.fn(
     async (): Promise<Readonly<Record<string, RouteHealthSnapshot>>> => ({}),
@@ -54,6 +60,16 @@ describe('provider availability · billing exhausted', () => {
 
     expect(await getProviderAvailability('anthropic-billing-c', now + 1_000)).not.toBeNull();
     expect(await getProviderAvailability('anthropic-billing-c', now + 6 * 60 * 1000)).toBeNull();
+  });
+
+  it('reports the account, and reports nothing for a provider that is only busy', () => {
+    reportProviderAccountFault.mockReset();
+
+    markProviderDegraded('anthropic-billing-e', 'server_overload', now);
+    expect(reportProviderAccountFault).not.toHaveBeenCalled();
+
+    markProviderDegraded('anthropic-billing-e', 'billing_exhausted', now);
+    expect(reportProviderAccountFault).toHaveBeenCalledWith('anthropic-billing-e', 'unfunded');
   });
 
   it('leaves every other provider alone', async () => {

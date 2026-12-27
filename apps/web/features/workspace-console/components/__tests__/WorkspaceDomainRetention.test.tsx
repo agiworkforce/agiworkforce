@@ -80,6 +80,24 @@ describe('WorkspaceDomainRetention', () => {
     );
   });
 
+  it('says a project is deleted for going unused, not for its age', async () => {
+    bind(true, policies({ projects: { retentionDays: 90, enforced: true } }));
+    const user = userEvent.setup();
+    render(<WorkspaceDomainRetention />);
+
+    const days = screen.getByLabelText('Retention days for Projects');
+    const row = days.closest('li') as HTMLElement;
+    expect(row).toHaveTextContent(
+      'Deleted 90 days after the last chat, source or settings change, unless a schedule uses it',
+    );
+    await user.clear(days);
+    await user.type(days, '30');
+    await user.click(within(row).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent(
+      'Delete projects unused for 30 days?',
+    );
+  });
+
   it('saves turning enforcement off without a warning', async () => {
     bind(true, policies({ files: { retentionDays: 30, enforced: true } }));
     const user = userEvent.setup();

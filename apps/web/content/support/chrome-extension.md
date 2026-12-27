@@ -33,9 +33,9 @@ works in your browser.
 
 - **Auto** is the default. It clicks, types and moves between pages without
   asking, and stops to ask before the steps in the next section.
-- **Ask first** asks before every step that acts on a page. **Allow for this
-  task** on a question stops it asking about ordinary steps of that kind until
-  the task ends.
+- **Ask first** asks before every step that acts on a page. Reading an ordinary
+  page does not ask. **Allow for this task** on a question stops it asking about
+  ordinary steps of that kind until the task ends.
 
 ## What Auto still asks before
 
@@ -43,18 +43,20 @@ works in your browser.
 - Deleting or cancelling something of yours.
 - The final Submit, Send, Apply or Post.
 - Signing in, giving an app access or changing a permission.
-- Downloading a program. An ordinary document downloads without a question.
+- Downloading a program or another file that can run code. An ordinary document
+  downloads without a question.
 - Any step on a bank, health, password manager or similar site.
 
-If your own message already asks for one of these steps, Auto does not ask
+If your own message clearly asks for one of these steps, Auto does not ask
 again. "Fill it in and submit it" covers the final Submit. If you tell it to
 work without asking you, that covers every step above except a delete or
 spending money, including steps on a bank or health site. A delete needs you to
 ask for that delete, and spending money always asks. To keep the last step for
 yourself, write "fill it in but do not submit".
 
-The extension never places an order that costs you money, on any setting. It
-leaves that step, passwords, card numbers and one-time codes to you.
+The extension is built to stop before an order that costs you money, on either
+setting. It leaves that step, passwords, card numbers and one-time codes to you.
+It can miss an unusual order page, so watch it on any page with your card.
 
 ## The browser command
 

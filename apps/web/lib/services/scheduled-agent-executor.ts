@@ -221,6 +221,15 @@ export function monitorDirective(task: Pick<ScheduleTask, 'condition'>): string 
   );
 }
 
+/** The prompt already gives the present time; a late run also needs the time it was meant for. */
+export function lateRunDirective(lateFor: string | undefined): string | null {
+  if (!lateFor) return null;
+  return (
+    `This run is late: it was planned for ${lateFor}. Take the delay into account, ` +
+    'and if the task no longer makes sense now, say so instead of doing it.'
+  );
+}
+
 const SECRET_REFUSAL_CODE = 'secret_handling_blocked';
 const SECRET_REFUSAL =
   'The prompt appears to contain a secret, such as an API key or access token, and the workspace blocks secrets. Remove it and run the task again.';
@@ -1451,6 +1460,7 @@ async function runScheduledAgent(
       }),
       withheldToolsDirective(plan),
       monitorDirective(task),
+      lateRunDirective(scope.lateFor),
       SCHEDULED_TASK_DIRECTIVE,
     ]
       .filter((block): block is string => Boolean(block))

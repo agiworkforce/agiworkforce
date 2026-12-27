@@ -59,6 +59,7 @@ import { useDeveloperUsage } from '@/features/developers/hooks/use-developer-usa
 import type { DeveloperUsageFigures } from '@/features/developers/types';
 import { API_KEY_SCOPE_OPTIONS, type ApiKeyScope } from '@/lib/api-key-scopes';
 import { toUserMessage } from '@/lib/user-error-message';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import { createRequestAuthority } from '@/lib/identity/request-authority';
@@ -297,7 +298,10 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
 
     {/* API Key Generation Dialog */}
     <AlertDialog open={showAPIKeyDialog} onOpenChange={onSetShowAPIKeyDialog}>
-      <AlertDialogContent className="max-w-[calc(100vw-2rem)] border-border bg-popover p-4 sm:p-6">
+      <AlertDialogContent
+        {...ENGLISH_ONLY}
+        className="max-w-[calc(100vw-2rem)] border-border bg-popover p-4 sm:p-6"
+      >
         <AlertDialogHeader>
           <AlertDialogTitle className="text-foreground">
             {generatedAPIKey ? 'API Key Generated' : 'Generate New API Key'}
@@ -555,7 +559,7 @@ function OwnedApiKeysManager({
   const usage = usageQuery.isSuccess ? usageQuery.data : undefined;
   const createMutation = useCreateAPIKey();
   const deleteMutation = useDeleteAPIKey();
-  const { confirm, dialog } = useConfirmAction();
+  const { confirm, dialog } = useConfirmAction(ENGLISH_ONLY);
   const planTier = useKnownPlanTier();
   const [planRefusal, setPlanRefusal] = useState<{ tier: string | null } | null>(null);
   const needsUpgrade =

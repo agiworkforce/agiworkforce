@@ -1773,7 +1773,7 @@ function LibraryList(props: LibraryListProps) {
                   data-testid="library-row"
                   tabIndex={0}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
+                    if (event.key === 'Enter' && event.target === event.currentTarget) {
                       event.preventDefault();
                       props.actions.onOpen(item);
                     }

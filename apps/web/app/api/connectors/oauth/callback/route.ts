@@ -3,8 +3,10 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM,
+  CONNECTOR_OAUTH_RESULT_PREVIOUS_ACCOUNT_PARAM,
   CONNECTOR_OAUTH_RESULT_STATUS_PARAM,
   type ConnectorOAuthCallbackStatus,
+  type ConnectorPreviousAccountState,
 } from '@agiworkforce/cloud-contracts';
 
 import { getClerkAuthUser } from '@/lib/api-auth';
@@ -33,10 +35,14 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     returnPath: string,
     connectorId: string,
     status: ConnectorOAuthCallbackStatus,
+    previousAccount?: ConnectorPreviousAccountState,
   ): NextResponse => {
     const target = new URL(sanitizeConnectorReturnPath(returnPath), request.url);
     if (connectorId) target.searchParams.set(CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM, connectorId);
     target.searchParams.set(CONNECTOR_OAUTH_RESULT_STATUS_PARAM, status);
+    if (previousAccount) {
+      target.searchParams.set(CONNECTOR_OAUTH_RESULT_PREVIOUS_ACCOUNT_PARAM, previousAccount);
+    }
     return NextResponse.redirect(target);
   };
 
@@ -76,7 +82,12 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     iss: url.searchParams.get('iss') ?? undefined,
     providerError,
   });
-  return redirectTo(outcome.returnPath, outcome.connectorId, outcome.status);
+  return redirectTo(
+    outcome.returnPath,
+    outcome.connectorId,
+    outcome.status,
+    outcome.previousAccount,
+  );
 }
 
 export const GET = withPrivateNoStore(handleGet);

@@ -483,8 +483,6 @@ export async function wipeAllLocalData(options: WipeAllLocalDataOptions = {}): P
   const { deleteSetAsideStores, storage } = await import('@/lib/mmkv');
   storage.clearAll();
   await deleteSetAsideStores();
-  const { rememberForgottenSessions } = await import('@/src/features/auth/services/pendingSignOut');
-  rememberForgottenSessions();
 
   await options.afterPersistentWipe?.();
 

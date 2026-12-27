@@ -14,6 +14,7 @@ const mockKeychain = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({
   AFTER_FIRST_UNLOCK: 'after-first-unlock',
   getItemAsync: async (key: string) => mockKeychain.get(key) ?? null,
+  setItemAsync: async (key: string, value: string) => void mockKeychain.set(key, value),
   deleteItemAsync: async (key: string) => {
     mockKeychain.delete(key);
   },
@@ -39,7 +40,11 @@ import {
   INSTALL_MARKER_KEY,
   forgetKeychainAfterReinstall,
 } from '@/src/features/auth/services/reinstallReset';
-import { isForgottenSession } from '@/src/features/auth/services/pendingSignOut';
+import {
+  __resetClerkSessionRecordForTests,
+  isLoggedOutClerkSession,
+  loadClerkSessionRecord,
+} from '@/src/features/auth/services/clerkSessionRecord';
 import {
   CLERK_CLIENT_TOKEN_KEY,
   CLERK_RESOURCE_CACHE_NAMES,
@@ -51,6 +56,7 @@ beforeEach(() => {
   mockStorage.clear();
   mockStoreWasEmpty = true;
   mockKeychain.clear();
+  __resetClerkSessionRecordForTests();
   mockKeychain.set(CLERK_CLIENT_TOKEN_KEY, 'previous-install-session');
 });
 
@@ -129,6 +135,15 @@ describe('the first launch after an install', () => {
 
     await forgetKeychainAfterReinstall();
 
-    expect(isForgottenSession('sess_a') && isForgottenSession('sess_b')).toBe(true);
+    expect(isLoggedOutClerkSession('sess_a') && isLoggedOutClerkSession('sess_b')).toBe(true);
+  });
+
+  it('still refuses a session the previous install left, although nothing else names it any more', async () => {
+    mockKeychain.set('agi.clerk-sessions.v1', JSON.stringify({ loggedOut: ['sess_erased'] }));
+
+    await forgetKeychainAfterReinstall();
+    await loadClerkSessionRecord();
+
+    expect(isLoggedOutClerkSession('sess_erased')).toBe(true);
   });
 });

@@ -15,7 +15,7 @@ import {
 } from '@agiworkforce/ui/dialog';
 import { Label } from '@agiworkforce/ui/label';
 import { Switch } from '@agiworkforce/ui/switch';
-import { subscribeToClerkSessionChange } from '@/lib/clerk-session';
+import { clerkSessionSubject, subscribeToClerkSessionChange } from '@/lib/clerk-session';
 import {
   ALL_ACCEPTED_PREFERENCES,
   COOKIE_CONSENT_OPEN_EVENT,
@@ -27,6 +27,7 @@ import {
   isAnalyticsLockedByOptOutSignal,
   readAccountCookieConsent,
   readCookiePreferences,
+  reconcileCookieConsentWithAccount,
   retryCookieConsentPersistence,
   writeCookiePreferences,
   type CookiePreferences,
@@ -55,10 +56,7 @@ export const CookieConsent = () => {
 
   useEffect(() => {
     const stored = readCookiePreferences();
-    if (stored) {
-      setPreferences(stored);
-      return undefined;
-    }
+    if (stored) setPreferences(stored);
     let cancelled = false;
     let latestLookup = 0;
     const lookUpAccountDecision = (promptWhenAbsent: boolean) => {
@@ -73,12 +71,21 @@ export const CookieConsent = () => {
         if (promptWhenAbsent && !getHostBridge()) setShowBanner(true);
       });
     };
+    // The session watcher also fires on every focus, and one check per account is enough for a page.
+    let reconciledFor: string | null | undefined;
+    const reconcileOncePerAccount = () => {
+      const subject = clerkSessionSubject();
+      if (subject === reconciledFor) return;
+      reconciledFor = subject;
+      void reconcileCookieConsentWithAccount();
+    };
     const timer = setTimeout(() => {
-      if (readCookiePreferences()) return;
-      lookUpAccountDecision(true);
+      if (readCookiePreferences()) reconcileOncePerAccount();
+      else lookUpAccountDecision(true);
     }, PROMPT_DELAY_MS);
     const unsubscribe = subscribeToClerkSessionChange(() => {
-      if (!readCookiePreferences()) lookUpAccountDecision(false);
+      if (readCookiePreferences()) reconcileOncePerAccount();
+      else lookUpAccountDecision(false);
     });
     return () => {
       cancelled = true;

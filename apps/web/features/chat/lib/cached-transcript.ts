@@ -180,8 +180,10 @@ export function reconcileCachedTranscript(input: {
   cachedLeafId: string | null;
   loaded: readonly Message[];
   serverLeafId: string | null;
+  /** Rows a send without an answer was to replace; they go when the server did replace them. */
+  replacedIds?: readonly string[];
 }): { rows: Message[]; leafId: string | null } | null {
-  const { before, cached, cachedLeafId, serverLeafId } = input;
+  const { before, cached, cachedLeafId, serverLeafId, replacedIds = [] } = input;
   // This tab can stand on a turn of a chat the server still reads in a line, and
   // its path back needs the parents that reading implies.
   const loaded =
@@ -194,8 +196,12 @@ export function reconcileCachedTranscript(input: {
     // Deleted here while the read was under way.
     return before.ids.has(row.id) ? [] : [row];
   });
+  const addedElsewhere = current.some((row) => !cachedById.has(row.id));
   const unsent = cached.filter(
-    (row) => !loadedIds.has(row.id) && (row.isStreaming || !before.saved.has(row.id)),
+    (row) =>
+      !loadedIds.has(row.id) &&
+      (row.isStreaming || !before.saved.has(row.id)) &&
+      !(addedElsewhere && replacedIds.includes(row.id)),
   );
 
   const threaded = cachedLeafId !== null || !readsInLine(current, serverLeafId);
@@ -216,7 +222,6 @@ export function reconcileCachedTranscript(input: {
 
   const keepsReader = cachedLeafId !== null && rows.some((row) => row.id === cachedLeafId);
   const lastUnsent = unsent.at(-1);
-  const addedElsewhere = current.some((row) => !cachedById.has(row.id));
   let leafId = serverLeafId;
   if (!threaded) leafId = null;
   else if (keepsReader && (lastUnsent || !addedElsewhere)) leafId = cachedLeafId;

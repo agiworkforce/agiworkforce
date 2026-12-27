@@ -17,6 +17,9 @@ import {
   recordConsentBatch,
 } from '@/lib/server/consent-records';
 import { getClerkAuthUser } from '@/lib/api-auth';
+import { PRODUCT_ANALYTICS_CONSENT_PURPOSE } from '@agiworkforce/types';
+import { getNeonDb } from '@/lib/server/neon-db';
+import { workspacesPermitProductAnalytics } from '@/lib/services/organization-policy-gate';
 import {
   grantedUnderGlobalPrivacyControl,
   readGlobalPrivacyControlHeader,
@@ -33,18 +36,33 @@ const RecordConsentSchema = z.object({
   noticeVersion: z.string().min(1).max(32),
 });
 
+/** An unreadable policy withholds analytics: the browser reads an absent purpose as a lifted block. */
+async function purposesWithheldByWorkspace(userId: string): Promise<string[]> {
+  try {
+    const permitted = await workspacesPermitProductAnalytics(getNeonDb(), userId);
+    return permitted ? [] : [PRODUCT_ANALYTICS_CONSENT_PURPOSE];
+  } catch (error) {
+    logger.warn({ error, userId }, 'Workspace analytics policy could not be read');
+    return [PRODUCT_ANALYTICS_CONSENT_PURPOSE];
+  }
+}
+
 async function handleGet(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'default');
   if (rateLimitResponse) return rateLimitResponse;
 
   const { userId } = await getClerkAuthUser(request);
 
-  const records = await readUserConsents(userId);
+  const [records, withheldByWorkspace] = await Promise.all([
+    readUserConsents(userId),
+    purposesWithheldByWorkspace(userId),
+  ]);
 
   return NextResponse.json({
     noticeVersion: CURRENT_NOTICE_VERSION,
     purposes: CONSENT_PURPOSES,
     consents: records,
+    withheldByWorkspace,
   });
 }
 

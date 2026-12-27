@@ -3,6 +3,7 @@ const mockClearAuthSession = jest.fn();
 const mockSecureFetch = jest.fn();
 const mockStopPushDelivery = jest.fn();
 const mockGetDeviceId = jest.fn();
+const mockSetKeychainItem = jest.fn();
 const mockDeleteKeychainItem = jest.fn();
 const mockExec = jest.fn();
 const mockCloseDb = jest.fn();
@@ -32,7 +33,7 @@ jest.mock('../services/secureFetch', () => ({
 jest.mock('../lib/deviceId', () => ({ getDeviceId: () => mockGetDeviceId() }));
 jest.mock('expo-secure-store', () => ({
   AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 'after-first-unlock',
-  setItemAsync: jest.fn(),
+  setItemAsync: (...args: unknown[]) => mockSetKeychainItem(...args),
   getItemAsync: async () => null,
   deleteItemAsync: (...args: unknown[]) => mockDeleteKeychainItem(...args),
 }));
@@ -248,7 +249,7 @@ describe('local wipe cleanup ordering', () => {
     expect(mockDeleteKeychainItem).toHaveBeenCalledWith('__clerk_client_jwt', expect.any(Object));
   });
 
-  it('writes down after the erase which sessions it could not end, so they are not shown again', async () => {
+  it('writes down outside the storage it erases which sessions it could not end, so they are not shown again', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     mockEndSession.mockImplementation(() => {
       throw new TypeError('Network request failed');
@@ -257,7 +258,11 @@ describe('local wipe cleanup ordering', () => {
     await wipeAllLocalData();
 
     expect(mockClearMmkv).toHaveBeenCalledTimes(1);
-    expect(mockMarkers.get('sign-out.forgotten-sessions:v1')).toBe('["sess_a"]');
+    expect(mockSetKeychainItem).toHaveBeenCalledWith(
+      'agi.clerk-sessions.v1',
+      '{"loggedOut":["sess_a"]}',
+      expect.any(Object),
+    );
     expect(useAuthStore.getState().isClerkSignedIn).toBe(false);
     warn.mockRestore();
   });

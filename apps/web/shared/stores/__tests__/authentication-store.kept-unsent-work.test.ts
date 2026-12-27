@@ -741,6 +741,7 @@ describe('what is remembered of the session', () => {
     const endsAt = Date.now() + HOUR;
     serverSession = { id: 'sess-1', endsAt };
     const page = await openPage();
+    await vi.waitFor(() => expect(localStorage.getItem('agi.session-note')).toContain(`${endsAt}`));
     leaveWorkBehind(page);
     const { noteSessionEnd } = await import('../session-note');
     noteSessionEnd();

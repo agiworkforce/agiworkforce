@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm, type Resolver } from 'react-hook-form';
 import { ChevronRight, LogOut } from 'lucide-react';
 import { useConfirmAction } from '@agiworkforce/ui';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useUserSettings, useUpdateSettings } from '@features/settings/hooks/use-settings-queries';
 import {
@@ -65,7 +66,7 @@ function saysHowFarItCame(data: unknown): boolean {
 }
 
 function SessionsPanel() {
-  const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
   const { withStepUp, dialog: stepUpDialog } = useStepUp();
   const logout = useAuthStore((s) => s.logout);
   const sessionHasEnded = useSessionEndCheck();
@@ -295,7 +296,10 @@ export function SecuritySection({
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
+    <div
+      {...ENGLISH_ONLY}
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}
+    >
       <div>
         <h1
           style={{

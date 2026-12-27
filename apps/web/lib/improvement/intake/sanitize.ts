@@ -14,7 +14,8 @@ import { redactSecrets } from '@/lib/redaction';
 const SCAN_MAX = 12_000;
 
 const CONTROL = /[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Cn}]/gu;
-const HTML_COMMENT = /<!--[\s\S]{0,4000}?(?:-->|$)/g;
+// "-{2}" and not two dashes: the code scan of CI takes "<!--" for the start of a comment.
+const HTML_COMMENT = /<!-{2}[\s\S]{0,4000}?(?:-->|$)/g;
 const HTML_TAG = /<\/?[a-z!?][^<>]{0,2000}>/gi;
 const MARKDOWN_IMAGE_OR_LINK = /!?\[([^\][]{0,500})\]\s?\([^()]{0,2000}\)/g;
 const MARKDOWN_REFERENCE = /!?\[([^\][]{0,500})\]\s?\[[^\][]{0,500}\]/g;

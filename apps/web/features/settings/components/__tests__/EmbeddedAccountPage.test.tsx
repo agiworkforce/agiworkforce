@@ -60,20 +60,23 @@ vi.mock('@shared/stores/authentication-store', async (importOriginal) => ({
 }));
 
 vi.mock('@shared/stores/web-auth-store', () => ({
-  useBillingStore: (selector: (state: unknown) => unknown) =>
-    selector({
-      initialized: true,
-      subscription: {
-        tier: 'premium',
-        display_name: 'Premium',
-        status: 'active',
-        current_period_end: null,
-        cancel_at_period_end: false,
-        plan_name: 'Premium',
-        subscription_source: 'stripe',
-      },
-      capabilityDocument: null,
-    }),
+  useBillingStore: Object.assign(
+    (selector: (state: unknown) => unknown) =>
+      selector({
+        initialized: true,
+        subscription: {
+          tier: 'premium',
+          display_name: 'Premium',
+          status: 'active',
+          current_period_end: null,
+          cancel_at_period_end: false,
+          plan_name: 'Premium',
+          subscription_source: 'stripe',
+        },
+        capabilityDocument: null,
+      }),
+    { subscribe: () => () => undefined, getState: () => ({ subscription: null }) },
+  ),
 }));
 
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
@@ -82,10 +85,12 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
 }));
 
 import AccountSettingsPage from '@/app/settings/account/page';
+import PrivacySettingsPage from '@/app/settings/privacy/page';
 import SecuritySettingsPage from '@/app/settings/security/page';
 import { queryKeys } from '@shared/stores/query-client';
 import { helpArticlePath } from '@/lib/support/help-paths';
 import { settingsSectionPath } from '@/features/settings/lib/web-settings-sections';
+import { AccountDataOnlySettings } from '../AccountDataOnlySettings';
 import { EMBEDDED_ACCOUNT_SECTIONS } from '../EmbeddedAccountPage';
 import { EmbeddedPageProvider } from '@shared/components/layout/EmbeddedPage';
 
@@ -219,6 +224,30 @@ describe('the account pages the phone app opens', () => {
     renderPage(<AccountSettingsPage />);
 
     expect(await screen.findByTestId('delete-account-plan-note')).toHaveTextContent('Premium');
+  });
+});
+
+describe('the pages an account keeps when the age step closed the product to it', () => {
+  it.each([
+    ['/settings/account', () => <AccountSettingsPage />, 'Delete account'],
+    ['/settings/privacy', () => <PrivacySettingsPage />, 'Export data'],
+  ])('%s shows its control in place and links to the other three', async (path, page, control) => {
+    at(path, false);
+    renderPage(<AccountDataOnlySettings enabled>{page()}</AccountDataOnlySettings>);
+
+    expect((await screen.findAllByText(control)).length).toBeGreaterThan(0);
+    const nav = screen.getByRole('navigation', { name: 'Settings' });
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((tab) => tab.getAttribute('href')),
+    ).toEqual([
+      '/settings/account',
+      '/settings/security',
+      '/settings/privacy',
+      '/settings/billing',
+    ]);
+    expect(mocks.routerReplace).not.toHaveBeenCalled();
   });
 });
 

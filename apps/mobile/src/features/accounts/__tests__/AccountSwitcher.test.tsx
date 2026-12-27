@@ -179,6 +179,7 @@ import {
   endCloudAccountAddition,
   isCloudAccountAdditionOpenFor,
 } from '@/src/features/auth/services/accountAddition';
+import { __resetClerkSessionRecordForTests } from '@/src/features/auth/services/clerkSessionRecord';
 import { __resetPushTokenAccountLifecycleForTests } from '@/src/features/auth/services/pushTokenAccountLifecycle';
 import { usePushTokenAccountRegistration } from '@/src/features/auth/hooks/usePushTokenAccountRegistration';
 import {
@@ -306,6 +307,7 @@ describe('accounts signed in on this phone', () => {
     clearPostAuthIntent();
     endCloudAccountAddition({ cancelled: false });
     __resetPushTokenAccountLifecycleForTests();
+    __resetClerkSessionRecordForTests();
     mockRegisterForPush.mockResolvedValue('expo-push-token');
     useAccountSwitchStore.setState({ switchingTo: null });
     jest.spyOn(api, 'get').mockImplementation(() => new Promise(() => undefined));
@@ -408,6 +410,29 @@ describe('accounts signed in on this phone', () => {
       expect.any(Array),
     );
     expect(signInService.ended).toEqual([]);
+  });
+
+  it.each([
+    ['tells the person when nobody could confirm the log-out, and keeps the account', false],
+    ['says nothing more when the session is over', true],
+  ])('%s', async (_label, reachable) => {
+    signInFirstAccount({ multiSession: false });
+    signInService.reachable = reachable;
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+
+    const screen = render(<SettingsTabScreen />);
+    fireEvent.press(screen.getByLabelText('Log out'));
+    const confirm = (alert.mock.calls[0]?.[2] ?? []).find((button) => button.text === 'Log out');
+    await act(async () => {
+      confirm?.onPress?.();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    await waitFor(() => expect(mockClerk.session === null).toBe(reachable));
+    expect(alert.mock.calls.slice(1).map(([title]) => title)).toEqual(
+      reachable ? [] : ['We could not confirm that you are logged out'],
+    );
+    expect(useAuthStore.getState().isClerkSignedIn).toBe(!reachable);
   });
 
   it('opens account confirmation if the chosen account still needs to confirm its age', async () => {

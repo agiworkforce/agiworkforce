@@ -95,7 +95,7 @@ First run: to confirm
 | 1 | Wait 8 s | The model name in the picture changes by itself a few times and then stops | 10 s |
 | 2 | Click the model name button in the picture | A list "Model" opens or closes: "Let the app choose" with "Auto", then groups of models | 3 s |
 | 3 | Click a model that is not "Auto" | Its name and maker show with "Context", "Per 1M tokens" and "Included in" | 3 s |
-| 4 | Click the arrow button ("Show the example answer") | A question about the EU AI Act and an example answer show, with "Sent on Auto. In the app, every answer names the model that wrote it." | 3 s |
+| 4 | Click the arrow button ("Show the example answer") | A question about the EU AI Act and an example answer show, with "Sent on Auto. In the web app, each answer names the model that wrote it, except in Research." | 3 s |
 | 5 | Click "Ask again" | The empty chat and the model list return | 3 s |
 | 6 | Scroll to "What you can do with it" | A window stays while the text moves: chat, research, projects, artifacts, multi-step tasks, memory, each with an "About …" link | 8 s |
 | 7 | Scroll to "Pick a model yourself or let Auto pick one for each request" | A running line of model names with facts under it: maker, "Context window", "Per 1M tokens in, out", "Reads …" | 5 s |

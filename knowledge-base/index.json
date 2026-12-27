@@ -2248,7 +2248,7 @@
    "type": "feature",
    "title": "Sources, uploads and screen share",
    "path": "20-features/010-modal-and-dialog-inventory/F010-06-sources-uploads-and-screen-share.md",
-   "words": 3319,
+   "words": 3316,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3148,7 +3148,7 @@
    "type": "feature",
    "title": "Copy, read aloud, share, export and save",
    "path": "20-features/017-assistant-message-components/F017-05-copy-read-aloud-share-export-and-save.md",
-   "words": 2763,
+   "words": 2769,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5428,7 +5428,7 @@
    "type": "feature",
    "title": "Notebook notes",
    "path": "20-features/037-notebook-and-knowledge-workspace-product/F037-09-notebook-notes.md",
-   "words": 2375,
+   "words": 2387,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6468,7 +6468,7 @@
    "type": "feature",
    "title": "Progress and stop",
    "path": "20-features/046-video-generation-studio/F046-03-progress-and-stop.md",
-   "words": 3638,
+   "words": 3705,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8558,7 +8558,7 @@
    "type": "feature",
    "title": "Event triggers and webhooks",
    "path": "20-features/063-routines-schedules-and-triggers/F063-05-event-triggers-and-webhooks.md",
-   "words": 3651,
+   "words": 3717,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8578,7 +8578,7 @@
    "type": "feature",
    "title": "Pause, resume, edit, delete, share",
    "path": "20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md",
-   "words": 5482,
+   "words": 5535,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8798,7 +8798,7 @@
    "type": "feature",
    "title": "Files, search, editor, diagnostics and selected-code context",
    "path": "20-features/066-coding-workspace-frontend/F066-03-files-search-editor-diagnostics-and-selected-code.md",
-   "words": 3183,
+   "words": 3141,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8888,7 +8888,7 @@
    "type": "feature",
    "title": "Continue, share and move sessions",
    "path": "20-features/066-coding-workspace-frontend/F066-12-continue-share-and-move-sessions.md",
-   "words": 3224,
+   "words": 3264,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10398,7 +10398,7 @@
    "type": "feature",
    "title": "Usage meters and reset times",
    "path": "20-features/082-usage-dashboard-and-limit-ui/F082-02-usage-meters-and-reset-times.md",
-   "words": 3087,
+   "words": 3091,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13718,7 +13718,7 @@
    "type": "feature",
    "title": "Projects: saved sources and answers",
    "path": "20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-06-projects-saved-sources-and-answers.md",
-   "words": 3349,
+   "words": 3364,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13888,7 +13888,7 @@
    "type": "system",
    "title": "Agents, tools and automation",
    "path": "40-systems/agents-tools-and-automation.md",
-   "words": 1701,
+   "words": 1784,
    "has_metadata": true,
    "last_reviewed": "2026-12-26",
    "revision": "2f6f18bcec"
@@ -13998,7 +13998,7 @@
    "type": "system",
    "title": "Memory, projects and context",
    "path": "40-systems/memory-projects-and-context.md",
-   "words": 5675,
+   "words": 5740,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14058,7 +14058,7 @@
    "type": "system",
    "title": "AGI Subscription: plans, entitlements, usage and limits",
    "path": "40-systems/subscriptions-entitlements-and-usage.md",
-   "words": 8650,
+   "words": 8663,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14068,7 +14068,7 @@
    "type": "system",
    "title": "Sync, continuity and notifications",
    "path": "40-systems/sync-and-continuity.md",
-   "words": 5971,
+   "words": 6036,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14078,7 +14078,7 @@
    "type": "system",
    "title": "Voice, images and video",
    "path": "40-systems/voice-and-media.md",
-   "words": 6390,
+   "words": 6678,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14518,7 +14518,7 @@
    "type": "engineering",
    "title": "Deployment",
    "path": "60-engineering/deployment.md",
-   "words": 3591,
+   "words": 3637,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -14538,9 +14538,9 @@
    "type": "engineering",
    "title": "Database migrations",
    "path": "60-engineering/migrations.md",
-   "words": 2711,
+   "words": 3050,
    "has_metadata": true,
-   "last_reviewed": "2026-12-05",
+   "last_reviewed": "2026-12-26",
    "revision": "a331aff2e6"
   },
   {
@@ -14558,7 +14558,7 @@
    "type": "engineering",
    "title": "Recovery",
    "path": "60-engineering/recovery.md",
-   "words": 4802,
+   "words": 5152,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"

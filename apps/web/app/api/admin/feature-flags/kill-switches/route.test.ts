@@ -85,6 +85,8 @@ vi.mock('@/lib/server/audit-last-change', async (importOriginal) => ({
   ...audits,
 }));
 
+import { modelRegistry } from '@agiworkforce/model-registry';
+import { getModelMetadataById, normalizeModelId } from '@agiworkforce/types';
 import { killSwitchConfirmation } from '@/features/admin/lib/operator-actions';
 import { CEO_VIEWER } from '@/lib/server/audit-last-change';
 import { killSwitchReleaseConfirmation } from '@/features/admin/lib/kill-switch-phrase';
@@ -96,6 +98,13 @@ import {
   userIdOf,
   type ActorName,
 } from '../../__tests__/staff-actors';
+import {
+  describeKillSwitchKey,
+  killSwitchDefinition,
+  modelKillSwitchKey,
+  providerKillSwitchKey,
+  routeKillSwitchKey,
+} from '@/lib/feature-flags/kill-switches';
 import { DELETE as clearRange, GET as list, POST as engage } from './route';
 
 const SUBJECT = 'can_use_voice';
@@ -576,5 +585,118 @@ describe('kill switches by staff role', () => {
 
     expect((await engage(request404)).status).toBe(403);
     expect(mocks.setFlagKillSwitch).not.toHaveBeenCalled();
+  });
+});
+
+describe('switching a model, provider or route off and back on', () => {
+  const MODEL_KEYS = Object.keys(modelRegistry.models);
+  const ROUTES: Record<string, { provider: string }> = modelRegistry.routes;
+  const READ_KEYS = [
+    ...MODEL_KEYS.map(modelKillSwitchKey),
+    ...Object.keys(ROUTES).map(routeKillSwitchKey),
+    ...new Set(Object.values(ROUTES).map((route) => providerKillSwitchKey(route.provider))),
+  ];
+  const providerIds = MODEL_KEYS.flatMap((key) => {
+    const apiModelId = getModelMetadataById(key)?.apiModelId;
+    return apiModelId &&
+      normalizeModelId(apiModelId) === key &&
+      !READ_KEYS.includes(modelKillSwitchKey(apiModelId))
+      ? [{ apiModelId, key }]
+      : [];
+  });
+
+  function send(scope: string, subject: string, engaged: boolean) {
+    const phrase = engaged ? killSwitchConfirmation : killSwitchReleaseConfirmation;
+    return engage(request('POST', { scope, subject, engaged, confirm: phrase(subject) }));
+  }
+
+  beforeEach(() => {
+    mocks.ensureFlagDefinition.mockImplementation(async (input: { key: string }) => ({
+      ...STORED,
+      ...input,
+    }));
+    mocks.setFlagKillSwitch.mockImplementation(async (key: string, killSwitch: boolean) => ({
+      ...STORED,
+      key,
+      killSwitch,
+    }));
+  });
+
+  function storeSwitchedOff(key: string) {
+    const stored = { ...STORED, ...killSwitchDefinition(key, key), killSwitch: true };
+    mocks.listFlagDefinitions.mockResolvedValue([stored] as never);
+    mocks.ensureFlagDefinition.mockResolvedValue(stored);
+  }
+
+  it('refuses the id a provider uses and names the catalog id, since no reader reads the first', async () => {
+    expect(providerIds.length).toBeGreaterThan(0);
+    const { apiModelId, key } = providerIds[0]!;
+
+    const response = await send('model', apiModelId, true);
+
+    expect(response.status).toBe(400);
+    expect(JSON.stringify(await response.json())).toContain(key);
+    expect(mocks.setFlagKillSwitch).not.toHaveBeenCalled();
+  });
+
+  it('refuses a provider no route runs through', async () => {
+    const response = await send('provider', 'ollama', true);
+
+    expect(response.status).toBe(400);
+    expect(mocks.setFlagKillSwitch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['model', MODEL_KEYS],
+    ['route', Object.keys(ROUTES)],
+    ['provider', [...new Set(Object.values(ROUTES).map((route) => route.provider))]],
+  ])('switches off every %s under a key the inference reader reads', async (scope, subjects) => {
+    for (const subject of subjects) {
+      mocks.setFlagKillSwitch.mockClear();
+      expect((await send(scope, subject, true)).status).toBe(200);
+      expect(READ_KEYS).toContain(mocks.setFlagKillSwitch.mock.calls[0]?.[0]);
+    }
+  });
+
+  it('switches every one back on, and off again, from the subject the list shows', async () => {
+    for (const key of READ_KEYS) {
+      const { scope, subject } = describeKillSwitchKey(key);
+      storeSwitchedOff(key);
+      mocks.setFlagKillSwitch.mockClear();
+      expect((await send(scope, subject, false)).status).toBe(200);
+      expect(mocks.setFlagKillSwitch).toHaveBeenCalledWith(key, false);
+
+      mocks.listFlagDefinitions.mockResolvedValue([]);
+      mocks.ensureFlagDefinition.mockResolvedValue({ ...STORED, key });
+      expect((await send(scope, subject, true)).status).toBe(200);
+      expect(mocks.setFlagKillSwitch).toHaveBeenCalledWith(key, true);
+    }
+  });
+
+  it('switches back on a subject the catalog no longer holds', async () => {
+    storeSwitchedOff('model.retired-model');
+
+    expect((await send('model', 'retired-model', false)).status).toBe(200);
+    expect(mocks.setFlagKillSwitch).toHaveBeenCalledWith('model.retired-model', false);
+  });
+
+  it('answers not found, before asking for a proof, when that switch is not stored', async () => {
+    mocks.listFlagDefinitions.mockResolvedValue([]);
+
+    const response = await engage(
+      request(
+        'POST',
+        {
+          scope: 'model',
+          subject: 'retired-model',
+          engaged: false,
+          confirm: killSwitchReleaseConfirmation('retired-model'),
+        },
+        { proof: false },
+      ),
+    );
+
+    expect(response.status).toBe(404);
+    expect(mocks.ensureFlagDefinition).not.toHaveBeenCalled();
   });
 });

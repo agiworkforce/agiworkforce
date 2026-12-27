@@ -201,7 +201,14 @@ describe('D-02: a pending cancellation is stored however Stripe states it', () =
       metadata: { plan_tier: 'premium', user_id: 'user_123' },
     });
 
-    await dispatchStripeEvent(db, {} as Stripe, event);
+    await dispatchStripeEvent(
+      db,
+      {
+        invoices: { list: async () => ({ data: [] }) },
+        subscriptions: { retrieve: async () => event.data.object },
+      } as unknown as Stripe,
+      event,
+    );
 
     const insert = calls.find((call) => call.sql.includes('insert into subscriptions'));
     expect(insert?.params[9]).toBe(true);
@@ -218,7 +225,10 @@ describe('D-08: a same-second snapshot is replaced by the live subscription', ()
 
     await dispatchStripeEvent(
       db,
-      { subscriptions: { retrieve } } as unknown as Stripe,
+      {
+        invoices: { list: async () => ({ has_more: false, data: [] }) },
+        subscriptions: { retrieve },
+      } as unknown as Stripe,
       subscriptionEvent(NOW_SECONDS, { cancel_at: null, canceled_at: null }),
     );
 
@@ -235,7 +245,10 @@ describe('D-08: a same-second snapshot is replaced by the live subscription', ()
 
     await dispatchStripeEvent(
       db,
-      { subscriptions: { retrieve } } as unknown as Stripe,
+      {
+        invoices: { list: async () => ({ has_more: false, data: [] }) },
+        subscriptions: { retrieve },
+      } as unknown as Stripe,
       subscriptionEvent(NOW_SECONDS),
     );
 
@@ -252,7 +265,10 @@ describe('D-08: a same-second snapshot is replaced by the live subscription', ()
 
     await dispatchStripeEvent(
       db,
-      { subscriptions: { retrieve } } as unknown as Stripe,
+      {
+        invoices: { list: async () => ({ has_more: false, data: [] }) },
+        subscriptions: { retrieve },
+      } as unknown as Stripe,
       subscriptionEvent(NOW_SECONDS),
     );
 

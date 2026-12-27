@@ -137,6 +137,21 @@ beforeEach(() => {
 });
 
 describe('ResearchRunCard over a recorded run', () => {
+  it('says why a search that failed was not researched', () => {
+    const reason = 'The search failed, so this was not researched';
+    const failed = {
+      x_research_plan: {
+        steps: [
+          { id: 'plan-1', type: 'search', description: 'Prices', status: 'failed', note: reason },
+        ],
+      },
+    } as StreamDelta;
+    render(<ResearchRunCard research={replay([...PROGRESS, failed])} isStreaming />);
+
+    expect(screen.getByText(reason)).toBeTruthy();
+    expect(screen.getByLabelText(`Prices. Failed. ${reason}`)).toBeTruthy();
+  });
+
   it('lets the run read a connected app the user picks', async () => {
     mockFetchConnectorDirectory.mockResolvedValue({
       connectors: [

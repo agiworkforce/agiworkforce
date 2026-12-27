@@ -230,7 +230,7 @@ First run: to confirm
 | 11 | Type `example.com` in "Site to add" | The words stand in the field | 2 s |
 | 12 | Click "Add" | A chip with an x ("Remove example.com from this research run") | 5 s |
 | 13 | Click the x of the chip | The chip is gone; a run held to one site ends at once on this stack with "No web search was available on this route" | 3 s |
-| 14 | Click "Start" | "Searching the web", then "Writing report"; the running card has "Steer" and "Pause" ("Pause this research after the current step") | 120 s |
+| 14 | Click "Start" | "Searching the web", then "Writing report"; the running card has "Steer" and "Pause" ("Pause this research after the current step"); with "My files" added as a source a step "Search your files", and under it "Nothing matched in your files that are ready to search" or "Your files could not be searched" when none was read; a search that failed says "The search failed, so this was not researched" | 120 s |
 | 15 | Type `focus on prices` in "Guidance for the rest of this research", which "Steer" opens | The words stand in the field | 2 s |
 | 16 | Click "Send" | "Sending…", then "Your guidance is applied when the current step finishes…", a step "Your guidance" | 20 s |
 | 17 | Click "Pause" | "Pausing…" then "Research paused" with "Resume" ("Resume this research from where it stopped") | 60 s |
@@ -247,7 +247,7 @@ First run: to confirm
 | 28 | Open the panel ("Open sources panel") | "Activity", "Sources", "Report", "Library"; memories with "Manage memory"; "Close sources panel" | 5 s |
 | 29 | Click "Library" | The bare list of saved reports of all your chats ("Deep Research runs are saved here across all of your chats" when there are none); a paused one says "paused"; "Load older reports" ("Loading…"). "All reports" is the way back inside an opened report | 10 s |
 
-A run that stops says "Research failed" with "Retry" ("Retry this research run", "Retrying…"), "Research stopped", "Plan not started" or "Plan cancelled" with "Start again". A missing permission shows "Enable". After a run you can "Send as new message". The report may list "Gaps", "Planned questions" as "Answered" or "Not answered". "Deep research: " and the question names it.
+A run that stops says "Research failed" with "Retry" ("Retry this research run", "Retrying…"), "Research stopped", "Plan not started" or "Plan cancelled" with "Start again". When a limit or the network refuses "Retry", "Resume" or a plan's start, the earlier research stays in the chat with the same button. "Retry" and "Resume" search every planned question that was not answered, those the run never reached included. A missing permission shows "Enable". After a run you can "Send as new message". The report may list "Gaps", "Planned questions" as "Answered" or "Not answered". "Deep research: " and the question names it.
 
 The asking card's own field is read aloud "Your answer", a plan step "Research step 2" (its number), and "Download" offers "Markdown", "PDF" and "Word". More names on these controls: "Pausing after the current step", "Add a focus, a question or a source to cover", "Guidance for the rest of this research, optional", "Add guidance for the rest of the research (optional)", "Run this research again for current sources", "Turn this report into an artifact", "Save this report to your library", "Read report full screen", "Close research report".
 
@@ -323,7 +323,7 @@ First run: to confirm
 | 11 | Click "Cancel" | A dialog "Cancel this background task?" with "Cancel task" and "Keep running" | 2 s |
 | 12 | Click "Keep running" | The dialog closes and the task still runs | 2 s |
 | 13 | Click "Cancel" | The dialog "Cancel this background task?" again | 2 s |
-| 14 | Click "Cancel task" | The dialog closes and the task is cancelled | 10 s |
+| 14 | Click "Cancel task" | The dialog closes and the task is cancelled. In a chat whose task ended weeks ago the row says "Status no longer kept", with no spinner and no "Cancel" | 10 s |
 | 15 | Type a task for the agent to run | The words are in the box | 5 s |
 | 16 | Press Return | No "Plan" card asks before the work starts: the web app starts at once. "Plan" with "Edit any step before the task starts…", "Add a step", "Remove this step", "Start task" and "Cancel" comes only for a task another program sent with plan review; BLOCKED. After a failed step: "Retry from this step" | 60 s |
 | 17 | Type `QA tool draft_plugin {"name":"qa-one","description":"Greets people","skills":[{"name":"qa-one-skill","description":"Says hello when asked","instructions":"Say hello politely."}]}` | The words are in the box | 5 s |

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 
 type NextServerModule = typeof import('next/server');
 type EscalationEmailModule = typeof import('@/lib/support/handoff/escalation-email');
@@ -113,7 +113,14 @@ function makeRequest(body: unknown) {
   }) as never;
 }
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 beforeEach(() => {
+  // CI names its own commit, which the server would store as the release that served a report.
+  for (const name of ['AGI_RELEASE_SHA', 'VERCEL_GIT_COMMIT_SHA', 'GITHUB_SHA'])
+    vi.stubEnv(name, '');
   vi.clearAllMocks();
   afterResponse.splice(0);
   mockOptionalUser.mockResolvedValue(null);
@@ -497,7 +504,6 @@ describe('POST /api/mobile/feedback with a screenshot, device model and conversa
     vi.stubEnv('AGI_RELEASE_SHA', '3e54a1b2c3d4e5f60718293a4b5c6d7e8f901234');
     const apiKey = `sk-${'A'.repeat(40)}`;
     await POST(makeRequest({ type: 'bug', message: `It refused my key ${apiKey}` }));
-    vi.unstubAllEnvs();
 
     expect(insertedParams()[2]).toBe('It refused my key [redacted:api-key]');
     expect(insertedMetadata()['server_release']).toBe('3e54a1b2c3d4e5f60718293a4b5c6d7e8f901234');

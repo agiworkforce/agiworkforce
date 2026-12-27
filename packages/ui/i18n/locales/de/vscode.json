@@ -250,7 +250,7 @@
   "project.chats_one": "{count} Chat",
   "project.chats_other": "{count} Chats",
   "project.lastUsed": "zuletzt verwendet: {date}",
-  "project.deleteEverywhere": "„{title}“ verschwindet aus der Web-App, der CLI, der mobilen App und allen anderen Clients.",
+  "project.deleteEverywhere": "„{title}“ verschwindet aus der Web-App, der CLI, der mobilen App und allen anderen Clients. Die Erinnerungen des Projekts werden mit ihm gelöscht.",
   "project.deleteKnowledge_one": "{count} Wissensdatei wird mit dem Projekt gelöscht und kann nicht wiederhergestellt werden.",
   "project.deleteKnowledge_other": "{count} Wissensdateien werden mit dem Projekt gelöscht und können nicht wiederhergestellt werden.",
   "project.keepConversations_one": "{count} Unterhaltung bleibt erhalten, verlässt aber das Projekt und verliert dessen Anweisungen und Wissen.",

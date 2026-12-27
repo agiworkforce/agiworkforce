@@ -1,9 +1,15 @@
 import { Alert, AppState, type NativeEventSubscription } from 'react-native';
 import { api } from './api';
 import { ApiHttpError } from './apiErrors';
-import { managedCloudProjects } from './managedCloudProjects';
+import { managedCloudProjects, managedCloudProjectsIn } from './managedCloudProjects';
+import {
+  isPersonalWorkspace,
+  workspaceRequest,
+  workspaceScopeOf,
+  type WorkspaceScope,
+} from './workspaceScope';
 import { agiNativeColors } from '@agiworkforce/design-tokens';
-import type { ProjectSyncPushItem } from '@agiworkforce/cloud-contracts';
+import type { ProjectSyncPushItem, ProjectsSyncPushResponse } from '@agiworkforce/cloud-contracts';
 import { FEATURES } from '@/lib/v1FeatureFlags';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useChatCloudMessageStore } from '@/stores/chat/chatCloudMessageStore';
@@ -30,6 +36,8 @@ import { useMemorySyncStateStore } from '@/stores/memory/memorySyncStateStore';
 import { useCloudProjectStore, type CloudProject } from '@/stores/projects/cloudProjectStore';
 import { useProjectSyncStateStore } from '@/stores/projects/projectSyncStateStore';
 import { confirmPendingProjectOnlyMemory } from '@/src/features/projects/service';
+import { fetchWorkspaceOverview } from '@/src/features/team/service';
+import { joinPulledRows } from '@/stores/workspaceRows';
 import { useCloudSettingsStore } from '@/stores/settings/cloudSettingsStore';
 import { useSettingsSyncStateStore } from '@/stores/settings/settingsSyncStateStore';
 import {
@@ -452,36 +460,51 @@ const messagePort: MessageStorePort = {
   },
 };
 
-export function applyConversationDeltas(deltas: ConversationWireDelta[]): void {
+export function applyConversationDeltas(
+  deltas: ConversationWireDelta[],
+  workspaceScope?: string,
+): void {
   const dirtyIds = useCloudSyncStateStore.getState().dirtyConversationIds;
   applyConversationDeltasCore(conversationPort, deltas, dirtyIds);
+  if (workspaceScope === undefined || deltas.length === 0) return;
+  const organizationId = isPersonalWorkspace(workspaceScope) ? null : workspaceScope;
+  const pulledIds = new Set(deltas.map((delta) => delta.id));
+  useChatCloudMessageStore.setState((state) => ({
+    conversations: state.conversations.map((conversation) =>
+      pulledIds.has(conversation.id) ? { ...conversation, organizationId } : conversation,
+    ),
+  }));
 }
 
 function applyMessageDeltas(deltas: MessageWireDelta[]): void {
   applyMessageDeltasCore(messagePort, deltas, useCloudSyncStateStore.getState().dirtyMessages);
 }
 
-async function pull(account: CloudAccountEpoch): Promise<void> {
+/** Returns the workspace the chats came from; null when the server did not name one. */
+async function pull(account: CloudAccountEpoch): Promise<WorkspaceScope> {
   // The artifact copies on the phone can reach less far than its chats, because they carry their own
   // cursor. The pull starts at the earlier of the two and leaves alone the chats already here.
   let chatCursor = useCloudSyncStateStore.getState().cursor;
   const artifactCursor =
     useArtifactStore.getState().cloudArtifactSyncCursor(account.ownerId) ?? chatCursor;
   let cursor = bigintGreater(chatCursor, artifactCursor) ? artifactCursor : chatCursor;
+  let workspaceScope: WorkspaceScope = null;
   for (let page = 0; page < PULL_PAGE_GUARD; page += 1) {
     const raw = await api.get<unknown>(`${SYNC_PATH}?since=${encodeURIComponent(cursor)}`);
     assertCloudAccountEpochCurrent(account);
     const res = ChatSyncPullResponseSchema.parse(raw);
     const reached = chatCursor;
     const isNew = (row: { server_version: string }) => bigintGreater(row.server_version, reached);
-    applyConversationDeltas(res.conversations.filter(isNew));
+    applyConversationDeltas(res.conversations.filter(isNew), res.workspaceScope);
     applyMessageDeltas(res.messages.filter(isNew));
     cursor = selectNextCursor(cursor, res.cursor);
     useArtifactStore.getState().applyCloudArtifactDeltas(res.artifacts, account.ownerId, cursor);
     chatCursor = selectNextCursor(chatCursor, cursor);
     useCloudSyncStateStore.getState().setCursor(chatCursor);
+    workspaceScope = res.workspaceScope ?? null;
     if (!res.hasMore) break;
   }
+  return workspaceScope;
 }
 
 interface ChatPushBatch<
@@ -611,7 +634,32 @@ function withoutQuarantined<T extends { id: string }>(
   });
 }
 
-async function push(account: CloudAccountEpoch): Promise<void> {
+/**
+ * What a refused push says about its workspace, or null when the refusal is not about one. A
+ * workspace that refuses must not hold back the changes made in the others, and one the person has
+ * left will never take the changes still waiting for it.
+ */
+async function workspaceRefusal(
+  account: CloudAccountEpoch,
+  scope: WorkspaceScope,
+  error: unknown,
+): Promise<{ left: boolean } | null> {
+  if (!(error instanceof ApiHttpError) || error.status !== 403) return null;
+  if (scope === null || isPersonalWorkspace(scope)) return { left: false };
+  try {
+    const { workspaces } = await fetchWorkspaceOverview(undefined, account);
+    assertCloudAccountEpochCurrent(account);
+    return { left: !workspaces.some((workspace) => workspace.id === scope) };
+  } catch (lookupError) {
+    if (isStaleCloudAccountOperation(lookupError)) throw lookupError;
+    assertCloudAccountEpochCurrent(account);
+    return { left: false };
+  }
+}
+
+/** Returns the reason of each workspace whose policy refused its chats; throws any other failure. */
+async function push(account: CloudAccountEpoch): Promise<Map<WorkspaceScope, string>> {
+  const syncOffReasons = new Map<WorkspaceScope, string>();
   const { dirtyConversationIds, dirtyMessages } = useCloudSyncStateStore.getState();
   const accountKey = `${account.ownerId}:${account.epoch}`;
   if (quarantineAccountKey !== accountKey) {
@@ -633,7 +681,7 @@ async function push(account: CloudAccountEpoch): Promise<void> {
   if (dirtyConversationIds.length === 0 && dirtyMessages.length === 0 && artifacts.length === 0) {
     // Only refused artifacts may remain; reporting idle would hide that they are still unsent.
     if (quarantinedRefusal) throw quarantinedRefusal;
-    return;
+    return syncOffReasons;
   }
   const sentArtifactContentById = new Map(artifacts.map((item) => [item.id, item.content]));
 
@@ -650,6 +698,11 @@ async function push(account: CloudAccountEpoch): Promise<void> {
   const sentConversationById = new Map(conversationSnapshots.map((c) => [c.id, c]));
 
   const cloud = useChatCloudMessageStore.getState();
+  const scopeByConversation = new Map(
+    cloud.conversations.map((c) => [c.id, workspaceScopeOf(c.organizationId)]),
+  );
+  const scopeOf = (conversationId: string): WorkspaceScope =>
+    scopeByConversation.get(conversationId) ?? null;
 
   const buildableRefs: DirtyMessageRef[] = [];
   const deadRefs: DirtyMessageRef[] = [];
@@ -685,7 +738,13 @@ async function push(account: CloudAccountEpoch): Promise<void> {
 
   const resolvedConversationIds = new Set<string>(temporaryConversationIds);
   const resolvedMessageIds = new Set<string>();
-  const applyPushResponse = (res: ReturnType<typeof ChatSyncPushResponseSchema.parse>): void => {
+  const applyPushResponse = (
+    res: ReturnType<typeof ChatSyncPushResponseSchema.parse>,
+    scope: WorkspaceScope,
+  ): void => {
+    // A missing row means gone only in the workspace it belongs to. Without one named, the server
+    // looked in the selected workspace, where another workspace's row is missing too.
+    const mayBeElsewhere = (current: unknown): boolean => !current && scope === null;
     const artifactStore = useArtifactStore.getState();
     for (const applied of res.applied.artifacts) {
       if (!sentArtifactContentById.has(applied.id)) continue;
@@ -697,6 +756,7 @@ async function push(account: CloudAccountEpoch): Promise<void> {
     }
     for (const conflict of res.conflicts.artifacts) {
       if (!sentArtifactContentById.has(conflict.id)) continue;
+      if (mayBeElsewhere(conflict.current)) continue;
       artifactStore.settleArtifactPushConflict(conflict.id, conflict.current);
     }
     for (const applied of res.applied.conversations) {
@@ -726,6 +786,7 @@ async function push(account: CloudAccountEpoch): Promise<void> {
     for (const conflict of res.conflicts.conversations) {
       const sent = sentConversationById.get(conflict.id);
       const latest = conversationPort.get(conflict.id);
+      if (mayBeElsewhere(conflict.current)) continue;
       if (!conflict.current || conflict.current.deleted_at) {
         conversationPort.remove(conflict.id);
         resolvedConversationIds.add(conflict.id);
@@ -794,16 +855,20 @@ async function push(account: CloudAccountEpoch): Promise<void> {
   // be sent after the refused one.
   let acceptedRequests = 0;
   const refusedAlone: Array<{ key: string; signature: string; error: ApiHttpError }> = [];
-  const sendBatch = async (batch: PushBatch): Promise<void> => {
+  const sendBatch = async (batch: PushBatch, scope: WorkspaceScope): Promise<void> => {
     useArtifactStore.getState().markArtifactPushesSent(batch.artifacts);
     let raw: unknown;
     try {
-      raw = await api.post<unknown>(SYNC_PATH, {
-        protocolVersion: SYNC_PROTOCOL_VERSION,
-        conversations: batch.conversations,
-        messages: batch.messages,
-        ...(batch.artifacts.length > 0 ? { artifacts: batch.artifacts } : {}),
-      });
+      raw = await api.post<unknown>(
+        SYNC_PATH,
+        {
+          protocolVersion: SYNC_PROTOCOL_VERSION,
+          conversations: batch.conversations,
+          messages: batch.messages,
+          ...(batch.artifacts.length > 0 ? { artifacts: batch.artifacts } : {}),
+        },
+        ...workspaceRequest(scope),
+      );
     } catch (error) {
       if (!isPushItemRefusal(error)) throw error;
       // One bad item fails its whole request, so bisect until the refused item stands alone.
@@ -811,8 +876,8 @@ async function push(account: CloudAccountEpoch): Promise<void> {
       if (halves) {
         if (isolationRequestsLeft < 2) throw error;
         isolationRequestsLeft -= 2;
-        await sendBatch(halves[0]);
-        await sendBatch(halves[1]);
+        await sendBatch(halves[0], scope);
+        await sendBatch(halves[1], scope);
         return;
       }
       const [kind, item] = batch.conversations[0]
@@ -831,19 +896,53 @@ async function push(account: CloudAccountEpoch): Promise<void> {
       return;
     }
     assertCloudAccountEpochCurrent(account);
-    applyPushResponse(ChatSyncPushResponseSchema.parse(raw));
+    applyPushResponse(ChatSyncPushResponseSchema.parse(raw), scope);
     acceptedRequests += 1;
   };
 
   let pushFailure: unknown = null;
-  for (const batch of planChatPushBatches(conversations, pushableMessages, artifacts)) {
+  const dropWorkspace = (scope: WorkspaceScope): void => {
+    for (const [id, conversationScope] of scopeByConversation) {
+      if (conversationScope !== scope) continue;
+      conversationPort.remove(id);
+      resolvedConversationIds.add(id);
+    }
+    for (const ref of buildableRefs) {
+      if (scopeOf(ref.conversationId) === scope) resolvedMessageIds.add(ref.messageId);
+    }
+    for (const artifact of artifacts) {
+      if (scopeOf(artifact.conversationId) !== scope) continue;
+      useArtifactStore.getState().settleArtifactPushConflict(artifact.id, null);
+    }
+  };
+  /** False when nothing more can be sent in this cycle. */
+  const sendWorkspace = async (scope: WorkspaceScope): Promise<boolean> => {
     try {
-      await sendBatch(batch);
+      for (const batch of planChatPushBatches(
+        conversations.filter((item) => scopeOf(item.id) === scope),
+        pushableMessages.filter((item) => scopeOf(item.conversationId) === scope),
+        artifacts.filter((item) => scopeOf(item.conversationId) === scope),
+      )) {
+        await sendBatch(batch, scope);
+      }
+      return true;
     } catch (error) {
       if (isStaleCloudAccountOperation(error)) throw error;
-      pushFailure = error;
-      break;
+      const refusal = await workspaceRefusal(account, scope, error);
+      const syncOffReason = workspaceChatSyncRefusal(error);
+      if (refusal?.left) dropWorkspace(scope);
+      else if (syncOffReason !== null) syncOffReasons.set(scope, syncOffReason);
+      else pushFailure ??= error;
+      return refusal !== null;
     }
+  };
+  const scopes = new Set([
+    ...conversations.map((item) => scopeOf(item.id)),
+    ...pushableMessages.map((item) => scopeOf(item.conversationId)),
+    ...artifacts.map((item) => scopeOf(item.conversationId)),
+  ]);
+  for (const scope of scopes) {
+    if (!(await sendWorkspace(scope))) break;
   }
   // Whatever the server accepted is settled even when a later request failed.
   assertCloudAccountEpochCurrent(account);
@@ -861,6 +960,7 @@ async function push(account: CloudAccountEpoch): Promise<void> {
   useCloudSyncStateStore.getState().clearDirty([...resolvedConversationIds], clearedMessageRefs);
   const failure = pushFailure ?? refusedItem ?? quarantinedRefusal;
   if (failure !== null) throw failure;
+  return syncOffReasons;
 }
 
 async function pullMemory(account: CloudAccountEpoch): Promise<void> {
@@ -869,6 +969,20 @@ async function pullMemory(account: CloudAccountEpoch): Promise<void> {
     const raw = await api.get<unknown>(`${MEMORY_SYNC_PATH}?since=${encodeURIComponent(cursor)}`);
     assertCloudAccountEpochCurrent(account);
     const res = MemorySyncPullResponseSchema.parse(raw);
+    if (
+      res.workspaceScope !== undefined &&
+      res.workspaceScope !== useCloudMemoryStore.getState().workspaceScope
+    ) {
+      const askedFromStart = cursor === '0';
+      const syncState = useMemorySyncStateStore.getState();
+      cursor = '0';
+      syncState.setMemoryCursor(cursor);
+      useCloudMemoryStore
+        .getState()
+        .moveCloudMemoryToWorkspace(res.workspaceScope, syncState.dirtyMemoryIds);
+      // The page starts at the other workspace's cursor, so it can miss older memories.
+      if (!askedFromStart) continue;
+    }
     if (res.memoryEnabled !== undefined) {
       useMemorySyncStateStore.getState().setAccountMemoryEnabled(res.memoryEnabled);
       if (!useCloudSettingsStore.getState().memoryPolicyInitialized) {
@@ -877,6 +991,13 @@ async function pullMemory(account: CloudAccountEpoch): Promise<void> {
     }
     const memories = res.memories;
     if (memories.length > 0) {
+      useCloudMemoryStore.setState((state) => {
+        const { rows, held } = joinPulledRows(
+          { rows: state.entries, held: state.heldEntries },
+          memories.map((memory) => memory.id),
+        );
+        return { entries: rows, heldEntries: held };
+      });
       const current: CloudMemoryEntry[] = useCloudMemoryStore.getState().entries;
       const dirtyIds = useMemorySyncStateStore.getState().dirtyMemoryIds;
       const merged = applyMemoryDeltas(current, memories.map(mapMemoryWireDelta), dirtyIds);
@@ -893,16 +1014,27 @@ const MEMORY_PUSH_BATCH_MAX = 1_000;
 const MEMORY_REFUSED_MESSAGE =
   'Your account memory settings refused this memory, so it was not saved.';
 
-async function pushMemory(account: CloudAccountEpoch): Promise<void> {
-  const { dirtyMemoryIds } = useMemorySyncStateStore.getState();
-  if (dirtyMemoryIds.length === 0) return;
+function storedMemory(id: string): CloudMemoryEntry | undefined {
+  const { entries, heldEntries } = useCloudMemoryStore.getState();
+  return (
+    entries.find((entry) => entry.id === id) ?? heldEntries.find(({ row }) => row.id === id)?.row
+  );
+}
 
-  const allEntries = useCloudMemoryStore.getState().entries;
-  const entryById = new Map(allEntries.map((e) => [e.id, e]));
+/** Returns the refusal of a workspace whose changes stay pending; throws what stops every push. */
+async function pushMemory(account: CloudAccountEpoch): Promise<unknown> {
+  const { dirtyMemoryIds } = useMemorySyncStateStore.getState();
+  if (dirtyMemoryIds.length === 0) return null;
+
+  const { entries, heldEntries, workspaceScope } = useCloudMemoryStore.getState();
+  const entryById = new Map(
+    [...entries, ...heldEntries.map(({ row }) => row)].map((e) => [e.id, e]),
+  );
+  const heldScopeById = new Map(heldEntries.map((held) => [held.row.id, held.workspaceScope]));
 
   const liveIds: string[] = [];
   const deadIds: string[] = [];
-  const payload = [] as ReturnType<typeof toMemoryPushItem>[];
+  const payloadByScope = new Map<WorkspaceScope, ReturnType<typeof toMemoryPushItem>[]>();
 
   for (const id of dirtyMemoryIds.slice(0, MEMORY_PUSH_BATCH_MAX)) {
     const entry = entryById.get(id);
@@ -911,24 +1043,45 @@ async function pushMemory(account: CloudAccountEpoch): Promise<void> {
       continue;
     }
     liveIds.push(id);
-    payload.push(toMemoryPushItem(entry));
+    const scope = heldScopeById.has(id) ? (heldScopeById.get(id) ?? null) : workspaceScope;
+    payloadByScope.set(scope, [...(payloadByScope.get(scope) ?? []), toMemoryPushItem(entry)]);
   }
 
   const ackedIds = new Set<string>();
   const resolvedIds = new Set<string>();
-  if (payload.length > 0) {
-    const raw = await api.post<unknown>(MEMORY_SYNC_PATH, {
-      protocolVersion: SYNC_PROTOCOL_VERSION,
-      memories: payload,
-    });
+  let failure: unknown = null;
+  let refused: unknown = null;
+  for (const [scope, payload] of payloadByScope) {
+    let raw: unknown;
+    try {
+      raw = await api.post<unknown>(
+        MEMORY_SYNC_PATH,
+        { protocolVersion: SYNC_PROTOCOL_VERSION, memories: payload },
+        ...workspaceRequest(scope),
+      );
+    } catch (error) {
+      if (isStaleCloudAccountOperation(error)) throw error;
+      const refusal = await workspaceRefusal(account, scope, error);
+      if (!refusal) {
+        failure = error;
+        break;
+      }
+      if (refusal.left) {
+        for (const { id } of payload) {
+          useCloudMemoryStore.getState().hardDeleteCloudMemory(id);
+          resolvedIds.add(id);
+        }
+      } else {
+        refused ??= error;
+      }
+      continue;
+    }
     assertCloudAccountEpochCurrent(account);
     const res = MemorySyncPushResponseSchema.parse(raw);
     for (const applied of res.applied) {
       ackedIds.add(applied.id);
       const sent = entryById.get(applied.id);
-      const latest = useCloudMemoryStore
-        .getState()
-        .entries.find((entry) => entry.id === applied.id);
+      const latest = storedMemory(applied.id);
       if (latest) {
         useCloudMemoryStore
           .getState()
@@ -940,9 +1093,9 @@ async function pushMemory(account: CloudAccountEpoch): Promise<void> {
     }
     for (const conflict of res.conflicts) {
       const sent = entryById.get(conflict.id);
-      const latest = useCloudMemoryStore
-        .getState()
-        .entries.find((entry) => entry.id === conflict.id);
+      const latest = storedMemory(conflict.id);
+      // Without a workspace named, a missing row can be another workspace's.
+      if (!conflict.current && scope === null) continue;
       if (!conflict.current || conflict.current.is_deleted) {
         useCloudMemoryStore.getState().hardDeleteCloudMemory(conflict.id);
         resolvedIds.add(conflict.id);
@@ -982,14 +1135,17 @@ async function pushMemory(account: CloudAccountEpoch): Promise<void> {
   }
 
   for (const id of liveIds) {
-    const entry = entryById.get(id);
-    if (entry?.isDeleted && ackedIds.has(id) && resolvedIds.has(id)) {
+    if (!resolvedIds.has(id)) continue;
+    const deleted = entryById.get(id)?.isDeleted === true && ackedIds.has(id);
+    if (deleted || heldScopeById.has(id)) {
       useCloudMemoryStore.getState().hardDeleteCloudMemory(id);
     }
   }
 
   const toClear = [...deadIds, ...resolvedIds];
   useMemorySyncStateStore.getState().clearMemoryDirty(toClear);
+  if (failure !== null) throw failure;
+  return refused;
 }
 
 async function pullProjects(account: CloudAccountEpoch): Promise<void> {
@@ -997,8 +1153,32 @@ async function pullProjects(account: CloudAccountEpoch): Promise<void> {
   for (let page = 0; page < PULL_PAGE_GUARD; page += 1) {
     const res = await managedCloudProjects.pullProjects(cursor);
     assertCloudAccountEpochCurrent(account);
+    if (
+      res.workspaceScope !== undefined &&
+      res.workspaceScope !== useCloudProjectStore.getState().workspaceScope
+    ) {
+      const askedFromStart = cursor === '0';
+      const syncState = useProjectSyncStateStore.getState();
+      cursor = '0';
+      syncState.setProjectCursor(cursor);
+      useCloudProjectStore
+        .getState()
+        .moveCloudProjectsToWorkspace(res.workspaceScope, [
+          ...syncState.dirtyProjectIds,
+          ...syncState.projectOnlyMemoryPendingIds,
+        ]);
+      // The page starts at the other workspace's cursor, so it can miss older projects.
+      if (!askedFromStart) continue;
+    }
     const items = res.projects;
     if (items.length > 0) {
+      useCloudProjectStore.setState((state) => {
+        const { rows, held } = joinPulledRows(
+          { rows: state.projects, held: state.heldProjects },
+          items.map((project) => project.id),
+        );
+        return { projects: rows, heldProjects: held };
+      });
       const deltas = items.map(mapProjectWireDelta);
       const dirtyIds = new Set(useProjectSyncStateStore.getState().dirtyProjectIds);
       const preserved: CloudProject[] = [];
@@ -1030,16 +1210,25 @@ async function pullProjects(account: CloudAccountEpoch): Promise<void> {
   }
 }
 
-async function pushProjects(account: CloudAccountEpoch): Promise<void> {
-  const { dirtyProjectIds } = useProjectSyncStateStore.getState();
-  if (dirtyProjectIds.length === 0) return;
+function storedProject(id: string): CloudProject | undefined {
+  const { projects, heldProjects } = useCloudProjectStore.getState();
+  return projects.find((p) => p.id === id) ?? heldProjects.find(({ row }) => row.id === id)?.row;
+}
 
-  const allProjects = useCloudProjectStore.getState().projects;
-  const projectById = new Map(allProjects.map((p) => [p.id, p]));
+/** Returns the refusal of a workspace whose changes stay pending; throws what stops every push. */
+async function pushProjects(account: CloudAccountEpoch): Promise<unknown> {
+  const { dirtyProjectIds } = useProjectSyncStateStore.getState();
+  if (dirtyProjectIds.length === 0) return null;
+
+  const { projects, heldProjects, workspaceScope } = useCloudProjectStore.getState();
+  const projectById = new Map(
+    [...projects, ...heldProjects.map(({ row }) => row)].map((p) => [p.id, p]),
+  );
+  const heldScopeById = new Map(heldProjects.map((held) => [held.row.id, held.workspaceScope]));
 
   const liveIds: string[] = [];
   const deadIds: string[] = [];
-  const payload: ProjectSyncPushItem[] = [];
+  const payloadByScope = new Map<WorkspaceScope, ProjectSyncPushItem[]>();
   const projectOnlyMemoryIds = new Set(
     useProjectSyncStateStore.getState().projectOnlyMemoryPendingIds,
   );
@@ -1051,7 +1240,7 @@ async function pushProjects(account: CloudAccountEpoch): Promise<void> {
       continue;
     }
     liveIds.push(id);
-    payload.push({
+    const item: ProjectSyncPushItem = {
       id: project.id,
       name: project.name,
       description: project.description,
@@ -1062,18 +1251,41 @@ async function pushProjects(account: CloudAccountEpoch): Promise<void> {
       ...(projectOnlyMemoryIds.has(id) ? { usesGlobalMemory: false } : {}),
       baseVersion: project.serverVersion ?? '0',
       deletedAt: project.deletedAt,
-    });
+    };
+    const scope = heldScopeById.has(id) ? (heldScopeById.get(id) ?? null) : workspaceScope;
+    payloadByScope.set(scope, [...(payloadByScope.get(scope) ?? []), item]);
   }
 
   const ackedIds = new Set<string>();
   const resolvedConflictIds = new Set<string>();
-  if (payload.length > 0) {
-    const res = await managedCloudProjects.pushProjects({ projects: payload });
+  let failure: unknown = null;
+  let refused: unknown = null;
+  for (const [scope, payload] of payloadByScope) {
+    let res: ProjectsSyncPushResponse;
+    try {
+      res = await managedCloudProjectsIn(scope).pushProjects({ projects: payload });
+    } catch (error) {
+      if (isStaleCloudAccountOperation(error)) throw error;
+      const refusal = await workspaceRefusal(account, scope, error);
+      if (!refusal) {
+        failure = error;
+        break;
+      }
+      if (refusal.left) {
+        for (const { id } of payload) {
+          useCloudProjectStore.getState().hardDeleteCloudProject(id);
+          resolvedConflictIds.add(id);
+        }
+      } else {
+        refused ??= error;
+      }
+      continue;
+    }
     assertCloudAccountEpochCurrent(account);
     for (const applied of res.applied) {
       ackedIds.add(applied.id);
       const sent = projectById.get(applied.id);
-      const latest = useCloudProjectStore.getState().projects.find((p) => p.id === applied.id);
+      const latest = storedProject(applied.id);
       if (latest) {
         useCloudProjectStore
           .getState()
@@ -1085,8 +1297,10 @@ async function pushProjects(account: CloudAccountEpoch): Promise<void> {
     }
     for (const conflict of res.conflicts) {
       const sent = projectById.get(conflict.id);
-      const latest = useCloudProjectStore.getState().projects.find((p) => p.id === conflict.id);
+      const latest = storedProject(conflict.id);
       if (!conflict.current) {
+        // Without a workspace named, a missing row can be another workspace's.
+        if (scope === null) continue;
         useCloudProjectStore.getState().hardDeleteCloudProject(conflict.id);
         resolvedConflictIds.add(conflict.id);
         continue;
@@ -1103,21 +1317,26 @@ async function pushProjects(account: CloudAccountEpoch): Promise<void> {
           .getState()
           .upsertCloudProject({ ...latest, serverVersion: serverWinner.serverVersion });
       } else {
-        useCloudProjectStore.getState().applyCloudProjectDeltas([serverWinner]);
+        if (!heldScopeById.has(conflict.id)) {
+          useCloudProjectStore.getState().applyCloudProjectDeltas([serverWinner]);
+        }
         resolvedConflictIds.add(conflict.id);
       }
     }
   }
 
   for (const id of liveIds) {
-    const project = projectById.get(id);
-    if (project?.deletedAt !== null && ackedIds.has(id) && resolvedConflictIds.has(id)) {
+    if (!resolvedConflictIds.has(id)) continue;
+    const deleted = projectById.get(id)?.deletedAt !== null && ackedIds.has(id);
+    if (deleted || (heldScopeById.has(id) && !projectOnlyMemoryIds.has(id))) {
       useCloudProjectStore.getState().hardDeleteCloudProject(id);
     }
   }
 
   const toClear = [...deadIds, ...resolvedConflictIds];
   useProjectSyncStateStore.getState().clearProjectDirty(toClear);
+  if (failure !== null) throw failure;
+  return refused;
 }
 
 const PROJECT_MEMORY_SCOPE_NOT_SAVED_MESSAGE =
@@ -1137,6 +1356,7 @@ async function applyPendingProjectOnlyMemory(account: CloudAccountEpoch): Promis
   let retryLater: unknown = null;
   for (const id of useProjectSyncStateStore.getState().projectOnlyMemoryPendingIds) {
     if (!useProjectSyncStateStore.getState().projectOnlyMemoryPendingIds.includes(id)) continue;
+    if (useCloudProjectStore.getState().heldProjects.some(({ row }) => row.id === id)) continue;
     const project = useCloudProjectStore.getState().projects.find((p) => p.id === id);
     if (!project || project.deletedAt !== null) {
       useProjectSyncStateStore.getState().clearProjectOnlyMemoryPending(id);
@@ -1269,27 +1489,35 @@ async function syncChats(account: CloudAccountEpoch): Promise<string | null> {
   // A refused push must not hold back the pull: the phone would stop seeing every other device's
   // changes for as long as one local item stays unsendable.
   let pushFailure: unknown = null;
+  let syncOffReasons = new Map<WorkspaceScope, string>();
   try {
-    await push(account);
+    syncOffReasons = await push(account);
   } catch (error) {
     if (isStaleCloudAccountOperation(error)) throw error;
     pushFailure = error;
   }
+  let workspaceInUse: WorkspaceScope;
   try {
-    await pull(account);
+    workspaceInUse = await pull(account);
   } catch (error) {
     if (isStaleCloudAccountOperation(error)) throw error;
     const refusal = workspaceChatSyncRefusal(error);
     if (refusal !== null) return refusal;
     throw pushFailure ?? error;
   }
-  if (pushFailure === null) return null;
-  const refusal = workspaceChatSyncRefusal(pushFailure);
-  if (refusal === null) throw pushFailure;
-  return refusal;
+  if (pushFailure !== null) throw pushFailure;
+  // Changes sent with no workspace named went to the one in use.
+  return syncOffReasons.get(workspaceInUse) ?? syncOffReasons.get(null) ?? null;
 }
 
 let syncingAccountKey: string | null = null;
+let currentPass: Promise<void> = Promise.resolve();
+
+/** A pass already running may have read the workspace just left, so this one starts after it. */
+export async function syncAfterCurrentPass(): Promise<void> {
+  await currentPass;
+  await syncNow();
+}
 
 export async function syncNow(): Promise<void> {
   if (!isManagedSyncEnabled()) return;
@@ -1298,6 +1526,11 @@ export async function syncNow(): Promise<void> {
   const accountKey = `${account.ownerId}:${account.epoch}`;
   if (syncingAccountKey === accountKey) return;
   syncingAccountKey = accountKey;
+  currentPass = runSyncPass(account, accountKey);
+  await currentPass;
+}
+
+async function runSyncPass(account: CloudAccountEpoch, accountKey: string): Promise<void> {
   useCloudSyncStateStore.getState().setStatus('syncing');
   const failures: Array<{ step: CloudSyncStep; message: string }> = [];
   const runStep = async (step: CloudSyncStep, work: () => Promise<void>): Promise<void> => {
@@ -1316,13 +1549,15 @@ export async function syncNow(): Promise<void> {
       useCloudSyncStateStore.getState().setChatSyncOffReason(chatSyncOffReason);
     });
     await runStep('memory', async () => {
-      await pushMemory(account);
+      const refused = await pushMemory(account);
       await pullMemory(account);
+      if (refused !== null) throw refused;
     });
     await runStep('projects', async () => {
-      await pushProjects(account);
+      const refused = await pushProjects(account);
       await pullProjects(account);
       await applyPendingProjectOnlyMemory(account);
+      if (refused !== null) throw refused;
     });
     await runStep('settings', async () => {
       const settingsRequestBase = await pushSettings(account);

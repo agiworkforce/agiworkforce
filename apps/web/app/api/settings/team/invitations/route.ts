@@ -76,7 +76,7 @@ async function handleList(request: NextRequest) {
   }
   const { organizationId } = parsed.data;
 
-  await requireTeamAdminAccess(db, userId, organizationId);
+  // No plan check: an administrator has to see an invitation to revoke it.
   await requireOrgAdmin(db, organizationId, userId);
 
   await expirePendingInvitations(db, organizationId);

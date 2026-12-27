@@ -19,6 +19,13 @@ const mockRegisterPush = jest.fn(async (_account: unknown) => 'expo-push-token')
 const mockClearAccount = jest.fn();
 const mockRevokeSiri = jest.fn(async (..._args: unknown[]) => undefined);
 
+const mockKeychain = new Map<string, string>();
+
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: async (key: string) => mockKeychain.get(key) ?? null,
+  setItemAsync: async (key: string, value: string) => void mockKeychain.set(key, value),
+  deleteItemAsync: async (key: string) => void mockKeychain.delete(key),
+}));
 jest.mock('@clerk/expo', () => ({ getClerkInstance: () => mockSdk.clerk }));
 jest.mock('@/lib/mmkv', () => ({
   storage: {
@@ -60,10 +67,14 @@ import {
   pendingPushDeviceReleases,
   usePushRegistrationRequestStore,
 } from '@/src/features/auth/services/pushTokenAccountLifecycle';
+import type * as ClerkSessionRecord from '@/src/features/auth/services/clerkSessionRecord';
 import {
-  __resetPendingSignOutForTests,
-  forgetSessions,
-  isForgottenSession,
+  __resetClerkSessionRecordForTests,
+  isLoggedOutClerkSession,
+  markClerkSessionsLoggedOut,
+} from '@/src/features/auth/services/clerkSessionRecord';
+import { readDeviceAccounts } from '@/src/features/accounts/deviceAccounts';
+import {
   readPendingSignOut,
   settlePendingSignOutOf,
 } from '@/src/features/auth/services/pendingSignOut';
@@ -127,7 +138,8 @@ function expectGone({ id }: typeof A) {
 beforeEach(() => {
   jest.clearAllMocks();
   mockStorage.clear();
-  __resetPendingSignOutForTests();
+  mockKeychain.clear();
+  __resetClerkSessionRecordForTests();
   __resetCloudAccountSessionForTests();
   __resetPushTokenAccountLifecycleForTests();
   mockOurServer.mockResolvedValue({ ok: true, status: 200 });
@@ -552,25 +564,41 @@ describe('an erase of this device', () => {
     );
     expect(clerk().session).toBeNull();
     expect(clerk().client.signedInSessions).toEqual([]);
-    expect(isForgottenSession(A.id) && isForgottenSession(B.id)).toBe(true);
+    expect(isLoggedOutClerkSession(A.id) && isLoggedOutClerkSession(B.id)).toBe(true);
 
     service.be('answers');
     await clerk().client.reload();
     await clerk().setActive({ session: A.id });
-    await useAuthStore.getState().endForgottenSessions();
+    await useAuthStore.getState().endLoggedOutSessions();
 
     expect(service.alive()).toEqual([]);
     expect(clerk().session).toBeNull();
-    expect(isForgottenSession(A.id)).toBe(false);
   });
 
-  it('leaves a session that was not forgotten alone', async () => {
+  it('ends one that comes back beside another account, and shows and touches that account only', async () => {
     await signedIn(A, B);
-    forgetSessions([B.id]);
+    void markClerkSessionsLoggedOut([B.id]);
+    const accounts = readDeviceAccounts(clerk() as never).accounts;
+    expect(accounts.map(({ sessionId }) => sessionId)).toEqual([A.id]);
 
-    await useAuthStore.getState().endForgottenSessions();
+    await useAuthStore.getState().endLoggedOutSessions();
 
     expect(service.alive()).toEqual([A.id]);
     expect(clerk().session?.id).toBe(A.id);
+  });
+
+  it('is still known after the storage of the app is gone and it starts again', async () => {
+    await signedIn(A);
+    service.be('offline');
+    await outcomeOf(useAuthStore.getState().signOutAllAccounts({ regardless: true }));
+    mockStorage.clear();
+
+    let record!: typeof ClerkSessionRecord;
+    jest.isolateModules(() => {
+      record = jest.requireActual('@/src/features/auth/services/clerkSessionRecord');
+    });
+    await record.loadClerkSessionRecord();
+    expect(record.isLoggedOutClerkSession(A.id)).toBe(true);
+    expect(record.isLoggedOutClerkSession(B.id)).toBe(false);
   });
 });

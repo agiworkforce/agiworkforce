@@ -4,10 +4,12 @@ import { stripCitationMarkup } from '@agiworkforce/provider-protocol';
 import type { ArtifactType } from '@agiworkforce/types';
 import { markSyncedConversationsGoogleUserData } from '@/lib/connectors/google-user-data';
 import {
+  CHAT_SYNC_ARTIFACTS_SCOPE,
   CHAT_SYNC_CONVERSATIONS_SCOPE,
   ChatSyncPullResponseSchema,
   ChatSyncPushRequestSchema,
   ChatSyncPushResponseSchema,
+  MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
   SYNC_PROTOCOL_VERSION,
   ServerVersionSchema,
   resolveSyncProtocolVersion,
@@ -76,6 +78,12 @@ const MAX_ARTIFACTS_PULL = 500;
 type ConversationDelta = ConversationWireDelta;
 type MessageDelta = MessageWireDelta;
 type ArtifactDelta = ArtifactWireDelta;
+type PulledConversation = ConversationDelta & {
+  end_deleted: boolean;
+  end_has_turns_below: boolean;
+  workspace_id: string | null;
+};
+type PulledMessage = MessageDelta & { parent_deleted: boolean; workspace_id: string | null };
 
 const PROSE_ARTIFACT_TYPES: ReadonlySet<string> = new Set<ArtifactType>(['document', 'markdown']);
 
@@ -123,7 +131,7 @@ async function handlePull(request: NextRequest) {
   const rateLimitResponse = await withRateLimit(request, 'chat-conversation-read');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { db, userId, surface } = await getUserScopedDb(request);
+  const { db, userId, organizationId, surface } = await getUserScopedDb(request);
 
   const syncGate = await buildChatSyncGateResponse(userId, request, surface ?? 'unknown');
   if (syncGate) return syncGate;
@@ -135,26 +143,24 @@ async function handlePull(request: NextRequest) {
     throw createError.validation('Invalid chat sync cursor', parsedSince.error);
   }
   const since = parsedSince.data;
-  const conversationsOnly = url.searchParams.get('scope') === CHAT_SYNC_CONVERSATIONS_SCOPE;
+  const scope = url.searchParams.get('scope');
+  const conversationsOnly = scope === CHAT_SYNC_CONVERSATIONS_SCOPE;
+  const artifactsOnly = scope === CHAT_SYNC_ARTIFACTS_SCOPE;
 
   try {
     // Asked beside the pulls, not after them; cached, so most pulls pay nothing.
-    const continuationReady = conversationContinuationSchemaReady(db, { cached: true }).catch(
-      (error: unknown) => {
-        logger.warn({ error, userId }, 'Conversation continuation schema probe failed');
-        return false;
-      },
-    );
+    const continuationReady = artifactsOnly
+      ? Promise.resolve(false)
+      : conversationContinuationSchemaReady(db, { cached: true }).catch((error: unknown) => {
+          logger.warn({ error, userId }, 'Conversation continuation schema probe failed');
+          return false;
+        });
     const readDeltas = () =>
       Promise.all([
-        db.query<
-          ConversationDelta & {
-            end_deleted: boolean;
-            end_has_turns_below: boolean;
-            workspace_id: string | null;
-          }
-        >(
-          `
+        artifactsOnly
+          ? Promise.resolve<PulledConversation[]>([])
+          : db.query<PulledConversation>(
+              `
         select id, title, model, project_id, pinned, starred, archived,
                active_leaf_message_id::text as active_leaf_message_id,
                exists (
@@ -172,13 +178,11 @@ async function handlePull(request: NextRequest) {
         order by server_version asc
         limit ${MAX_CONVERSATIONS_PULL}
       `,
-          [userId, since],
-        ),
-        conversationsOnly
-          ? Promise.resolve<
-              Array<MessageDelta & { parent_deleted: boolean; workspace_id: string | null }>
-            >([])
-          : db.query<MessageDelta & { parent_deleted: boolean; workspace_id: string | null }>(
+              [userId, since],
+            ),
+        conversationsOnly || artifactsOnly
+          ? Promise.resolve<PulledMessage[]>([])
+          : db.query<PulledMessage>(
               `
         select m.id, m.conversation_id, m.parent_id::text as parent_id,
                c.deleted_at is null and exists (
@@ -235,8 +239,8 @@ async function handlePull(request: NextRequest) {
       ),
     ]);
     if (broken.size > 0) {
-      for (const [conversationId, organizationId] of broken) {
-        await mendThread(db, { conversationId, userId, organizationId });
+      for (const [conversationId, workspaceId] of broken) {
+        await mendThread(db, { conversationId, userId, organizationId: workspaceId });
       }
       [conversations, messages, artifacts] = await readDeltas();
     }
@@ -302,6 +306,7 @@ async function handlePull(request: NextRequest) {
         artifacts: withIsoTimestamps(artifacts.map(withoutStoredCitationMarkupArtifact)),
         cursor,
         hasMore,
+        workspaceScope: organizationId ?? MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
       }),
     );
   } catch (error) {

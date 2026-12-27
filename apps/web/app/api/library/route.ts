@@ -10,6 +10,7 @@ import {
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { createError } from '@/lib/errors';
+import { downloadFilename } from '@/lib/server/download-filename';
 import { fileTextPreviewKind } from '@/lib/server/file-text-preview';
 import { hasLibraryThumbnail, libraryThumbnailPath } from '@/lib/server/library-thumbnail';
 import { RESOURCE_RECOVERY_WINDOW_DAYS } from '@/lib/resources/deletion-policies';
@@ -39,22 +40,10 @@ function headers(request: NextRequest) {
   return { ...getCorsHeaders(request), ...getSecurityHeaders() };
 }
 
-const EXTENSION_BY_MIME: Record<string, string> = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/webp': 'webp',
-  'image/gif': 'gif',
-  'image/svg+xml': 'svg',
-  'video/mp4': 'mp4',
-  'video/webm': 'webm',
-  'application/pdf': 'pdf',
-};
-
 function fileNameForRow(row: LibraryAssetRow): string {
   const fromMetadata = row.metadata['filename'];
   if (typeof fromMetadata === 'string' && fromMetadata.trim()) return fromMetadata.trim();
-  const ext = EXTENSION_BY_MIME[row.mimeType.toLowerCase()];
-  return ext ? `${row.kind}.${ext}` : row.kind;
+  return downloadFilename(row);
 }
 
 function previewableBytes(fileName: string, mimeType: string): boolean {

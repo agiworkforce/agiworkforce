@@ -27,6 +27,47 @@ describe('detectTextLanguage', () => {
   it('returns null when a request is too short to tell', () => {
     expect(detectTextLanguage('ECB rate')).toBeNull();
   });
+
+  it.each([
+    ['en', 'How do I renew my passport?'],
+    ['fr', 'Quel est le prix du gaz dans les grandes villes ?'],
+    ['it', 'Qual è il prezzo della benzina oggi?'],
+    ['pt', 'Qual é o preço da gasolina em São Paulo?'],
+    ['nl', 'Wat zijn de regels voor het parkeren van een camper?'],
+    ['es', '¿Cuál es el mejor restaurante de La Habana para una cena?'],
+    ['de', 'Wie ist das Wetter in den Alpen und was kostet der Skipass?'],
+  ])('reads a short %s question', (code, text) => {
+    expect(detectTextLanguage(text)).toBe(code);
+  });
+
+  it.each([
+    'Los Angeles rent prices 2026',
+    'Los Angeles vs Las Vegas hotel prices',
+    'La Liga results tonight',
+    'Le Creuset dutch oven review',
+    'El Salvador travel advisory',
+    'Rio de Janeiro carnival dates',
+  ])('does not take a name for the language of %s', (text) => {
+    expect(detectTextLanguage(text)).toBeNull();
+  });
+
+  it.each([
+    ['Swedish', 'Vad är den senaste nyheten om räntan i Sverige?'],
+    ['Swedish', 'Vilka är de bästa hotellen i den gamla delen av Stockholm, och är det dyrt?'],
+    ['Danish', 'Hvad er den bedste by at bo i for studerende?'],
+    ['Norwegian', 'Hva er den nye renten, og når gjelder den for lånet mitt?'],
+    ['Polish', 'Jakie są ceny gazu w Polsce i co o tym mówi rząd?'],
+    ['Czech', 'Jaké jsou ceny plynu a co se o tom píše?'],
+    ['Romanian', 'Care este prețul la benzină și unde e mai ieftin?'],
+    ['Polish', 'Ile kosztuje przejazd do centrum i na lotnisko o północy'],
+    ['Polish', 'Do kiedy można złożyć wniosek na 800 plus i o jakie dokumenty mnie poproszą'],
+    ['Czech', 'Kolik stojí vlak do Brna na víkend a o kolik je dražší autobus'],
+    ['Slovak', 'Koľko stojí vlak do Košíc na víkend a o koľkej ide'],
+    ['Slovak', 'Ako sa dostať do Bratislavy na letisko a o koľkej ide vlak'],
+    ['Croatian', 'Koliko košta autobus do Splita i da li vozi na praznik'],
+  ])('reads no other language into a %s question', (_language, text) => {
+    expect(detectTextLanguage(text)).toBeNull();
+  });
 });
 
 describe('resolveSearchLanguage', () => {
@@ -39,6 +80,70 @@ describe('resolveSearchLanguage', () => {
       language: 'en',
       source: 'detected',
     });
+  });
+
+  it.each([
+    'Latest news about Los Angeles wildfires',
+    'Compare Los Angeles and Las Vegas hotel prices',
+    'Find me a cheap flight from Boston',
+    'How do I renew my passport?',
+    'What do cats eat?',
+  ])('searches in English for %s', (userMessage) => {
+    expect(resolveSearchLanguage({ userMessage, modelLanguage: 'en' }).language).toBe('en');
+  });
+
+  it('keeps the model’s language for a question in a language it cannot read', () => {
+    expect(
+      resolveSearchLanguage({
+        userMessage: 'Vad är den senaste nyheten om räntan i Sverige?',
+        modelLanguage: 'sv',
+      }),
+    ).toEqual({ language: 'sv', source: 'model' });
+  });
+
+  it.each([
+    ['pl', 'Ile kosztuje przejazd do centrum i na lotnisko o północy'],
+    ['cs', 'Kolik stojí vlak do Brna na víkend a o kolik je dražší autobus'],
+    ['sk', 'Koľko stojí vlak do Košíc na víkend a o koľkej ide'],
+    ['hr', 'Koliko košta autobus do Splita i da li vozi na praznik'],
+  ])('keeps the model’s %s for a question a listed language shares words with', (code, text) => {
+    expect(resolveSearchLanguage({ userMessage: text, modelLanguage: code })).toEqual({
+      language: code,
+      source: 'model',
+    });
+  });
+
+  it.each([
+    ['gl', 'pt', 'Cal é o mellor restaurante da cidade para comer'],
+    ['af', 'nl', 'Wat is die beste plek om te bly in Kaapstad en hoe duur is dit'],
+  ])(
+    'sets no language when the model says %s and the words look like %s',
+    (modelLanguage, lookalike, userMessage) => {
+      expect(detectTextLanguage(userMessage)).toBe(lookalike);
+      expect(resolveSearchLanguage({ userMessage, modelLanguage })).toEqual({
+        language: null,
+        source: 'none',
+      });
+    },
+  );
+
+  it.each([
+    ['af', 'Is my paspoort geldig in Namibië of nie?'],
+    ['af', 'Kan ek my geld in of by die bank kry?'],
+  ])('does not search a %s question in English for the short words they share', (code, text) => {
+    expect(resolveSearchLanguage({ userMessage: text, modelLanguage: code })).toEqual({
+      language: null,
+      source: 'none',
+    });
+  });
+
+  it('keeps English for an English question the model tagged with a local language', () => {
+    expect(
+      resolveSearchLanguage({
+        userMessage: 'What is the price of a train to Brno and how long does it take?',
+        modelLanguage: 'cs',
+      }),
+    ).toEqual({ language: 'en', source: 'detected' });
   });
 
   it('lets the user name another language for the sources', () => {

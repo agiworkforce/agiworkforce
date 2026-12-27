@@ -6,10 +6,14 @@ import { formatCredits, microusdFromCredits } from '@agiworkforce/types';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { getNeonDb } from '@/lib/server/neon-db';
 import {
-  developerProjectSpendMicrousd,
   developerUsageMonth,
+  readDeveloperProjectSpend,
 } from '@/lib/services/developer-usage-service';
 import { queueDeveloperWebhookEvent } from '@/lib/services/developer-webhook-service';
+import { PROJECT_SPEND_HELD_CODE } from '@/lib/services/managed-usage-request-service';
+
+const PROJECT_SPEND_LIMIT_CODE = 'project_spend_limit_reached';
+const HELD_RETRY_AFTER_SECONDS = '30';
 
 interface CappedProjectRow {
   id: string;
@@ -24,15 +28,16 @@ const RESET_DATE = new Intl.DateTimeFormat('en', {
   timeZone: 'UTC',
 });
 
+/**
+ * The project and its spend are read on the service connection, each statement
+ * naming the key's owner: a key and what it spent can lie in any workspace.
+ */
 export async function developerProjectSpendRefusal(
   credential: { userId: string; apiKeyId: string },
   headers: Record<string, string> = {},
 ): Promise<NextResponse | null> {
-  const db = createClaimedUserScopedDb(getNeonDb(), {
-    userId: credential.userId,
-    organizationId: null,
-  });
-  const [project] = await db.query<CappedProjectRow>(
+  const serviceDb = getNeonDb();
+  const [project] = await serviceDb.query<CappedProjectRow>(
     `select p.id, p.name, p.monthly_credit_limit
        from public.api_keys k
        join public.developer_projects p
@@ -48,8 +53,32 @@ export async function developerProjectSpendRefusal(
 
   const limit = Number(project.monthly_credit_limit);
   const window = developerUsageMonth();
-  const spent = await developerProjectSpendMicrousd(db, credential.userId, project.id, window);
-  if (spent < microusdFromCredits(limit)) return null;
+  const limitMicrousd = microusdFromCredits(limit);
+  const { spentMicrousd, heldMicrousd } = await readDeveloperProjectSpend(
+    serviceDb,
+    credential.userId,
+    project.id,
+    window,
+  );
+  if (spentMicrousd + heldMicrousd < limitMicrousd) return null;
+  if (spentMicrousd < limitMicrousd) {
+    return NextResponse.json(
+      {
+        error: {
+          message: `Requests still running could use the rest of the ${project.name} project's monthly limit of ${formatCredits(limit)}. Try again in a moment, or raise the limit in the developer console.`,
+          type: 'rate_limit_error',
+          code: PROJECT_SPEND_HELD_CODE,
+          project_id: project.id,
+        },
+      },
+      { status: 429, headers: { ...headers, 'Retry-After': HELD_RETRY_AFTER_SECONDS } },
+    );
+  }
+
+  const db = createClaimedUserScopedDb(serviceDb, {
+    userId: credential.userId,
+    organizationId: null,
+  });
 
   const [announced] = await db.query<{ id: string }>(
     `select id
@@ -75,7 +104,7 @@ export async function developerProjectSpendRefusal(
       error: {
         message: `The ${project.name} project has reached its monthly limit of ${formatCredits(limit)}. Raise the limit in the developer console, or wait until it resets on ${RESET_DATE.format(new Date(window.to))}.`,
         type: 'insufficient_quota',
-        code: 'project_spend_limit_reached',
+        code: PROJECT_SPEND_LIMIT_CODE,
         project_id: project.id,
         reset_at: window.to,
       },

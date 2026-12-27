@@ -3,6 +3,7 @@ import type { IdentitySession } from '@agiworkforce/identity';
 import type { KeyValueStore } from '@agiworkforce/key-value';
 
 type RiskSignalsModule = typeof import('@/lib/server/risk-signals');
+type AccountActivityModule = typeof import('@/lib/services/account-activity-notifications');
 
 const state = vi.hoisted(() => ({
   getSession: vi.fn<(sessionId: string) => Promise<IdentitySession | null>>(),
@@ -12,6 +13,7 @@ const state = vi.hoisted(() => ({
   after: vi.fn<(task: Promise<unknown>) => void>(),
   pending: [] as Promise<unknown>[],
   emit: vi.fn(),
+  notify: vi.fn(),
   warn: vi.fn(),
   db: { query: vi.fn(), execute: vi.fn() },
   observations: vi.fn(),
@@ -35,6 +37,10 @@ vi.mock('@/lib/server/risk-signals', async (importOriginal) => ({
 }));
 vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => state.db }));
 vi.mock('@/lib/services/identity-events', () => ({ emitIdentitySecurityEvent: state.emit }));
+vi.mock('@/lib/services/account-activity-notifications', async (importOriginal) => ({
+  ...(await importOriginal<AccountActivityModule>()),
+  notifyIdentitySecurityEvent: state.notify,
+}));
 
 const NOW = 1_800_000_000_000;
 const ACCOUNT = 'product-sighting-account';
@@ -42,6 +48,7 @@ const SUBJECT = 'native-sighting-subject';
 const SESSION = 'sess-sighting';
 const WINDOW_MS = 15 * 60 * 1000;
 let noteSessionSighting: (typeof import('../session-sightings'))['noteSessionSighting'];
+let announceDesktopSignIn: (typeof import('../session-sightings'))['announceDesktopSignIn'];
 let age: typeof import('@/lib/auth/session-age');
 
 function session(overrides: Partial<IdentitySession> = {}): IdentitySession {
@@ -70,13 +77,14 @@ beforeEach(async () => {
   state.storeAvailable = true;
   state.getSession.mockResolvedValue(session());
   state.set.mockResolvedValue(true);
+  state.notify.mockResolvedValue(undefined);
   state.emit.mockResolvedValue(undefined);
   state.observations.mockResolvedValue([{ eventKey: 'new_sign_in' }]);
   state.after.mockImplementation((task) => {
     state.pending.push(task);
   });
   age = await import('@/lib/auth/session-age');
-  ({ noteSessionSighting } = await import('../session-sightings'));
+  ({ announceDesktopSignIn, noteSessionSighting } = await import('../session-sightings'));
 });
 
 afterEach(async () => {
@@ -335,6 +343,52 @@ describe('native session sightings for mapped product accounts', () => {
     expect(state.warn).toHaveBeenCalledWith(
       expect.objectContaining({ userId: ACCOUNT }),
       '[session-sightings] new sign-in notice failed',
+    );
+  });
+});
+
+describe('a sign-in handed to the desktop app', () => {
+  it('is announced when it is handed over, without waiting for the app to use it', async () => {
+    announceDesktopSignIn(ACCOUNT);
+    await finishSightings();
+
+    expect(state.notify).toHaveBeenCalledExactlyOnceWith(
+      state.db,
+      expect.objectContaining({
+        userId: ACCOUNT,
+        event: 'new_sign_in',
+        context: expect.stringContaining('AGI Desktop'),
+      }),
+    );
+  });
+
+  it('silences no session that starts beside it, whichever is seen first', async () => {
+    announceDesktopSignIn(ACCOUNT);
+    await finishSightings();
+
+    state.getSession.mockResolvedValue(session({ id: 'sess-other' }));
+    noteSessionSighting(ACCOUNT, SUBJECT, 'sess-other', undefined);
+    await finishSightings();
+    state.getSession.mockResolvedValue(session());
+    noteSessionSighting(ACCOUNT, SUBJECT, SESSION, undefined);
+    await finishSightings();
+
+    expect(state.emit.mock.calls.map(([, event]) => [event.subjectRef, event.notify])).toEqual([
+      ['sess-other', true],
+      [SESSION, true],
+    ]);
+  });
+
+  it('is handed over even when its notice cannot be sent', async () => {
+    const error = new Error('database down');
+    state.notify.mockRejectedValue(error);
+
+    announceDesktopSignIn(ACCOUNT);
+    await finishSightings();
+
+    expect(state.warn).toHaveBeenCalledWith(
+      { error, userId: ACCOUNT },
+      '[session-sightings] desktop sign-in notice failed',
     );
   });
 });

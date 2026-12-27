@@ -130,6 +130,9 @@ describe('the work the product does beside a message', () => {
       expect(sql).toMatch(/count\(\*\) filter \(where (own\.is_request|coalesce).*as requests/u);
     }
     expect(counting[0]).toContain(NOT_OWN_WORK);
+    expect(counting[0]).toContain(
+      `coalesce(usage->>'quotaFeature', '') <> all (array['search', 'sandbox_compute'])`,
+    );
     expect(counting[0]).toContain('as cost_microusd');
   });
 

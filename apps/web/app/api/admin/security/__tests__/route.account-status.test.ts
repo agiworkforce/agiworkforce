@@ -22,7 +22,17 @@ const {
   mockSettleStep,
   mockQueueRetry,
   mockRequireStepUp,
+  mockQuery,
+  mockRecordAuditEvent,
+  stripe,
 } = vi.hoisted(() => ({
+  mockQuery: vi.fn(),
+  mockRecordAuditEvent: vi.fn(),
+  stripe: {
+    subscriptions: { retrieve: vi.fn(), update: vi.fn() },
+    subscriptionSchedules: { retrieve: vi.fn(), release: vi.fn() },
+    invoices: { list: vi.fn(), update: vi.fn() },
+  },
   mockRequireStepUp: vi.fn(),
   mockRecordAction: vi.fn(),
   mockSettleStep: vi.fn(),
@@ -51,7 +61,7 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
 }));
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule4>()),
-  recordAuditEvent: vi.fn(async () => undefined),
+  recordAuditEvent: (...args: unknown[]) => mockRecordAuditEvent(...args),
   logSecurityEvent: (...args: unknown[]) => mockLogSecurityEvent(...args),
   BLOCK_APPEAL_PATH: '/support',
   logRateLimitExceeded: vi.fn(),
@@ -59,9 +69,13 @@ vi.mock('@/lib/security-audit', async (importOriginal) => ({
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule3>()),
   getNeonDb: vi.fn(() => ({
-    query: vi.fn(async () => []),
+    query: (...args: unknown[]) => mockQuery(...args),
     execute: (...args: unknown[]) => mockExecute(...args),
   })),
+}));
+vi.mock('@/lib/server/stripe-client', () => ({
+  getStripeClient: () => stripe,
+  getStripeClientOrNull: () => stripe,
 }));
 vi.mock('@/lib/server/admin-account-actions', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule2>()),
@@ -132,6 +146,8 @@ beforeEach(() => {
   mockSettleStep.mockResolvedValue(undefined);
   mockQueueRetry.mockResolvedValue(true);
   mockRequireStepUp.mockResolvedValue({});
+  mockQuery.mockResolvedValue([]);
+  mockRecordAuditEvent.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -333,6 +349,194 @@ describe('POST /api/admin/security reactivation reports the provider step', () =
 
     expect(mockBanUser).toHaveBeenCalledWith(TARGET_ID);
     expect(await response.json()).toMatchObject({ complete: true, provider_status: 'completed' });
+  });
+});
+
+describe('POST /api/admin/security and the plan of the account', () => {
+  const SUBSCRIPTION_ID = 'sub_target2';
+  const TAG = 'account_suspension_stopped_renewal';
+
+  function storedPlan(row: Record<string, unknown>) {
+    mockQuery.mockImplementation(async (sql: string) =>
+      sql.includes('from public.subscriptions')
+        ? [
+            {
+              plan_tier: 'premium',
+              status: 'active',
+              stripe_customer_id: 'cus_target2',
+              stripe_subscription_id: SUBSCRIPTION_ID,
+              apple_original_transaction_id: null,
+              google_purchase_token: null,
+              current_period_end: null,
+              ...row,
+            },
+          ]
+        : [],
+    );
+  }
+
+  function liveSubscription(patch: Record<string, unknown> = {}) {
+    stripe.subscriptions.retrieve.mockResolvedValue({
+      id: SUBSCRIPTION_ID,
+      status: 'active',
+      cancel_at_period_end: false,
+      cancel_at: null,
+      canceled_at: null,
+      schedule: null,
+      metadata: {},
+      ...patch,
+    });
+  }
+
+  async function act(action: string): Promise<Record<string, unknown>> {
+    const response = await POST(
+      adminRequest(`https://app.test/api/admin/security?action=${action}`, 'POST', {
+        userId: TARGET_ID,
+        reason: 'abuse',
+      }),
+    );
+    expect(response.status).toBe(200);
+    return (await response.json()) as Record<string, unknown>;
+  }
+
+  beforeEach(() => {
+    storedPlan({});
+    liveSubscription();
+    stripe.subscriptions.update.mockImplementation(
+      async (_id: string, patch: { cancel_at_period_end?: boolean }) => ({
+        id: SUBSCRIPTION_ID,
+        cancel_at_period_end: patch.cancel_at_period_end,
+        canceled_at: patch.cancel_at_period_end ? 1_790_000_000 : null,
+      }),
+    );
+    stripe.subscriptionSchedules.release.mockResolvedValue({});
+  });
+
+  it.each(['suspend-user', 'ban-user'])('stops the web renewal on %s', async (action) => {
+    const body = await act(action);
+
+    expect(stripe.subscriptions.update).toHaveBeenCalledTimes(1);
+    expect(stripe.subscriptions.update).toHaveBeenCalledWith(
+      SUBSCRIPTION_ID,
+      { cancel_at_period_end: true, metadata: { [TAG]: STEP.actionId } },
+      expect.anything(),
+    );
+    expect(mockExecute).toHaveBeenCalledWith(
+      expect.stringContaining('set cancel_at_period_end = $3'),
+      [TARGET_ID, SUBSCRIPTION_ID, true, expect.any(String)],
+    );
+    expect(body).toMatchObject({ complete: true, plan_status: 'stopped' });
+    expect(String(body['message'])).toContain('no longer renews');
+    expect(mockRecordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: TARGET_ID,
+        eventType: 'plan_changed',
+        detail: expect.objectContaining({ status: 'cancel_scheduled' }),
+      }),
+    );
+  });
+
+  it('stops a renewal that is being retried after a failed payment, and its retries', async () => {
+    storedPlan({ status: 'past_due' });
+    liveSubscription({ status: 'past_due' });
+    stripe.invoices.list.mockImplementation(async function* () {
+      yield { id: 'in_renewal', auto_advance: true };
+    });
+
+    const body = await act('suspend-user');
+
+    expect(stripe.invoices.update).toHaveBeenCalledWith(
+      'in_renewal',
+      { auto_advance: false },
+      expect.anything(),
+    );
+    expect(body).toMatchObject({ plan_status: 'stopped' });
+    expect(String(body['message'])).not.toContain('already paid for');
+  });
+
+  it('removes a scheduled plan change to stop the renewal, and leaves no tag to undo it', async () => {
+    liveSubscription({ schedule: 'sub_sched_2' });
+    stripe.subscriptionSchedules.retrieve.mockResolvedValue({
+      id: 'sub_sched_2',
+      status: 'active',
+      end_behavior: 'release',
+      current_phase: { start_date: 1, end_date: 2 },
+      phases: [{ start_date: 1 }, { start_date: 2 }],
+    });
+
+    const body = await act('suspend-user');
+
+    expect(stripe.subscriptionSchedules.release).toHaveBeenCalledWith(
+      'sub_sched_2',
+      {},
+      expect.anything(),
+    );
+    expect(stripe.subscriptions.update).toHaveBeenLastCalledWith(
+      SUBSCRIPTION_ID,
+      { cancel_at_period_end: true, metadata: { account_suspension_removed_change: '' } },
+      expect.anything(),
+    );
+    expect(String(body['message'])).toContain('scheduled plan change was removed');
+  });
+
+  it('leaves a plan the customer already cancelled as it is', async () => {
+    liveSubscription({ cancel_at_period_end: true });
+
+    expect(await act('suspend-user')).toMatchObject({ plan_status: 'already_ending' });
+    expect(stripe.subscriptions.update).not.toHaveBeenCalled();
+  });
+
+  it('says a store keeps charging, since only the customer can stop that', async () => {
+    storedPlan({ stripe_subscription_id: null, apple_original_transaction_id: 'apple-1' });
+
+    const body = await act('suspend-user');
+
+    expect(body).toMatchObject({ complete: true, plan_status: 'store_billed' });
+    expect(String(body['message'])).toContain('Apple');
+    expect(stripe.subscriptions.retrieve).not.toHaveBeenCalled();
+  });
+
+  it('asks for a retry when the renewal could not be stopped, and still bans', async () => {
+    stripe.subscriptions.update.mockRejectedValue(new Error('billing unavailable'));
+
+    const body = await act('ban-user');
+
+    expect(mockBanUser).toHaveBeenCalledWith(TARGET_ID);
+    expect(body).toMatchObject({ success: false, complete: false, plan_status: 'failed' });
+    expect(String(body['message'])).toContain('Submit again');
+  });
+
+  it('says so when the plan cannot be matched to a purchase', async () => {
+    storedPlan({ stripe_subscription_id: null });
+
+    expect(await act('suspend-user')).toMatchObject({ complete: false, plan_status: 'failed' });
+  });
+
+  it('never asks Stripe about an account with no paid plan', async () => {
+    storedPlan({ plan_tier: 'free', status: 'none', stripe_subscription_id: null });
+
+    expect(await act('suspend-user')).toMatchObject({ complete: true, plan_status: 'none' });
+    expect(stripe.subscriptions.retrieve).not.toHaveBeenCalled();
+  });
+
+  it('turns renewal back on at reactivation when the suspension stopped it', async () => {
+    liveSubscription({ cancel_at_period_end: true, metadata: { [TAG]: 'action-0' } });
+
+    const body = await act('reactivate-user');
+
+    expect(stripe.subscriptions.update).toHaveBeenCalledWith(
+      SUBSCRIPTION_ID,
+      { cancel_at_period_end: false, metadata: { [TAG]: '' } },
+      expect.anything(),
+    );
+    expect(body).toMatchObject({ complete: true, plan_status: 'restored' });
+  });
+
+  it('does not renew a plan the customer cancelled before the suspension', async () => {
+    liveSubscription({ cancel_at_period_end: true });
+
+    expect(await act('reactivate-user')).toMatchObject({ complete: true, plan_status: 'none' });
+    expect(stripe.subscriptions.update).not.toHaveBeenCalled();
   });
 });
 

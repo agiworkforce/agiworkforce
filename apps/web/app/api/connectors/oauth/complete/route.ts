@@ -52,6 +52,7 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
   return NextResponse.json({
     connectorId: outcome.connectorId,
     status: outcome.status,
+    ...(outcome.previousAccount ? { previousAccount: outcome.previousAccount } : {}),
   } satisfies ConnectorOAuthCompleteResponse);
 }
 

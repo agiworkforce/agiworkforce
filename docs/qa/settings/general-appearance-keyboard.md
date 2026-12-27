@@ -114,7 +114,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | "PNG, JPEG, GIF, WebP, or HEIC. Up to 5 MB.", and a line "Response style, instructions and what AGI knows about you are in Personalization." | 10 s |
+| 1 | Look | "PNG, JPEG, GIF, or WebP. Up to 5 MB.", and a line "Response style, instructions and what AGI knows about you are in Personalization." | 10 s |
 | 2 | Click "Upload photo" | The Mac's file window. The button is read aloud through the field "Profile photo" | 3 s |
 | 3 | Choose `picture.png` | "Working…", then the picture in the round (read aloud as "Your profile photo"), the button says "Change photo" and "Remove" shows. If storage is missing, a red line instead: write it and mark the photo steps BLOCKED | 20 s |
 | 4 | Click "Remove" | The initials are back and the button says "Upload photo" | 15 s |
@@ -409,5 +409,5 @@ Take a screenshot of the whole window, and write the step number, the words you 
 | --- | --- |
 | "Another command uses this name. Edit one of them to give it a unique name." | Two commands with one name can only come from two computers that synced. BLOCKED |
 | "Follow-ups while a coding agent works" | AGI Desktop only; the desktop files test it |
-| "Account email unavailable", "Could not upload your photo. Try again.", "Upload failed.", "Could not remove the photo.", "Pick a PNG, JPEG, GIF, WebP, or HEIC image." | Need an account without an address, a storage failure, or a file of a refused kind that the file window lets you pick. BLOCKED |
+| "Account email unavailable", "Could not upload your photo. Try again.", "Upload failed.", "Could not remove the photo.", "Pick a PNG, JPEG, GIF, or WebP image.", a file name with "was not uploaded. The location and camera details in a picture are removed before it leaves your device, and this file could not be read well enough to do that. Save a copy from a photo app and upload that instead." | Need an account without an address, a storage failure, a file of a refused kind that the file window lets you pick, or a damaged picture. BLOCKED |
 | "Automatic (" a model's name ")" under "Image model" and "Video model", "Saved." | Needs a picture or video provider on the stack |

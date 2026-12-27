@@ -1,5 +1,6 @@
 'use client';
 
+import { toAsciiDigits } from '@agiworkforce/types';
 import { isImeComposingKey } from '@agiworkforce/ui/ime-composition';
 import {
   useCallback,
@@ -31,11 +32,18 @@ import {
 import { classifyAuthError, type AuthErrorKind } from '@/lib/auth/error-taxonomy';
 import { toUserMessage } from '@/lib/user-error-message';
 import { logOutFailedMessage } from '@shared/hooks/useLogOut';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import type { StepUpAction, StepUpLevel } from '@/lib/server/step-up/actions';
 import { useAuthCopy } from './authCopy';
 import { AUTH_LOGIN_PATH } from './authRoutes';
 import type { RequestAuthority } from '@/lib/identity/request-authority';
 import { requestStepUpGrant } from './step-up-fetch';
+
+interface StepUpError {
+  text: string;
+  /** Set when the text is translated; everything else in this dialog is English. */
+  lang?: string;
+}
 
 export interface StepUpDialogProps {
   open: boolean;
@@ -122,17 +130,17 @@ export function StepUpDialog({
   const copy = useAuthCopy();
   const [prompt, setPrompt] = useState<Prompt>({ kind: 'loading' });
   const [value, setValue] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<StepUpError | null>(null);
   const [busy, setBusy] = useState(false);
   const restartedRef = useRef(false);
 
   const describe = useCallback(
-    (cause: unknown, fallback: string): string => {
+    (cause: unknown, fallback: string): StepUpError => {
       const descriptor = classifyAuthError(cause);
-      if (descriptor.vendorMessage) return descriptor.vendorMessage;
-      if (REJECTED_FACTOR_KINDS.has(descriptor.kind)) return fallback;
-      if (descriptor.kind === 'unexpected') return toUserMessage(cause, fallback);
-      return copy.errorCopy(descriptor.kind).message;
+      if (descriptor.vendorMessage) return { text: descriptor.vendorMessage };
+      if (REJECTED_FACTOR_KINDS.has(descriptor.kind)) return { text: fallback };
+      if (descriptor.kind === 'unexpected') return { text: toUserMessage(cause, fallback) };
+      return { text: copy.errorCopy(descriptor.kind).message, lang: copy.language };
     },
     [copy],
   );
@@ -150,9 +158,9 @@ export function StepUpDialog({
   );
 
   const flow = useMemo(() => {
-    const giveUp = (message: string) => {
+    const giveUp = (reason: StepUpError) => {
       if (authority && !authority.isCurrent()) return;
-      setError(message);
+      setError(reason);
       show({ kind: 'retry' });
     };
 
@@ -177,7 +185,7 @@ export function StepUpDialog({
         await begin(outcome.level);
         return;
       }
-      giveUp(outcome.message);
+      giveUp({ text: outcome.message });
     }
 
     async function advance(step: IdentityReverificationStep): Promise<void> {
@@ -211,7 +219,7 @@ export function StepUpDialog({
         authority?.assertCurrent();
         if (outcome.kind === 'granted') await satisfied(outcome.token);
         else if (outcome.kind === 'verify') await begin(outcome.level);
-        else giveUp(outcome.message);
+        else giveUp({ text: outcome.message });
       } catch (cause) {
         giveUp(latest.current.describe(cause, 'Your identity could not be confirmed. Try again.'));
       }
@@ -252,7 +260,7 @@ export function StepUpDialog({
   );
 
   const submit = useCallback(() => {
-    const entered = value.trim();
+    const entered = toAsciiDigits(value.trim());
     switch (prompt.kind) {
       case 'second_factor':
         return run(
@@ -305,7 +313,7 @@ export function StepUpDialog({
         ...(authority ? { sessionId: authority.session.sessionId } : {}),
       });
     } catch {
-      setError(logOutFailedMessage());
+      setError({ text: logOutFailedMessage(), lang: document.documentElement.lang });
       setBusy(false);
     }
   }, [authority, signOut]);
@@ -455,7 +463,7 @@ export function StepUpDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onCancel())}>
-      <DialogContent className="border-border bg-popover sm:max-w-md">
+      <DialogContent {...ENGLISH_ONLY} className="border-border bg-popover sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-base font-semibold text-foreground">
             Confirm it is you
@@ -468,8 +476,8 @@ export function StepUpDialog({
         {body}
 
         {error ? (
-          <p role="alert" className="text-sm text-danger-text">
-            {error}
+          <p role="alert" lang={error.lang} className="text-sm text-danger-text">
+            {error.text}
           </p>
         ) : null}
 

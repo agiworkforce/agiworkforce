@@ -17,7 +17,13 @@ import {
   type JobHealthAlert,
 } from '@/lib/server/slo/job-health';
 
-import { JOB_QUEUE_NAMES, JOB_QUEUE_POLICIES, isJobKind, type JobKind } from './job-queues';
+import {
+  JOB_QUEUE_NAMES,
+  JOB_QUEUE_POLICIES,
+  isJobKind,
+  minJobStartSeconds,
+  type JobKind,
+} from './job-queues';
 import {
   PermanentJobError,
   claimJobs,
@@ -46,7 +52,14 @@ export interface JobHandlerContext {
   isFinalAttempt: boolean;
 }
 
-export type JobHandler = (context: JobHandlerContext) => Promise<Record<string, unknown> | void>;
+export interface TimedJobHandlerContext extends JobHandlerContext {
+  /** How long the drain lets this job run before `signal` aborts. */
+  timeoutMs: number;
+}
+
+export type JobHandler = (
+  context: TimedJobHandlerContext,
+) => Promise<Record<string, unknown> | void>;
 
 export type JobHandlerRegistry = Readonly<Partial<Record<JobKind, JobHandler>>>;
 
@@ -186,6 +199,7 @@ async function runJob(
               db,
               signal: controller.signal,
               isFinalAttempt: job.attempts >= job.maxAttempts,
+              timeoutMs,
             }),
             aborted,
           ]),
@@ -234,7 +248,7 @@ export async function drainBackgroundJobs(
     if (!outOfBudget && available > 0) {
       const budgetMs = remaining() - LEASE_SAFETY_MS;
       const eligibleQueues = JOB_QUEUE_NAMES.filter(
-        (queue) => JOB_QUEUE_POLICIES[queue].leaseSeconds * 1_000 <= budgetMs,
+        (queue) => minJobStartSeconds(queue) * 1_000 <= budgetMs,
       );
       if (eligibleQueues.length === 0) {
         outOfBudget = true;

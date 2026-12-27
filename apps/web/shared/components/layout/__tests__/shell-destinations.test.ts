@@ -148,6 +148,12 @@ describe('every destination the app shell mints is served by a route', () => {
   });
 });
 
+/** The button calls what the boundary was given, or the recovery built on it. */
+function triesAgain(source: string): boolean {
+  if (/=\{(?:retry|reset)\}/.test(source)) return true;
+  return /useRecoveryAction\(error, (?:retry|reset)\)/.test(source) && /=\{recover\}/.test(source);
+}
+
 describe('every route answers a failure and a missing address', () => {
   const routes = pageRouteDirs();
 
@@ -179,7 +185,7 @@ describe('every route answers a failure and a missing address', () => {
     '%s offers a way out and never prints the raw failure',
     (_rel, file) => {
       const source = readFileSync(file as string, 'utf8');
-      expect(/\breset\b/.test(source), 'no reset affordance').toBe(true);
+      expect(triesAgain(source), 'no button that tries again').toBe(true);
       expect(/\{\s*error\.(?:message|stack)\s*\}/.test(source)).toBe(false);
       expect(/\{\s*String\(\s*error\s*\)\s*\}/.test(source)).toBe(false);
     },

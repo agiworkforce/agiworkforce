@@ -375,6 +375,7 @@ function mockPricingFetch(
         json: async () => ({
           country: 'US',
           requestedCurrency: 'usd',
+          checkoutOpen: true,
           plans: { premium: {}, max: {}, ultra: {}, team },
         }),
       } as Response;
@@ -666,6 +667,7 @@ describe('PricingPage', () => {
       json: async () => ({
         country: 'US',
         requestedCurrency: 'usd',
+        checkoutOpen: true,
         plans: {
           premium: {},
           max: {},
@@ -857,6 +859,112 @@ describe('PricingPage', () => {
     for (const link of billingLinks) expect(link).toHaveAttribute('href', '/settings/billing');
   });
 
+  describe('with the checkout state the server reports', () => {
+    const CLOSED_NOTICE = /Checkout is temporarily unavailable/;
+    const PLAN = {
+      monthly: { amountMinor: 2_000, currency: 'usd', localized: false, checkoutReady: true },
+    };
+
+    function serveCheckout(state: { checkoutOpen?: boolean }) {
+      vi.mocked(global.fetch).mockImplementation(async (input) => {
+        if (!String(input).includes('/api/pricing/localized')) {
+          return new Promise<Response>(() => undefined);
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            country: 'US',
+            requestedCurrency: 'usd',
+            ...state,
+            plans: { premium: PLAN, max: PLAN, ultra: PLAN, team: PLAN },
+          }),
+        } as Response;
+      });
+    }
+
+    function signIn(plan: 'free' | 'premium', accessGranted: boolean) {
+      testState.auth.user = { id: 'user-1', email: 'user@example.com' };
+      testState.billing = { plan, status: 'active' };
+      const status = { joinedPlans: [], upgradeGateEnabled: true, accessGranted };
+      waitlistMocks.status = status;
+      waitlistMocks.resolveStatus.mockResolvedValue(status);
+      if (plan === 'premium') {
+        testState.account.subscription = {
+          plan_tier: 'premium',
+          status: 'active',
+          subscription_source: 'stripe',
+        } as never;
+      }
+    }
+
+    it.each([
+      ['closed', { checkoutOpen: false }],
+      ['open', { checkoutOpen: true }],
+    ])('sends a signed-out visitor to sign-in while checkout is %s', async (_label, state) => {
+      serveCheckout(state);
+      render(<PricingPage />);
+      if (state.checkoutOpen) await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+      else await screen.findByText(CLOSED_NOTICE);
+
+      const premium = within(planCard('Premium')).getByRole('button', { name: 'premiumCta' });
+      expect(premium).toBeEnabled();
+      fireEvent.click(premium);
+      expect(routerMocks.push).toHaveBeenCalledWith('/signup?redirectTo=%2Fpricing');
+    });
+
+    it.each([
+      ['closed', { checkoutOpen: false }],
+      ['open', { checkoutOpen: true }],
+    ])('offers a waiting Free user the waitlist while checkout is %s', async (_label, state) => {
+      signIn('free', false);
+      serveCheckout(state);
+      render(<PricingPage />);
+
+      const join = await within(planCard('Premium')).findByRole('button', {
+        name: 'Join the Premium waitlist',
+      });
+      await waitFor(() => expect(join).toBeEnabled());
+    });
+
+    it('stops a Free user who may upgrade while checkout is closed, and lets them pay once it opens', async () => {
+      signIn('free', true);
+      serveCheckout({ checkoutOpen: false });
+      const closed = render(<PricingPage />);
+      await screen.findByText(CLOSED_NOTICE);
+      expect(
+        within(planCard('Premium')).getByRole('button', { name: 'premiumCta' }),
+      ).toBeDisabled();
+      closed.unmount();
+
+      serveCheckout({ checkoutOpen: true });
+      render(<PricingPage />);
+      const open = within(planCard('Premium')).getByRole('button', { name: 'premiumCta' });
+      await waitFor(() => expect(open).toBeEnabled());
+      expect(screen.queryByText(CLOSED_NOTICE)).toBeNull();
+    });
+
+    it('stops a paying user from changing plan while checkout is closed, and lets them once it opens', async () => {
+      signIn('premium', true);
+      serveCheckout({ checkoutOpen: false });
+      const closed = render(<PricingPage />);
+      await screen.findByText(CLOSED_NOTICE);
+      expect(within(planCard('Max')).getByRole('button', { name: 'maxCta' })).toBeDisabled();
+      closed.unmount();
+
+      serveCheckout({ checkoutOpen: true });
+      render(<PricingPage />);
+      const open = within(planCard('Max')).getByRole('button', { name: 'maxCta' });
+      await waitFor(() => expect(open).toBeEnabled());
+    });
+
+    it('takes an answer that does not say as closed', async () => {
+      serveCheckout({});
+      render(<PricingPage />);
+
+      expect(await screen.findByText(CLOSED_NOTICE)).toBeVisible();
+    });
+  });
+
   it('keeps Start free for a signed-out visitor', () => {
     render(<PricingPage />);
 
@@ -881,6 +989,7 @@ describe('PricingPage', () => {
           json: async () => ({
             country: 'US',
             requestedCurrency: 'usd',
+            checkoutOpen: true,
             plans: {
               premium: {
                 monthly: {
@@ -1062,6 +1171,7 @@ describe('PricingPage', () => {
       json: async () => ({
         country: 'IN',
         requestedCurrency: 'usd',
+        checkoutOpen: true,
         plans: {
           premium: {
             monthly: {
@@ -1308,6 +1418,7 @@ describe('PricingPage', () => {
       json: async () => ({
         country: 'US',
         requestedCurrency: 'usd',
+        checkoutOpen: true,
         plans: {
           premium: {},
           max: {},
@@ -1838,6 +1949,7 @@ describe('PricingPage', () => {
       json: async () => ({
         country: 'IN',
         requestedCurrency: 'usd',
+        checkoutOpen: true,
         plans: {
           premium: entry('premium'),
           max: entry('max'),
@@ -1898,15 +2010,15 @@ describe('PricingPage', () => {
     await waitFor(() => expect(routerMocks.push).toHaveBeenCalledWith('/upgrade/max'));
   });
 
-  it('keeps refetching after confirm until the webhook has actually moved the plan', async () => {
+  it('keeps refetching after a seat change is confirmed, because the webhook writes it later', async () => {
     // Team still confirms in-page, because its price depends on a seat count
     // chosen here. /api/upgrade answers `webhook_pending`: Stripe has charged,
-    // but plan_tier is only written when customer.subscription.updated lands, so
-    // a single refetch on confirm re-reads the OLD plan.
+    // but the seats are only written when customer.subscription.updated lands,
+    // so a single refetch on confirm re-reads the old count.
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
-    testState.billing = { plan: 'premium', status: 'active' };
+    testState.billing = { plan: 'team', status: 'active' };
     testState.account.subscription = {
-      tier: 'premium',
+      tier: 'team',
       status: 'active',
       subscription_source: 'stripe',
     };
@@ -1918,33 +2030,18 @@ describe('PricingPage', () => {
     });
     stripeMocks.upgradePlanMidCycle.mockResolvedValueOnce({ activation: 'webhook_pending' });
 
-    let polls = 0;
-    billingMocks.refetch.mockImplementation(async () => {
-      polls += 1;
-      // Still `premium` on the first read, the webhook has not landed yet.
-      if (polls > 1) {
-        testState.billing = { plan: 'team', status: 'active' };
-        testState.billingVersion += 1;
-        billingMocks.emit();
-      }
-      return { data: testState.billing };
-    });
-
     render(<PricingPage />);
     showBusinessPlans();
-    fireEvent.click(screen.getByRole('button', { name: 'teamCta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'changeSeatsCta' }));
 
     const confirmBtn = await screen.findByRole('button', { name: /confirm/i });
     await waitFor(() => expect(confirmBtn).toBeEnabled());
     fireEvent.click(confirmBtn);
 
     await waitFor(() => expect(stripeMocks.upgradePlanMidCycle).toHaveBeenCalled());
-    // One refetch was not enough; the page only stops offering Team once a later
-    // poll reads the plan the user has already paid for.
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'teamCta' })).toBeNull(), {
+    await waitFor(() => expect(billingMocks.refetch.mock.calls.length).toBeGreaterThan(1), {
       timeout: 10_000,
     });
-    expect(billingMocks.refetch.mock.calls.length).toBeGreaterThan(1);
   }, 15_000);
 
   it.each([
@@ -1997,11 +2094,31 @@ describe('PricingPage', () => {
     expect(screen.queryByRole('button', { name: 'premiumCta' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'maxCta' })).toBeNull();
     expect(screen.getByRole('button', { name: 'ultraCta' })).toBeEnabled();
-    // Team is a different product, not a rung on the individual ladder: a Premium
-    // subscriber can still buy it (as a seat-carrying org plan).
-    showBusinessPlans();
-    expect(screen.getByRole('button', { name: 'teamCta' })).toBeInTheDocument();
   });
+
+  it.each(['premium', 'max', 'ultra'])(
+    'tells a personal %s subscriber how to move to Team instead of opening an upgrade the server refuses',
+    async (plan) => {
+      testState.auth.user = { id: 'user-1', email: 'user@example.com' };
+      testState.billing = { plan, status: 'active' };
+      testState.account.subscription = {
+        tier: plan,
+        status: 'active',
+        subscription_source: 'stripe',
+      };
+
+      render(<PricingPage />);
+      showBusinessPlans();
+
+      const team = within(planCard('Team'));
+      expect(team.getByRole('link', { name: 'contactSalesCta' })).toHaveAttribute(
+        'href',
+        '/contact-sales',
+      );
+      expect(team.getByText('teamFromPersonalPlan')).toBeVisible();
+      expect(team.queryByRole('button', { name: 'teamCta' })).toBeNull();
+    },
+  );
 
   it('routes a Team subscriber to seat changes, not to an individual upgrade', async () => {
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
@@ -2053,6 +2170,7 @@ describe('PricingPage', () => {
       json: async () => ({
         country: 'US',
         requestedCurrency: 'usd',
+        checkoutOpen: true,
         plans: {
           premium: {
             monthly: {
@@ -2178,6 +2296,7 @@ describe('PricingPage', () => {
           json: async () => ({
             country: 'US',
             requestedCurrency: 'usd',
+            checkoutOpen: true,
             plans: {
               premium: {},
               max: {},
@@ -2328,7 +2447,7 @@ describe('PricingPage', () => {
       'faqTrainingQuestion',
     ]);
     showBusinessPlans();
-    expect(within(planCard('Enterprise')).getByText('enterpriseIncludesSso')).toBeVisible();
+    expect(within(planCard('Enterprise')).getByText(/^featureComingSoon/)).toBeVisible();
   });
 
   it('links to the FAQ for billing and plan questions', () => {

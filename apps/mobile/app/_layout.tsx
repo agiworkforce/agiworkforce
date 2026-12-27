@@ -56,7 +56,6 @@ import {
   settleSignInForEndedSession,
 } from '@/src/features/auth/services/endedSession';
 import {
-  isForgottenSession,
   readPendingSignOut,
   settlePendingSignOutOf,
 } from '@/src/features/auth/services/pendingSignOut';
@@ -64,6 +63,10 @@ import { owePushDeviceRelease } from '@/src/features/auth/services/pushTokenAcco
 import { usePushTokenAccountRegistration } from '@/src/features/auth/hooks/usePushTokenAccountRegistration';
 import { storage, initMmkvEncryption } from '@/lib/mmkv';
 import { clearBiometricFlag, hydrateBiometricFlag } from '@/lib/biometricFlagStore';
+import {
+  isLoggedOutClerkSession,
+  loadClerkSessionRecord,
+} from '@/src/features/auth/services/clerkSessionRecord';
 import { forgetKeychainAfterReinstall } from '@/src/features/auth/services/reinstallReset';
 import { useBiometricGate } from '@/src/features/auth/hooks/useBiometricGate';
 import { AppLockOverlay } from '@/src/features/auth/components/AppLockOverlay';
@@ -164,6 +167,8 @@ LogBox.ignoreLogs([
 
 let backgroundFetchLifecycle: Promise<void> = Promise.resolve();
 const STARTUP_RECOVERY_DELAY_MS = 10_000;
+/** How often an open app asks about a picture or video that took longer than its turn waited. */
+const OUTLASTED_MEDIA_CHECK_MS = 30_000;
 
 function queueBackgroundFetchLifecycle(operation: () => Promise<void>): Promise<void> {
   const transition = backgroundFetchLifecycle.catch(() => undefined).then(operation);
@@ -366,7 +371,9 @@ function openIntentLink(router: AppRouter, url: string): void {
 // a Local-only session, so settle on it after CLERK_LOAD_SETTLE_MS rather than
 // waiting forever.
 function ClerkTokenBridge() {
-  const { getToken, userId, sessionId, isSignedIn, isLoaded } = useAuth(CLERK_NATIVE_AUTH_OPTIONS);
+  const clerkAuth = useAuth(CLERK_NATIVE_AUTH_OPTIONS);
+  const { getToken, userId, isLoaded, sessionId } = clerkAuth;
+  const isSignedIn = clerkAuth.isSignedIn && !isLoggedOutClerkSession(sessionId);
   const setClerkSignedIn = useAuthStore((s) => s.setClerkSignedIn);
   const setClerkUserId = useAuthStore((s) => s.setClerkUserId);
   const setClerkLoaded = useAuthStore((s) => s.setClerkLoaded);
@@ -392,19 +399,13 @@ function ClerkTokenBridge() {
   }, [isLoaded, setClerkLoaded, setClerkSignedIn, setClerkUserId, setCloudAccess]);
 
   useEffect(() => {
+    if (isLoaded) void useAuthStore.getState().endLoggedOutSessions();
+  }, [isLoaded, sessionId]);
+
+  useEffect(() => {
     if (!isLoaded) return;
     if (isSignedIn) {
       if (!userId) {
-        return;
-      }
-      if (isForgottenSession(sessionId)) {
-        setClerkTokenMinter(null, null);
-        setClerkUserId(null);
-        setClerkSignedIn(false);
-        setCloudAccess(false);
-        answerCloudSession(null);
-        setClerkLoaded(true);
-        void useAuthStore.getState().endForgottenSessions();
         return;
       }
       expireKeptUnsentWork();
@@ -750,6 +751,7 @@ export default function RootLayout() {
         // Clear what the keychain kept from a previous install before anything
         // reads it: the App Lock flag below, the Clerk session, routing.
         await forgetKeychainAfterReinstall();
+        await loadClerkSessionRecord();
         hydrateBiometricFlag().catch((err) => {
           console.warn('[RootLayout] biometric flag hydrate failed:', err);
         });
@@ -830,6 +832,28 @@ export default function RootLayout() {
     const subscription = AppState.addEventListener('change', handleAppStateChange);
     return () => subscription.remove();
   }, [isClerkSignedIn, clerkUserId, refreshTier]);
+
+  useEffect(() => {
+    if (!isMmkvReady || !isClerkSignedIn || !clerkUserId) return;
+    const resume = (look?: { checkOnce: boolean }) => {
+      void import('@/src/features/chat/actions/resumeGeneratedMedia')
+        .then(({ resumeGeneratedMedia }) => resumeGeneratedMedia(look))
+        .catch((err) => {
+          console.warn('[RootLayout] Resuming unfinished pictures and videos failed:', err);
+        });
+    };
+    resume();
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') resume();
+    });
+    const outlasted = setInterval(() => {
+      if (AppState.currentState === 'active') resume({ checkOnce: true });
+    }, OUTLASTED_MEDIA_CHECK_MS);
+    return () => {
+      subscription.remove();
+      clearInterval(outlasted);
+    };
+  }, [isMmkvReady, isClerkSignedIn, clerkUserId]);
 
   useEffect(() => {
     const enteredCloud = isCloud && !previousIsCloudRef.current;

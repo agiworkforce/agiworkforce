@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
-// Keeps the encrypted backups in a private R2 bucket: newest seven, one a week for four weeks,
-// inside a byte limit. The files arrive encrypted, so the store never holds readable data.
+// Keeps the encrypted backups in a private R2 bucket: newest seven always, and one a week for four
+// weeks while they fit a byte limit. The files arrive encrypted, so the store never holds readable
+// data.
 //
 //   backup-store.mjs put <file>          upload, read back, compare, then drop what is too old;
 //                                        ends with 3 when it is stored but a person must look
@@ -33,6 +34,11 @@ const WEEK_MS = 7 * DAY_MS;
 export const PROMISED_DAYS = 35;
 const LOOK = 3;
 
+export const madeAgo = (at, now = Date.now()) => {
+  const hours = Math.floor((now - Date.parse(at)) / 3_600_000);
+  return `made ${at.slice(0, 16).replace('T', ' ')} UTC, ${hours < 48 ? `${hours} hours` : `${Math.floor(hours / 24)} days`} ago`;
+};
+
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 export function planKept(backups, maxBytes) {
@@ -45,8 +51,7 @@ export function planKept(backups, maxBytes) {
     return index < DAILY || firstOfWeek;
   });
   const total = () => kept.reduce((sum, backup) => sum + backup.size, 0);
-  while (total() > maxBytes && kept.length > 1) kept.pop();
-  if (total() > maxBytes) throw new Error('One backup alone is larger than AGI_BACKUP_MAX_MB');
+  while (total() > maxBytes && kept.length > DAILY) kept.pop();
   return { kept, dropped: newestFirst.filter((backup) => !kept.includes(backup)) };
 }
 
@@ -127,16 +132,22 @@ export function createBackups({ store, maxBytes, now = () => new Date(), log = (
   };
 
   /** What a person must know about the bucket. Nothing is deleted while `held` is true. */
-  const remarks = ({ complete, foreign, shrunk }) => ({
-    held: !complete || shrunk !== null,
-    lines: [
+  const remarks = ({ complete, foreign, shrunk, copies }) => {
+    const held = !complete || shrunk !== null;
+    // Measured by the newest copy, so it says so before the first weekly one has to go.
+    const wanted = (copies[0]?.size ?? 0) * (DAILY + WEEKLY);
+    const crowded = wanted > maxBytes;
+    const lines = [
       !complete && 'Backups: the store did not list everything, so no old copy is deleted.',
       shrunk &&
         `Backups: the newest is ${megabytes(shrunk.size)}, less than half of an earlier one with ${megabytes(shrunk.largest)}. No old copy is deleted by us until you have looked, but the store's own rule deletes at 30 days. If it is right: live.sh accept-small-backup`,
       foreign.length > 0 &&
         `Backups: not made by us and left alone: ${foreign.map((name) => JSON.stringify(name)).join(', ')}`,
-    ].filter(Boolean),
-  });
+      crowded &&
+        `Backups: ${DAILY + WEEKLY} copies as large as the newest need ${megabytes(wanted)}, more than the ${megabytes(maxBytes)} allowed. The newest ${DAILY} are always kept, the weekly ones are not. To keep them, raise AGI_BACKUP_MAX_MB in ~/.agi-live/live.env and run: live.sh prepare`,
+    ].filter(Boolean);
+    return { held, look: held || crowded, lines };
+  };
 
   return {
     list: async () => (await look()).copies,
@@ -168,8 +179,6 @@ export function createBackups({ store, maxBytes, now = () => new Date(), log = (
     },
 
     async put(bytes) {
-      if (bytes.length > maxBytes)
-        throw new Error('One backup alone is larger than AGI_BACKUP_MAX_MB');
       const at = now().toISOString();
       const entry = {
         name: `${PREFIX}${at.replace(/[:.]/g, '-')}.tar.age`,
@@ -194,7 +203,7 @@ export function createBackups({ store, maxBytes, now = () => new Date(), log = (
       const others = found.copies.filter((copy) => copy.name !== entry.name);
       // A listing without the copy we just read back is not to be believed.
       if (others.length === found.copies.length) found.complete = false;
-      const { held, lines } = remarks(found);
+      const { held, look: mustLook, lines } = remarks(found);
       const copies = [entry, ...others];
       const { kept } = held
         ? { kept: copies }
@@ -207,7 +216,7 @@ export function createBackups({ store, maxBytes, now = () => new Date(), log = (
         await store.delete(name).catch(() => refused.push(name));
       if (refused.length > 0) log(`${refused.length} old copies are locked; tried again next time`);
       lines.forEach((line) => log(line));
-      return { entry, kept: kept.length, held };
+      return { entry, kept: kept.length, held, look: mustLook };
     },
 
     async get(name) {
@@ -241,20 +250,21 @@ async function main() {
   const [command, file, name] = process.argv.slice(2);
   const backups = createBackups({
     maxBytes: Number(process.env.AGI_BACKUP_MAX_MB) * 1_000_000,
-    log: (line) => console.log(line),
+    // What `list` prints is read by live.sh, so only the copies themselves go there.
+    log: (line) => (command === 'list' ? console.error(line) : console.log(line)),
     store: storeFromEnvironment(process.env),
   });
   if (command === 'put') {
-    const { entry, kept, held } = await backups.put(readFileSync(file));
+    const { entry, kept, look } = await backups.put(readFileSync(file));
     console.log(`${entry.name}, ${megabytes(entry.size)}, ${kept} kept`);
-    if (held) process.exitCode = LOOK;
+    if (look) process.exitCode = LOOK;
   } else if (command === 'get') {
     const { entry, bytes } = await backups.get(name);
     writeFileSync(file, bytes, { mode: 0o600 });
     console.log(entry.name);
   } else if (command === 'list') {
-    for (const { name: key, size } of await backups.list())
-      console.log(`${key}  ${megabytes(size)}`);
+    for (const { name: key, at, size } of await backups.list())
+      console.log(`${key}  ${megabytes(size)}  ${madeAgo(at)}`);
   } else if (command === 'check') console.log((await backups.check()).join('\n'));
   else if (command === 'accept') console.log(`Accepted: ${(await backups.accept()).name}`);
   else throw new Error('usage: backup-store.mjs put|get|list|check|accept');

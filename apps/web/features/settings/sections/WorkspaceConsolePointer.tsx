@@ -16,7 +16,8 @@ import { useOrganizationOverview } from '../hooks/use-settings-queries';
 export function WorkspaceConsolePointer() {
   const overview = useOrganizationOverview().data;
   const administers = overview?.organization
-    ? isOrganizationAdminRole(overview.organization.currentUserRole)
+    ? overview.opensConsole === true ||
+      isOrganizationAdminRole(overview.organization.currentUserRole)
     : overview?.workspaces.some((workspace) => isOrganizationAdminRole(workspace.role)) === true;
   if (!administers) return null;
   return (

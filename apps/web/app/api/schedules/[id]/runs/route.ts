@@ -92,9 +92,9 @@ async function handleTriggerRun(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ run: manual.run, replay: true });
     }
 
+    // The request's signal stays out: closing the page must not stop a run that may have acted.
     const run = await processClaimedScheduleRun(db, manual.claim, executeScheduledAgent, {
       timeoutMs: SCHEDULED_RUN_BUDGET_MS,
-      signal: request.signal,
     });
     return NextResponse.json({ run, replay: false }, { status: 201 });
   } catch (error) {

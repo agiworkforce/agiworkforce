@@ -614,6 +614,8 @@ interface ChatComposerProps {
     creditTopUpTier?: string;
   };
   onSetTemporaryChat?: (isTemporary: boolean) => Promise<boolean>;
+  /** Deletes the open temporary chat on the server; false when it could not. */
+  onEndTemporaryChat?: (conversationId: string) => Promise<boolean>;
   /**
    * "Project or folder" picker (Claude-composer parity). Provided only by hosts
    * with real project data for a NEW chat (web /chat empty state). Selecting a
@@ -983,6 +985,7 @@ const ChatComposerNewComponent = ({
   projectPicker,
   projectId = null,
   onSetTemporaryChat,
+  onEndTemporaryChat,
   suppressAutoFocus = false,
   chatSlashActions,
 }: ChatComposerProps) => {
@@ -2125,7 +2128,8 @@ const ChatComposerNewComponent = ({
     !isSavingIncognito;
   const deleteConversationFromStore = useChatStore((s) => s.deleteConversation);
   const { confirm: confirmEndTemporaryChat, dialog: endTemporaryChatDialog } = useConfirmAction();
-  const canEndTemporaryChat = isIncognito && Boolean(activeConversationId) && !isTurnActive;
+  const canEndTemporaryChat =
+    isIncognito && Boolean(activeConversationId) && Boolean(onEndTemporaryChat) && !isTurnActive;
 
   // Thinking / effort store
   // Styles and response length live on the account, not just in localStorage,
@@ -2482,14 +2486,18 @@ const ChatComposerNewComponent = ({
   /**
    * A temporary chat has no history row to come back to, so walking away from
    * it and destroying it are the same act. This is the one that says so first
-   * and then finishes the job: the transcript, its drafts and its send options
-   * leave the store with it, rather than sitting in the tab until a reload.
+   * and then finishes the job: the server deletes the chat, and the transcript,
+   * its drafts and its send options leave the store with it.
    */
   const handleEndTemporaryChat = useCallback(() => {
     confirmEndTemporaryChat({
       ...TEMPORARY_CHAT_END_CONFIRMATION,
-      onConfirm: () => {
+      onConfirm: async () => {
         const ended = activeConversationId;
+        if (ended && !(await onEndTemporaryChat?.(ended))) {
+          setLocalNotice('This temporary chat could not be ended. Try again.');
+          return;
+        }
         clearComposerState();
         setPendingTemporaryChat(null);
         if (ended) deleteConversationFromStore(ended);
@@ -2501,6 +2509,7 @@ const ChatComposerNewComponent = ({
     clearComposerState,
     confirmEndTemporaryChat,
     deleteConversationFromStore,
+    onEndTemporaryChat,
     router,
     setPendingTemporaryChat,
   ]);
@@ -8020,6 +8029,7 @@ export const ChatComposerNew = memo(ChatComposerNewComponent, (prev, next) => {
     // Once a conversation exists, this handler's presence decides whether the
     // "Temporary chat" control can save.
     prev.onSetTemporaryChat === next.onSetTemporaryChat &&
+    prev.onEndTemporaryChat === next.onEndTemporaryChat &&
     prev.chatSlashActions === next.chatSlashActions
   );
 });

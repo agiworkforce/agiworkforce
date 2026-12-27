@@ -68,6 +68,8 @@ function interpolate(value: string, values?: Record<string, string | number>): s
 }
 
 export interface AuthCopy {
+  /** The language `errorCopy` answers in, for a screen whose other text is not translated. */
+  language: AuthCopyLocale;
   text: (key: string, defaultValue: string, values?: Record<string, string | number>) => string;
   errorCopy: (kind: AuthErrorKind) => AuthErrorCopy;
   secondFactorRefused: (kind: AuthSecondFactorKind) => string;
@@ -90,6 +92,7 @@ export function useAuthCopy(): AuthCopy {
       values?: Record<string, string | number>,
     ): string => interpolate(String(t(key, { defaultValue, ...values })), values);
     return {
+      language: locale,
       text,
       errorCopy: (kind) => ({
         title: text(authErrorCopyKey(kind, 'title'), fallback[kind].title),
