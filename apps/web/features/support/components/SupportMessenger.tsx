@@ -9,6 +9,7 @@ import type {
   SupportCaseCategory,
   SupportConversationView,
 } from '@agiworkforce/cloud-contracts/support';
+import { clerkSessionEnded, subscribeToClerkSessionChange } from '@/lib/clerk-session';
 import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { useSupportConversations } from '../hooks/useSupportConversations';
 import { useSupportThread } from '../hooks/useSupportThread';
@@ -19,6 +20,7 @@ import {
 } from '../lib/messenger-store';
 import { MessengerConversation } from './MessengerConversation';
 import { MessengerConversationList, MessengerHome } from './MessengerHome';
+import { MessengerSessionEnded } from './MessengerMissing';
 import { MessengerSession } from './MessengerSession';
 import styles from './Messenger.module.css';
 
@@ -47,6 +49,7 @@ export function SupportMessenger({
   panelId,
   view,
   requestCategory,
+  sessionEnded,
   narrow,
   coarsePointer,
   signedIn,
@@ -62,6 +65,8 @@ export function SupportMessenger({
   view: MessengerView;
   /** Set when something outside opened the messenger on a request for a person. */
   requestCategory: SupportCaseCategory | null;
+  /** The session of the account whose conversation this was is over. */
+  sessionEnded: boolean;
   narrow: boolean;
   coarsePointer: boolean;
   /** Null while the server has not said. */
@@ -92,7 +97,7 @@ export function SupportMessenger({
 
   const thread = useSupportThread({
     conversationId,
-    active: inConversation,
+    active: inConversation && !sessionEnded,
     surface,
     accessToken,
     onConversationCreated: useCallback((id: string) => {
@@ -100,6 +105,16 @@ export function SupportMessenger({
     }, []),
   });
   const list = useSupportConversations(!inConversation);
+
+  // Somebody signed in, perhaps in another tab: the conversation is asked for as theirs.
+  useEffect(() => {
+    if (!sessionEnded) return;
+    const look = () => {
+      if (!clerkSessionEnded()) showMessengerView({ kind: 'conversation', conversationId });
+    };
+    look();
+    return subscribeToClerkSessionChange(look);
+  }, [conversationId, sessionEnded]);
 
   const missing = thread.load === 'missing';
   useEffect(() => {
@@ -214,7 +229,11 @@ export function SupportMessenger({
         </button>
       </div>
 
-      {view.kind === 'conversation' ? (
+      {sessionEnded ? (
+        <div className={styles['body']}>
+          <MessengerSessionEnded conversationId={conversationId} />
+        </div>
+      ) : view.kind === 'conversation' ? (
         <MessengerConversation
           thread={thread}
           conversationId={conversationId}

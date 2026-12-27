@@ -106,6 +106,17 @@ function MissingConversation({
   );
 }
 
+/** In place of a conversation whose session has just ended on this page. */
+export function MessengerSessionEnded({ conversationId }: { conversationId: string | null }) {
+  return (
+    <div className={styles['notice']} role="alert">
+      <p>{describeSupportFailure({ kind: 'unauthorized' })}</p>
+      <SignInLink conversationId={conversationId} />
+      <HomeButton />
+    </div>
+  );
+}
+
 /** In place of a conversation the server does not give to whoever asks, with a way on. */
 export function MessengerMissing({
   conversationId,

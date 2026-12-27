@@ -96,7 +96,7 @@ First run: to confirm
 | 48 | Session ends mid-action | Type `Half question` signed in | The words stand in the field | 2 s |
 | 49 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 40 s |
 | 50 | Session ends mid-action | Reload | The help page, signed out | 40 s |
-| 51 | Session ends mid-action | Click the headset button if the panel is closed | None of the signed-in conversations are listed; a panel left on one says "This conversation is no longer available." with "Sign in to see your conversations" and "Go to support home" | 40 s |
+| 51 | Session ends mid-action | Click the headset button if the panel is closed | None of the signed-in conversations are listed; a panel left on one says "Your session has ended. Sign in again to see your conversations." or, after the reload, "This conversation is no longer available.", with "Sign in to see your conversations" and "Go to support home" | 40 s |
 | 52 | Input limits | Type only spaces in "Message support" | "Send message" stays greyed out | 3 s |
 | 53 | Input limits | Paste 4100 letters | The box keeps 4,000 and "0 characters left" shows under it | 5 s |
 | 54 | Input limits | Type `QA echo <b>سلام😀` | The words stand in the field | 2 s |
@@ -126,7 +126,7 @@ First run: to confirm
 | 78 | Session ends while idle | Wait 4 minutes | The conversation is still there. It never says "This conversation is no longer available." | 250 s |
 | 79 | Session ends while idle | Reload | The panel opens again on the same conversation with its messages | 40 s |
 | 80 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 40 s |
-| 81 | Session ends mid-action | Look at the first tab | The messages are gone, with "This conversation is no longer available.", "Sign in to see your conversations" and "Go to support home" | 40 s |
+| 81 | Session ends mid-action | Look at the first tab | The panel is still open. The messages and anything half written are gone, with "Your session has ended. Sign in again to see your conversations.", "Sign in to see your conversations" and "Go to support home" | 40 s |
 | 82 | Session ends mid-action | Click "Sign in to see your conversations" | The sign-in page | 20 s |
 | 83 | Session ends mid-action | Set up SIGN-IN free | The Support page again, with the panel open on that conversation and its messages. An account that did not start it reads "This conversation is no longer available." and none of its words | 60 s |
 | 84 | Session ends mid-action | Set up GATE-FAILING with the conversation open | The gate's page says "Network gate: Server errors" | 3 s |
@@ -208,7 +208,7 @@ First run: to confirm
 | 36 | Session ends while idle | Click "Request a person" | The form asks for "Your email", or a red line that the conversation is gone or the session ended, or the panel starts over; no case is filed under the account. Write which | 30 s |
 | 37 | Session ends mid-action | Type in the details | The words stand in the field | 2 s |
 | 38 | Session ends mid-action | Set up SESSION-END in another tab | The second tab is signed out | 30 s |
-| 39 | Session ends mid-action | Look at the panel | It has closed by itself; opened again it has none of the account's conversations | 30 s |
+| 39 | Session ends mid-action | Look at the panel | In a conversation it says "Your session has ended. Sign in again to see your conversations.", otherwise it has closed by itself; the details are gone, and opened again it has none of the account's conversations | 30 s |
 | 40 | Input limits | Click "Request a person" signed out with "Your email" empty | "Enter the email address the team should reply to." | 5 s |
 | 41 | Input limits | Paste 2100 letters into the details | 2,000 stay | 5 s |
 | 42 | Input limits | Type `not-an-address` in "Your email" | The words stand in the field | 2 s |

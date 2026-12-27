@@ -2,6 +2,8 @@
 
 import { useSyncExternalStore } from 'react';
 import type { SupportCaseCategory } from '@agiworkforce/cloud-contracts/support';
+import { clerkSessionEnded } from '@/lib/clerk-session';
+import { pageNeedsAccount } from '@shared/lib/page-needs-account';
 
 export type MessengerView =
   | { kind: 'home' }
@@ -13,6 +15,8 @@ export interface MessengerState {
   view: MessengerView;
   /** A request for a person to start on, with its topic already chosen. */
   request: { category: SupportCaseCategory } | null;
+  /** The session of the account whose conversation this was is over. The panel shows only that. */
+  sessionEnded: boolean;
 }
 
 export interface OpenMessengerOptions {
@@ -24,7 +28,7 @@ export interface OpenMessengerOptions {
 
 const STORAGE_KEY = 'agi.support.messenger.v1';
 const HOME: MessengerView = { kind: 'home' };
-const INITIAL: MessengerState = { open: false, view: HOME, request: null };
+const INITIAL: MessengerState = { open: false, view: HOME, request: null, sessionEnded: false };
 
 let state: MessengerState = INITIAL;
 /** False on a page that mounts no messenger (the phone app's embedded help). */
@@ -52,6 +56,7 @@ function readStored(): MessengerState {
       open: parsed.open === true,
       view: isView(parsed.view) ? parsed.view : HOME,
       request: null,
+      sessionEnded: false,
     };
   } catch {
     return INITIAL;
@@ -122,17 +127,18 @@ export function openSupportMessenger(options: OpenMessengerOptions = {}): void {
     open: true,
     view,
     request: options.requestCategory ? { category: options.requestCategory } : null,
+    sessionEnded: false,
   });
 }
 
 export function closeSupportMessenger(): void {
   ensureHydrated();
-  setState({ ...state, open: false });
+  setState(state.sessionEnded ? INITIAL : { ...state, open: false });
 }
 
 export function showMessengerView(view: MessengerView): void {
   ensureHydrated();
-  setState({ ...state, view, request: null });
+  setState({ ...state, view, request: null, sessionEnded: false });
 }
 
 /** The request intent has been handed to the conversation; forget it. */
@@ -164,8 +170,20 @@ export function onBeforeMessengerAccountForgotten(note: () => void): () => void 
 }
 
 /**
- * Closes the messenger and forgets the conversation it showed. The account cleanup calls
- * this when the signed-in account changes, so the next account starts from the first view.
+ * What stays when the session of the shown conversation is over on a page that stays for a visitor:
+ * that it is over, and the way back to the conversation. Any other page is about to go itself.
+ */
+function afterSessionEnd(): MessengerState {
+  const { open, view } = state;
+  const showsConversation = open && view.kind === 'conversation' && view.conversationId !== null;
+  if (!showsConversation || !clerkSessionEnded() || pageNeedsAccount()) return INITIAL;
+  return { open, view, request: null, sessionEnded: true };
+}
+
+/**
+ * Forgets the conversation the messenger showed, and closes it unless it has to say that the session
+ * is over. The account cleanup calls this when the signed-in account changes, so the next account
+ * starts from the first view. Nothing of it is kept for the next page.
  */
 export function forgetSupportMessengerAccount(): void {
   for (const note of beforeAccountForgotten) {
@@ -176,7 +194,7 @@ export function forgetSupportMessengerAccount(): void {
     }
   }
   accountEpoch += 1;
-  state = INITIAL;
+  state = afterSessionEnd();
   try {
     window.sessionStorage.removeItem(STORAGE_KEY);
   } catch {
