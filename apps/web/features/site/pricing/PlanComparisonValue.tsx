@@ -19,7 +19,7 @@ export function PlanComparisonValue({ cell = EXCLUDED_CELL }: { cell?: PlanCompa
   const included = cell.kind === 'included';
   return (
     <span className={styles['value']} data-value={cell.kind}>
-      {included ? <Check aria-hidden="true" strokeWidth={2} /> : <span aria-hidden="true">–</span>}
+      {included ? <Check aria-hidden="true" /> : <span aria-hidden="true">–</span>}
       <span className="sr-only">{t(included ? 'included' : 'notIncluded')}</span>
     </span>
   );

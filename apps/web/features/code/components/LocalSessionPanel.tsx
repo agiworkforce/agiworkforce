@@ -66,7 +66,7 @@ import {
   resolveFollowUpState,
 } from '@agiworkforce/unified-chat';
 import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
-import { MESSAGE_INPUT_LABEL } from '@features/chat/components/Composer/ComposerInput';
+import { messageInputLabel } from '@features/chat/components/Composer/ComposerInput';
 import { SendButton } from '@features/chat/components/Composer/SendButton';
 import { composerFocusEvents } from '@agiworkforce/unified-chat/composer-focus';
 import { AttachmentPreview } from '@features/chat/components/Composer/AttachmentPreview';
@@ -1894,7 +1894,7 @@ function LocalSessionView({
                   rows={1}
                   maxLength={CODE_LIMITS.task}
                   placeholder={placeholder}
-                  aria-label={MESSAGE_INPUT_LABEL}
+                  aria-label={messageInputLabel()}
                   data-composer-textarea
                   aria-describedby={followUpHint ? followUpHintId : undefined}
                   onChange={(event) => setDraft(event.target.value)}

@@ -75,7 +75,6 @@ export interface Citation {
   title?: string;
   snippet?: string;
   domain?: string;
-  faviconUrl?: string;
   additionalCount?: number;
 }
 
@@ -243,7 +242,6 @@ export interface WebSearchResultItem {
   url: string;
   title: string;
   snippet?: string;
-  faviconUrl?: string;
   domain?: string;
 }
 

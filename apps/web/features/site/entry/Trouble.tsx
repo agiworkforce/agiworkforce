@@ -15,28 +15,23 @@ export function Trouble({
   actions,
   reference,
   foot,
-  heading: Heading = 'h1',
-  main = false,
 }: {
   title: string;
   children: ReactNode;
   actions: ReactNode;
   reference?: string;
   foot?: ReactNode;
-  heading?: 'h1' | 'h2';
-  main?: boolean;
 }) {
-  const Body = main ? 'main' : 'div';
   return (
     <div data-site="page" className={styles['page']}>
       <Squares className="s-ground" />
-      <Body id={main ? 'main-content' : undefined} className={styles['body']}>
+      <main id="main-content" className={styles['body']}>
         <AgiMark size={40} />
-        <Heading className="s-hero">{title}</Heading>
+        <h1 className="s-hero">{title}</h1>
         <div className={styles['words']}>{children}</div>
         <div className="s-actions">{actions}</div>
         {reference ? <p className={styles['reference']}>{reference}</p> : null}
-      </Body>
+      </main>
       {foot ? <footer className={styles['foot']}>{foot}</footer> : null}
     </div>
   );

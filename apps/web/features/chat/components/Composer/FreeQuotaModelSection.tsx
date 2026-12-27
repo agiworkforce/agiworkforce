@@ -33,6 +33,7 @@ import {
 } from '@features/chat/lib/free-model-presentation';
 import { freeQuotaSelection } from '@features/chat/lib/free-quota-selection';
 import { LimitedBadge } from './LimitedBadge';
+import { translateUi } from '@agiworkforce/ui/translate';
 
 const PICKER_ROW = { 'data-picker-row': '' };
 const FOCUS_RING_CLASS =
@@ -406,7 +407,7 @@ export function FreeQuotaModelSection({
             <div className="px-3 py-1">
               <select
                 {...PICKER_ROW}
-                aria-label="Free model category"
+                aria-label={translateUi('chat', 'composer.box.freeCategory', 'Free model category')}
                 value={view.category ?? ''}
                 onChange={(event) => setCategory(event.target.value)}
                 className="h-9 w-full rounded-md border border-[var(--chat-border)] bg-background px-2 text-sm text-foreground pointer-coarse:min-h-11"
@@ -434,20 +435,36 @@ export function FreeQuotaModelSection({
           {moreCount > 0 && (
             <>
               <Disclosure
-                label="More free models"
+                label={translateUi('chat', 'composer.box.moreFreeModels', 'More free models')}
                 count={moreCount}
                 open={moreOpen}
                 controls={moreId}
                 onToggle={() => setMoreOpen(!moreOpen)}
               />
               {moreOpen && (
-                <div id={moreId} role="group" aria-label="More free models">
+                <div
+                  id={moreId}
+                  role="group"
+                  aria-label={translateUi(
+                    'chat',
+                    'composer.box.moreFreeModels',
+                    'More free models',
+                  )}
+                >
                   <div className="px-3 py-1">
                     <input
                       {...PICKER_ROW}
                       type="search"
-                      aria-label="Search free models"
-                      placeholder="Search free models"
+                      aria-label={translateUi(
+                        'chat',
+                        'composer.box.searchFreeModels',
+                        'Search free models',
+                      )}
+                      placeholder={translateUi(
+                        'chat',
+                        'composer.box.searchFreeModels',
+                        'Search free models',
+                      )}
                       value={query}
                       onChange={(event) => setQuery(event.target.value)}
                       className="h-9 w-full rounded-md border border-[var(--chat-border)] bg-transparent px-2 text-sm text-foreground pointer-coarse:min-h-11"

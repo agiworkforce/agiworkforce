@@ -85,6 +85,6 @@ describe('ResearchPanel · source urls that are not http(s)', () => {
     const faviconSources = [...document.querySelectorAll('img')].map((img) =>
       img.getAttribute('src'),
     );
-    expect(faviconSources).toEqual(['https://cdn.example.org/safe.png']);
+    expect(faviconSources).toEqual([sourceFaviconPathFor(new URL(SAFE_URL).hostname)]);
   });
 });

@@ -62,7 +62,8 @@ function fileToShow(selectedId: string | null, conversationId: string | null): s
     if (mine.some((artifact) => artifact.id === selectedId)) return selectedId;
   }
   const streamingHere = streaming?.conversationId === conversationId ? streaming.artifactId : null;
-  return lineageTabs(mine)[0]?.artifact.id ?? streamingHere;
+  const files = mine.filter((artifact) => !artifact.onlyOpened);
+  return lineageTabs(files)[0]?.artifact.id ?? streamingHere;
 }
 
 /**

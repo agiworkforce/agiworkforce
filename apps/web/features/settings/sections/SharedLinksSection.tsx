@@ -31,6 +31,7 @@ import {
 import { toUserMessage } from '@/lib/user-error-message';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { PaneTitle } from '@shared/components/PaneTitle';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -298,7 +299,7 @@ export function SharedLinksSection() {
           <ArrowLeft size={14} aria-hidden="true" style={{ marginInlineEnd: 6 }} />
           Privacy
         </SettingsSectionLink>
-        <PaneTitle className="mt-3 mb-1">Shared links</PaneTitle>
+        <PaneTitle className="mt-3 mb-1">{settingsRowName('sharedLinks')}</PaneTitle>
         <p style={{ margin: 0, color: 'var(--text-3)', fontSize: 12 }}>
           Links and pages you have shared.
         </p>

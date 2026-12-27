@@ -575,6 +575,14 @@
   }
 }
 
+/* With reduced motion a wait fades where it would turn: a mark that stands still looks hung.
+ * The rules have to outrank the one that stops every animation of a page. */
+@keyframes wait-fade {
+  50% {
+    opacity: 0.35;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .agi-mark-ribbon {
     display: none;
@@ -582,4 +590,16 @@
   .agi-mark-shine {
     animation: none;
   }
+  :is(.animate-spin, .agi-mark-motion:not([data-paused]), [data-waiting]) {
+    animation: wait-fade calc(var(--duration-mark-flow) / 2) var(--curve-standard) infinite !important;
+  }
+}
+
+:root[data-motion='reduced'] .agi-mark-ribbon {
+  display: none;
+}
+
+:root[data-motion='reduced']
+  :is(.animate-spin, .agi-mark-motion:not([data-paused]), [data-waiting]) {
+  animation: wait-fade calc(var(--duration-mark-flow) / 2) var(--curve-standard) infinite !important;
 }

@@ -224,40 +224,41 @@ First run: to confirm
 | 14 | Click "Close search" | The list as before | 3 s |
 | 15 | Click the button at the top left ("Close list") | The column is gone; the button stands in the same place as "Open list", with "New chat" beside it | 3 s |
 | 16 | Click "Open list" | The column is back | 3 s |
-| 17 | Right-click a session row, or click its three dots ("Chat options") | "Rename", "Share", "Archive", "Delete"; rows group under "Pinned", "Archived" and "Needs you". Without a session: BLOCKED | 5 s |
-| 18 | Click "Use the terminal" under "More" | A card or page about signing the CLI in | 10 s |
-| 19 | Look in AGI Desktop with "AGI Code" on | The Code tab shows AGI Code itself, or the screen that says why it does not. "Earlier sessions" in Settings, "Desktop app", "General", leads to this page, whose column then starts with "Back to AGI Code". The steps are in `desktop/windows-tabs-and-panes.md`, flow DESK-CODE-01. In a browser neither is there | 3 s |
+| 17 | Press Command Shift O | The Code page with an empty box, not a chat on Home | 5 s |
+| 18 | Right-click a session row, or click its three dots ("Chat options") | "Rename", "Share", "Archive", "Delete"; rows group under "Pinned", "Archived" and "Needs you". Without a session: BLOCKED | 5 s |
+| 19 | Click "Use the terminal" under "More" | A card or page about signing the CLI in | 10 s |
+| 20 | Look in AGI Desktop with "AGI Code" on | The Code tab shows AGI Code itself, or the screen that says why it does not. "Earlier sessions" in Settings, "Desktop app", "General", leads to this page, whose column then starts with "Back to AGI Code". The steps are in `desktop/windows-tabs-and-panes.md`, flow DESK-CODE-01. In a browser neither is there | 3 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 20 | Loading | Set up GATE-SLOW | The shared steps are done and this screen is in front again | 30 s |
-| 21 | Loading | Reload | "Loading chats" in the column, never "Chats you start show up here." first | 30 s |
-| 22 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 23 | Repeated press | Rapid-click "New chat" | One empty home page, one row at most; nothing is created on the server: the gate counts no change | 10 s |
-| 24 | Session ends while idle | Set up SESSION-REVOKED | The shared steps are done and this screen is in front again | 30 s |
-| 25 | Session ends while idle | Look at the column | "Scheduled" is listed | 3 s |
-| 26 | Session ends while idle | Click "Scheduled" | The sign-in page | 30 s |
-| 27 | Session ends mid-action | Set up SIGN-IN premium | The shared steps are done and this screen is in front again | 60 s |
-| 28 | Session ends mid-action | Click "Filter chats" | "Search chats" stands first in the menu | 5 s |
-| 29 | Session ends mid-action | Click "Search chats" | The field "Search chats" has the cursor | 5 s |
-| 30 | Session ends mid-action | Type `abc` | The words stand in the field | 2 s |
-| 31 | Session ends mid-action | Set up SESSION-END | The shared steps are done and this screen is in front again | 60 s |
-| 32 | Session ends mid-action | Reload | The sign-in page; after signing in the search box is closed | 60 s |
-| 33 | Input limits | Click "Open list" in the window at 390 by 844 (PHONE-WIDTH) | The column opens as a drawer | 10 s |
-| 34 | Input limits | Type `<b>سلام😀` in "Search chats" | "No chats match that search." | 3 s |
-| 35 | Empty | Look | "Chats you start show up here." or "No open chats." | 10 s |
-| 36 | Error | Set up GATE-FAILING | The shared steps are done and this screen is in front again | 30 s |
-| 37 | Error | Reload | A red message with "Retry" in the column or page | 30 s |
-| 38 | Error | Set up GATE-NORMAL | The shared steps are done and this screen is in front again | 30 s |
-| 39 | Error | Click "Retry" | The list | 30 s |
-| 40 | Offline | Set up BROWSER-OFFLINE | The shared steps are done and this screen is in front again | 10 s |
-| 41 | Offline | Click "Filter chats" | The menu opens; nothing disappears | 10 s |
-| 42 | Offline | Set up BROWSER-ONLINE | The list is as before | 10 s |
-| 43 | Refresh | Click "Artifacts" off | "Done" is on screen | 2 s |
-| 44 | Refresh | Click "Done" | The screen is ready for the next step | 2 s |
-| 45 | Refresh | Reload | "Artifacts" is still off; turn it on again | 30 s |
+| 21 | Loading | Set up GATE-SLOW | The shared steps are done and this screen is in front again | 30 s |
+| 22 | Loading | Reload | "Loading chats" in the column, never "Chats you start show up here." first | 30 s |
+| 23 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 24 | Repeated press | Rapid-click "New chat" | One empty home page, one row at most; nothing is created on the server: the gate counts no change | 10 s |
+| 25 | Session ends while idle | Set up SESSION-REVOKED | The shared steps are done and this screen is in front again | 30 s |
+| 26 | Session ends while idle | Look at the column | "Scheduled" is listed | 3 s |
+| 27 | Session ends while idle | Click "Scheduled" | The sign-in page | 30 s |
+| 28 | Session ends mid-action | Set up SIGN-IN premium | The shared steps are done and this screen is in front again | 60 s |
+| 29 | Session ends mid-action | Click "Filter chats" | "Search chats" stands first in the menu | 5 s |
+| 30 | Session ends mid-action | Click "Search chats" | The field "Search chats" has the cursor | 5 s |
+| 31 | Session ends mid-action | Type `abc` | The words stand in the field | 2 s |
+| 32 | Session ends mid-action | Set up SESSION-END | The shared steps are done and this screen is in front again | 60 s |
+| 33 | Session ends mid-action | Reload | The sign-in page; after signing in the search box is closed | 60 s |
+| 34 | Input limits | Click "Open list" in the window at 390 by 844 (PHONE-WIDTH) | The column opens as a drawer | 10 s |
+| 35 | Input limits | Type `<b>سلام😀` in "Search chats" | "No chats match that search." | 3 s |
+| 36 | Empty | Look | "Chats you start show up here." or "No open chats." | 10 s |
+| 37 | Error | Set up GATE-FAILING | The shared steps are done and this screen is in front again | 30 s |
+| 38 | Error | Reload | A red message with "Retry" in the column or page | 30 s |
+| 39 | Error | Set up GATE-NORMAL | The shared steps are done and this screen is in front again | 30 s |
+| 40 | Error | Click "Retry" | The list | 30 s |
+| 41 | Offline | Set up BROWSER-OFFLINE | The shared steps are done and this screen is in front again | 10 s |
+| 42 | Offline | Click "Filter chats" | The menu opens; nothing disappears | 10 s |
+| 43 | Offline | Set up BROWSER-ONLINE | The list is as before | 10 s |
+| 44 | Refresh | Click "Artifacts" off | "Done" is on screen | 2 s |
+| 45 | Refresh | Click "Done" | The screen is ready for the next step | 2 s |
+| 46 | Refresh | Reload | "Artifacts" is still off; turn it on again | 30 s |
 
 ### Pass
 

@@ -13,6 +13,7 @@ Everything that takes a plan or money back: cancelling and resuming, switching d
 - `panel:web/billing-plan-notices`
 - `panel:web/billing-section`
 - `panel:web/own-plan-panel`
+- `panel:web/plan-owner-notice`
 - `dialog:web/downgrade-review`
 - `web:/payment-failure`
 - `outside:stripe/billing-portal`
@@ -430,7 +431,7 @@ Take a screenshot of the card, and write the step number and the address.
 
 ## Flow CANCEL-07: A seat holder whose own plan could not renew
 
-Covers: `panel:web/own-plan-panel`, `panel:web/billing-section`
+Covers: `panel:web/own-plan-panel`, `panel:web/plan-owner-notice`, `panel:web/billing-section`
 
 First run: to confirm
 
@@ -449,26 +450,28 @@ First run: to confirm
 | 3 | Reload | Still "Team plan", then "Your own Premium plan" with "Past due", "You pay for this plan yourself. You are using your organization’s plan now, and you keep it if you cancel this one." and "Your last Premium payment didn’t go through, so the plan is past due." | 45 s |
 | 4 | Look at the buttons of "Your own Premium plan" | "Update payment method", "Manage billing" and "Cancel plan" | 5 s |
 | 5 | Look for "Manage in the App Store" and "Manage on Google Play" | BLOCKED: they stand here in place of the other buttons when Apple or Google bills the plan | 2 s |
+| 6 | Open `http://localhost:3000/upgrade/max` | "You’re on Team." with "This plan is managed by your organization. Contact an administrator to change it." and "Contact administrator"; no price, no "Order details" and no "Subscribe to Max" | 30 s |
+| 7 | Click "Contact administrator" | Settings opens at "Workspace", where "Members" shows who is owner or admin | 15 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 6 | Loading | Set up GATE-SLOW | The page of the gate says "Network gate: Slow" | 2 s |
-| 7 | Loading | Reload | Grey shapes, then both plans | 45 s |
-| 8 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
-| 9 | Repeated press | Rapid-click "Manage billing" | "Opening…" once, then "Could not open billing portal." or another plain sentence, because Stripe does not know this customer | 30 s |
-| 10 | Session ends while idle | Not applicable: this part only shows a plan; flow CANCEL-03 ends the session on the same page. | - | - |
-| 11 | Session ends mid-action | Not applicable: nothing is typed here; flow CANCEL-03 ends the session on the same page. | - | - |
-| 12 | Input limits | Not applicable: there is nothing to type. | - | - |
-| 13 | Empty | Run `psql "$DATABASE_URL" -c "delete from public.subscriptions where stripe_subscription_id = 'sub_qaOwnPlan'"` | "DELETE 1" | 20 s |
-| 14 | Empty | Reload | Only "Team plan"; "Your own Premium plan" is gone | 45 s |
-| 15 | Error | Set up GATE-FAILING | The page of the gate says "Network gate: Server errors" | 2 s |
-| 16 | Error | Reload | "We couldn’t load your billing account. Your plan has not been changed." with "Try again" | 30 s |
-| 17 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
-| 18 | Offline | Click "Try again" | The same words | 15 s |
-| 19 | Refresh | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
-| 20 | Refresh | Click "Try again" | "Team plan" again | 30 s |
+| 8 | Loading | Set up GATE-SLOW | The page of the gate says "Network gate: Slow" | 2 s |
+| 9 | Loading | Reload | Grey shapes, then both plans | 45 s |
+| 10 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
+| 11 | Repeated press | Rapid-click "Manage billing" | "Opening…" once, then "Could not open billing portal." or another plain sentence, because Stripe does not know this customer | 30 s |
+| 12 | Session ends while idle | Not applicable: this part only shows a plan; flow CANCEL-03 ends the session on the same page. | - | - |
+| 13 | Session ends mid-action | Not applicable: nothing is typed here; flow CANCEL-03 ends the session on the same page. | - | - |
+| 14 | Input limits | Not applicable: there is nothing to type. | - | - |
+| 15 | Empty | Run `psql "$DATABASE_URL" -c "delete from public.subscriptions where stripe_subscription_id = 'sub_qaOwnPlan'"` | "DELETE 1" | 20 s |
+| 16 | Empty | Reload | Only "Team plan"; "Your own Premium plan" is gone | 45 s |
+| 17 | Error | Set up GATE-FAILING | The page of the gate says "Network gate: Server errors" | 2 s |
+| 18 | Error | Reload | "We couldn’t load your billing account. Your plan has not been changed." with "Try again" | 30 s |
+| 19 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
+| 20 | Offline | Click "Try again" | The same words | 15 s |
+| 21 | Refresh | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
+| 22 | Refresh | Click "Try again" | "Team plan" again | 30 s |
 
 ### Pass
 

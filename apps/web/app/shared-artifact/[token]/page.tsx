@@ -46,13 +46,13 @@ async function readArtifactForViewer(
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { token } = await params;
   if (!PUBLISHED_TOKEN_REGEX.test(token)) {
-    return { title: 'Published artifact - AGI', robots: { index: false, follow: false } };
+    return { title: 'Published artifact', robots: { index: false, follow: false } };
   }
 
   const artifact = await getPublishedArtifactByToken(getNeonDb(), token).catch(() => null);
 
   return {
-    title: artifact?.title ? `${artifact.title} - AGI` : 'Published artifact - AGI',
+    title: artifact?.title || 'Published artifact',
     robots: { index: false, follow: false },
   };
 }

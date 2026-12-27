@@ -12,6 +12,7 @@ import {
   type LockdownPreferences,
 } from '@shared/types/lockdownMode';
 import { toUserMessage } from '@/lib/user-error-message';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 export function LockdownModePanel() {
   const [enabled, setEnabled] = useState(DEFAULT_LOCKDOWN_PREFERENCES.enabled);
@@ -66,7 +67,7 @@ export function LockdownModePanel() {
   return (
     <section className="space-y-3" aria-labelledby="lockdown-heading">
       <h3 id="lockdown-heading" className="text-h3 text-foreground">
-        Lockdown mode
+        {settingsRowName('lockdown')}
       </h3>
 
       <div className="flex items-start justify-between gap-4 rounded-lg border border-border p-3">
@@ -85,7 +86,7 @@ export function LockdownModePanel() {
           ) : null}
         </div>
         <Switch
-          aria-label="Lockdown mode"
+          aria-label={settingsRowName('lockdown')}
           checked={enabled}
           disabled={!loaded || saving}
           onCheckedChange={(value) => void persist(value)}

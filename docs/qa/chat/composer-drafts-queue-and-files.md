@@ -421,7 +421,7 @@ First run: to confirm
 | 3 | Click "Summarize a file" | The file window; after you choose `notes.txt` the box says "Summarize this file." with the file card. BLOCKED when the third line is "Connect your apps" instead | 10 s |
 | 4 | Click the plus, "Add from library" | Your newest files, "notes.txt" among them, and "Browse all"; "Loading files" first | 10 s |
 | 5 | Click "notes.txt" | A card "notes.txt" in the box | 10 s |
-| 6 | Click "Project" | A list with "Search projects", your project, "Create new project" and "View all projects" | 2 s |
+| 6 | Click "Project" | A list with "Search projects", your project, "New project" and "View all projects" | 2 s |
 | 7 | Type `zzz` in "Search projects" | "No projects found" | 2 s |
 | 8 | Clear the search | The field is empty | 2 s |
 | 9 | Click your project | The button names the project, with an x ("Clear project or folder selection") | 3 s |

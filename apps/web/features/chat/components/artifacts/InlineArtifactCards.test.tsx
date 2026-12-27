@@ -145,7 +145,7 @@ describe('InlineArtifactCards: the compact artifact card', () => {
     render(<InlineArtifactCards artifacts={[CALCULATOR, BRIEF]} />);
 
     const list = screen.getByRole('list', { name: 'Artifacts' });
-    expect(list).toHaveClass('divide-y', 'rounded-2xl', 'border');
+    expect(list).toHaveClass('divide-y', 'rounded-lg', 'border');
     const rows = within(list).getAllByTestId('artifact-card');
     expect(rows).toHaveLength(2);
     for (const row of rows) expect(row).not.toHaveClass('border');

@@ -697,6 +697,7 @@ export function GalleryClient({ chrome = 'marketing' }: GalleryClientProps) {
       });
     }
     for (const a of artifacts) {
+      if (a.onlyOpened) continue;
       // `genfile-<assetId>` rows are tool-generated FILES that Library already
       // lists under `<assetId>`. Listing them here too would put one file in
       // two places under two ids that can never dedupe.

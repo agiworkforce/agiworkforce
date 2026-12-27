@@ -25,7 +25,7 @@ export function CodeLoadingFrame({ children }: { children: ReactNode }) {
   if (presence === 'on' || (inApp && presence === 'reading')) return children;
 
   return (
-    <CodePageFrame pane={undefined}>
+    <CodePageFrame pane={undefined} onNewChat={startChat}>
       <div className={styles['surface']}>
         {listOverPage || collapsed ? (
           <div inert={listOverPage}>

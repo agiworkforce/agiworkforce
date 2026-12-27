@@ -33,10 +33,8 @@ test('project source dialogs return focus and preserve the text draft', async ({
   await settleConsent(page);
   await page.goto('/chat/projects', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'New project', exact: true }).click({ timeout: 20_000 });
-  const create = page.getByTestId('project-create-form');
-  await create
-    .getByPlaceholder('Project name', { exact: true })
-    .fill(`Source dialogs ${Date.now()}`);
+  const create = page.getByRole('dialog', { name: 'New project' });
+  await create.getByLabel('Project name').fill(`Source dialogs ${Date.now()}`);
   const projectsUrl = new URL(MANAGED_CLOUD_PROJECTS_PATH, application).href;
   const projectResponse = page.waitForResponse(
     (response) => response.url() === projectsUrl && response.request().method() === 'POST',

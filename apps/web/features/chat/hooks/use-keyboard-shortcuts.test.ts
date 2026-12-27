@@ -4,8 +4,11 @@ import { HOST_MENU_SHORTCUTS } from '@agiworkforce/local-runtime-contract';
 import { findShortcutConflicts, type ShortcutChord } from '@agiworkforce/unified-chat';
 
 import { EditorState } from '@codemirror/state';
-import { EditorView } from '@codemirror/view';
+import { EditorView, keymap } from '@codemirror/view';
 
+import { Editor } from '@tiptap/core';
+
+import { documentEditorExtensions } from '../components/artifacts/document-editor-markdown';
 import { KEYBOARD_SHORTCUT_DOCS, useKeyboardShortcuts } from './use-keyboard-shortcuts';
 
 const APP_DOCS = KEYBOARD_SHORTCUT_DOCS.filter((doc) => doc.scope === 'app');
@@ -247,14 +250,14 @@ describe('useKeyboardShortcuts while focus is in a field or editor', () => {
     return [mount(textInput), mount(document.createElement('textarea')), editor, line];
   }
 
-  it('leaves Cmd+B to every kind of editable element', () => {
+  it('toggles the sidebar with the keys its button shows while the caret is in a field', () => {
     const { handlers } = renderWithSpies();
 
     for (const target of editables()) {
-      expect(pressOn(target, 'b', { meta: true }).defaultPrevented).toBe(false);
+      expect(pressOn(target, 'b', { meta: true }).defaultPrevented).toBe(true);
     }
 
-    expect(handlers.onToggleSidebar).not.toHaveBeenCalled();
+    expect(handlers.onToggleSidebar).toHaveBeenCalledTimes(4);
   });
 
   it('still toggles the sidebar from a control that takes no text', () => {
@@ -286,23 +289,39 @@ describe('useKeyboardShortcuts while focus is in a field or editor', () => {
     expect(handlers.onShowShortcuts).not.toHaveBeenCalled();
   });
 
-  it('keeps Cmd+B out of a CodeMirror editor', () => {
+  it('leaves Cmd+B to an editor that makes text bold with it', () => {
     const { handlers } = renderWithSpies();
-    const view = new EditorView({
-      state: EditorState.create({ doc: 'const a = 1;' }),
+    const bold = vi.fn(() => true);
+    const markdown = new EditorView({
+      state: EditorState.create({
+        doc: 'a word',
+        extensions: [keymap.of([{ key: 'Mod-b', run: bold }])],
+      }),
       parent: mount(document.createElement('div')),
     });
+    const richText = new Editor({
+      element: mount(document.createElement('div')),
+      extensions: documentEditorExtensions(),
+      content: '<p>a word</p>',
+    });
+    richText.commands.selectAll();
 
-    pressOn(view.contentDOM, 'b', { meta: true });
+    for (const editor of [markdown.contentDOM, richText.view.dom]) {
+      const chord = { key: 'b', ctrlKey: true, bubbles: true, cancelable: true };
+      editor.dispatchEvent(new KeyboardEvent('keydown', chord));
+    }
 
+    expect(bold).toHaveBeenCalledTimes(1);
+    expect(richText.getHTML()).toContain('<strong>a word</strong>');
     expect(handlers.onToggleSidebar).not.toHaveBeenCalled();
-    view.destroy();
+    markdown.destroy();
+    richText.destroy();
   });
 
   it('names exactly the shortcuts that yield to a focused field', () => {
     expect(
       KEYBOARD_SHORTCUT_DOCS.filter((doc) => !doc.firesInEditable).map((doc) => doc.id),
-    ).toEqual(['toggle-sidebar', 'focus-composer']);
+    ).toEqual(['focus-composer']);
   });
 });
 

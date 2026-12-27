@@ -164,7 +164,7 @@ export async function revokeDirectorySyncGrants(
 
   if (credentialsNotRevoked > 0) {
     errors.push(
-      `${credentialsNotRevoked} member(s) lost their membership but keep live sessions and keys, because credential revocation stops at ${DIRECTORY_SYNC_CREDENTIAL_REVOCATION_CEILING} members per request. Remove them from Team settings to revoke the rest.`,
+      `${credentialsNotRevoked} member(s) lost their membership but keep live sessions and keys, because credential revocation stops at ${DIRECTORY_SYNC_CREDENTIAL_REVOCATION_CEILING} members per request. Remove them in workspace settings to revoke the rest.`,
     );
   }
 

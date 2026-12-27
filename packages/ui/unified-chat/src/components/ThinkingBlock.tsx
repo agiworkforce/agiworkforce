@@ -195,7 +195,7 @@ export function ThinkingBlock({ block, compact: compactProp }: ThinkingBlockProp
             'text-[var(--chat-text-muted)] hover:text-[var(--chat-text-primary)]',
             'transition-colors',
           )}
-          aria-label="Expand tool steps"
+          aria-expanded={false}
         >
           <span className="truncate">{summary}</span>
           {block.durationMs !== undefined && (

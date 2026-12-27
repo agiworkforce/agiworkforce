@@ -10,6 +10,8 @@ import { CONNECTORS } from '@/features/connectors/data/connectors';
 import { useConnectors } from '@/features/connectors/hooks/use-connectors';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import { useBillingStore } from '@shared/stores/web-auth-store';
+import { IMAGE_MODELS } from '../lib/imageGenerationOptions';
+import { useMediaModelAvailability } from './use-media-model-availability';
 
 const CONNECTED_ENOUGH = 3;
 const DEVICE_ONLY_CATEGORY = 'Exclusive';
@@ -38,7 +40,7 @@ function readConnectorSuggestionsDismissed(): boolean {
 }
 
 export interface HomeStarterEligibility {
-  /** False until the plan and the connector list have both answered. */
+  /** False until the plan, the connector list and the list of picture models have answered. */
   settled: boolean;
   isEligible: (requirement: HomeStarterRequirement) => boolean;
 }
@@ -76,8 +78,16 @@ export function useHomeStarterEligibility({
     !error &&
     connectedIds.size < CONNECTED_ENOUGH &&
     hasConnectableApp;
-  const imageEligible = imageAllowed && hostCanGenerateImage;
-  const settled = (billingPolicyReady || billingFailed) && (connectorsNeedUpgrade || !loading);
+  const media = useMediaModelAvailability();
+  const mayMakeImages = imageAllowed && hostCanGenerateImage;
+  const imageEligible =
+    mayMakeImages &&
+    media.status === 'ready' &&
+    IMAGE_MODELS.some((model) => media.admissionFor(model.id)?.state === 'enabled');
+  const settled =
+    (billingPolicyReady || billingFailed) &&
+    (connectorsNeedUpgrade || !loading) &&
+    !(mayMakeImages && media.status === 'loading');
 
   const isEligible = useCallback(
     (requirement: HomeStarterRequirement) =>

@@ -53,6 +53,7 @@ import {
   type SlashCommandIconName,
 } from '@agiworkforce/unified-chat';
 import { AnchoredComposerMenu } from './AnchoredComposerMenu';
+import { translateUi } from '@agiworkforce/ui/translate';
 
 const SLASH_ICONS: Record<SlashCommandIconName, React.ElementType> = {
   Globe,
@@ -383,7 +384,7 @@ export const SlashCommandMenu = forwardRef<SlashCommandMenuHandle, SlashCommandM
       <AnchoredComposerMenu
         anchorRef={anchorRef}
         open={suggestions.length > 0}
-        label="Slash commands"
+        label={translateUi('chat', 'composer.box.slashCommands', 'Slash commands')}
         autoFocusFirstItem={false}
         onRequestClose={onClose}
         matchAnchorWidth

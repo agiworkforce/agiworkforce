@@ -103,10 +103,8 @@ import { AnchoredComposerMenu } from './AnchoredComposerMenu';
 import { BOX_ROW_ITEM_CLASS } from './message-box';
 import { PermissionMenuContent } from './PermissionMenu';
 import {
-  EXIT_INCOGNITO_LABEL,
   TEMPORARY_CHAT_END_LABEL,
   TEMPORARY_CHAT_LABEL,
-  USE_INCOGNITO_LABEL,
   TEMPORARY_CHAT_PRIVACY_EXPLANATION,
   TEMPORARY_CHAT_RETENTION_NOTE,
 } from '@/lib/temporary-chat-policy';
@@ -477,13 +475,7 @@ function TemporaryChatRows({
     <>
       <MenuToggleRow
         icon={EyeOff}
-        label={
-          temporaryChatSaving
-            ? ROW_LABEL_TEMPORARY_SAVING
-            : isIncognito
-              ? EXIT_INCOGNITO_LABEL
-              : USE_INCOGNITO_LABEL
-        }
+        label={temporaryChatSaving ? ROW_LABEL_TEMPORARY_SAVING : TEMPORARY_CHAT_LABEL}
         checked={isIncognito}
         onToggle={onToggleIncognito}
         disabled={!canToggleIncognito}

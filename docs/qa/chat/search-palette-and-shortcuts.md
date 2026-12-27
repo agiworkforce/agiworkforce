@@ -141,7 +141,7 @@ First run: to confirm
 | 2 | Type `settings` | "Go to Settings" under "Actions", and above the list the filters "All", "Chats", "Projects", "Files" | 5 s |
 | 3 | Click "Projects" in that row | "No projects found." | 10 s |
 | 4 | Click "All" | "Go to Settings" again | 3 s |
-| 5 | Clear the field | The full list, with "Tasks", "Go to Billing", "View Pricing", "Search Conversations", "Switch AI Model" and a line that starts "Switch to" and ends "Theme" | 3 s |
+| 5 | Clear the field | The full list, with "Tasks", "Go to Billing", "View Pricing", "Search Conversations", "Switch AI Model" with the name of the chosen model beside it, such as "Auto", and a line that starts "Switch to" and ends "Theme" | 3 s |
 | 6 | Click "Switch AI Model" | "Switch AI Model" at the top with a back arrow, and "Filter models…" | 5 s |
 | 7 | Click the back arrow ("Back to main menu") | The first list | 2 s |
 | 8 | Click the x ("Close") | The palette closes | 2 s |

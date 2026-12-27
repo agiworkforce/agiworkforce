@@ -90,7 +90,7 @@ describe('ToolTimeline · streaming disclosure', () => {
 
     expect(screen.getByText('Working...')).toBeInTheDocument();
     expect(screen.queryByText('Running Tool')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /toggle tool timeline/i })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /^Working/ })).toHaveAttribute(
       'aria-expanded',
       'false',
     );
@@ -100,7 +100,7 @@ describe('ToolTimeline · streaming disclosure', () => {
     const tools = [{ name: 'running-tool', status: 'running' as const }];
     const { rerender } = render(<ToolTimeline tools={tools} />);
 
-    const headerButton = screen.getByRole('button', { name: /toggle tool timeline/i });
+    const headerButton = screen.getByRole('button', { name: /^Working/ });
     fireEvent.click(headerButton);
     expect(screen.getByText('Running Tool')).toBeInTheDocument();
     fireEvent.click(headerButton);
@@ -120,7 +120,7 @@ describe('ToolTimeline · streaming disclosure', () => {
     const tools = [{ name: 'running-tool', status: 'running' as const }];
     const { rerender } = render(<ToolTimeline tools={tools} />);
 
-    const headerButton = screen.getByRole('button', { name: /toggle tool timeline/i });
+    const headerButton = screen.getByRole('button', { name: /^Working/ });
     fireEvent.click(headerButton);
     expect(screen.getByText('Running Tool')).toBeInTheDocument();
     fireEvent.click(headerButton);
@@ -137,7 +137,7 @@ describe('ToolTimeline · streaming disclosure', () => {
       );
     });
 
-    const updatedButton = screen.getByRole('button', { name: /toggle tool timeline/i });
+    const updatedButton = screen.getByRole('button', { name: /^Ran a command/ });
     fireEvent.click(updatedButton);
 
     await waitFor(() => {
@@ -344,13 +344,13 @@ describe('ToolTimeline · audit-trail collapse lifecycle', () => {
     expect(screen.queryByText('Read')).not.toBeInTheDocument();
     expect(screen.getByText(/read a file, created a file/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /toggle tool timeline/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^read a file, created a file/i }));
     await waitFor(() => {
       expect(screen.getByText('Read')).toBeInTheDocument();
       expect(screen.getByText('Completed')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /toggle tool timeline/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^read a file, created a file/i }));
     await waitFor(() => {
       expect(screen.queryByText('Read')).not.toBeInTheDocument();
     });
@@ -413,7 +413,7 @@ describe('ToolTimeline · the live line', () => {
         { id: statusPhrase, name: 'run_code', status: 'running' as const, statusPhrase },
       ];
       const { container, rerender } = render(<ToolTimeline tools={running('Running code')} />);
-      const line = screen.getByRole('button', { name: 'Toggle tool timeline' });
+      const line = screen.getByRole('button', { name: /^Running code/ });
       expect(container.querySelector('[data-running-ring]')).not.toBeNull();
       act(() => vi.advanceTimersByTime(7_000));
       expect(line).toHaveTextContent('Running code 7s');
@@ -445,9 +445,7 @@ describe('ToolTimeline · expired approval', () => {
     expect(screen.queryByRole('button', { name: 'Allow' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Deny' })).not.toBeInTheDocument();
     expect(screen.getByText(/this approval request expired/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Toggle tool timeline' })).toHaveTextContent(
-      /^Did not run: /,
-    );
+    expect(screen.getByRole('button', { name: /^Did not run: / })).toBeInTheDocument();
     expect(screen.queryByText('Completed')).not.toBeInTheDocument();
   });
 

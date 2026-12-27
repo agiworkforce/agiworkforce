@@ -47,7 +47,9 @@ export function FilesPanel({
   const shown = words
     ? outputs.filter((output) => output.name.toLowerCase().includes(words))
     : outputs;
-  const downloadable = conversationId ? getConversationArtifacts(conversationId) : [];
+  const downloadable = conversationId
+    ? getConversationArtifacts(conversationId).filter((artifact) => !artifact.onlyOpened)
+    : [];
   const empty = outputs.length === 0;
   const newFile = { conversationId, ...(onRequestEdits ? { onRequestEdits } : {}) };
   const problem = persistenceDegraded

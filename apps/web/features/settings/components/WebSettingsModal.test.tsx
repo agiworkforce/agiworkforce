@@ -1507,6 +1507,32 @@ describe('WebSettingsModal settings search for a stacked section', () => {
   });
 
   it.each([
+    ['es', 'contraseña', /^Cuenta/, 'Contraseña'],
+    ['es', 'password', /^Cuenta/, 'Contraseña'],
+    ['de', 'Konto löschen', /^Konto/, 'Konto löschen'],
+    ['ja', '暗い', null, null],
+    ['ja', '表示言語', /^一般/, '表示言語'],
+    ['zh', '归档', /^隐私/, '已归档的聊天'],
+  ])(
+    'in %s, "%s" finds the setting by the name on its page',
+    async (language, query, entry, name) => {
+      stubFetch();
+      window.history.replaceState(null, '', '/chat');
+      await i18n.changeLanguage(language);
+      render(<WebSettingsModal open onClose={vi.fn()} initialSection="usage" />);
+
+      const nav = searchFor(query);
+
+      if (entry === null) {
+        expect(within(nav).queryByTestId('settings-nav-matched-field')).toBeNull();
+        return;
+      }
+      const result = within(nav).getByRole('button', { name: entry });
+      expect(within(result).getByTestId('settings-nav-matched-field')).toHaveTextContent(name!);
+    },
+  );
+
+  it.each([
     ['de', 'Konnektoren', /^Plugins/],
     ['fr', 'Connecteurs', /^Plugins/],
     ['fr', 'Compétences', /^Plugins/],

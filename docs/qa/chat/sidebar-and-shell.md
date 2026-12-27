@@ -94,6 +94,15 @@ First run: to confirm
 | 45 | Press Escape | It closes | 5 s |
 | 46 | Click your name at the bottom, then "Notifications" | A list over the row | 5 s |
 | 47 | Press Escape | It closes and your name has the focus | 3 s |
+| 48 | Open `http://localhost:3000/chat/library` | The Library with the sidebar | 10 s |
+| 49 | Double-click a chat under "Recents" | The chat opens, the sidebar stays all the time, and the name of that chat is a field with its words marked | 10 s |
+| 50 | Press Escape | The old name is back | 3 s |
+| 51 | Right-click "Library" | The menu of the browser for a link, with "Open Link in New Tab" | 3 s |
+| 52 | Press Escape | The menu closes and this page stays | 3 s |
+| 53 | Open `http://localhost:3000/chat/library` | The Library with the sidebar | 10 s |
+| 54 | Click the three dots at "Alpha" | The menu of the project | 3 s |
+| 55 | Click "Project settings" | The window "Project settings" over the Library; the page stays | 5 s |
+| 56 | Press Escape | The window closes | 3 s |
 
 A small grey word is a section, a row with an icon is a thing. The sections are "Pinned" (chats and projects, not shown while empty), "Projects" and "Recents", each newest first; no days. Drag a heading above or below another section, or press Option and an arrow key on it, to change their order; it is kept after a reload. "Recents" lists the newest 20 chats, and an older one while it is open, works or needs you; the rest is behind "View all". The archived chats have no such row: a long list of them ends with "Show more", which reads "Loading chats" while it fetches. The project of the open chat is open by itself. "Show more" and "Show less" stand under more than 3 projects and under a project with more than 5 chats. At the right end of a chat stands nothing, a turning ring while it works, "Needs you" or "Failed"; a folded project says the same for a chat inside it. A long name fades out, and its hint has the whole name, the project and the time. On hover "New chat" and "Search" show their keys at the right. With the sidebar closed, a small white dot on its button and the hint "Open list, 1 chat needs you" say that a chat waits. A window less than 700 high starts with "Projects" folded. With the pointer on the edge of the sidebar the arrow keys, Home and End change its width too, from 208 to 400 (in AGI Desktop from 256), and the width is kept after a reload. A free account has "Upgrade" in the place of the ring. Something new puts a dot on your circle, and "Notifications" in your menu shows how many. In AGI Desktop the word "AGI" is not there: back and forward stand in its place, and "Update ready" with "Restart" stands above the bottom row while an update waits.
 
@@ -101,32 +110,32 @@ A small grey word is a section, a row with an icon is a thing. The sections are 
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 48 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 49 | Loading | Reload | Five grey bars where the chats come, then the chats; "No chats yet" never shows first | 60 s |
-| 50 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 51 | Repeated press | Rapid-click "New chat" | One empty chat; no row is added | 5 s |
-| 52 | Repeated press | Rapid-click the sidebar button | It ends open or closed, after five presses closed | 3 s |
-| 53 | Refresh | Reload | The sidebar is still closed | 15 s |
-| 54 | Refresh | Press Command B | The sidebar is open; "Organize chats" is back on "By project", since that choice is not kept | 3 s |
-| 55 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the same page | 10 s |
-| 56 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
-| 57 | Session ends while idle | Click a chat in the sidebar | "Your session expired." with "Sign in again", or the sign-in page. Write which | 15 s |
-| 58 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 59 | Session ends mid-action | Set up SESSION-END | The first tab is in front again | 20 s |
-| 60 | Session ends mid-action | Click a chat in the sidebar | The sign-in page, never the chat | 15 s |
-| 61 | Input limits | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 62 | Input limits | Type `QA short <b>😀 سلام` | The words are in the box | 2 s |
-| 63 | Input limits | Press Return | A new row under "Recents" whose title starts "Test chat QA short", as plain text on one line inside the sidebar | 15 s |
-| 64 | Empty | Set up SIGN-IN new | "No chats yet" with "Start a new chat" in the sidebar, and no projects part | 20 s |
-| 65 | Empty | Click "Start a new chat" | An empty chat | 5 s |
-| 66 | Error | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 67 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 68 | Error | Reload | "Couldn't load chats", "Something went wrong on our side. Try again shortly." and "Retry" in place of the list | 30 s |
-| 69 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 70 | Error | Click "Retry" under that sentence | The chats | 15 s |
-| 71 | Offline | Set up BROWSER-OFFLINE | A box "Offline" near the top; the sidebar stays | 5 s |
-| 72 | Offline | Click the word "Recents" | The chats under it hide: it needs no server | 3 s |
-| 73 | Offline | Set up BROWSER-ONLINE | The box is gone | 10 s |
+| 57 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 58 | Loading | Reload | Five grey bars where the chats come, then the chats; "No chats yet" never shows first | 60 s |
+| 59 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 60 | Repeated press | Rapid-click "New chat" | One empty chat; no row is added | 5 s |
+| 61 | Repeated press | Rapid-click the sidebar button | It ends open or closed, after five presses closed | 3 s |
+| 62 | Refresh | Reload | The sidebar is still closed | 15 s |
+| 63 | Refresh | Press Command B | The sidebar is open; "Organize chats" is back on "By project", since that choice is not kept | 3 s |
+| 64 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the same page | 10 s |
+| 65 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
+| 66 | Session ends while idle | Click a chat in the sidebar | "Your session expired." with "Sign in again", or the sign-in page. Write which | 15 s |
+| 67 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 68 | Session ends mid-action | Set up SESSION-END | The first tab is in front again | 20 s |
+| 69 | Session ends mid-action | Click a chat in the sidebar | The sign-in page, never the chat | 15 s |
+| 70 | Input limits | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 71 | Input limits | Type `QA short <b>😀 سلام` | The words are in the box | 2 s |
+| 72 | Input limits | Press Return | A new row under "Recents" whose title starts "Test chat QA short", as plain text on one line inside the sidebar | 15 s |
+| 73 | Empty | Set up SIGN-IN new | "No chats yet" with "Start a new chat" in the sidebar, and no projects part | 20 s |
+| 74 | Empty | Click "Start a new chat" | An empty chat | 5 s |
+| 75 | Error | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 76 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 77 | Error | Reload | "Couldn't load chats", "Something went wrong on our side. Try again shortly." and "Retry" in place of the list | 30 s |
+| 78 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 79 | Error | Click "Retry" under that sentence | The chats | 15 s |
+| 80 | Offline | Set up BROWSER-OFFLINE | A box "Offline" near the top; the sidebar stays | 5 s |
+| 81 | Offline | Click the word "Recents" | The chats under it hide: it needs no server | 3 s |
+| 82 | Offline | Set up BROWSER-ONLINE | The box is gone | 10 s |
 
 ### Pass
 
@@ -364,8 +373,8 @@ First run: to confirm
 | 9 | Press Escape | The answer stops | 3 s |
 | 10 | Open `http://localhost:3000/chat` | An empty chat | 10 s |
 | 11 | Click the plus ("Add attachments and tools") | The menu of the message box | 3 s |
-| 12 | Click "More" | "Use incognito" among the lines | 2 s |
-| 13 | Click "Use incognito" | At the top the title and after it the word "Temporary" | 5 s |
+| 12 | Click "More" | "Temporary chat" among the lines | 2 s |
+| 13 | Click "Temporary chat" | At the top the title and after it the word "Temporary" | 5 s |
 | 14 | Click "Temporary" | A card: "Not saved to your history, search or memory.", "Personalized uses your profile, instructions and response style." and the switch "Personalized", on | 3 s |
 | 15 | Click the switch "Personalized" | It is off | 3 s |
 | 16 | Click the switch "Personalized" | It is on again | 3 s |
@@ -427,7 +436,7 @@ Take a screenshot with the notice, and write the step number and what you saw wo
 
 ### Reset
 
-1. Set up GATE-NORMAL and BROWSER-ONLINE, turn off incognito, resize to 1280 by 800, delete chats, reset `premium`.
+1. Set up GATE-NORMAL and BROWSER-ONLINE, turn off the temporary chat, resize to 1280 by 800, delete chats, reset `premium`.
 
 ## Flow CHAT-SHELL-05: Needs more than this Mac
 

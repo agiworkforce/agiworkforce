@@ -147,7 +147,7 @@
     "lint:fix": "turbo run lint --filter='!@agiworkforce/extension' -- --fix",
     "check:file-naming": "node --test scripts/check-file-naming.test.mjs && node scripts/check-file-naming.mjs",
     "check:i18n-parity": "node --test scripts/check-i18n-parity.test.mjs && node scripts/check-i18n-parity.mjs",
-    "check:connector-logos": "node scripts/check-connector-logos.mjs",
+    "check:connector-logos": "node --test scripts/check-connector-logos.test.mjs && node scripts/check-connector-logos.mjs",
     "check:product-names": "node --test scripts/check-product-names.test.mjs && node scripts/check-product-names.mjs",
     "check:connector-scopes": "node --test scripts/check-connector-scopes.test.mjs && node scripts/check-connector-scopes.mjs",
     "check:concurrent-step-lease": "node --test scripts/check-concurrent-step-lease.test.mjs && node scripts/check-concurrent-step-lease.mjs",

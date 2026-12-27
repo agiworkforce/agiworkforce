@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import Link from 'next/link';
-import { Button, Checkbox, Label, Spinner } from '@agiworkforce/ui';
+import { Button, Checkbox, Label, Spinner, useUiTranslation } from '@agiworkforce/ui';
 import type { ManagedCloudScheduleSources } from '@agiworkforce/cloud-contracts';
 import { connectorsReleased } from '@agiworkforce/types';
 import { CONNECTORS } from '@/features/connectors/data/connectors';
@@ -26,26 +26,31 @@ interface ConnectedConnector {
 
 const SOURCE_OPTIONS: ReadonlyArray<{
   key: keyof ManagedCloudScheduleSources;
+  word: string;
   label: string;
   helper: string;
 }> = [
   {
     key: 'project',
+    word: 'sourceProject',
     label: 'Project instructions and files',
     helper: 'From the project this task belongs to.',
   },
   {
     key: 'memory',
+    word: 'sourceMemory',
     label: 'Saved memories',
     helper: 'Read only while memory is on in Settings.',
   },
   {
     key: 'web',
+    word: 'sourceWeb',
     label: 'The web',
     helper: 'Web search and reading pages.',
   },
   {
     key: 'recentChats',
+    word: 'sourceChats',
     label: 'Recent chats',
     helper:
       'Your chats from the last 24 hours. Read only while Search past chats is on in Settings.',
@@ -58,6 +63,7 @@ export function ScheduleAccessFields({
   connectors,
   onChange,
 }: ScheduleAccessFieldsProps) {
+  const { t } = useUiTranslation('chat');
   const { connectedIds, customNames, toolConnectorIds, loading, error, retry } = useConnectors();
 
   const connected = useMemo<ConnectedConnector[]>(
@@ -90,11 +96,13 @@ export function ScheduleAccessFields({
       className="space-y-5 rounded-xl border border-border bg-card p-4"
     >
       <h3 id="schedule-access-heading" className="text-sm font-medium text-foreground">
-        What Each Run Can Use
+        {t('taskForm.access', 'What Each Run Can Use')}
       </h3>
 
       <fieldset className="space-y-3">
-        <legend className="text-xs font-medium text-muted-foreground">Sources</legend>
+        <legend className="text-xs font-medium text-muted-foreground">
+          {t('taskForm.sources', 'Sources')}
+        </legend>
         {visibleSources.map((option) => {
           const id = `schedule-source-${option.key}`;
           return (
@@ -109,7 +117,7 @@ export function ScheduleAccessFields({
               />
               <div className="min-w-0">
                 <Label htmlFor={id} className="cursor-pointer">
-                  {option.label}
+                  {t(`taskForm.${option.word}`, option.label)}
                 </Label>
                 <p id={`${id}-helper`} className="text-xs text-muted-foreground">
                   {option.helper}
@@ -121,7 +129,9 @@ export function ScheduleAccessFields({
       </fieldset>
 
       <fieldset className="space-y-3">
-        <legend className="text-xs font-medium text-muted-foreground">Connectors</legend>
+        <legend className="text-xs font-medium text-muted-foreground">
+          {t('taskForm.connectors', 'Connectors')}
+        </legend>
         {connectorsReleased() ? (
           <ConnectorChoices
             connected={connected}

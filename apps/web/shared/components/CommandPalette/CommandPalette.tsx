@@ -35,21 +35,22 @@ import {
   DialogDescription,
   DialogTitle,
   useCombobox,
+  translateTimeAgo,
 } from '@agiworkforce/ui';
 import { AVAILABLE_MODELS, useModelStore } from '@/shared/stores/model-store';
 import type { AIModel } from '@/shared/stores/model-store';
-import { normalizeModelId } from '@agiworkforce/types';
+import { modelDisplayNameById, normalizeModelId } from '@agiworkforce/types';
 import { useChatStore, type Conversation } from '@shared/stores/web-chat-store';
-import { TASK_LABEL, TASKS_PAGE_LABEL, TASKS_PAGE_ROUTE } from '@/features/chat/lib/agi-work';
+import { TASKS_PAGE_ROUTE } from '@/features/chat/lib/agi-work';
 import { planLockRowLabel } from '@/features/chat/lib/model-plan-admission';
 import { useModelPlanAdmission } from '@/features/chat/lib/use-model-plan-admission';
 import { resolvePlanLockLabel } from '@agiworkforce/unified-chat/model-picker';
-import { formatRelativeTime } from '@shared/utils/format';
 import { useIsWorkspaceAdmin } from '@shared/hooks/use-workspace-admin';
 import { useDisabledWorkspaceFeatures } from '@shared/hooks/use-workspace-policy';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { buildAppNavItems } from '@shared/components/layout/app-nav-items';
 import { useTranslation } from 'react-i18next';
+import { translateUi } from '@agiworkforce/ui/translate';
 import { CODE_COPY, CODE_ROUTES } from '@/features/code/code-surface';
 import {
   globalSearchResultHref,
@@ -58,6 +59,71 @@ import {
 } from '@/features/chat/services/global-search-service';
 import { useSession } from '@/lib/identity/client';
 import { openUpgrade } from '@shared/lib/app-commands';
+
+const WORDS = {
+  title: 'Command palette',
+  description: 'Search commands, navigate the app, change preferences, and switch AI models.',
+  field: 'Command palette search',
+  placeholder: 'Search chats and actions',
+  filterModels: 'Filter models…',
+  back: 'Back to main menu',
+  resultType: 'Search result type',
+  list: 'Commands',
+  searching: 'Searching conversations…',
+  searchUnavailable: 'Conversation search is temporarily unavailable.',
+  noCommands: 'No commands found.',
+  noChats: 'No chats found.',
+  noProjects: 'No projects found.',
+  noFiles: 'No files found.',
+  groupQuick: 'Quick actions',
+  groupActions: 'Actions',
+  groupPreferences: 'Preferences',
+  groupResults: 'Search results',
+  tasks: 'Tasks',
+  settings: 'Go to Settings',
+  billing: 'Go to Billing',
+  pricing: 'View Pricing',
+  searchChats: 'Search Conversations',
+  searchChatsHint: 'Find past chats',
+  switchModel: 'Switch AI Model',
+  toLight: 'Switch to Light Theme',
+  toDark: 'Switch to Dark Theme',
+  toSystem: 'Switch to System Theme',
+  nowLight: 'Currently: Light',
+  nowDark: 'Currently: Dark',
+  nowSystem: 'Currently: System',
+  typeChat: 'Chat',
+  typeTask: 'Task',
+  typeMessage: 'Message in a chat',
+  typeProject: 'Project',
+  typeFile: 'File',
+  typeProjectSource: 'Project source',
+  typeArtifact: 'Artifact',
+  typeReport: 'Research report',
+  typeCode: 'Code session',
+  filterAll: 'All',
+  filterChats: 'Chats',
+  filterFiles: 'Files',
+} as const;
+
+/** What the list beside the page already names is called the same here. */
+const LIST_WORDS = {
+  newChat: ['chat', 'sidebar.newChatAction', 'New chat'],
+  untitled: ['chat', 'sidebar.untitledChat', 'Untitled chat'],
+  groupRecents: ['chat', 'sidebar.recents', 'Recents'],
+  filterProjects: ['common', 'navProjects', 'Projects'],
+  typeScheduled: ['common', 'navSchedules', 'Scheduled'],
+} as const;
+
+type Word = keyof typeof WORDS | keyof typeof LIST_WORDS;
+
+const isListWord = (id: Word): id is keyof typeof LIST_WORDS => id in LIST_WORDS;
+
+function word(id: Word): string {
+  if (!isListWord(id)) return translateUi('common', `commandMenu.${id}`, WORDS[id]);
+  const [namespace, key, english] = LIST_WORDS[id];
+  return translateUi(namespace, key, english);
+}
 
 export interface CommandOption {
   id: string;
@@ -74,32 +140,39 @@ export interface CommandOption {
 type ActiveSubMenu = 'model' | null;
 
 const SEARCH_RESULT_TYPES: Readonly<
-  Record<SearchResult['type'], { icon: React.ElementType; label: string }>
+  Record<SearchResult['type'], { icon: React.ElementType; word: Word }>
 > = {
-  session: { icon: MessageSquare, label: 'Chat' },
-  message: { icon: MessageSquare, label: 'Message in a chat' },
-  project: { icon: FolderOpen, label: 'Project' },
-  file: { icon: FileText, label: 'File' },
-  project_knowledge: { icon: FileText, label: 'Project source' },
-  artifact: { icon: Shapes, label: 'Artifact' },
-  research_report: { icon: Telescope, label: 'Research report' },
-  developer_session: { icon: SquareTerminal, label: 'Code session' },
-  schedule: { icon: CalendarClock, label: 'Scheduled' },
+  session: { icon: MessageSquare, word: 'typeChat' },
+  message: { icon: MessageSquare, word: 'typeMessage' },
+  project: { icon: FolderOpen, word: 'typeProject' },
+  file: { icon: FileText, word: 'typeFile' },
+  project_knowledge: { icon: FileText, word: 'typeProjectSource' },
+  artifact: { icon: Shapes, word: 'typeArtifact' },
+  research_report: { icon: Telescope, word: 'typeReport' },
+  developer_session: { icon: SquareTerminal, word: 'typeCode' },
+  schedule: { icon: CalendarClock, word: 'typeScheduled' },
 };
 
 type SearchTypeFilterId = 'all' | 'chats' | 'projects' | 'files';
 
 const SEARCH_TYPE_FILTERS: ReadonlyArray<{
   id: SearchTypeFilterId;
-  label: string;
+  word: Word;
+  noneFound: Word;
   types: ReadonlySet<SearchResult['type']> | null;
 }> = [
-  { id: 'all', label: 'All', types: null },
-  { id: 'chats', label: 'Chats', types: new Set(['session', 'message', 'developer_session']) },
-  { id: 'projects', label: 'Projects', types: new Set(['project']) },
+  { id: 'all', word: 'filterAll', noneFound: 'noCommands', types: null },
+  {
+    id: 'chats',
+    word: 'filterChats',
+    noneFound: 'noChats',
+    types: new Set(['session', 'message', 'developer_session']),
+  },
+  { id: 'projects', word: 'filterProjects', noneFound: 'noProjects', types: new Set(['project']) },
   {
     id: 'files',
-    label: 'Files',
+    word: 'filterFiles',
+    noneFound: 'noFiles',
     types: new Set(['file', 'project_knowledge', 'artifact', 'research_report']),
   },
 ];
@@ -109,6 +182,8 @@ const COMMAND_PALETTE_LISTBOX_ID = 'command-palette-listbox';
 const RECENTS_LIMIT = 5;
 const EMPTY_HIDDEN_NAV_IDS: string[] = [];
 const optionElementId = (commandId: string): string => `command-palette-option-${commandId}`;
+
+const NEXT_THEME = { light: 'toLight', dark: 'toDark', system: 'toSystem' } as const;
 
 function recentConversationCommands(
   conversations: Conversation[],
@@ -120,13 +195,20 @@ function recentConversationCommands(
     .slice(0, RECENTS_LIMIT)
     .map((conversation) => ({
       id: `recent-${conversation.id}`,
-      title: conversation.title || 'Untitled chat',
-      subtitle: formatRelativeTime(conversation.updatedAt),
-      group: 'Recents',
+      title: conversation.title || word('untitled'),
+      subtitle: translateTimeAgo(conversation.updatedAt),
+      group: word('groupRecents'),
       icon: conversation.workMode === 'agiwork' ? ListChecks : MessageSquare,
-      typeLabel: conversation.workMode === 'agiwork' ? TASK_LABEL : 'Chat',
+      typeLabel: word(conversation.workMode === 'agiwork' ? 'typeTask' : 'typeChat'),
       action: () => router.push(`/chat/${encodeURIComponent(conversation.id)}`),
     }));
+}
+
+/** The name people know a model by. A model without one is not named, never shown by its id. */
+function modelName(modelId: string): string | null {
+  const listed = AVAILABLE_MODELS.find((model) => model.id === modelId)?.name;
+  const name = listed ?? modelDisplayNameById(modelId);
+  return name === modelId ? null : name;
 }
 
 function useCommands(
@@ -144,17 +226,17 @@ function useCommands(
   const healthSpaceAvailable = useHealthSpaceAvailable();
   const admission = useModelPlanAdmission();
   const upgrade = () => openUpgrade((href) => router.push(href));
+  const currentModelName = modelName(currentModelId);
 
-  const themeLabel = theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System';
   const nextTheme = theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light';
   const ThemeIcon = theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor;
 
   const preferences: CommandOption[] = [
     {
       id: 'toggle-theme',
-      title: `Switch to ${nextTheme.charAt(0).toUpperCase() + nextTheme.slice(1)} Theme`,
-      subtitle: `Currently: ${themeLabel}`,
-      group: 'Preferences',
+      title: word(NEXT_THEME[nextTheme]),
+      subtitle: word(theme === 'light' ? 'nowLight' : theme === 'dark' ? 'nowDark' : 'nowSystem'),
+      group: word('groupPreferences'),
       icon: ThemeIcon,
       action: () => setTheme(nextTheme),
     },
@@ -165,8 +247,8 @@ function useCommands(
   const quickActions: CommandOption[] = [
     {
       id: 'new-chat',
-      title: 'New chat',
-      group: 'Quick actions',
+      title: word('newChat'),
+      group: word('groupQuick'),
       icon: SquarePen,
       action: () => router.push('/chat'),
     },
@@ -188,7 +270,7 @@ function useCommands(
   }).map((item) => ({
     id: `nav-${item.id}`,
     title: item.label,
-    group: 'Actions',
+    group: word('groupActions'),
     icon: item.icon,
     action: item.onClick,
   }));
@@ -203,44 +285,44 @@ function useCommands(
           {
             id: 'go-code',
             title: CODE_COPY.surface,
-            group: 'Actions',
+            group: word('groupActions'),
             icon: TerminalSquare,
             action: () => router.push(CODE_ROUTES.root),
           },
         ]),
     {
       id: 'go-work-history',
-      title: TASKS_PAGE_LABEL,
-      group: 'Actions',
+      title: word('tasks'),
+      group: word('groupActions'),
       icon: ListChecks,
       action: () => router.push(TASKS_PAGE_ROUTE),
     },
     {
       id: 'go-settings',
-      title: 'Go to Settings',
-      group: 'Actions',
+      title: word('settings'),
+      group: word('groupActions'),
       icon: Settings,
       action: () => router.push(settingsSectionPath('general')),
     },
     {
       id: 'go-billing',
-      title: 'Go to Billing',
-      group: 'Actions',
+      title: word('billing'),
+      group: word('groupActions'),
       icon: CreditCard,
       action: () => router.push('/billing'),
     },
     {
       id: 'go-pricing',
-      title: 'View Pricing',
-      group: 'Actions',
+      title: word('pricing'),
+      group: word('groupActions'),
       icon: DollarSign,
       action: () => openUpgrade((href) => router.push(href)),
     },
     {
       id: 'search-conversations',
-      title: 'Search Conversations',
-      subtitle: 'Find past chats',
-      group: 'Actions',
+      title: word('searchChats'),
+      subtitle: word('searchChatsHint'),
+      group: word('groupActions'),
       icon: Search,
       action: () => router.push('/chat?search=true'),
     },
@@ -250,9 +332,9 @@ function useCommands(
       : [
           {
             id: 'switch-model',
-            title: 'Switch AI Model',
-            subtitle: currentModelId,
-            group: 'Actions',
+            title: word('switchModel'),
+            ...(currentModelName ? { subtitle: currentModelName } : {}),
+            group: word('groupActions'),
             icon: Bot,
             hasSubMenu: true,
             action: () => onOpenSubMenu('model'),
@@ -388,11 +470,11 @@ export function CommandPalette({ open, onOpenChange }: Props) {
         .filter((result) => !typeFilterActive || activeTypeFilter.types?.has(result.type))
         .map((result, index) => ({
           id: `search-${result.type}-${result.sessionId}-${result.messageId ?? index}`,
-          title: result.sessionTitle || 'Untitled chat',
+          title: result.sessionTitle || word('untitled'),
           subtitle: result.matchedText,
-          group: 'Search results',
+          group: word('groupResults'),
           icon: SEARCH_RESULT_TYPES[result.type].icon,
-          typeLabel: SEARCH_RESULT_TYPES[result.type].label,
+          typeLabel: word(SEARCH_RESULT_TYPES[result.type].word),
           action: () => router.push(globalSearchResultHref(result, query)),
         })),
     [activeTypeFilter, query, router, searchResults, typeFilterActive],
@@ -461,7 +543,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
     setActiveIndex(0);
   }, [query, activeSubMenu, typeFilter, setActiveIndex]);
 
-  const subMenuTitle = activeSubMenu === 'model' ? 'Switch AI Model' : null;
+  const subMenuTitle = activeSubMenu === 'model' ? word('switchModel') : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -475,10 +557,8 @@ export function CommandPalette({ open, onOpenChange }: Props) {
           inputRef.current?.focus();
         }}
       >
-        <DialogTitle className="sr-only">Command palette</DialogTitle>
-        <DialogDescription className="sr-only">
-          Search commands, navigate the app, change preferences, and switch AI models.
-        </DialogDescription>
+        <DialogTitle className="sr-only">{word('title')}</DialogTitle>
+        <DialogDescription className="sr-only">{word('description')}</DialogDescription>
         {/* Header */}
         <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
           {activeSubMenu ? (
@@ -488,7 +568,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
                 setQuery('');
               }}
               className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
-              aria-label="Back to main menu"
+              aria-label={word('back')}
               type="button"
             >
               <ChevronRight className="w-4 h-4 rotate-180" />
@@ -505,18 +585,18 @@ export function CommandPalette({ open, onOpenChange }: Props) {
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={activeSubMenu === 'model' ? 'Filter models…' : 'Search chats and actions'}
+            placeholder={word(activeSubMenu === 'model' ? 'filterModels' : 'placeholder')}
             name="command-palette-search"
             autoComplete="off"
             spellCheck={false}
             className="chat-quiet-field flex-1 text-foreground placeholder:text-muted-foreground text-sm"
-            aria-label="Command palette search"
+            aria-label={word('field')}
             {...comboboxInputProps}
           />
           <button
             onClick={() => onOpenChange(false)}
             className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
-            aria-label="Close"
+            aria-label={translateUi('common', 'close', 'Close')}
             type="button"
           >
             <X className="w-4 h-4" />
@@ -526,7 +606,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
         {showTypeFilters && (
           <div
             role="group"
-            aria-label="Search result type"
+            aria-label={word('resultType')}
             className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2"
           >
             {SEARCH_TYPE_FILTERS.map((option) => (
@@ -543,7 +623,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                 )}
               >
-                {option.label}
+                {word(option.word)}
               </button>
             ))}
           </div>
@@ -554,19 +634,17 @@ export function CommandPalette({ open, onOpenChange }: Props) {
           id={COMMAND_PALETTE_LISTBOX_ID}
           className="max-h-[360px] overflow-y-auto py-2"
           role="listbox"
-          aria-label="Commands"
+          aria-label={word('list')}
         >
           {isSearching && filtered.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground" role="status">
-              Searching conversations…
+              {word('searching')}
             </p>
           ) : filtered.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
               {searchError
-                ? 'Conversation search is temporarily unavailable.'
-                : typeFilterActive
-                  ? `No ${activeTypeFilter.label.toLowerCase()} found.`
-                  : 'No commands found.'}
+                ? word('searchUnavailable')
+                : word(typeFilterActive ? activeTypeFilter.noneFound : 'noCommands')}
             </p>
           ) : (
             <>
@@ -620,11 +698,11 @@ export function CommandPalette({ open, onOpenChange }: Props) {
               ))}
               {isSearching ? (
                 <p className="px-4 py-2 text-xs text-muted-foreground" role="status">
-                  Searching conversations…
+                  {word('searching')}
                 </p>
               ) : searchError ? (
                 <p className="px-4 py-2 text-xs text-muted-foreground" role="status">
-                  Conversation search is temporarily unavailable.
+                  {word('searchUnavailable')}
                 </p>
               ) : null}
             </>

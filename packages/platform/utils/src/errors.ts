@@ -198,6 +198,7 @@ const ERROR_CODE_MESSAGES: Record<ErrorCodeValue, FriendlyError> = {
     title: 'Access Denied',
     message: "You don't have permission to perform this action.",
     suggestion: 'Contact support if you believe this is an error.',
+    suggestsSupport: true,
     icon: 'auth',
   },
   [ErrorCode.MFA_REQUIRED]: {
@@ -229,6 +230,7 @@ const ERROR_CODE_MESSAGES: Record<ErrorCodeValue, FriendlyError> = {
     title: 'Plan Not Recognised',
     message: BILLING_PLAN_UNRECOGNIZED_MESSAGE,
     suggestion: 'Contact support; nothing on your account has changed.',
+    suggestsSupport: true,
     icon: 'payment',
   },
   [ErrorCode.VALIDATION_ERROR]: {
@@ -303,6 +305,7 @@ const ERROR_CODE_MESSAGES: Record<ErrorCodeValue, FriendlyError> = {
     title: 'Database Error',
     message: 'There was a problem accessing your data.',
     suggestion: 'Please try again. If this persists, contact support.',
+    suggestsSupport: true,
     icon: 'error',
   },
   [ErrorCode.PGRST116]: {
@@ -327,6 +330,7 @@ const ERROR_CODE_MESSAGES: Record<ErrorCodeValue, FriendlyError> = {
     title: 'Unexpected Response',
     message: 'We received an unexpected response from the server.',
     suggestion: 'Please try again. If this persists, contact support.',
+    suggestsSupport: true,
     icon: 'error',
   },
   [ErrorCode.PAYMENT_REQUIRED]: {
@@ -374,6 +378,7 @@ export function getFriendlyErrorByCode(code: ErrorCodeValue): FriendlyError {
       title: 'Something Went Wrong',
       message: "We weren't able to complete your request.",
       suggestion: 'Please try again. If this keeps happening, contact support.',
+      suggestsSupport: true,
       icon: 'error',
       copyKey: 'fallback',
     }
@@ -599,6 +604,7 @@ export function getFriendlyError(error: Error | string): FriendlyError {
       title: 'Taking Too Long',
       message: 'The request is taking longer than expected.',
       suggestion: 'Please try again in a moment. If the problem continues, contact support.',
+      suggestsSupport: true,
       icon: 'warning',
       copyKey: 'timeout',
     };
@@ -698,6 +704,7 @@ export function getFriendlyError(error: Error | string): FriendlyError {
     title: 'Something Went Wrong',
     message: "We weren't able to complete your request.",
     suggestion: 'Please try again. If this keeps happening, contact support.',
+    suggestsSupport: true,
     icon: 'error',
     copyKey: 'fallback',
   };

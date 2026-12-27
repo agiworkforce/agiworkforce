@@ -1,3 +1,4 @@
+import { CLOUD_CODE_PAGE_ROUTE } from '@agiworkforce/types';
 import { NEW_CHAT_ROUTE, type WorkArea } from './windowState';
 import { MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH } from './garnishCore';
 
@@ -32,6 +33,14 @@ export function conversationIdFromRoute(route: string): string | null {
   const path = route.slice(CONVERSATION_ROUTE_PREFIX.length).split(/[?#]/)[0] ?? '';
   const segment = path.split('/')[0] ?? '';
   return CONVERSATION_ID.test(segment) ? segment.toLowerCase() : null;
+}
+
+/** Where New Chat of the window menu leads: the list of Code shows the same keys for a chat of its own. */
+export function newChatRouteFrom(route: string | null): string {
+  const path = route?.split(/[?#]/)[0] ?? '';
+  return path === CLOUD_CODE_PAGE_ROUTE || path.startsWith(`${CLOUD_CODE_PAGE_ROUTE}/`)
+    ? CLOUD_CODE_PAGE_ROUTE
+    : NEW_CHAT_ROUTE;
 }
 
 /**

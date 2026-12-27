@@ -22,5 +22,9 @@ export default function ChatError({
     console.error('[chat] render error', error);
   }, [error]);
 
-  return <ChatFailureNotice error={error} onRetry={retry} />;
+  return (
+    <main id="main-content">
+      <ChatFailureNotice error={error} onRetry={retry} />
+    </main>
+  );
 }

@@ -5,6 +5,7 @@ import {
   type EnvironmentAvailability,
   type ModelEnvironment,
 } from '@agiworkforce/types';
+import { translateUi } from '@agiworkforce/ui/translate';
 import { getAllowedAutoModesForTier, isModelAllowedForTier } from '@shared/config/llm';
 import { freeQuotaSelection } from '@features/chat/lib/free-quota-selection';
 import type { AIModel } from '@shared/stores/model-store';
@@ -22,7 +23,8 @@ export interface ModelLock {
 const COMING_SOON_REASON = 'Coming soon, not yet available';
 
 /** The label a plan-locked model row carries in every model chooser. */
-export const planLockRowLabel = (planLabel: string): string => `${planLabel} and above`;
+export const planLockRowLabel = (planLabel: string): string =>
+  translateUi('chat', 'composer.box.planAndAbove', '{{plan}} and above', { plan: planLabel });
 
 export function environmentAvailability(_environment: ModelEnvironment): EnvironmentAvailability {
   return { configured: false };

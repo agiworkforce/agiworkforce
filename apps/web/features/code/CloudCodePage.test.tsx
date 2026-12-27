@@ -96,14 +96,19 @@ vi.mock('@shared/components/layout/WebAppShell', () => ({
   WebAppShell: ({
     children,
     narrowHeaderSlot,
+    onNewChat,
     rail = true,
   }: {
     children: React.ReactNode;
     narrowHeaderSlot?: React.ReactNode;
+    onNewChat?: () => void;
     rail?: boolean;
   }) => (
     <div data-testid="web-app-shell" data-rail={String(rail)}>
       <div data-testid="app-bar">{narrowHeaderSlot}</div>
+      <button type="button" onClick={onNewChat}>
+        The keys for New chat
+      </button>
       {children}
     </div>
   ),
@@ -1057,25 +1062,13 @@ describe('CloudCodePage', () => {
 
   describe('on a phone', () => {
     const wideWidth = window.innerWidth;
-    const originalMatchMedia = window.matchMedia;
 
     beforeEach(() => {
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
-      window.matchMedia = ((query: string) => ({
-        matches: query.includes('max-width'),
-        media: query,
-        onchange: null,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-        addListener: () => undefined,
-        removeListener: () => undefined,
-        dispatchEvent: () => false,
-      })) as typeof window.matchMedia;
     });
 
     afterEach(() => {
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: wideWidth });
-      window.matchMedia = originalMatchMedia;
     });
 
     it('has one row: the button that opens the list, then New chat, and no page name', async () => {
@@ -1176,9 +1169,22 @@ describe('CloudCodePage', () => {
     render(<CloudCodePage api={createApi()} />);
 
     expect(await screen.findByTestId('web-app-shell')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Artifacts' }));
+    const artifacts = screen.getByRole('link', { name: 'Artifacts' });
+    expect(artifacts).toHaveAttribute('href', '/chat/library?surface=artifact');
+    await userEvent.click(artifacts);
     expect(router.push).toHaveBeenCalledWith('/chat/library?surface=artifact');
     expect(screen.queryByRole('button', { name: 'Customize' })).not.toBeInTheDocument();
+  });
+
+  it('gives the keys beside New chat what the row does: a Code chat', async () => {
+    const user = userEvent.setup();
+    render(<CloudCodePage api={createApi()} />);
+    await screen.findByRole('button', { name: 'New chat' });
+    for (const name of ['New chat', 'The keys for New chat']) {
+      router.push.mockClear();
+      await user.click(screen.getByRole('button', { name }));
+      expect(router.push).toHaveBeenCalledExactlyOnceWith('/code');
+    }
   });
 
   it('opens the existing Plugins settings from the Code sidebar', async () => {
@@ -1255,8 +1261,8 @@ describe('CloudCodePage', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Done' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(screen.queryByRole('button', { name: 'Artifacts' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Scheduled' }));
+    expect(screen.queryByRole('link', { name: 'Artifacts' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Scheduled' }));
     expect(router.push).toHaveBeenCalledWith('/chat/schedules');
     expect(useSettingsStore.getState().codeRailPins).toEqual({ plugins: true, artifacts: false });
     expect(screen.getByRole('button', { name: 'Plugins' })).toBeInTheDocument();
@@ -2917,18 +2923,7 @@ describe('CloudCodePage', () => {
   it('opens the session drawer at tablet widths from both Code home and a local session', async () => {
     const user = userEvent.setup();
     const width = window.innerWidth;
-    const originalMatchMedia = window.matchMedia;
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 840 });
-    window.matchMedia = (query) => ({
-      matches: query.includes('max-width'),
-      media: query,
-      onchange: null,
-      addListener: () => undefined,
-      removeListener: () => undefined,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-      dispatchEvent: () => false,
-    });
     host = {};
     localGroups = [folder()];
     try {
@@ -2946,8 +2941,29 @@ describe('CloudCodePage', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       expect(screen.getByRole('button', { name: 'Open list' })).toHaveFocus();
     } finally {
-      window.matchMedia = originalMatchMedia;
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+    }
+  });
+
+  it.each([
+    [899, 800, 'over the page'],
+    [900, 800, 'beside it'],
+    [901, 800, 'beside it'],
+    [932, 430, 'over the page'],
+  ])('at %i by %i the list opens %s, and a button always leads to it', async (w, h, place) => {
+    const { innerWidth, innerHeight } = window;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: h });
+    try {
+      const { container } = render(<CloudCodePage api={createApi()} />);
+      const name = place === 'beside it' ? 'Close list' : 'Open list';
+      expect(await screen.findByRole('button', { name })).toBeInTheDocument();
+      expect(container.querySelector('[data-sidebar-region="header"]') !== null).toBe(
+        place === 'beside it',
+      );
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: innerWidth });
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: innerHeight });
     }
   });
 

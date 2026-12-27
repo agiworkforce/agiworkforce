@@ -22,6 +22,7 @@ import {
   type RequestAuthority,
 } from '@/lib/identity/request-authority';
 import { formatDaysAgo } from '@agiworkforce/utils/format';
+import { SettingName } from '@/features/settings/components/SettingName';
 
 function describePasskey(passkey: IdentityPasskey): string {
   const created = formatDaysAgo(passkey.createdAt);
@@ -359,7 +360,7 @@ function OwnedPasskeysPanel({
               color: 'var(--text-2)',
             }}
           >
-            Passkeys
+            <SettingName id="passkeys" />
           </h2>
           <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text-3)' }}>
             {isSupported

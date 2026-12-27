@@ -26,9 +26,11 @@ import { EmbeddedPageProvider } from '@shared/components/layout/EmbeddedPage';
 import { OG_IMAGE, SITE_DISPLAY_NAME, SITE_LEGAL_NAME, SITE_URL } from '@/lib/seo/site';
 import { pageGraph } from '@/lib/seo/structured-data';
 
+/* Every page draws Mona Sans. The other faces come when a page draws a word in them. */
 const geistSans = Geist({
   variable: '--font-geist-sans',
   subsets: ['latin'],
+  preload: false,
 });
 
 const monaSans = Mona_Sans({
@@ -68,6 +70,7 @@ const newsreader = Newsreader({
   style: ['normal', 'italic'],
   variable: '--font-newsreader',
   display: 'swap',
+  preload: false,
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -75,6 +78,7 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ['400', '500', '600'],
   variable: '--font-jetbrains',
   display: 'swap',
+  preload: false,
 });
 
 export const viewport: Viewport = {

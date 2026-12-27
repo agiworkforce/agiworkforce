@@ -276,6 +276,8 @@ export interface FriendlyError {
   title: string;
   message: string;
   suggestion?: string;
+  /** The suggestion sends the person to support, so a screen with its own support line leaves it out. */
+  suggestsSupport?: true;
   icon?: 'error' | 'warning' | 'info' | 'network' | 'payment' | 'auth';
   copyKey?: string;
 }

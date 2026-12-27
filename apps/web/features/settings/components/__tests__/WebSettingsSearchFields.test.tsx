@@ -243,6 +243,7 @@ describe('web settings search reaches the chat font controls', () => {
       'Appearance',
       ...APPEARANCE_FIELDS.map((field) => field.label),
       'Keyboard',
+      'Keyboard shortcuts',
     ]);
   });
 
@@ -254,9 +255,18 @@ describe('web settings search reaches the chat font controls', () => {
     );
     expect(GENERAL_FIELDS.map((field) => field.label)).not.toContain('New chats start in');
     expect(screen.queryByLabelText('New chats start in')).toBeNull();
-    for (const field of GENERAL_FIELDS) {
-      expect(screen.getAllByLabelText(field.label).length).toBeGreaterThan(0);
-    }
+    const undrawn = GENERAL_FIELDS.map((field) => field.label).filter(
+      (label) =>
+        screen.queryAllByLabelText(label).length + screen.queryAllByText(label).length === 0,
+    );
+    // Without a model, a voice or the second read-aloud, their rows are not drawn.
+    expect(undrawn).toEqual([
+      'Default model',
+      'Image model',
+      'Video model',
+      'Backup read-aloud voice',
+      'Read-aloud speed',
+    ]);
   });
 
   it('indexes only controls the Appearance section really renders', () => {
@@ -304,6 +314,36 @@ describe('web settings search reaches the chat font controls', () => {
     );
   });
 
+  it.each([
+    ['lockdown', 'Capabilities', 'Lockdown mode'],
+    ['delete account', 'Account', 'Delete account'],
+    ['export', 'Privacy', 'Export data'],
+    ['passkey', 'Account', 'Passkeys'],
+    ['shared links', 'Privacy', 'Shared links'],
+    ['archived', 'Privacy', 'Archived chats'],
+    ['email', 'Account', 'Email'],
+    ['display language', 'General', 'Display language'],
+    ['default model', 'General', 'Default model'],
+    ['break', 'Wellbeing', 'Break reminder'],
+  ])('finds "%s" in %s, where it stands', (query, entry, control) => {
+    render(<WebSettingsSearchHarness />);
+
+    const found = matchedFields(searchSettings(query));
+    expect(Object.keys(found)).toContain(entry);
+    expect([control, null]).toContain(found[entry]);
+  });
+
+  it('goes to a row whose own control has another name', () => {
+    render(<WebSettingsSearchHarness />);
+    const scroll = vi.mocked(Element.prototype.getBoundingClientRect);
+    const nav = searchSettings('open source');
+
+    fireEvent.click(within(nav).getByRole('button', { name: 'General' }));
+
+    const pane = document.getElementById('settings-pane') as HTMLElement;
+    expect(scroll.mock.contexts).toContain(within(pane).getByText('Open source licenses'));
+  });
+
   it('shows no matched control when the section itself is what matched', () => {
     render(<WebSettingsSearchHarness />);
 
@@ -314,7 +354,7 @@ describe('web settings search reaches the chat font controls', () => {
   it('matches where a word starts, so "voice" does not list the invoices in Billing', () => {
     render(<WebSettingsSearchHarness />);
 
-    expect(resultLabels(searchSettings('voice'))).toEqual(['Capabilities']);
+    expect(resultLabels(searchSettings('voice'))).toEqual(['General', 'Capabilities', 'Privacy']);
     expect(resultLabels(searchSettings('invoice'))).toEqual(['Billing']);
   });
 
@@ -330,8 +370,9 @@ describe('web settings search reaches the chat font controls', () => {
     expect(matchedFields(searchSettings('motion'))).toEqual({ General: 'Motion' });
     expect(resultLabels(searchSettings('remo'))).toEqual([]);
     expect(matchedFields(searchSettings('language'))).toEqual({
+      General: 'Display language',
       Personalization: 'Response language',
-      Capabilities: 'Dictation language',
+      Capabilities: 'Language',
     });
   });
 

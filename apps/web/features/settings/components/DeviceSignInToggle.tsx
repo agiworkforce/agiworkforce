@@ -14,6 +14,7 @@ import {
   saveDevicePreference,
   type DevicePreferenceSnapshot,
 } from '../services/device-preferences-client';
+import { SettingName, namedAsSetting } from '@/features/settings/components/SettingName';
 
 const UNCERTAIN =
   'We could not confirm whether your change was saved. Refreshing only shows the setting observed now; an earlier change may still finish. Review it before allowing another change.';
@@ -221,7 +222,7 @@ export function DeviceSignInToggle({ active = true }: { active?: boolean }) {
               marginBottom: 'var(--space-1)',
             }}
           >
-            Approve sign-in from a device code
+            <SettingName id="deviceCodeSignIn" />
           </div>
           <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text-3)' }}>
             Lets apps sign in with a code you approve here. Only approve codes you started. Off
@@ -230,7 +231,7 @@ export function DeviceSignInToggle({ active = true }: { active?: boolean }) {
         </div>
         <Switch
           checked={enabled}
-          aria-label="Approve sign-in from a device code"
+          {...namedAsSetting('deviceCodeSignIn')}
           disabled={!loaded || saving || blocked}
           onCheckedChange={(checked) => void lane.save(displayed, checked)}
         />

@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { metadata } from '@/app/api-docs/layout';
+import { metadata } from '@/app/api-docs/page';
 
 const APP_DIR = path.join(__dirname, '..');
 const WEB_ROOT = path.resolve(APP_DIR, '../..');

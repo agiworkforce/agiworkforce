@@ -307,7 +307,7 @@ First run: to confirm
 | 5 | Click "Deep Research" | The menu closes and "Deep Research" stands in blue beside the plus | 2 s |
 | 6 | Click "Deep Research" beside the plus ("Turn off Deep Research") | It is gone | 2 s |
 | 7 | Click the plus ("Add attachments and tools") | The menu, with no tick at "Deep Research" | 2 s |
-| 8 | Click "More" | More lines under it: "Create video", "Study", "Style", "Output", "Memory", "Plugins", "Use incognito", and "Add working folder" where the page offers it | 2 s |
+| 8 | Click "More" | More lines under it: "Create video", "Study", "Style", "Output", "Memory", "Plugins", "Temporary chat", and "Add working folder" where the page offers it | 2 s |
 | 9 | Click "Output" | Three kinds of Office file, none chosen | 2 s |
 | 10 | Click the first kind | The menu closes and a chip "Document" stands in the row under the box, at the right | 2 s |
 | 11 | Click the plus ("Add attachments and tools") | The menu of the message box is open | 2 s |
@@ -323,11 +323,11 @@ First run: to confirm
 | 21 | Click the plus ("Add attachments and tools") | The menu of the message box is open | 2 s |
 | 22 | Click "More" | "Memory" has its tick again | 2 s |
 | 23 | Click "Plugins" | "No plugins installed yet." and "Manage plugins". With one installed: its name, then its skills or "Open plugin" | 5 s |
-| 24 | Click "Use incognito" | The menu closes and the page changes to a temporary chat: words say that it is not saved | 3 s |
+| 24 | Click "Temporary chat" | The menu closes and the page changes to a temporary chat: words say that it is not saved | 3 s |
 | 25 | Click the plus ("Add attachments and tools") | The menu of the message box is open | 2 s |
-| 26 | Click "More" | "Exit incognito" is among the lines | 2 s |
+| 26 | Click "More" | "Temporary chat" is among the lines, with a tick | 2 s |
 | 27 | Hover "Add photos & files" in that menu | "Kept out of your Library and deleted with this temporary chat." | 2 s |
-| 28 | Click "Exit incognito" | The page is a normal new chat again | 3 s |
+| 28 | Click "Temporary chat" | The page is a normal new chat again | 3 s |
 | 29 | Click the plus | The menu | 2 s |
 | 30 | Press Escape | The menu is closed and the cursor is in the message box or on the plus | 2 s |
 | 31 | Click "Routine actions" | A list "Tool approvals": "Ask first", "Ask for changes", "Routine actions" with a grey tick, the numbers 1 to 3, and "Applies to every chat on this account." | 2 s |

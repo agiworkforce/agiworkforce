@@ -1,38 +1,51 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ProjectGallery } from '../ProjectGallery';
+import { ProjectGallery, type ProjectGalleryProps } from '../ProjectGallery';
 import { useProjectStore } from '../../stores/projectStore';
-import { PROJECT_NAME_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
+import type { Project } from '../../lib/types';
+
+const project = (id: string, name: string, extra: Partial<Project> = {}): Project => ({
+  id,
+  name,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+  ...extra,
+});
+const TWO = [project('a', 'Alpha'), project('b', 'Beta', { description: 'Second draft' })];
+
+function show(props: Partial<ProjectGalleryProps> = {}) {
+  const onNewProject = vi.fn();
+  const view = render(<ProjectGallery projects={TWO} onNewProject={onNewProject} {...props} />);
+  return { ...view, onNewProject };
+}
+
+const cards = () =>
+  screen.getAllByRole('button', { name: /^Open project / }).map((card) => card.ariaLabel);
 
 beforeEach(() => {
   useProjectStore.setState({ projects: [], activeProjectId: null });
 });
 
-describe('ProjectGallery, enhanced create UX', () => {
+describe('ProjectGallery, search', () => {
   it('gives the shared project search a stable accessible name', () => {
-    render(<ProjectGallery />);
+    show();
     expect(screen.getByRole('searchbox', { name: 'Search projects' })).toBeDefined();
   });
 
-  it('labels the create button New project with the neutral ink fill', () => {
-    render(<ProjectGallery />);
-    const button = screen.getByRole('button', { name: 'New project' });
-    expect(button.className).toContain('bg-primary');
-    expect(button.className).not.toContain('chat-accent-primary');
-  });
-
-  it('takes a name as long as the project contract allows', () => {
-    render(<ProjectGallery />);
-    fireEvent.click(screen.getByRole('button', { name: 'New project' }));
-    expect(screen.getByTestId('project-create-name-input').getAttribute('maxlength')).toBe(
-      String(PROJECT_NAME_MAX_LENGTH),
-    );
-  });
-
-  it('shows the search placeholder with an ellipsis', () => {
-    render(<ProjectGallery />);
+  it('shows the search placeholder', () => {
+    show();
     expect(screen.getByPlaceholderText('Search projects')).toBeDefined();
+  });
+
+  it('finds a project by its name or its description', async () => {
+    show();
+    const search = screen.getByRole('searchbox', { name: 'Search projects' });
+    await userEvent.type(search, 'alp');
+    expect(cards()).toEqual(['Open project Alpha']);
+    await userEvent.clear(search);
+    await userEvent.type(search, 'second');
+    expect(cards()).toEqual(['Open project Beta']);
   });
 
   it('focuses the search box on mount when the pointer is fine', () => {
@@ -44,7 +57,7 @@ describe('ProjectGallery, enhanced create UX', () => {
       removeEventListener: vi.fn(),
     })) as unknown as typeof window.matchMedia;
     try {
-      render(<ProjectGallery />);
+      show();
       expect(document.activeElement).toBe(
         screen.getByRole('searchbox', { name: 'Search projects' }),
       );
@@ -62,7 +75,7 @@ describe('ProjectGallery, enhanced create UX', () => {
       removeEventListener: vi.fn(),
     })) as unknown as typeof window.matchMedia;
     try {
-      const { unmount } = render(<ProjectGallery />);
+      const { unmount } = show();
       expect(document.activeElement).not.toBe(
         screen.getByRole('searchbox', { name: 'Search projects' }),
       );
@@ -71,7 +84,7 @@ describe('ProjectGallery, enhanced create UX', () => {
         matches: true,
         media: query,
       })) as unknown as typeof window.matchMedia;
-      render(<ProjectGallery autoFocusSearch={false} />);
+      show({ autoFocusSearch: false });
       expect(document.activeElement).not.toBe(
         screen.getByRole('searchbox', { name: 'Search projects' }),
       );
@@ -79,193 +92,53 @@ describe('ProjectGallery, enhanced create UX', () => {
       window.matchMedia = original;
     }
   });
-
-  it('opens the create form when New is clicked', async () => {
-    render(<ProjectGallery />);
-    await userEvent.click(screen.getByRole('button', { name: /new/i }));
-    expect(screen.getByTestId('project-create-form')).toBeDefined();
-    expect(screen.getByTestId('project-create-name-input')).toBeDefined();
-    expect(screen.getByTestId('project-create-emoji-trigger')).toBeDefined();
-    expect(screen.getByTestId('project-create-presets')).toBeDefined();
-  });
-
-  it('toggles the emoji picker when the emoji trigger is clicked', async () => {
-    render(<ProjectGallery />);
-    await userEvent.click(screen.getByRole('button', { name: /new/i }));
-    expect(screen.queryByTestId('project-create-emoji-picker')).toBeNull();
-    await userEvent.click(screen.getByTestId('project-create-emoji-trigger'));
-    expect(screen.getByTestId('project-create-emoji-picker')).toBeDefined();
-  });
-
-  it('selects an emoji from the picker and closes the picker', async () => {
-    render(<ProjectGallery />);
-    await userEvent.click(screen.getByRole('button', { name: /new/i }));
-    await userEvent.click(screen.getByTestId('project-create-emoji-trigger'));
-    const picker = screen.getByTestId('project-create-emoji-picker');
-    const options = picker.querySelectorAll('[role="option"]');
-    expect(options.length).toBeGreaterThan(0);
-    await userEvent.click(options[1]!);
-    expect(screen.queryByTestId('project-create-emoji-picker')).toBeNull();
-    await userEvent.type(screen.getByTestId('project-create-name-input'), 'Picked');
-    fireEvent.submit(screen.getByTestId('project-create-form'));
-    expect(useProjectStore.getState().projects[0]!.iconEmoji).toBe('code');
-  });
-
-  it('applies a preset to the name + emoji when the chip is clicked', async () => {
-    render(<ProjectGallery />);
-    await userEvent.click(screen.getByRole('button', { name: /new/i }));
-    await userEvent.click(screen.getByTestId('project-create-preset-coding'));
-    const input = screen.getByTestId('project-create-name-input') as HTMLInputElement;
-    expect(input.value).toBe('Coding');
-    fireEvent.submit(screen.getByTestId('project-create-form'));
-    expect(useProjectStore.getState().projects[0]!.iconEmoji).toBe('code');
-  });
-
-  it('submits the form and adds the project with iconEmoji + accentColor', async () => {
-    render(<ProjectGallery />);
-    await userEvent.click(screen.getByRole('button', { name: /new/i }));
-    await userEvent.click(screen.getByTestId('project-create-preset-research'));
-    const form = screen.getByTestId('project-create-form');
-    fireEvent.submit(form);
-    const projects = useProjectStore.getState().projects;
-    expect(projects.length).toBe(1);
-    expect(projects[0]!.name).toBe('Research');
-    expect(projects[0]!.iconEmoji).toBe('brain');
-    expect(projects[0]!.accentColor).toBe('emerald');
-  });
-
-  it('adds the canonical project returned by a managed host to the shared view model', async () => {
-    const onCreate = vi.fn().mockResolvedValue({
-      id: 'project_server_1',
-      name: 'Cloud project',
-      createdAt: '2026-07-15T00:00:00.000Z',
-      updatedAt: '2026-07-15T00:00:00.000Z',
-    });
-
-    render(<ProjectGallery onCreate={onCreate} />);
-    await userEvent.click(screen.getByRole('button', { name: /new/i }));
-    await userEvent.type(screen.getByTestId('project-create-name-input'), 'Cloud project');
-    fireEvent.submit(screen.getByTestId('project-create-form'));
-
-    await waitFor(() => {
-      expect(onCreate).toHaveBeenCalledWith({
-        name: 'Cloud project',
-        iconEmoji: 'folder',
-        accentColor: 'zinc',
-      });
-      expect(useProjectStore.getState().projects).toEqual([
-        expect.objectContaining({ id: 'project_server_1', name: 'Cloud project' }),
-      ]);
-    });
-  });
-
-  it('keeps the form open and shows an error when managed creation fails', async () => {
-    const onCreate = vi.fn().mockRejectedValue(new Error('Cloud project creation failed'));
-
-    render(<ProjectGallery onCreate={onCreate} />);
-    await userEvent.click(screen.getByRole('button', { name: /new/i }));
-    await userEvent.type(screen.getByTestId('project-create-name-input'), 'Retry me');
-    fireEvent.submit(screen.getByTestId('project-create-form'));
-
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      'Cloud project creation failed',
-    );
-    expect(screen.queryByTestId('project-create-form')).not.toBeNull();
-    expect(useProjectStore.getState().projects).toEqual([]);
-  });
-
-  it('omits the iconEmoji when the user picks the default folder emoji', async () => {
-    render(<ProjectGallery />);
-    await userEvent.click(screen.getByRole('button', { name: /new/i }));
-    const input = screen.getByTestId('project-create-name-input') as HTMLInputElement;
-    await userEvent.type(input, 'Generic project');
-    const form = screen.getByTestId('project-create-form');
-    fireEvent.submit(form);
-    const projects = useProjectStore.getState().projects;
-    expect(projects.length).toBe(1);
-    expect(projects[0]!.name).toBe('Generic project');
-    expect(projects[0]!.iconEmoji).toBe('folder');
-    expect(projects[0]!.accentColor).toBe('zinc');
-  });
-
-  it('resets the form state on cancel', async () => {
-    render(<ProjectGallery />);
-    await userEvent.click(screen.getByRole('button', { name: /new/i }));
-    await userEvent.click(screen.getByTestId('project-create-preset-writing'));
-    await userEvent.click(screen.getByRole('button', { name: /cancel/i }));
-    await userEvent.click(screen.getByRole('button', { name: /new/i }));
-    const input = screen.getByTestId('project-create-name-input') as HTMLInputElement;
-    expect(input.value).toBe('');
-    await userEvent.type(input, 'After cancel');
-    fireEvent.submit(screen.getByTestId('project-create-form'));
-    expect(useProjectStore.getState().projects[0]!.iconEmoji).toBe('folder');
-    expect(useProjectStore.getState().projects[0]!.accentColor).toBe('zinc');
-  });
 });
 
-describe('ProjectGallery, safe error recovery', () => {
-  it.each([
-    [
-      'HTTP 400: Your Free plan includes 1 project folder. Upgrade to add more.',
-      'Your Free plan includes 1 project folder. Upgrade to add more.',
-    ],
-    [
-      'HTTP 500: SELECT secret FROM accounts',
-      'Something went wrong on our side. Try again shortly.',
-    ],
-    ['Failed to fetch', 'Could not reach the server.'],
-  ])('shows helpful text for %s without losing the draft', async (raw, expected) => {
-    const onCreate = vi.fn().mockRejectedValue(new Error(raw));
-    render(<ProjectGallery onCreate={onCreate} />);
-    await userEvent.click(screen.getByRole('button', { name: /new/i }));
-    await userEvent.type(screen.getByTestId('project-create-name-input'), 'Keep my draft');
-    fireEvent.submit(screen.getByTestId('project-create-form'));
-    expect((await screen.findByRole('alert')).textContent).toBe(expected);
-    expect((screen.getByTestId('project-create-name-input') as HTMLInputElement).value).toBe(
-      'Keep my draft',
-    );
+describe('ProjectGallery, the list', () => {
+  it('keeps the order it is given', () => {
+    show({ projects: [TWO[1]!, TWO[0]!] });
+    expect(cards()).toEqual(['Open project Beta', 'Open project Alpha']);
+  });
+
+  it('makes no project itself: the one way to make one belongs to the host', async () => {
+    const { onNewProject } = show({ projects: [] });
+    await userEvent.click(screen.getByRole('button', { name: 'New project' }));
+
+    expect(onNewProject).toHaveBeenCalledTimes(1);
+    expect(screen.queryByPlaceholderText('Project name')).toBeNull();
     expect(useProjectStore.getState().projects).toEqual([]);
-    onCreate.mockResolvedValueOnce({ id: 'recovered-project', name: 'Keep my draft' });
-    fireEvent.submit(screen.getByTestId('project-create-form'));
-    await waitFor(() =>
-      expect(useProjectStore.getState().projects[0]?.id).toBe('recovered-project'),
-    );
+  });
+
+  it('gives an archived project its way back', async () => {
+    const onUnarchiveProject = vi.fn();
+    const old = project('x', 'Old', { isArchived: true });
+    show({ projects: [old], archived: true, onArchiveProject: vi.fn(), onUnarchiveProject });
+    await userEvent.click(screen.getByRole('button', { name: 'Project options' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Unarchive' }));
+
+    expect(onUnarchiveProject).toHaveBeenCalledWith(old);
   });
 });
 
 describe('ProjectGallery, empty states', () => {
-  const seed = (extra: Array<Record<string, unknown>> = []) =>
-    useProjectStore.setState({
-      projects: [
-        { id: 'a', name: 'Alpha', createdAt: '2026-01-01', updatedAt: '2026-01-01' },
-        { id: 'b', name: 'Beta', createdAt: '2026-01-02', updatedAt: '2026-01-02' },
-        ...extra,
-      ] as never,
-    });
-
   it('offers search recovery, not creation, when a query matches nothing', async () => {
-    seed();
-    render(<ProjectGallery />);
-    expect(screen.getByText('Alpha')).toBeDefined();
-    expect(screen.getByText('Beta')).toBeDefined();
+    show();
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search projects' }), 'zzz');
     expect(screen.getByText('No projects match "zzz"')).toBeDefined();
     expect(screen.getByTestId('projects-clear-search')).toBeDefined();
-    expect(screen.queryByText(/Create one to group/)).toBeNull();
-    expect(screen.getByRole('button', { name: /new/i })).toBeDefined();
+    expect(screen.queryByText('No projects yet')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New project' })).toBeNull();
   });
 
   it('says only loaded projects were searched when more are available', async () => {
-    seed();
-    render(<ProjectGallery moreAvailable />);
+    show({ moreAvailable: true });
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search projects' }), 'zzz');
     expect(screen.getByText('No match in the projects loaded so far')).toBeDefined();
     expect(screen.queryByText(/No projects match/)).toBeNull();
   });
 
   it('clears the query, restores every project and refocuses the search box', async () => {
-    seed();
-    render(<ProjectGallery />);
+    show();
     const input = screen.getByRole('searchbox', { name: 'Search projects' }) as HTMLInputElement;
     await userEvent.type(input, 'zzz');
     await userEvent.click(screen.getByTestId('projects-clear-search'));
@@ -275,30 +148,19 @@ describe('ProjectGallery, empty states', () => {
     expect(document.activeElement).toBe(input);
   });
 
-  it('keeps the creation state for an empty collection', () => {
-    render(<ProjectGallery />);
+  it('keeps the creation state for an empty collection, even with a query', async () => {
+    show({ projects: [] });
     expect(screen.getByText('No projects yet')).toBeDefined();
     expect(screen.getByText(/keeps related chats, files and instructions together/)).toBeDefined();
-    expect(screen.queryByTestId('projects-clear-search')).toBeNull();
-    expect(screen.getByRole('button', { name: /new/i })).toBeDefined();
-  });
-
-  it('treats an archived-only collection as empty even with a query', async () => {
-    useProjectStore.setState({
-      projects: [
-        {
-          id: 'x',
-          name: 'Old',
-          isArchived: true,
-          createdAt: '2026-01-01',
-          updatedAt: '2026-01-01',
-        },
-      ] as never,
-    });
-    render(<ProjectGallery />);
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search projects' }), 'old');
     expect(screen.getByText('No projects yet')).toBeDefined();
     expect(screen.queryByText(/No projects match/)).toBeNull();
     expect(screen.queryByTestId('projects-clear-search')).toBeNull();
+  });
+
+  it('says that the archive is empty and offers no new project there', () => {
+    show({ projects: [], archived: true });
+    expect(screen.getByText('No archived projects')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'New project' })).toBeNull();
   });
 });

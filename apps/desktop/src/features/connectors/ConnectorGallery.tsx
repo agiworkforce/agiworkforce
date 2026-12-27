@@ -137,30 +137,20 @@ function ConnectorMark({
   connector: ConnectorDef;
   size?: 'sm' | 'md';
 }) {
-  const [failed, setFailed] = useState(false);
   const brandIcon = getConnectorBrandIcon(connector);
   const wrapperSize = size === 'sm' ? 'h-8 w-8 rounded-lg' : 'h-10 w-10 rounded-lg';
-  const imageSize = size === 'sm' ? 'h-5 w-5' : 'h-6 w-6';
   const iconSize = size === 'sm' ? 18 : 22;
-  const source = connector.iconUrl && !failed ? 'image' : brandIcon ? 'brand' : 'neutral';
 
   return (
     <div
       data-testid={`connector-mark-${connector.id}`}
-      data-brand-source={source}
+      data-brand-source={brandIcon ? 'brand' : 'neutral'}
       className={cn(
         'flex shrink-0 items-center justify-center border border-border/80 bg-muted/45',
         wrapperSize,
       )}
     >
-      {connector.iconUrl && !failed ? (
-        <img
-          src={connector.iconUrl}
-          alt=""
-          className={cn('rounded-sm object-contain', imageSize)}
-          onError={() => setFailed(true)}
-        />
-      ) : brandIcon ? (
+      {brandIcon ? (
         <svg
           role="img"
           aria-label={`${brandIcon.title} logo`}

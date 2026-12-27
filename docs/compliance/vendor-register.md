@@ -143,7 +143,6 @@ These receive data only when the assistant uses the tool, or when a person conne
 | Google, Microsoft, Notion and other apps | Connectors a person links (`apps/web/lib/connectors/directory/sources/first-party.json`)                                        | What the person asks the assistant to read or write there                | Set by that company   | GitHub only          | Offered per connector: `packages/contracts/types/src/connector-release.ts`                                                                          | [`connector-oauth-apps.md`](../runbooks/connector-oauth-apps.md) |
 | MCP registry                             | Fills the connector directory (`apps/web/lib/connectors/directory/registry-client.ts`)                                          | A request for the public list; no account data seen in that file         | Not set               | No                   | Implemented                                                                                                                                         | The directory's own source files                                 |
 | unpkg, jsDelivr, cdnjs, esm.sh           | Script libraries that an artifact may load (`ARTIFACT_SCRIPT_CDN_HOSTS` in `packages/contracts/types/src/artifact-csp.ts`)      | The viewer's network address and browser, from the browser itself        | Not set               | No                   | Used when an artifact asks for a library                                                                                                            | That constant; hosting copies ourselves would need code          |
-| Google, Wikimedia, Slack image hosts     | Logos of some connectors, loaded by the browser (`apps/web/features/connectors/config/connector-logos.ts`)                      | The viewer's network address and browser, from the browser itself        | Not set               | No                   | Used where no built-in icon exists                                                                                                                  | Keep the pictures in the repository                              |
 
 ## Payments and stores
 
@@ -308,7 +307,7 @@ These are facts and open questions. This register draws no conclusion from them.
 1. **Services the code can reach that have no row on `/subprocessors`:** MET Norway, Open-Meteo,
    Frankfurter, Financial Modeling Prep, TypeSafe, Plaid, Slack and the other connected apps except GitHub,
    the browsers' push services, the four script hosts used by artifacts, Google ML Kit, the MCP registry,
-   Railway, the hosts of connector logos, and Better Stack, which the page only calls "the outside alarm".
+   Railway, and Better Stack, which the page only calls "the outside alarm".
    Does any of them need a row, and from which moment?
 2. **OpenStreetMap.** The page says place names go to its public service. The code refuses that service in
    production. Which geocoder does production use, and what should the row say?

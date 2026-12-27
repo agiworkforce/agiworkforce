@@ -19,8 +19,8 @@ export interface PlanComparisonTableProps {
 }
 
 /**
- * Every plan side by side, or on a phone one picked plan read down. Pointing at a plan sets its
- * column off and prints in bold the rows where it differs from the plan before it.
+ * Every plan side by side, or on a phone one picked plan read down. Answers that differ from the
+ * plan before are in bold; pointing at a plan sets its column off.
  */
 export function PlanComparisonTable({
   labelledBy,

@@ -132,7 +132,7 @@ async function openAssistantThread(page: Page): Promise<{ agent: AgentRow; threa
   expect(agent, 'step 1 creates the assistant').toBeTruthy();
   await page.goto('/chat/agents');
   await page
-    .getByRole('button', { name: /^Assistant/ })
+    .getByRole('link', { name: /^Assistant/ })
     .first()
     .click();
   await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/, { timeout: 30_000 });
@@ -162,9 +162,9 @@ test.describe('AGI Agents journey (web, no provider)', () => {
       }
     }
     await page.reload();
-    await expect(page.getByRole('button', { name: /^Assistant/ })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /^Assistant/ })).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Agents', exact: true }).click();
+    await page.getByRole('link', { name: 'Agents', exact: true }).click();
     await expect(page).toHaveURL(/\/chat\/agents$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Agents' })).toBeVisible();
     await shoot(page, 'agents-home-empty');
@@ -172,12 +172,12 @@ test.describe('AGI Agents journey (web, no provider)', () => {
     await page.getByRole('button', { name: 'Create assistant' }).click();
     await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/, { timeout: 30_000 });
     await expect(page.getByTestId('agent-thread-header')).toContainText('Assistant');
-    const pinned = page.getByRole('button', { name: /^Assistant/ });
+    const pinned = page.getByRole('link', { name: /^Assistant/ });
     await expect(pinned.first()).toBeVisible();
     await expect(pinned.first()).toHaveAttribute('aria-current', 'page');
     await shoot(page, 'assistant-thread');
 
-    await page.getByRole('button', { name: 'Agents', exact: true }).click();
+    await page.getByRole('link', { name: 'Agents', exact: true }).click();
     const roster = page.getByRole('region', { name: 'Your agents' });
     await expect(roster.getByRole('link', { name: 'Assistant', exact: true })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Your assistant' })).toHaveCount(0);

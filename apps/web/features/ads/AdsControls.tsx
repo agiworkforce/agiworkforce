@@ -9,6 +9,7 @@ import {
   type AdTopic,
 } from '@agiworkforce/cloud-contracts';
 import { Button, translateUi, useConfirmAction } from '@agiworkforce/ui';
+import { PageTitle } from '@shared/components/PaneTitle';
 import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 
 import { deleteAdsData, updateAdControls } from './ads-client';
@@ -114,9 +115,9 @@ export function AdsControls({ initial, adsOn }: AdsControlsProps) {
       >
         <div className="mx-auto flex w-full max-w-[672px] flex-col gap-8">
           <header className="flex flex-col gap-1">
-            <h1 id={headingId} className="text-2xl font-semibold">
+            <PageTitle id={headingId}>
               {translateUi('ads', 'controls.title', 'Ads controls')}
-            </h1>
+            </PageTitle>
             <p className={MUTED_CLASS}>
               {translateUi(
                 'ads',

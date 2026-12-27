@@ -12,9 +12,15 @@ function makeResults(count: number): WebSearchCardProps['results'] {
     url: `https://example${i}.com/page`,
     title: `Result ${i + 1} Title`,
     domain: `example${i}.com`,
-    faviconUrl: i % 2 === 0 ? `https://example${i}.com/favicon.ico` : undefined,
   }));
 }
+
+const NAMES_ITS_OWN_ICON = {
+  url: 'https://ex.com',
+  title: 'Ex',
+  domain: 'ex.com',
+  faviconUrl: 'https://cdn.example.net/icon.png',
+};
 
 describe('WebSearchCard', () => {
   it('renders the query in the header', () => {
@@ -78,32 +84,18 @@ describe('WebSearchCard', () => {
     expect(screen.queryByText('example0.com')).not.toBeNull();
   });
 
-  it('renders favicon img when faviconUrl is provided', () => {
-    render(
-      <WebSearchCard
-        query="test"
-        resultCount={1}
-        results={[
-          {
-            url: 'https://ex.com',
-            title: 'Ex',
-            domain: 'ex.com',
-            faviconUrl: 'https://ex.com/fav.ico',
-          },
-        ]}
-      />,
-    );
-    const imgs = document.querySelectorAll('img');
-    expect(imgs.length).toBeGreaterThan(0);
-    expect(imgs[0]?.getAttribute('src')).toBe('https://ex.com/fav.ico');
+  it('takes the icon of a site from our own address, whatever address the result names', () => {
+    render(<WebSearchCard query="test" resultCount={1} results={[NAMES_ITS_OWN_ICON]} />);
+    const sources = [...document.querySelectorAll('img')].map((img) => img.getAttribute('src'));
+    expect(sources).toEqual(['/api/favicon?domain=ex.com']);
   });
 
-  it('does not render img for results without faviconUrl', () => {
+  it('asks for no icon where the address is not a web address', () => {
     render(
       <WebSearchCard
         query="test"
         resultCount={1}
-        results={[{ url: 'https://ex.com', title: 'Ex', domain: 'ex.com' }]}
+        results={[{ url: 'data:text/html,x', title: 'Ex', domain: 'ex.com' }]}
       />,
     );
     expect(document.querySelectorAll('img').length).toBe(0);

@@ -128,7 +128,6 @@ export function ThinkingBlock({
         id={headerId}
         onClick={handleToggle}
         aria-expanded={expanded}
-        aria-label={`${expanded ? 'Collapse' : 'Expand'} reasoning`}
         className="w-full flex items-center gap-2 py-0.5 text-sm text-start text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 rounded-sm"
       >
         <span

@@ -46,6 +46,7 @@ import {
   useSectionMoves,
 } from './SidebarSections';
 import { isMenuPanelOpen, Menu, MenuItem } from './Menu';
+import { RowLink } from './RowLink';
 import { SessionItem, type SessionItemHandlers } from './SessionItem';
 import { newestFirst } from './order';
 import { sectionOrderFrom, type SidebarSectionId } from './section-order';
@@ -614,14 +615,12 @@ export function Sidebar(props: SidebarProps) {
 
   const defaultRenderNavLink = useCallback((item: SidebarNavItem) => {
     const Icon = item.icon;
-    return (
-      <button
-        key={item.id}
-        type="button"
-        onClick={item.onClick}
-        aria-current={item.isActive ? 'page' : undefined}
-        className={cn(COLUMN_ROW, item.isActive && SELECTED_ROW)}
-      >
+    const row = {
+      'aria-current': item.isActive ? ('page' as const) : undefined,
+      className: cn(COLUMN_ROW, item.isActive && SELECTED_ROW),
+    };
+    const words = (
+      <>
         <Icon className={cn(COLUMN_ICON, item.isActive && 'text-foreground')} aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate text-start">{item.label}</span>
         {item.indicator ? (
@@ -637,6 +636,15 @@ export function Sidebar(props: SidebarProps) {
           </span>
         ) : null}
         {item.badge != null && <span className="text-xs text-muted-foreground">{item.badge}</span>}
+      </>
+    );
+    return item.href ? (
+      <RowLink key={item.id} href={item.href} onOpen={item.onClick} {...row}>
+        {words}
+      </RowLink>
+    ) : (
+      <button key={item.id} type="button" onClick={item.onClick} {...row}>
+        {words}
       </button>
     );
   }, []);
@@ -1170,6 +1178,24 @@ export function Sidebar(props: SidebarProps) {
   );
 }
 
+/** A row of the column that leads to a page. */
+export function SidebarPageRow({
+  icon: Icon,
+  label,
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof RowLink>, 'children'> & {
+  icon: SidebarIconComponent;
+  label: string;
+}) {
+  return (
+    <RowLink aria-label={label} className={cn(COLUMN_ROW, className)} {...props}>
+      <Icon className={COLUMN_ICON} aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+    </RowLink>
+  );
+}
+
 /** One row of the column, an icon and a word. */
 export function SidebarRow({
   icon: Icon,
@@ -1405,26 +1431,9 @@ function AllChatsLink({
     );
   }
   return (
-    <a
-      href={href}
-      aria-label={accessibleLabel}
-      onClick={(event) => {
-        if (
-          event.button !== 0 ||
-          event.metaKey ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          event.altKey
-        ) {
-          return;
-        }
-        event.preventDefault();
-        onOpen();
-      }}
-      className={QUIET_ROW}
-    >
+    <RowLink href={href} aria-label={accessibleLabel} onOpen={onOpen} className={QUIET_ROW}>
       {label}
-    </a>
+    </RowLink>
   );
 }
 

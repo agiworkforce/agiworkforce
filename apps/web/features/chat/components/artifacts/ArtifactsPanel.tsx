@@ -256,6 +256,7 @@ export function ArtifactsPanel({
     persistenceDegraded,
     selectArtifact,
     setPanelOpen,
+    keepOpenedCode,
   } = useArtifactsStore();
   const activeConversationId = useChatStore((s) => s.activeConversationId);
   const streaming = useStreamingArtifactStore((s) => s.streaming);
@@ -434,6 +435,7 @@ export function ArtifactsPanel({
       if (operation.pending) throw new Error('A publication change is already in progress.');
       operation.pending = true;
       operation.revision += 1;
+      keepOpenedCode(artifact.id);
       try {
         const publishable = await publishableArtifact(artifact, selection.content);
         if (!isPublicationLeaseCurrent(publicationLease) || !publicationView.active) {
@@ -794,7 +796,9 @@ export function ArtifactsPanel({
             <ArtifactsEmptyState />
           )}
         </div>
-        {savedToAccount && <ArtifactPrivacyNotice className="m-3 shrink-0" />}
+        {savedToAccount && !selectedArtifact?.onlyOpened && (
+          <ArtifactPrivacyNotice className="m-3 shrink-0" />
+        )}
       </div>
     </>
   );

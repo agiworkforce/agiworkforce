@@ -53,6 +53,14 @@ describe('CitationChip: single source', () => {
     expect(screen.queryByText('+1')).toBeNull();
   });
 
+  it('never loads the icon address a source names for itself', () => {
+    const citation = { ...anthropic.citation, favicon: 'https://cdn.example.net/icon.png' };
+    renderChip([{ ...anthropic, citation }]);
+    expect(screen.getByRole('link').querySelector('img')?.getAttribute('src')).toBe(
+      '/api/favicon?domain=anthropic.com',
+    );
+  });
+
   it('honours a curated site name over the registrable host', () => {
     renderChip([
       { index: 1, citation: { url: 'https://www.anthropic.com/news/one', siteName: 'Anthropic' } },

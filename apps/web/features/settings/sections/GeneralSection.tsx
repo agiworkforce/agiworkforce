@@ -53,6 +53,7 @@ import {
 } from '@agiworkforce/types';
 import { toUserMessage } from '@/lib/user-error-message';
 import { SignInAgain } from '@/features/settings/components/SignInAgain';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const AVATAR_MAX_MB = MAX_AVATAR_BYTES / (1024 * 1024);
 // Only kinds whose location and camera details can be removed, since the photo is public.
@@ -62,6 +63,8 @@ const AVATAR_MIME_TYPES = IMAGE_ATTACHMENT_MIME_TYPES.filter((mime) =>
 const AVATAR_ACCEPT = AVATAR_MIME_TYPES.join(',');
 
 export function GeneralSection() {
+  // The language is chosen on this page, and the names of its settings follow at once.
+  useTranslation('settings');
   const user = useBillingStore((s) => s.user);
   const billingInitialized = useBillingStore((s) => s.initialized);
   const { user: identityUser, isLoaded: identityLoaded } = useCurrentUser();
@@ -203,7 +206,7 @@ export function GeneralSection() {
                 type="file"
                 accept={AVATAR_ACCEPT}
                 className="sr-only"
-                aria-label="Profile photo"
+                aria-label={settingsRowName('profilePhoto')}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   e.target.value = '';
@@ -241,7 +244,7 @@ export function GeneralSection() {
             </div>
           </div>
 
-          <FieldRow label="Full name" htmlFor="general-full-name">
+          <FieldRow label={settingsRowName('fullName')} htmlFor="general-full-name">
             <input
               id="general-full-name"
               type="text"
@@ -340,7 +343,7 @@ export function GeneralSection() {
 
       {/* Custom slash commands */}
       <div>
-        <h2 className="mb-1 text-h4 text-foreground">Custom commands</h2>
+        <h2 className="mb-1 text-h4 text-foreground">{settingsRowName('customCommands')}</h2>
         <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
           Your own slash commands, saved to your account on every device.
         </p>
@@ -393,7 +396,7 @@ function DefaultModelRow() {
 
   return (
     <SettingsPreferenceRow
-      label="Default model"
+      label={settingsRowName('defaultModel')}
       hint={
         savedDefaultOffPlan
           ? 'Your saved default is not on your plan, so new chats use your last model.'
@@ -422,7 +425,7 @@ function DefaultModelRow() {
                 toast.error(toUserMessage(error, 'Your default model was not saved. Try again.')),
               );
           }}
-          aria-label="Default model"
+          aria-label={settingsRowName('defaultModel')}
           className={SETTINGS_SELECT_CLASS}
         >
           <option value={LAST_USED_MODEL_VALUE}>Last used</option>
@@ -511,7 +514,7 @@ function ReasoningEffortRow() {
 
   return (
     <SettingsPreferenceRow
-      label="Reasoning effort"
+      label={settingsRowName('reasoningEffort')}
       hint={
         // ANTHROPIC_THINKING_BUDGET runs 4096 at low to 65536 at max, so the
         // ceiling really is 16x. It is a CEILING, not a spend: the model may
@@ -534,7 +537,7 @@ function ReasoningEffortRow() {
             if (next === 'none') setEnabled(false);
             else if (!gatedEfforts.has(next)) setEffort(next);
           }}
-          aria-label="Reasoning effort"
+          aria-label={settingsRowName('reasoningEffort')}
           className={SETTINGS_SELECT_CLASS}
         >
           {[...stops, ...ladder.gated].map((level) => {
@@ -560,7 +563,7 @@ function DisplayLanguageRow() {
 
   return (
     <SettingsPreferenceRow
-      label="Display Language"
+      label={settingsRowName('displayLanguage')}
       hint={t('translationScope')}
       hintId={DISPLAY_LANGUAGE_SCOPE_ID}
     >
@@ -583,13 +586,13 @@ function SidebarItemsRow() {
 
   return (
     <SettingsPreferenceRow
-      label="Sidebar items"
+      label={settingsRowName('sidebarItems')}
       hint="Hide anything you do not use from the left rail."
     >
       <div
-        className="flex flex-wrap sm:justify-end gap-1.5"
+        className="flex flex-wrap sm:justify-end gap-1.5 pointer-coarse:gap-y-2.5"
         role="group"
-        aria-label="Sidebar items"
+        aria-label={settingsRowName('sidebarItems')}
       >
         {hideable.map((destination) => {
           const visible = !hiddenNavIds.includes(destination.id);
@@ -623,12 +626,12 @@ function SendWithEnterRow() {
 
   return (
     <SettingsPreferenceRow
-      label="Send with Enter"
+      label={settingsRowName('sendWithEnter')}
       hint={`Off: Enter starts a new line and ${sendKeys} sends.`}
     >
       <Switch
         checked={sendWithEnter}
-        aria-label="Send with Enter"
+        aria-label={settingsRowName('sendWithEnter')}
         onCheckedChange={setSendWithEnter}
       />
     </SettingsPreferenceRow>
@@ -641,12 +644,12 @@ function ShowModelNameRow() {
 
   return (
     <SettingsPreferenceRow
-      label="Show model name under responses"
+      label={settingsRowName('showModelName')}
       hint="Off hides the model line. It stays in the reply's menu, and notices about a change still show."
     >
       <Switch
         checked={show}
-        aria-label="Show model name under responses"
+        aria-label={settingsRowName('showModelName')}
         onCheckedChange={setShow}
       />
     </SettingsPreferenceRow>
@@ -658,10 +661,10 @@ function FollowUpSuggestionsRow() {
   const setEnabled = useSettingsStore((state) => state.setFollowUpSuggestionsEnabled);
 
   return (
-    <SettingsPreferenceRow label="Suggest follow-ups after web searches">
+    <SettingsPreferenceRow label={settingsRowName('followUpSuggestions')}>
       <Switch
         checked={enabled}
-        aria-label="Suggest follow-ups after web searches"
+        aria-label={settingsRowName('followUpSuggestions')}
         onCheckedChange={setEnabled}
       />
     </SettingsPreferenceRow>
@@ -683,21 +686,19 @@ function FollowUpBehaviorRow() {
 
   return (
     <SettingsPreferenceRow
-      label="Follow-up behavior"
+      label={settingsRowName('followUpBehavior')}
       hint={`Queue or steer while AGI replies. ${followUpInvertKeys()} does the opposite once.`}
     >
       <SegmentedControl
         options={FOLLOW_UP_BEHAVIOR_OPTIONS}
         value={followUpBehavior}
         onValueChange={setFollowUpBehavior}
-        aria-label="Follow-up behavior"
+        aria-label={settingsRowName('followUpBehavior')}
         className="shrink-0"
       />
     </SettingsPreferenceRow>
   );
 }
-
-const CODE_FOLLOW_UP_LABEL = 'Follow-ups while a coding agent works';
 
 function CodeFollowUpModeRow() {
   const host = useDesktopHost();
@@ -708,7 +709,7 @@ function CodeFollowUpModeRow() {
 
   return (
     <SettingsPreferenceRow
-      label={CODE_FOLLOW_UP_LABEL}
+      label={settingsRowName('codeFollowUps')}
       hint={`Steer joins the running turn; Queue waits for it to end. ${invertKeys} swaps once.`}
     >
       <select
@@ -716,7 +717,7 @@ function CodeFollowUpModeRow() {
         onChange={(event) =>
           setCodeFollowUpQueueMode(event.target.value === 'steer' ? 'steer' : 'queue')
         }
-        aria-label={CODE_FOLLOW_UP_LABEL}
+        aria-label={settingsRowName('codeFollowUps')}
         className={SETTINGS_SELECT_CLASS}
       >
         <option value="steer">Steer</option>
@@ -731,7 +732,7 @@ const OPEN_SOURCE_NOTICES_HREF = '/legal/open-source';
 function OpenSourceLicensesRow() {
   return (
     <SettingsPreferenceRow
-      label="Open source licenses"
+      label={settingsRowName('openSourceLicenses')}
       hint="Third-party notices for bundled dependencies."
     >
       <SettingsPageLink
@@ -749,7 +750,7 @@ function OpenSourceLicensesRow() {
 
 function KeyboardShortcutsRow() {
   return (
-    <SettingsPreferenceRow label="Keyboard shortcuts">
+    <SettingsPreferenceRow label={settingsRowName('keyboardShortcuts')}>
       <SettingsSectionLink
         section="keyboard"
         className="self-start text-sm font-medium sm:self-auto text-[var(--chat-accent-primary-text)] underline"
@@ -774,8 +775,8 @@ function VoiceSpeedRow() {
   ];
 
   return (
-    <SettingsPreferenceRow label="Read-aloud speed">
-      <div className="flex gap-1" role="group" aria-label="Read-aloud speed">
+    <SettingsPreferenceRow label={settingsRowName('readAloudSpeed')}>
+      <div className="flex gap-1" role="group" aria-label={settingsRowName('readAloudSpeed')}>
         {options.map((option) => (
           <button
             key={option.value}
@@ -812,8 +813,8 @@ function LiveVoicePaceRow() {
   ];
 
   return (
-    <SettingsPreferenceRow label="Voice conversation pace">
-      <div className="flex gap-1" role="group" aria-label="Voice conversation pace">
+    <SettingsPreferenceRow label={settingsRowName('voicePace')}>
+      <div className="flex gap-1" role="group" aria-label={settingsRowName('voicePace')}>
         {options.map((option) => (
           <button
             key={option.value}
@@ -839,7 +840,7 @@ function ReadAloudVoiceRow() {
   const { isSupported, voices, voiceUri, setVoiceUri, speak, stop, isSpeaking } = useTTS();
 
   const backup = serverReadAloudServed();
-  const label = backup ? 'Backup read-aloud voice' : 'Read-aloud voice';
+  const label = settingsRowName(backup ? 'readAloudBackupVoice' : 'readAloudVoice');
 
   if (!isSupported || voices.length === 0) {
     return (

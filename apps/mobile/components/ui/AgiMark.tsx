@@ -3,7 +3,9 @@ import { Image } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
+  ReduceMotion,
   useAnimatedProps,
+  useAnimatedStyle,
   useSharedValue,
   withRepeat,
   withTiming,
@@ -25,6 +27,7 @@ import {
   agiSymbolShineBand,
   symbolShinePoint,
 } from '@agiworkforce/design-tokens';
+import { motion } from '@/src/ui/theme/tokens';
 import { useReduceMotion } from '@/src/ui/theme/useReduceMotion';
 import symbol from '../../assets/agi-symbol.png';
 
@@ -53,6 +56,28 @@ function MarkImage({ size, testID }: { size: number; testID?: string }) {
       style={{ width: size, height: size }}
     />
   );
+}
+
+/**
+ * With reduced motion a wait fades instead of flowing: a mark that stands still looks hung.
+ * Reanimated skips a repeat on such a phone unless it is told not to.
+ */
+function FadingMark({ children }: { children: ReactNode }) {
+  const opacity = useSharedValue(1);
+  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
+
+  useEffect(() => {
+    opacity.value = withRepeat(
+      withTiming(0.35, { duration: motion.pulse, reduceMotion: ReduceMotion.Never }),
+      -1,
+      true,
+      undefined,
+      ReduceMotion.Never,
+    );
+    return () => cancelAnimation(opacity);
+  }, [opacity]);
+
+  return <Animated.View style={style}>{children}</Animated.View>;
 }
 
 function FlowingMark({
@@ -91,7 +116,7 @@ function FlowingMark({
     return () => cancelAnimation(progress);
   }, [reduceMotion, progress]);
 
-  if (reduceMotion) return children;
+  if (reduceMotion) return <FadingMark>{children}</FadingMark>;
 
   return (
     <Svg testID={testID} width={size} height={size} viewBox="0 0 100 100" accessible={false}>

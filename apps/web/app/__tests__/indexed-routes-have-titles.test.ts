@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 import { APP_NAV_DESTINATIONS } from '@shared/components/layout/app-nav-items';
 
 /**
@@ -113,6 +113,96 @@ describe('the Code surface carries its own title', () => {
     const legacy = readFileSync(join(APP_DIR, 'chat', 'code', 'page.tsx'), 'utf8');
     expect(legacy).toContain('permanentRedirect');
     expect(legacy).toContain('CODE_ROUTES.root');
+  });
+});
+
+/**
+ * A tab, a bookmark and a line of the history show nothing but the title, so a page that inherits
+ * the one of the start page cannot be told from it.
+ */
+describe('every page is named', () => {
+  const DECLARES =
+    /export (?:const metadata|(?:async )?function generateMetadata|\{[^}]*\bmetadata\b)/;
+  const files = (name: string, dir = APP_DIR): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) return entry.name === 'dev' ? [] : files(name, path);
+      return entry.name === name ? [path] : [];
+    });
+  const source = (path: string) => readFileSync(path, 'utf8');
+  const layoutsOf = (path: string): string[] => {
+    const layouts: string[] = [];
+    for (let dir = dirname(path); dir !== APP_DIR; dir = dirname(dir)) {
+      const layout = join(dir, 'layout.tsx');
+      if (existsSync(layout)) layouts.push(source(layout));
+    }
+    return layouts;
+  };
+  const showsNothing = (code: string) =>
+    /\bredirect\(|permanentRedirect\(/.test(code) && !/<[A-Z]/.test(code);
+
+  it('by itself or by a layout of its own part', () => {
+    const unnamed = files('page.tsx').filter((path) => {
+      const code = source(path);
+      return !showsNothing(code) && ![code, ...layoutsOf(path)].some((text) => DECLARES.test(text));
+    });
+    expect(unnamed.map((path) => relative(APP_DIR, path))).toEqual([]);
+  });
+
+  it.each(['auth', 'login', 'signup', 'settings'])(
+    'and stays out of search under /%s, where only one person has a use for it',
+    (part) => {
+      const open = files('page.tsx', join(APP_DIR, part)).filter((path) => {
+        const code = source(path);
+        return (
+          !showsNothing(code) &&
+          ![code, ...layoutsOf(path)].some((text) => /index: false/.test(text))
+        );
+      });
+      expect(open.map((path) => relative(APP_DIR, path))).toEqual([]);
+    },
+  );
+
+  it('also where nothing was found', () => {
+    const unnamed = files('not-found.tsx').filter(
+      (path) => !source(path).startsWith("'use client'") && !DECLARES.test(source(path)),
+    );
+    expect(unnamed.map((path) => relative(APP_DIR, path))).toEqual([]);
+  });
+
+  it('as not found where the page answers that', () => {
+    const answersIt = (text: string) => /\bnotFound\(\);/u.test(text);
+    const titleOf = (text: string) => /function generateMetadata[\s\S]*?^\}/mu.exec(text)?.[0];
+    const titleAnswersIt = (text: string) => {
+      const readers = [...text.matchAll(/^async function (\w+)[\s\S]*?^\}/gmu)]
+        .filter(([body]) => answersIt(body))
+        .map(([, name]) => `await ${name}(`);
+      const title = titleOf(text) ?? '';
+      return answersIt(title) || readers.some((read) => title.includes(read));
+    };
+    const misnamed = files('page.tsx').filter((path) => {
+      const code = source(path);
+      const mayMiss = path.includes('[') || titleOf(code) !== undefined;
+      if (!mayMiss || !answersIt(code) || /dynamicParams = false/u.test(code)) return false;
+      const layout = join(dirname(path), 'layout.tsx');
+      return ![code, existsSync(layout) ? source(layout) : ''].some(titleAnswersIt);
+    });
+    expect(misnamed.map((path) => relative(APP_DIR, path))).toEqual([]);
+  });
+
+  it('with the name of the site once', () => {
+    const doubled = files('page.tsx').filter((path) => /title: [^\n]*- AGI[`']/.test(source(path)));
+    expect(doubled.map((path) => relative(APP_DIR, path))).toEqual([]);
+  });
+
+  it('with the name of the site where a layout above already took the pattern away', () => {
+    const bare = files('page.tsx').filter(
+      (path) =>
+        /^  title: ['"`]/mu.test(source(path)) &&
+        !source(path).includes('buildMetadata({') &&
+        layoutsOf(path).some((layout) => /buildMetadata\(|absolute:/.test(layout)),
+    );
+    expect(bare.map((path) => relative(APP_DIR, path))).toEqual([]);
   });
 });
 

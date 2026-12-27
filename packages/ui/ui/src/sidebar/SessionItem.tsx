@@ -1,7 +1,7 @@
 'use client';
 
 import i18next from 'i18next';
-import { memo, useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import { memo, useEffect, useId, useRef, useState } from 'react';
 import {
   Archive,
   ArchiveRestore,
@@ -22,6 +22,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../pri
 import { useUiTranslation } from '../i18n';
 import { isImeComposingKey } from '../lib/ime-composition';
 import { Menu, MenuItem, MenuSeparator, MenuSubmenu } from './Menu';
+import { RowLink } from './RowLink';
 import { INLINE_EDIT_ATTRIBUTE } from './escape-guard';
 import { resolveProjectIcon, resolveProjectAccentHex, hasKnownProjectIcon } from './project-icons';
 import { timeAgo, toSafeDate } from './temporal';
@@ -84,6 +85,13 @@ export function RunningState({ className, testId }: { className?: string; testId
   );
 }
 
+/**
+ * The name being edited, kept outside the row: every page builds the list anew, and the first press
+ * of a double press opens a page. The row that takes over goes on with the field and its words.
+ */
+let openName: { id: string; value: string; typed: boolean; field: object | null } | null = null;
+const openNameOf = (id: string) => (openName?.id === id ? openName.value : null);
+
 function SessionItemBase({
   session,
   isActive,
@@ -103,9 +111,9 @@ function SessionItemBase({
   onMarkUnread,
 }: SessionItemProps) {
   const { t } = useUiTranslation('chat');
-  const [isRenaming, setIsRenaming] = useState(false);
+  const [isRenaming, setIsRenaming] = useState(() => openNameOf(session.id) !== null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [renameValue, setRenameValue] = useState(session.title);
+  const [renameValue, setRenameValue] = useState(() => openNameOf(session.id) ?? session.title);
   const inputRef = useRef<HTMLInputElement>(null);
   const agoId = useId();
   // The row this instance renders for is tied to session.id, not to its index
@@ -118,9 +126,11 @@ function SessionItemBase({
   const focusReturnsRef = useRef(false);
 
   useEffect(() => {
-    if (isRenaming && inputRef.current) {
-      inputRef.current.focus();
-      inputRef.current.select();
+    const input = inputRef.current;
+    if (isRenaming && input) {
+      input.focus();
+      if (openName?.typed) input.setSelectionRange(input.value.length, input.value.length);
+      else input.select();
       return;
     }
     if (returnFocusOnExitRef.current) {
@@ -135,11 +145,21 @@ function SessionItemBase({
   // first value is the title the row mounted with, which a rename from another
   // tab, the server's auto-title or an earlier rename has since replaced.
   const startRename = () => {
+    openName = { id: session.id, value: session.title, typed: false, field: null };
     setRenameValue(session.title);
     setIsRenaming(true);
   };
 
+  const typeName = (value: string) => {
+    if (openName) {
+      openName.value = value;
+      openName.typed = true;
+    }
+    setRenameValue(value);
+  };
+
   const submitRename = () => {
+    openName = null;
     const next = renameValue.trim();
     if (next && next !== session.title) {
       onRename(session.id, next);
@@ -148,25 +168,27 @@ function SessionItemBase({
   };
 
   const cancelRename = () => {
+    openName = null;
     setIsRenaming(false);
   };
 
-  const rowLabel = session.title || t('sidebar.untitled', 'Untitled');
+  // A list that goes away with no other in its place is one more way of leaving the field.
+  const leaveRef = useRef(submitRename);
+  leaveRef.current = submitRename;
+  useEffect(() => {
+    if (!isRenaming || !openName) return undefined;
+    const field = {};
+    openName.field = field;
+    return () =>
+      queueMicrotask(() => {
+        if (openName?.field === field) leaveRef.current();
+        // Folding the list takes the field with it; the keyboard goes on at the button that stays.
+        if (!openName && document.activeElement === document.body)
+          document.querySelector<HTMLElement>('[data-folded-list] button')?.focus();
+      });
+  }, [isRenaming]);
 
-  const handleRowActivate = (event: MouseEvent) => {
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    ) {
-      return;
-    }
-    event.preventDefault();
-    onSelect(session.id);
-  };
+  const rowLabel = session.title || t('sidebar.untitled', 'Untitled');
 
   const rowContent = (
     <div className="flex w-full min-w-0 items-center gap-1.5">
@@ -242,7 +264,7 @@ function SessionItemBase({
           aria-label={t('sidebar.chatName', 'Chat name')}
           value={renameValue}
           maxLength={titleLimit}
-          onChange={(e) => setRenameValue(e.target.value)}
+          onChange={(e) => typeName(e.target.value)}
           onBlur={submitRename}
           onKeyDown={(e) => {
             if (isImeComposingKey(e.nativeEvent)) return;
@@ -291,16 +313,16 @@ function SessionItemBase({
               }}
             >
               {href ? (
-                <a
+                <RowLink
                   ref={(el) => {
                     selectButtonRef.current = el;
                   }}
                   href={href}
-                  onClick={handleRowActivate}
+                  onOpen={() => onSelect(session.id)}
                   {...rowProps}
                 >
                   {rowContent}
-                </a>
+                </RowLink>
               ) : (
                 <button
                   ref={(el) => {

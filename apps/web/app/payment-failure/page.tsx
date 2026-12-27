@@ -7,6 +7,7 @@ import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 export const metadata: Metadata = {
   title: 'Payment issue',
   description: 'Something went wrong with your payment. Here is how to resolve it.',
+  robots: { index: false },
 };
 
 export default function PaymentFailurePage() {

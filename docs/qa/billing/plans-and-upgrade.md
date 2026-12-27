@@ -348,7 +348,7 @@ First run: to confirm
 | 24 | Click "Back to chat" | The chat | 15 s |
 | 25 | Open `http://localhost:3000/pricing` | The Premium card button reads "Switch to Premium", Max "Current plan" | 30 s |
 
-A plan billed by Apple or Google shows "Manage with Apple" or "Manage with Google Play" in place of the offer, and a failed renewal shows "Open billing" (flow CANCEL-03). Both are BLOCKED here.
+A plan billed by Apple or Google shows "Manage with Apple" or "Manage with Google Play" in place of the offer, on `/upgrade` and on `/upgrade/max` alike, and a failed renewal shows "Open billing" (flow CANCEL-03). Both are BLOCKED here.
 
 A price agreed to and then left for more than 10 minutes, or changed meanwhile, is not charged: a red sentence says "Nothing was charged.", the order is priced again and the tick box is empty.
 

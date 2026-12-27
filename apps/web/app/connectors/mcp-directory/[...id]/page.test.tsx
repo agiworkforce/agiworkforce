@@ -230,10 +230,7 @@ describe('connector detail metadata', () => {
     },
   );
 
-  it('keeps unknown records out of search indexes', async () => {
-    expect((await generateMetadata(props('missing'))).robots).toEqual({
-      index: false,
-      follow: false,
-    });
+  it('answers an unknown record as not found, which search indexes never keep', async () => {
+    await expect(generateMetadata(props('missing'))).rejects.toThrow('not found');
   });
 });

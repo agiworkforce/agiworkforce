@@ -25,6 +25,7 @@ import {
   type PresetStyle,
   type CustomStyle,
 } from '@features/chat/stores/style-store';
+import { translateUi } from '@agiworkforce/ui/translate';
 
 const STYLES: { id: PresetStyle; label: string; desc: string; icon: React.ElementType }[] = [
   { id: 'default', label: 'Default', desc: 'Your style from Settings', icon: Minus },
@@ -212,7 +213,7 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
         open={menuShown}
         align="start"
         contentRef={panelRef}
-        label="Response style"
+        label={translateUi('chat', 'composer.responseStyle', 'Response style')}
         onRequestClose={closeMenu}
         className="w-72 p-2"
       >
@@ -251,12 +252,12 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
           <div className="my-2 border-t border-border" />
 
           <div className="mb-1.5 px-2 py-1 text-caption font-medium text-muted-foreground">
-            Response length
+            {translateUi('chat', 'composer.box.responseLength', 'Response length')}
           </div>
           <div
             className="mb-1 flex items-center gap-1 px-1"
             role="group"
-            aria-label="Response length"
+            aria-label={translateUi('chat', 'composer.box.responseLength', 'Response length')}
           >
             {RESPONSE_LENGTH_OPTIONS.map((option) => (
               <button

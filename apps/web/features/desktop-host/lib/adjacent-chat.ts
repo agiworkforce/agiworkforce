@@ -1,3 +1,5 @@
+import { canonicalRoutePath } from '@shared/components/layout/analytics-route';
+
 /**
  * The chat list History > Previous Chat and Next Chat step through.
  *
@@ -13,21 +15,6 @@ export interface ChatListEntry {
   isTemporary?: boolean;
 }
 
-const CHAT_SECTION_PREFIXES = [
-  '/chat/images',
-  '/chat/projects',
-  '/chat/artifacts',
-  '/chat/library',
-  '/chat/sites',
-  '/chat/finance',
-  '/chat/health',
-  '/chat/schedules',
-  '/chat/live-artifacts',
-  '/chat/agents',
-  '/chat/customize',
-  '/chat/study',
-] as const;
-
 export type ChatStep = 'previous' | 'next';
 
 export function visibleChatIds(entries: readonly ChatListEntry[]): string[] {
@@ -39,14 +26,8 @@ export function visibleChatIds(entries: readonly ChatListEntry[]): string[] {
 }
 
 export function chatIdFromPath(pathname: string): string | null {
-  if (!pathname.startsWith('/chat/')) return null;
-  if (
-    CHAT_SECTION_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
-  ) {
-    return null;
-  }
-  const segment = pathname.slice('/chat/'.length).split('/')[0];
-  if (!segment) return null;
+  if (canonicalRoutePath(pathname) !== '/chat/[sessionId]') return null;
+  const segment = pathname.split('/')[2] ?? '';
   try {
     return decodeURIComponent(segment);
   } catch {

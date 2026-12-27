@@ -43,6 +43,7 @@ import {
   EmptyState,
   PageHeader,
   tabClass,
+  translateUi,
 } from '@agiworkforce/ui';
 import { ChevronDown, Copy, LayoutTemplate, MessageSquare, Plus, RotateCcw, X } from 'lucide-react';
 import { announceInFlightTurnSettled } from '@/lib/hooks/inFlightTurnRecovery';
@@ -1391,7 +1392,11 @@ export function SchedulesPage({
           closeLabel="Close the task editor"
         >
           <DialogHeader className="shrink-0">
-            <DialogTitle>{editing ? 'Edit task' : 'New task'}</DialogTitle>
+            <DialogTitle>
+              {editing
+                ? translateUi('chat', 'taskForm.editTask', 'Edit task')
+                : translateUi('chat', 'taskForm.newTask', 'New task')}
+            </DialogTitle>
             <DialogDescription>{SCHEDULE_RELIABILITY_NOTE}</DialogDescription>
           </DialogHeader>
           <ScheduleForm

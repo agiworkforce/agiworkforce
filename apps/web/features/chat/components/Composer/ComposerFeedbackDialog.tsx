@@ -24,6 +24,7 @@ import { useDesktopHost } from '@/features/desktop-host/lib/host';
 import { toUserMessage } from '@/lib/user-error-message';
 import { AGI_WORK_FEEDBACK_LABEL, TASK_LABEL } from '../../lib/agi-work';
 import { SavedFeedbackNotice, UnsentFeedbackReports } from './UnsentFeedbackReports';
+import { translateUi } from '@agiworkforce/ui/translate';
 
 type FeedbackKind = FeedbackReportType;
 type SubmitState = { state: 'idle' } | { state: 'submitting' } | SubmitResult;
@@ -336,7 +337,11 @@ export function ComposerFeedbackDialog({
                         <button
                           type="button"
                           onClick={() => setScreenshot(null)}
-                          aria-label="Remove screenshot"
+                          aria-label={translateUi(
+                            'chat',
+                            'composer.box.removeScreenshot',
+                            'Remove screenshot',
+                          )}
                           className="absolute end-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-background text-foreground"
                         >
                           <X className="h-4 w-4" aria-hidden="true" />

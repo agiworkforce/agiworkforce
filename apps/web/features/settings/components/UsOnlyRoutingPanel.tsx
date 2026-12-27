@@ -18,9 +18,9 @@ import { useBillingStore } from '@shared/stores/web-auth-store';
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 import { usePreferenceOwner, usePreferenceView } from '../hooks/use-preference-owner';
 import { SaveStatusLine } from './SaveStatusLine';
+import { SettingName, namedAsSetting } from '@/features/settings/components/SettingName';
 
 const ROUTING_PREFERENCES_PATH = ME_ROUTING_PREFERENCES_PATH;
-const LABEL = 'Only use AI providers based in the US';
 
 const US_ONLY_TIERS: readonly string[] =
   modelRegistry.policies.auto.providerPolicies.usOnly.allowedTiers;
@@ -210,7 +210,9 @@ export function UsOnlyRoutingPanel() {
       }}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', flex: 1 }}>
-        <span style={{ fontSize: 14, color: 'var(--text-1)' }}>{LABEL}</span>
+        <span style={{ fontSize: 14, color: 'var(--text-1)' }}>
+          <SettingName id="usProviders" />
+        </span>
         <span style={{ fontSize: 12, color: 'var(--text-3)', lineHeight: 1.5 }}>
           {eligible
             ? 'Only US-based providers serve your chats. Models without one are unavailable.'
@@ -238,7 +240,7 @@ export function UsOnlyRoutingPanel() {
         checked={displayed?.checked === true}
         disabled={!eligible || !ready || !laneCurrent() || displayed?.busy === true}
         onCheckedChange={(checked) => void save(checked)}
-        aria-label={LABEL}
+        {...namedAsSetting('usProviders')}
       />
     </div>
   );

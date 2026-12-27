@@ -83,8 +83,6 @@ pub struct McpBundle {
     pub author: String,
     /// Category (e.g., "development", "productivity", "data", "search")
     pub category: String,
-    /// Icon URL (optional)
-    pub icon_url: Option<String>,
     /// NPM package name (e.g., "@modelcontextprotocol/server-filesystem")
     pub npm_package: Option<String>,
     /// GitHub repository URL
@@ -410,7 +408,6 @@ fn official_registry_bundle(entry: OfficialRegistryEntry) -> McpBundle {
         description: server.description,
         author,
         category: "other".to_string(),
-        icon_url: None,
         npm_package: installable_package,
         github_url: server.repository.map(|repository| repository.url),
         documentation_url: server.website_url,
@@ -754,7 +751,6 @@ fn get_embedded_registry() -> Vec<McpBundle> {
             description: "Secure, sandboxed access to local filesystem. Read, write, and manage files and directories with configurable access controls.".to_string(),
             author: "Model Context Protocol".to_string(),
             category: "development".to_string(),
-            icon_url: Some("https://raw.githubusercontent.com/modelcontextprotocol/servers/main/assets/filesystem.svg".to_string()),
             npm_package: Some("@modelcontextprotocol/server-filesystem".to_string()),
             github_url: Some("https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem".to_string()),
             documentation_url: Some("https://modelcontextprotocol.io/docs/servers/filesystem".to_string()),
@@ -879,7 +875,6 @@ fn get_embedded_registry() -> Vec<McpBundle> {
             description: "Full GitHub integration - repositories, issues, pull requests, code search, and more. Supports both public and private repos.".to_string(),
             author: "Model Context Protocol".to_string(),
             category: "development".to_string(),
-            icon_url: Some("https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png".to_string()),
             npm_package: Some("@modelcontextprotocol/server-github".to_string()),
             github_url: Some("https://github.com/github/github-mcp-server".to_string()),
             documentation_url: Some("https://github.com/github/github-mcp-server#readme".to_string()),
@@ -986,7 +981,6 @@ fn get_embedded_registry() -> Vec<McpBundle> {
             description: "Browser automation with Puppeteer. Navigate pages, take screenshots, interact with elements, and extract content.".to_string(),
             author: "Model Context Protocol".to_string(),
             category: "automation".to_string(),
-            icon_url: Some("https://user-images.githubusercontent.com/10379601/29446482-04f7036a-841f-11e7-9872-91d1fc2ea683.png".to_string()),
             npm_package: Some("@modelcontextprotocol/server-puppeteer".to_string()),
             github_url: Some("https://github.com/modelcontextprotocol/servers/tree/main/src/puppeteer".to_string()),
             documentation_url: Some("https://modelcontextprotocol.io/docs/servers/puppeteer".to_string()),

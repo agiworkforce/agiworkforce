@@ -43,6 +43,7 @@ export default function GlobalError({
   const { label, recover } = useRecoveryAction(error, reset);
   const language = i18n.resolvedLanguage ?? i18n.language;
   const linksAllowed = useSyncExternalStore(noAddressChanges, ordinaryVisit, () => false);
+  const saidBelow = linksAllowed && friendly.suggestsSupport;
 
   const errorTheme = {
     '--global-error-bg': 'black',
@@ -112,19 +113,21 @@ export default function GlobalError({
             {friendly.title}
           </h1>
 
-          {[friendly.message, friendly.suggestion].filter(Boolean).map((line) => (
-            <p
-              key={line}
-              style={{
-                margin: '0 0 0.5rem',
-                color: 'var(--global-error-muted)',
-                fontSize: '1.125rem',
-                lineHeight: 1.5,
-              }}
-            >
-              {line}
-            </p>
-          ))}
+          {[friendly.message, saidBelow ? undefined : friendly.suggestion]
+            .filter(Boolean)
+            .map((line) => (
+              <p
+                key={line}
+                style={{
+                  margin: '0 0 0.5rem',
+                  color: 'var(--global-error-muted)',
+                  fontSize: '1.125rem',
+                  lineHeight: 1.5,
+                }}
+              >
+                {line}
+              </p>
+            ))}
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '1.75rem' }}>
             <button

@@ -71,7 +71,7 @@ describe('TeamInvitationAcceptance', () => {
       }),
     );
     expect(window.sessionStorage.getItem('agi.team.invitation-token')).toBeNull();
-    const teamSettingsLink = screen.getByRole('link', { name: 'Open team settings' });
+    const teamSettingsLink = screen.getByRole('link', { name: 'Open workspace settings' });
     expect(teamSettingsLink).toHaveAttribute('href', '/settings/team');
     expect(teamSettingsLink).not.toHaveAttribute('data-next-link');
   });
@@ -95,7 +95,7 @@ describe('TeamInvitationAcceptance', () => {
     view.rerender(<TeamInvitationAcceptance />);
 
     expect(screen.queryByText('Invitation accepted as member.')).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Open team settings' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Open workspace settings' })).toBeNull();
   });
 
   it('drops an acceptance receipt after sign-out', async () => {
@@ -143,7 +143,7 @@ describe('TeamInvitationAcceptance', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(screen.queryByText('Invitation accepted as member.')).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Open team settings' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Open workspace settings' })).toBeNull();
   });
 
   it('asks before declining, because a declined invitation cannot be used again', async () => {

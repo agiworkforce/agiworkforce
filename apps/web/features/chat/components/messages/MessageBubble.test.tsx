@@ -950,7 +950,7 @@ describe('MessageBubble', () => {
 
       // web_search maps to the "Searched the web" action phrase in the compact summary
       expect(screen.getByText(/searched the web/i)).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: /toggle tool timeline/i }));
+      fireEvent.click(screen.getByRole('button', { name: /^searched the web/i }));
 
       await waitFor(() => {
         // web_search is humanized to "Web search" (no query args on this tool entry)
@@ -999,7 +999,7 @@ describe('MessageBubble', () => {
       // (shown both in the toggle summary and the expanded entry body).
       expect(screen.getAllByText('Searching official sources').length).toBeGreaterThan(0);
       // The duplicate legacy tool timeline must NOT also render.
-      expect(screen.queryByRole('button', { name: /toggle tool timeline/i })).toBeNull();
+      expect(screen.queryByRole('button', { name: /^searched the web/i })).toBeNull();
     });
 
     it('keeps a real legacy search action when the canonical envelope has no tool entries', () => {
@@ -1025,7 +1025,7 @@ describe('MessageBubble', () => {
       render(<MessageBubble message={msg} />);
 
       expect(screen.getByText(/searched the web/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /toggle tool timeline/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^searched the web/i })).toBeInTheDocument();
     });
 
     it('reads a completed assistant response aloud through the list-owned controller', async () => {
@@ -1702,19 +1702,16 @@ describe('MessageBubble', () => {
       },
     });
 
-    it('renders thinking process toggle button', () => {
+    it('names the toggle of the thinking process with the words it shows', () => {
       render(<MessageBubble message={msgWithThinking} />);
-      expect(screen.getByLabelText('Toggle thinking process visibility')).toBeInTheDocument();
-    });
-
-    it('shows step count in toggle button', () => {
-      render(<MessageBubble message={msgWithThinking} />);
-      expect(screen.getByText(/Thinking process \(2 steps\)/)).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Thinking process (2 steps)', expanded: false }),
+      ).toBeInTheDocument();
     });
 
     it('expands thinking steps on click', async () => {
       render(<MessageBubble message={msgWithThinking} />);
-      const toggle = screen.getByLabelText('Toggle thinking process visibility');
+      const toggle = screen.getByRole('button', { name: /^Thinking process/ });
 
       expect(screen.queryByText('Step A')).not.toBeInTheDocument();
       fireEvent.click(toggle);
@@ -1727,7 +1724,7 @@ describe('MessageBubble', () => {
 
     it('collapses thinking steps on second click', async () => {
       render(<MessageBubble message={msgWithThinking} />);
-      const toggle = screen.getByLabelText('Toggle thinking process visibility');
+      const toggle = screen.getByRole('button', { name: /^Thinking process/ });
 
       fireEvent.click(toggle);
       await waitFor(() => expect(screen.getByText('Step A')).toBeInTheDocument());
@@ -2929,7 +2926,7 @@ describe('MessageBubble', () => {
           })}
         />,
       );
-      expect(screen.queryByRole('button', { name: /toggle tool timeline/i })).toBeNull();
+      expect(screen.queryByRole('button', { name: /^searched the web/i })).toBeNull();
     });
 
     it('stays quiet while a research plan is waiting for the user to start it', () => {

@@ -7,6 +7,7 @@ import {
   Progress,
   SegmentedControl,
   Spinner,
+  translateUi,
   translateUiPlural,
   useConfirmAction,
 } from '@agiworkforce/ui';
@@ -56,6 +57,7 @@ import { useSettingsModal } from '@/features/settings/components/SettingsModalPr
 import { readHostApp } from '@/features/desktop-host/lib/host';
 import { openUpgrade } from '@shared/lib/app-commands';
 import { PaneTitle } from '@shared/components/PaneTitle';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 type Granularity = AccountUsageHistoryResponse['granularity'];
 type HistoryRow = Pick<
@@ -430,7 +432,7 @@ function CreditBalancesCard({ credits, onFree }: { credits: AccountCredits; onFr
       <div style={CARD_HEADER}>
         <div style={{ ...ROW, alignItems: 'center' }}>
           <h2 id="usage-balances-heading" style={CARD_TITLE}>
-            Credit balances
+            {settingsRowName('creditBalances')}
           </h2>
           <SettingsSectionLink
             section="billing"
@@ -509,7 +511,7 @@ function LimitResetsCard({
       <div style={CARD_HEADER}>
         <div style={{ ...ROW, alignItems: 'center' }}>
           <h2 id="usage-resets-heading" style={CARD_TITLE}>
-            Resets
+            {settingsRowName('limitResets')}
           </h2>
           {next && (
             <button
@@ -728,7 +730,7 @@ function MonthlySpendLimitCard() {
       <div style={CARD_HEADER}>
         <div style={{ ...ROW, alignItems: 'center' }}>
           <h2 id="usage-spend-limit-heading" style={CARD_TITLE}>
-            Monthly spend limit
+            {settingsRowName('monthlySpendLimit')}
           </h2>
           {state && !editing && !limit.loading && (
             <button
@@ -1120,7 +1122,7 @@ function UsageHistorySection({ enabled }: { enabled: boolean }) {
       >
         <div>
           <h2 id="usage-history-heading" style={CARD_TITLE}>
-            Where your usage went
+            {settingsRowName('usageHistory')}
           </h2>
           <p style={CARD_NOTE}>
             {`Settled usage by ${GRANULARITY_UNIT[granularity]}${
@@ -1320,7 +1322,9 @@ export function UsageSection() {
     return stale ? `${time} (refresh failed)` : time;
   }, [lastUpdatedAt, loading, stale]);
 
-  const heading = <PaneTitle className="mb-1">Usage</PaneTitle>;
+  const heading = (
+    <PaneTitle className="mb-1">{translateUi('settings', 'nav.usage', 'Usage')}</PaneTitle>
+  );
 
   // The plan arrives with the usage, so nothing that belongs to one plan shows before it does.
   if (!usage) {
@@ -1379,7 +1383,9 @@ export function UsageSection() {
       <section aria-labelledby="usage-limits-heading" style={CARD}>
         <div style={CARD_HEADER}>
           <h2 id="usage-limits-heading" style={CARD_TITLE}>
-            {isFreePlan ? 'Upgrade for more models and features' : 'Plan usage limits'}
+            {isFreePlan
+              ? 'Upgrade for more models and features'
+              : settingsRowName('planUsageLimits')}
           </h2>
         </div>
 

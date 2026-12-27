@@ -18,6 +18,10 @@ const mocks = vi.hoisted(() => ({
     error: null,
   } as ConnectorState,
   canUseImages: true,
+  media: { status: 'ready', enabled: true } as {
+    status: 'loading' | 'ready' | 'error';
+    enabled: boolean;
+  },
   connectorsDecision: null as null | { allowed: boolean; reason: string },
 }));
 
@@ -25,6 +29,17 @@ type UseConnectorsModule = typeof import('@/features/connectors/hooks/use-connec
 vi.mock('@/features/connectors/hooks/use-connectors', async (importOriginal) => ({
   ...(await importOriginal<UseConnectorsModule>()),
   useConnectors: () => mocks.connectors,
+}));
+
+type MediaAvailabilityModule = typeof import('../use-media-model-availability');
+vi.mock('../use-media-model-availability', async (importOriginal) => ({
+  ...(await importOriginal<MediaAvailabilityModule>()),
+  useMediaModelAvailability: () => ({
+    status: mocks.media.status,
+    error: null,
+    admissionFor: () => (mocks.media.enabled ? { state: 'enabled' } : { state: 'disabled' }),
+    retry: () => undefined,
+  }),
 }));
 
 type UnifiedChatModule = typeof import('@agiworkforce/unified-chat');
@@ -87,6 +102,7 @@ describe('useHomeStarterEligibility', () => {
   beforeEach(() => {
     window.localStorage.clear();
     mocks.canUseImages = true;
+    mocks.media = { status: 'ready', enabled: true };
     mocks.connectorsDecision = null;
     setConnectors();
     setBilling('ready');
@@ -121,6 +137,23 @@ describe('useHomeStarterEligibility', () => {
         'imageGeneration',
       ),
     ).toBe(false);
+  });
+
+  it('does not offer image generation where no picture model can run, as the + menu says', () => {
+    mocks.media = { status: 'ready', enabled: false };
+    const none = renderEligibility().result.current;
+    expect(none.isEligible('imageGeneration')).toBe(false);
+    expect(none.settled).toBe(true);
+  });
+
+  it('waits for the list of picture models, and does without the starter when it cannot be read', () => {
+    mocks.media = { status: 'loading', enabled: false };
+    expect(renderEligibility().result.current.settled).toBe(false);
+    expect(renderEligibility({ isFreeTrial: true }).result.current.settled).toBe(true);
+    mocks.media = { status: 'error', enabled: true };
+    const failed = renderEligibility().result.current;
+    expect(failed.settled).toBe(true);
+    expect(failed.isEligible('imageGeneration')).toBe(false);
   });
 
   it('counts Image as ineligible when the billing read failed, and still settles', () => {

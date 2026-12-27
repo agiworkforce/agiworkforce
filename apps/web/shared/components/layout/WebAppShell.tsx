@@ -42,6 +42,7 @@ import { useUIStore } from '@shared/stores/layout-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useManagedCloudProjects, useProjectStore } from '@/features/projects';
+import { useProjectSettingsWindow } from '@/features/projects/hooks/useProjectSettingsWindow';
 import { projectSourceAccess } from '@/features/projects/lib/project-source-access';
 import { unarchivedProjects } from '@/features/projects/lib/unarchived-projects';
 import { SidebarWordmark } from '@shared/components/agi/SidebarWordmark';
@@ -118,10 +119,17 @@ interface WebAppShellProps {
    * surface places the product notices too, so they never push its first row down.
    */
   rail?: boolean;
-  onToggleSidebar?: () => void;
+  /** What the keys for New chat and for the list do beside a left column of the page's own. */
+  onNewChat?: (() => void) | undefined;
+  onToggleSidebar?: (() => void) | undefined;
 }
 
-export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppShellProps) {
+export function WebAppShell({
+  children,
+  rail = true,
+  onNewChat,
+  onToggleSidebar,
+}: WebAppShellProps) {
   const router = useGuardedRouter();
   const pathname = usePathname();
   const { openSettings, prepareSettings } = useSettingsModal();
@@ -406,14 +414,11 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
     (projectId: string) => router.push(projectNewChatHref(projectId)),
     [router],
   );
+  const { openProjectSettings, projectSettingsWindow } = useProjectSettingsWindow();
   const handleProjectSettings = useCallback(
-    (projectId: string) => router.push(projectHref(projectId)),
-    [router],
+    (projectId: string) => openAfterMobileNavClose(() => openProjectSettings(projectId)),
+    [openAfterMobileNavClose, openProjectSettings],
   );
-  // Rename opens the same project-home page as Settings: that page's own
-  // kebab menu is where the rename field actually lives, this shell has no
-  // settings dialog of its own to open inline.
-  const handleProjectRename = handleProjectSettings;
   const handleProjectShare = useCallback(
     (projectId: string) => router.push(projectShareHref(projectId)),
     [router],
@@ -476,7 +481,7 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
   );
 
   useKeyboardShortcuts({
-    onNewChat: handleNewChat,
+    onNewChat: onNewChat ?? handleNewChat,
     onSearch: handleOpenSearch,
     onShowShortcuts: handleShowShortcuts,
     onToggleSidebar: rail ? handleToggleSidebar : onToggleSidebar,
@@ -528,6 +533,8 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
   const isAccountLoading =
     !isAuthInitialized || isAuthLoading || !isBillingInitialized || isBillingLoading;
 
+  const handleUpgrade = () => openAfterMobileNavClose(openUpgradeDialog);
+
   const accountMenuItems = (
     <AccountMenuItems
       email={accountUser?.email}
@@ -540,7 +547,7 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
       onOpenFeedback={() => openAfterMobileNavClose(() => setFeedbackOpen(true))}
       onOpenKeyboardShortcuts={handleShowShortcuts}
       showUpgrade={hasSelfServeUpgradePath(currentTier)}
-      onUpgrade={() => openAfterMobileNavClose(openUpgradeDialog)}
+      onUpgrade={handleUpgrade}
       onLogout={() => void handleLogout()}
     />
   );
@@ -553,7 +560,7 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
       tierLabel={tierLabel}
       isFreeTier={isFreeTier}
       menuItems={accountMenuItems}
-      onFreePlanUpgrade={() => openShellSettings('billing')}
+      onFreePlanUpgrade={handleUpgrade}
     />
   );
 
@@ -604,7 +611,7 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
     onMoveToProject: handleMoveToProjectSession,
     onProjectOpen: handleProjectOpen,
     onProjectNewChat: handleProjectNewChat,
-    onProjectRename: handleProjectRename,
+    onProjectRename: handleProjectSettings,
     onProjectShare: (id: string) => void handleProjectShare(id),
     onProjectSettings: handleProjectSettings,
     onProjectPin: handleProjectPin,
@@ -617,6 +624,7 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
       {/* Destructive-action confirm (delete conversation / delete project). */}
       {destructiveConfirmDialog}
       {upgradeDialogs}
+      {projectSettingsWindow}
       <GlobalSearchDialog open={searchDialogOpen} onOpenChange={setSearchDialogOpen} />
       <ComposerFeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} hideTrigger />
       <KeyboardShortcutsDialog

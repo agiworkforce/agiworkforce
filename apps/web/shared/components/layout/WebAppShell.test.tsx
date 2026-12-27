@@ -234,6 +234,8 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
       onTogglePin?: (id: string) => void;
       onArchive?: (id: string) => void;
       onMoveToProject?: (id: string, projectId: string) => void;
+      onProjectRename?: (id: string) => void;
+      onProjectSettings?: (id: string) => void;
       showUsageWidget?: boolean;
       budgetPercent?: number;
       budgetWindowLabel?: string;
@@ -307,6 +309,12 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
           </button>
           <button type="button" onClick={() => props.onDelete?.('c1')}>
             Row delete
+          </button>
+          <button type="button" onClick={() => props.onProjectRename?.('p1')}>
+            Rename project
+          </button>
+          <button type="button" onClick={() => props.onProjectSettings?.('p1')}>
+            Project settings
           </button>
           <span
             data-testid="app-sidebar-usage"
@@ -527,6 +535,22 @@ vi.mock('@/features/projects', async (importOriginal) => ({
 
 vi.mock('@/features/projects/services/managed-cloud-projects', () => ({
   webManagedCloudProjects: { deleteProject: vi.fn() },
+}));
+
+vi.mock('@/features/projects/components/ProjectSettingsDialog', () => ({
+  ProjectSettingsDialog: ({
+    project,
+    onOpenChange,
+  }: {
+    project: { name: string };
+    onOpenChange: (open: boolean) => void;
+  }) => (
+    <div role="dialog" aria-label={`Settings of ${project.name}`}>
+      <button type="button" onClick={() => onOpenChange(false)}>
+        Close settings
+      </button>
+    </div>
+  ),
 }));
 
 vi.mock('@shared/components/agi/SidebarWordmark', () => ({
@@ -1167,7 +1191,7 @@ describe('WebAppShell responsive navigation', () => {
    * shell (/tasks, /chat/library, /chat/projects, /chat/schedules) rendered
    * neither, so leaving /chat removed the only in-product upgrade route.
    */
-  it('free tier: names the plan, offers one Upgrade beside it and routes it to billing', () => {
+  it('free tier: names the plan and offers one Upgrade beside it, which opens the plans as on a chat', () => {
     render(
       <WebAppShell>
         <main>content</main>
@@ -1177,8 +1201,28 @@ describe('WebAppShell responsive navigation', () => {
     expect(screen.getByRole('button', { name: /^Account menu for/ })).toHaveTextContent('Free');
     expect(screen.getAllByText('Upgrade')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
-    expect(settingsModalState.openSettings).toHaveBeenCalledWith('billing');
+    expect(upgradeFlowState.openUpgradeDialog).toHaveBeenCalledTimes(1);
+    expect(settingsModalState.openSettings).not.toHaveBeenCalled();
   });
+
+  it.each(['Rename project', 'Project settings'])(
+    '%s opens the settings window of the project and stays on the page, as on a chat',
+    async (row) => {
+      shellState.projects = [{ id: 'p1', name: 'Invoices' }];
+      render(
+        <WebAppShell>
+          <main>content</main>
+        </WebAppShell>,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: row }));
+      expect(await screen.findByRole('dialog', { name: 'Settings of Invoices' })).toBeVisible();
+      expect(routerState.push).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close settings' }));
+      expect(screen.queryByRole('dialog', { name: 'Settings of Invoices' })).toBeNull();
+    },
+  );
 
   it('prepares the Settings window as the account menu shows', () => {
     render(
@@ -1458,6 +1502,16 @@ describe('WebAppShell honours the shortcuts it advertises', () => {
     press('o', { shiftKey: true });
 
     expect(routerState.push).toHaveBeenCalledWith('/chat');
+  });
+
+  it('starts a chat of the page that has a list of its own, which shows the same keys', () => {
+    const onNewChat = vi.fn();
+    renderShell({ rail: false, onNewChat });
+
+    press('o', { shiftKey: true });
+
+    expect(onNewChat).toHaveBeenCalledTimes(1);
+    expect(routerState.push).not.toHaveBeenCalled();
   });
 
   // CloudCodePage mounts this shell with its own left column. Claiming

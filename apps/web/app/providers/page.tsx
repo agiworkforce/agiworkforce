@@ -244,7 +244,6 @@ export default function ProvidersPage() {
                       {way.body} {way.cta.label}.
                     </p>
                   </div>
-                  <span className="s-box-go" aria-hidden="true"></span>
                 </div>
               </div>
             ))}

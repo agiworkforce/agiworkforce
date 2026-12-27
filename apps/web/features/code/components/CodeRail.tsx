@@ -35,6 +35,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  SidebarPageRow,
   SidebarRow,
   SidebarTopRow,
   Spinner,
@@ -607,15 +608,25 @@ export function CodeRail({
           aria-keyshortcuts={openSearchAriaKeyShortcuts(isMac)}
           onClick={() => emitAppCommand('open-search')}
         />
-        {pinnedItems.map(({ id, href, settings, label, glyph }) => (
-          <SidebarRow
-            key={id}
-            id={settings === undefined ? undefined : `code-rail-settings-${id}`}
-            icon={glyph}
-            label={label}
-            onClick={() => (settings === undefined ? router.push(href) : openSettings(settings))}
-          />
-        ))}
+        {pinnedItems.map(({ id, href, settings, label, glyph }) =>
+          settings === undefined ? (
+            <SidebarPageRow
+              key={id}
+              icon={glyph}
+              label={label}
+              href={href}
+              onOpen={() => router.push(href)}
+            />
+          ) : (
+            <SidebarRow
+              key={id}
+              id={`code-rail-settings-${id}`}
+              icon={glyph}
+              label={label}
+              onClick={() => openSettings(settings)}
+            />
+          ),
+        )}
         <MoreMenu items={morePinnable} onCustomize={() => setCustomizeOpen(true)} />
       </div>
 

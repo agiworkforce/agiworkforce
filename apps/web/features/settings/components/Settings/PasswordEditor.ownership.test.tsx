@@ -188,11 +188,19 @@ describe('password editor admission and lifetime', () => {
     );
   });
 
+  it('accepts a long password without a capital, a number or a sign, as sign-up does', async () => {
+    mount();
+    fill('correct horse battery staple');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Change password' })).toBeEnabled(),
+    );
+  });
+
   it('associates labels and help with the password inputs', async () => {
     mount();
 
     expect(await screen.findByLabelText('New Password')).toHaveAccessibleDescription(
-      'Min 8 characters with uppercase, lowercase, number, and special character',
+      'Use at least 8 characters. Passwords that are easy to guess or found in a data breach are not accepted.',
     );
     const confirm = screen.getByLabelText('Confirm Password');
     expect(confirm).toHaveAttribute('type', 'password');
@@ -318,7 +326,7 @@ describe('password editor admission and lifetime', () => {
       });
       expect(newInput()).toHaveValue('Replacement2!');
       expect(writes()).toHaveLength(0);
-      expect(screen.queryByText(/Password must contain/)).toBeNull();
+      expect(screen.queryByText('Use at least 8 characters.')).toBeNull();
     },
   );
 
@@ -353,7 +361,7 @@ describe('password editor admission and lifetime', () => {
     await act(async () => {
       validation.resolve();
     });
-    await screen.findByText('Password must be at least 8 characters');
+    await screen.findByText('Use at least 8 characters.');
     expect(writes()).toHaveLength(0);
     expect(newInput()).toHaveValue('LaterValid2!');
   });

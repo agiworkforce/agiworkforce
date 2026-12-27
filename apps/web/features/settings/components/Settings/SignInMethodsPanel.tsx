@@ -27,6 +27,8 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { useSignInIdentities } from './use-sign-in-identities';
 import { formatDaysAgo } from '@agiworkforce/utils/format';
+import { SettingName } from '@/features/settings/components/SettingName';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const IDENTITIES_PATH = '/api/settings/identities';
 const CREATION_SOURCE_LABEL: Readonly<Record<string, string>> = {
@@ -537,7 +539,7 @@ function OwnedSignInMethodsPanel({
           color: 'var(--text-2)',
         }}
       >
-        Sign-in methods
+        <SettingName id="signInMethods" />
       </h2>
       <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text-3)' }}>
         Every way you can sign in to this account. Keep at least one you can still reach.
@@ -555,7 +557,7 @@ function OwnedSignInMethodsPanel({
             detail={user?.email ?? 'No email address on this account'}
           />
           <MethodRow
-            label="Password"
+            label={settingsRowName('password')}
             detail={user?.hasPassword ? 'Set' : 'Not set'}
             value={user?.hasPassword ? 'Change' : 'Add'}
             onOpen={
@@ -567,7 +569,7 @@ function OwnedSignInMethodsPanel({
             }
           />
           {passkeysLoaded ? (
-            <MethodRow label="Passkeys" detail={describePasskeys(passkeys)} />
+            <MethodRow label={settingsRowName('passkeys')} detail={describePasskeys(passkeys)} />
           ) : null}
           {isLoaded
             ? providers.map((provider) => {

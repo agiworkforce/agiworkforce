@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import i18n from '@/app/i18n/index';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { ChatsAndTasksList, formatListTime } from '../ChatsAndTasksList';
@@ -226,6 +227,16 @@ describe('Chats and tasks page', () => {
     expect(formatListTime(at(DAY), NOW)).toBe('1 day ago');
     expect(formatListTime(at(40 * DAY), NOW)).toBe('1 month ago');
     expect(formatListTime('not a date', NOW)).toBe('');
+  });
+
+  it('says it in the language of the reader', async () => {
+    await i18n.changeLanguage('es');
+    try {
+      expect(formatListTime(at(17 * MINUTE), NOW)).toBe('hace 17 minutos');
+      expect(formatListTime(at(40 * DAY), NOW)).toBe('hace 1 mes');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   const typeSearch = (value: string) =>

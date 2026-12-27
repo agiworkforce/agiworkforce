@@ -22,59 +22,13 @@ function hasErrorContaining(
 
 describe('Settings Validation Schemas', () => {
   describe('changePasswordSchema', () => {
-    it('should validate a strong password', () => {
-      const validPassword = {
-        newPassword: 'SecurePass123!',
-        confirmPassword: 'SecurePass123!',
-      };
-
-      const result = changePasswordSchema.safeParse(validPassword);
-      expect(result.success).toBe(true);
-    });
-
-    it('should reject password without uppercase', () => {
-      const weakPassword = {
-        newPassword: 'securepass123!',
-        confirmPassword: 'securepass123!',
-      };
-
-      const result = changePasswordSchema.safeParse(weakPassword);
-      expect(result.success).toBe(false);
-      expect(hasErrorContaining(result, 'uppercase')).toBe(true);
-    });
-
-    it('should reject password without lowercase', () => {
-      const weakPassword = {
-        newPassword: 'SECUREPASS123!',
-        confirmPassword: 'SECUREPASS123!',
-      };
-
-      const result = changePasswordSchema.safeParse(weakPassword);
-      expect(result.success).toBe(false);
-      expect(hasErrorContaining(result, 'lowercase')).toBe(true);
-    });
-
-    it('should reject password without number', () => {
-      const weakPassword = {
-        newPassword: 'SecurePassword!',
-        confirmPassword: 'SecurePassword!',
-      };
-
-      const result = changePasswordSchema.safeParse(weakPassword);
-      expect(result.success).toBe(false);
-      expect(hasErrorContaining(result, 'number')).toBe(true);
-    });
-
-    it('should reject password without special character', () => {
-      const weakPassword = {
-        newPassword: 'SecurePass123',
-        confirmPassword: 'SecurePass123',
-      };
-
-      const result = changePasswordSchema.safeParse(weakPassword);
-      expect(result.success).toBe(false);
-      expect(hasErrorContaining(result, 'special')).toBe(true);
-    });
+    it.each(['SecurePass123!', 'correct horse battery staple', '12345678', 'ÄÖÜß密码안전가나'])(
+      'accepts "%s", as sign-up does: the sign-in service judges the rest',
+      (password) => {
+        const draft = { newPassword: password, confirmPassword: password };
+        expect(changePasswordSchema.safeParse(draft).success).toBe(true);
+      },
+    );
 
     it('should reject password shorter than 8 characters', () => {
       const shortPassword = {

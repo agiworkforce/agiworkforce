@@ -30,11 +30,11 @@ import {
   DesktopSettingsRow,
 } from './DesktopSettingsRow';
 import { RefuseAppPicker } from './RefuseAppPicker';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const HEADING = 'Computer use';
 const HEADING_HINT = 'Let AGI see your screen and use the mouse and keyboard in apps you allow.';
 const CONTROL_HEADING = 'Control';
-const ANY_APP_LABEL = 'Any app';
 const CHROME_LABEL = 'Chrome';
 const CHROME_HINT = `Lets AGI act in Chrome through the ${PRODUCT_NAMES.extension}.`;
 const CHROME_CHECKING = 'Checking the browser connection…';
@@ -44,8 +44,6 @@ const CHROME_NOT_PAIRED = `${PRODUCT_NAMES.extension} not paired`;
 const CHROME_UNREACHABLE = 'Chrome cannot reach this app';
 const CHROME_LOAD_FAILED = 'The browser connection could not be read.';
 const MANAGE_LABEL = 'Manage';
-const ALLOWED_APPS_HEADING = 'Allowed apps';
-const REFUSED_APPS_HEADING = 'Refused apps';
 const NO_APPS = 'None yet';
 const NO_REFUSED_APPS = 'None yet. AGI does not control an app you add here.';
 const HELP_DOC_ID = 'computer-use';
@@ -205,7 +203,7 @@ export function ComputerUseSettings() {
 
       <DesktopSettingsGroup title={CONTROL_HEADING}>
         <DesktopSettingsRow
-          label={ANY_APP_LABEL}
+          label={settingsRowName('anyApp')}
           hint={
             <>
               {toggleHint(stopKey)} <LearnMoreLink />
@@ -219,7 +217,7 @@ export function ComputerUseSettings() {
             checked={status?.enabled ?? false}
             disabled={!status || busy}
             onCheckedChange={setEnabled}
-            aria-label={ANY_APP_LABEL}
+            aria-label={settingsRowName('anyApp')}
           />
         </DesktopSettingsRow>
 
@@ -295,13 +293,13 @@ export function ComputerUseSettings() {
       {permissions.review !== null && (
         <>
           <AppAnswers
-            title={ALLOWED_APPS_HEADING}
+            title={settingsRowName('allowedApps')}
             answers={appAnswers.filter((decision) => decision.state === 'granted')}
             disabled={permissions.removing !== null}
             onRemove={permissions.remove}
           />
           <AppAnswers
-            title={REFUSED_APPS_HEADING}
+            title={settingsRowName('refusedApps')}
             answers={refusedAnswers}
             disabled={permissions.removing !== null}
             {...(canRefuse

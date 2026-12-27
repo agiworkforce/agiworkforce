@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -155,6 +157,19 @@ describe('PlanComparisonTable', () => {
       );
     expect(differs(0)).toEqual([false, false, false]);
     expect(differs(1)).toEqual([true, true, true]);
+  });
+
+  it('prints those answers in bold without waiting for a pointer or the focus', () => {
+    const rules = ['plan-comparison.module.css', 'pricing.module.css'].flatMap((file) =>
+      Array.from(
+        readFileSync(join(__dirname, file), 'utf8').matchAll(/([^{}]+)\{([^{}]*)\}/gu),
+        ([, selector = '', body = '']) => ({ selector: selector.trim(), body }),
+      ).filter((rule) => rule.body.includes('--value-weight:')),
+    );
+
+    expect(rules.map((rule) => rule.selector)).toEqual([':is(.table, .list) [data-differs]']);
+    expect(rules[0]?.body).toMatch(/--value-weight: 640;/u);
+    expect(rules[0]?.body).toMatch(/--value-stroke: 3;/u);
   });
 
   it('renders nothing when there are no plans to compare', () => {

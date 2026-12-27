@@ -1728,10 +1728,9 @@ const MessageBubbleComponent = function MessageBubble({
         block.ordinal,
       );
       if (!artifact) return;
-      addArtifactForMessage(message.id, artifact, artifactConversationId);
-      useArtifactsStore.getState().openArtifactForEditing(artifact.id);
+      useArtifactsStore.getState().openCodeForEditing(message.id, artifact, artifactConversationId);
     },
-    [addArtifactForMessage, artifactConversationId, message.content, message.id, messageCodeBlocks],
+    [artifactConversationId, message.content, message.id, messageCodeBlocks],
   );
   const visibleExistingArtifacts = useMemo(
     () =>
@@ -4181,7 +4180,6 @@ const MessageBubbleComponent = function MessageBubble({
                 <button
                   className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
                   aria-expanded={showThinking}
-                  aria-label="Toggle thinking process visibility"
                 >
                   {showThinking ? (
                     <ChevronDown className="h-3 w-3" aria-hidden="true" />

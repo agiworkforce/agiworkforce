@@ -246,9 +246,8 @@ for (const canonical of [false, true]) {
       expect(screen.queryByText(/This response is partial/)).toBeNull();
       expect(screen.queryByRole('button', { name: /^Copy/ })).toBeNull();
       const line = screen.getByRole('button', {
-        name: canonical ? /agent activity: Waiting for your answer/ : 'Toggle tool timeline',
+        name: canonical ? /agent activity: Waiting for your answer/ : /^Waiting for your answer/,
       });
-      expect(line).toHaveTextContent('Waiting for your answer');
       fireEvent.click(line);
       expect(screen.getByText(/^Get pull request diff in GitHub\?$/)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();

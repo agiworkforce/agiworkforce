@@ -7,6 +7,7 @@ import { useManagedChatList } from '../hooks/useManagedChatList';
 import { SettingsSectionLink } from '../components/SettingsSectionLink';
 import { formatUpdatedLabel } from '@agiworkforce/utils/format';
 import { PaneTitle } from '@shared/components/PaneTitle';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 function formatUpdatedAt(value: string): string {
   return formatUpdatedLabel(value) || 'Updated date unavailable';
@@ -73,7 +74,7 @@ export function ArchivedChatsSection() {
           <ArrowLeft size={14} aria-hidden="true" style={{ marginInlineEnd: 6 }} />
           Privacy
         </SettingsSectionLink>
-        <PaneTitle className="mt-3 mb-1">Archived chats</PaneTitle>
+        <PaneTitle className="mt-3 mb-1">{settingsRowName('archivedChats')}</PaneTitle>
         <p style={{ margin: 0, color: 'var(--text-3)', fontSize: 12 }}>
           Restore chats to the sidebar or move them to Recently deleted.
         </p>

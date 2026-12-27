@@ -88,13 +88,15 @@ type StripePaymentsModule = typeof import('@features/billing/services/stripe-pay
 
 const user = { id: 'user-1', email: 'ada@example.com' };
 
+const openSettings = vi.fn();
+
 function Harness({ subscription }: { subscription: SubscriptionPlan | null }) {
   const { openUpgradeDialog, upgradeDialogs } = useUpgradePlanFlow({
     user,
     subscription,
     currentTier: subscription?.tier ?? 'free',
     billingPolicyReady: true,
-    openSettings: vi.fn(),
+    openSettings,
   });
   return (
     <>
@@ -130,6 +132,17 @@ describe('useUpgradePlanFlow', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
+
+  it.each(['manual', 'apple', 'google'] as const)(
+    'opens Billing, which names the owner, in place of plan cards for a %s plan',
+    (source) => {
+      render(<Harness subscription={{ ...FREE, tier: 'premium', subscription_source: source }} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
+
+      expect(openSettings).toHaveBeenCalledWith('billing');
+      expect(screen.queryByTestId('plan-dialog')).toBeNull();
+    },
+  );
 
   it('sends an account that redeemed an access code straight to checkout', async () => {
     pickPremium('Upgrade to Premium');

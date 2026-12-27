@@ -8,6 +8,7 @@ import { conversationHref } from '@shared/components/layout/sidebar-session-acti
 import { humanizeToolName } from '@/features/chat/components/messages/ToolTimeline';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useApprovalHistory } from '../hooks/use-settings-queries';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const PAGE_SIZE = 20;
 
@@ -30,7 +31,7 @@ export function ApprovalHistoryPanel() {
     <section className="space-y-3" aria-labelledby="approval-history-heading">
       <div>
         <h3 id="approval-history-heading" className="text-h3 text-foreground">
-          Approval history
+          {settingsRowName('approvalHistory')}
         </h3>
         <p className="mt-1 text-xs text-muted-foreground">
           Tool requests you allowed or denied in chats, newest first.

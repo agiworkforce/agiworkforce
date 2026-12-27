@@ -5,6 +5,7 @@ import {
   createError,
   formatErrorForChat,
   getFriendlyError,
+  getFriendlyErrorByCode,
   isAppError,
   isMissingPagePartError,
   toAppError,
@@ -104,6 +105,19 @@ describe('getFriendlyError', () => {
     expect(getFriendlyError(new Error('429 rate limit, retry after 30s.')).suggestion).toContain(
       '30s',
     );
+  });
+
+  it('marks every suggestion that sends to support, so a screen with its own support line can leave it out', () => {
+    const all = [
+      ...Object.values(ErrorCode).map((code) => getFriendlyErrorByCode(code)),
+      ...['boom', 'timed out', '500', 'fetch failed', '429'].map((text) =>
+        getFriendlyError(new Error(text)),
+      ),
+    ];
+    expect(all.filter((friendly) => friendly.suggestsSupport).length).toBeGreaterThan(0);
+    for (const { suggestion, suggestsSupport } of all) {
+      expect(suggestsSupport ?? false, suggestion).toBe(/contact support/i.test(suggestion ?? ''));
+    }
   });
 
   it('never echoes the raw error text back to the user', () => {

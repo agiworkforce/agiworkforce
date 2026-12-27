@@ -6,6 +6,7 @@ import { SettingsSectionLink } from '../components/SettingsSectionLink';
 import { formatDaysAgo } from '@agiworkforce/utils/format';
 import { PaneTitle } from '@shared/components/PaneTitle';
 import { EmptyState } from '@agiworkforce/ui';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 function formatUpdatedAt(value: string): string {
   const ago = formatDaysAgo(value);
@@ -45,7 +46,7 @@ export function DeletedChatsSection() {
           <ArrowLeft size={14} aria-hidden="true" style={{ marginInlineEnd: 6 }} />
           Privacy
         </SettingsSectionLink>
-        <PaneTitle className="mt-3 mb-1">Recently deleted</PaneTitle>
+        <PaneTitle className="mt-3 mb-1">{settingsRowName('recentlyDeleted')}</PaneTitle>
         <p style={{ margin: 0, color: 'var(--text-3)', fontSize: 12 }}>
           Deleted chats stay here for 30 days. Restoring puts one back where it was, without its
           share links or published pages.

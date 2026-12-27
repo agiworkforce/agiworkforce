@@ -99,7 +99,7 @@ test.describe('GitHub return pages', () => {
       '/github/installed?code=entry-check-code&installation_id=1&setup_action=install',
     );
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Finish in Mobile');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Finish in AGI Mobile');
     await expect(page.getByText('Nothing was linked here.', { exact: false })).toBeVisible();
     await expect.poll(() => new URL(page.url()).search).toBe('');
     await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer');

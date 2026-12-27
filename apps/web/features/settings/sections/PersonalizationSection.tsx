@@ -29,6 +29,8 @@ import {
 import { PaneTitle } from '@shared/components/PaneTitle';
 import { SettingsPreferenceRow } from '../components/SettingsPreferenceRow';
 import { MemorySection } from './MemorySection';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
+import { translateUi } from '@agiworkforce/ui/translate';
 
 const ABOUT_YOU_NAMESPACE = 'general';
 
@@ -376,7 +378,7 @@ export function PersonalizationSection() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <PaneTitle>Personalization</PaneTitle>
+        <PaneTitle>{translateUi('settings', 'nav.personalization', 'Personalization')}</PaneTitle>
         <SaveStatus
           loaded={loaded}
           loadError={loadError}
@@ -393,7 +395,7 @@ export function PersonalizationSection() {
         </h2>
         <SelectRow
           id="personalization-response-style"
-          label="Response style"
+          label={settingsRowName('responseStyle')}
           hint="The overall voice AGI answers in."
           value={responses.style}
           options={RESPONSE_STYLES}
@@ -402,7 +404,7 @@ export function PersonalizationSection() {
         />
         <SelectRow
           id="personalization-preferred-length"
-          label="Response length"
+          label={settingsRowName('responseLength')}
           value={responses.preferredLength}
           options={PREFERRED_LENGTHS}
           disabled={disabled}
@@ -410,7 +412,7 @@ export function PersonalizationSection() {
         />
         <SelectRow
           id="personalization-technical-level"
-          label="Technical level"
+          label={settingsRowName('technicalLevel')}
           value={responses.technicalLevel}
           options={TECHNICAL_LEVELS}
           disabled={disabled}
@@ -418,7 +420,7 @@ export function PersonalizationSection() {
         />
         <SelectRow
           id="personalization-preferred-formatting"
-          label="Preferred formatting"
+          label={settingsRowName('preferredFormatting')}
           value={responses.preferredFormatting}
           options={PREFERRED_FORMATTINGS}
           disabled={disabled}
@@ -428,7 +430,7 @@ export function PersonalizationSection() {
         />
         <SelectRow
           id="personalization-response-language"
-          label="Response language"
+          label={settingsRowName('responseLanguage')}
           value={responses.responseLanguage}
           options={[
             { value: RESPONSE_LANGUAGE_AUTO, label: 'Match my message' },
@@ -458,7 +460,7 @@ export function PersonalizationSection() {
           <SelectRow
             key={trait.key}
             id={`personalization-trait-${trait.key}`}
-            label={trait.label}
+            label={settingsRowName(trait.key)}
             value={responseStyleTraitLevel(responses[trait.key])}
             options={RESPONSE_STYLE_TRAIT_LEVELS}
             disabled={disabled}
@@ -489,7 +491,7 @@ export function PersonalizationSection() {
           </h2>
           <Switch
             checked={instructionsEnabled}
-            aria-label="Apply instructions for AGI"
+            aria-label={settingsRowName('applyInstructions')}
             disabled={disabled}
             onCheckedChange={(next) => {
               markDirty();
@@ -527,7 +529,7 @@ export function PersonalizationSection() {
           About you
         </h2>
         <SettingsPreferenceRow
-          label="What should AGI call you?"
+          label={settingsRowName('callYou')}
           hint="Leave empty to skip names."
           hintId="personalization-preferred-name-hint"
           htmlFor="personalization-preferred-name"
@@ -549,7 +551,7 @@ export function PersonalizationSection() {
         </SettingsPreferenceRow>
         <SelectRow
           id="personalization-work"
-          label="What best describes your work?"
+          label={settingsRowName('yourWork')}
           value={workDescription}
           options={[
             { value: '', label: 'Select a role...' },
@@ -563,7 +565,7 @@ export function PersonalizationSection() {
         />
         <div className="flex flex-col gap-1.5">
           <label htmlFor="personalization-about-you" className="text-sm text-foreground">
-            More about you
+            {settingsRowName('moreAboutYou')}
           </label>
           <p id="personalization-about-you-hint" className="text-xs text-muted-foreground">
             Interests, values or background AGI should keep in mind.

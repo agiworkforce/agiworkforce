@@ -20,6 +20,8 @@ import {
   FormLabel,
   FormMessage,
 } from '@shared/ui/Form';
+import { interpolate } from '@agiworkforce/ui/translate';
+import { AUTH_PASSWORD_MIN_LENGTH, AUTH_PASSWORD_RULE_COPY } from '@/features/auth/authContract';
 import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { Save, Key, Eye, EyeOff } from 'lucide-react';
 import {
@@ -30,6 +32,7 @@ import type {
   SecuritySettingsFormData,
   ChangePasswordFormData,
 } from '@features/settings/schemas/settings-validation';
+import { SettingName } from '@/features/settings/components/SettingName';
 
 interface TwoFactorPanelProps {
   securityForm: UseFormReturn<SecuritySettingsFormData>;
@@ -64,7 +67,9 @@ export const TwoFactorPanel: React.FC<TwoFactorPanelProps> = ({
             name="session_timeout"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-foreground">Sign out after inactivity</FormLabel>
+                <FormLabel className="text-foreground">
+                  <SettingName id="inactivitySignOut" />
+                </FormLabel>
                 <Select
                   value={field.value.toString()}
                   onValueChange={(value) => field.onChange(parseInt(value))}
@@ -206,7 +211,9 @@ export function PasswordPanel({
                   </button>
                 </div>
                 <FormDescription className="text-xs">
-                  Min 8 characters with uppercase, lowercase, number, and special character
+                  {interpolate(AUTH_PASSWORD_RULE_COPY.label, {
+                    minimum: AUTH_PASSWORD_MIN_LENGTH,
+                  })}
                 </FormDescription>
                 <FormMessage />
               </FormItem>

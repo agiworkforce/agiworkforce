@@ -1,4 +1,7 @@
+import type { Metadata } from 'next';
 import { ExpiredShareBanner } from '@/features/chat/components/share/ExpiredShareBanner';
+
+export const metadata: Metadata = { title: 'Shared conversation unavailable' };
 
 export default function SharedConversationNotFound() {
   return (

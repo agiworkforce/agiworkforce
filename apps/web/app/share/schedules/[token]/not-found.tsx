@@ -1,4 +1,7 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+
+export const metadata: Metadata = { title: 'Shared schedule unavailable' };
 
 export default function SharedScheduleNotFound() {
   return (

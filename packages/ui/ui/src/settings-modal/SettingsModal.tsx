@@ -161,12 +161,16 @@ function matchesNavSection(entry: SearchableNavEntry, matches: TextMatch): boole
   return keywords.some(matches);
 }
 
+function namesOf(field: SettingsNavField): string[] {
+  return field.englishLabel ? [field.label, field.englishLabel] : [field.label];
+}
+
 function matchingNavField(
   entry: SearchableNavEntry,
   matches: TextMatch,
 ): SettingsNavField | undefined {
-  return entry.fields?.find(
-    (field) => matches(field.label) || (field.keywords ?? []).some(matches),
+  return entry.fields?.find((field) =>
+    [...namesOf(field), ...(field.keywords ?? [])].some(matches),
   );
 }
 
@@ -190,20 +194,32 @@ function navFieldToReveal(
   return matchingNavField(entry, matches);
 }
 
+/** A row whose control has a name of its own, such as "Delete" beside "Delete account". */
+const ROW_NAME_SELECTOR = 'h1, h2, h3, h4, p, span, div, legend, button, a';
 const REVEALABLE_CONTROL_SELECTOR =
   'input, select, textarea, button, [role="switch"], [role="combobox"], [role="radiogroup"]';
 
-function findControlByLabel(root: HTMLElement | null, label: string): HTMLElement | undefined {
+function findControlByLabel(
+  root: HTMLElement | null,
+  labels: readonly string[],
+): HTMLElement | undefined {
   if (!root) return undefined;
-  const named = Array.from(root.querySelectorAll<HTMLElement>('[aria-label]')).filter(
-    (node) => node.getAttribute('aria-label') === label,
+  const isNamed = (text: string | null | undefined) => labels.includes(text?.trim() ?? '');
+  const named = Array.from(root.querySelectorAll<HTMLElement>('[aria-label]')).filter((node) =>
+    isNamed(node.getAttribute('aria-label')),
   );
   const labelled = Array.from(root.querySelectorAll('label'))
-    .filter((node) => node.textContent?.trim() === label)
+    .filter((node) => isNamed(node.textContent))
     .map((node) => node.control)
     .filter((control): control is HTMLElement => control instanceof HTMLElement);
   const candidates = [...named, ...labelled];
-  return candidates.find((node) => node.matches(REVEALABLE_CONTROL_SELECTOR)) ?? candidates[0];
+  return (
+    candidates.find((node) => node.matches(REVEALABLE_CONTROL_SELECTOR)) ??
+    candidates[0] ??
+    Array.from(root.querySelectorAll<HTMLElement>(ROW_NAME_SELECTOR)).find(
+      (node) => node.childElementCount === 0 && isNamed(node.textContent),
+    )
+  );
 }
 
 const ALL_NAV_ENTRIES: NavEntry[] = [
@@ -2149,7 +2165,7 @@ export function SettingsModal({
   const [navSearch, setNavSearch] = useState('');
   const [fieldToReveal, setFieldToReveal] = useState<{
     section: string;
-    label: string;
+    labels: string[];
     afterPrompt: boolean;
   } | null>(null);
   const [customConnectorOpen, setCustomConnectorOpen] = useState(Boolean(openCustomConnector));
@@ -2220,7 +2236,7 @@ export function SettingsModal({
 
   useEffect(() => {
     if (!fieldToReveal || fieldToReveal.section !== activeSection) return;
-    const control = findControlByLabel(paneRef.current, fieldToReveal.label);
+    const control = findControlByLabel(paneRef.current, fieldToReveal.labels);
     if (control) scrollWithinColumn(control, 'center');
     const focusControl = () => {
       control?.focus({ preventScroll: true });
@@ -2353,7 +2369,7 @@ export function SettingsModal({
     const openSection = (afterPrompt: boolean) => {
       onSectionChange(field?.section ?? key);
       setFieldToReveal(
-        field && !field.section ? { section: key, label: field.label, afterPrompt } : null,
+        field && !field.section ? { section: key, labels: namesOf(field), afterPrompt } : null,
       );
     };
     if (key === activeSection && !field?.section) {
@@ -2368,6 +2384,7 @@ export function SettingsModal({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         ref={dialogRef}
+        data-touch-area=""
         hideCloseButton
         disableAnimation={disableAnimation}
         aria-describedby={undefined}
@@ -2378,7 +2395,7 @@ export function SettingsModal({
         className={cn(
           'flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-clip rounded-none border-border bg-background p-0 shadow-e4 cramped:max-h-none cramped:border-0 roomy:h-[min(90vh,800px)]',
           sizeClasses.dialog,
-          "roomy:flex-row roomy:rounded-xl pointer-coarse:[&_[role=switch][data-state]]:relative pointer-coarse:[&_[role=switch][data-state]]:after:absolute pointer-coarse:[&_[role=switch][data-state]]:after:inset-x-0 pointer-coarse:[&_[role=switch][data-state]]:after:-inset-y-2.5 pointer-coarse:[&_[role=switch][data-state]]:after:content-[''] pointer-coarse:[&_select]:min-h-11",
+          'roomy:flex-row roomy:rounded-xl',
         )}
       >
         <nav
@@ -2406,7 +2423,7 @@ export function SettingsModal({
           <div
             ref={navRef}
             data-testid="settings-nav-scroll-region"
-            className="relative flex min-h-0 flex-1 flex-row gap-1 overflow-x-auto overscroll-contain px-2 pb-1 roomy:flex-col roomy:gap-0 roomy:overflow-x-visible roomy:overflow-y-auto roomy:px-0 roomy:pb-0"
+            className="relative flex min-h-0 flex-1 flex-row gap-1 overflow-x-auto overscroll-contain px-2 pb-1 pointer-coarse:-mt-0.5 pointer-coarse:pt-0.5 roomy:flex-col roomy:gap-0 roomy:overflow-x-visible roomy:overflow-y-auto roomy:px-0 roomy:pb-0"
           >
             <div
               aria-hidden="true"

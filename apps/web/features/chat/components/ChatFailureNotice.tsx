@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useUiTranslation } from '@agiworkforce/ui';
+import { Button, useUiTranslation } from '@agiworkforce/ui';
 import { getFriendlyError, isMissingPagePartError } from '@agiworkforce/utils';
 
 import { networkErrorMessage } from '@/lib/user-error-message';
@@ -104,38 +104,12 @@ export function ChatFailureNotice({ error, onRetry, homeHref = '/chat' }: ChatFa
             flexWrap: 'wrap',
           }}
         >
-          <button
-            type="button"
-            onClick={recover}
-            style={{
-              minHeight: 32,
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--settings-border)',
-              background: 'var(--chat-accent-primary)',
-              color: 'var(--chat-accent-on-primary)',
-              padding: 'var(--space-2) var(--space-4)',
-              fontSize: 14,
-              cursor: 'pointer',
-            }}
-          >
+          <Button type="button" onClick={recover} className="pointer-coarse:min-h-11">
             {label}
-          </button>
-          <a
-            href={homeHref}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              minHeight: 32,
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--settings-border)',
-              color: 'var(--text-2)',
-              padding: 'var(--space-2) var(--space-4)',
-              fontSize: 14,
-              textDecoration: 'none',
-            }}
-          >
-            {t('chatFailure.backToChat', 'Back to chat')}
-          </a>
+          </Button>
+          <Button asChild variant="outline" className="pointer-coarse:min-h-11">
+            <a href={homeHref}>{t('chatFailure.backToChat', 'Back to chat')}</a>
+          </Button>
         </div>
         {error.digest && (
           <p style={{ marginTop: 'var(--space-4)', fontSize: 12, color: 'var(--text-3)' }}>

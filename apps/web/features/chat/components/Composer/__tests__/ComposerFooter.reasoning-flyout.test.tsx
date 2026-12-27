@@ -354,11 +354,13 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => ({
     valueLabel?: string;
     thumbAriaLabel?: string;
     thumbAriaDescribedBy?: string;
+    rangeClassName?: string;
     onValueChange?: (value: number[]) => void;
     onValueCommit?: (value: number[]) => void;
   }) => (
     <input
       type="range"
+      data-fill={props.rangeClassName}
       value={props.value?.[0] ?? 0}
       min={props.min}
       max={props.max}
@@ -493,6 +495,12 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
     expect(screen.getByRole('button', { name: /, change model$/ })).not.toHaveTextContent(
       EFFORT_LABEL.medium,
     );
+  });
+
+  it('fills the effort slider with the one blue of the app, the blue of Send', () => {
+    sel.id = 'fixture-six-level';
+    render(<ComposerFooter />);
+    expect(effortSlider()).toHaveAttribute('data-fill', 'bg-[var(--chat-accent-primary)]');
   });
 
   it('names each level by its API value and describes it in one plain line', () => {

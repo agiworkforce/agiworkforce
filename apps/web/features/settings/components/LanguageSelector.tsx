@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SELECTABLE_LANGUAGES } from '@/app/i18n/index';
 import { SETTINGS_SELECT_CLASS } from './SettingsPreferenceRow';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 export function LanguageSelector({ describedBy }: { describedBy?: string }) {
   const { i18n } = useTranslation('settings');
@@ -20,7 +21,7 @@ export function LanguageSelector({ describedBy }: { describedBy?: string }) {
     <select
       value={i18n.language}
       onChange={handleChange}
-      aria-label="Display language"
+      aria-label={settingsRowName('displayLanguage')}
       aria-describedby={describedBy}
       className={SETTINGS_SELECT_CLASS}
     >

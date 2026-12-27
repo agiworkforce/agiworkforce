@@ -113,7 +113,10 @@ function appRows(): string[] {
     />,
   );
   for (const keys of container.querySelectorAll('kbd')) keys.remove();
-  const labels = Array.from(container.querySelectorAll('button'), (row) => row.textContent ?? '');
+  const labels = Array.from(
+    container.querySelectorAll('button, a'),
+    (row) => row.textContent ?? '',
+  );
   const more = labels.indexOf(englishResources.chat.sidebar.navMore);
   return labels.slice(0, more + 1).filter((label) => label !== '');
 }

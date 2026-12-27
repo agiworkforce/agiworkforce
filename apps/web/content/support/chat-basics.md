@@ -13,7 +13,9 @@ scope: public
 
 Open the chat surface and type. A new conversation begins with the first
 message you send; nothing is created before that. Shift+Cmd/Ctrl+O starts a new
-conversation from anywhere in the app. Cmd/Ctrl+B shows or hides the sidebar.
+conversation from anywhere in the app; in Code it starts a Code chat.
+Cmd/Ctrl+B shows or hides the sidebar, also while you write. Double-press a chat
+in the sidebar to rename it.
 
 ## Choose how the answer is written
 
@@ -73,9 +75,10 @@ animation in streaming responses and other interface elements. **Chat font**
 changes the typeface of message text to Sans, Serif or Dyslexic friendly, and
 code stays monospace. **Chat text size** runs from Small to Large.
 
-**Display Language**, in General, translates marketing pages, device sign-in, and
-the app's navigation: the sidebar, menus, and the composer's own labels.
-Settings field labels and your conversations are unaffected.
+**Display language**, in General, translates the public pages, device sign-in, the
+app's navigation, the command menu, the composer's own labels, the form of a
+scheduled task and the names of most settings. Explanations stay in English, and
+your conversations are unaffected.
 
 ## When a chat will not load
 

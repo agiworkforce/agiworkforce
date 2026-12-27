@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
@@ -219,5 +219,145 @@ describe('the app shell gives assistive tech one map of the page', () => {
       }
     }
     expect(unnamed).toEqual([]);
+  });
+});
+
+const ROUTE_SCREEN = /^(page|error|not-found)\.tsx$/;
+/** Development screens, which production does not serve. */
+const UNSERVED = 'app/dev/';
+/** Wrappers that put context around a screen; what they draw beside it is not its content. */
+const CONTEXT_ONLY = /(Provider|Providers|Boundary)$/;
+
+function rendersSkipTarget(node: ts.Node): boolean {
+  if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+    const id = node.attributes.properties.find(
+      (property) => ts.isJsxAttribute(property) && property.name.getText() === 'id',
+    ) as ts.JsxAttribute | undefined;
+    if (id?.initializer && /['"]main-content['"]/.test(id.initializer.getText())) return true;
+  }
+  return ts.forEachChild(node, rendersSkipTarget) ?? false;
+}
+
+/** The modules a file draws from: its components, the ones it loads later, and its re-exports. */
+function drawnModules(file: string, sourceFile: ts.SourceFile): string[] {
+  const imported = importsOf(sourceFile);
+  const drawn = new Set<string>();
+  const add = (specifier: string | undefined) => {
+    const target = specifier ? resolveImport(file, specifier) : null;
+    if (target) drawn.add(target);
+  };
+  const component = (name: string) => {
+    if (/^[A-Z]/.test(name) && !CONTEXT_ONLY.test(name)) add(imported.get(name));
+  };
+  const visit = (node: ts.Node): void => {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      component(node.tagName.getText().split('.')[0]!);
+    } else if (ts.isCallExpression(node)) {
+      const [argument] = node.arguments;
+      if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+        if (argument && ts.isStringLiteralLike(argument)) add(argument.text);
+      } else if (ts.isIdentifier(node.expression)) component(node.expression.text);
+    } else if (ts.isExportDeclaration(node) && node.moduleSpecifier) {
+      add((node.moduleSpecifier as ts.StringLiteral).text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return [...drawn];
+}
+
+interface Screen {
+  drawn: string[];
+  target: boolean;
+}
+
+const screens = new Map<string, Screen>();
+
+function screenOf(file: string): Screen {
+  const known = screens.get(file);
+  if (known) return known;
+  const sourceFile = parse(file);
+  const screen = {
+    drawn: drawnModules(file, sourceFile),
+    target: rendersSkipTarget(sourceFile),
+  };
+  screens.set(file, screen);
+  return screen;
+}
+
+function reachesSkipTarget(files: string[]): boolean {
+  const seen = new Set(files);
+  const queue = [...files];
+  for (let file = queue.pop(); file; file = queue.pop()) {
+    const screen = screenOf(file);
+    if (screen.target) return true;
+    for (const next of screen.drawn) {
+      if (seen.has(next)) continue;
+      seen.add(next);
+      queue.push(next);
+    }
+  }
+  return false;
+}
+
+/** The components a layout puts around its screens. What it draws instead of them does not count. */
+function framesOf(layout: string): string[] {
+  const sourceFile = parse(layout);
+  const imported = importsOf(sourceFile);
+  const frames: string[] = [];
+  const visit = (node: ts.Node, around: string[]): void => {
+    if (ts.isJsxExpression(node) && node.expression?.getText() === 'children') {
+      frames.push(...around);
+    }
+    const inside = ts.isJsxElement(node)
+      ? [...around, node.openingElement.tagName.getText()]
+      : around;
+    ts.forEachChild(node, (child) => visit(child, inside));
+  };
+  visit(sourceFile, []);
+  return frames.flatMap((name) => {
+    const specifier = CONTEXT_ONLY.test(name) ? undefined : imported.get(name);
+    return (specifier && resolveImport(layout, specifier)) || [];
+  });
+}
+
+function withFrames(screen: string): string[] {
+  const files = [screen];
+  for (let dir = dirname(screen); dir !== resolve(webRoot, 'app'); dir = dirname(dir)) {
+    const layout = join(dir, 'layout.tsx');
+    if (existsSync(layout)) files.push(...framesOf(layout));
+  }
+  return files;
+}
+
+const onlyRedirects = (file: string) => {
+  const source = readFileSync(file, 'utf8');
+  return screenOf(file).drawn.length === 0 && /\b(redirect|permanentRedirect)\(/.test(source);
+};
+
+describe('the skip link of every screen leads to its content', () => {
+  const served = sourceFiles(resolve(webRoot, 'app')).filter(
+    (file) => ROUTE_SCREEN.test(basename(file)) && !relative(webRoot, file).startsWith(UNSERVED),
+  );
+
+  it('reads the public site, the app and both consoles', () => {
+    const names = served.map((file) => relative(webRoot, file));
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'app/page.tsx',
+        'app/chat/page.tsx',
+        'app/workspace/page.tsx',
+        'app/admin/page.tsx',
+        'app/error.tsx',
+        'app/not-found.tsx',
+      ]),
+    );
+  });
+
+  it('finds the target in what each of them draws', () => {
+    const lost = served
+      .filter((file) => !onlyRedirects(file) && !reachesSkipTarget(withFrames(file)))
+      .map((file) => relative(webRoot, file));
+    expect(lost).toEqual([]);
   });
 });

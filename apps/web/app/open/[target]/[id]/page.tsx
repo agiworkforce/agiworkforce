@@ -9,11 +9,6 @@ import { appPageMetadata } from '@/features/chat/lib/conversation-document-title
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  ...appPageMetadata('Opening link'),
-  robots: { index: false, follow: false },
-};
-
 interface Props {
   params: Promise<{ target: string; id: string }>;
 }
@@ -26,10 +21,20 @@ function safeDecode(value: string): string | null {
   }
 }
 
-export default async function ProductLinkRoute({ params }: Props) {
+async function readLink({ params }: Props) {
   const { target, id: rawId } = await params;
   const id = safeDecode(rawId);
   if (!isProductLinkTarget(target) || id === null || !isProductLinkId(id)) notFound();
+  return { target, id };
+}
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  await readLink(props);
+  return { ...appPageMetadata('Opening link'), robots: { index: false, follow: false } };
+}
+
+export default async function ProductLinkRoute(props: Props) {
+  const { target, id } = await readLink(props);
 
   const scoped = await getCurrentUserRlsDb();
   if (!scoped) {

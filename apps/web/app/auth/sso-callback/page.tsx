@@ -11,7 +11,15 @@ import {
   readAuthRouteContext,
 } from '@/features/auth/authRoutes';
 import { classifyProviderCallbackError } from '@/lib/auth/error-taxonomy';
+import { buildMetadata } from '@/lib/seo/metadata';
 import { postAuthDestination } from '@/features/auth/postAuthDestination';
+
+export const metadata = buildMetadata({
+  title: 'Finishing sign-in',
+  description: 'The last step of signing in.',
+  path: '/auth/sso-callback',
+  robots: { index: false },
+});
 
 export default async function SsoCallbackPage({
   searchParams,

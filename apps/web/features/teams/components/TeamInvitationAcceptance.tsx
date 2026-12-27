@@ -159,7 +159,7 @@ export function TeamInvitationAcceptance() {
             </p>
             {completion.action === 'accept' ? (
               <a href={settingsSectionPath('team')} className="s-btn">
-                Open team settings
+                Open workspace settings
               </a>
             ) : (
               <Action href="/">Return to AGI</Action>

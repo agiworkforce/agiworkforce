@@ -66,7 +66,7 @@ describe('published artifact cookie admission', () => {
   it('keeps public content and metadata independent of cookie admission', async () => {
     mocks.publicArtifact.mockResolvedValue({ ...artifact, visibility: 'public' });
     await expect(Page(props)).resolves.toBeTruthy();
-    expect((await generateMetadata(props)).title).toBe('Shared artifact - AGI');
+    expect((await generateMetadata(props)).title).toBe('Shared artifact');
     expect(mocks.cookieReader).not.toHaveBeenCalled();
     expect(mocks.headers).not.toHaveBeenCalled();
   });
@@ -94,7 +94,7 @@ describe('published artifact cookie admission', () => {
     expect((await Page(props)).type).toBe(UnavailableArtifact);
     expect(mocks.orgArtifact).not.toHaveBeenCalled();
     expect(mocks.invitedArtifact).not.toHaveBeenCalled();
-    expect((await generateMetadata(props)).title).toBe('Published artifact - AGI');
+    expect((await generateMetadata(props)).title).toBe('Published artifact');
   });
 
   it('preserves the invite-only explanation for an unadmitted viewer', async () => {

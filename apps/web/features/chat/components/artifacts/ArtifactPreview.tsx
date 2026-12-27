@@ -694,6 +694,7 @@ export function ArtifactPreview({
   const isStoredArtifact = useArtifactsStore((s) => s.artifacts.some((a) => a.id === artifact.id));
   const editRequested = useArtifactsStore((s) => s.editRequestedArtifactId === artifact.id);
   const clearEditRequest = useArtifactsStore((s) => s.clearEditRequest);
+  const keepOpenedCode = useArtifactsStore((s) => s.keepOpenedCode);
   const [viewedVersionIndex, setViewedVersionIndex] = useState<number | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [changesShownFor, setChangesShownFor] = useState<string | null>(null);
@@ -760,8 +761,9 @@ export function ArtifactPreview({
       };
       liveDraft.current = next;
       setDraftSnapshot(next);
+      keepOpenedCode(artifact.id);
     },
-    [artifact.content, artifact.id, currentDraft?.session, draftOwner],
+    [artifact.content, artifact.id, currentDraft?.session, draftOwner, keepOpenedCode],
   );
   const [editorFocusRequest, setEditorFocusRequest] = useState(0);
   const [editRequestMode, setEditRequestMode] = useState(false);
@@ -1261,6 +1263,11 @@ export function ArtifactPreview({
     saveArtifactEdit,
   ]);
 
+  // A comment is kept with the file in the account, so there has to be one.
+  useEffect(() => {
+    if (commentsOpen) keepOpenedCode(artifact.id);
+  }, [artifact.id, commentsOpen, keepOpenedCode]);
+
   const saveArtifactContent = useCallback(
     (next: string) => void saveArtifactEdit(artifact.id, next),
     [artifact.id, saveArtifactEdit],
@@ -1281,8 +1288,16 @@ export function ArtifactPreview({
       };
       liveDraft.current = next;
       setDraftSnapshot(next);
+      keepOpenedCode(artifact.id);
     },
-    [activeContent, artifact.content, artifact.id, draftOwner, renderedDraftEventEpoch],
+    [
+      activeContent,
+      artifact.content,
+      artifact.id,
+      draftOwner,
+      keepOpenedCode,
+      renderedDraftEventEpoch,
+    ],
   );
 
   useEffect(() => {
