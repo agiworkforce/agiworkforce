@@ -31,6 +31,17 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - On a phone, a notice moves up with the message box when the keyboard opens, and closing the list no longer opens a hint about a keyboard shortcut.
 - Without a connection the start page says so once and no longer offers a Retry that cannot work.
 
+## [Unreleased, phone app], 2026-12-27
+
+### Changed
+
+- The iPhone and Android app moves to the current version of its toolkit, Expo SDK 58, and is set up for Apple's iOS 27 kit, which Apple asks of every iPhone app from April 2027. It looks and works as before, on the same phones as before.
+- Before it can go to the stores it must be built once on a Mac and looked at on a real iPhone and a real Android phone. The store guide, `docs/runbooks/mobile-store-first-release.md`, sections 4.3 and 11.1, lists what to check.
+
+### Fixed
+
+- After a log out on the phone, the last sign-in token of the account that left is gone from the phone as well, also when the sign-in service could not be reached. With several accounts on one phone, only the token of the account on screen is kept.
+
 ## [Unreleased, Council], 2026-12-26
 
 ### Added

@@ -80544,7 +80544,7 @@
    "how_it_should_work": [
     "Electron is pinned at ^44.10.2 (apps/desktop/package.json:168).",
     "The desktop treats localhost names as a special case (apps/desktop/electron/config.ts:36-39).",
-    "Mobile is Expo ~57.0.33 (apps/mobile/package.json:87).",
+    "Mobile is Expo ~58.1.4 (apps/mobile/package.json:89).",
     "The CLI uses ratatui 0.30 and crossterm 0.29 (apps/cli/Cargo.toml:83-84), with an app-server entry point (apps/cli/src/app_server.rs:1).",
     "Not verified: the privileged main process boundaries beyond these lines."
    ],

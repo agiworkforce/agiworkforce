@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform + security
-Last updated: 2026-12-21
+Last updated: 2026-12-27
 
 GitHub withdrew the http-cache-semantics advisory on 2026-10-28 and the braces
 advisory on 2026-10-23. Their audit ignores and policy exceptions are removed.

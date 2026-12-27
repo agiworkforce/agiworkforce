@@ -5534,7 +5534,7 @@
  },
  {
   "page": "SURF-mobile",
-  "fact": "Mobile is an Expo SDK 57 / React Native 0.86 / React 19 app, package @agiworkforce/mobile, entry index.ts then expo-router/entry",
+  "fact": "Mobile is an Expo SDK 58 / React Native 0.88 / React 19 app, package @agiworkforce/mobile, entry index.ts then expo-router/entry",
   "basis": "code",
   "evidence": [
    "apps/mobile/package.json",

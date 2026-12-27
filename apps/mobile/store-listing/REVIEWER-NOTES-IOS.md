@@ -266,9 +266,9 @@ false:
   time, and `src/features/billing/mobileIapService.ts` refuses catalog and
   verify calls and never reads the App Store storefront, so the app never calls
   `/api/mobile/iap/*`.
-- The purchase client library `expo-iap` (5.8.3, `package.json`) is still linked
-  into the binary and its config plugin is still registered in `app.config.js`,
-  so the StoreKit framework is present, but nothing calls it.
+- The purchase client library `expo-iap` (`package.json`) is still linked into
+  the binary and its config plugin is still registered in `app.config.js`, so
+  the StoreKit framework is present, but nothing calls it.
 - On the server, the `/api/mobile/iap/*` routes (owner
   `apps/web/lib/server/mobile-iap-catalog.ts`) stay off unless the deployment
   sets `MOBILE_IAP_ENABLED`. This version never calls them either way.

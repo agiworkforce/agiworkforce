@@ -21,7 +21,7 @@ import {
 } from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useNavigation, useLocalSearchParams } from 'expo-router';
+import { useCanGoBack, useRouter, useNavigation, useLocalSearchParams } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Building2, FolderOpen, UserRound, X } from 'lucide-react-native';
@@ -509,7 +509,8 @@ export default function ChatTabScreen() {
   const params = useLocalSearchParams<{ from?: string }>();
   const startedFromProject = openedFromProject(params.from);
   const drawerNavigation = startedFromProject ? navigation.getParent() : undefined;
-  const backToProject = startedFromProject && (drawerNavigation?.canGoBack() ?? false);
+  const canGoBack = useCanGoBack();
+  const backToProject = startedFromProject && canGoBack;
   const handleBackToProject = useCallback(() => {
     void speechOwner?.stop().catch(() => undefined);
     drawerNavigation?.goBack();
@@ -520,8 +521,8 @@ export default function ChatTabScreen() {
   const openThread = useCallback(
     (conversationId: string) => {
       if (startedFromProject) router.setParams({ from: undefined });
-      if (backToProject) {
-        drawerNavigation?.goBack();
+      if (drawerNavigation?.canGoBack()) {
+        drawerNavigation.goBack();
         router.push({
           pathname: '/(app)/chat/[id]',
           params: { id: conversationId, from: PROJECT_ORIGIN },
@@ -530,7 +531,7 @@ export default function ChatTabScreen() {
       }
       router.push(`/(app)/chat/${conversationId}` as Parameters<typeof router.push>[0]);
     },
-    [backToProject, drawerNavigation, router, startedFromProject],
+    [drawerNavigation, router, startedFromProject],
   );
   const greetingTime = useGreetingTime();
   const greetingName = useGreetingName();

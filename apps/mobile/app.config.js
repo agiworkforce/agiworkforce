@@ -396,8 +396,8 @@ const config = {
           // since 2026-08-31. The compile SDK and build tools follow Expo's
           // defaults, because the SDK's own libraries need them.
           targetSdkVersion: 36,
-          // Release builds are minified. These two libraries call their Kotlin
-          // classes by name from C++ and ship no rule of their own for them.
+          // Release builds are minified, and the native code of these two
+          // libraries finds its classes by name. llama.rn ships no rule for that.
           extraProguardRules: [
             '-keep class com.rnllama.** { *; }',
             '-keep class com.swmansion.rnexecutorch.** { *; }',

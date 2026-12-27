@@ -177,9 +177,11 @@ updates:
       - dependency-name: 'react-native-gesture-handler'
       - dependency-name: 'jest-expo'
       - dependency-name: 'babel-preset-expo'
-      # @clerk/expo 4.11 moves AuthView into @clerk/expo-native-components, which
-      # needs a native build; held on ~4.10 until that build is ready.
+      # The two halves of the Clerk SDK in the phone app share one token and one list of
+      # sessions: they move together, with the log out tests and a new native build.
       - dependency-name: '@clerk/expo'
+        update-types: ['version-update:semver-minor']
+      - dependency-name: '@clerk/expo-native-components'
         update-types: ['version-update:semver-minor']
       # react-test-renderer is pinned exactly by the root override to match react.
       - dependency-name: 'react-test-renderer'

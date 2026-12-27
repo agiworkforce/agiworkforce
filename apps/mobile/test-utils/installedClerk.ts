@@ -41,6 +41,7 @@ export function fakeSignInService() {
   let sessions: { id: string; userId: string; status?: 'active' | 'pending' }[] = [];
   let mode: ServiceMode = 'answers';
   let release: (() => void)[] = [];
+  let opened: string | null = null;
   const requests: string[] = [];
 
   const jwt = (sessionId: string, userId: string) => {
@@ -85,7 +86,7 @@ export function fakeSignInService() {
     sessions: sessions.map(session),
     sign_in: null,
     sign_up: null,
-    last_active_session_id: sessions[0]?.id ?? null,
+    last_active_session_id: (sessions.find(({ id }) => id === opened) ?? sessions[0])?.id ?? null,
     created_at: Date.now(),
     updated_at: Date.now(),
   });
@@ -104,7 +105,10 @@ export function fakeSignInService() {
     protect_config: {},
   };
 
-  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+  /** What the phone shows to be known again. */
+  const phoneToken = `${base64Url({ alg: 'none' })}.${base64Url({ id: 'client_1' })}.c2ln`;
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { authorization: phoneToken } });
   const lost = () => new TypeError('Network request failed');
   const dropped = (signal: RequestInit['signal']) =>
     new Promise<never>((_, reject) => {
@@ -143,7 +147,10 @@ export function fakeSignInService() {
     const owner = sessions.find(({ id }) => id === sessionId);
     if (action === 'tokens' && owner)
       return json({ object: 'token', jwt: jwt(owner.id, owner.userId) });
-    if (action === 'touch' && owner) return json({ response: session(owner), client: client() });
+    if (action === 'touch' && owner) {
+      opened = owner.id;
+      return json({ response: session(owner), client: client() });
+    }
     if (sessionId) return json({ errors: [{ code: 'resource_not_found', message: 'gone' }] }, 404);
     return json({ response: client(), client: null });
   }
@@ -153,6 +160,7 @@ export function fakeSignInService() {
     requests,
     signIn: (...accounts: { id: string; userId: string; status?: 'active' | 'pending' }[]) => {
       sessions = accounts;
+      opened = null;
     },
     be: (next: ServiceMode) => {
       mode = next;
@@ -174,16 +182,21 @@ export type SignInService = ReturnType<typeof fakeSignInService>;
 
 const PUBLISHABLE_KEY = `pk_live_${Buffer.from('clerk.example.com$').toString('base64')}`;
 
-/** Loads the SDK the way ClerkProvider of `@clerk/expo` does on a phone. */
+/**
+ * Loads the SDK the way ClerkProvider of `@clerk/expo` does on a phone, and anew every time: it keeps
+ * the session tokens for as long as the app runs, and those of the phone before would be used again.
+ */
 export async function loadInstalledClerk(service: SignInService): Promise<InstalledClerk> {
   const scope = globalThis as unknown as { window?: unknown; fetch: unknown };
   scope.window ??= globalThis;
   scope.fetch = service.fetch;
   const expoRoot = path.dirname(require.resolve('@clerk/expo/package.json'));
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { Clerk } = require(path.join(expoRoot, '..', 'clerk-js', 'dist', 'clerk.native.js')) as {
-    Clerk: new (key: string) => InstalledClerk;
-  };
+  let Clerk!: new (key: string) => InstalledClerk;
+  jest.isolateModules(() => {
+    ({ Clerk } = jest.requireActual<{ Clerk: typeof Clerk }>(
+      path.join(expoRoot, '..', 'clerk-js', 'dist', 'clerk.native.js'),
+    ));
+  });
   const clerk = new Clerk(PUBLISHABLE_KEY);
   await clerk.load({
     standardBrowser: false,
