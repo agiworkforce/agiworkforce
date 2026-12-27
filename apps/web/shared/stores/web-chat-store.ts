@@ -49,6 +49,7 @@ import type { ManagedMediaImageAspectRatio } from '@agiworkforce/cloud-contracts
 import type { QueuedFollowUp } from '@/features/chat/lib/queued-follow-ups';
 import type { ContextWindowNotice } from '@agiworkforce/cloud-contracts';
 import type { ConnectorOffer } from '@agiworkforce/cloud-contracts';
+import { noteConversationContinues } from './conversation-continuity';
 import type {
   PaywallSlot,
   SendReplayMetadata,
@@ -1531,7 +1532,8 @@ export const useChatStore = create<ChatState>()(
             'chat/setActiveConversationWithMessages',
           ),
 
-        renameConversationId: (fromId, toId) =>
+        renameConversationId: (fromId, toId) => {
+          if (fromId !== toId) noteConversationContinues(fromId, toId);
           set(
             (state) => {
               if (fromId === toId) return state;
@@ -1601,7 +1603,8 @@ export const useChatStore = create<ChatState>()(
             },
             undefined,
             'chat/renameConversationId',
-          ),
+          );
+        },
 
         // Messages
         setMessages: (messages, conversationId) =>

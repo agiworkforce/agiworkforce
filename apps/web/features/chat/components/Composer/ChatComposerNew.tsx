@@ -171,6 +171,7 @@ import {
   type ComposerImageSettings,
   type ComposerToggleState,
 } from '@shared/stores/web-chat-store';
+import { conversationContinues } from '@shared/stores/conversation-continuity';
 import { useModelStore } from '@shared/stores/model-store';
 import {
   getAllowedAutoModesForTier,
@@ -4767,11 +4768,23 @@ const ChatComposerNewComponent = ({
     const previousClaim = claimedArrivalDraftRef.current;
     if (previousClaim?.owner !== owner) {
       claimedArrivalDraftRef.current = { owner };
-      setComposerExpanded(false);
-      const typedBeforeArrival = previousClaim === null && messageRef.current.trim() !== '';
-      if (!typedBeforeArrival) {
-        const parked = useChatStore.getState().getDraftContent(conversationId);
-        writeComposerMessage(parked || readPersistedDraft(owner));
+      const typed = messageRef.current;
+      if (previousClaim && typed.trim() && conversationContinues(previousClaim.owner, owner)) {
+        clearPersistedDraft(previousClaim.owner);
+        if (!isIncognitoRef.current) {
+          writePersistedDraft(owner, typed);
+          if (conversationId) {
+            seenParkedDraftRef.current = typed;
+            setDraftContent(typed, conversationId);
+          }
+        }
+      } else {
+        setComposerExpanded(false);
+        const typedBeforeArrival = previousClaim === null && typed.trim() !== '';
+        if (!typedBeforeArrival) {
+          const parked = useChatStore.getState().getDraftContent(conversationId);
+          writeComposerMessage(parked || readPersistedDraft(owner));
+        }
       }
     }
     return () => {

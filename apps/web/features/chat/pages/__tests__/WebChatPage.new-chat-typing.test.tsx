@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   exitVoiceSession: vi.fn(),
   enterVoiceSession: vi.fn(),
   sendMessage: vi.fn(),
+  generateImage: vi.fn(),
   connectors: {
     connectedIds: new Set<string>(),
     sources: {} as Record<string, string>,
@@ -163,7 +164,7 @@ vi.mock('@/lib/hooks/useMediaGeneration', async (importOriginal) => {
   return {
     ...actual,
     useMediaGeneration: () => ({
-      generateImage: vi.fn(),
+      generateImage: mocks.generateImage,
       generateVideo: vi.fn(),
       startVideoGeneration: vi.fn(),
       watchVideoGeneration: vi.fn(),
@@ -427,6 +428,8 @@ function openConversation(): void {
 }
 
 const TYPED = 'h1 reply with the single word ok';
+const PICTURE_REQUEST = 'Create an image of a fast house';
+const TYPED_NEXT = 'and now with a red door';
 const NEW_CONVERSATION_ID = '00000000-0000-4000-8000-000000000a01';
 
 function composer(): HTMLTextAreaElement {
@@ -462,6 +465,8 @@ describe('New chat from an open chat, then typing at once', () => {
             });
         }),
     );
+    mocks.generateImage.mockReset();
+    mocks.generateImage.mockReturnValue(new Promise(() => {}));
     mocks.sendMessage.mockReset();
     mocks.sendMessage.mockImplementation(
       async (
@@ -573,5 +578,53 @@ describe('New chat from an open chat, then typing at once', () => {
     );
     expect(window.location.pathname).toBe(`/chat/${NEW_CONVERSATION_ID}`);
     expect(useChatStore.getState().activeConversationId).toBe(NEW_CONVERSATION_ID);
+  });
+
+  async function askForPictureThenType(): Promise<Element> {
+    render(<NextAppRouter />, { wrapper: PublicComposer });
+    await waitFor(() => expect(document.querySelector('textarea')).not.toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    await act(async () => nextRouter.pending?.land());
+    fireEvent.change(composer(), { target: { value: PICTURE_REQUEST } });
+    fireEvent.keyDown(composer(), { key: 'Enter', metaKey: true });
+    await waitFor(() => expect(mocks.createConversation).toHaveBeenCalledTimes(1));
+    expect(composer().value).toBe('');
+    const box = composer();
+    fireEvent.change(box, { target: { value: TYPED_NEXT } });
+    return box;
+  }
+
+  it('keeps the words typed after a picture request while its new chat is saved', async () => {
+    const box = await askForPictureThenType();
+    expect(useChatStore.getState().messages.map((message) => message.content)).toEqual([
+      PICTURE_REQUEST,
+    ]);
+
+    await act(async () => createConversationResponds());
+    await act(async () => nextRouter.pending?.land());
+
+    await waitFor(() => expect(mocks.generateImage).toHaveBeenCalledTimes(1));
+    expect(window.location.pathname).toBe(`/chat/${NEW_CONVERSATION_ID}`);
+    expect(useChatStore.getState().activeConversationId).toBe(NEW_CONVERSATION_ID);
+    expect(composer()).toBe(box);
+    expect(composer().value).toBe(TYPED_NEXT);
+    expect(readPersistedDraft(NEW_CONVERSATION_ID)).toBe(TYPED_NEXT);
+  });
+
+  it('gives a picture request back after the words typed since when its chat is refused', async () => {
+    mocks.createConversation.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          createConversationResponds = () => resolve(null);
+        }),
+    );
+    await askForPictureThenType();
+
+    await act(async () => createConversationResponds());
+
+    await waitFor(() => expect(useChatStore.getState().activeConversationId).toBeNull());
+    expect(composer().value).toBe(TYPED_NEXT);
+    fireEvent.change(composer(), { target: { value: '' } });
+    await waitFor(() => expect(composer().value).toBe(PICTURE_REQUEST));
   });
 });

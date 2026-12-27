@@ -6,6 +6,7 @@ import type {
   ComposerEditorProps,
 } from '@agiworkforce/unified-chat/composer-editor';
 import { useChatStore, parkUnsentDraft } from '@shared/stores/web-chat-store';
+import { noteConversationContinues } from '@shared/stores/conversation-continuity';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
 import {
   COMPOSER_EDITOR_MODES,
@@ -13,7 +14,11 @@ import {
 } from '@features/chat/lib/composer-editor-gate';
 import { __resetPageAccountForTests, notePageAccount } from '@shared/stores/page-account';
 import { ChatComposerNew } from './ChatComposerNew';
-import { __resetComposerDraftStorageForTests, adoptKeptDrafts } from './composer-draft-storage';
+import {
+  __resetComposerDraftStorageForTests,
+  adoptKeptDrafts,
+  readPersistedDraft,
+} from './composer-draft-storage';
 
 /**
  * The empty-state and in-conversation composers are different positions in
@@ -254,6 +259,23 @@ describe('draft survives a composer remount · textarea arm', () => {
 
     expect(textarea().value).toBe(DRAFT);
     expect(draftFor('conv-1')).toBe(DRAFT);
+  });
+
+  it('keeps the box when the chat it is for goes on under another id', () => {
+    const view = render(<ChatComposerNew onSend={vi.fn()} conversationId={null} emptyState />);
+    typeInTextarea(DRAFT);
+
+    act(() => noteConversationContinues(null, 'shown-before-saved'));
+    view.rerender(<ChatComposerNew onSend={vi.fn()} conversationId="shown-before-saved" />);
+    expect(textarea().value).toBe(DRAFT);
+
+    act(() => useChatStore.getState().renameConversationId('shown-before-saved', 'saved'));
+    view.rerender(<ChatComposerNew onSend={vi.fn()} conversationId="saved" />);
+    expect(textarea().value).toBe(DRAFT);
+    expect(readPersistedDraft('saved')).toBe(DRAFT);
+
+    view.rerender(<ChatComposerNew onSend={vi.fn()} conversationId={null} emptyState />);
+    expect(textarea().value).toBe('');
   });
 
   it('still swaps drafts when the mounted composer switches conversation', async () => {

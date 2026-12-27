@@ -164,6 +164,7 @@ import {
   parkUnsentDraft,
   readMessageArrayPatch,
 } from '@shared/stores/web-chat-store';
+import { noteConversationContinues } from '@shared/stores/conversation-continuity';
 import { useStyleStore } from '@features/chat/stores/style-store';
 import {
   blockRecoversOutsideChat,
@@ -3835,13 +3836,115 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     ],
   );
 
-  // The chat for a picture or video request could not be made, so its words and files go back.
-  const returnMediaRequest = useCallback(
-    (prompt: string, files: File[] | undefined) => {
-      parkUnsentDraft(displayedConversationId, prompt);
-      if (files?.length) setRestoredAttachments(files);
+  /**
+   * Moves a chat shown under an id of this page to the id the server saved it with, in one commit
+   * and without a route change, so the message box stays the same one with what is typed in it.
+   * A reader who has gone on to another chat stays there.
+   */
+  const adoptSavedConversation = useCallback(
+    (placeholderId: string, savedId: string, shouldActivate: () => boolean) => {
+      unsavedPlaceholderIdsRef.current.delete(placeholderId);
+      const shown =
+        shouldActivate() && useChatStore.getState().activeConversationId === placeholderId;
+      flushSync(() => {
+        useChatStore.getState().renameConversationId(placeholderId, savedId);
+        useThinkingStore.getState().adoptConversationPreference(placeholderId, savedId);
+        if (!shown) return;
+        adoptPendingComposerToggles(savedId);
+        if (!urlConversationId) setBareChatSessionId(savedId);
+      });
+      if (shown) adoptConversationUrl(surfaceConversationHref(savedId));
     },
-    [displayedConversationId],
+    [adoptPendingComposerToggles, surfaceConversationHref, urlConversationId],
+  );
+
+  /** Whether the page still stands where it stood when this was called. */
+  const captureStillHere = useCallback(() => {
+    const generation = sendPageGenerationRef.current;
+    const pagePath = sendPagePathRef.current;
+    return () =>
+      sendPageGenerationRef.current === generation && sendPagePathRef.current === pagePath;
+  }, []);
+
+  /**
+   * Shows a picture or video request in its chat at once. A new chat gets an id of this page until
+   * the server has saved it, as for a text message. `save` answers with the saved id, or null after
+   * it has given the words and files back because the chat could not be made.
+   */
+  const openMediaRequest = useCallback(
+    (
+      request: Message,
+      input: { title: string; files: File[] | undefined; authority: RequestAuthority },
+    ): { conversationId: string; save: () => Promise<string | null> } => {
+      const { addMessage: add } = useChatStore.getState();
+      const savedId = savedConversationIdOf(displayedConversationId);
+      if (savedId) {
+        add(request, savedId);
+        return { conversationId: savedId, save: async () => savedId };
+      }
+      const placeholderId = displayedConversationId ?? crypto.randomUUID();
+      const shouldActivate = captureStillHere();
+      unsavedPlaceholderIdsRef.current.add(placeholderId);
+      sendingConversationsRef.current.add(placeholderId);
+      useThinkingStore
+        .getState()
+        .adoptConversationPreference(PENDING_CONVERSATION_KEY, placeholderId);
+      noteConversationContinues(displayedConversationId ?? null, placeholderId);
+      setActiveConversation(placeholderId);
+      if (!urlConversationId) setBareChatSessionId(placeholderId);
+      add(request, placeholderId);
+
+      const giveBack = () => {
+        const state = useChatStore.getState();
+        state.deleteMessage(request.id, placeholderId);
+        const holdsMore =
+          (useChatStore.getState().messagesByConversation[placeholderId]?.length ?? 0) > 0;
+        const ownerId = holdsMore ? placeholderId : null;
+        if (!holdsMore) {
+          noteConversationContinues(placeholderId, null);
+          state.clearDraftContent(placeholderId);
+          unsavedPlaceholderIdsRef.current.delete(placeholderId);
+          if (!urlConversationId) {
+            setBareChatSessionId((current) => (current === placeholderId ? null : current));
+          }
+        }
+        parkUnsentDraft(ownerId, request.content);
+        if (input.files?.length) setRestoredAttachments(input.files);
+      };
+      return {
+        conversationId: placeholderId,
+        save: async () => {
+          try {
+            const created = await createConversation(
+              input.title,
+              savedModelForNewChat(activeModelId),
+              activeProjectId,
+              { authority: input.authority, shouldActivate, deferActivation: true },
+            );
+            if (!input.authority.isCurrent()) return null;
+            if (!created) {
+              giveBack();
+              return null;
+            }
+            adoptSavedConversation(placeholderId, created.id, shouldActivate);
+            return created.id;
+          } finally {
+            sendingConversationsRef.current.delete(placeholderId);
+          }
+        },
+      };
+    },
+    [
+      activeModelId,
+      activeProjectId,
+      adoptSavedConversation,
+      captureStillHere,
+      createConversation,
+      displayedConversationId,
+      savedConversationIdOf,
+      setActiveConversation,
+      urlConversationId,
+    ],
   );
 
   // ---------------------------------------------------------------------------
@@ -3886,34 +3989,6 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           const requestedAspect: ImageAspectRatio = imageRequest.aspectRatio ?? 'auto';
           const requestedModel = imageRequest.model;
 
-          // Ensure a conversation exists (lazy-create, same pattern as sendContent).
-          let convId = savedConversationIdOf(displayedConversationId);
-          if (!convId) {
-            const fresh = await createConversation(
-              IMAGE_GENERATION_TITLE,
-              savedModelForNewChat(activeModelId),
-              activeProjectId,
-              { authority },
-            );
-            if (!authority.isCurrent()) return;
-            if (fresh) {
-              convId = fresh.id;
-              adoptPendingComposerToggles(fresh.id);
-              if (!urlConversationId) setBareChatSessionId(fresh.id);
-              router.replace(surfaceConversationHref(fresh.id));
-            }
-          }
-          if (!authority.isCurrent()) return;
-          if (!convId) {
-            returnMediaRequest(prompt, options.files);
-            return;
-          }
-
-          const temporary = isTemporaryConversationById(
-            useChatStore.getState().conversations,
-            convId,
-          );
-
           // Every write below names the conversation this generation belongs
           // to, so switching chats mid-generation cannot inject the prompt, the
           // placeholder, or the finished image into a different transcript.
@@ -3925,13 +4000,18 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             return;
           }
           try {
-            addMessage(
+            const convId = await openMediaRequest(
               {
                 id: userMessageId,
                 role: 'user',
                 content: prompt,
                 createdAt: new Date().toISOString(),
               },
+              { title: IMAGE_GENERATION_TITLE, files: options.files, authority },
+            ).save();
+            if (!convId || !authority.isCurrent()) return;
+            const temporary = isTemporaryConversationById(
+              useChatStore.getState().conversations,
               convId,
             );
             const files =
@@ -3963,19 +4043,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     [
       captureSessionSnapshot,
       displayedConversationId,
-      surfaceConversationHref,
-      urlConversationId,
-      adoptPendingComposerToggles,
-      createConversation,
-      activeModelId,
-      activeProjectId,
-      addMessage,
       executeNewImageGenerationTurn,
+      openMediaRequest,
       releaseImageTranscriptMutation,
-      returnMediaRequest,
-      router,
       claimSendWindow,
-      savedConversationIdOf,
       tryAcquireImageTranscriptMutation,
     ],
   );
@@ -4524,27 +4595,18 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       const releaseSendWindow = claimSendWindow();
       void (async () => {
         try {
-          let convId = savedConversationIdOf(displayedConversationId);
-          if (!convId) {
-            const fresh = await createConversation(
-              VIDEO_GENERATION_TITLE,
-              savedModelForNewChat(activeModelId),
-              activeProjectId,
-              { authority },
-            );
-            if (!authority.isCurrent()) return;
-            if (fresh) {
-              convId = fresh.id;
-              adoptPendingComposerToggles(fresh.id);
-              if (!urlConversationId) setBareChatSessionId(fresh.id);
-              router.replace(surfaceConversationHref(fresh.id));
-            }
-          }
-          if (!authority.isCurrent()) return;
-          if (!convId) {
-            returnMediaRequest(prompt, videoOptions?.files);
-            return;
-          }
+          const userMessageId = crypto.randomUUID();
+          const convId = await openMediaRequest(
+            {
+              id: userMessageId,
+              role: 'user',
+              content: prompt,
+              createdAt: new Date().toISOString(),
+              ...(videoOptions?.attachments ? { attachments: videoOptions.attachments } : {}),
+            },
+            { title: VIDEO_GENERATION_TITLE, files: videoOptions?.files, authority },
+          ).save();
+          if (!convId || !authority.isCurrent()) return;
 
           const isTemporaryConversation = isTemporaryConversationById(
             useChatStore.getState().conversations,
@@ -4556,17 +4618,6 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             updateMessage(id, updates, convId);
           };
 
-          const userMessageId = crypto.randomUUID();
-          addMessage(
-            {
-              id: userMessageId,
-              role: 'user',
-              content: prompt,
-              createdAt: new Date().toISOString(),
-              ...(videoOptions?.attachments ? { attachments: videoOptions.attachments } : {}),
-            },
-            convId,
-          );
           let assistantMessageId = crypto.randomUUID();
           videoMessageAuthoritiesRef.current.set(assistantMessageId, authority);
           const videoInputKind = videoInputKindOf(videoOptions?.inputImages);
@@ -4825,22 +4876,13 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     },
     [
       displayedConversationId,
-      surfaceConversationHref,
-      urlConversationId,
-      adoptPendingComposerToggles,
-      createConversation,
-      activeModelId,
-      activeProjectId,
-      addMessage,
+      openMediaRequest,
       updateMessage,
       startVideoGeneration,
       watchVideoMessage,
-      router,
       captureSessionSnapshot,
       claimSendWindow,
-      returnMediaRequest,
       storeRequestPictures,
-      savedConversationIdOf,
       subscriptionTier,
       managedUsageSummary,
     ],
@@ -6550,6 +6592,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
 
       if (userRetryIndex >= 0 && !conversations.some((c) => c.id === displayedConversationId)) {
         const conversationId = displayedConversationId;
+        const shouldActivate = captureStillHere();
         deleteMessage(userMsg.id, conversationId);
         await sendMessage(userMsg.content, {
           model: targetModelId,
@@ -6561,11 +6604,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               NEW_CHAT_TITLE,
               savedModelForNewChat(targetModelId),
               activeProjectId,
+              { shouldActivate, deferActivation: true },
             );
             if (!created) return null;
-            adoptPendingComposerToggles(created.id);
-            if (!urlConversationId) setBareChatSessionId(created.id);
-            router.replace(surfaceConversationHref(created.id));
+            adoptSavedConversation(conversationId, created.id, shouldActivate);
             return created.id;
           },
         });
@@ -6626,11 +6668,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       activeProjectId,
       conversations,
       createConversation,
-      adoptPendingComposerToggles,
-      urlConversationId,
-      setBareChatSessionId,
-      router,
-      surfaceConversationHref,
+      adoptSavedConversation,
+      captureStillHere,
       deleteMessage,
       isTrialExhausted,
       handleOpenUpgradeDialog,

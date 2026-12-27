@@ -177,6 +177,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A tool you refuse no longer stays listed as running, and the list of skills in Settings loads again.
 - Renaming an artifact always selects the whole name, and a made page whose buttons cannot run here says so.
 - Long chats with several versions open faster.
+- What you type or attach right after asking for a picture or a video in a new chat stays in the message box, and the request shows at once.
 
 ## [Unreleased, account, limits, projects and settings], 2026-12-26
 
