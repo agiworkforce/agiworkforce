@@ -237,6 +237,25 @@ describe('two taps', () => {
     expect(handlers.begin).toHaveBeenCalledTimes(2);
   });
 
+  it('end when the key comes up, when the second tap was a hold', () => {
+    const gestures = listening(true);
+    tap(gestures);
+    gestures.keys(COMMAND);
+    vi.advanceTimersByTime(DOUBLE_TAP_MS);
+    expect(handlers.finish).not.toHaveBeenCalled();
+    gestures.keys([]);
+    expect(handlers.finish).toHaveBeenCalledOnce();
+
+    vi.clearAllMocks();
+    vi.advanceTimersByTime(DOUBLE_TAP_MS + 1);
+    tap(gestures);
+    gestures.keys(COMMAND);
+    vi.advanceTimersByTime(DOUBLE_TAP_MS - 1);
+    gestures.keys([]);
+    expect(handlers.begin).toHaveBeenCalledOnce();
+    expect(handlers.finish).not.toHaveBeenCalled();
+  });
+
   it('are two single taps when they are too far apart, and nothing when it is off', () => {
     const slow = listening(true);
     tap(slow);

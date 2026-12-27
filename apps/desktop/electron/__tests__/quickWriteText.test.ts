@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -56,6 +56,24 @@ describe('characters a person cannot see', () => {
     ['control characters', '\u{0}\u{8}\u{1b}\u{7f}\u{9b}'],
   ])('drops %s', (_name, hidden) => {
     expect(insertableText(['pay', 'ment'].join(hidden))).toBe('payment');
+  });
+
+  it('keeps one mark that chooses how an emoji or a Chinese character is drawn', () => {
+    for (const text of [
+      '\u{2764}\u{fe0f}',
+      '1\u{fe0f}\u{20e3}',
+      '\u{845b}\u{e0100}',
+      '\u{845b}\u{fe00}',
+    ]) {
+      expect(insertableText(text)).toBe(text);
+    }
+  });
+
+  it('drops such marks where they only hide something', () => {
+    expect(insertableText('\u{2764}\u{fe0f}\u{fe01}\u{e0101}')).toBe('\u{2764}\u{fe0f}');
+    expect(insertableText('\u{845b}\u{e0100}\u{e0101}')).toBe('\u{845b}\u{e0100}');
+    expect(insertableText('\u{1f600}\u{e0100}')).toBe('\u{1f600}');
+    expect(insertableText('pay\u{fe0f}\u{e0100}pal')).toBe('paypal');
   });
 
   it('keeps tabs, and the edges only of text that takes the place of a selection', () => {
@@ -141,6 +159,24 @@ describe('the saved list on disk', () => {
     expect(plain.list()).toEqual([]);
     writeFileSync(file, 'not a list');
     expect(createQuickWriteHistory(file, cipher).list()).toEqual([]);
+  });
+
+  it('is put aside when it cannot be read, and gone when everything is deleted', () => {
+    const file = place();
+    writeFileSync(file, 'locked');
+    const locked = {
+      ...cipher,
+      decrypt: () => {
+        throw new Error('the keychain is locked');
+      },
+    };
+    const history = createQuickWriteHistory(file, locked);
+    history.add(entry, new Date(0));
+    expect(history.list()).toHaveLength(1);
+    expect(readdirSync(path.dirname(file)).sort()).toEqual(['history', 'history.unreadable']);
+    expect(readFileSync(`${file}.unreadable`, 'utf8')).toBe('locked');
+    history.clear();
+    expect(readdirSync(path.dirname(file))).toEqual([]);
   });
 
   it('drops the oldest past its limit', () => {

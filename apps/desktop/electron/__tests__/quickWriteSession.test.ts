@@ -216,6 +216,23 @@ describe('where a dictation goes', () => {
     expect(sent('about')[0]).toMatchObject({ typesHere: false });
   });
 
+  it('copies when the page in front is on another site than at the press', async () => {
+    focus = { ...CHROME };
+    const { session, id } = await begun();
+    focus = { ...CHROME, address: 'https://chat.example/' };
+    expect(await session.insert(id, dictation('hello'))).toEqual({
+      where: 'copied',
+      reason: 'focus-moved',
+    });
+    expect(helper.insert).not.toHaveBeenCalled();
+    session.close(id);
+
+    focus = { ...CHROME };
+    const next = await press(session);
+    focus = { ...CHROME, address: 'https://mail.google.com/mail/2' };
+    expect(await session.insert(next, dictation('hello'))).toEqual({ where: 'typed' });
+  });
+
   it.each([
     ['permission', 'accessibility-off'],
     ['focus-moved', 'focus-moved'],
@@ -285,6 +302,20 @@ describe('a start that is refused', () => {
     expect(helper.wantEscape).not.toHaveBeenCalledWith(true);
     expect(helper.focus).not.toHaveBeenCalled();
     expect(session.isOpen()).toBe(false);
+  });
+
+  it('becomes a request when the second key joins before the app in front is known', async () => {
+    focus = { ...NOTES, selection: 'a sentence' };
+    let answer: (front: FocusReading | null) => void = () => undefined;
+    helper.front.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    const session = createQuickWriteSession(deps);
+    session.begin('dictate', false);
+    session.change('speak');
+    answer(focus);
+    await vi.waitFor(() => expect(sent('about')).toHaveLength(1), { interval: 1 });
+    expect(panel.open).toHaveBeenCalledExactlyOnceWith('speak');
+    expect(sent('begin')[0]).toMatchObject({ mode: 'speak' });
+    expect(await session.context(1)).toMatchObject({ selection: 'a sentence' });
   });
 
   it('starts nothing when the key came up before the app in front was known', async () => {
@@ -386,6 +417,25 @@ describe('writing over a selection', () => {
     expect(await second.session.context(second.id)).toMatchObject({ selection: 'copied words' });
   });
 
+  it('takes no selection from an app that came to the front after the press', async () => {
+    helper.front.mockImplementationOnce(async () => ({ ...NOTES }));
+    focus = { ...NOTES, pid: 9, bundleId: 'com.apple.mail', selection: 'words in the mail' };
+    const { session, id } = await begun('speak');
+    expect(await session.context(id)).toMatchObject({ selection: '' });
+    expect(sent('about')[0]).toMatchObject({ hasSelection: false });
+  });
+
+  it.each([
+    ['an app the person excluded', 'com.example.app'],
+    ['a screen of another computer', 'com.microsoft.rdc.macos'],
+  ])('sends no copy keystroke to %s', async (_name, bundleId) => {
+    preferences.excludedApps = [{ bundleId: 'com.example.app', name: 'Example' }];
+    focus = { ...NOTES, bundleId, editable: 'unknown' };
+    const { session, id } = await begun('speak');
+    expect(await session.context(id)).toMatchObject({ selection: '' });
+    expect(helper.copySelection).not.toHaveBeenCalled();
+  });
+
   it('gives the page no selection for a dictation, and one once it became a request', async () => {
     focus = { ...NOTES, selection: 'private words' };
     const { session, id } = await begun('dictate');
@@ -447,6 +497,24 @@ describe('reading a window', () => {
     expect(second).toEqual(first);
     expect(helper.ask).toHaveBeenCalledOnce();
     expect(helper.windowText).toHaveBeenCalledOnce();
+  });
+
+  it('is refused to a dictation, on screen or behind the request that is', async () => {
+    const { session, id } = await tidied();
+    expect(await session.readWindow(id)).toEqual(REFUSED);
+    const next = await press(session, 'speak');
+    expect(await session.readWindow(id)).toEqual(REFUSED);
+    expect(helper.ask).not.toHaveBeenCalled();
+    expect(await session.readWindow(next)).toEqual(ALLOWED);
+  });
+
+  it('is refused to a request that goes on behind another one', async () => {
+    const { session, id } = await begun('speak');
+    session.finish();
+    session.setPhase(id, 'tidying');
+    await press(session, 'speak');
+    expect(await session.readWindow(id)).toEqual(REFUSED);
+    expect(helper.ask).not.toHaveBeenCalled();
   });
 
   it('does not ask again after a refusal in the same press', async () => {
@@ -549,6 +617,15 @@ describe('reading a window', () => {
       text: 'balance',
     }));
     expect(await session.readWindow(id)).toEqual(REFUSED);
+  });
+
+  it('never reads a browser that is not listed, an answer of Always included', async () => {
+    preferences.contextRules = [{ ...never('mail.google.com'), allow: true }];
+    focus = { ...CHROME, bundleId: 'app.zen-browser.zen' };
+    const { session, id } = await begun('speak');
+    expect(await session.readWindow(id)).toEqual(REFUSED);
+    expect(helper.ask).not.toHaveBeenCalled();
+    expect(helper.windowText).not.toHaveBeenCalled();
   });
 
   it('hands over nothing when what was read cannot be named, or the press ended', async () => {
@@ -847,6 +924,67 @@ describe('a new hold while the last press is still there', () => {
     expect(deps.copyText).toHaveBeenCalledTimes(2);
   });
 
+  it('announces a dictation that was copied while the next one is on screen, and no other', async () => {
+    const { session, id } = await tidied();
+    const next = await press(session);
+    focus = { ...NOTES, editable: 'no' };
+    await session.insert(id, dictation('first'));
+    expect(deps.notify).toHaveBeenCalledExactlyOnceWith('Copied', expect.stringContaining('Notes'));
+    session.close(id);
+    session.finish();
+    await session.insert(next, dictation('second'));
+    expect(deps.copyText).toHaveBeenLastCalledWith('second');
+    expect(deps.notify).toHaveBeenCalledOnce();
+  });
+
+  it('announces one the page copied because it was refused', async () => {
+    focus = { ...NOTES, bundleId: 'com.microsoft.VSCode' };
+    const { session, id } = await tidied();
+    await press(session);
+    expect(await session.insert(id, dictation('a\nb'))).toMatchObject({ where: 'refused' });
+    expect(deps.notify).not.toHaveBeenCalled();
+    await session.copy(id, dictation('a\nb'));
+    expect(deps.notify).toHaveBeenCalledOnce();
+  });
+
+  it('lets three go on behind and no more', async () => {
+    const { session, id } = await tidied();
+    let last = id;
+    for (let more = 0; more < 3; more += 1) {
+      last = await press(session);
+      session.finish();
+      session.setPhase(last, 'tidying');
+    }
+    expect(session.begin('dictate', false)).toBe(false);
+    expect(sent('busy')).toEqual([{ kind: 'busy', id: last }]);
+    session.close(id);
+    await press(session);
+  });
+
+  it('drops one that is still behind after thirty seconds, and not one that landed', async () => {
+    vi.useFakeTimers();
+    const session = createQuickWriteSession(deps);
+    const spoken = async () => {
+      session.begin('dictate', false);
+      await vi.advanceTimersByTimeAsync(0);
+      const id = sent('begin').at(-1)?.id ?? 0;
+      session.finish();
+      session.setPhase(id, 'tidying');
+      return id;
+    };
+    const landed = await spoken();
+    const stuck = await spoken();
+    await spoken();
+    await session.insert(landed, dictation('first'));
+    session.close(landed);
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(sent('cancel')).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sent('cancel')).toEqual([{ kind: 'cancel', id: stuck }]);
+    await expect(session.insert(stuck, dictation('late'))).rejects.toThrow();
+    expect(session.isOpen()).toBe(true);
+  });
+
   it('lets go of everything, the one behind too, when all is closed', async () => {
     const { session, id } = await tidied();
     const next = await press(session);
@@ -879,6 +1017,20 @@ describe('the saved list', () => {
     preferences.keepHistory = false;
     const { session, id } = await begun('speak');
     await session.insert(id, written('Thursday works.'));
+    expect(list.add).not.toHaveBeenCalled();
+  });
+
+  it('has no word that was said in a private window, typed or copied', async () => {
+    focus = { ...CHROME, window: 'Bank (Incognito)' };
+    const { session, id } = await begun();
+    expect(await session.insert(id, dictation('hello'))).toEqual({ where: 'typed' });
+    session.close(id);
+    const copied = await press(session);
+    focus = { ...focus, editable: 'no' };
+    expect(await session.insert(copied, dictation('hello'))).toMatchObject({ where: 'copied' });
+    session.close(copied);
+    const asked = await press(session, 'speak');
+    await session.copy(asked, written('an answer'));
     expect(list.add).not.toHaveBeenCalled();
   });
 
