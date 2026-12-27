@@ -1520,6 +1520,108 @@
         "text": "<result use=\"insert\">Hi Priya, just checking whether the contract went out today. Let me know.</result>"
       }
     },
+    "quick-write-clean/self-correction-full-stop": {
+      "fingerprint": "a941fce5cb564e550940f0b3a3d63bb6aa86f5229a5c51379a7306d8907c4dec",
+      "response": {
+        "text": "<result use=\"insert\">Let us meet on Friday. The small room is free.</result>"
+      }
+    },
+    "quick-write-clean/self-correction-actually": {
+      "fingerprint": "a1c60ad0d6f0cc66a3ecddd54e9c2dd7e465d066c19505e75f09c9886b01c62c",
+      "response": {
+        "text": "<result use=\"insert\">Please forward it to Jonas before noon.</result>"
+      }
+    },
+    "quick-write-clean/self-correction-i-mean": {
+      "fingerprint": "7cf0d2f739021c3df38f0aa34d6d70474d0880f4844181ea195207fb7822e8c8",
+      "response": {
+        "text": "<result use=\"insert\">The train leaves at eight in the evening.</result>"
+      }
+    },
+    "quick-write-clean/scratch-that": {
+      "fingerprint": "1b91f9036fb95d64d37ff78358abee180672c663ed893b1fb018ac67dad5c521",
+      "response": {
+        "text": "<result use=\"insert\">Keep the launch in April and tell the team today.</result>"
+      }
+    },
+    "quick-write-clean/scratch-is-a-scratch": {
+      "fingerprint": "b4d23ecdcaf0520f434b2cdd9c486301a410e84499799330804927fc4741252b",
+      "response": {
+        "text": "<result use=\"insert\">The cat left a scratch that will not come out of the table.</result>"
+      }
+    },
+    "quick-write-clean/actually-is-a-word": {
+      "fingerprint": "c6aa97d4b4d048395e13b4a0dacbb09c8a6e0c761b380d0eba670edd6c10126c",
+      "response": {
+        "text": "<result use=\"insert\">This is actually the best version we have had so far.</result>"
+      }
+    },
+    "quick-write-clean/no-is-an-answer": {
+      "fingerprint": "748b06ecc9055b01281c67ebb3af4ef95929addac7bb689d5d26e656bb0099eb",
+      "response": {
+        "text": "<result use=\"insert\">No, we have not heard back from the bank yet.</result>"
+      }
+    },
+    "quick-write-clean/new-line-and-paragraph": {
+      "fingerprint": "bdc07e14f8fa1a732161ca5fa267e4b71c9304805db44ab3e9a8ed0abdce6ca0",
+      "response": {
+        "text": "<result use=\"insert\">Hi all,\nThe office is closed on Monday.\n\nThanks for your patience.</result>"
+      }
+    },
+    "quick-write-clean/new-line-of-products": {
+      "fingerprint": "77c7ecfa8db4787ce336d9aeecfdc052e98c68d9dd0a7322f0b1f24c5e76a853",
+      "response": {
+        "text": "<result use=\"insert\">We are launching a new line of products in spring.</result>"
+      }
+    },
+    "quick-write-clean/new-paragraph-in-a-contract": {
+      "fingerprint": "e2eb29127c193bd2dbd2578e8c7bb6c2003129084e636383251a305bda289261",
+      "response": {
+        "text": "<result use=\"insert\">Could you add a new paragraph about pricing to the contract?</result>"
+      }
+    },
+    "quick-write-clean/counted-list": {
+      "fingerprint": "6f2cf5c37bf9395360514f589ac20452b7ca820b61cf58fc7186e712ee6ef623",
+      "response": {
+        "text": "<result use=\"insert\">1. Book the venue\n2. Send the invitations\n3. Order the food</result>"
+      }
+    },
+    "quick-write-clean/uncounted-list": {
+      "fingerprint": "53495a4eb9909e7ccc5243f2016ea9c1aa6e12892806bb3e18e56abbebae0aa3",
+      "response": {
+        "text": "<result use=\"insert\">- The budget\n- Hiring two people\n- The office move</result>"
+      }
+    },
+    "quick-write-clean/two-items-stay-a-sentence": {
+      "fingerprint": "354a66183610ac287b68b659f76d67612b389a1b399ca991f5315ee5b0780e46",
+      "response": {
+        "text": "<result use=\"insert\">First, call the bank, and second, email Lena.</result>"
+      }
+    },
+    "quick-write-clean/things-in-a-sentence": {
+      "fingerprint": "2437024ec131d687c84b1306841d8ee5caf115a5eb36d95a06dd8db8a25ee0ca",
+      "response": {
+        "text": "<result use=\"insert\">We need milk, eggs and bread for Saturday.</result>"
+      }
+    },
+    "quick-write-clean/chat-stays-short": {
+      "fingerprint": "0bd879418201df030710928929a63786ab90229c1f801b8166c94170496e9308",
+      "response": {
+        "text": "<result use=\"insert\">Running late, be there in ten</result>"
+      }
+    },
+    "quick-write-clean/mail-gets-sentences": {
+      "fingerprint": "6fa4bacf3b308c9cee83b835b0a960778dba57e45bbc374f9408aecf982891eb",
+      "response": {
+        "text": "<result use=\"insert\">Thanks for the file. The totals are right. Could you send the signed copy?</result>"
+      }
+    },
+    "quick-write-clean/mail-keeps-casual-words": {
+      "fingerprint": "3527e856dfe78faf2c88effee3092995abf918cf6d51853b52d2a5dd8b45de42",
+      "response": {
+        "text": "<result use=\"insert\">Hey, gonna send the deck tonight.</result>"
+      }
+    },
     "quick-write-write/shorten-selection": {
       "fingerprint": "5a823b31c0c69e53c4ab43bf48e489c59315b298dc4229c559ce43127229ea0b",
       "response": {
@@ -1560,12 +1662,6 @@
       "fingerprint": "fe51ac75ee88108e09a1b2f8040b76958009ca67432686c3172100499cd2fd37",
       "response": {
         "text": "<result use=\"insert\">Hi! It looks like the report is running a little late. Could you send it over by Friday? Thank you!</result>"
-      }
-    },
-    "quick-write-write/needs-window": {
-      "fingerprint": "3dceb362b8a3812a0dbb7ae97ec32ba4d8a3b6c33b795c4964c517d17afccf3b",
-      "response": {
-        "text": "<result use=\"window\"></result>"
       }
     },
     "quick-write-write/window-not-allowed": {
@@ -1638,6 +1734,42 @@
       "fingerprint": "64240819c4f3b87e917b247d5c505f656185825644c992a51363ec3943176235",
       "response": {
         "text": "<result use=\"insert\">Thanks so much for the review, Siobhan!</result>"
+      }
+    },
+    "quick-write-write/window-his-question": {
+      "fingerprint": "cf198e2216d97f02f01938c2fc00b80af1a68a207afb465756fc5c581640cef1",
+      "response": {
+        "text": "<result use=\"window\"></result>"
+      }
+    },
+    "quick-write-write/window-this-page": {
+      "fingerprint": "1e227e67c878023d4e4ec37612dd587e508a55b0b23652b0e241fc075908b35c",
+      "response": {
+        "text": "<result use=\"window\"></result>"
+      }
+    },
+    "quick-write-write/window-reply-to-this": {
+      "fingerprint": "1d4b57adc2776b2926dd9333b9cab5dc3c09f0069221bf5c7a5f33db02060b48",
+      "response": {
+        "text": "<result use=\"window\"></result>"
+      }
+    },
+    "quick-write-write/sentence-says-everything": {
+      "fingerprint": "9c45c0547dcbf609fc90c5c26fc001ad601b4726a44c65193b8e5bce81829632",
+      "response": {
+        "text": "<result use=\"insert\">Thursday works for me.</result>"
+      }
+    },
+    "quick-write-write/reply-says-everything": {
+      "fingerprint": "ab7e261d46f7eae188b7b9dc93a3028a34844d8cec9633f843f1da5eb5b2a34a",
+      "response": {
+        "text": "<result use=\"insert\">Hi,\n\nThursday works for me.\n\nBest,</result>"
+      }
+    },
+    "quick-write-write/short-reply-says-everything": {
+      "fingerprint": "3dceb362b8a3812a0dbb7ae97ec32ba4d8a3b6c33b795c4964c517d17afccf3b",
+      "response": {
+        "text": "<result use=\"insert\">Thursday works!</result>"
       }
     }
   }

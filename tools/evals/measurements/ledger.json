@@ -19220,28 +19220,28 @@
       }
     },
     {
-      "path": "prompt-evals/runs/local-endpoint__thinkingmachines__inkling-2-mini.quick_write.clean__1.quick_write.write__1.out-8192.json",
-      "digest": "d4ab5e9fe33d5e35e010a0cf9ea49c203e5986a1f235ac8891e4836fa27b9cf4",
-      "runId": "1e9a124e-5ac3-4940-8ae6-b51c0182e19c",
+      "path": "prompt-evals/runs/local-endpoint__thinkingmachines__inkling-2-mini.quick_write.clean__1.quick_write.write__1.out-16384.json",
+      "digest": "0767b9103acb631d41c2d8f8aac047ea661474b0b123af293af269e39fce7768",
+      "runId": "87f8e9d4-b61e-4fe6-b688-dab1d2a10b3d",
       "modelKey": "local-endpoint/thinkingmachines/inkling-2-mini",
       "routeId": "local-endpoint/thinkingmachines/inkling-2-mini",
-      "measuredAt": "2026-12-26T23:14:27.650Z",
+      "measuredAt": "2026-12-27T00:45:06.333Z",
       "suites": {
         "quick-write-clean": {
-          "version": 1,
+          "version": 2,
           "priority": "P1",
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-12-26T23:13:26.382Z"
+          "measuredAt": "2026-12-27T00:43:56.137Z"
         },
         "quick-write-write": {
-          "version": 1,
+          "version": 2,
           "priority": "P1",
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-12-26T23:14:27.650Z"
+          "measuredAt": "2026-12-27T00:45:06.333Z"
         }
       }
     },

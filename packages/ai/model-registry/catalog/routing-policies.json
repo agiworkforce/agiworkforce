@@ -858,10 +858,10 @@
         "id": "quick_write.clean@1",
         "channel": "canary",
         "effectiveOn": "2026-12-26",
-        "reason": "advances quick_write.clean@1 on one run of the commit that holds it: all 16 rows passed and the route's own parser accepted every first reply. The run used a free local model, because no paid call was approved; the models the route serves are not measured yet, and a run on them replaces this evidence",
+        "reason": "advances quick_write.clean@1 on three runs of the commit that holds it: all 33 rows passed each time and the route's own parser accepted every first reply. The runs used a free local model, because no paid call was approved; the models the route serves are not measured yet, and a run on them replaces this evidence",
         "quality": {
-          "gate": "tools/evals quick-write (quick-write-clean and quick-write-write corpora, version 1), one run on Inkling 2 Mini served on the development machine, not on a model the route serves",
-          "commit": "df956f533b7a06e36a987702686746e230f86aa4",
+          "gate": "tools/evals quick-write (quick-write-clean and quick-write-write corpora, version 2), three runs on Inkling 2 Mini served on the development machine, not on a model the route serves",
+          "commit": "da7ec6b4e139c1c2cb93ed294a4d82b9f429c619",
           "verdict": "held",
           "measuredOn": "2026-12-26"
         }
@@ -874,8 +874,8 @@
         "effectiveOn": "2026-12-26",
         "reason": "the only version of quick_write.clean, so the stable record follows the canary on the same evidence. Rollback is the quick_write kill switch until a second version exists; a run on the served models is still owed",
         "quality": {
-          "gate": "tools/evals quick-write (quick-write-clean and quick-write-write corpora, version 1), one run on Inkling 2 Mini served on the development machine, not on a model the route serves",
-          "commit": "df956f533b7a06e36a987702686746e230f86aa4",
+          "gate": "tools/evals quick-write (quick-write-clean and quick-write-write corpora, version 2), three runs on Inkling 2 Mini served on the development machine, not on a model the route serves",
+          "commit": "da7ec6b4e139c1c2cb93ed294a4d82b9f429c619",
           "verdict": "held",
           "measuredOn": "2026-12-26"
         }
@@ -886,10 +886,10 @@
         "id": "quick_write.write@1",
         "channel": "canary",
         "effectiveOn": "2026-12-26",
-        "reason": "advances quick_write.write@1 on one run of the commit that holds it: all 20 rows passed and the route's own parser accepted every first reply. The run used a free local model, because no paid call was approved; the models the route serves are not measured yet, and a run on them replaces this evidence",
+        "reason": "advances quick_write.write@1 on three runs of the commit that holds it: all 25 rows passed each time and the route's own parser accepted every first reply. The runs used a free local model, because no paid call was approved; the models the route serves are not measured yet, and a run on them replaces this evidence",
         "quality": {
-          "gate": "tools/evals quick-write (quick-write-clean and quick-write-write corpora, version 1), one run on Inkling 2 Mini served on the development machine, not on a model the route serves",
-          "commit": "df956f533b7a06e36a987702686746e230f86aa4",
+          "gate": "tools/evals quick-write (quick-write-clean and quick-write-write corpora, version 2), three runs on Inkling 2 Mini served on the development machine, not on a model the route serves",
+          "commit": "da7ec6b4e139c1c2cb93ed294a4d82b9f429c619",
           "verdict": "held",
           "measuredOn": "2026-12-26"
         }
@@ -902,8 +902,8 @@
         "effectiveOn": "2026-12-26",
         "reason": "the only version of quick_write.write, so the stable record follows the canary on the same evidence. Rollback is the quick_write kill switch until a second version exists; a run on the served models is still owed",
         "quality": {
-          "gate": "tools/evals quick-write (quick-write-clean and quick-write-write corpora, version 1), one run on Inkling 2 Mini served on the development machine, not on a model the route serves",
-          "commit": "df956f533b7a06e36a987702686746e230f86aa4",
+          "gate": "tools/evals quick-write (quick-write-clean and quick-write-write corpora, version 2), three runs on Inkling 2 Mini served on the development machine, not on a model the route serves",
+          "commit": "da7ec6b4e139c1c2cb93ed294a4d82b9f429c619",
           "verdict": "held",
           "measuredOn": "2026-12-26"
         }

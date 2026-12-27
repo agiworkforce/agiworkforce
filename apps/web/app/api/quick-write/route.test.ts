@@ -365,6 +365,21 @@ describe('POST /api/quick-write, what it accepts', () => {
     expect(mocks.stream).not.toHaveBeenCalled();
   });
 
+  it('leaves out a saved word that is a key, and refuses it where the workspace blocks keys', async () => {
+    const key = `ghp_${'a1B2c3D4e5F6'.repeat(3)}`;
+
+    expect((await post({ words: ['Siobhan', key] })).status).toBe(200);
+    const sent = JSON.stringify(mocks.stream.mock.calls[0]![0]);
+    expect(sent).toContain('Siobhan');
+    expect(sent).not.toContain('ghp_');
+
+    mocks.secretMode.mockResolvedValue({ mode: 'block', organizationId: null });
+    const blocked = await post({ words: [key] });
+    expect(blocked.status).toBe(403);
+    expect((await errorOf(blocked)).code).toBe('secrets_blocked');
+    expect(mocks.stream).toHaveBeenCalledTimes(1);
+  });
+
   it('sends window text with a key in it only once the key is redacted', async () => {
     const key = `ghp_${'a1B2c3D4e5F6'.repeat(3)}`;
 
