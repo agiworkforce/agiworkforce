@@ -37,6 +37,7 @@ import {
   deviceStepCommand,
   worktreeRootId,
 } from '@agiworkforce/local-runtime-contract';
+import { SettingRefused } from '../settingRefused';
 import type {
   DeveloperApprovalRequest,
   PermissionDecision,
@@ -93,6 +94,7 @@ vi.mock('electron', () => ({
 
 const REVIEW = { decisions: [], system: {} };
 const reviewPermissions = vi.fn(() => REVIEW);
+const permissionsSaved = vi.fn(() => true);
 vi.mock('../runtime/permissionManager', () => ({
   authorizeRemoteCommand: vi.fn(),
   permissionRevision: () => 1,
@@ -106,6 +108,7 @@ vi.mock('../runtime/permissionManager', () => ({
   requestPermission,
   consumeSingleUse,
   reviewPermissions,
+  permissionsSaved,
   revokePermission,
   revokeScope: vi.fn(),
   withdrawGrant: vi.fn(),
@@ -1187,6 +1190,17 @@ describe('a step a chat asks this computer for', () => {
     await running;
   });
 
+  it('says that the account has left when a command of a dialog is cut off by it', async () => {
+    const { AccountLeft } = await import('../runtime/deviceStepRuns');
+    getPermissionState.mockReturnValue('granted');
+    runShellCommand.mockRejectedValueOnce(new AccountLeft());
+    const { stepId: _stepId, ...typed } = command;
+    expect(await dispatch(window, 'shell_run', typed)).toMatchObject({
+      ok: false,
+      error: { code: 'cancelled', message: expect.stringContaining('changed accounts') },
+    });
+  });
+
   it('runs nothing when the chat is stopped while the permission is asked for', async () => {
     getPermissionState.mockReturnValue('prompt');
     let allow: (state: string) => void = () => undefined;
@@ -1752,6 +1766,18 @@ describe('recorded permissions', () => {
     expect(revokePermission).not.toHaveBeenCalled();
   });
 
+  it('tells the page why the computer use switch did not change', async () => {
+    const { setComputerUseEnabled } = await import('../runtime/computerUseSession');
+    vi.mocked(setComputerUseEnabled).mockImplementationOnce(() => {
+      throw new SettingRefused('The setting could not be saved on this computer.');
+    });
+
+    expect(await dispatch(window, 'computer_use_set_enabled', { enabled: false })).toEqual({
+      ok: false,
+      error: { code: 'io-error', message: 'The setting could not be saved on this computer.' },
+    });
+  });
+
   describe('refusing an app from Settings', () => {
     const mail: PermissionScope = { kind: 'application', target: 'com.apple.mail' };
 
@@ -1791,6 +1817,20 @@ describe('recorded permissions', () => {
       });
       expect(showMessageBox).not.toHaveBeenCalled();
       expect(requestPermission).not.toHaveBeenCalled();
+    });
+
+    it('answers as failed when the refusal could not be saved', async () => {
+      permissionsSaved.mockReturnValueOnce(false);
+
+      expect(
+        await dispatch(window, 'permission_deny', {
+          capability: 'application.control',
+          scope: mail,
+        }),
+      ).toMatchObject({
+        ok: false,
+        error: { code: 'io-error', message: expect.stringMatching(/refused for now/u) },
+      });
     });
 
     it('refuses anything but an installed app, and records nothing', async () => {

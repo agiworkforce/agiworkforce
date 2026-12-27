@@ -2106,6 +2106,8 @@ export interface SettingsModalProps {
   customConnectorSection?: string;
   /** `wide` gives the dialog and its content column more room. */
   size?: SettingsModalSize;
+  /** Appears without the opening movement, for a surface that shows a waiting window first. */
+  disableAnimation?: boolean;
   /** A control kept under the rail's scrolling list, such as a Help link. Absent renders nothing. */
   navFooter?: React.ReactNode;
 }
@@ -2139,6 +2141,7 @@ export function SettingsModal({
   onCustomConnectorOpenChange,
   customConnectorSection = 'connectors',
   size = 'default',
+  disableAnimation = false,
   navFooter,
 }: SettingsModalProps) {
   const sizeClasses = MODAL_SIZE_CLASSES[size];
@@ -2366,6 +2369,7 @@ export function SettingsModal({
       <DialogContent
         ref={dialogRef}
         hideCloseButton
+        disableAnimation={disableAnimation}
         aria-describedby={undefined}
         onOpenAutoFocus={keepKeyboardClosedOnOpen}
         onPointerDownOutside={(event) => event.preventDefault()}
@@ -2495,14 +2499,16 @@ export function SettingsModal({
 
         {/* Right pane */}
         <section
-          className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-gutter-compact pb-5 pt-10 [scrollbar-gutter:stable] sm:px-gutter-regular sm:pb-6 roomy:mt-14 roomy:px-gutter-wide roomy:pb-8 roomy:pt-0"
+          className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-gutter-compact pb-5 [scrollbar-gutter:stable] sm:px-gutter-regular sm:pb-6 roomy:mt-14 roomy:px-gutter-wide roomy:pb-8"
           id="settings-pane"
           tabIndex={-1}
         >
           {/* Bound the measure: without it the same pane renders 576px wide in
               the Cloud shell and 720px in the Local one, and grows unbounded
-              with the window. */}
-          <div ref={paneRef} className={cn('mx-auto w-full', sizeClasses.pane)}>
+              with the window. The space at the top belongs to the content: as
+              padding of the scroller it would hold a pinned bar below the edge
+              and leave a strip where the rows under it show. */}
+          <div ref={paneRef} className={cn('mx-auto w-full pt-10 roomy:pt-0', sizeClasses.pane)}>
             {renderSection()}
           </div>
         </section>

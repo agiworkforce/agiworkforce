@@ -51,6 +51,7 @@ import type { ManagedMediaImageAspectRatio } from '@agiworkforce/cloud-contracts
 import type { QueuedFollowUp } from '@/features/chat/lib/queued-follow-ups';
 import type { ContextWindowNotice } from '@agiworkforce/cloud-contracts';
 import type { ConnectorOffer } from '@agiworkforce/cloud-contracts';
+import { noteConversationContinues } from './conversation-continuity';
 import type {
   PaywallSlot,
   SendReplayMetadata,
@@ -290,6 +291,14 @@ export interface GeneratedFileMetadataEntry {
   surface?: 'artifact' | 'file';
   /** Whether the owning surface can offer an inline preview for this descriptor. */
   previewable?: boolean;
+}
+
+export interface PendingImage {
+  requestKey: string;
+  requestedAt: string;
+  prompt: string;
+  aspect: string;
+  model?: string;
 }
 
 export interface MessageMetadata {
@@ -577,6 +586,8 @@ export interface MessageMetadata {
   imageRetryAt?: string;
   /** Durable server job that Try again resumes on its existing reservation instead of starting a new generation. */
   imageJobId?: string;
+  /** An image asked for and not received yet, which a reloaded page finds again by its key. */
+  imagePending?: PendingImage;
   imageVersions?: ImageVersion[];
   /**
    * Generated video URL. Displayed inline when toolType === 'video-generation';
@@ -894,6 +905,8 @@ interface ChatState {
    * exists to attach `isTemporary` to. This carries that intent from the
    * plus menu to `createConversation`'s POST body; `setActiveConversation`
    * clears it the moment a real conversation (new or existing) takes over.
+   * A new chat shown before the server saved it keeps the choice armed until
+   * `renameConversationId` gives it the saved id.
    */
   pendingTemporaryChat: boolean | null;
 
@@ -1568,7 +1581,8 @@ export const useChatStore = create<ChatState>()(
             'chat/setActiveConversationWithMessages',
           ),
 
-        renameConversationId: (fromId, toId) =>
+        renameConversationId: (fromId, toId) => {
+          if (fromId !== toId) noteConversationContinues(fromId, toId);
           set(
             (state) => {
               if (fromId === toId) return state;
@@ -1621,6 +1635,7 @@ export const useChatStore = create<ChatState>()(
                 streamingConversationIds,
                 loadingConversationIds,
                 activeConversationId,
+                ...(state.activeConversationId === fromId ? { pendingTemporaryChat: null } : {}),
                 messages:
                   activeConversationId === toId
                     ? resolveVisibleThread(
@@ -1638,7 +1653,8 @@ export const useChatStore = create<ChatState>()(
             },
             undefined,
             'chat/renameConversationId',
-          ),
+          );
+        },
 
         // Messages
         setMessages: (messages, conversationId) =>

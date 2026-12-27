@@ -12,6 +12,7 @@ import { useChatStore } from '../../stores/chatStore';
 import { useModelStore } from '../../stores/modelStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useTierStore } from '../../stores/tierStore';
+import { REGENERATE_NEEDS_QUESTION_MESSAGE } from '../../lib/regenerateReplay';
 import { useChat } from '../useChat';
 
 const toastError = vi.fn();
@@ -125,6 +126,17 @@ describe('useChat, regenerate (DES-C04)', () => {
   beforeEach(() => {
     toastError.mockClear();
     useSettingsStore.setState({ codeExecutionEnabled: false });
+  });
+
+  it('says so when the question of the answer was deleted', () => {
+    const sendMessage = makeSendSpy();
+    seedTranscript(exchange().slice(1));
+    const { result } = renderHook(() => useChat(makeRuntime({ sendMessage })));
+
+    act(() => result.current.regenerate('assistant-1'));
+
+    expect(toastError).toHaveBeenCalledWith(REGENERATE_NEEDS_QUESTION_MESSAGE);
+    expect(sendMessage).not.toHaveBeenCalled();
   });
 
   it('puts the exchange back when the regenerated turn cannot start', () => {

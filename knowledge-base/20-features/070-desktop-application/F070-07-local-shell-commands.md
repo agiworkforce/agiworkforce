@@ -116,6 +116,7 @@ From reading the code. Not a test result.
 - Environment allowlist; loader hooks and names containing KEY, SECRET or TOKEN are withheld (shellService.ts:220, :288-295).
 - Limits: command up to 4,000 characters, timeout default 120 s and maximum 600 s, output capped at 1,000,000 bytes after which the run is stopped and marked truncated (packages/contracts/local-runtime/src/shell.ts:44-48; shellService.ts:731-740).
 - Background commands: start, read (with typed input), stop, list; typed input is always asked about (shellService.ts:953-1070; dispatcher.ts:2412-2423).
+- A local command counts as running until the last program known to be its own has ended, also after its answer was given. Stopping it, removing its folder, signing out, changing accounts or quitting ends those programs (`apps/desktop/electron/runtime/shellPrograms.ts`). [code]
 - Interactive terminal in Code sessions through the AGI CLI, with a plan dialog before it opens (developerSessionService.ts:1967-2054; dispatcher.ts:2810).
 - A server-set 'review' makes even an allowed program ask (shellService.ts:604-610, :84-90).
 

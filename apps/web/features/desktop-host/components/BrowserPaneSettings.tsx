@@ -77,8 +77,10 @@ export function BrowserPaneSettings() {
     setMessage(null);
     try {
       setSites(await work());
+      return true;
     } catch (cause: unknown) {
       setMessage({ text: toUserMessage(cause, SAVE_FAILED), failure: true });
+      return false;
     }
   }, []);
 
@@ -91,8 +93,9 @@ export function BrowserPaneSettings() {
       setMessage({ text: BLOCK_INVALID, failure: true });
       return;
     }
-    setDraft('');
-    void change(() => blockBrowserSite(site));
+    void change(() => blockBrowserSite(site)).then((saved) => {
+      if (saved) setDraft((current) => (current === draft ? '' : current));
+    });
   };
 
   const askToClear = () =>

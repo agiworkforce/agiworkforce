@@ -911,11 +911,11 @@ const MessageRow = memo(function MessageRow({
         onFollowUp={displayRole === 'assistant' ? onSubmitPrompt : undefined}
         onRegenerate={
           onRegenerate &&
-          (displayRole === 'assistant'
-            ? message.metadata?.['errorCode'] !== FREE_QUOTA_EXHAUSTED_CODE &&
+          !isResendBlocked &&
+          (displayRole !== 'assistant' ||
+            (message.metadata?.['errorCode'] !== FREE_QUOTA_EXHAUSTED_CODE &&
               !isOpenCouncilReference(getMeta(message)?.council) &&
-              !councilStarting
-            : !isResendBlocked)
+              !councilStarting))
             ? handleRegenerate
             : undefined
         }
@@ -1489,16 +1489,18 @@ const ChatMessageListComponent = ({
     [dynamicRowHeight, pinnedQuestionRowIndex, viewportHeight, virtualRowCount],
   );
 
-  const resendBlockedKey = useMemo(
-    () =>
-      messages
-        .filter(
-          (message, index) => message.role === 'user' && replyBlocksResend(messages[index + 1]),
-        )
-        .map((message) => message.id)
-        .join(RESEND_BLOCKED_ID_SEPARATOR),
-    [messages],
-  );
+  const resendBlockedKey = useMemo(() => {
+    const firstQuestionIndex = messages.findIndex((message) => message.role === 'user');
+    return messages
+      .filter((message, index) =>
+        message.role === 'user'
+          ? replyBlocksResend(messages[index + 1])
+          : // An answer whose question was deleted has nothing to ask again.
+            firstQuestionIndex < 0 || index < firstQuestionIndex,
+      )
+      .map((message) => message.id)
+      .join(RESEND_BLOCKED_ID_SEPARATOR);
+  }, [messages]);
   const resendBlockedMessageIds = useMemo<ReadonlySet<string>>(
     () => new Set(resendBlockedKey ? resendBlockedKey.split(RESEND_BLOCKED_ID_SEPARATOR) : []),
     [resendBlockedKey],

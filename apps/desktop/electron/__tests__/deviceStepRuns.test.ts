@@ -211,7 +211,10 @@ describe('the end of the account the steps are for', () => {
       return runtimeSuccess('half of it');
     });
     endAllDeviceSteps();
-    await cut;
+    expect(await cut).toMatchObject({
+      ok: false,
+      error: { code: 'cancelled', message: expect.stringContaining('changed accounts') },
+    });
     for (const stepId of ['run:1', 'run:2']) {
       expect(await runDeviceStep(step(stepId), work)).toMatchObject({
         ok: false,

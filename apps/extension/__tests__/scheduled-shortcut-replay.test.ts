@@ -197,7 +197,7 @@ describe('scheduled-only recorded replay', () => {
     expect(scheduled).not.toContain('await handleReplayShortcut(');
     const forwarding = source.slice(
       source.indexOf('async function forwardToContentScript('),
-      source.indexOf('/**\n * `connectedToDesktop`'),
+      source.indexOf('async function notifyConnectionStatusChange('),
     );
     expect(forwarding).toContain(
       'const response = await withTimeout(\n      chrome.tabs.sendMessage(tabId, message),',

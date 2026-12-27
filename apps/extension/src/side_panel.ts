@@ -14527,7 +14527,10 @@ function renderComposerDocumentChip(entry: ComposerDocument): HTMLElement {
     },
     '×',
   );
-  removeBtn.addEventListener('click', () => removeComposerDocument(entry.key));
+  removeBtn.addEventListener('click', () => {
+    removeComposerDocument(entry.key);
+    document.getElementById('sp-input')?.focus();
+  });
   chip.appendChild(removeBtn);
   return chip;
 }

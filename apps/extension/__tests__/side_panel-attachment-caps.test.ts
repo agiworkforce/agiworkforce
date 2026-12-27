@@ -373,6 +373,18 @@ describe('side panel composer attachment caps', () => {
     });
   });
 
+  it('puts the cursor in the message box when a file is taken off', async () => {
+    pickFiles([imageFile(16, 'image/png', 'taken-off.png')]);
+    await expectPendingCount(1);
+    const remove = attachmentBar().querySelector<HTMLButtonElement>('.sp-attachment-remove')!;
+    remove.focus();
+
+    remove.click();
+
+    expect(attachmentBar().querySelector('.sp-attachment-remove')).toBeNull();
+    expect(document.activeElement).toBe(document.getElementById('sp-input'));
+  });
+
   it('adopts the real side panel stylesheet in the browser fixture', () => {
     expect(document.adoptedStyleSheets).toHaveLength(1);
     expect(document.adoptedStyleSheets[0]).toBeInstanceOf(CSSStyleSheet);

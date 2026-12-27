@@ -8,7 +8,7 @@ Last updated: 2026-12-27
 
 Written by `node scripts/qa/write-index.mjs` from `scripts/qa/modules.json` and the code. Change those, not this file. How to run a file is in [README.md](README.md), how to write one in [TEMPLATE.md](TEMPLATE.md).
 
-162 files cover 3115 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
+162 files cover 3117 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
 
 ## Smoke path, 20 minutes
 
@@ -156,15 +156,15 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [messages/emails.md](messages/emails.md) | Emails a person or the operator receives | second | `free`, `premium`, `team` | needs sign-in | 34 | 22 | `apps/web/lib/services`, `apps/web/lib/server/incident` and 7 more | 5 flows, 0 confirmed |
 | [messages/error-pages-and-dialogs.md](messages/error-pages-and-dialogs.md) | Error pages, confirm question, not found, shared building blocks | second | `none`, `free` | here | 8 | 12 | `packages/ui/ui/src/primitives`, `apps/web/shared/components` and 1 more | 4 flows, 0 confirmed |
 
-## Writer 6: 26 files, 878 parts, 1338 labels
+## Writer 6: 26 files, 880 parts, 1340 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [desktop/first-start-sign-in-and-updates.md](desktop/first-start-sign-in-and-updates.md) | Install, first start, sign in, updates, crash and offline screens | first | `lane-desktop` | Mac | 32 | 54 | `apps/desktop/electron`, `apps/web/features/desktop-host/components` and 1 more | 6 flows, 0 confirmed |
 | [desktop/menus-tray-and-shortcuts.md](desktop/menus-tray-and-shortcuts.md) | Menu bar, tray, Dock menu, global and menu shortcuts | first | `lane-desktop` | Mac | 42 | 131 | `apps/desktop/electron`, `packages/contracts/local-runtime/src` | 4 flows, 0 confirmed |
-| [desktop/windows-tabs-and-panes.md](desktop/windows-tabs-and-panes.md) | Windows, tabs, find, side chat, browser pane, preview, quick ask | first | `lane-desktop` | Mac | 21 | 53 | `apps/web/features/desktop-host/components`, `apps/desktop/electron` and 4 more | 5 flows, 0 confirmed |
+| [desktop/windows-tabs-and-panes.md](desktop/windows-tabs-and-panes.md) | Windows, tabs, find, side chat, browser pane, preview, quick ask | first | `lane-desktop` | Mac | 22 | 54 | `apps/web/features/desktop-host/components`, `apps/desktop/electron` and 4 more | 5 flows, 0 confirmed |
 | [desktop/desktop-settings.md](desktop/desktop-settings.md) | Desktop settings: general, computer use, browser, storage, MCP | first | `lane-desktop` | Mac | 13 | 64 | `apps/web/features/desktop-host/components`, `apps/web/features/settings/lib` | 6 flows, 0 confirmed |
-| [desktop/permissions-computer-use-and-dialogs.md](desktop/permissions-computer-use-and-dialogs.md) | Native questions, computer use, folders, terminal, dictation, pairing | first | `lane-desktop` | Mac | 45 | 106 | `apps/desktop/electron/runtime`, `apps/desktop/electron` and 4 more | 5 flows, 0 confirmed |
+| [desktop/permissions-computer-use-and-dialogs.md](desktop/permissions-computer-use-and-dialogs.md) | Native questions, computer use, folders, terminal, dictation, pairing | first | `lane-desktop` | Mac | 46 | 107 | `apps/desktop/electron/runtime`, `apps/desktop/electron` and 4 more | 5 flows, 0 confirmed |
 | [chrome/install-sign-in-and-panel.md](chrome/install-sign-in-and-panel.md) | Install, first run, sign in, side panel, chat, history | first | `lane-chrome` | Mac | 34 | 78 | `apps/extension/src`, `apps/extension` and 3 more | 5 flows, 0 confirmed |
 | [chrome/page-control-and-approvals.md](chrome/page-control-and-approvals.md) | Reading and acting on a page, approvals, autofill, context menu | first | `lane-chrome` | Mac | 25 | 59 | `apps/extension/src/features/side-panel`, `apps/extension/src` and 3 more | 7 flows, 0 confirmed |
 | [vscode/chat-view.md](vscode/chat-view.md) | VS Code: AGI Code view, message box, sessions, sign in | first | `lane-vscode` | Mac | 10 | 83 | `apps/extension-vscode`, `apps/extension-vscode/src/features/sidebar-webview` and 1 more | 4 flows, 0 confirmed |

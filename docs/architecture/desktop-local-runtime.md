@@ -211,6 +211,37 @@ refuses one for an entry edited while it was open and says what the entry is
 now, which is what the user is asked about next; any other refusal ends the
 review with the CLI's reason.
 
+A local command counts as running until the last program known to be its own has
+ended, also when it was not started to keep running and its answer was given long
+before. So quitting, stopping it or removing its folder reaches a server whose
+launcher is gone. A program is told to be the command's own by its parents, by
+the terminal session or the process group the command has to itself, by its pid
+together with its start time, and by its sandbox (`shellPrograms.ts`), never by a
+pid alone or by anything a program says about itself. No program leaves the
+sandbox it was started in, and only the sandbox of one run may write to that run's
+scratch folder and not to the folder around it. macOS tells that of any program
+through `sandbox_check`, which has no public documentation and is asked through
+`osascript`.
+
+When anything about that is unclear the app finds less, never more. The scratch
+folder, and a closed folder beside it that no run may write to, have to be the very
+folders that were made, by device and inode, before each question and each kill. The
+look itself and the app have to be free to write to all of them, a program has to be
+denied the folder around and the closed one, and more than 64 programs known by their
+sandbox alone are taken for a wrong answer, which is logged. The other signs still
+count then, and a finished command is let go after three seconds without an answer,
+unless a stop is under way. A process list that fails is never read as an empty one.
+
+Without a sandbox, which is always so on Linux, a program that left the terminal
+and the group and lost its launcher before the app looked is not found. On Windows
+a run that quits or is stopped while its launcher lives is ended with all below it,
+but what a finished command left behind is neither listed nor ended there
+(`DESKTOP-COMMAND-LEFTOVER-UNMARKED-01`).
+
+A sign-out or a change of account ends every local command. The page names an
+account by its email only, so each report of an account without one counts as a
+change.
+
 A local command runs under a Seatbelt profile whose write rules follow the
 CLI's (`seatbelt_profile` in the sandbox-policy crate), rule for rule and in
 its order: the write allows; the protected entries by name, in any case

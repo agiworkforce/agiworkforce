@@ -92,7 +92,10 @@ const providerState = vi.hoisted(() => ({
 type UiModule = typeof import('@agiworkforce/ui');
 type SurfaceStatusModule = typeof import('@/lib/surface-status');
 
-const settingsModalState = vi.hoisted(() => ({ openSettings: vi.fn() }));
+const settingsModalState = vi.hoisted(() => ({
+  openSettings: vi.fn(),
+  prepareSettings: vi.fn(),
+}));
 const surfaceState = vi.hoisted(() => ({ desktopReleased: false }));
 
 vi.mock('@/lib/surface-status', async (importOriginal) => {
@@ -491,6 +494,7 @@ vi.mock('@/features/settings/components/SettingsModalProvider', async (importOri
     isOpen: false,
     openSettings: settingsModalState.openSettings,
     closeSettings: vi.fn(),
+    prepareSettings: settingsModalState.prepareSettings,
   }),
 }));
 
@@ -563,6 +567,7 @@ beforeEach(() => {
   confirmStub.confirm.mockClear();
   useUIStore.getState().setSidebarCollapsed(false);
   settingsModalState.openSettings = vi.fn();
+  settingsModalState.prepareSettings = vi.fn();
   upgradeFlowState.openUpgradeDialog = vi.fn();
   menuEscape.keepOpenForMenuEscape.mockReset();
   menuEscape.handler = null;
@@ -1138,6 +1143,17 @@ describe('WebAppShell responsive navigation', () => {
     expect(screen.getAllByText('Upgrade')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
     expect(settingsModalState.openSettings).toHaveBeenCalledWith('billing');
+  });
+
+  it('prepares the Settings window as the account menu shows', () => {
+    render(
+      <WebAppShell>
+        <main>content</main>
+      </WebAppShell>,
+    );
+
+    expect(settingsModalState.prepareSettings).toHaveBeenCalled();
+    expect(settingsModalState.openSettings).not.toHaveBeenCalled();
   });
 
   it('free tier: does not render an account usage meter', () => {

@@ -33,6 +33,7 @@ export function checkForAutoUpdate(): void {
 export function startAutoUpdate(
   architecture: DesktopCloudMacArchitecture,
   onReady: (version: string) => void,
+  onError: () => void,
 ): void {
   if (started || !autoUpdateSupported()) return;
   started = true;
@@ -63,7 +64,8 @@ export function startAutoUpdate(
   autoUpdater.on('error', (error) => {
     if (phase !== 'ready') phase = 'failed';
     recordDesktopEvent({ domain: 'updater', outcome: 'failed', cause: 'network' });
-    console.warn('[auto-update] the update could not be downloaded:', error);
+    console.warn('[auto-update] the update could not be downloaded or installed:', error);
+    onError();
   });
   try {
     autoUpdater.setFeedURL({ url: desktopCloudUpdateFeedUrl(architecture, app.getVersion()) });

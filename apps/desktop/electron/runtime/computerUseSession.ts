@@ -17,7 +17,7 @@ import {
   type PermissionScope,
 } from '@agiworkforce/local-runtime-contract';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import { getPreferences, saveSettings } from '../settingsStore';
+import { getPreferences, saveSettingsDurably } from '../settingsStore';
 import {
   ComputerUseRefused,
   computerUseHelperGone,
@@ -504,13 +504,12 @@ export function finishComputerUse(window: BrowserWindow | null): ComputerUseStat
 }
 
 export function setComputerUseEnabled(enabled: boolean): ComputerUseStatus {
-  saveSettings({ computerUseEnabled: enabled });
-  if (enabled) {
-    listForAccessibility();
-    hooks.onChange();
-    return computerUseStatus();
-  }
-  return stopComputerUse();
+  // Turning it off stops the run first, so a switch that cannot be saved still ends what is going on.
+  if (!enabled) stopComputerUse();
+  saveSettingsDurably({ computerUseEnabled: enabled });
+  if (enabled) listForAccessibility();
+  hooks.onChange();
+  return computerUseStatus();
 }
 
 export function shutDownComputerUse(): void {

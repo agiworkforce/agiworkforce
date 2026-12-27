@@ -220,6 +220,7 @@ import {
 import { recordDesktopEvent } from './desktopTelemetryService';
 import {
   assertDeviceStepGoesOn,
+  AccountLeft,
   DeviceStepEnded,
   deviceStepSignal,
   endDeviceStep,
@@ -242,6 +243,7 @@ import { AgentActivityTracker } from '../agentNotifications';
 import { withdrawFolderPrompt } from '../quitGuard';
 import { detectShellSandbox, type ShellSandbox } from './shellSandbox';
 import { readShellPolicy, writeShellPolicy } from './shellPolicyStore';
+import { SettingRefused } from '../settingRefused';
 import { StoreWriteError } from './atomicStoreFile';
 import {
   TextEditRefused,
@@ -381,6 +383,7 @@ import {
   getPermissionState,
   permissionRevision,
   listPermissions,
+  permissionsSaved,
   recordDecision,
   requestPermission,
   reviewPermissions,
@@ -587,6 +590,9 @@ class PermissionNotSaved extends Error {}
 
 const PERMISSION_NOT_SAVED =
   'The permission was withdrawn for now, but the saved list could not be updated, so it may return after the app restarts. Try withdrawing it again.';
+
+const REFUSAL_NOT_SAVED =
+  'The app is refused for now, but that could not be saved on this computer, so AGI may ask about it again after the app restarts.';
 
 /**
  * Every step that drives the screen, taken from the contract rather than listed
@@ -1316,7 +1322,10 @@ async function refuseApplication(
     capability: 'application.control',
     scope: appScope,
   });
-  return reviewPermissions();
+  // The review tries once more to save what is not on disk yet.
+  const review = reviewPermissions();
+  if (!permissionsSaved()) throw new PermissionNotSaved(REFUSAL_NOT_SAVED);
+  return review;
 }
 
 /**
@@ -3261,7 +3270,11 @@ function toFailure(error: unknown): DesktopRuntimeResponse<never> {
     return runtimeFailure(SIMULATOR_REFUSAL_CODES[error.reason], error.message);
   }
   if (error instanceof InvalidArguments) return runtimeFailure('invalid-arguments', error.message);
-  if (error instanceof PermissionNotSaved || error instanceof StoreWriteError)
+  if (
+    error instanceof PermissionNotSaved ||
+    error instanceof StoreWriteError ||
+    error instanceof SettingRefused
+  )
     return runtimeFailure('io-error', error.message);
   if (error instanceof TextEditRefused) return runtimeFailure('invalid-arguments', error.message);
   if (error instanceof WriteConflict) return runtimeFailure('conflict', error.message);
@@ -3296,6 +3309,7 @@ function toFailure(error: unknown): DesktopRuntimeResponse<never> {
   if (error instanceof WorkspaceGrantRefused) {
     return runtimeFailure('permission-denied', error.message);
   }
+  if (error instanceof AccountLeft) return runtimeFailure('cancelled', error.message);
   if (error instanceof DeviceStepEnded) return runtimeFailure('cancelled', error.message);
   if (error instanceof Cancelled) return runtimeFailure('cancelled', error.message);
   if (error instanceof RemoteControlRefused) {

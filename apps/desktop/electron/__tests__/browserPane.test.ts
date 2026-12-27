@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { blockStoreFile } from './blockedStoreFile';
 
 const userData = { dir: '' };
 const showMessageBox = vi.fn();
@@ -211,6 +212,113 @@ describe('the browser pane', () => {
     const state = await pane.openBrowserPane(fakeWindow() as never, BOUNDS, 'tracker.example');
     expect(showMessageBox).not.toHaveBeenCalled();
     expect(state.refusedHost).toBe('tracker.example');
+  });
+
+  describe('when as many sites are allowed as can be', () => {
+    const FULL = /Up to 200 sites can be allowed/u;
+    beforeEach(async () => {
+      const allowed = Array.from({ length: 200 }, (_, index) => `site${index}.example`);
+      const file = path.join(userData.dir, 'desktop-browser-sites.json');
+      await fs.writeFile(file, JSON.stringify({ allowed, blocked: [] }));
+    });
+
+    it('opens no other site and says why, and still opens those', async () => {
+      const pane = await load();
+      const window = fakeWindow();
+      showMessageBox.mockResolvedValueOnce({ response: 1 });
+      await expect(pane.openBrowserPane(window as never, BOUNDS, 'example.com')).rejects.toThrow(
+        FULL,
+      );
+      expect(views[0]?.webContents.loadURL).not.toHaveBeenCalled();
+      expect(pane.browserPaneState(window as never).refusedHost).toBe('example.com');
+      expect(pane.readBrowserSites().allowed).toHaveLength(200);
+
+      const known = await pane.navigateBrowserPane(window as never, 'site7.example');
+      expect(known.refusedHost).toBeNull();
+      expect(showMessageBox).toHaveBeenCalledTimes(1);
+    });
+
+    it('says so in a dialog when a link asked', async () => {
+      const pane = await load();
+      await pane.openBrowserPane(fakeWindow() as never, BOUNDS, 'localhost:3000');
+      const contents = views[0]?.webContents as FakeContents;
+      showMessageBox.mockResolvedValueOnce({ response: 1 });
+      showMessageBox.mockResolvedValueOnce({ response: 0 });
+
+      contents.openHandler?.({ url: 'https://elsewhere.example/' });
+
+      await vi.waitFor(() => expect(showMessageBox).toHaveBeenCalledTimes(2));
+      expect(showMessageBox.mock.calls[1]?.[1]).toMatchObject({
+        type: 'error',
+        message: expect.stringMatching(FULL),
+      });
+      expect(contents.loadURL).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('when the site lists cannot be saved', () => {
+    const NOT_SAVED = /could not be saved on this computer/u;
+    const store = () => path.join(userData.dir, 'desktop-browser-sites.json');
+
+    beforeEach(() => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('refuses a block or a removal, and lists what is saved', async () => {
+      const pane = await load();
+      pane.blockBrowserSite('tracker.example');
+      const saved = { allowed: [], blocked: ['tracker.example'] };
+      const restore = blockStoreFile(store());
+
+      expect(() => pane.blockBrowserSite('ads.example')).toThrow(NOT_SAVED);
+      expect(() => pane.removeBrowserSite('tracker.example')).toThrow(NOT_SAVED);
+      expect(pane.readBrowserSites()).toEqual(saved);
+
+      restore();
+      expect((await load()).readBrowserSites()).toEqual(saved);
+      expect(pane.blockBrowserSite('ads.example').blocked).toEqual([
+        'tracker.example',
+        'ads.example',
+      ]);
+      expect((await fs.readdir(userData.dir)).sort()).toEqual(['desktop-browser-sites.json']);
+    });
+
+    it('opens no site whose Allow was not saved, and tells the page that asked', async () => {
+      const pane = await load();
+      const window = fakeWindow();
+      blockStoreFile(store(), false);
+      showMessageBox.mockResolvedValueOnce({ response: 1 });
+
+      await expect(pane.openBrowserPane(window as never, BOUNDS, 'example.com')).rejects.toThrow(
+        NOT_SAVED,
+      );
+
+      expect(views[0]?.webContents.loadURL).not.toHaveBeenCalled();
+      expect(pane.browserPaneState(window as never).refusedHost).toBe('example.com');
+      expect(pane.readBrowserSites().allowed).toEqual([]);
+    });
+
+    it('says so in a dialog when a link asked, since no page waits for the answer', async () => {
+      const pane = await load();
+      await pane.openBrowserPane(fakeWindow() as never, BOUNDS, 'localhost:3000');
+      const contents = views[0]?.webContents as FakeContents;
+      blockStoreFile(store(), false);
+      showMessageBox.mockResolvedValueOnce({ response: 1 });
+      showMessageBox.mockResolvedValueOnce({ response: 0 });
+
+      contents.openHandler?.({ url: 'https://elsewhere.example/' });
+
+      await vi.waitFor(() => expect(showMessageBox).toHaveBeenCalledTimes(2));
+      expect(showMessageBox.mock.calls[1]?.[1]).toMatchObject({
+        type: 'error',
+        message: expect.stringMatching(NOT_SAVED),
+      });
+      expect(contents.loadURL).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('holds a link or redirect to an unallowed site until it is allowed', async () => {
