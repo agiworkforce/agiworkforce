@@ -11,6 +11,7 @@ import { UNKNOWN_SURFACE } from '@/lib/observability/denials';
 import { httpRequestLabels, type HttpRequestLabels } from '@/lib/observability/request-labels';
 import {
   getCachedActiveOrganizationId,
+  invalidateActiveOrganizationCache,
   setCachedActiveOrganizationId,
 } from '@/lib/server/request-context-cache';
 
@@ -84,7 +85,7 @@ export async function resolveActiveOrganizationId(
   if (cached !== undefined) {
     if (cached === null) return null;
     const membershipId = await resolveOrganizationMembershipId(db, userId, cached);
-    if (!membershipId) await setCachedActiveOrganizationId(userId, null);
+    if (!membershipId) await invalidateActiveOrganizationCache(userId);
     return membershipId;
   }
 
@@ -183,6 +184,7 @@ export async function listWorkspaceMemberships(
   }));
 }
 
+// Callers must publish the selection (`publishActiveOrganizationId`) after their transaction commits.
 async function writeActiveWorkspaceSelection(
   db: DatabaseAdapter,
   userId: string,
@@ -210,8 +212,6 @@ async function writeActiveWorkspaceSelection(
        updated_at = timezone('utc'::text, now())`,
     [userId, value],
   );
-
-  await setCachedActiveOrganizationId(userId, organizationId);
 }
 
 export async function persistActiveWorkspaceSelection(

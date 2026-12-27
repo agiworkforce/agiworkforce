@@ -10,6 +10,7 @@ import { getClerkAuthUser } from '@/lib/api-auth';
 import { requireCsrfToken } from '@/lib/csrf';
 import { getNeonDb } from '@/lib/server/neon-db';
 import type { OrganizationRow, OrganizationMemberRow } from '@/lib/server/neon-types';
+import { publishActiveOrganizationId } from '@/lib/server/request-context-cache';
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import {
   getTeamAdminAccess,
@@ -338,6 +339,7 @@ async function handleCreate(request: NextRequest) {
 
       return created;
     });
+    await publishActiveOrganizationId(userId, organization.id);
 
     logger.info({ userId, orgId: organization.id }, 'Organization created');
 

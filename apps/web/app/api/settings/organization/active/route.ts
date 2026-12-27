@@ -6,6 +6,7 @@ import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { publishActiveOrganizationId } from '@/lib/server/request-context-cache';
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { createError } from '@/lib/errors';
 import { persistActiveWorkspaceSelection } from '@/lib/services/active-workspace-service';
@@ -33,6 +34,7 @@ async function handlePut(request: NextRequest): Promise<NextResponse> {
     );
     await persistActiveWorkspaceSelection(tx, userId, parsed.data.organizationId);
   });
+  await publishActiveOrganizationId(userId, parsed.data.organizationId);
 
   return NextResponse.json({
     activeOrganizationId: parsed.data.organizationId,

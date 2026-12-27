@@ -10,6 +10,7 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
+import { publishActiveOrganizationId } from '@/lib/server/request-context-cache';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import {
   persistActiveWorkspaceSelection,
@@ -86,6 +87,7 @@ async function handleSelect(request: NextRequest): Promise<NextResponse> {
     );
     await persistActiveWorkspaceSelection(tx, userId, organizationId);
   });
+  await publishActiveOrganizationId(userId, organizationId);
 
   return NextResponse.json({
     workspaceId: requested === PERSONAL_WORKSPACE_SELECTOR ? null : requested,

@@ -6,16 +6,20 @@ import {
   type RateLimiter,
 } from '@agiworkforce/key-value';
 
+const RUNTIME_KEY = Symbol.for('agiworkforce.key-value.runtime');
+
+type RuntimeHost = typeof globalThis & { [RUNTIME_KEY]?: KeyValueRuntime };
+
 /**
  * The one place this app resolves a key-value backend. Every consumer takes the
  * port from here, so swapping the backend is an environment change rather than
- * an edit at each call site, and a single process holds one connection.
+ * an edit at each call site. The runtime hangs on the process: pages and API
+ * routes are built apart, each with a copy of this module, and with the memory
+ * provider a copy of its own would hide from a page what a route just wrote.
  */
-let runtime: KeyValueRuntime | null = null;
-
 function keyValueRuntime(): KeyValueRuntime {
-  runtime ??= resolveKeyValueRuntime();
-  return runtime;
+  const host = globalThis as RuntimeHost;
+  return (host[RUNTIME_KEY] ??= resolveKeyValueRuntime());
 }
 
 export function getKeyValueStore(): KeyValueStore | null {

@@ -19,6 +19,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // A fresh module graph stands for a fresh process here, and the runtime belongs to the process.
+  Reflect.deleteProperty(globalThis, Symbol.for('agiworkforce.key-value.runtime'));
   vi.unstubAllEnvs();
 });
 

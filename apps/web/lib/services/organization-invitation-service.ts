@@ -10,6 +10,7 @@ import type {
   OrganizationInvitationStatus,
   OrganizationMemberRow,
 } from '@/lib/server/neon-types';
+import { publishActiveOrganizationId } from '@/lib/server/request-context-cache';
 import { resolveEffectiveSubscription } from './effective-subscription-service';
 import { resolveOrganizationEntitlementPlan } from './org-entitlements';
 import { withSeatAccountingErrors } from './organization-seat-service';
@@ -394,6 +395,7 @@ export async function acceptInvitation(
       return { invitation: accepted, role: existingMembership?.role ?? invitation.role };
     }),
   );
+  await publishActiveOrganizationId(input.userId, accepted.invitation.organization_id);
 
   // The seat only starts metering as a seat once the member holds a usage
   // ledger of their own. Resolving their effective subscription provisions it;
