@@ -11,7 +11,7 @@ revision: "f51d16e747"
 
 Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [registry.json](registry.json).
 
-**Catalog and capability ledger, reconciled on 2026-12-05.** Against the ledger as it stands now, the catalog and the ledger differ on whether a feature exists on an app in 472 cells; on 2026-12-12 the ledger moved to agree with the page in 204 of them (re-trace of the leader study and an existence review), which left 268; on 2026-12-25 one more settled (F060-02 on mobile, both now say partly built) and on 2026-12-26 another (F062-09 on web: the ledger now says partly built, because of Council), which leaves 266 (473 was reported on 2026-11-24; the catalog file held 474). Each cell carries a class in `existence_resolution` in [catalog.json](catalog.json), and `existence_review` there holds the totals. The code is the owner of what exists (AGENTS.md section 2), so each class names the evidence used. Nothing here was run in an app; the highest level reached is statically checked, and a string found in a file is not a read of the feature.
+**Catalog and capability ledger, reconciled on 2026-12-05.** Against the ledger as it stands now, the catalog and the ledger differ on whether a feature exists on an app in 472 cells; on 2026-12-12 the ledger moved to agree with the page in 204 of them (re-trace of the leader study and an existence review), which left 268; on 2026-12-25 one more settled (F060-02 on mobile, both now say partly built), which left 267; on 2026-12-26 two more settled (F070-12 on desktop, both now say partly built, and F062-09 on web, where the ledger now says partly built because of Council), which leaves 265 (473 was reported on 2026-11-24; the catalog file held 474). Each cell carries a class in `existence_resolution` in [catalog.json](catalog.json), and `existence_review` there holds the totals. The code is the owner of what exists (AGENTS.md section 2), so each class names the evidence used. Nothing here was run in an app; the highest level reached is statically checked, and a string found in a file is not a read of the feature.
 
 | Class | Cells | State | What it means | Catalog shows |
 |---|---:|---|---|---|
@@ -26,9 +26,9 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | ledger-states-no-reason | 1 | open | The ledger says not built, records no reason, and the page reads partly built from other items. | the page's value. Open |
 | unresolved-evidence-partly-found | 28 | open | Some of the ledger's cited strings are present and some are gone. | the page's value. Open: no side declared wrong |
 | ledger-strings-present-unread | 39 | open | The ledger cites code strings and they are present, but a string match does not show the feature exists on that app: some cite only web code for a non-web app. Not read per item. | the page's value. Open: no side declared wrong |
-| page-cites-existing-code | 134 | open | The page names code that exists today and the ledger cell is a bare "missing" with no evidence. The check was a file and string match, not a per-item read. | the page's value. Open: ledger fix proposed after a per-item read |
+| page-cites-existing-code | 133 | open | The page names code that exists today and the ledger cell is a bare "missing" with no evidence. The check was a file and string match, not a per-item read. | the page's value. Open: ledger fix proposed after a per-item read |
 
-60 cells are closed (the side that is right is known); 206 stay open. Only the classes that rest on a separate reader, on a ledger reason checked against the code, or on a page's own text are closed; the classes that rest on a string match are not. The status table on each feature page marks the open ones. The ledger fixes proposed by the closed classes are the 14 spot-check cells where the page was right and S38.08, S38.09, S38.14, S38.19 and S38.20, whose recorded reason the code contradicts.
+60 cells are closed (the side that is right is known); 205 stay open. Only the classes that rest on a separate reader, on a ledger reason checked against the code, or on a page's own text are closed; the classes that rest on a string match are not. The status table on each feature page marks the open ones. The ledger fixes proposed by the closed classes are the 14 spot-check cells where the page was right and S38.08, S38.09, S38.14, S38.19 and S38.20, whose recorded reason the code contradicts.
 
 The ledger column reads "not verified" in 87 cells whose ledger items are only "not verified" or "not built" with at least one "not verified". Of these, 33 are cells in the table above, 47 are cells where the page reads built or partly built (the catalog follows the page) and 7 are cells where the page says nothing (the catalog shows not built and the cell is open; they are listed in `existence_review.unverified_without_page_reading`).
 
@@ -899,7 +899,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F049-08](049-dictation-transcription-and-recording/F049-08-transcript-export-audio-download-and-recording-ret.md) | Transcript export, audio download and recording retention | partly | partly | partly | partly | partly | no |
 | [F049-09](049-dictation-transcription-and-recording/F049-09-recording-notice-and-consent.md) | Recording notice and consent | no | partly | built | built | partly | built |
 | [F049-10](049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md) | Desktop dictation into other apps | n/a | built | no | n/a | n/a | no |
-| [F049-11](049-dictation-transcription-and-recording/F049-11-spoken-rewrite-of-selected-text.md) | Spoken rewrite of selected text | no | no | no | no | no | no |
+| [F049-11](049-dictation-transcription-and-recording/F049-11-spoken-rewrite-of-selected-text.md) | Spoken rewrite of selected text | no | built | no | no | no | no |
 
 ## 50. Audio overviews, speech generation, and music
 
@@ -1913,7 +1913,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F109-09](109-optional-native-and-ambient-extensions/F109-09-on-device-runtime-controls-and-health.md) | On-device runtime controls and health | n/a | n/a | built | no | no | n/a |
 | [F109-10](109-optional-native-and-ambient-extensions/F109-10-on-device-performance-dashboard.md) | On-device performance dashboard | n/a | n/a | partly | no | no | n/a |
 | [F109-11](109-optional-native-and-ambient-extensions/F109-11-hybrid-local-and-cloud-task-and-approval-before-cl.md) | Hybrid local and cloud task, and approval before cloud escalation | n/a | n/a | no | no | no | n/a |
-| [F109-12](109-optional-native-and-ambient-extensions/F109-12-channels-not-built-yet-lock-screen-selected-text-r.md) | Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial) | partly | no | no | n/a | n/a | n/a |
+| [F109-12](109-optional-native-and-ambient-extensions/F109-12-channels-not-built-yet-lock-screen-selected-text-r.md) | Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial) | partly | built | no | n/a | n/a | n/a |
 | [F109-99](109-optional-native-and-ambient-extensions/F109-99-other-items.md) | Other items in Optional native and ambient extensions | n/a | n/a | n/a | n/a | n/a | n/a |
 
 ## 110. Cross-product experiences to include in the product map

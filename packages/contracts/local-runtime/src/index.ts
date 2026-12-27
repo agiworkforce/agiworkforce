@@ -626,9 +626,11 @@ export {
   isStorageCleanup,
 } from './storage';
 export type {
+  ArchivedSessionCleanup,
   StorageCategory,
   StorageCategoryUsage,
   StorageCleanup,
+  StorageCleanupResult,
   StorageUsage,
 } from './storage';
 export {

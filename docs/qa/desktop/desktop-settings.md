@@ -100,47 +100,46 @@ First run: to confirm
 | 38 | Switch to AGI Desktop | The same page of Settings | 3 s |
 | 39 | Click "Refresh" | The three rows stay or follow what macOS says now | 5 s |
 | 40 | Look for older words | BLOCKED: "Task finished alerts" and "Approval alerts" show only in an older program without "Agent notifications" | 2 s |
-| 41 | Look at the choice of a folder for new worktrees | It is in Settings, "Capabilities", not here; it opens the Mac's window "Choose where new worktrees go" with "Use This Folder". Steps are in `code/local-code-in-desktop-sessions.md` | 2 s |
-| 42 | Click the switch "Ask where to save downloads" | Off, and a row "Download folder" with "Downloads" and the button "Choose folder" | 3 s |
-| 43 | Click "Choose folder" | The Mac's window "Choose where downloads go" with "Use This Folder" | 5 s |
-| 44 | Choose a new empty folder there and "Use This Folder" | The row shows its path, and "Use Downloads" is there too | 5 s |
-| 45 | Click the download button of a file in a chat | No window asks. A notification "Download saved" names the file and the folder | 30 s |
-| 46 | Click the download button of the same file | A second notification, and the name in it has "(1)" | 30 s |
-| 47 | Click that notification | Finder shows the file | 5 s |
-| 48 | Set up DESK-SETTINGS "General" | The page again | 5 s |
-| 49 | Click "Use Downloads" | "Downloads" stands in the row again | 3 s |
-| 50 | Click the switch "Ask where to save downloads" | On, and the row "Download folder" is gone. A download asks for a place again | 3 s |
-| 51 | Look for "Pause updates on low-data networks" | BLOCKED: only a packaged AGI Desktop updates itself, so only there the row shows, on, with "New versions download later while this Mac uses Low Data Mode or a personal hotspot." | 2 s |
+| 41 | Click the switch "Ask where to save downloads" | Off, and a row "Download folder" with "Downloads" and the button "Choose folder" | 3 s |
+| 42 | Click "Choose folder" | The Mac's window "Choose where downloads go" with "Use This Folder" | 5 s |
+| 43 | Choose a new empty folder there and "Use This Folder" | The row shows its path, and "Use Downloads" is there too | 5 s |
+| 44 | Click the download button of a file in a chat | No window asks. A notification "Download saved" names the file and the folder | 30 s |
+| 45 | Click the download button of the same file | A second notification, and the name in it has "(1)" | 30 s |
+| 46 | Click that notification | Finder shows the file | 5 s |
+| 47 | Set up DESK-SETTINGS "General" | The page again | 5 s |
+| 48 | Click "Use Downloads" | "Downloads" stands in the row again | 3 s |
+| 49 | Click the switch "Ask where to save downloads" | On, and the row "Download folder" is gone. A download asks for a place again | 3 s |
+| 50 | Look for "Pause updates on low-data networks" | BLOCKED: only a packaged AGI Desktop updates itself, so only there the row shows, on, with "New versions download later while this Mac uses Low Data Mode or a personal hotspot." | 2 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 52 | Loading | Set up DESK-LINK `agiworkforce-cloud://settings/desktop` | The rows show at once, greyed out for a moment, never with a wrong value that jumps; "Looking for the AGI CLI…" until it is known | 15 s |
-| 53 | Repeated press | Triple-click the switch "Menu bar" | It ends off, and the symbol at the top right is gone, as the switch says | 5 s |
-| 54 | Repeated press | Click the switch "Menu bar" | It is on, and the symbol is back | 3 s |
-| 55 | Repeated press | Rapid-click the switch "Run on startup" | One question, not several | 5 s |
-| 56 | Repeated press | Click "Cancel" | The switch is off | 3 s |
-| 57 | Session ends while idle | Set up SESSION-REVOKED | The Settings window still shows, or "Sign in to AGI" | 75 s |
-| 58 | Session ends while idle | Click the switch "Keep computer awake" | It changes: this Mac keeps it, whoever is signed in | 5 s |
-| 59 | Session ends mid-action | Type `/half` in "AGI CLI path" | The words are in the field | 2 s |
-| 60 | Session ends mid-action | Reload | "Sign in to AGI" | 20 s |
-| 61 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left; the field is empty: nothing was saved before a yes | 60 s |
-| 62 | Input limits | Type `/bin/nosuch` in "AGI CLI path" | The words are in the field | 2 s |
-| 63 | Input limits | Press Return | No question. "No program this computer can run was found at /bin/nosuch." in red at the top, and the field is empty again | 5 s |
-| 64 | Input limits | Type `../agi` in "AGI CLI path" | The words are in the field | 2 s |
-| 65 | Input limits | Press Return | "Enter the full path to the AGI CLI, or just its name." in red at the top | 5 s |
-| 66 | Input limits | Clear "AGI CLI path" | The field is empty | 2 s |
-| 67 | Empty | Look at "Your answers" after DESK-FRESH | "None yet. Desktop asks the first time it needs each permission." | 3 s |
-| 68 | Error | Run `chmod 500 ~/agi-qa-desktop` | Terminal is ready. The program cannot write its settings now | 2 s |
-| 69 | Error | Click the switch "Keep computer awake" | It stays as it was, and "The setting could not be saved on this computer, so it was not changed." shows in red | 5 s |
-| 70 | Error | Run `chmod 700 ~/agi-qa-desktop` | Terminal is ready | 2 s |
-| 71 | Error | Click the switch "Keep computer awake" | It changes and the red line is gone | 5 s |
-| 72 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 73 | Offline | Click the switch "Keep computer awake" | It changes: no connection is needed | 5 s |
-| 74 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 75 | Refresh | Quit AGI Desktop | The program is gone | 10 s |
-| 76 | Refresh | Set up DESK-START | "General" shows every value as you left it | 40 s |
+| 51 | Loading | Set up DESK-LINK `agiworkforce-cloud://settings/desktop` | The rows show at once, greyed out for a moment, never with a wrong value that jumps; "Looking for the AGI CLI…" until it is known | 15 s |
+| 52 | Repeated press | Triple-click the switch "Menu bar" | It ends off, and the symbol at the top right is gone, as the switch says | 5 s |
+| 53 | Repeated press | Click the switch "Menu bar" | It is on, and the symbol is back | 3 s |
+| 54 | Repeated press | Rapid-click the switch "Run on startup" | One question, not several | 5 s |
+| 55 | Repeated press | Click "Cancel" | The switch is off | 3 s |
+| 56 | Session ends while idle | Set up SESSION-REVOKED | The Settings window still shows, or "Sign in to AGI" | 75 s |
+| 57 | Session ends while idle | Click the switch "Keep computer awake" | It changes: this Mac keeps it, whoever is signed in | 5 s |
+| 58 | Session ends mid-action | Type `/half` in "AGI CLI path" | The words are in the field | 2 s |
+| 59 | Session ends mid-action | Reload | "Sign in to AGI" | 20 s |
+| 60 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left; the field is empty: nothing was saved before a yes | 60 s |
+| 61 | Input limits | Type `/bin/nosuch` in "AGI CLI path" | The words are in the field | 2 s |
+| 62 | Input limits | Press Return | No question. "No program this computer can run was found at /bin/nosuch." in red at the top, and the field is empty again | 5 s |
+| 63 | Input limits | Type `../agi` in "AGI CLI path" | The words are in the field | 2 s |
+| 64 | Input limits | Press Return | "Enter the full path to the AGI CLI, or just its name." in red at the top | 5 s |
+| 65 | Input limits | Clear "AGI CLI path" | The field is empty | 2 s |
+| 66 | Empty | Look at "Your answers" after DESK-FRESH | "None yet. Desktop asks the first time it needs each permission." | 3 s |
+| 67 | Error | Run `chmod 500 ~/agi-qa-desktop` | Terminal is ready. The program cannot write its settings now | 2 s |
+| 68 | Error | Click the switch "Keep computer awake" | It stays as it was, and "The setting could not be saved on this computer, so it was not changed." shows in red | 5 s |
+| 69 | Error | Run `chmod 700 ~/agi-qa-desktop` | Terminal is ready | 2 s |
+| 70 | Error | Click the switch "Keep computer awake" | It changes and the red line is gone | 5 s |
+| 71 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 72 | Offline | Click the switch "Keep computer awake" | It changes: no connection is needed | 5 s |
+| 73 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 74 | Refresh | Quit AGI Desktop | The program is gone | 10 s |
+| 75 | Refresh | Set up DESK-START | "General" shows every value as you left it | 40 s |
 
 ### Pass
 
@@ -307,14 +306,14 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | "No MCP servers yet. Add one, or edit the config file." or the servers this Mac has. Without an allowed folder: "Approve a folder for coding sessions first." and "Add server" greyed out | 15 s |
+| 1 | Look | "No MCP servers yet. Add one, or edit the config file." or the servers this Mac has. With no approved folder: "Approve a folder for coding sessions first." and "Add server" greyed out | 15 s |
 | 2 | Click "Add server" | A dialog "Add server" with "The app asks once more before the CLI runs anything you add.", "Name", the two choices "Program on this computer" and "Server address", "Command" with the grey word "npx", "Arguments, one per line" and "Environment, NAME=value per line" | 3 s |
 | 3 | Type `qa` in "Name" | The word is there | 2 s |
 | 4 | Type `node` in "Command" | The word is there | 2 s |
 | 5 | Type `--version` in "Arguments, one per line" | The word is there | 2 s |
 | 6 | Type `QA_NAME=1` in "Environment, NAME=value per line" | The word is there | 2 s |
 | 7 | Click "Add server" in the dialog | A question of the program "Add qa as an MCP server for every folder?" with the program, its arguments and only the name of the value, "Cancel" and "Add server" | 10 s |
-| 8 | Click "Cancel" | Nothing is added; the dialog keeps your words and a red line says it | 5 s |
+| 8 | Click "Cancel" | Nothing is added; the dialog keeps your words and a red line in the dialog says it | 5 s |
 | 9 | Click "Add server" in the dialog | The question again | 10 s |
 | 10 | Click "Add server" in the question | The dialog closes and "qa" is listed with "Yours", "Ready", a switch, "Test", "Tools" and "Remove" | 15 s |
 | 11 | Click "Test" | A red line that it could not connect: `node` is no such server. A real one says "Connected in" with a time and the number of tools | 40 s |
@@ -352,14 +351,17 @@ First run: to confirm
 | 38 | Input limits | Type `qa two` in "Name" | The words are there | 2 s |
 | 39 | Input limits | Click "Server address" | The field "Address" | 2 s |
 | 40 | Input limits | Type `http://example.com/mcp` in "Address" | The words are there | 2 s |
-| 41 | Input limits | Click "Add server" in the dialog | A red line on the page: "Use an https address, or http only on this computer." or that the name does not fit. Write which | 10 s |
+| 41 | Input limits | Click "Add server" in the dialog | A red line in the dialog: "Use an https address, or http only on this computer." or that the name does not fit. Write which | 10 s |
 | 42 | Input limits | Press Escape | The dialog closes | 2 s |
 | 43 | Empty | Look at a server that came with a project | "Project" and "From a project. Review it in the Code rail before it can run.", without a switch or "Remove". BLOCKED unless a folder has one | 3 s |
 | 44 | Error | Look at a server that a workspace forbids | BLOCKED: "Blocked by policy" and a red reason need a workspace rule | 2 s |
 | 45 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
 | 46 | Offline | Click the switch "Copy on select" | It changes | 5 s |
 | 47 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 48 | Refresh | Reload | The same servers and the same four terminal rows | 20 s |
+| 48 | Refresh | Quit AGI Desktop | The program is gone | 10 s |
+| 49 | Refresh | Set up DESK-START, then DESK-SETTINGS "Developer" | "Allow a folder to see and add MCP servers." with the folder and "Allow"; "Add server" is greyed out | 40 s |
+| 50 | Refresh | Click "Allow" | A question of the program about running the CLI in the folder | 5 s |
+| 51 | Refresh | Click the button that allows it in the question | The same servers and the same four terminal rows, and "Add server" can be pressed | 20 s |
 
 ### Pass
 
@@ -400,8 +402,8 @@ First run: to confirm
 | 9 | Click "Delete" beside "Temporary command files" | "Delete temporary command files?" with "Your projects are not touched." | 3 s |
 | 10 | Click "Delete" in the question | The sizes are read again. While a command runs: "A command is running. Clear temporary command files after it finishes." | 20 s |
 | 11 | Click "Delete" beside "Old archived sessions" | "Delete old archived sessions?" about sessions archived more than 30 days ago | 3 s |
-| 12 | Click "Delete" in the question | "No session was archived more than 30 days ago." in red | 20 s |
-| 13 | Look at a Mac with such sessions | A second question of the program, "Delete 1 coding session archived more than a month ago?" or "Delete 3 coding sessions archived more than a month ago?" with their number, "Cancel" and "Delete sessions". On your own sessions press only "Cancel". BLOCKED without old ones | 5 s |
+| 12 | Click "Delete" in the question | "No session was archived more than 30 days ago." in red. When a folder is not allowed to run commands since the program started: "No session archived more than 30 days ago was found in the folders that were checked. Not checked, because commands are not allowed there:" with its name | 20 s |
+| 13 | Look at a Mac with such sessions | A second question of the program, "Delete 1 coding session archived more than a month ago?" or "Delete 3 coding sessions archived more than a month ago?" with their number, "Cancel" and "Delete sessions". After "Delete sessions" a line under the rows says how many were deleted, how many could not be, and which folders were not checked. On your own sessions press only "Cancel". BLOCKED without old ones | 5 s |
 | 14 | Click "Refresh" | The sizes are read again | 30 s |
 
 ### Edge cases
@@ -457,24 +459,23 @@ First run: to confirm
 | 4 | Look at this Mac after the phone scanned the code | BLOCKED: "Allow … to control coding sessions on this computer?" with the phone's name, the pairing code, "Cancel" and "Allow this phone" | 30 s |
 | 5 | Click "Allow this phone" | BLOCKED: "Connected to" the phone, with "Disconnect phone", or "Stop Remote Control" while it is away | 15 s |
 | 6 | Look at an approval that the phone answered | BLOCKED: "Allow what your phone approved in …?" with the folder, on this Mac | 10 s |
-| 7 | Look on Windows | BLOCKED, needs a Windows PC: commands ask "Run ls in this folder with no sandbox?" with "Run without a sandbox" where there is no sandbox, every time; computer use says that it works on macOS only | 10 s |
-| 8 | Look on Linux | BLOCKED, needs a Linux PC: the same, and a skill cannot be recorded | 10 s |
+| 7 | Look on Windows and on Linux | BLOCKED, needs such a PC: commands ask "Run ls in this folder with no sandbox?" with "Run without a sandbox" where there is no sandbox, every time; computer use says that it works on macOS only; on Linux a skill cannot be recorded | 10 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 9 | Loading | Look | The name and "Coming soon" are there with the page | 5 s |
-| 10 | Repeated press | Triple-click "Coming soon" | Nothing happens | 2 s |
-| 11 | Session ends while idle | Look | BLOCKED: another account on this Mac ends Remote Control | 2 s |
-| 12 | Session ends mid-action | Look | BLOCKED: closing the pairing window cancels the pairing | 2 s |
-| 13 | Input limits | Look | There is no field to fill in | 2 s |
-| 14 | Empty | Look | No phone, no list, no empty box | 2 s |
-| 15 | Error | Look | BLOCKED: a lost connection says "Connection lost. Reconnecting so your phone can pick up where it left off." | 2 s |
-| 16 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 17 | Offline | Look | The same words | 2 s |
-| 18 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 19 | Refresh | Reload | The same words | 15 s |
+| 8 | Loading | Look | The name and "Coming soon" are there with the page | 5 s |
+| 9 | Repeated press | Triple-click "Coming soon" | Nothing happens | 2 s |
+| 10 | Session ends while idle | Look | BLOCKED: another account on this Mac ends Remote Control | 2 s |
+| 11 | Session ends mid-action | Look | BLOCKED: closing the pairing window cancels the pairing | 2 s |
+| 12 | Input limits | Look | There is no field to fill in | 2 s |
+| 13 | Empty | Look | No phone, no list, no empty box | 2 s |
+| 14 | Error | Look | BLOCKED: a lost connection says "Connection lost. Reconnecting so your phone can pick up where it left off." | 2 s |
+| 15 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 16 | Offline | Look | The same words | 2 s |
+| 17 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 18 | Refresh | Reload | The same words | 15 s |
 
 ### Pass
 

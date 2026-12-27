@@ -35,7 +35,6 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - See what a council usually uses before you start it, what each agent and model used, where the answers disagreed, and which figures and sources were checked.
 - Start, follow and control the same councils on your phone, in Chrome, in VS Code and with `agi council` in the terminal. Roles, models and limits are changed on the web.
 
-
 ## [Unreleased, AGI Desktop], 2026-12-26
 
 ### Added

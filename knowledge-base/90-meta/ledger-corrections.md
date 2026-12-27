@@ -12,10 +12,10 @@ The project's capability ledger (`audit/ledger/ecosystem-capability-ledger.jsonl
 
 | Kind of disagreement | Cases | What it means |
 |---|---:|---|
-| The page describes it on an app where the ledger says not built | 136 | The ledger may be behind the code |
+| The page describes it on an app where the ledger says not built | 135 | The ledger may be behind the code |
 | The ledger says built or partly built where the page found nothing | 74 | The feature may be gone, or the page's writer did not find it |
-| Both say it exists; the page lists unfinished parts where the ledger says built (or the reverse) | 835 | Usually a matter of degree. Not counted as a ledger error. Includes things switched off by decision, such as sales |
-| Notes from the area pages that the brief or ledger is out of date | 533 | Free-text notes |
+| Both say it exists; the page lists unfinished parts where the ledger says built (or the reverse) | 836 | Usually a matter of degree. Not counted as a ledger error. Includes things switched off by decision, such as sales |
+| Notes from the area pages that the brief or ledger is out of date | 532 | Free-text notes |
 
 These are kept out of the gap register. Corrections to the ledger go through the project's own process. Machine-readable: [ledger-corrections.json](ledger-corrections.json).
 
@@ -172,7 +172,6 @@ These are kept out of the gap register. Corrections to the ledger go through the
 | [F068-09](../20-features/068-session-continuity-and-remote-session-product/F068-09-pair-and-revoke-a-device.md) Pair and revoke a device | CLI | built | Command line pairs with initiator 'desktop', status line and QR; relay closes with 'device_revoked' end it |
 | [F068-10](../20-features/068-session-continuity-and-remote-session-product/F068-10-activity-alerts-on-other-clients.md) Activity alerts on other clients | CLI | partly built | Reporting stops when Remote Control is off, so a person who never paired gets no alerts for local sessions. Affects: Desktop, command line, VS Code users. |
 | [F068-11](../20-features/068-session-continuity-and-remote-session-product/F068-11-export-a-session.md) Export a session | VS Code | partly built | Export holds messages, model and token counts, not 'context' (files, environment, branch). Affects: All exporting clients. |
-| [F070-12](../20-features/070-desktop-application/F070-12-planned-or-not-applicable-items.md) Planned or not applicable items | Desktop | partly built | Local MCP servers (S70.17): list, add, remove, enable, test, tools, logs, open config and approval review are runtime commands |
 | [F084-12](../20-features/084-general-and-appearance-settings/F084-12-experimental-features-and-restore-defaults.md) Experimental features and restore defaults | Web | partly built | The reset covers shortcuts only; it does not touch theme, text size, send key, sidebar items or notifications. |
 | [F084-12](../20-features/084-general-and-appearance-settings/F084-12-experimental-features-and-restore-defaults.md) Experimental features and restore defaults | Desktop | partly built | The reset covers shortcuts only; it does not touch theme, text size, send key, sidebar items or notifications. |
 | [F088-11](../20-features/088-support-trust-and-policy-product/F088-11-support-assistant-answers-email-and-whatsapp-langu.md) Support assistant (answers, email and WhatsApp, languages, analytics) | Web | partly built | The brief status says web missing while the assistant itself works for the in-scope parts. |
@@ -489,7 +488,6 @@ These are kept out of the gap register. Corrections to the ledger go through the
 - **Voice conversation interface:** Brief says CLI is done for many live-conversation items (start, transcript, listening, working, end, captions, approvals, documents, resume). The CLI voice module is documented as push-to-talk speech-to-text only. (apps/cli/src/voice.rs:1-12; brief cites apps/cli/src/voice.rs:956, which is a WAV writing step at apps/cli/src/voice.rs:950-960)
 - **Voice conversation interface:** No barge-in handling found: no speech-start or interrupt event handling in the web session, the route, or the mobile session. Brief marks barge-in unverified; the code shows no handling. (apps/web/app/api/voice/live/sessions/route.ts:330-339 (the brief cites line 339, which is a training-policy check))
 - **Voice conversation interface:** Brief cites this line for opening a generated document. The line is output trimming for voice tool results. (apps/web/lib/voice/live-voice-tool-runner.ts:120-132 (brief cites line 128))
-- **Dictation, transcription, and recording:** Brief says desktop 'dictate into other apps' is missing; code exists and is behind a preference. (apps/desktop/electron/main.ts:1896-1939; apps/desktop/electron/dictationElsewhere.ts:89; apps/web/features/desktop-host/components/DesktopSettingsSection.tsx:380-384)
 - **Dictation, transcription, and recording:** Brief says VS Code dictation is missing; the VS Code extension records audio and posts it to the shared endpoint. (apps/extension-vscode/src/webview/dictation.ts:12-77; apps/extension-vscode/src/features/sidebar-webview/dictationClient.ts:12-43; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:5779-5796)
 - **Dictation, transcription, and recording:** Brief says interim (partial) text is not applicable, but the phone app shows a live transcript line and the speech engine reports partial results. (apps/mobile/src/features/chat/components/ChatInput.tsx:1976; apps/mobile/src/features/voice/services/voiceInput.ts:369-371)
 - **Dictation, transcription, and recording:** Brief says phone retry is done, but no retry control was found; a failed phone transcription returns to idle with an error and no audio is kept. (apps/mobile/src/features/voice/components/VoiceInputButton.tsx:186-194; apps/mobile/src/features/chat/components/ChatInput.tsx:595 (cited by brief, is tool-menu code, not retry))

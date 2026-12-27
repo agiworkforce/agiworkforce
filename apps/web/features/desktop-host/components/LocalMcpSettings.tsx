@@ -1,6 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import {
+  DesktopRuntimeError,
+  isSshEnvironmentId,
+  type DeveloperSessionGroup,
+} from '@agiworkforce/local-runtime-contract';
 import type { McpServerSummary } from '@agiworkforce/types/protocol';
 import { Spinner, Switch, useConfirmAction } from '@agiworkforce/ui';
 import {
@@ -14,6 +19,7 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { useElectronHost } from '../lib/host';
 import {
   addDeveloperMcpServer,
+  allowDeveloperSessions,
   developerMcpServerTools,
   listDeveloperMcpServers,
   listDeveloperSessions,
@@ -28,6 +34,7 @@ import {
   DesktopSettingsEmpty,
   DesktopSettingsGroup,
   DesktopSettingsHeading,
+  DesktopSettingsRow,
 } from './DesktopSettingsRow';
 import { TerminalSettings } from './TerminalSettings';
 
@@ -40,6 +47,11 @@ const EDIT_CONFIG_LABEL = 'Edit config';
 const NO_SERVERS = 'No MCP servers yet. Add one, or edit the config file.';
 const NO_FOLDER =
   'Approve a folder for coding sessions first. MCP servers run through the AGI CLI, which starts in an approved folder.';
+const FOLDER_NOT_ALLOWED =
+  'Allow a folder to see and add MCP servers. They run through the AGI CLI, which needs your permission to run commands in a folder each time the app starts.';
+const FOLDER_REFUSED =
+  'Running commands here was refused. That lasts until you quit Desktop, or until you withdraw the answer under Capabilities.';
+const ALLOW_LABEL = 'Allow';
 const LOAD_FAILED = 'MCP servers could not be read.';
 const ACTION_FAILED = 'That could not be done.';
 const TEST_LABEL = 'Test';
@@ -92,7 +104,8 @@ function AddServerDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (input: DeveloperMcpServerInput) => Promise<boolean>;
+  /** Resolves why the server was not added, or null once it was. */
+  onAdd: (input: DeveloperMcpServerInput) => Promise<string | null>;
 }) {
   const ids = { name: useId(), command: useId(), args: useId(), url: useId(), env: useId() };
   const [kind, setKind] = useState<'command' | 'url'>('command');
@@ -102,12 +115,19 @@ function AddServerDialog({
   const [url, setUrl] = useState('');
   const [env, setEnv] = useState('');
   const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const changeOpen = (next: boolean) => {
+    setFailure(null);
+    onOpenChange(next);
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setBusy(true);
+    setFailure(null);
     const environment = parseEnv(env);
-    const added = await onAdd(
+    const refusal = await onAdd(
       kind === 'url'
         ? { name: name.trim(), url: url.trim(), transport: 'http' }
         : {
@@ -118,7 +138,8 @@ function AddServerDialog({
           },
     );
     setBusy(false);
-    if (added) {
+    setFailure(refusal);
+    if (refusal === null) {
       setName('');
       setCommand('');
       setArgs('');
@@ -129,7 +150,7 @@ function AddServerDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{ADD_LABEL}</DialogTitle>
@@ -211,6 +232,11 @@ function AddServerDialog({
               />
             </label>
           )}
+          {failure !== null && (
+            <p className="text-sm text-[var(--settings-destructive-text)]" role="alert">
+              {failure}
+            </p>
+          )}
           <div className="flex justify-end">
             <button type="submit" className={DESKTOP_SETTINGS_BUTTON_CLASS} disabled={busy}>
               {busy ? <Spinner size="sm" aria-hidden="true" /> : ADD_LABEL}
@@ -226,53 +252,83 @@ export function LocalMcpSettings() {
   const host = useElectronHost();
   const { confirm, dialog } = useConfirmAction();
   const [rootId, setRootId] = useState<string | null | undefined>(undefined);
+  const [folders, setFolders] = useState<DeveloperSessionGroup[]>([]);
+  const [allowing, setAllowing] = useState<string | null>(null);
   const [servers, setServers] = useState<McpServerSummary[] | null>(null);
+  const [loadFailure, setLoadFailure] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [details, setDetails] = useState<Record<string, Detail>>({});
   const [busy, setBusy] = useState<string | null>(null);
 
+  const latestRefresh = useRef(0);
+  const usedRoot = useRef<string | null>(null);
+
   const load = useCallback(async (root: string) => {
     try {
-      setServers(await listDeveloperMcpServers(root));
-      setFailure(null);
+      const listed = await listDeveloperMcpServers(root);
+      if (usedRoot.current !== root) return;
+      setServers(listed);
+      setLoadFailure(null);
     } catch (cause: unknown) {
-      setFailure(toUserMessage(cause, LOAD_FAILED));
+      if (usedRoot.current === root) setLoadFailure(toUserMessage(cause, LOAD_FAILED));
     }
   }, []);
 
+  const refresh = useCallback(async () => {
+    latestRefresh.current += 1;
+    const request = latestRefresh.current;
+    try {
+      const { groups } = await listDeveloperSessions();
+      if (request !== latestRefresh.current) return;
+      const local = groups.filter(
+        (group) => group.worktree === undefined && !isSshEnvironmentId(group.rootId),
+      );
+      const usable = local.filter(
+        (group) => group.sessionsWithheld !== true && group.unavailable === undefined,
+      );
+      const root =
+        usable.find((group) => group.rootId === usedRoot.current)?.rootId ??
+        usable[0]?.rootId ??
+        null;
+      usedRoot.current = root;
+      setFolders(local);
+      setRootId(root);
+      setLoadFailure(null);
+      if (root === null) setServers(null);
+      else await load(root);
+    } catch (cause: unknown) {
+      if (request === latestRefresh.current) setLoadFailure(toUserMessage(cause, LOAD_FAILED));
+    }
+  }, [load]);
+
   useEffect(() => {
     if (!host) return undefined;
-    let cancelled = false;
-    void listDeveloperSessions()
-      .then((list) => {
-        if (cancelled) return;
-        const usable = list.groups.find(
-          (group) =>
-            group.worktree === undefined &&
-            group.sessionsWithheld !== true &&
-            group.unavailable === undefined &&
-            !group.sessions.some((session) => session.environment === 'ssh'),
-        );
-        setRootId(usable?.rootId ?? null);
-        if (usable) void load(usable.rootId);
-      })
-      .catch((cause: unknown) => {
-        if (!cancelled) setFailure(toUserMessage(cause, LOAD_FAILED));
-      });
+    const reread = () => void refresh();
+    reread();
+    window.addEventListener('focus', reread);
     return () => {
-      cancelled = true;
+      latestRefresh.current += 1;
+      window.removeEventListener('focus', reread);
     };
-  }, [host, load]);
-
-  useEffect(() => {
-    if (!rootId) return undefined;
-    const reload = () => void load(rootId);
-    window.addEventListener('focus', reload);
-    return () => window.removeEventListener('focus', reload);
-  }, [rootId, load]);
+  }, [host, refresh]);
 
   if (!host) return null;
+
+  const allow = async (folder: string) => {
+    setAllowing(folder);
+    setFailure(null);
+    try {
+      await allowDeveloperSessions(folder);
+      await refresh();
+    } catch (cause: unknown) {
+      const code = cause instanceof DesktopRuntimeError ? cause.code : null;
+      if (code === 'permission-denied') await refresh();
+      else if (code !== 'cancelled') setFailure(toUserMessage(cause, ACTION_FAILED));
+    } finally {
+      setAllowing(null);
+    }
+  };
 
   const act = async (name: string, work: () => Promise<unknown>) => {
     if (!rootId) return;
@@ -303,15 +359,14 @@ export function LocalMcpSettings() {
     }
   };
 
-  const add = async (input: DeveloperMcpServerInput): Promise<boolean> => {
-    if (!rootId) return false;
+  const add = async (input: DeveloperMcpServerInput): Promise<string | null> => {
+    if (!rootId) return FOLDER_NOT_ALLOWED;
     try {
       await addDeveloperMcpServer(rootId, input);
       await load(rootId);
-      return true;
+      return null;
     } catch (cause: unknown) {
-      setFailure(toUserMessage(cause, ACTION_FAILED));
-      return false;
+      return toUserMessage(cause, ACTION_FAILED);
     }
   };
 
@@ -326,6 +381,9 @@ export function LocalMcpSettings() {
         act(server.name, () => removeDeveloperMcpServer(rootId as string, server.name)),
     });
 
+  const shownFailure = failure ?? loadFailure;
+  const withheld = folders.filter((group) => group.sessionsWithheld === true);
+
   return (
     <div className="flex flex-col gap-6">
       <DesktopSettingsHeading title={HEADING} hint={HEADING_HINT} />
@@ -336,11 +394,12 @@ export function LocalMcpSettings() {
             <button
               type="button"
               className={DESKTOP_SETTINGS_BUTTON_CLASS}
-              onClick={() =>
+              onClick={() => {
+                setFailure(null);
                 void openDeveloperMcpConfig().catch((cause: unknown) =>
                   setFailure(toUserMessage(cause, ACTION_FAILED)),
-                )
-              }
+                );
+              }}
             >
               {EDIT_CONFIG_LABEL}
             </button>
@@ -355,12 +414,54 @@ export function LocalMcpSettings() {
           </div>
         }
       >
-        {rootId === undefined && servers === null && failure === null && (
+        {servers === null && rootId !== null && loadFailure === null && (
           <p className="flex items-center gap-2 py-3 text-sm text-[var(--text-3)]" role="status">
             <Spinner size="sm" aria-hidden="true" />
           </p>
         )}
-        {rootId === null && <DesktopSettingsEmpty>{NO_FOLDER}</DesktopSettingsEmpty>}
+        {rootId === null && folders.length === 0 && (
+          <DesktopSettingsEmpty>{NO_FOLDER}</DesktopSettingsEmpty>
+        )}
+        {rootId === null && withheld.length > 0 && (
+          <DesktopSettingsEmpty>{FOLDER_NOT_ALLOWED}</DesktopSettingsEmpty>
+        )}
+        {rootId === null &&
+          folders.map((group) => {
+            if (group.unavailable) {
+              return (
+                <DesktopSettingsRow
+                  key={group.rootId}
+                  label={group.name}
+                  hint={group.unavailable.hint}
+                  note={group.unavailable.message}
+                />
+              );
+            }
+            const refused = group.commandAccessRefused === true;
+            return (
+              <DesktopSettingsRow
+                key={group.rootId}
+                label={group.name}
+                hint={refused ? FOLDER_REFUSED : group.path}
+              >
+                {!refused && (
+                  <button
+                    type="button"
+                    className={DESKTOP_SETTINGS_BUTTON_CLASS}
+                    disabled={allowing !== null}
+                    aria-label={`${ALLOW_LABEL} ${group.name}`}
+                    onClick={() => void allow(group.rootId)}
+                  >
+                    {allowing === group.rootId ? (
+                      <Spinner size="sm" aria-hidden="true" />
+                    ) : (
+                      ALLOW_LABEL
+                    )}
+                  </button>
+                )}
+              </DesktopSettingsRow>
+            );
+          })}
         {servers !== null && servers.length === 0 && (
           <DesktopSettingsEmpty>{NO_SERVERS}</DesktopSettingsEmpty>
         )}
@@ -480,9 +581,9 @@ export function LocalMcpSettings() {
           );
         })}
       </DesktopSettingsGroup>
-      {failure !== null && (
+      {shownFailure !== null && (
         <p className="text-sm text-[var(--settings-destructive-text)]" role="alert">
-          {failure}
+          {shownFailure}
         </p>
       )}
       <AddServerDialog open={adding} onOpenChange={setAdding} onAdd={add} />

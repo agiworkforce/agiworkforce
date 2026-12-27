@@ -27157,6 +27157,6 @@
         }
       }
     ],
-    "release": { "policyVersion": 90 }
+    "release": { "policyVersion": 96 }
   }
 }
