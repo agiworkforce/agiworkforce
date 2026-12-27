@@ -7,6 +7,8 @@ import Swipeable, {
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { Reply } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
+import type { SharedValue } from 'react-native-reanimated';
+import { SwipeAction } from '@/src/shared/components/SwipeAction';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { ColorScheme } from '@/src/ui/theme';
 import type { ChatMessage } from '@/types/chat';
@@ -32,31 +34,34 @@ export function SwipeReplyRow({ message, onSwipeReply, colors, children }: Swipe
     return () => setSideScrollers((current) => current.filter((entry) => entry !== gesture));
   }, []);
 
-  const renderLeftActions = useCallback(() => {
-    return (
-      <View
-        style={{
-          justifyContent: 'center',
-          alignItems: 'center',
-          width: 60,
-          marginRight: 4,
-        }}
-      >
+  const renderLeftActions = useCallback(
+    (progress: SharedValue<number>) => (
+      <SwipeAction progress={progress}>
         <View
           style={{
-            width: 36,
-            height: 36,
-            borderRadius: 18,
-            backgroundColor: colors.accentSurface,
-            alignItems: 'center',
             justifyContent: 'center',
+            alignItems: 'center',
+            width: 60,
+            marginRight: 4,
           }}
         >
-          <Reply size={18} color={colors.teal} />
+          <View
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 18,
+              backgroundColor: colors.accentSurface,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Reply size={18} color={colors.teal} />
+          </View>
         </View>
-      </View>
-    );
-  }, [colors]);
+      </SwipeAction>
+    ),
+    [colors],
+  );
 
   const handleSwipeOpen = useCallback(
     (direction: SwipeDirection) => {

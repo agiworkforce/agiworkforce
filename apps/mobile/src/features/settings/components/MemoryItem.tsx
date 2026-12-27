@@ -8,11 +8,13 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { Pencil, Trash2, Pin, PinOff } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { SwipeAction } from '@/src/shared/components/SwipeAction';
 import { useThemeColors, motion } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import type { MemoryEntry } from '@/src/features/memory/store';
@@ -105,16 +107,18 @@ export function MemoryItem({
       : null;
 
   const renderRightActions = useCallback(
-    () => (
-      <Pressable
-        onPress={() => onDelete(memory.id)}
-        className="items-center justify-center px-6 rounded-r-xl"
-        style={{ backgroundColor: colors.dangerSurface }}
-        accessibilityLabel="Delete memory"
-        accessibilityRole="button"
-      >
-        <Trash2 size={20} color={colors.agentError} />
-      </Pressable>
+    (progress: SharedValue<number>) => (
+      <SwipeAction progress={progress}>
+        <Pressable
+          onPress={() => onDelete(memory.id)}
+          className="items-center justify-center px-6 rounded-r-xl"
+          style={{ backgroundColor: colors.dangerSurface }}
+          accessibilityLabel="Delete memory"
+          accessibilityRole="button"
+        >
+          <Trash2 size={20} color={colors.agentError} />
+        </Pressable>
+      </SwipeAction>
     ),
     [memory.id, onDelete, colors.agentError, colors.dangerSurface],
   );

@@ -17,6 +17,7 @@ import { ScrollView as NativeScrollView, Text, type ScrollViewInstance } from 'r
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Reply } from 'lucide-react-native';
 import { getColors } from '../src/ui/theme/tokens';
 import { CodeLinesScroller } from '../src/features/settings/code/CodeLinesScroller';
 import { SideScroller } from '../src/features/chat/components/SideScroller';
@@ -60,6 +61,12 @@ async function measure(testID: string, frameWidth: number, contentWidth: number)
 function swipeWaitsFor(): Array<{ handlerTag?: unknown }> {
   return screen.UNSAFE_getByType(Swipeable).props.requireToFail;
 }
+
+it('keeps the reply arrow hidden under a closed row, which has no ground to cover it', () => {
+  renderRow(<Text>answer</Text>);
+  const [arrow] = screen.UNSAFE_getByType(Reply).findAll((node) => typeof node.type === 'string');
+  expect(arrow).not.toBeVisible();
+});
 
 describe('swipe to reply and sideways scrollers in the same answer', () => {
   it('makes the row swipe wait for a block wider than its frame, so the drag scrolls the block', async () => {

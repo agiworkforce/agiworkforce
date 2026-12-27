@@ -480,6 +480,7 @@ const config = {
     './native/ios/withAGIWidgets.cjs',
     './native/ios/withAGIDevEntitlements.cjs',
     './native/ios/withClerkModularHeaders.cjs',
+    './native/ios/withSharedProductsModuleMaps.cjs',
     './native/android/withAGIAICore.cjs',
     './native/android/withAGIShareIntent.cjs',
     './native/android/withAGITabletOrientation.cjs',
