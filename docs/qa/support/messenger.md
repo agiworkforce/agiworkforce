@@ -129,6 +129,13 @@ First run: to confirm
 | 81 | Session ends mid-action | Look at the first tab | The messages are gone, with "This conversation is no longer available.", "Sign in to see your conversations" and "Go to support home" | 40 s |
 | 82 | Session ends mid-action | Click "Sign in to see your conversations" | The sign-in page | 20 s |
 | 83 | Session ends mid-action | Set up SIGN-IN free | The Support page again, with the panel open on that conversation and its messages. An account that did not start it reads "This conversation is no longer available." and none of its words | 60 s |
+| 84 | Session ends mid-action | Set up GATE-FAILING with the conversation open | The gate's page says "Network gate: Server errors" | 3 s |
+| 85 | Session ends mid-action | Type `QA left behind` in the message box | The words are in the box | 2 s |
+| 86 | Session ends mid-action | Click "Send message" | "Support could not be reached just now. Try again in a moment." with "Retry" and "Delete" | 30 s |
+| 87 | Session ends mid-action | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 88 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 40 s |
+| 89 | Session ends mid-action | Set up SIGN-IN premium in the second tab | The chat page | 60 s |
+| 90 | Session ends mid-action | Look at the first tab, without a reload | "This conversation is no longer available." Neither `QA left behind` nor "Retry" shows, and no other words of `free` | 40 s |
 
 ### Pass
 

@@ -36,24 +36,45 @@ export interface AnswerForSession {
    * not be asked about: it then says nothing of what the account may see.
    */
   settled: boolean;
+  /** The token had expired and could not be renewed, so this is what a visitor is told. */
+  asVisitor: boolean;
+}
+
+/** Nothing was sent: the session could not be renewed, and a visitor must not send this. */
+export class SessionNotRenewedError extends Error {
+  constructor() {
+    super('The session could not be renewed.');
+    this.name = 'SessionNotRenewedError';
+  }
 }
 
 /**
  * For an endpoint that serves visitors as well as accounts. With an expired session it answers as
  * to a visitor, with an empty list or a "not found", so an expired token is renewed first, and
  * an answer that `readsAsSignedOut` is believed only after the session was renewed once. A visitor
- * waits for nothing.
+ * waits for nothing. `neverAsVisitor` is for a request that would leave something behind in a
+ * visitor's name: it rejects with `SessionNotRenewedError` instead of going out.
  */
 export async function sendForSession(
   send: () => Promise<Response>,
   readsAsSignedOut: (response: Response) => boolean,
+  { neverAsVisitor = false }: { neverAsVisitor?: boolean } = {},
 ): Promise<AnswerForSession> {
-  if (clerkSessionEnded()) return { response: await send(), settled: true };
+  const answered = (response: Response, settled: boolean, asVisitor = false) => ({
+    response,
+    settled,
+    asVisitor,
+  });
+  if (clerkSessionEnded()) return answered(await send(), true);
   let renewal = hasUsableClerkSessionToken(REQUEST_MARGIN_MS) ? null : await renew();
+  if (renewal === 'unknown' && !hasUsableClerkSessionToken()) {
+    if (neverAsVisitor) throw new SessionNotRenewedError();
+    return answered(await send(), false, true);
+  }
   const response = await send();
-  if (!readsAsSignedOut(response) || renewedJustNow()) return { response, settled: true };
+  if (!readsAsSignedOut(response) || renewedJustNow()) return answered(response, true);
   renewal ??= await renew();
   return renewal === 'renewed'
-    ? { response: await send(), settled: true }
-    : { response, settled: renewal === 'ended' };
+    ? answered(await send(), true)
+    : answered(response, renewal === 'ended');
 }

@@ -206,6 +206,17 @@ describe('the device-storage table on /cookies', () => {
     }
   });
 
+  it('gives a row of its own to each key that a sign-out keeps', () => {
+    const kept = written.filter(
+      (entry) => entry.store === 'Local storage' && entry.key.startsWith('agi.notice.'),
+    );
+    expect(kept.map((entry) => entry.key)).toContain('agi.notice.ended-session');
+    for (const { key } of kept) {
+      const row = storageEntries().find((entry) => entry.get('key') === `'${key}'`);
+      expect(row?.get('clearedBy'), `${key} has no row`).toMatch(/signing out does not remove it/i);
+    }
+  });
+
   it('discloses the one sign-up marker in local storage instead of treating tab closure as cleanup', () => {
     const entries = storageEntries();
     const local = entries.filter((entry) => entry.get('key') === 'TERMS_GATE_STORAGE_KEY');

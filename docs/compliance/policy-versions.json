@@ -689,6 +689,11 @@
           "date": "2026-12-25",
           "digest": "e7b572ec0eef952c",
           "note": "Substantive, one new row of the Device storage table, recorded 2026-12-27. The row agi-side-panel says that the browser keeps how the right side of a chat is arranged: the width of the side panel, whether Overview is open, and the order and folding of its sections, with no file name and no text (apps/web/features/chat/components/side-panel/side-panel-store.ts). It is cleared at sign-out. The 2026-12-25 version has not been published yet (publications), so this change belongs to it. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "2d2a8f9cd1db7a1f",
+          "note": "Substantive, one new row of the Device storage table, recorded 2026-12-27. The row agi.notice.ended-session names a key the browser already kept and that only the last row covered, which says that signing out clears it. A sign-out keeps agi.notice.* (KEPT_ON_SIGN_OUT_KEY_PATTERNS in apps/web/shared/stores/authentication-store.ts), so the row says what the code holds, that it names neither the session nor the account, and that closing the notice, the next sign-in or clearing site data removes it (apps/web/shared/lib/ended-session-notice.ts). Nothing new is stored. The 2026-12-25 version has not been published yet (publications), so this change belongs to it. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
     },

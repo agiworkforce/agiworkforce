@@ -45,6 +45,10 @@ export function useClaimableConversations(
     void listClaimableSupportConversations(controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return;
+        if (!result.ok && result.failure.kind === 'account_changed') {
+          setNonce((value) => value + 1);
+          return;
+        }
         setState(
           result.ok
             ? { kind: 'ready', conversations: result.data.conversations }
