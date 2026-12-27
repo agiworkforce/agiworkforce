@@ -57,6 +57,7 @@ function mockThroughFork(query: ReturnType<typeof vi.fn>, copiedRows: unknown[])
     .mockResolvedValueOnce([sourceConversation]) // source select ... for update
     .mockResolvedValueOnce([{ id: FORK_MESSAGE_ID }]) // fork-point ownership check
     .mockResolvedValueOnce([{ sibling_count: 0, group_count: 0 }]) // capacity check
+    .mockResolvedValueOnce([]) // names already taken
     .mockResolvedValueOnce([targetConversation]) // insert into web_conversations returning
     .mockResolvedValueOnce(copiedRows); // the copy step's assistant-row select
 }

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 Every store that holds user or workspace data, what class of data it holds, what
 erases it, and how long it may live. The table is rendered from
@@ -72,6 +72,32 @@ The question asked most, answered in one place:
    `apps/web/lib/server/account-erasure.ts`). The `media_assets` row below names the workspace path only.
 5. A legal hold stops all of this for the files it covers (`docs/compliance/legal-hold-and-ediscovery.md`).
 6. Copies in database backups last as long as the backup: `docs/runbooks/database-backup-restore.md`.
+
+## One chat and one project of a workspace
+
+What counts as use, where a workspace enforces a retention window. Personal chats and projects have
+no such window.
+
+1. **A chat** is deleted once nobody has used it for the window (`CHAT_IS_DORMANT` in
+   `apps/web/lib/services/retention-service.ts`). These count as use: a message of a person, an
+   assistant or a scheduled run, keeping a temporary chat, a star, archiving it or taking it out of
+   the archive, another model, its own instructions, putting it into a project or taking it out, and
+   the end of its project.
+2. **These do not count:** a new name, given by a person or made by the assistant, a pin, a draft,
+   and paging between answers.
+3. **A project** is deleted once it has been unused for the window (`PROJECT_IS_DORMANT` in
+   `domain-retention-service.ts`). These count as use: a change of the project itself, any use of a
+   chat that is in it, by a teammate too, putting a chat into it, and a source added or changed. A
+   schedule that is on keeps it, and one that is off counts from its last run. Renaming or pinning a
+   chat in it does not count.
+4. **The lists have a time of their own.** `web_conversations.updated_at` orders them and only a
+   message moves it. `last_activity_at` keeps the other uses, and retention counts from the later.
+5. **What changed on 2026-12-27:** until then a new name or a pin counted too. A chat, or a project,
+   that only a rename or a pin of a chat kept past the window is now deleted at the window. Nothing
+   else is deleted earlier than before.
+6. **A cloud Code session** has a window of its own and counts from when it was closed. One that
+   failed and was never closed counts from its last work or from when it was archived. Its new name,
+   and taking it out of the archive, no longer count.
 
 ## The table
 

@@ -159,7 +159,7 @@ export async function releaseDeletedProjectContents(
     throw new Error('Project sources changed while their removal was being committed.');
   await tx.execute(
     `update web_conversations
-        set project_id = null, updated_at = now()
+        set project_id = null, last_activity_at = now()
       where project_id = $1
         and user_id = $2
         and organization_id is not distinct from $3::uuid

@@ -6,6 +6,9 @@ import {
   COUNCIL_NOTICES,
   CouncilMessageReferenceSchema,
   isOpenCouncil,
+  copyTitle,
+  copyTitlePrefix,
+  type ConversationCopyKind,
   type ManagedCloudConversationBranchGroup,
   type ManagedCloudConversationWire,
 } from '@agiworkforce/cloud-contracts';
@@ -59,14 +62,34 @@ type ForkConversationInput = {
   sourceConversationId: string;
   messageId: string;
   requestId: string;
+  kind?: ConversationCopyKind | undefined;
 };
 
 const MAX_BRANCHES_PER_FORK = 50;
 const MAX_FORK_POINTS_PER_CONVERSATION = 100;
 
-function branchTitle(title: string | null): string {
-  const base = title?.trim() || 'Untitled';
-  return `${base.slice(0, 491)} (branch)`;
+// The name is stored with the chat, read on devices in other languages and counted by its
+// word, so the word is English like the stored "Untitled" and "New Chat".
+async function newChatTitle(
+  tx: DatabaseAdapter,
+  userId: string,
+  title: string | null,
+  kind: ConversationCopyKind,
+): Promise<string> {
+  const taken = await tx.query<{ title: string }>(
+    `select conversation.title
+       from public.web_conversations as conversation
+      where conversation.user_id = $1
+        and conversation.organization_id is not distinct from public.current_app_org_id()
+        and conversation.deleted_at is null
+        and starts_with(conversation.title, $2)`,
+    [userId, copyTitlePrefix(title, kind)],
+  );
+  return copyTitle(
+    title,
+    kind,
+    taken.map((row) => row.title),
+  );
 }
 
 async function findIdempotentBranch(
@@ -327,7 +350,7 @@ export async function forkConversation(
       [
         input.requestId,
         userId,
-        branchTitle(source.title),
+        await newChatTitle(tx, userId, source.title, input.kind ?? 'branch'),
         source.model,
         source.is_temporary ? null : source.project_id,
         source.is_temporary,

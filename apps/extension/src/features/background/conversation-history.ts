@@ -67,6 +67,7 @@ const MAX_BACKGROUND_MESSAGES = 100;
 export const MAX_CONVERSATION_TITLE_CHARS = CONVERSATION_TITLE_MAX_LENGTH;
 const MAX_CONVERSATION_PROJECT_ID_CHARS = 128;
 const BACKGROUND_DELIVERY_ID_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
+const REMOTE_VERSION_PATTERN = /^\d{1,19}$/;
 const AUTO_ROUTE_REASON_PATTERN = /^[a-z_]{1,40}$/;
 export const BACKGROUND_ANSWER_TRUNCATION_NOTICE =
   '\n\n[Answer truncated because it exceeded the browser-local history limit.]';
@@ -136,6 +137,7 @@ export interface ConversationCloudSyncState {
   syncedStarred?: boolean;
   syncedArchived?: boolean;
   remoteUpdatedAt?: string;
+  remoteVersion?: string;
   remoteImportedAt?: number;
   messagesLoaded?: boolean;
   totalMessageCount?: number;
@@ -690,6 +692,8 @@ function normalizeCloudSyncState(value: unknown): ConversationCloudSyncState | u
     Number.isFinite(Date.parse(raw['remoteUpdatedAt']))
   )
     normalized.remoteUpdatedAt = raw['remoteUpdatedAt'];
+  if (typeof raw['remoteVersion'] === 'string' && REMOTE_VERSION_PATTERN.test(raw['remoteVersion']))
+    normalized.remoteVersion = raw['remoteVersion'];
   if (typeof raw['messagesLoaded'] === 'boolean') normalized.messagesLoaded = raw['messagesLoaded'];
   if (typeof raw['remoteImportedAt'] === 'number' && Number.isFinite(raw['remoteImportedAt']))
     normalized.remoteImportedAt = raw['remoteImportedAt'];
@@ -728,6 +732,7 @@ function normalizeCloudSyncState(value: unknown): ConversationCloudSyncState | u
     normalized.syncedStarred === undefined &&
     normalized.syncedArchived === undefined &&
     normalized.remoteUpdatedAt === undefined &&
+    normalized.remoteVersion === undefined &&
     normalized.remoteImportedAt === undefined &&
     normalized.messagesLoaded === undefined &&
     normalized.totalMessageCount === undefined &&
@@ -1891,6 +1896,25 @@ function retainedFlag(
   return local !== undefined && local !== (synced ?? false) ? local : remote;
 }
 
+/** `updatedAt` stays when a chat is renamed or pinned; its version moves with every change. */
+function isOlderThanSynced(
+  remote: ManagedCloudConversation,
+  sync: ConversationCloudSyncState,
+): boolean {
+  if (sync.remoteVersion !== undefined && remote.serverVersion !== undefined)
+    return BigInt(sync.remoteVersion) > BigInt(remote.serverVersion);
+  return (
+    sync.remoteUpdatedAt !== undefined &&
+    Date.parse(sync.remoteUpdatedAt) > Date.parse(remote.updatedAt)
+  );
+}
+
+function remoteState(
+  remote: ManagedCloudConversation,
+): Pick<ConversationCloudSyncState, 'remoteUpdatedAt' | 'remoteVersion'> {
+  return { remoteUpdatedAt: remote.updatedAt, remoteVersion: remote.serverVersion };
+}
+
 function aliasWithRemoteFlags(
   alias: ConversationEntry,
   remote: ManagedCloudConversation,
@@ -1899,8 +1923,7 @@ function aliasWithRemoteFlags(
   const sync = alias.cloudSync;
   if (!sync) return null;
   if (sync.organizationId !== undefined && sync.organizationId !== organizationId) return null;
-  if (sync.remoteUpdatedAt && Date.parse(sync.remoteUpdatedAt) > Date.parse(remote.updatedAt))
-    return null;
+  if (isOlderThanSynced(remote, sync)) return null;
   const pinned = retainedFlag(alias.pinned, sync.syncedPinned, remote.pinned);
   const starred = retainedFlag(alias.starred, sync.syncedStarred, remote.starred);
   const archived = retainedFlag(alias.archived, sync.syncedArchived, remote.archived);
@@ -1923,7 +1946,7 @@ function aliasWithRemoteFlags(
       syncedPinned: remote.pinned,
       syncedStarred: remote.starred,
       syncedArchived: remote.archived,
-      remoteUpdatedAt: remote.updatedAt,
+      ...remoteState(remote),
     },
   };
 }
@@ -2108,11 +2131,7 @@ export async function importManagedCloudConversationHistory(
         existing.cloudSync.organizationId !== organizationId
       )
         continue;
-      if (
-        existing?.cloudSync?.remoteUpdatedAt &&
-        Date.parse(existing.cloudSync.remoteUpdatedAt) > Date.parse(remote.updatedAt)
-      )
-        continue;
+      if (existing?.cloudSync && isOlderThanSynced(remote, existing.cloudSync)) continue;
       const sync = existing?.cloudSync;
       if (existing && protectedEntries.includes(existing)) {
         if (
@@ -2127,7 +2146,7 @@ export async function importManagedCloudConversationHistory(
             ...existing,
             title,
             customTitle: title,
-            cloudSync: { ...sync, syncedTitle: title, remoteUpdatedAt: remote.updatedAt },
+            cloudSync: { ...sync, syncedTitle: title, ...remoteState(remote) },
           };
           const updated = conversations.map((candidate) =>
             candidate === existing ? entry : candidate,
@@ -2201,7 +2220,7 @@ export async function importManagedCloudConversationHistory(
           syncedPinned: remote.pinned,
           syncedStarred: remote.starred,
           syncedArchived: remote.archived,
-          remoteUpdatedAt: remote.updatedAt,
+          ...remoteState(remote),
           remoteImportedAt: Date.now(),
           messagesLoaded:
             incoming.messages !== undefined ||

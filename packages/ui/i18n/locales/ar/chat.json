@@ -1185,6 +1185,8 @@
     "copyLink": "نسخ الرابط",
     "copyMarkdown": "نسخ بتنسيق Markdown",
     "duplicate": "تكرار",
+    "duplicated": "تم تكرار المحادثة",
+    "duplicateFailed": "تعذر تكرار المحادثة",
     "editInstructions": "تعديل تعليمات الدردشة",
     "export": "تصدير",
     "exportMarkdown": "Markdown",

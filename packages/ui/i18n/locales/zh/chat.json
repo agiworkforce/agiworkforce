@@ -866,6 +866,8 @@
     "copyLink": "复制链接",
     "copyMarkdown": "复制为 Markdown",
     "duplicate": "复制一份",
+    "duplicated": "已复制对话",
+    "duplicateFailed": "无法复制对话",
     "editInstructions": "编辑聊天指令",
     "export": "导出",
     "exportMarkdown": "Markdown",

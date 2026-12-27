@@ -82,7 +82,7 @@ First run: to confirm
 | 22 | Long-press that chat | The menu shows "Unpin" | 3 s |
 | 23 | Tap "Unpin" | The chat is back with the others | 5 s |
 | 24 | Long-press the chat | The menu | 3 s |
-| 25 | Tap "Duplicate" | A short message "Chat duplicated" and the copy opens | 15 s |
+| 25 | Tap "Duplicate" | A short message "Chat duplicated" and the copy opens, its name ending in "(copy)" | 15 s |
 | 26 | Tap the menu button | The drawer lists the copy | 3 s |
 | 27 | Long-press the copy | The menu | 3 s |
 | 28 | Tap "Move to project" | A list titled "Move to project" with "QA phone project" | 3 s |

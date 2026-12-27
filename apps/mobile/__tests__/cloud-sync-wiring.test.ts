@@ -324,11 +324,12 @@ describe('cloud send → sync write-through', () => {
     expect(forkId).toBe(BRANCH_ID);
     const [path, body] = mockPost.mock.calls.at(-1) as [
       string,
-      { messageId: string; requestId: string },
+      { messageId: string; requestId: string; kind: string },
     ];
     expect(path).toBe(managedCloudConversationBranchesPath(CONV_ID));
     expect(body.messageId).toBe('0190a000-0000-7000-8000-000000000002');
     expect(isUuidV7(body.requestId)).toBe(true);
+    expect(body.kind).toBe('branch');
     expect(useChatMessageStore.getState().conversations).toHaveLength(0);
     const branch = useChatCloudMessageStore.getState().conversations.find((c) => c.id === forkId);
     expect(branch?.title).toBe('Cloud Source (branch)');

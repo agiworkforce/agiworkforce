@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Columns2, Rows2, X } from '@agiworkforce/icons';
 import type { CloudCodeSession } from '@agiworkforce/types';
 import { WebAppShell } from '@shared/components/layout/WebAppShell';
+import type { ChangedRows } from '@/lib/client/changed-rows';
 import type { CodePaneLayout } from '../hooks/use-code-panes';
 import styles from '../CloudCodePage.module.css';
 
@@ -20,6 +21,8 @@ export interface CodePaneControls {
   onClose: () => void;
   onSessionOpened: (sessionId: string) => void;
   onSessionChange: (session: CloudCodeSession) => void;
+  /** Shared with the list, so an answer to either is ordered among those of both. */
+  changedSessions: ChangedRows<CloudCodeSession>;
 }
 
 export function CodePageFrame({

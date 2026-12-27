@@ -32,7 +32,7 @@ const SERVER_ONLY_COLUMNS = Object.freeze({
     compaction_summary_through_message_id: 'compaction is a server input to the next turn',
     compaction_summary_digest: 'compaction is a server input to the next turn',
     activated_at: 'lifecycle bookkeeping the reader sees as the conversation simply existing',
-    server_version: 'the concurrency token the sync route compares, not a transcript field',
+    last_activity_at: 'the clock workspace retention reads; the lists are ordered by updated_at',
     created_by: 'provenance is an audit field, not a transcript field',
     updated_by: 'provenance is an audit field, not a transcript field',
     origin_surface: 'provenance is an audit field, not a transcript field',

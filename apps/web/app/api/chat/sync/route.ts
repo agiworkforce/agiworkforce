@@ -488,6 +488,15 @@ const PUSH_MESSAGES_SQL = `
           select 'conflict'::text, id::text, null::text, current from conflict_rows
         `;
 
+// The phone sends every field of a changed chat, so what it changed is read from the values.
+const ONLY_NAME_OR_PIN_CHANGED_SQL = `(
+                     (incoming.has_title and incoming.title is distinct from existing.title)
+                     or (incoming.has_pinned and incoming.pinned is distinct from existing.pinned)
+                   ) and not (
+                     (incoming.has_model and incoming.model is distinct from existing.model)
+                     or (incoming.has_project_id and incoming.project_id is distinct from existing.project_id)
+                   )`;
+
 const CLEAR_COMPACTION_SUMMARY_SQL = `update web_conversations
              set compaction_summary = null,
                  compaction_summary_through_message_id = null,
@@ -815,7 +824,8 @@ async function handlePush(request: NextRequest) {
                    model = case when incoming.has_model then incoming.model else existing.model end,
                    project_id = case when incoming.has_project_id then incoming.project_id else existing.project_id end,
                    pinned = case when incoming.has_pinned then incoming.pinned else existing.pinned end,
-                   updated_at = now(),
+                   updated_at = case when incoming.should_delete then now() else existing.updated_at end,
+                   last_activity_at = case when ${ONLY_NAME_OR_PIN_CHANGED_SQL} then existing.last_activity_at else now() end,
                    deleted_at = case when incoming.should_delete then now() else null end
               from input as incoming
              where existing.id = incoming.id

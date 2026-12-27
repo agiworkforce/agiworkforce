@@ -338,6 +338,13 @@ First run: to confirm
 | 44 | Offline | Click "Stop the task" | A message; the task keeps its state | 20 s |
 | 45 | Offline | Set up BROWSER-ONLINE | The transcript catches up; nothing is doubled | 30 s |
 | 46 | Refresh | Reload while a task runs | The same transcript, with the running task | 60 s |
+| 47 | Refresh | Set up SECOND-TAB while a task runs | A second tab is in front | 20 s |
+| 48 | Refresh | Open the address of the same chat there | The same chat in both tabs | 30 s |
+| 49 | Refresh | Switch to the first tab | The task still runs | 5 s |
+| 50 | Refresh | Type `QA here` as the new name (steps 11 to 14) | The title and the list row read "QA here", and the row stays at its place | 10 s |
+| 51 | Refresh | Switch to the second tab | The same chat | 5 s |
+| 52 | Refresh | Type `QA there` as the new name | The title and the list row read "QA there" | 10 s |
+| 53 | Refresh | Switch to the first tab while the task runs | "QA there" shows by itself in the title and in the list | 20 s |
 
 ### Pass
 

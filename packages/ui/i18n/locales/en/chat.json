@@ -869,6 +869,8 @@
     "copyLink": "Copy link",
     "copyMarkdown": "Copy as Markdown",
     "duplicate": "Duplicate",
+    "duplicated": "Chat duplicated",
+    "duplicateFailed": "Could not duplicate chat",
     "editInstructions": "Edit chat instructions",
     "export": "Export",
     "exportMarkdown": "Markdown",

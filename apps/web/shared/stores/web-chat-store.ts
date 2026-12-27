@@ -710,6 +710,7 @@ export interface Conversation {
   title: string;
   createdAt: string;
   updatedAt: string;
+  serverVersion?: string;
   model?: string | null;
   selectedRouteId?: string | null;
   projectId?: string | null;

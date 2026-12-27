@@ -7,6 +7,7 @@ import {
   isInAppPath,
 } from '@agiworkforce/types';
 import { CloudAgentWorkModeSchema, type CloudAgentWorkMode } from './cloud-agent-runs';
+import { ConversationCopyKindSchema } from './conversation-copy-title';
 import { ANSWER_DELETED_METADATA_KEY } from './message-thread';
 
 export const CONVERSATION_TITLE_MAX_LENGTH = conversationContract.titleMaxLength;
@@ -151,7 +152,13 @@ export const ManagedCloudConversationWireSchema = z.object({
   /** The summary this chat started from; only on the single-conversation read. */
   continuation_summary: z.string().nullable().optional(),
   created_at: z.string().min(1),
+  /** The last use of the chat. A new name, a pin or a move leaves it as it is. */
   updated_at: z.string().min(1),
+  /** Raised by every change of the chat, so it says which of two answers is the newer one. */
+  server_version: z
+    .string()
+    .regex(/^\d{1,19}$/)
+    .optional(),
 });
 export type ManagedCloudConversationWire = z.infer<typeof ManagedCloudConversationWireSchema>;
 
@@ -329,6 +336,8 @@ export type ManagedCloudConversationBranchesResponse = z.infer<
 export const ManagedCloudCreateConversationBranchRequestSchema = z.object({
   messageId: z.string().uuid(),
   requestId: z.string().uuid(),
+  /** What the person asked for, which names the new chat. A client that does not say means a branch. */
+  kind: ConversationCopyKindSchema.optional(),
 });
 export type ManagedCloudCreateConversationBranchRequest = z.infer<
   typeof ManagedCloudCreateConversationBranchRequestSchema
@@ -457,6 +466,7 @@ export interface ManagedCloudConversation {
   continuationSummary?: string | null;
   createdAt: string;
   updatedAt: string;
+  serverVersion?: string;
 }
 
 export interface ManagedCloudMessage {
@@ -507,6 +517,7 @@ export function normalizeManagedCloudConversation(
       : {}),
     createdAt: wire.created_at,
     updatedAt: wire.updated_at,
+    ...(wire.server_version !== undefined ? { serverVersion: wire.server_version } : {}),
   };
 }
 

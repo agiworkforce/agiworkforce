@@ -302,6 +302,7 @@ describe('a title with abbreviations', () => {
       await new Promise((resolve) => setImmediate(resolve));
 
       expect(db.executed[0]?.[0]).toBe(title);
+      expect(db.execute.mock.calls[0]?.[0]).not.toContain('updated_at');
     },
   );
 });

@@ -276,11 +276,13 @@ function projectRetentionHold(nextParamIndex: number) {
 
 // A chat, a source or a scheduled run does not touch the project row, and moving its clock would
 // break the version checks of a settings save, so use is read from each. $2 is the cutoff; a
-// teammate's chat counts, and so does a schedule that is still on, however rarely it runs.
+// teammate's chat counts, and so do putting a chat into the project and a schedule that is still
+// on, however rarely it runs.
 const PROJECT_IS_DORMANT = `p.updated_at<$2
               and not exists (
                 select 1 from public.web_conversations c
-                 where c.project_id=p.id::text and c.deleted_at is null and c.updated_at>=$2)
+                 where c.project_id=p.id::text and c.deleted_at is null
+                   and (c.updated_at>=$2 or c.last_activity_at>=$2))
               and not exists (
                 select 1 from public.project_knowledge_files k
                  where k.project_id=p.id and k.deleted_at is null and k.updated_at>=$2)
@@ -429,14 +431,14 @@ export function createDomainSweepers(
       heldSql: `select count(*)::int as count from public.cloud_code_sessions
                  where organization_id = $1
                    and state in ('failed', 'closed')
-                   and coalesce(closed_at, updated_at) < $2
+                   and coalesce(closed_at, greatest(updated_at, archived_at)) < $2
                    and ${isHeld('cloud_code_sessions')}`,
       deleteSql: `delete from public.cloud_code_sessions
                    where id in (
                      select id from public.cloud_code_sessions
                       where organization_id = $1
                         and state in ('failed', 'closed')
-                        and coalesce(closed_at, updated_at) < $2
+                        and coalesce(closed_at, greatest(updated_at, archived_at)) < $2
                         and ${notHeld('cloud_code_sessions')}
                       order by updated_at asc
                       limit $4

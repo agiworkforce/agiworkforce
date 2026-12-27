@@ -556,6 +556,25 @@ describe('branching a Local chat', () => {
     expect(conversationOf(forkId)?.forkPointMessageId).toBe('a2');
   });
 
+  it('names a duplicate a copy and a branch a branch, each counted on', async () => {
+    seed(LINEAR);
+    const title = conversationOf(CONV_ID)!.title;
+    const fork = async (id: string, options?: { forkPointMessageId: string }) => {
+      const forkId = await useChatStore.getState().forkConversation(id, options);
+      return { forkId, title: conversationOf(forkId)?.title };
+    };
+
+    const first = await fork(CONV_ID);
+    const ofCopy = await fork(first.forkId);
+    const branch = await fork(CONV_ID, { forkPointMessageId: 'x-u2' });
+
+    expect([first.title, ofCopy.title, branch.title]).toEqual([
+      `${title} (copy)`,
+      `${title} (copy 2)`,
+      `${title} (branch)`,
+    ]);
+  });
+
   it('carries only the revised question and its answer when a question was edited', async () => {
     seed(EDITED, 'a2b');
 
@@ -616,7 +635,7 @@ describe('duplicating a Cloud chat with versions', () => {
     mockPost.mockResolvedValueOnce({
       conversation: {
         id: BRANCH_ID,
-        title: 'Cloud versions (branch)',
+        title: 'Cloud versions (copy)',
         created_at: at(3),
         updated_at: at(3),
         project_id: null,
@@ -631,9 +650,13 @@ describe('duplicating a Cloud chat with versions', () => {
     const forkId = await useChatStore.getState().forkConversation(CLOUD_ID);
 
     expect(forkId).toBe(BRANCH_ID);
-    const [path, body] = mockPost.mock.calls.at(-1) as [string, { messageId: string }];
+    const [path, body] = mockPost.mock.calls.at(-1) as [
+      string,
+      { messageId: string; kind: string },
+    ];
     expect(path).toBe(managedCloudConversationBranchesPath(CLOUD_ID));
     expect(body.messageId).toBe('cloud-a1');
+    expect(body.kind).toBe('copy');
   });
 });
 

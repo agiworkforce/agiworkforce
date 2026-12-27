@@ -1027,6 +1027,8 @@
     "copyLink": "Копировать ссылку",
     "copyMarkdown": "Копировать как Markdown",
     "duplicate": "Дублировать",
+    "duplicated": "Чат продублирован",
+    "duplicateFailed": "Не удалось дублировать чат",
     "editInstructions": "Изменить инструкции для чата",
     "export": "Экспорт",
     "exportMarkdown": "Markdown",

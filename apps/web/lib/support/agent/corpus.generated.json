@@ -575,14 +575,14 @@
           "ordinal": 4,
           "heading": "Branch a conversation",
           "headingPath": "Start, steer and manage a chat › Branch a conversation",
-          "text": "Open the three dots under a message and choose **Branch conversation from here**.\nA new conversation opens holding everything up to and including that message, and\nthe chat you branched from stays as it was. **Duplicate** in the conversation title menu does\nthe same from the last message, so it copies the whole thread.\n\nA message that has been branched shows a branch pager, which steps between the\nconversations that share it. While a branch is being created the control reads\n\"Creating branch…\" and cannot be pressed a second time. A message can hold only\nso many branches, and a conversation only so many branch points; past either\nlimit the request is refused and the message says which."
+          "text": "Open the three dots under a message and choose **Branch conversation from here**.\nA new conversation opens holding everything up to and including that message, and\nthe chat you branched from stays as it was. **Duplicate** in the conversation title menu does\nthe same from the last message, so it copies the whole thread. The new chat is\nnamed after the old one with \"(branch)\" or \"(copy)\" behind it, and the next ones\nare counted, as in \"(copy 2)\".\n\nA message that has been branched shows a branch pager, which steps between the\nconversations that share it. While a branch is being created the control reads\n\"Creating branch…\" and cannot be pressed a second time. A message can hold only\nso many branches, and a conversation only so many branch points; past either\nlimit the request is refused and the message says which."
         },
         {
           "id": "chat-basics#5",
           "ordinal": 5,
           "heading": "Rename, archive and delete",
           "headingPath": "Start, steer and manage a chat › Rename, archive and delete",
-          "text": "The conversation title menu renames a chat. Archiving moves it out of the\nsidebar without deleting anything, and Settings holds an **Archived chats** list\nthat restores a chat or moves it to **Recently deleted**. A deleted chat stays\nthere for 30 days, so you can restore it, and is then deleted for good."
+          "text": "The conversation title menu renames a chat, which keeps its place in the list.\nArchiving moves it out of the sidebar without deleting anything, and Settings\nholds an **Archived chats** list that restores a chat or moves it to **Recently\ndeleted**. A deleted chat stays there for 30 days, so you can restore it, and is\nthen deleted for good."
         },
         {
           "id": "chat-basics#6",
@@ -3852,7 +3852,7 @@
           "ordinal": 2,
           "heading": "Retention and legal holds",
           "headingPath": "Workspace policy: features, models and exceptions › Retention and legal holds",
-          "text": "The data page carries retention settings per domain and the record of what\nretention has already deleted, plus legal holds that suspend deletion for\nmaterial under investigation. A hold takes precedence over a retention window."
+          "text": "The data page carries retention settings per domain and the record of what\nretention has already deleted, plus legal holds that suspend deletion for\nmaterial under investigation. A hold takes precedence over a retention window.\n\nAn enforced window counts from the last use. For a chat that is a message, a\nstar, the archive, another model or a move into or out of a project. For a\nproject it is a change of the project, a chat put into it, any use of its chats\nand a new source. Renaming or pinning a chat does not count for either."
         },
         {
           "id": "workspace-policy#3",

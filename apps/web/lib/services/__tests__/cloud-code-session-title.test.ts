@@ -84,6 +84,7 @@ describe('replaceProvisionalCloudCodeSessionTitle', () => {
     const update = queries.find((call) => /^\s*update/.test(call.sql));
     expect(update?.sql).toContain('title = $3');
     expect(update?.sql).toContain('user_id = $4');
+    expect(update?.sql).not.toContain('updated_at');
     expect(update?.params).toEqual([
       SESSION_ID,
       'Fibonacci numbers script',

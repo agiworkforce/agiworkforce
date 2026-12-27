@@ -40,6 +40,11 @@ The data page carries retention settings per domain and the record of what
 retention has already deleted, plus legal holds that suspend deletion for
 material under investigation. A hold takes precedence over a retention window.
 
+An enforced window counts from the last use. For a chat that is a message, a
+star, the archive, another model or a move into or out of a project. For a
+project it is a change of the project, a chat put into it, any use of its chats
+and a new source. Renaming or pinning a chat does not count for either.
+
 ## Spend
 
 A workspace spend limit caps managed cloud consumption, and usage analytics

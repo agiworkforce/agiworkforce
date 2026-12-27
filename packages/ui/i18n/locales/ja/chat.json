@@ -866,6 +866,8 @@
     "copyLink": "リンクをコピー",
     "copyMarkdown": "Markdown としてコピー",
     "duplicate": "複製",
+    "duplicated": "チャットを複製しました",
+    "duplicateFailed": "チャットを複製できませんでした",
     "editInstructions": "チャットの指示を編集",
     "export": "エクスポート",
     "exportMarkdown": "Markdown",

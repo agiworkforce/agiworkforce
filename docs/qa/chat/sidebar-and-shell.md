@@ -152,7 +152,7 @@ First run: to confirm
 | 2 | Click the three dots ("More options for" the chat) | "Share", "Rename", "Pin", "Mark as unread", "Move to project", "Archive" and, under a line, "Delete" | 3 s |
 | 3 | Click "Rename" | The title is a field ("Chat name") with the words selected | 3 s |
 | 4 | Type `Renamed chat` | The words stand in the field | 2 s |
-| 5 | Press Return | The row says "Renamed chat" | 5 s |
+| 5 | Press Return | The row says "Renamed chat" and keeps its place in the list | 5 s |
 | 6 | Double-click the row | The field again | 3 s |
 | 7 | Type `Not kept` | The words stand in the field | 2 s |
 | 8 | Press Escape | The row says "Renamed chat" | 3 s |
@@ -161,7 +161,7 @@ First run: to confirm
 | 11 | Click the three dots of the row | The menu has "Unpin" | 3 s |
 | 12 | Click "Unpin" | The row is back under "Recents" | 5 s |
 | 13 | Click the three dots of the row | The menu | 3 s |
-| 14 | Click "Mark as unread" | The title is bold | 3 s |
+| 14 | Click "Mark as unread" | The title is bold, until the chat is opened the next time | 3 s |
 | 15 | Click the three dots of the row | The menu has "Mark as read" | 3 s |
 | 16 | Click "Mark as read" | The title is as before | 3 s |
 | 17 | Click the three dots of the row | The menu | 3 s |

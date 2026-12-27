@@ -253,7 +253,7 @@ export interface ChatMessageListProps {
   onFenceEdit?: (messageId: string, edit: AssistantFenceEdit) => Promise<void>;
   branchGroupsByMessageId?: Readonly<Record<string, MessageBranchGroup>>;
   branchingMessageId?: string | null;
-  onBranch?: (messageId: string) => void;
+  onBranch?: (messageId: string, kind: 'branch') => void;
   onSwitchBranch?: (conversationId: string) => void;
   /** Pager state per visible message; empty for a conversation with no variants. */
   variantInfoByMessageId?: VariantInfoByMessageId;
@@ -476,7 +476,7 @@ interface MessageGroupRowProps {
   onFenceEdit?: (messageId: string, edit: AssistantFenceEdit) => Promise<void>;
   branchGroupsByMessageId?: Readonly<Record<string, MessageBranchGroup>>;
   branchingMessageId?: string | null;
-  onBranch?: (messageId: string) => void;
+  onBranch?: (messageId: string, kind: 'branch') => void;
   onSwitchBranch?: (conversationId: string) => void;
   variantInfoByMessageId?: VariantInfoByMessageId;
   onSelectVariant?: (messageId: string) => void;
@@ -534,7 +534,7 @@ interface MessageRowProps {
   onFenceEdit?: (messageId: string, edit: AssistantFenceEdit) => Promise<void>;
   branchGroup?: MessageBranchGroup;
   isBranching: boolean;
-  onBranch?: (messageId: string) => void;
+  onBranch?: (messageId: string, kind: 'branch') => void;
   onSwitchBranch?: (conversationId: string) => void;
   variantInfo?: VariantInfo;
   onSelectVariant?: (messageId: string) => void;
@@ -773,7 +773,7 @@ const MessageRow = memo(function MessageRow({
   );
   const handleDelete = useCallback(() => onDelete?.(message.id), [onDelete, message.id]);
   const handleEdit = useCallback(() => onEdit?.(message.id), [onEdit, message.id]);
-  const handleBranch = useCallback(() => onBranch?.(message.id), [onBranch, message.id]);
+  const handleBranch = useCallback(() => onBranch?.(message.id, 'branch'), [onBranch, message.id]);
   const handlePaywallUpgrade = useCallback(
     () => onPaywallUpgrade?.(message.id, requiredTier, paywall?.recoveryAction ?? 'upgrade'),
     [onPaywallUpgrade, message.id, paywall?.recoveryAction, requiredTier],
