@@ -48,10 +48,25 @@ export function unprovenViaSql(message: string): string {
   end)`;
 }
 
-/** What opened a conversation, by `unprovenViaSql`, as a lateral join named `alias`. */
+/**
+ * The same as staff read it: what a visitor wrote also stays signed out after they add the
+ * conversation to an account. Only the desk asks this. To the account holder the words are
+ * their own, and they are the customer's for the assistant, the engine and the e-mails.
+ */
+export function deskViaSql(message: string): string {
+  return `coalesce(${unprovenViaSql(message)}, case
+    when ${message}.author = 'user'
+     and ${message}.seq < (select max(claim.seq) from public.support_handoff_messages claim
+                            where claim.session_id = ${message}.session_id
+                              and claim.event_type = 'conversation_claimed')
+      then 'signed_out'
+  end)`;
+}
+
+/** What opened a conversation, by `deskViaSql`, as a lateral join named `alias`. */
 export function openingViaJoinSql(conversationId: string, alias: string): string {
   return `left join lateral (
-    select ${unprovenViaSql('o')} as via from public.support_handoff_messages o
+    select ${deskViaSql('o')} as via from public.support_handoff_messages o
      where o.session_id = ${conversationId} and o.author = 'user'
      order by o.seq limit 1) ${alias} on true`;
 }
@@ -80,11 +95,7 @@ export function ownerWroteSignedInSql(ticket: string): string {
   return `exists (select 1 from public.support_handoff_messages said
             where said.session_id = ${ticket}.handoff_session_id
               and said.author = 'user'
-              and ${unprovenViaSql('said')} is null
-              and said.seq > coalesce((select max(claim.seq)
-                                         from public.support_handoff_messages claim
-                                        where claim.session_id = said.session_id
-                                          and claim.event_type = 'conversation_claimed'), 0))`;
+              and ${deskViaSql('said')} is null)`;
 }
 
 function firstCustomerMessage(ticket: string, column = 'm.body'): string {

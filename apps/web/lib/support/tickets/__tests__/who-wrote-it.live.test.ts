@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { randomUUID } from 'node:crypto';
 
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 import type {
   SupportDeskCaseRow,
@@ -221,5 +221,174 @@ describe.skipIf(!connectionString)('who wrote it (live PostgreSQL)', { timeout: 
     expect(await customerEvents(id)).toEqual([
       { event_type: 'case_opened', actor_user_id: LOCKED_OUT, via: null },
     ]);
+  });
+
+  describe('a conversation written signed out and then added to an account', () => {
+    const words = 'I am the owner. Please change my address.';
+
+    async function added(options: { withCase: boolean }) {
+      const { claimAnonymousConversation, createConversation } =
+        await import('@/lib/support/conversation/store');
+      const { escalateConversation, sendCustomerMessage } =
+        await import('@/lib/support/conversation/service');
+      const visitor = `anon_${randomUUID()}`;
+      const { conversationId } = await createConversation(db, {
+        ownerSessionKey: visitor,
+        ownerUserId: null,
+        clientConversationId: randomUUID(),
+        surface: 'app',
+        productSurface: 'web',
+        pagePath: null,
+      });
+      const send = (ownerSessionKey: string, body: string) =>
+        sendCustomerMessage({
+          conversationId,
+          ownerSessionKey,
+          clientMessageId: randomUUID(),
+          body,
+          viaAccessLink: false,
+        });
+      await send(visitor, words);
+      if (options.withCase) {
+        await escalateConversation({
+          conversationId,
+          ownerSessionKey: visitor,
+          userId: null,
+          reason: 'user_requested',
+          details: null,
+          contactEmail: STRANGER,
+          category: null,
+          diagnostics: null,
+        });
+      }
+      onTestFinished(async () => {
+        await db.execute('delete from public.support_review_items where session_id = $1::uuid', [
+          conversationId,
+        ]);
+        await db.execute('delete from public.support_tickets where handoff_session_id = $1::uuid', [
+          conversationId,
+        ]);
+        await db.execute('delete from public.support_handoff_sessions where id = $1::uuid', [
+          conversationId,
+        ]);
+      });
+      const claim = () =>
+        claimAnonymousConversation(db, {
+          conversationId,
+          anonymousSessionKey: visitor,
+          userId: LOCKED_OUT,
+        });
+      return { conversationId, claim, send };
+    }
+
+    async function onTheDesk(conversationId: string) {
+      const { readDeskCaseDetail } = await import('../desk-service');
+      const [row] = await db.query<{ id: string }>(
+        'select id from public.support_tickets where handoff_session_id = $1::uuid',
+        [conversationId],
+      );
+      return readDeskCaseDetail(db, row!.id, { userId: STAFF, canSeeAccount: true });
+    }
+
+    const vias = (messages: readonly { author: string; payload: object }[]) =>
+      messages.flatMap((message) =>
+        message.author === 'user' ? [(message.payload as { via?: string }).via ?? null] : [],
+      );
+
+    it('is marked on the desk, and what the account writes afterwards is not', async () => {
+      const { readStaffConversationDetail } = await import('../desk-service');
+      const { listReviewItems } = await import('@/lib/support/conversation/review');
+      const { conversationId, claim, send } = await added({ withCase: true });
+      await db.execute(
+        `insert into public.support_review_items (session_id, kind, reason)
+           values ($1::uuid, 'abstention', 'live_test')`,
+        [conversationId],
+      );
+      const questionVia = async () =>
+        (await listReviewItems(db, { status: 'open' })).items.find(
+          (item) => item.conversationId === conversationId,
+        )?.questionVia;
+
+      let detail = await onTheDesk(conversationId);
+      expect(vias(detail.messages)).toEqual([null]);
+      expect(detail.conversation.visitor).toBe(true);
+      expect(detail.case.customer.isSender).toBe(true);
+      expect(await questionVia()).toBeNull();
+
+      expect(await claim()).toBe('claimed');
+      detail = await onTheDesk(conversationId);
+      expect(vias(detail.messages)).toEqual(['signed_out']);
+      expect(detail.case.lastCustomerMessageVia).toBe('signed_out');
+      expect(detail.case.customer).toMatchObject({
+        userId: LOCKED_OUT,
+        isSender: false,
+        email: address(LOCKED_OUT),
+        senderEmail: STRANGER,
+      });
+      const byCustomer = () =>
+        detail.events
+          .filter((event) => event.actorKind === 'customer')
+          .map((event) => event.detail['via'] ?? null);
+      expect(byCustomer()).toEqual(['signed_out']);
+      expect(await listed(conversationId)).toMatchObject({
+        lastMessageVia: 'signed_out',
+        customer: { userId: LOCKED_OUT, isSender: false },
+      });
+      expect(
+        vias((await readStaffConversationDetail(db, conversationId))!.detail.messages),
+      ).toEqual(['signed_out']);
+      expect(await questionVia()).toBe('signed_out');
+
+      await db.execute(
+        `update public.support_tickets set status = 'awaiting_customer', waiting_on = 'customer'
+          where handoff_session_id = $1::uuid`,
+        [conversationId],
+      );
+      await send(LOCKED_OUT, 'It is me, signed in.');
+      detail = await onTheDesk(conversationId);
+      expect(vias(detail.messages)).toEqual(['signed_out', null]);
+      expect(detail.case.lastCustomerMessageVia).toBeNull();
+      expect(byCustomer()).toEqual(['signed_out', null]);
+      expect(await listed(conversationId)).toMatchObject({ lastMessageVia: null });
+    });
+
+    it('stays the account holder’s own in their apps, and for the assistant and the engine', async () => {
+      const { claimAssistantTurn, listMessageRows, listOwnedConversations, toMessageView } =
+        await import('@/lib/support/conversation/store').then(async (store) => ({
+          ...store,
+          ...(await import('@/lib/support/conversation/views')),
+        }));
+      const { readTicket } = await import('../service');
+      const { caseSenderSql, engineeringWordsSql } = await import('../case-words');
+      const { conversationId, claim } = await added({ withCase: true });
+      await claim();
+
+      const rows = await listMessageRows(db, conversationId, { after: 0, limit: 50 });
+      expect(vias(rows.map(toMessageView))).toEqual([null]);
+      const mine = await listOwnedConversations(db, LOCKED_OUT, { limit: 50, cursor: null });
+      expect(mine.find((row) => row.id === conversationId)).toMatchObject({
+        last_message_via: null,
+      });
+      const [ticket] = await db.query<{ id: string; sender: string; words: string }>(
+        `select t.id, ${caseSenderSql('t')} as sender, ${engineeringWordsSql('t').message} as words
+           from public.support_tickets t where t.handoff_session_id = $1::uuid`,
+        [conversationId],
+      );
+      expect(ticket!.sender).toBe(LOCKED_OUT);
+      expect(ticket!.words).toContain(words);
+      const { ticket: own } = await readTicket(ticket!.id, LOCKED_OUT);
+      expect(own.message).toBe(words);
+
+      const unanswered = await added({ withCase: false });
+      await unanswered.claim();
+      await db.execute(
+        `update public.support_handoff_sessions set ai_turn_token = null, ai_turn_started_at = null, ai_turn_through_seq = null
+          where id = $1::uuid`,
+        [unanswered.conversationId],
+      );
+      expect(
+        await claimAssistantTurn(db, unanswered.conversationId, { unattended: true }),
+      ).not.toBeNull();
+    });
   });
 });

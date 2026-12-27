@@ -280,7 +280,10 @@ in the product.
   opened is headed "About" the account it names, with the address they gave
   under "Who sent this" and the account apart under "Account this is about".
   The account holder's messenger does not say "You" of them either. A visitor's
-  words read as a visitor's, and the alert says "Reply waiting" for both. Such
+  words read as a visitor's, and the alert says "Reply waiting" for both. When
+  the visitor signs in and adds the conversation to an account, what they wrote
+  before is marked "Sent while signed out, not verified" on the desk, and their
+  messenger keeps it as theirs. Such
   words are no consent to staff access to a workspace, also not after the
   person signs in and adds the conversation to an account: the member has to
   write there signed in (`docs/runbooks/break-glass-production-access.md`).

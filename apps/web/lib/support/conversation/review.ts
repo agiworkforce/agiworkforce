@@ -11,7 +11,7 @@ import {
 } from '@agiworkforce/cloud-contracts/support';
 
 import { encodeKeysetCursor } from '@/lib/identity/pagination';
-import { unprovenViaSql } from '@/lib/support/tickets/case-words';
+import { deskViaSql } from '@/lib/support/tickets/case-words';
 
 import { SupportConversationError } from './errors';
 import { decodeListCursor, listSortKey } from './list-cursor';
@@ -73,7 +73,7 @@ const ITEM_SELECT = `
     join public.support_handoff_sessions s on s.id = r.session_id
     left join public.profiles p on p.id = r.reviewed_by
     left join lateral (
-      select u.body, ${unprovenViaSql('u')} as via from public.support_handoff_messages u
+      select u.body, ${deskViaSql('u')} as via from public.support_handoff_messages u
        where u.session_id = r.session_id and u.author = 'user'
          and (r.message_seq is null or u.seq < r.message_seq)
        order by u.seq desc limit 1) q on true`;

@@ -48,7 +48,7 @@ import {
   RECENT_SORT_KEY,
   WORK_SORT_KEY,
 } from './desk-views';
-import { openingViaJoinSql, unprovenViaSql } from './case-words';
+import { deskViaSql, openingViaJoinSql } from './case-words';
 import { readHandover } from './handover';
 import { entitledPlanLabels } from './customer-plans';
 
@@ -161,7 +161,7 @@ const CASE_FROM = `
   left join public.profiles p on p.id = t.user_id
   left join public.profiles ap on ap.id = t.assigned_to_user_id
   left join lateral (
-    select m.body, ${unprovenViaSql('m')} as via from public.support_handoff_messages m
+    select m.body, ${deskViaSql('m')} as via from public.support_handoff_messages m
      where m.session_id = t.handoff_session_id and m.author = 'user'
      order by m.seq desc limit 1
   ) lm on true
@@ -483,6 +483,10 @@ export async function listDeskNotes(db: Db, ticketId: string): Promise<SupportCa
   }));
 }
 
+/**
+ * What a visitor did names no account. Once their conversation belongs to one, that is said of
+ * it, so the history does not read as the account's.
+ */
 export async function listDeskEvents(db: Db, ticketId: string): Promise<SupportCaseEvent[]> {
   const rows = await db.query<{
     id: string;
@@ -495,7 +499,15 @@ export async function listDeskEvents(db: Db, ticketId: string): Promise<SupportC
     created_at: string;
   }>(
     `select e.id, e.actor_kind, e.actor_user_id, p.display_name, p.email, e.event_type,
-            e.detail, e.created_at
+            case when e.actor_kind = 'customer' and e.actor_user_id is null
+                  and not e.detail ? 'via'
+                  and exists (select 1 from public.support_tickets t
+                                join public.support_handoff_messages claim
+                                  on claim.session_id = t.handoff_session_id
+                               where t.id = e.ticket_id
+                                 and claim.event_type = 'conversation_claimed')
+                 then e.detail || '{"via":"signed_out"}'::jsonb
+                 else e.detail end as detail, e.created_at
        from public.support_ticket_events e
        left join public.profiles p on p.id = e.actor_user_id
       where e.ticket_id = $1
@@ -763,7 +775,7 @@ export async function listStaffConversations(
        left join public.profiles p on p.id = s.owner_user_id
        left join public.support_tickets t on t.handoff_session_id = s.id
        left join lateral (
-         select m.body, m.author, ${unprovenViaSql('m')} as via
+         select m.body, m.author, ${deskViaSql('m')} as via
            from public.support_handoff_messages m
           where m.session_id = s.id and m.kind = 'message'
           order by m.seq desc limit 1
