@@ -26,7 +26,7 @@ export function TimeFocusReminder() {
   }, []);
 
   useEffect(() => {
-    const checkQuietHours = (status: AppStateStatus) => {
+    const checkQuietHours = (status: string | null | undefined) => {
       if (status !== 'active' || showingRef.current) return;
       const windowKey = getQuietHoursWindowKey(new Date(), quietHours);
       const focus = useFocusActivityStore.getState();

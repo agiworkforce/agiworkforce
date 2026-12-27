@@ -40,6 +40,7 @@ export interface SessionEndingClerk {
 /** The device's sessions as the sign-in service lists them. */
 export interface ClientJson {
   sessions?: SessionEntry[];
+  last_active_session_id?: string | null;
 }
 
 /**
@@ -127,8 +128,8 @@ export async function readSessionState(
  * shows them until `forgetClerkSessions`.
  *
  * `clerk.signOut` cannot be used: it drops the session it shows before it asks, keeps it dropped
- * when the request fails, and for the last session reports a lost request as done
- * (`signOutInstalledSdk.test.ts`).
+ * when the request fails, and for the last session reports a lost request as done and throws away
+ * the token of the phone, with which the session could still be ended (`signOutInstalledSdk.test.ts`).
  */
 export async function endClerkSessions(
   clerk: SessionEndingClerk,
@@ -170,9 +171,14 @@ export async function forgetClerkSessions(
     const known = client?.sessions && !(shownStays && !listsAny(client, [shown])) ? client : null;
     const next = known ?? held.__internal_toSnapshot?.();
     if (next) {
+      const lastActive = next.last_active_session_id;
+      const left = lastActive && sessionIds.includes(lastActive);
       held.fromJSON({
         ...next,
         sessions: (next.sessions ?? []).filter(({ id }) => !sessionIds.includes(id)),
+        // The SDK keeps the token of this session in the keychain, and without a connection hands it
+        // out for whoever is on screen. The list was written before that account was opened.
+        last_active_session_id: shownStays ? shown : left ? null : lastActive,
       });
       clerk.updateClient(held);
     }

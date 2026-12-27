@@ -290,4 +290,9 @@ const MEMORY_SECTION_LABELS = new Set([
   'Search past chats',
   'Include sensitive topics in memory',
   'Allow memory generation from tool-assisted chats',
+  'Import memory from other AI providers',
+  'Where a memory applies',
+  'What AGI knows about you',
+  'Never remember',
+  'Where memories come from',
 ]);

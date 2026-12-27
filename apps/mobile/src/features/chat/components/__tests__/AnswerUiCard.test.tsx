@@ -280,7 +280,9 @@ describe('answer-ui cards on mobile', () => {
   });
 
   it('copies a copy-ready block exactly, offers Share beside it, and shares when the clipboard refuses', async () => {
-    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     const { getByLabelText } = renderCard([
       {
         type: 'copy',

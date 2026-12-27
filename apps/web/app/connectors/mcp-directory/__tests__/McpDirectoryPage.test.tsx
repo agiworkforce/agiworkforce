@@ -284,6 +284,25 @@ describe('McpDirectoryPage', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('MCP server directory');
   });
 
+  it('has the name in the tab that stands on the page', async () => {
+    getSnapshotViewMock.mockResolvedValue(snapshot([record()]));
+
+    await renderPage();
+
+    const heading = screen.getByRole('heading', { level: 1 }).textContent ?? '';
+    expect(metadata.title).toEqual({ absolute: expect.stringContaining(heading) });
+  });
+
+  it('says once that connectors are on their way', async () => {
+    getSnapshotViewMock.mockResolvedValue(snapshot([record()]));
+
+    await renderPage();
+
+    const note = connectorsAvailabilityNote();
+    const said = (document.body.textContent ?? '').split(note).length - 1;
+    expect(said).toBe(connectorsReleased() ? 0 : 1);
+  });
+
   it('offers to connect only once connectors are released, and says so until then', async () => {
     getSnapshotViewMock.mockResolvedValue(snapshot([record()]));
 

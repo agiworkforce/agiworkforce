@@ -462,7 +462,7 @@ export default function DirectorySyncAdminPage({
                   </p>
                   {removalReceipt.warnings > 0 ? (
                     <p className="text-warning-text">
-                      Some credential cleanup could not be confirmed. Check Team settings for
+                      Some credential cleanup could not be confirmed. Check workspace settings for
                       remaining sessions and keys before assuming all access has ended.
                     </p>
                   ) : (

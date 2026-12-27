@@ -77,7 +77,7 @@ static void AGIRemoveLegacyURLCacheFiles(void)
     return AGINoStoreSessionConfiguration();
   });
 
-  // ExpoFetchCustomExtension (expo/ios/Fetch) is Swift. It is reached through the Objective-C
+  // ExpoFetchCustomExtension (expo/ios/Expo/Fetch) is Swift. It is reached through the Objective-C
   // runtime so this file does not compile against Expo's generated Swift header and the modules it
   // imports. __tests__/ios-url-cache-policy.test.ts fails when the installed expo package renames
   // the class or the selector.

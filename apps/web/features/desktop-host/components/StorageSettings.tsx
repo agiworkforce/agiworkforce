@@ -20,6 +20,7 @@ import {
   DesktopSettingsHeading,
   DesktopSettingsRow,
 } from './DesktopSettingsRow';
+import { settingsRowName, type SettingsRowId } from '@/features/settings/lib/settings-rows';
 
 const HEADING = 'Storage';
 const HEADING_HINT = 'What AGI keeps on this computer, and what you can clear.';
@@ -27,7 +28,6 @@ const REFRESH_LABEL = 'Refresh';
 const LOADING = 'Measuring…';
 const READ_FAILED = 'Storage use could not be measured.';
 const CLEAN_FAILED = 'That could not be cleared.';
-const LOCATION_LABEL = 'Data folder';
 const CLEANUP_HEADING = 'Clean up';
 const AT_LEAST = 'at least';
 
@@ -50,7 +50,7 @@ const CATEGORY_SHADES: Record<StorageCategory, string> = {
 };
 
 interface CleanupCopy {
-  label: string;
+  row: SettingsRowId;
   hint: string;
   button: string;
   title: string;
@@ -59,7 +59,7 @@ interface CleanupCopy {
 
 const CLEANUPS: Record<StorageCleanup, CleanupCopy> = {
   'web-cache': {
-    label: 'Web cache',
+    row: 'webCache',
     hint: 'Pages and images saved to load faster. They download again when needed.',
     button: 'Clear',
     title: 'Clear the web cache?',
@@ -67,21 +67,21 @@ const CLEANUPS: Record<StorageCleanup, CleanupCopy> = {
       'Saved copies of pages and images are deleted and cannot be recovered. You stay signed in, and the app downloads them again as you use it.',
   },
   'old-logs': {
-    label: 'Old logs',
+    row: 'oldLogs',
     hint: `Log files older than ${OLD_LOG_AGE_DAYS} days.`,
     button: 'Delete',
     title: 'Delete old logs?',
     description: `Log files older than ${OLD_LOG_AGE_DAYS} days are deleted and cannot be recovered. Support cannot use them to look into problems from that time.`,
   },
   'archived-sessions': {
-    label: 'Old archived sessions',
+    row: 'oldArchivedSessions',
     hint: `Coding sessions archived more than ${OLD_ARCHIVE_AGE_DAYS} days ago.`,
     button: 'Delete',
     title: 'Delete old archived sessions?',
     description: `Coding sessions archived more than ${OLD_ARCHIVE_AGE_DAYS} days ago are deleted with their conversations and checkpoints, and cannot be recovered. The app asks once more with the number of sessions. Files in your folders are not touched.`,
   },
   'shell-scratch': {
-    label: 'Temporary command files',
+    row: 'temporaryCommandFiles',
     hint: 'Left behind by commands that did not finish cleanly.',
     button: 'Delete',
     title: 'Delete temporary command files?',
@@ -232,7 +232,7 @@ export function StorageSettings() {
             ))}
           </ul>
           <p className="break-all text-sm text-[var(--text-3)]">
-            {LOCATION_LABEL}: {usage.dataPath}
+            {settingsRowName('dataFolder')}: {usage.dataPath}
           </p>
         </section>
       )}
@@ -241,7 +241,7 @@ export function StorageSettings() {
         {(Object.keys(CLEANUPS) as StorageCleanup[]).map((cleanup) => (
           <DesktopSettingsRow
             key={cleanup}
-            label={CLEANUPS[cleanup].label}
+            label={settingsRowName(CLEANUPS[cleanup].row)}
             hint={CLEANUPS[cleanup].hint}
           >
             <button

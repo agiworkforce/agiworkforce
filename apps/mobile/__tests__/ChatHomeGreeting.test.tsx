@@ -30,6 +30,7 @@ jest.mock('expo-router', () => ({
     setParams: mockSetParams,
   }),
   useLocalSearchParams: () => mockParams,
+  useCanGoBack: () => mockDrawerCanGoBack,
   useNavigation: () => ({
     getParent: () => ({ canGoBack: () => mockDrawerCanGoBack, goBack: mockDrawerBack }),
   }),

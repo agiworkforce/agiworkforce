@@ -2,10 +2,10 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
-The defect gate in 8.10 was added on 2026-12-26. The rest was last read on
-2026-12-12.
+The defect gate in 8.10 was added on 2026-12-26, and what the move to Expo SDK
+58 asks for (4.3, 11.1) on 2026-12-27. The rest was last read on 2026-12-12.
 
 This is the whole submission of AGI Mobile version 0.0.1 to the Apple App Store
 and to Google Play, written for the owner, who follows it himself. Work through
@@ -82,20 +82,20 @@ Version 1 is free, sells nothing and hides Remote Control.
 Neither store can be submitted to today. What stops each one, in order of
 weight:
 
-| Blocks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Store   | Who                | Section    |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------ | ---------- |
-| The work is committed on pull request 602, merged on 2026-11-19. Store builds are made by the tagged release from committed code on `main`, which now carries it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Both    | Owner              | 9.1, 9.4   |
-| No store build has ever succeeded. Three Android builds on 2026-10-17 and 18 failed or were cancelled; no iOS store build has been attempted. Local builds, all made with Xcode 27.1: release builds for the simulator and, on 2026-11-17, an unsigned release build for a real iPhone (arm64), which compiled and linked the app and both extensions. The store image in `apps/mobile/eas.json` (`macos-tahoe-26.5-xcode-26.6`) leaves out the iOS 27 error mapping in `apps/mobile/native/ios/AGIFoundationModels.swift` (two regions guarded by `compiler(>=6.4)`); the file also compiled with those regions switched off, on the newer toolchain. Signing, and a build on the store image itself, have never been tried | Both    | Owner, then Claude | 9          |
-| The first iOS signing credentials must be made in an interactive session signed in to Apple, unless the App Store Connect key has the role EAS needs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | iOS     | Owner              | 6.2        |
-| The built-in Apple model in Local, Help and Support against production, and the Reduce sensitive content switch have not been checked on a real iPhone. The built-in model shows ready on the simulator but cannot generate there                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | iOS     | Owner              | 11.2       |
-| The build supports iPad, so a 13-inch iPad screenshot is required and App Review can test on iPad. A code audit and a layout pass for iPad were done on 2026-11-17, and the first-run screen was seen on an iPad Pro 13-inch simulator. No other screen has been used on an iPad and no iPad screenshot exists, because the simulator control needs your access grant for that device (`MOBILE-IPAD-NOT-EXERCISED-01`)                                                                                                                                                                                                                                                                                                       | iOS     | Owner              | D2, 8.8    |
-| Counsel has not confirmed 18 and over as the minimum age on `/privacy` and `/terms`, replacing the recorded 13 (D14); the 18+ override you chose is not yet set in App Store Connect, and the Parental Controls answer is yours (D13)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Both    | Owner, counsel     | D14, D13   |
-| No Android build contains both pull request 612 and the 18 and over change. Migration 0425 and the web build that reads it went live on 2026-11-21 and main carries both changes, so the next bundle is cut from main. Build 6 must not reach production                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Android | Owner              | 4.2a, 11.5 |
-| Nobody has confirmed that checkout is closed in production, that no access code was given out and that no Stripe subscription is live                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Both    | Owner              | 4.5        |
-| The review account does not exist, and its plan must be granted by hand                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Both    | Owner              | 10         |
-| Export compliance is open with counsel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | iOS     | Owner, counsel     | D9, 8.6    |
-| Four iPhone frames for the required slot were captured on 2026-11-17 (8.8). No iPad frame, no Play phone frames, no Play feature graphic, no 512 px Play icon                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Both    | Owner and Claude   | 8.8, 7.7   |
-| The Android app has never been built or run, and no workflow builds it before the Play upload                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Android | Owner, then Claude | D20, 9, 11 |
+| Blocks                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Store   | Who                | Section    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------------ | ---------- |
+| The work is committed on pull request 602, merged on 2026-11-19. Store builds are made by the tagged release from committed code on `main`, which now carries it.                                                                                                                                                                                                                                                                                                  | Both    | Owner              | 9.1, 9.4   |
+| No store build has been made with Xcode 27 and Expo SDK 58, and Apple takes no other from April 2027. Store builds 6 and 7 of 0.0.1 were made on 2026-12-04 with Xcode 26.6 and Expo SDK 57; Apple took build 7 with the warning ITMS-90725. The store image in `apps/mobile/eas.json` is `macos-tahoe-26.6-xcode-27.1` since 2026-12-25, with the move to Expo SDK 58, and nothing has been built on it. The Android app of Expo SDK 58 has not been built either | Both    | Owner, then Claude | 9          |
+| The first iOS signing credentials must be made in an interactive session signed in to Apple, unless the App Store Connect key has the role EAS needs                                                                                                                                                                                                                                                                                                               | iOS     | Owner              | 6.2        |
+| The built-in Apple model in Local, Help and Support against production, and the Reduce sensitive content switch have not been checked on a real iPhone. The built-in model shows ready on the simulator but cannot generate there                                                                                                                                                                                                                                  | iOS     | Owner              | 11.2       |
+| The build supports iPad, so a 13-inch iPad screenshot is required and App Review can test on iPad. A code audit and a layout pass for iPad were done on 2026-11-17, and the first-run screen was seen on an iPad Pro 13-inch simulator. No other screen has been used on an iPad and no iPad screenshot exists, because the simulator control needs your access grant for that device (`MOBILE-IPAD-NOT-EXERCISED-01`)                                             | iOS     | Owner              | D2, 8.8    |
+| Counsel has not confirmed 18 and over as the minimum age on `/privacy` and `/terms`, replacing the recorded 13 (D14); the 18+ override you chose is not yet set in App Store Connect, and the Parental Controls answer is yours (D13)                                                                                                                                                                                                                              | Both    | Owner, counsel     | D14, D13   |
+| No Android build contains both pull request 612 and the 18 and over change. Migration 0425 and the web build that reads it went live on 2026-11-21 and main carries both changes, so the next bundle is cut from main. Build 6 must not reach production                                                                                                                                                                                                           | Android | Owner              | 4.2a, 11.5 |
+| Nobody has confirmed that checkout is closed in production, that no access code was given out and that no Stripe subscription is live                                                                                                                                                                                                                                                                                                                              | Both    | Owner              | 4.5        |
+| The review account does not exist, and its plan must be granted by hand                                                                                                                                                                                                                                                                                                                                                                                            | Both    | Owner              | 10         |
+| Export compliance is open with counsel                                                                                                                                                                                                                                                                                                                                                                                                                             | iOS     | Owner, counsel     | D9, 8.6    |
+| Four iPhone frames for the required slot were captured on 2026-11-17 (8.8). No iPad frame, no Play phone frames, no Play feature graphic, no 512 px Play icon                                                                                                                                                                                                                                                                                                      | Both    | Owner and Claude   | 8.8, 7.7   |
+| The Android app has never been built or run, and no workflow builds it before the Play upload                                                                                                                                                                                                                                                                                                                                                                      | Android | Owner, then Claude | D20, 9, 11 |
 
 The move to 18 and over (2026-11-20) closes, in the code and these records:
 the age step before every path, Local Mode included; the server-held 18 and
@@ -643,11 +643,12 @@ Still to do:
 - **Decisions that become code:** D11 (health connectors), D12 (server-side
   hide), D20 (Android build gate), D21 and D22 if you change them, and D8 if
   you turn update checks off.
-- **The first store build's iOS log.** Read it for the compile of
-  `apps/mobile/native/ios/AGIFoundationModels.swift` on the store image
-  (`macos-tahoe-26.5-xcode-26.6`), which leaves out the iOS 27 error mapping
-  guarded by `compiler(>=6.4)` (two regions). Builds 6 and 7 of 0.0.1 compiled
-  on that image on 2026-12-04; it must move to Xcode 27 before April 2027
+- **The first store build on Xcode 27.** Builds 6 and 7 of 0.0.1 were made on
+  2026-12-04 with Xcode 26.6 and Expo SDK 57. The store image is now
+  `macos-tahoe-26.6-xcode-27.1` and the app is on Expo SDK 58. Read the first
+  build's log for the compile of `apps/mobile/native/ios/AGIFoundationModels.swift`:
+  its iOS 27 error mapping (two regions guarded by `compiler(>=6.4)`) is
+  compiled on a store image for the first time there
   (MOBILE-IOS-SDK-27-BY-APRIL-2027-01 in `audit/registers/known-flaws.md`).
 - **Merging.** Pull request 602 was merged on 2026-11-19, so the store builds
   are cut from `main` (9.1, item 3).
@@ -1472,11 +1473,12 @@ The tagged release (section 9.4) builds iOS and uploads it to TestFlight. Then:
    to Beta App Review and needs Test Information (description, what to test,
    feedback email).
 
-Apple requires uploads built with Xcode 26 or later against the iOS 26 SDK
-since 2026-04-28. `apps/mobile/eas.json` uses the EAS image
-`macos-tahoe-26.5-xcode-26.6`, which meets it. Source, read 2026-11-15:
-https://developer.apple.com/news/upcoming-requirements/. Recheck that page
-before each upload.
+Apple requires uploads built with the iOS 26 SDK since 2026-04-28, and from
+April 2027 "iOS and iPadOS apps must be built with the iOS & iPadOS 27 SDK or
+later, and target iOS 15 or later". `apps/mobile/eas.json` uses the EAS image
+`macos-tahoe-26.6-xcode-27.1`, which meets both. Source, read 2026-12-25:
+https://developer.apple.com/app-store/submitting/. Recheck that page before
+each upload.
 
 ### 8.10 Submit and release
 
@@ -1897,6 +1899,25 @@ Claude what you saw for each line.
   simulator only.
 - Paste the iOS notes block and the Play App access block into the live fields
   and check each field's counter.
+
+- **After the move to Expo SDK 58.** The app moved to a new version of its
+  navigation, sign-in and notification libraries on 2026-12-27, and nobody has
+  seen it on a phone since:
+  - Open the app from cold, also with a link to a project. A chat opened there
+    has the way back to the project.
+  - With two accounts on the phone, log out of one: the other opens and stays.
+    Turn on airplane mode, use Settings, Storage, "Delete everything" and
+    turn airplane mode off again: nobody is signed in, and nobody appears later.
+  - Set Settings, Security and login, "Sign out after inactivity" to the
+    shortest time and leave the app alone for longer. The account is hidden,
+    "Continue in Local" opens the Local chat, and once the account is logged out
+    the chat home opens.
+  - With the app open, turn off one notification type and have it sent: nothing
+    appears, also right after the app was started.
+  - Android: on the chat home one press of Back says "Press back again to
+    exit". Download a Local model and get an answer from it in the store build:
+    release builds are now made smaller, and that must not remove what the
+    model needs.
 
 ### 11.2 iPhone only
 

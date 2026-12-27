@@ -22,8 +22,13 @@ import {
   resolveComposerEditorMode,
   type ComposerEditorMode,
 } from '@features/chat/lib/composer-editor-gate';
+import { translateUi } from '@agiworkforce/ui/translate';
 
 export const MESSAGE_INPUT_LABEL = 'Message input';
+
+export function messageInputLabel(): string {
+  return translateUi('chat', 'composer.box.messageBox', MESSAGE_INPUT_LABEL);
+}
 
 export const COMPOSER_INPUT_ROW_CLASS = 'min-h-8 py-1';
 
@@ -143,7 +148,7 @@ function ComposerTextarea({
       )}
       rows={1}
       maxLength={maxLength}
-      aria-label={MESSAGE_INPUT_LABEL}
+      aria-label={messageInputLabel()}
       aria-describedby={ariaDescribedBy}
     />
   );
@@ -199,7 +204,7 @@ function ComposerRichEditor({
   return (
     <ComposerEditor
       ref={attachEditor}
-      ariaLabel={MESSAGE_INPUT_LABEL}
+      ariaLabel={messageInputLabel()}
       ariaDescribedBy={ariaDescribedBy}
       placeholder={placeholder}
       disabled={disabled}

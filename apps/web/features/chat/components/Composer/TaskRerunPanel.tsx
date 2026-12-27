@@ -1,7 +1,7 @@
 'use client';
 
 import { ListChecks } from '@agiworkforce/icons';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 
 import type { TaskRerunScope } from '@shared/stores/web-chat-store';
 

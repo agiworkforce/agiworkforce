@@ -90,7 +90,7 @@ describe('/share/[token] once the link no longer opens', () => {
 
     const metadata = await generateMetadata(props);
 
-    expect(metadata.title).toBe('Shared Session - AGI');
+    expect(metadata.title).toBe('Shared conversation');
     expect(metadata.description).toBeUndefined();
     expect(metadata.robots).toEqual({ index: false, follow: false });
   });
@@ -99,7 +99,7 @@ describe('/share/[token] once the link no longer opens', () => {
     mocks.publicSession.mockResolvedValue(session('2099-01-01T00:00:00.000Z'));
 
     await expect(SharedSessionPage(props)).resolves.toBeTruthy();
-    expect((await generateMetadata(props)).title).toBe('Quarterly plan - AGI');
+    expect((await generateMetadata(props)).title).toBe('Quarterly plan');
   });
 });
 

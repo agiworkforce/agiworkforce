@@ -3,6 +3,8 @@ import { ChevronDown, ExternalLink, Globe } from 'lucide-react';
 import { translateUi, translateUiPlural } from '@agiworkforce/ui';
 import { cn } from '../lib/utils';
 import { safeExternalHref } from './markdown/citationMarkers';
+import { FaviconImage } from './FaviconImage';
+import { siteFaviconSrc } from './SourceFaviconStack';
 import type { WebSearchResultItem } from '../lib/types';
 
 export type { WebSearchResultItem } from '../lib/types';
@@ -118,26 +120,12 @@ export function WebSearchCard({
                   )}
                 >
                   <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[color:var(--border-subtle,rgba(0,0,0,0.08))]">
-                    {result.faviconUrl ? (
-                      <img
-                        src={result.faviconUrl}
-                        alt=""
-                        aria-hidden="true"
-                        width={16}
-                        height={16}
-                        className="w-4 h-4 rounded-detail object-contain"
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).style.display = 'none';
-                        }}
-                      />
-                    ) : (
-                      <Globe
-                        size={14}
-                        strokeWidth={1.5}
-                        className="text-[color:var(--chat-text-muted,#8b8680)]"
-                        aria-hidden="true"
-                      />
-                    )}
+                    <FaviconImage
+                      src={siteFaviconSrc(href && new URL(href).hostname)}
+                      size={16}
+                      className="h-4 w-4 rounded-detail"
+                      fallbackClassName="h-3.5 w-3.5 text-[color:var(--chat-text-muted,#8b8680)]"
+                    />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm font-medium text-[color:var(--chat-text-primary,inherit)]">

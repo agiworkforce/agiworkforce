@@ -12,6 +12,7 @@ vi.mock('@shared/stores/authentication-store', () => ({
   useAuthStore: { getState: mocks.getState },
 }));
 
+import { STATIC_SEGMENTS_BESIDE_PARAMS } from '@shared/components/layout/analytics-route';
 import { queryKeys } from '@shared/stores/query-client';
 import { finalizeWorkspaceSwitch, workspaceSwitchDestination } from './workspace-cache-scope';
 
@@ -177,5 +178,26 @@ describe('workspaceSwitchDestination', () => {
     ['/settings/team', null],
   ])('maps %s to %s after the scope changes', (pathname, destination) => {
     expect(workspaceSwitchDestination(pathname)).toBe(destination);
+  });
+
+  it.each(
+    STATIC_SEGMENTS_BESIDE_PARAMS['/chat']!.map((segment) => `/chat/${segment}`).concat(
+      '/chat/agents/new',
+      '/code',
+      '/code/computer',
+      '/tasks',
+    ),
+  )('stays on %s, which every workspace has', (pathname) => {
+    expect(workspaceSwitchDestination(pathname)).toBeNull();
+  });
+
+  it.each([
+    ['/chat/agents/agent-of-the-other-workspace', '/chat/agents'],
+    ['/chat/agents/agent-of-the-other-workspace/edit', '/chat/agents'],
+    ['/chat/computer/agent-of-the-other-workspace', '/chat/agents'],
+    ['/chat/sites/site-of-the-other-workspace', '/chat/sites'],
+    ['/code/session-of-the-other-workspace/security', '/code'],
+  ])('leaves %s for %s', (pathname, list) => {
+    expect(workspaceSwitchDestination(pathname)).toBe(list);
   });
 });

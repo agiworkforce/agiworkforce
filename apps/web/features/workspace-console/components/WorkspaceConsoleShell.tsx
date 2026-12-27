@@ -2,6 +2,7 @@ import { settingsSectionPath } from '@/features/settings/lib/web-settings-sectio
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { BackToChatRow } from '@shared/components/BackToChatRow';
+import { PageTitle } from '@shared/components/PaneTitle';
 import { Building2, AlertTriangle, Lock } from 'lucide-react';
 import type { OrganizationPermission } from '@agiworkforce/types';
 
@@ -24,16 +25,17 @@ function EmptyFrame({
   return (
     <>
       <BackToChatRow />
-      <main className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-col items-center justify-center gap-4 px-6 text-center max-md:px-4">
+      <main
+        id="main-content"
+        className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-col items-center justify-center gap-4 px-6 text-center max-md:px-4"
+      >
         <div
           className="flex h-11 w-11 items-center justify-center rounded-full"
           style={{ background: 'var(--bg-hover)', color: 'var(--text-2)' }}
         >
           {icon}
         </div>
-        <h1 className="text-h2" style={{ color: 'var(--text-1)' }}>
-          {title}
-        </h1>
+        <PageTitle>{title}</PageTitle>
         <p className="text-sm leading-relaxed" style={{ color: 'var(--text-3)' }}>
           {body}
         </p>
@@ -83,8 +85,10 @@ export function WorkspaceConsoleShell({
       <EmptyFrame
         icon={<Building2 aria-hidden className="h-5 w-5" />}
         title="No workspace selected"
-        body="This console administers a shared workspace. You are currently in your personal account, which has no members, roles, or shared resources to administer. Switch to a workspace, or create one from Team settings."
-        action={<PrimaryLink href={settingsSectionPath('team')}>Go to Team settings</PrimaryLink>}
+        body="This console administers a shared workspace. You are currently in your personal account, which has no members, roles, or shared resources to administer. Switch to a workspace, or create one in workspace settings."
+        action={
+          <PrimaryLink href={settingsSectionPath('team')}>Open workspace settings</PrimaryLink>
+        }
       />
     );
   }
@@ -108,7 +112,9 @@ export function WorkspaceConsoleShell({
         <aside className="w-full shrink-0 md:w-60">
           <WorkspaceConsoleNav pages={pages} />
         </aside>
-        <main className="min-w-0 flex-1">{children}</main>
+        <main id="main-content" className="min-w-0 flex-1">
+          {children}
+        </main>
       </div>
     </>
   );

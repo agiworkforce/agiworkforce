@@ -33,6 +33,7 @@ export const dynamic = 'force-dynamic';
 const UNBREAKABLE_TEXT = { overflowWrap: 'anywhere' } as const;
 const INSTALL_PINNED_TITLE = 'Install from the CLI, with the checksum pinned.';
 const INSTALL_CLI_TITLE = 'Install from the CLI.';
+const UNAVAILABLE_TITLE = 'Registry unreachable';
 
 function sourceLabel(source: PluginRegistryEntry['source']): string {
   if (source === 'builtin') return 'Built-in';
@@ -89,7 +90,10 @@ function Names({ caption, names }: { caption: string; names: readonly string[] }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const result = await loadPluginEntry(id);
-  if (result.status !== 'ok') return { robots: { index: false, follow: true } };
+  if (result.status === 'missing') notFound();
+  if (result.status !== 'ok') {
+    return { title: UNAVAILABLE_TITLE, robots: { index: false, follow: true } };
+  }
   return buildMetadata({
     title: `${result.entry.name} plugin`,
     description: result.entry.description,
@@ -113,7 +117,7 @@ export default async function PluginDetailPage({ params }: Props) {
           aria-labelledby="agi-plugin-unavailable-title"
         >
           <h1 className="s-hero" id="agi-plugin-unavailable-title">
-            Registry unreachable.
+            {UNAVAILABLE_TITLE}.
           </h1>
           <p className="s-lead">
             The plugin registry is temporarily unavailable, so this pack cannot be shown right now.

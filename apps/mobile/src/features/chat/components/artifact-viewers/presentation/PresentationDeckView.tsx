@@ -15,6 +15,7 @@ import {
   type ListRenderItemInfo,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ViewInstance,
 } from 'react-native';
 import {
   Check,
@@ -147,7 +148,7 @@ export function PresentationDeckView({
     null,
   );
   const list = useRef<FlatList<string>>(null);
-  const stage = useRef<View>(null);
+  const stage = useRef<ViewInstance>(null);
   const stageLeft = useRef(0);
   const stageTouch = useRef<{ x: number; y: number } | null>(null);
   const pendingScroll = useRef<number | null>(null);

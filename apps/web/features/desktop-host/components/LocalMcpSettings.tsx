@@ -37,11 +37,11 @@ import {
   DesktopSettingsRow,
 } from './DesktopSettingsRow';
 import { TerminalSettings } from './TerminalSettings';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const HEADING = 'Developer';
 const HEADING_HINT =
   'MCP servers on this computer, started by the AGI CLI for your coding sessions.';
-const SERVERS_HEADING = 'Local MCP servers';
 const ADD_LABEL = 'Add server';
 const EDIT_CONFIG_LABEL = 'Edit config';
 const NO_SERVERS = 'No MCP servers yet. Add one, or edit the config file.';
@@ -388,7 +388,7 @@ export function LocalMcpSettings() {
     <div className="flex flex-col gap-6">
       <DesktopSettingsHeading title={HEADING} hint={HEADING_HINT} />
       <DesktopSettingsGroup
-        title={SERVERS_HEADING}
+        title={settingsRowName('localMcpServers')}
         action={
           <div className="flex gap-2">
             <button

@@ -1,7 +1,7 @@
 'use client';
 
 import { Building2, UserRound } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import type { WorkspaceSummary } from '@agiworkforce/types';
 import { useAccountWorkspaces } from '@/features/workspaces/hooks/use-workspaces';
 

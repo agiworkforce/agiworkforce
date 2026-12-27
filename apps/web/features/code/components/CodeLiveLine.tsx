@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { cloudCodeStepWords, type CloudCodeAgentStep } from '@agiworkforce/types';
+import { RunningRing } from '@agiworkforce/ui';
 import type { CodeTurnWork } from '../code-transcript-turns';
 import { CODE_TIMING, formatElapsed } from '../code-surface';
 import { FailedSteps, FoldChevron, StepList } from './CodeTurnSteps';
@@ -53,7 +54,7 @@ export function CodeLiveLine({
   const words = running === null ? null : cloudCodeStepWords(running);
   const line = (
     <>
-      <span className={styles['spinner']} aria-hidden="true" />
+      <RunningRing />
       {words === null || words.doing !== null ? <span>{words?.doing ?? phase}</span> : null}
       {words !== null && (
         <span className={words.isLiteral ? styles['object'] : styles['words']} title={words.text}>

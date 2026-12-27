@@ -60,3 +60,10 @@ describe('CalculationCard derived result', () => {
     expect(container.querySelector('.katex .sqrt svg path')).not.toBeNull();
   });
 });
+
+it('names the fold of the steps with the words it shows', () => {
+  render(<CalculationCard content={'## Total\n\nStep 1: Add = 1 + 2\n\nResult: 3'} />);
+  expect(
+    screen.getByRole('button', { name: '1 intermediate step', expanded: false }),
+  ).toBeVisible();
+});

@@ -397,8 +397,6 @@
   .sheet:has([data-column='1']:is(:hover, :focus-within)) [data-column='1'][data-differs],
   .sheet:has([data-column='2']:is(:hover, :focus-within)) [data-column='2'][data-differs],
   .sheet:has([data-column='3']:is(:hover, :focus-within)) [data-column='3'][data-differs] {
-    --value: var(--s-ink);
-    --value-weight: 640;
     --value-mark: var(--s-mark);
   }
 }

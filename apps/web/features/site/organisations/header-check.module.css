@@ -48,7 +48,7 @@
   }
 }
 
-.check dd[data-waiting]::before {
+.check dd[data-empty]::before {
   content: '';
   display: inline-block;
   inline-size: min(70%, 18rem);

@@ -150,7 +150,7 @@ describe('map search confidence', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockOpenUntrustedUrl.mockResolvedValue(true);
-    jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -202,7 +202,7 @@ describe('map hand-off', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockOpenUntrustedUrl.mockResolvedValue(true);
-    jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   });
 
   afterEach(() => {

@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import type { LucideIcon } from 'lucide-react';
 import { NoticeCard } from '@agiworkforce/ui';
 import {
+  HOST_ON_ITS_WAY,
   noticesStandAtTheBox,
   noticesTakeTheirOwnBand,
   useProductNoticeHost,
@@ -21,7 +22,9 @@ const AT_THE_TOP_OF_THE_PAGE =
   'relative pb-2 pt-[max(0.5rem,var(--agi-window-title-strip,0px))] empty:hidden';
 
 export function ProductNoticeStack({ children }: { children: ReactNode }) {
-  const host = useProductNoticeHost();
+  const place = useProductNoticeHost();
+  const onItsWay = place === HOST_ON_ITS_WAY;
+  const host = onItsWay ? null : place;
   const stackRef = useRef<HTMLDivElement>(null);
   const ownBand = noticesTakeTheirOwnBand(host);
   const atTheBox = noticesStandAtTheBox(host);
@@ -57,14 +60,19 @@ export function ProductNoticeStack({ children }: { children: ReactNode }) {
     };
   }, [atTheBox, host, ownBand]);
 
-  const place = !host ? AT_THE_TOP_OF_THE_PAGE : ownBand ? IN_THE_COLUMN : FLOATING;
+  const band = !host ? AT_THE_TOP_OF_THE_PAGE : ownBand ? IN_THE_COLUMN : FLOATING;
   const stack = (
     <div
       ref={stackRef}
       data-product-notice-stack=""
-      className={`pointer-events-none flex flex-col ${
-        atTheBox ? ABOVE_THE_BOX : `z-[var(--z-banner)] ${BAND} ${place}`
-      }`}
+      hidden={onItsWay}
+      className={
+        onItsWay
+          ? undefined
+          : `pointer-events-none flex flex-col ${
+              atTheBox ? ABOVE_THE_BOX : `z-[var(--z-banner)] ${BAND} ${band}`
+            }`
+      }
     >
       {children}
     </div>

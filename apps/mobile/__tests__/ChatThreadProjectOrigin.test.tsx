@@ -21,6 +21,7 @@ jest.mock('expo-router', () => ({
     back: mockBack,
     canGoBack: () => mockCanGoBack,
   }),
+  useCanGoBack: () => mockCanGoBack,
   useLocalSearchParams: () => mockParams,
   useFocusEffect: (cb: () => void | (() => void)) => {
     const React = require('react');

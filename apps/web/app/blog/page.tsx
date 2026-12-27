@@ -56,10 +56,7 @@ export default function BlogPage() {
             </h3>
             <p className="s-lead">{SUBSCRIPTION_GUIDE.summary}</p>
             <p className={styles['foot']}>
-              <span>
-                Facts checked <RelativeDate date={SUBSCRIPTION_GUIDE.updated} inline />
-              </span>
-              <span className="s-box-go" aria-hidden="true"></span>
+              Facts checked <RelativeDate date={SUBSCRIPTION_GUIDE.updated} inline />
             </p>
           </div>
           <div className={styles['page']} aria-hidden="true">

@@ -11,7 +11,6 @@ export default function AuthError({
 }) {
   return (
     <Trouble
-      heading="h2"
       title="Authentication Error"
       actions={
         <>

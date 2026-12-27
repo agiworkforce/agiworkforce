@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@clerk/expo';
-import { AuthView } from '@clerk/expo/native';
+import { AuthView } from '@clerk/expo/native-components';
 import { Check, X } from 'lucide-react-native';
 import { AgiMark } from '@/components/ui/AgiMark';
 import { openWebContentPage } from '@/src/platform/webContentPage';

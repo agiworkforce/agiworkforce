@@ -150,7 +150,9 @@ describe('keeping a research report', () => {
   });
 
   it('shares the whole report as one document', async () => {
-    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     const { buttons } = await openMenu();
 
     press(buttons, 'Share');

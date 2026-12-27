@@ -42,7 +42,7 @@ export function SettingsPreferenceRow({
   htmlFor,
   children,
 }: {
-  label: string;
+  label: React.ReactNode;
   hint?: string;
   hintId?: string;
   /** The field this row names, when the field does not name itself. */

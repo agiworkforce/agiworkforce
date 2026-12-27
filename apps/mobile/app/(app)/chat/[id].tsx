@@ -13,7 +13,7 @@ import { noteBannerModelSwitch, setLocalActiveLeaf } from '@/stores/chat/chatExe
 import { View, KeyboardAvoidingView, Alert, Keyboard, Linking } from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCanGoBack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useFocusEffect, useNavigation } from 'expo-router';
 import { FolderOpen, MoreHorizontal, WifiOff, SquarePen, X } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -2286,7 +2286,8 @@ export default function ChatScreen() {
       router.replace('/(app)' as Parameters<typeof router.replace>[0]);
     }
   }, [router, stopSpeaking]);
-  const backToProject = openedFromProject(params.from) && router.canGoBack();
+  const canGoBack = useCanGoBack();
+  const backToProject = openedFromProject(params.from) && canGoBack;
 
   const mayEditImages =
     conversationExecutionMode === 'cloud' &&

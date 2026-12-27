@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 type CsrfModule = typeof import('@/lib/client/csrf');
@@ -7,6 +7,7 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
   addCsrfHeaders: async (headers: Record<string, string>) => headers,
 }));
 
+import ContactPage from '../contact/page';
 import { BetaApplicationForm } from './BetaApplicationForm';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -23,6 +24,17 @@ function apply(answer: Response) {
   fireEvent.click(screen.getAllByRole('checkbox')[0]!);
   fireEvent.submit(screen.getByRole('button', { name: /apply|send|submit/i }).closest('form')!);
 }
+
+describe('what the application asks for', () => {
+  it('asks for no Discord name, because the contact page says there is no Discord', () => {
+    render(<ContactPage />);
+    expect(document.body).toHaveTextContent(/do not run a forum, a Discord/);
+    cleanup();
+    const { container } = render(<BetaApplicationForm />);
+    expect(container).not.toHaveTextContent(/discord/i);
+    expect(container.querySelector('[name*="discord" i]')).toBeNull();
+  });
+});
 
 describe('a refused beta application', () => {
   it.each([

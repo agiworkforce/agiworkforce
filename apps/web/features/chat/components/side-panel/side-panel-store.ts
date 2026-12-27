@@ -15,6 +15,8 @@ export interface SidePanelView {
   tabs: readonly SidePanelTab[];
   /** The tab on show, or null for the page a new tab starts on. */
   activeId: string | null;
+  /** The tab on show was not asked for: it came forward when the one before it was closed. */
+  cameForward?: true;
 }
 
 export const OVERVIEW_SECTIONS = [
@@ -80,7 +82,8 @@ export function closeTab(view: SidePanelView, id: string): SidePanelView {
   const tabs = view.tabs.filter((entry) => entry.id !== id);
   if (view.activeId !== id) return { ...view, tabs };
   const next = tabs[index] ?? tabs[index - 1] ?? null;
-  return { open: view.open && next !== null, tabs, activeId: next?.id ?? null };
+  if (!next) return { open: false, tabs, activeId: null };
+  return { open: view.open, tabs, activeId: next.id, cameForward: true };
 }
 
 interface SidePanelState {

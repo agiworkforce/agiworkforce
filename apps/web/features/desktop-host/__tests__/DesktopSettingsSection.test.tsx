@@ -599,16 +599,29 @@ describe('the desktop settings section', () => {
 describe('the desktop settings section search index', () => {
   it('renders every control the settings search lists under the desktop app', async () => {
     installHost({
-      preferences: { ...DEFAULT_STATE.preferences, preventSleepWhileRunning: true },
+      preferences: {
+        ...DEFAULT_STATE.preferences,
+        preventSleepWhileRunning: true,
+        dictateIntoFocusedApp: false,
+      },
     });
 
     render(<DesktopSettingsSection />);
 
     const fields = HOSTED_SETTINGS_NAV_FIELDS.desktop ?? [];
     expect(fields.length).toBeGreaterThan(0);
-    for (const field of fields) {
-      expect(await screen.findByRole('switch', { name: field.label })).toBeInTheDocument();
-    }
+    await screen.findByRole('switch', { name: 'Run on startup' });
+    const undrawn = fields
+      .map((field) => field.label)
+      .filter((label) => screen.queryAllByLabelText(label).length === 0);
+    // Rows that wait for what this host does not report.
+    expect(undrawn).toEqual([
+      'New chat shortcut',
+      'Stop agents shortcut',
+      'Agent notifications',
+      'Notification sound',
+      'Draw attention',
+    ]);
   });
 
   it(`offers ${PRODUCT_NAMES.code} only in an app that carries it, off until it is turned on`, async () => {

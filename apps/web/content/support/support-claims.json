@@ -1297,6 +1297,29 @@
       ]
     },
     {
+      "id": "display-language-translates-names-not-explanations",
+      "doc": "chat-basics",
+      "section": "Change the theme and appearance",
+      "kind": "prose",
+      "sentence": "Explanations stay in English, and your conversations are unaffected.",
+      "implementation": [
+        "apps/web/features/settings/lib/settings-rows.ts#settingsRowName",
+        "apps/web/shared/lib/english-only.ts#ENGLISH_ONLY"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/settings/components/__tests__/SettingName.test.tsx",
+          "name": "stands in the language of the reader and says so"
+        },
+        {
+          "kind": "copy",
+          "file": "packages/ui/i18n/locales/en/settings.json",
+          "text": "Explanations stay in English. Conversations are unaffected."
+        }
+      ]
+    },
+    {
       "id": "chat-surface-gated-slash-commands",
       "doc": "chat-basics",
       "section": "Attach files and tools",
@@ -3610,11 +3633,11 @@
       "section": "When billing will not let you change plans",
       "kind": "prose",
       "sentence": "\"Billing ownership is not verified. Refresh your account before changing plans.\" Reload and sign in again.",
-      "implementation": ["apps/web/features/settings/sections/BillingSection.tsx"],
+      "implementation": ["apps/web/features/billing/lib/subscription-owner-presentation.ts"],
       "proof": [
         {
           "kind": "copy",
-          "file": "apps/web/features/settings/sections/BillingSection.tsx",
+          "file": "apps/web/features/billing/lib/subscription-owner-presentation.ts",
           "text": "Billing ownership is not verified. Refresh your account before changing plans."
         }
       ]
@@ -7574,7 +7597,7 @@
         },
         {
           "kind": "copy",
-          "file": "apps/web/features/auth/AuthNewPasswordStep.tsx",
+          "file": "apps/web/features/auth/authContract.ts",
           "text": "Passwords that are easy to guess or found in a data breach are not accepted."
         },
         {
@@ -8267,7 +8290,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/settings/sections/UsageSection.tsx",
-          "text": "{isFreePlan ? 'Upgrade for more models and features' : 'Plan usage limits'}"
+          "text": "? 'Upgrade for more models and features'"
         },
         {
           "kind": "test",
@@ -8802,7 +8825,7 @@
       "kind": "prose",
       "sentence": "The Computer use page lists the apps you allowed and the apps you refused.",
       "implementation": [
-        "apps/web/features/desktop-host/components/ComputerUseSettings.tsx#REFUSED_APPS_HEADING"
+        "apps/web/features/desktop-host/components/ComputerUseSettings.tsx#refusedApps"
       ],
       "proof": [
         {
@@ -9532,7 +9555,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/settings/sections/UsageSection.tsx",
-          "text": "{isFreePlan ? 'Upgrade for more models and features' : 'Plan usage limits'}"
+          "text": "? 'Upgrade for more models and features'"
         }
       ]
     },

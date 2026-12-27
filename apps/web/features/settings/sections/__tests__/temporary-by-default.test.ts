@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { SETTINGS_ROWS } from '@/features/settings/lib/settings-rows';
 
 const createSource = readFileSync(join(process.cwd(), 'lib/hooks/useConversations.ts'), 'utf8');
 const privacySource = readFileSync(
@@ -28,8 +29,8 @@ describe('start new chats as temporary', () => {
   });
 
   it('is offered on the privacy screen with an accessible switch', () => {
-    expect(privacySource).toContain('aria-label="Start new chats as temporary"');
-    expect(privacySource).toMatch(/<Switch\s[^>]*aria-label="Start new chats as temporary"/);
+    expect(privacySource).toMatch(/<Switch\s[^>]*\{\.\.\.namedAsSetting\('temporaryChats'\)\}/);
+    expect(SETTINGS_ROWS.temporaryChats.label).toBe('Start new chats as temporary');
   });
 
   it('does not resurrect the rememberChats switch that was removed for lying', () => {

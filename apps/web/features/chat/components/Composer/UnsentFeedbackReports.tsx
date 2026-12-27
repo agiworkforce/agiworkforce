@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { FEEDBACK_REPORT_MAX_AGE_DAYS } from '@agiworkforce/cloud-contracts';
 import { Button, useConfirmAction } from '@agiworkforce/ui';
 import { onPageAccount, pageReaderId } from '@shared/stores/page-account';
@@ -13,6 +13,7 @@ import {
   type ReportNote,
   type UnsentReport,
 } from '@/lib/feedback/unsent-reports';
+import { translateUi } from '@agiworkforce/ui/translate';
 
 const NOTHING_KEPT = { reports: [] as UnsentReport[], notes: [] as ReportNote[] };
 
@@ -120,7 +121,11 @@ export function UnsentFeedbackReports() {
       <ReportNotes notes={notes} />
       {reports.length > 0 ? (
         <section
-          aria-label="Feedback waiting to be sent"
+          aria-label={translateUi(
+            'chat',
+            'composer.box.feedbackWaiting',
+            'Feedback waiting to be sent',
+          )}
           className="space-y-2 rounded-lg border border-border bg-card px-3 py-2"
         >
           <div className="flex items-center justify-between gap-2">

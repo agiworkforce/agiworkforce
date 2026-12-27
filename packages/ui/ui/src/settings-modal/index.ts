@@ -1,5 +1,5 @@
 export { SettingsModal, type SettingsModalProps, type SettingsNavBadge } from './SettingsModal';
-export { ConnectorLogo, type ConnectorLogoProps } from './ConnectorLogo';
+export { ConnectorLogo, hasConnectorLogo, type ConnectorLogoProps } from './ConnectorLogo';
 export {
   parseCustomMcpJsonConfig,
   describeCustomMcpJsonImportError,

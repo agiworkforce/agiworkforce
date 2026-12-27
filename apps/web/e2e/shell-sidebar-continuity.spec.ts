@@ -75,7 +75,7 @@ test.describe('app shell rail continuity', () => {
       look();
     }, RAIL_SELECTOR);
 
-    await page.getByRole('button', { name: 'Library' }).first().click();
+    await page.getByRole('link', { name: 'Library' }).first().click();
     await page.waitForURL(/\/chat\/library/, { timeout: LOAD_TIMEOUT_MS });
     await page.waitForTimeout(SETTLE_MS);
 

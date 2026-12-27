@@ -18,7 +18,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useHealthSpaceAvailable } from '@/features/health/hooks/use-health-space-available';
 import { usePathname } from 'next/navigation';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { useCurrentUser } from '@/lib/identity/client';
 import {
   Sheet,
@@ -42,6 +42,7 @@ import { useUIStore } from '@shared/stores/layout-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useManagedCloudProjects, useProjectStore } from '@/features/projects';
+import { useProjectSettingsWindow } from '@/features/projects/hooks/useProjectSettingsWindow';
 import { projectSourceAccess } from '@/features/projects/lib/project-source-access';
 import { unarchivedProjects } from '@/features/projects/lib/unarchived-projects';
 import { SidebarWordmark } from '@shared/components/agi/SidebarWordmark';
@@ -50,6 +51,8 @@ import { buildAppNavItems } from '@shared/components/layout/app-nav-items';
 import { focusDrawerItself } from '@shared/components/layout/drawer-focus';
 import { useNavOverflow } from '@shared/components/layout/use-nav-overflow';
 import { useShellLayout } from '@shared/components/layout/app-shell-layout';
+import { SERVED_OPEN_LIST_CLASS, ServedListRow } from '@shared/components/layout/ServedListRow';
+import { useBoundedWait } from '@shared/hooks/use-bounded-wait';
 import {
   conversationDeleteConfirm,
   conversationHref,
@@ -80,6 +83,7 @@ import { accountInitial, resolveAccountDisplayName } from '@agiworkforce/utils/d
 import { CODE_ROUTES } from '@/features/code/code-surface';
 import { CHATS_AND_TASKS_ROUTE } from '@/features/chat/components/ChatsAndTasksList';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
+import { CreateProjectDialog } from '@/features/chat/components/dialogs/CreateProjectDialog';
 import { GlobalSearchDialog } from '@/features/chat/components/dialogs/GlobalSearchDialog';
 import {
   describeUsageWindow,
@@ -118,10 +122,17 @@ interface WebAppShellProps {
    * surface places the product notices too, so they never push its first row down.
    */
   rail?: boolean;
-  onToggleSidebar?: () => void;
+  /** What the keys for New chat and for the list do beside a left column of the page's own. */
+  onNewChat?: (() => void) | undefined;
+  onToggleSidebar?: (() => void) | undefined;
 }
 
-export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppShellProps) {
+export function WebAppShell({
+  children,
+  rail = true,
+  onNewChat,
+  onToggleSidebar,
+}: WebAppShellProps) {
   const router = useGuardedRouter();
   const pathname = usePathname();
   const { openSettings, prepareSettings } = useSettingsModal();
@@ -257,7 +268,8 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
   } = useConversations();
 
   // ---- Projects ----
-  const { projects: storeProjects } = useManagedCloudProjects();
+  const { projects: storeProjects, status: projectsStatus } = useManagedCloudProjects();
+  const { waits: projectsOnTheirWay } = useBoundedWait(projectsStatus === 'loading');
   const updateProjectInStore = useProjectStore((s) => s.updateProject);
   const removeProjectFromStore = useProjectStore((s) => s.removeProject);
   const setStoreProjects = useProjectStore((s) => s.setProjects);
@@ -406,14 +418,11 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
     (projectId: string) => router.push(projectNewChatHref(projectId)),
     [router],
   );
+  const { openProjectSettings, projectSettingsWindow } = useProjectSettingsWindow();
   const handleProjectSettings = useCallback(
-    (projectId: string) => router.push(projectHref(projectId)),
-    [router],
+    (projectId: string) => openAfterMobileNavClose(() => openProjectSettings(projectId)),
+    [openAfterMobileNavClose, openProjectSettings],
   );
-  // Rename opens the same project-home page as Settings: that page's own
-  // kebab menu is where the rename field actually lives, this shell has no
-  // settings dialog of its own to open inline.
-  const handleProjectRename = handleProjectSettings;
   const handleProjectShare = useCallback(
     (projectId: string) => router.push(projectShareHref(projectId)),
     [router],
@@ -450,11 +459,11 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
       storeProjects,
     ],
   );
-  // The projects page owns the create dialog, so carry the intent across the
-  // navigation: without ?new=1 this button lands the user on a list and the
-  // "New project" they asked for never opens - the same control opens the
-  // dialog directly when WebChatPage renders the sidebar.
-  const handleProjectCreate = useCallback(() => router.push('/chat/projects?new=1'), [router]);
+  const [createProjectOpen, setCreateProjectOpen] = useState(false);
+  const handleProjectCreate = useCallback(
+    () => openAfterMobileNavClose(() => setCreateProjectOpen(true)),
+    [openAfterMobileNavClose],
+  );
 
   // The collapse control and Cmd/Ctrl+B mean the same thing: with no persistent
   // rail there is nothing to collapse, so both toggle the drawer instead.
@@ -476,7 +485,7 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
   );
 
   useKeyboardShortcuts({
-    onNewChat: handleNewChat,
+    onNewChat: onNewChat ?? handleNewChat,
     onSearch: handleOpenSearch,
     onShowShortcuts: handleShowShortcuts,
     onToggleSidebar: rail ? handleToggleSidebar : onToggleSidebar,
@@ -528,6 +537,8 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
   const isAccountLoading =
     !isAuthInitialized || isAuthLoading || !isBillingInitialized || isBillingLoading;
 
+  const handleUpgrade = () => openAfterMobileNavClose(openUpgradeDialog);
+
   const accountMenuItems = (
     <AccountMenuItems
       email={accountUser?.email}
@@ -540,7 +551,7 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
       onOpenFeedback={() => openAfterMobileNavClose(() => setFeedbackOpen(true))}
       onOpenKeyboardShortcuts={handleShowShortcuts}
       showUpgrade={hasSelfServeUpgradePath(currentTier)}
-      onUpgrade={() => openAfterMobileNavClose(openUpgradeDialog)}
+      onUpgrade={handleUpgrade}
       onLogout={() => void handleLogout()}
     />
   );
@@ -553,7 +564,7 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
       tierLabel={tierLabel}
       isFreeTier={isFreeTier}
       menuItems={accountMenuItems}
-      onFreePlanUpgrade={() => openShellSettings('billing')}
+      onFreePlanUpgrade={handleUpgrade}
     />
   );
 
@@ -571,6 +582,7 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
     // bootstrap interval as loading too, otherwise a signed-in reload briefly
     // claims the account has no conversations.
     isLoading: isAccountLoading || isConversationsLoading,
+    isLoadingProjects: projectsOnTheirWay,
     error: conversationListError,
     onRetryLoad: () => void fetchConversations(),
     hasMoreSessions: hasMoreConversations,
@@ -604,7 +616,7 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
     onMoveToProject: handleMoveToProjectSession,
     onProjectOpen: handleProjectOpen,
     onProjectNewChat: handleProjectNewChat,
-    onProjectRename: handleProjectRename,
+    onProjectRename: handleProjectSettings,
     onProjectShare: (id: string) => void handleProjectShare(id),
     onProjectSettings: handleProjectSettings,
     onProjectPin: handleProjectPin,
@@ -617,6 +629,8 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
       {/* Destructive-action confirm (delete conversation / delete project). */}
       {destructiveConfirmDialog}
       {upgradeDialogs}
+      {projectSettingsWindow}
+      <CreateProjectDialog open={createProjectOpen} onOpenChange={setCreateProjectOpen} />
       <GlobalSearchDialog open={searchDialogOpen} onOpenChange={setSearchDialogOpen} />
       <ComposerFeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} hideTrigger />
       <KeyboardShortcutsDialog
@@ -624,9 +638,11 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
         onOpenChange={setKeyboardShortcutsOpen}
         shortcuts={KEYBOARD_SHORTCUT_DOCS}
       />
+      {rail && shellLayout.served && <ServedListRow />}
       {rail && (
         <Sidebar
           {...sharedSidebarProps}
+          className={shellLayout.served ? SERVED_OPEN_LIST_CLASS : undefined}
           collapsed={listOverPage || collapsed}
           sheet={listOverPage ? { open: mobileNavOpen, id: LIST_SHEET_ID } : undefined}
           width={sidebarWidth}

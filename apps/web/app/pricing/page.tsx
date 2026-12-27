@@ -31,7 +31,7 @@ import type { TFunction } from 'i18next';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { toast } from 'sonner';
 import type { FreeQuotaMediaCategory } from '@agiworkforce/cloud-contracts';
 import {

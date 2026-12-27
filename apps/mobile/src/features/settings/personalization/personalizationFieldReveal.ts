@@ -5,7 +5,6 @@ import {
   Platform,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  type ScrollView,
 } from 'react-native';
 import { spacing, typeScale } from '@/src/ui/theme/tokens';
 import {
@@ -81,8 +80,6 @@ export function fieldRevealOffset(
   }
   return null;
 }
-
-export type MeasurableScrollView = ScrollView & Measurable;
 
 export interface RevealScroller extends Measurable {
   scrollTo: (options: { y: number; animated?: boolean }) => void;

@@ -1,3 +1,8 @@
+/* What stands beside a page of the site, such as the skip link, takes its face and not the app's. */
+body:has([data-site='page']) {
+  font-family: var(--font-mona, 'Mona Sans'), system-ui, sans-serif;
+}
+
 [data-site='page'] {
   display: flow-root;
   position: relative;
@@ -61,6 +66,22 @@
   outline: 2px solid var(--s-mark);
   outline-offset: 3px;
   border-radius: var(--s-r-small);
+}
+
+/* The caret and a firmer edge show where typing goes. The ring is for what is pressed. */
+[data-site]
+  :is(
+    textarea,
+    input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='range'],
+      [type='file'],
+      [type='button'],
+      [type='submit']
+    )
+  ):focus-visible {
+  outline: 0;
 }
 
 /* The skip link puts focus on the page's main part, which is a place to start from, not a control. */

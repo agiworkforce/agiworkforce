@@ -81,15 +81,13 @@ function isLive(session: OrgReadableSession): boolean {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { token } = await params;
-  if (!SHARE_TOKEN_REGEX.test(token)) {
-    return { title: 'Shared Session - AGI', robots: { index: false, follow: false } };
-  }
+  if (!SHARE_TOKEN_REGEX.test(token)) notFound();
 
   const session = await getPublicSharedSessionByToken(getNeonDb(), token).catch(() => null);
   const live = session && isLive(session) ? session : null;
 
   return {
-    title: live ? `${live.title} - AGI` : 'Shared Session - AGI',
+    title: live ? live.title : 'Shared conversation',
     description: live
       ? `${viewerMessages(live).length} message conversation shared from AGI`
       : undefined,

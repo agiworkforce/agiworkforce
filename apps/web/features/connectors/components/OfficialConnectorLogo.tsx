@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import type { SimpleIcon } from 'simple-icons';
 import {
   siAirtable,
@@ -65,8 +64,8 @@ import {
   siZendesk,
   siZoom,
 } from 'simple-icons';
+import { ProviderMark, hasProviderMark } from '@shared/components/ProviderMark';
 import { cn } from '@shared/lib/utils';
-import { getConnectorLogo } from '../config/connector-logos';
 
 type ConnectorLogoSource = {
   id: string;
@@ -142,6 +141,20 @@ const SIMPLE_ICON_BY_CONNECTOR_ID: Record<string, SimpleIcon> = {
   // company's trademark for another is worse than showing none.
 };
 
+const DEVICE_MARK_BY_CONNECTOR_ID: Record<string, string> = {
+  'local-filesystem': '/icons/filesystem.svg',
+  terminal: '/icons/terminal.svg',
+  'browser-automation': '/icons/browser.svg',
+  'screen-vision': '/icons/vision.svg',
+};
+
+const MARK_BOX =
+  'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--plate-rule)] bg-[var(--plate-fill)]';
+
+const LETTERS_VIEWBOX = '0 0 24 24';
+const SHORT_LETTERS_SIZE = 14;
+const LONG_LETTERS_SIZE = 10;
+
 export function OfficialConnectorLogo({
   connector,
   className,
@@ -149,19 +162,12 @@ export function OfficialConnectorLogo({
   connector: ConnectorLogoSource;
   className?: string;
 }) {
-  const [remoteLogoFailed, setRemoteLogoFailed] = React.useState(false);
   const simpleIcon = SIMPLE_ICON_BY_CONNECTOR_ID[connector.id];
-  const remoteLogo = getConnectorLogo(connector.id);
+  const deviceMark = DEVICE_MARK_BY_CONNECTOR_ID[connector.id];
 
   if (simpleIcon) {
     return (
-      <div
-        className={cn(
-          'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--plate-rule)] bg-[var(--plate-fill)]',
-          className,
-        )}
-        aria-hidden="true"
-      >
+      <div className={cn(MARK_BOX, className)} aria-hidden="true">
         <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" focusable="false">
           <path d={simpleIcon.path} fill={`#${simpleIcon.hex}`} />
         </svg>
@@ -169,25 +175,25 @@ export function OfficialConnectorLogo({
     );
   }
 
-  if (remoteLogo && !remoteLogoFailed) {
+  if (hasProviderMark(connector.id)) {
     return (
-      <div
-        className={cn(
-          'flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--plate-rule)] bg-[var(--plate-fill)]',
-          className,
-        )}
-        aria-hidden="true"
-      >
+      <div className={cn(MARK_BOX, 'text-[var(--plate-on-fill)]', className)} aria-hidden="true">
+        <ProviderMark providerKey={connector.id} size={24} />
+      </div>
+    );
+  }
+
+  if (deviceMark) {
+    return (
+      <div className={cn(MARK_BOX, 'overflow-hidden', className)} aria-hidden="true">
         <img
-          src={remoteLogo.url}
+          src={deviceMark}
           alt=""
-          width={remoteLogo.width ?? 28}
-          height={remoteLogo.height ?? 28}
+          width={32}
+          height={32}
           className="max-h-7 max-w-7 object-contain"
           loading="lazy"
           decoding="async"
-          referrerPolicy="no-referrer"
-          onError={() => setRemoteLogoFailed(true)}
         />
       </div>
     );
@@ -196,13 +202,24 @@ export function OfficialConnectorLogo({
   return (
     <div
       className={cn(
-        'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-sm font-bold text-foreground',
+        'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-foreground',
         connector.iconBg,
         className,
       )}
       aria-hidden="true"
     >
-      {connector.iconText}
+      <svg viewBox={LETTERS_VIEWBOX} className="h-6 w-6" aria-hidden="true" focusable="false">
+        <text
+          x="50%"
+          y="50%"
+          dy="0.35em"
+          textAnchor="middle"
+          fontSize={connector.iconText.length > 2 ? LONG_LETTERS_SIZE : SHORT_LETTERS_SIZE}
+          className="fill-current font-semibold"
+        >
+          {connector.iconText}
+        </text>
+      </svg>
     </div>
   );
 }

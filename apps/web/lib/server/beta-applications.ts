@@ -26,14 +26,13 @@ export interface BetaApplicationInput {
   company: string | null;
   surfaces: BetaSurface[];
   useCase: string | null;
-  discordHandle: string | null;
   userId: string | null;
   source: string | null;
 }
 
 const INSERT_APPLICATION = `insert into public.beta_applications
-       (email, full_name, role, company, surfaces, use_case, discord_handle, user_id, source)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`;
+       (email, full_name, role, company, surfaces, use_case, user_id, source)
+     values ($1, $2, $3, $4, $5, $6, $7, $8)`;
 
 /**
  * One application per address. An application from a signed-in account is
@@ -55,7 +54,6 @@ export async function recordBetaApplication(input: BetaApplicationInput): Promis
     input.company,
     input.surfaces,
     input.useCase,
-    input.discordHandle,
     input.userId,
     input.source,
   ];
@@ -73,7 +71,6 @@ export async function recordBetaApplication(input: BetaApplicationInput): Promis
             company       = excluded.company,
             surfaces      = excluded.surfaces,
             use_case      = excluded.use_case,
-            discord_handle = excluded.discord_handle,
             user_id       = coalesce(public.beta_applications.user_id, excluded.user_id),
             source        = coalesce(excluded.source, public.beta_applications.source),
             updated_at    = now()

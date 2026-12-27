@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`ArtifactFullScreen snapshots locks the tree with onRegenerate (Regenerate in the More menu) 1`] = `
 <Modal

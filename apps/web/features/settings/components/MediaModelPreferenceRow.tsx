@@ -13,6 +13,7 @@ import { withRequestAuthority } from '@/lib/identity/request-authority';
 import { usePreferenceOwner } from '../hooks/use-preference-owner';
 import { SaveStatusLine } from './SaveStatusLine';
 import { SETTINGS_SELECT_CLASS, SettingsPreferenceRow } from './SettingsPreferenceRow';
+import { settingsRowName, type SettingsRowId } from '@/features/settings/lib/settings-rows';
 
 const AUTOMATIC = '';
 
@@ -27,15 +28,15 @@ const PLACEHOLDER_CLASS =
 type MediaKind = 'image' | 'video';
 
 const COPY: Readonly<
-  Record<MediaKind, { label: string; hint: string; field: 'image_model' | 'video_model' }>
+  Record<MediaKind, { row: SettingsRowId; hint: string; field: 'image_model' | 'video_model' }>
 > = {
   image: {
-    label: 'Image model',
+    row: 'imageModel',
     hint: 'Used when you ask any model for an image. Picking a model for one image overrides it.',
     field: 'image_model',
   },
   video: {
-    label: 'Video model',
+    row: 'videoModel',
     hint: 'Used when you ask any model for a video. Picking a model for one video overrides it.',
     field: 'video_model',
   },
@@ -149,7 +150,7 @@ export function MediaModelPreferenceRow({ media }: { media: MediaKind }) {
 
   if (state.kind !== 'ready') {
     return (
-      <SettingsPreferenceRow label={copy.label} hint={copy.hint} hintId={hintId}>
+      <SettingsPreferenceRow label={settingsRowName(copy.row)} hint={copy.hint} hintId={hintId}>
         <div className={PLACEHOLDER_CLASS}>
           {state.kind === 'loading' ? (
             <span role="status" className={`${LIST_HEIGHT_CLASS} text-xs text-muted-foreground`}>
@@ -178,13 +179,13 @@ export function MediaModelPreferenceRow({ media }: { media: MediaKind }) {
   const automatic = loaded.kind.automatic;
 
   return (
-    <SettingsPreferenceRow label={copy.label} hint={copy.hint} hintId={hintId}>
+    <SettingsPreferenceRow label={settingsRowName(copy.row)} hint={copy.hint} hintId={hintId}>
       <div className="flex min-w-0 max-w-full flex-col items-stretch gap-1 sm:shrink-0 sm:items-end">
         <select
           value={value}
           disabled={saving}
           onChange={(event) => void save(event.target.value)}
-          aria-label={copy.label}
+          aria-label={settingsRowName(copy.row)}
           aria-describedby={hintId}
           className={`${SETTINGS_SELECT_CLASS} max-w-full`}
         >

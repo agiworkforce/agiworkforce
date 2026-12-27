@@ -81,7 +81,7 @@ First run: to confirm
 | 24 | Click the picture (read aloud "View picture.png full size") | It opens large | 5 s |
 | 25 | Press Escape | The picture closes | 3 s |
 | 26 | Look under the last answer | Sometimes small suggestion buttons with "Hide" ("Hide suggestions"). Write whether any came | 15 s |
-| 27 | Click a suggestion, where there is one | It is sent as your next message | 10 s |
+| 27 | Click a suggestion, where there is one | Its words stand in the message box and nothing is sent | 5 s |
 | 28 | Click "Hide", where there is one | The suggestions are gone | 2 s |
 
 A chat that cannot be drawn shows "Chat could not be displayed" (offline: "You are offline") with "Try again" and "Back to chat". A tab that was open while the site was updated can show "Reload to continue" with "Reload page" instead; press it once. No step here can make it happen; report it word for word if you see it.
@@ -347,9 +347,9 @@ First run: to confirm
 | 2 | Type `QA think` | The words stand in the field | 2 s |
 | 3 | Press Return | A line such as "Thought for" a time, or "Thought process", above "I thought about it, and the answer is 42." | 20 s |
 | 4 | Click that line (read aloud "Show agent activity: " and the line) | A second line "Thought for" a time shows under it | 3 s |
-| 5 | Click the second line (read aloud "Expand reasoning") | The thinking opens; a second press closes it ("Collapse reasoning"). Some chats show "Toggle thinking process visibility" with "Thinking process (… steps)" | 3 s |
+| 5 | Click the second line, such as "Thought for 4s" (read aloud with the same words, closed) | The thinking opens and the line is read as open; a second press closes it. Some chats show "Thinking process (… steps)" | 3 s |
 | 6 | Type `QA search` | The words stand in the field | 2 s |
-| 7 | Press Return with a Google model chosen | A step line while searching, then the whole answer "The first page says yes. The second page says no." with its two sources, also after a reload. Rows may offer "Toggle tool timeline", "Expand tool details", "Expand tool steps", "Show result" and "Hide result" | 45 s |
+| 7 | Press Return with a Google model chosen | A step line while searching, then the whole answer "The first page says yes. The second page says no." with its two sources, also after a reload. A step line is read with its own words, such as "Searched the web", as open or closed. Rows may offer "Show result" and "Hide result" | 45 s |
 | 8 | Click a step row | Its details open; a second press closes them | 3 s |
 | 9 | Type `QA tool world_time {"places":[{"label":"Tokyo","time_zone":"Asia/Tokyo"}]}` | The words stand in the field | 2 s |
 | 10 | Press Return | A step row for the tool; if it asks for approval, see `chat/tools-approvals-and-tasks.md`. A failed or refused one says the tool name then "failed" or "denied" | 20 s |

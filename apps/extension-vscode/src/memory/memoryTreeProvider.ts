@@ -118,13 +118,13 @@ export class MemoryScopeItem extends vscode.TreeItem {
     this.tooltip =
       workspace === undefined
         ? SCOPE_SEPARATION
-        : `${SCOPE_SEPARATION} Switch workspaces in Team settings on the web.`;
+        : `${SCOPE_SEPARATION} Switch workspaces in workspace settings on the web.`;
     this.iconPath = new vscode.ThemeIcon(workspace === undefined ? 'account' : 'organization');
     this.contextValue = 'memoryScope';
     if (workspace !== undefined) {
       this.command = {
         command: 'vscode.open',
-        title: 'Open Team settings',
+        title: 'Open workspace settings',
         arguments: [vscode.Uri.parse(`${getCloudWebOrigin()}/settings/team?from=vscode-extension`)],
       };
     }

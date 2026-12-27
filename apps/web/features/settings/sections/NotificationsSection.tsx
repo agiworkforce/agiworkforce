@@ -26,6 +26,8 @@ import { PaneTitle } from '@shared/components/PaneTitle';
 import { SaveStatusLine } from '../components/SaveStatusLine';
 import { SettingsPageLink } from '../components/SettingsSectionLink';
 import styles from './NotificationsSection.module.css';
+import { settingsRowName, type SettingsRowId } from '@/features/settings/lib/settings-rows';
+import { translateUi } from '@agiworkforce/ui/translate';
 
 export type { NotifKey } from '../lib/notification-preferences';
 
@@ -37,7 +39,7 @@ interface ChannelSpec {
 }
 
 interface EventSpec {
-  heading: string;
+  row: SettingsRowId;
   subheading: string;
   detail?: string;
   channels: ChannelSpec[];
@@ -46,12 +48,12 @@ interface EventSpec {
 
 const EVENTS: ReadonlyArray<EventSpec> = [
   {
-    heading: 'Reply ready',
+    row: 'replyReady',
     subheading: 'When a reply finishes while this tab is in the background.',
     channels: [{ id: 'browserReplyReady', channel: 'Browser', browserDependent: true }],
   },
   {
-    heading: 'Scheduled task finished',
+    row: 'scheduledFinished',
     subheading: 'When a scheduled task completes or fails.',
     detail: 'Runs continue on the server while you are away. Results remain available in Tasks.',
     channels: [
@@ -65,20 +67,19 @@ const EVENTS: ReadonlyArray<EventSpec> = [
     link: { label: 'Manage tasks', href: '/tasks' },
   },
   {
-    heading: 'Security alerts',
+    row: 'securityAlerts',
     subheading: 'Always shown in-app, including quiet hours.',
     detail:
       'Sign-in, password, email, two-factor and device changes. Advanced Account Security needs email.',
     channels: [{ id: 'emailSecurityAlerts', channel: 'Email' }],
   },
   {
-    heading: 'Usage',
+    row: 'usageAlerts',
     subheading: 'Usage-limit resets on registered browsers and mobile devices.',
     channels: [{ id: 'pushUsageReset', channel: 'Push', browserDependent: true }],
   },
 ];
 
-const AGENT_RUN_HEADING = 'Agent run updates';
 const AGENT_RUN_SCOPE_NOTE = 'Completions, failures and approval requests. This browser only.';
 
 const OFF_VALUE = 'off';
@@ -254,9 +255,7 @@ function OwnedNotificationsSection({
       operation.current
     )
       return;
-    const offered = offeredEvents(surfaceStatus).find(
-      (candidate) => candidate.heading === event.heading,
-    );
+    const offered = offeredEvents(surfaceStatus).find((candidate) => candidate.row === event.row);
     if (!offered || enabledIds.some((id) => !offered.channels.some((channel) => channel.id === id)))
       return;
     const patch = Object.fromEntries(
@@ -332,7 +331,9 @@ function OwnedNotificationsSection({
       style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}
     >
       <div>
-        <PaneTitle className="mb-1">Notifications</PaneTitle>
+        <PaneTitle className="mb-1">
+          {translateUi('settings', 'nav.notifications', 'Notifications')}
+        </PaneTitle>
         {!owner || loading || saving || saveError || hasChanged ? (
           <SaveStatusLine
             failed={saveError !== null}
@@ -372,9 +373,13 @@ function OwnedNotificationsSection({
           const value = selectedIds.length === 0 ? OFF_VALUE : selectedIds.join(CHANNEL_SEPARATOR);
 
           return (
-            <section key={event.heading} aria-label={event.heading} className={styles['row']}>
+            <section
+              key={event.row}
+              aria-label={settingsRowName(event.row)}
+              className={styles['row']}
+            >
               <div data-testid="notification-description" className={styles['description']}>
-                <div className={styles['heading']}>{event.heading}</div>
+                <div className={styles['heading']}>{settingsRowName(event.row)}</div>
                 <div id={`${browserStatusId}-description-${index}`} className={styles['helper']}>
                   {event.subheading}
                 </div>
@@ -400,7 +405,7 @@ function OwnedNotificationsSection({
                 ) : null}
               </div>
               <select
-                aria-label={event.heading}
+                aria-label={settingsRowName(event.row)}
                 aria-describedby={`${browserStatusId}-description-${index}${event.channels.some((channel) => channel.browserDependent) ? ` ${browserStatusId}` : ''}`}
                 className={`${styles['control']} ${styles['select']} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
                 data-notification-control
@@ -433,9 +438,9 @@ function AgentRunRow({ browserStatusId }: { browserStatusId: string }) {
   const helperId = `${browserStatusId}-agent-run`;
 
   return (
-    <section aria-label={AGENT_RUN_HEADING} className={styles['row']}>
+    <section aria-label={settingsRowName('agentRunUpdates')} className={styles['row']}>
       <div className={styles['description']}>
-        <div className={styles['heading']}>{AGENT_RUN_HEADING}</div>
+        <div className={styles['heading']}>{settingsRowName('agentRunUpdates')}</div>
         <div id={helperId} aria-live="polite" className={styles['helper']}>
           {unavailable || failed ? description : AGENT_RUN_SCOPE_NOTE}
         </div>
@@ -451,7 +456,7 @@ function AgentRunRow({ browserStatusId }: { browserStatusId: string }) {
           checked={checked}
           disabled={disabled}
           onCheckedChange={onCheckedChange}
-          aria-label={AGENT_RUN_HEADING}
+          aria-label={settingsRowName('agentRunUpdates')}
           aria-describedby={`${helperId} ${browserStatusId}`}
         />
       </div>

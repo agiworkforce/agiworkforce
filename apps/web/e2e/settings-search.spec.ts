@@ -19,12 +19,17 @@ async function openSettings(page: Page, path: string): Promise<OpenSettings> {
   return { dialog, pane: dialog.locator('#settings-pane') };
 }
 
-async function searchFor(dialog: Locator, query: string, section: string): Promise<Locator> {
+async function searchFor(
+  dialog: Locator,
+  query: string,
+  section: string,
+  ...further: string[]
+): Promise<Locator> {
   await dialog.getByRole('searchbox', { name: 'Search settings' }).fill(query);
   const results = dialog
     .getByRole('navigation', { name: 'Settings navigation' })
     .locator('button[aria-controls="settings-pane"]');
-  await expect(results).toHaveText([section]);
+  await expect(results).toHaveText([section, ...further]);
   return results.first();
 }
 
@@ -64,13 +69,25 @@ test.describe('settings search', () => {
     await expectRevealed(pane.getByRole('combobox', { name: 'Chat font', exact: true }));
   });
 
+  test('"delete account" finds Account, and a click lands on that row', async ({ page }) => {
+    test.setTimeout(120_000);
+
+    const { dialog, pane } = await openSettings(page, PRIVACY_PATH);
+    const accountEntry = await searchFor(dialog, 'delete account', 'Account');
+
+    await accountEntry.click();
+
+    await expect(accountEntry).toHaveAttribute('aria-current', 'page');
+    await expect(pane.getByText('Delete account', { exact: true })).toBeInViewport({ ratio: 1 });
+  });
+
   test('"security" finds Account, which holds Security, and a click lands on its heading in view', async ({
     page,
   }) => {
     test.setTimeout(120_000);
 
     const { dialog, pane } = await openSettings(page, PRIVACY_PATH);
-    const accountEntry = await searchFor(dialog, 'security', 'Account');
+    const accountEntry = await searchFor(dialog, 'security', 'Account', 'Notifications');
 
     await accountEntry.click();
 
@@ -122,7 +139,7 @@ test.describe('settings search', () => {
     test.setTimeout(120_000);
 
     const { dialog, pane } = await openSettings(page, TIME_FOCUS_PATH);
-    const quietHours = pane.getByRole('switch', { name: 'Enable quiet hours' });
+    const quietHours = pane.getByRole('switch', { name: 'Quiet hours' });
     await expect(quietHours).toBeEnabled({ timeout: 20_000 });
     const stored = await quietHours.isChecked();
 

@@ -187,7 +187,7 @@
   "seatTotalMixed": "Licencias: {{standard}} Standard, {{premium}} Premium, {{total}}/mes",
   "seatTotalMixedAnnual": "Licencias: {{standard}} Standard, {{premium}} Premium, {{total}}/año",
   "premiumSeatsUnavailable": "Las licencias Premium todavía no están disponibles al pagar.",
-  "premiumSeatsInSettings": "Las licencias Premium se asignan a cada miembro en Ajustes, Equipo.",
+  "premiumSeatsInSettings": "Las licencias Premium se asignan a cada miembro en Configuración, Espacio de trabajo.",
   "premiumFeature5": "Deep Research, tareas de varios pasos, generación de imágenes y acceso a la API gestionada",
   "maxFeature4": "Proyectos y servidores MCP personalizados sin límite fijo, con {{storage}} de almacenamiento",
   "maxFeature5": "8 chats a la vez y hasta 300 herramientas de conectores",

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, View, type TextInput } from 'react-native';
+import { AccessibilityInfo, View, type TextInputInstance, type ViewInstance } from 'react-native';
 import {
   describeMcpTool,
   type CloudAgentRun,
@@ -115,7 +115,7 @@ function FieldInput({
   value: ConnectorInputDraftValue | undefined;
   error: string | null;
   disabled: boolean;
-  inputRef: (input: TextInput | null) => void;
+  inputRef: (input: TextInputInstance | null) => void;
   onChange: (value: ConnectorInputDraftValue) => void;
 }) {
   const colors = useThemeColors();
@@ -346,8 +346,8 @@ export function CloudRunInputForm({
   const [attempts, setAttempts] = useState(0);
   const showErrors = attempts > 0;
   const reveal = useRevealInChat();
-  const fieldViews = useRef(new Map<string, View>());
-  const textInputs = useRef(new Map<string, TextInput>());
+  const fieldViews = useRef(new Map<string, ViewInstance>());
+  const textInputs = useRef(new Map<string, TextInputInstance>());
   const focusRequest = useRef<string | null>(null);
   const { drafts } = form;
   const opened = new Set(form.opened);

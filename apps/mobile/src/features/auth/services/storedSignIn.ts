@@ -70,8 +70,8 @@ export async function forgetClerkClientToken(): Promise<void> {
 
 /**
  * Signs this device out where the Clerk SDK cannot: before it has loaded, or without a server.
- * The native half of the SDK keeps a copy of the token that JavaScript cannot remove; a session it
- * brings back is not shown and is ended then (`endLoggedOutSessions`).
+ * The token itself belongs to the native half of the SDK, and what goes here is its copy; a session
+ * it brings back is not shown and is ended then (`endLoggedOutSessions`).
  */
 export async function forgetStoredSignIn(): Promise<void> {
   await forgetClerkClientToken();

@@ -1,4 +1,4 @@
-# Team settings and invitations
+# Workspace settings and invitations
 
 Status: Current
 
@@ -65,7 +65,7 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 25 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 26 | Loading | Open `http://localhost:3000/settings/team` | "Loading team settings…", then "Loading members…" may follow, then the page | 60 s |
+| 26 | Loading | Open `http://localhost:3000/settings/team` | "Loading workspace settings…", then "Loading members…" may follow, then the page | 60 s |
 | 27 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 28 | Input limits | Clear "Workspace name" | The field is empty | 2 s |
 | 29 | Input limits | Click "Save workspace" | The browser asks you to fill in the field; nothing is saved | 3 s |
@@ -88,7 +88,7 @@ First run: to confirm
 | 46 | Repeated press | Rapid-click "Save workspace" | "Saving…" with the button greyed out, one change on the gate's page, then the toast "Organization settings updated" | 30 s |
 | 47 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 48 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 49 | Error | Open `http://localhost:3000/settings/team` | "Team settings could not be loaded." with "Try again" | 60 s |
+| 49 | Error | Open `http://localhost:3000/settings/team` | "Workspace settings could not be loaded." with "Try again" | 60 s |
 | 50 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 51 | Error | Click "Try again" | The workspace page | 30 s |
 | 52 | Session ends while idle | Set up SESSION-REVOKED | The first screen is unchanged | 5 s |
@@ -100,7 +100,7 @@ First run: to confirm
 | 58 | Session ends mid-action | Set up SIGN-IN team | Signed in; the name is "Test workspace (team)" | 15 s |
 | 59 | Empty | Set up SIGN-IN premium | Signed in as an account with no workspace | 30 s |
 | 60 | Empty | Open `http://localhost:3000/settings/team` | "Choose Team seats", and no row "Workspace administration" | 30 s |
-| 61 | Empty | Open `http://localhost:3000/workspace` | "No workspace selected" with why this page has nothing to show and "Go to Team settings" | 30 s |
+| 61 | Empty | Open `http://localhost:3000/workspace` | "No workspace selected" with why this page has nothing to show and "Open workspace settings" | 30 s |
 | 62 | Empty | Set up SIGN-IN team-member | Signed in as a member | 30 s |
 | 63 | Empty | Open `http://localhost:3000/settings/team` | The workspace page with no row "Workspace administration" | 30 s |
 | 64 | Empty | Open `http://localhost:3000/workspace` | "You do not administer this workspace" with your role | 30 s |
@@ -157,8 +157,8 @@ First run: to confirm
 | 22 | Click "Copy link" | "Copied" | 3 s |
 | 23 | Switch to the second browser | The page that said "Invitation declined." | 3 s |
 | 24 | Open the newly copied link there | "Join the workspace." with "Accept invitation" and "Decline" | 30 s |
-| 25 | Click "Accept invitation" | "Joining…", then "Invitation accepted as member." with "Open team settings" | 30 s |
-| 26 | Click "Open team settings" | Settings, "Workspace", "Test workspace (team-premium)" with "Member role", fields that cannot be typed in, "You will immediately lose access." and "Leave workspace" | 30 s |
+| 25 | Click "Accept invitation" | "Joining…", then "Invitation accepted as member." with "Open workspace settings" | 30 s |
+| 26 | Click "Open workspace settings" | Settings, "Workspace", "Test workspace (team-premium)" with "Member role", fields that cannot be typed in, "You will immediately lose access." and "Leave workspace" | 30 s |
 | 27 | Click "Leave workspace" | "Leave workspace?" with "Leave workspace" and "Cancel" | 3 s |
 | 28 | Click "Cancel" | You are still a member | 3 s |
 | 29 | Switch to the first browser | The settings of the owner | 3 s |

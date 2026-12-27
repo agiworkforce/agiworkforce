@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { useReadyUpdate } from '../lib/ready-update';
 
 /** One row above the foot of the list while an update waits for a restart. */

@@ -2,7 +2,7 @@
 
 import { BookOpen, Puzzle } from 'lucide-react';
 import { useState } from 'react';
-import { ConnectorLogo } from '@agiworkforce/ui';
+import { ConnectorLogo, hasConnectorLogo } from '@agiworkforce/ui';
 import type { DirectoryEntry, DirectorySectionKey } from '@agiworkforce/ui';
 
 const ICON_FRAME =
@@ -27,7 +27,7 @@ export function PluginEntryIcon({
       </span>
     );
   }
-  if (entry.brandId) {
+  if (entry.brandId && (hasConnectorLogo(entry.brandId) || !entry.iconUrl)) {
     return (
       <ConnectorLogo
         connectorId={entry.brandId}

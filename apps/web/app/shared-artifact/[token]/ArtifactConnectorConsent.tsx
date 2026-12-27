@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { Button, Checkbox, Spinner } from '@agiworkforce/ui';
 import type { ArtifactRuntimeConnectorTool } from '@agiworkforce/cloud-contracts';
 

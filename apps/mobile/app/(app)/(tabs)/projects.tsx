@@ -383,7 +383,7 @@ export default function ProjectsTabScreen() {
                   <Text style={{ color: colors.teal, fontWeight: '600' }}>Try again</Text>
                 </Pressable>
               </View>
-            ) : null
+            ) : undefined
           }
           contentContainerStyle={{
             ...contentColumn('reading'),
@@ -407,10 +407,10 @@ export default function ProjectsTabScreen() {
               <SharedWithYouSection
                 emptyMessage={filter === 'shared' ? SHARED_EMPTY_MESSAGE : undefined}
               />
-            ) : null
+            ) : undefined
           }
           ListEmptyComponent={
-            filter === 'shared' && !query.trim() ? null : (
+            filter === 'shared' && !query.trim() ? undefined : (
               <View className="items-center px-8" style={{ paddingTop: 48, gap: 8 }}>
                 <Text
                   className="text-[15px] font-semibold text-center"

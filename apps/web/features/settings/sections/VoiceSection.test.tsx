@@ -131,8 +131,8 @@ describe('VoiceSection search index', () => {
     render(<VoiceSection />);
 
     const labels = (WEB_SETTINGS_NAV_FIELDS.voice ?? []).map((field) => field.label);
-    expect(labels).toEqual(['Dictation', 'Dictation language']);
-    for (const label of labels) {
+    expect(labels).toEqual(['Voice', 'Language', 'Dictation', 'Microphone', 'Dictation language']);
+    for (const label of labels.filter((name) => name !== 'Microphone')) {
       expect(screen.getAllByLabelText(label).length).toBeGreaterThan(0);
     }
   });

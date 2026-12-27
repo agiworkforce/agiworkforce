@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-09-20",
+  "lastUpdated": "2026-12-27",
   "rule": "Non-Markdown artifacts must be operational contracts, active verification outputs, or explicitly marked rebuild-required. There is no archive directory; historical evidence lives in git history.",
   "keepActive": [
     {
@@ -8,6 +8,12 @@
       "status": "machine-contract",
       "owner": "Platform lead",
       "reason": "Agent and repo-operability contracts consumed by guard scripts and coding agents."
+    },
+    {
+      "path": "docs/architecture/web-frontend/routes/*.json",
+      "status": "machine-contract",
+      "owner": "Repository maintainers",
+      "reason": "One note for each page of the web app. scripts/generate-web-frontend-docs.mjs joins them with facts from the code into docs/generated/web-frontend, and check:web-frontend-docs fails when a page has no complete note."
     },
     {
       "path": "audit/registers/code-reachability-inventory.json",

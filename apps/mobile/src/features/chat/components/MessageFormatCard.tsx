@@ -550,7 +550,7 @@ function CalculationView({ calc }: { calc: ParsedCalculation }) {
             onPress={() => setShowSteps((open) => !open)}
             accessibilityRole="button"
             accessibilityState={{ expanded: showSteps }}
-            accessibilityLabel="Toggle calculation steps"
+            accessibilityLabel={stepsLabel}
             style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}
           >
             {showSteps ? (

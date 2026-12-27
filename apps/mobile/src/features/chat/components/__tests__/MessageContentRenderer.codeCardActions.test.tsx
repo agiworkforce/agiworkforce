@@ -1,4 +1,5 @@
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import { Alert, StyleSheet } from 'react-native';
@@ -255,7 +256,7 @@ describe('code full screen scrolling', () => {
     return scrollers.length;
   }
 
-  it('does not hand the sideways scroller to the chat row swipe', () => {
+  it('does not hand the sideways scroller to the chat row swipe', async () => {
     const register = jest.fn(() => () => undefined);
     const screen = render(
       <SafeAreaProvider initialMetrics={SAFE_AREA}>
@@ -265,13 +266,14 @@ describe('code full screen scrolling', () => {
           </AssistantDraftScope>
         </SideScrollerRegistry.Provider>
       </SafeAreaProvider>,
+      { wrapper: GestureHandlerRootView },
     );
-    layOutScrollers(screen.root);
+    await act(async () => layOutScrollers(screen.root));
     expect(register).toHaveBeenCalledTimes(1);
 
     fireEvent.press(screen.getByLabelText('Expand code'));
     register.mockClear();
-    layOutScrollers(screen.getByTestId('code-full-screen-body'));
+    await act(async () => layOutScrollers(screen.getByTestId('code-full-screen-body')));
     expect(register).not.toHaveBeenCalled();
   });
 });

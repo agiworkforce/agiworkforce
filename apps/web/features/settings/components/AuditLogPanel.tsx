@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useAuditLogActions, useAuditLogs } from '../hooks/use-settings-queries';
+import { SettingName } from '@/features/settings/components/SettingName';
 
 const PAGE_SIZE = 20;
 
@@ -47,7 +48,7 @@ export function AuditLogPanel() {
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
         <div>
           <h2 id="security-audit-log-heading" className="text-h5 text-foreground">
-            Security activity
+            <SettingName id="securityActivity" />
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
             Recent sign-ins and security-sensitive changes for your account.

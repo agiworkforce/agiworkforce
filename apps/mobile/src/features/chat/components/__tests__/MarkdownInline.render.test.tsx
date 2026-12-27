@@ -576,7 +576,9 @@ describe('inline markdown rendering', () => {
     });
 
     it('shares the cleaned address from the long-press menu and confirms a copy', async () => {
-      const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+      const share = jest
+        .spyOn(Share, 'share')
+        .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
       renderInline('[Guide](https://example.com/a?utm_medium=x&q=1)');
 
       fireEvent(screen.getByRole('link', { name: 'Guide' }), 'longPress');
@@ -743,7 +745,9 @@ describe('inline menus on Android', () => {
   });
 
   it('runs each link action from the sheet', async () => {
-    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     renderWithHost('[Guide](https://example.com/a?utm_medium=x&q=1)');
     const link = () => screen.getByRole('link', { name: 'Guide' });
 

@@ -8,6 +8,7 @@ import {
   TextInput,
   KeyboardAvoidingView,
   type LayoutChangeEvent,
+  type ScrollViewInstance,
 } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import * as Haptics from 'expo-haptics';
@@ -1146,7 +1147,7 @@ export function ArtifactFullScreen({
   const hasOutline = outlineSections.length >= OUTLINE_MIN_HEADINGS;
   const [outlineOpenFor, setOutlineOpenFor] = useState<string | null>(null);
   const outlineOpen = outlineOpenFor !== null && outlineOpenFor === artifactId;
-  const documentScrollRef = useRef<ScrollView>(null);
+  const documentScrollRef = useRef<ScrollViewInstance>(null);
   const documentTop = useRef(0);
   const headingTops = useRef(new Map<string, number>());
   const handleDocumentLayout = useCallback((event: LayoutChangeEvent) => {

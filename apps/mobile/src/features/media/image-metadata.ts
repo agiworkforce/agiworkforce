@@ -58,6 +58,6 @@ async function strippedCopy(
   if (!copyUri) throw new PictureMetadataError(name);
   const copy = new File(copyUri);
   copy.create({ overwrite: true });
-  copy.write(result.bytes);
+  await copy.write(result.bytes);
   return { ...asset, uri: copy.uri, fileSize: result.bytes.length, exif: null };
 }

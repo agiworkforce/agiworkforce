@@ -18,6 +18,7 @@ import {
 import { toUserMessage } from '@/lib/user-error-message';
 import { PaneTitle } from '@shared/components/PaneTitle';
 import { SaveStatusLine } from '../components/SaveStatusLine';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 interface StatusMessage {
   text: string;
@@ -169,13 +170,15 @@ export function TimeFocusSection() {
         }}
       >
         <div>
-          <div style={{ fontSize: 14, color: 'var(--text-1)' }}>Break reminder</div>
+          <div style={{ fontSize: 14, color: 'var(--text-1)' }}>
+            {settingsRowName('breakReminder')}
+          </div>
           <div className="text-xs" style={{ color: 'var(--text-3)', marginTop: 'var(--space-1)' }}>
             Get one gentle nudge after this much visible time in AGI each day.
           </div>
         </div>
         <select
-          aria-label="Break reminder"
+          aria-label={settingsRowName('breakReminder')}
           value={draft.breakReminderMinutes ?? ''}
           disabled={locked}
           onChange={(event) => {
@@ -221,7 +224,7 @@ export function TimeFocusSection() {
         >
           <div>
             <div id="quiet-hours-heading" style={{ fontSize: 14, color: 'var(--text-1)' }}>
-              Quiet hours
+              {settingsRowName('quietHours')}
             </div>
             <div
               className="text-xs"
@@ -231,7 +234,7 @@ export function TimeFocusSection() {
             </div>
           </div>
           <Switch
-            aria-label="Enable quiet hours"
+            aria-label={settingsRowName('quietHours')}
             checked={draft.quietHours.enabled}
             disabled={locked}
             onCheckedChange={(enabled) =>

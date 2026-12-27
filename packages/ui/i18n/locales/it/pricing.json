@@ -106,7 +106,7 @@
   "seatTotalMixed": "Postazioni: {{standard}} Standard, {{premium}} Premium, {{total}}/mese",
   "seatTotalMixedAnnual": "Postazioni: {{standard}} Standard, {{premium}} Premium, {{total}}/anno",
   "premiumSeatsUnavailable": "Le postazioni Premium non sono ancora in vendita nella tua valuta.",
-  "premiumSeatsInSettings": "Le postazioni Premium si assegnano a ogni membro in Impostazioni, Team.",
+  "premiumSeatsInSettings": "Le postazioni Premium si assegnano a ogni membro in Impostazioni, Spazio di lavoro.",
   "premiumFeature5": "Deep Research, attività in più passaggi, generazione di immagini e accesso all'API gestita",
   "maxFeature4": "Progetti e server MCP personalizzati senza limite fisso, con {{storage}} di archiviazione",
   "maxFeature5": "8 chat contemporaneamente e fino a 300 strumenti connettore",

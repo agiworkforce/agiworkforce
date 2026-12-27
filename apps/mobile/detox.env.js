@@ -7,7 +7,7 @@ const DETOX_IOS_UDID_ENV = 'DETOX_IOS_UDID';
 const DETOX_IOS_DEVICE_ENV = 'DETOX_IOS_DEVICE';
 const DETOX_ANDROID_AVD_ENV = 'DETOX_ANDROID_AVD';
 
-const DEFAULT_IOS_DEVICE = 'iPhone 17 Pro';
+const DEFAULT_IOS_DEVICE = 'iPhone 18 Pro';
 const DEFAULT_ANDROID_AVD = 'pixel_8_api_34';
 
 const APP_BUNDLE_ID = 'com.agiworkforce.app';

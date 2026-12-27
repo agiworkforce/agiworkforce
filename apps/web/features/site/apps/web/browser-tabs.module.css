@@ -248,7 +248,14 @@
   }
 
   .new {
+    position: relative;
     inline-size: 2.375rem;
+  }
+
+  .new::before {
+    content: '';
+    position: absolute;
+    inset: 0 -0.1875rem;
   }
 
   .bar > svg:nth-child(2) {

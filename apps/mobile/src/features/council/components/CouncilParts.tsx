@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, View, type TextInput } from 'react-native';
+import { Modal, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react-native';
 import { Button } from '@/components/ui/Button';
@@ -28,7 +28,7 @@ export function CouncilSheet({
   const { t } = useTranslation('chat');
   const colors = useThemeColors();
   const reduceMotion = useReduceMotion();
-  const keyboard = usePageSheetKeyboard<TextInput>();
+  const keyboard = usePageSheetKeyboard();
   return (
     <Modal
       visible

@@ -1,3 +1,4 @@
+import { PAGE_TITLE_CLASS } from '@agiworkforce/ui';
 import {
   REMOTE_CONTROL_COMING_SOON_DETAIL,
   REMOTE_CONTROL_COMING_SOON_LABEL,
@@ -19,12 +20,10 @@ export function RemoteControlComingSoon({
   return (
     <section className="flex flex-col gap-2" aria-label={heading}>
       <Heading
-        className={
-          Heading === 'h1' ? 'text-2xl font-semibold' : 'text-sm font-medium text-foreground'
-        }
+        className={Heading === 'h1' ? PAGE_TITLE_CLASS : 'text-sm font-medium text-foreground'}
       >
         {heading}
-        <span className="ml-2 rounded-compact border border-border px-2 py-0.5 text-xs font-normal text-muted-foreground">
+        <span className="ms-2 rounded-compact border border-border px-2 py-0.5 text-xs font-normal text-muted-foreground">
           {REMOTE_CONTROL_COMING_SOON_LABEL}
         </span>
       </Heading>

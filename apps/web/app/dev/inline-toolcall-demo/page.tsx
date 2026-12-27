@@ -14,31 +14,26 @@ const FILESYSTEM_RESULTS: WebSearchResultItem[] = [
     url: 'https://www.anthropic.com/news',
     title: 'Anthropic · News',
     domain: 'anthropic.com',
-    faviconUrl: 'https://www.google.com/s2/favicons?domain=anthropic.com&sz=32',
   },
   {
     url: 'https://docs.anthropic.com/en/docs/build-with-claude/tool-use',
     title: 'Tool use with Claude · Anthropic API documentation',
     domain: 'docs.anthropic.com',
-    faviconUrl: 'https://www.google.com/s2/favicons?domain=anthropic.com&sz=32',
   },
   {
     url: 'https://github.com/anthropics/anthropic-cookbook',
     title: 'anthropics/anthropic-cookbook: A collection of notebooks/recipes',
     domain: 'github.com',
-    faviconUrl: 'https://www.google.com/s2/favicons?domain=github.com&sz=32',
   },
   {
     url: 'https://en.wikipedia.org/wiki/Artificial_general_intelligence',
     title: 'Artificial general intelligence · Wikipedia',
     domain: 'en.wikipedia.org',
-    faviconUrl: 'https://www.google.com/s2/favicons?domain=wikipedia.org&sz=32',
   },
   {
     url: 'https://news.ycombinator.com/item?id=12345678',
     title: 'AGI Workforce launches in private beta · Hacker News',
     domain: 'news.ycombinator.com',
-    faviconUrl: 'https://www.google.com/s2/favicons?domain=ycombinator.com&sz=32',
   },
 ];
 

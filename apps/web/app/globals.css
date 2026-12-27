@@ -167,7 +167,6 @@
   --color-ring: var(--focus-ring);
 
   /* Brand colors - agent/workforce/status */
-  --color-info: hsl(var(--info));
 
   /* Animations */
   --animate-accordion-down: accordion-down var(--duration-quick) var(--curve-standard);
@@ -309,7 +308,6 @@
     --agent: 280 60% 50%;
 
     /* Status colors */
-    --info: 217 91% 60%;
 
     --sidebar-background: 0 0% 96.9%;
     --sidebar-foreground: 0 0% 24.7%;
@@ -398,7 +396,6 @@
     --agent: 280 60% 50%;
 
     /* Status colors */
-    --info: 217 91% 60%;
 
     --sidebar-background: var(--neutral-list);
     --sidebar-foreground: var(--neutral-fg-2);
@@ -1007,8 +1004,10 @@ select:not([multiple], [size], [data-site] *) {
    ring on every field click as well made a routine click read as an alert.
    Text fields get a one-step border strengthening instead, on every focus
    entry, and keep this same treatment for keyboard entry too. */
-  :is(input, textarea, select, [contenteditable='true']):not([data-composer-textarea]):not(
-      .chat-quiet-field
+  :is(input, textarea, select, [contenteditable='true']):not(
+      [data-composer-textarea],
+      .chat-quiet-field,
+      [data-site] *
     ):focus-visible {
     outline: none;
     box-shadow: inset 0 0 0 1px var(--rule-strong);
@@ -1278,10 +1277,10 @@ body:not(:has([data-site='page'])) [data-cookie-banner] {
 
 .chat-notices > [data-notice-card] ~ *,
 .chat-notices > :has([data-notice-card]) ~ *,
-.chat-composer-container > [data-notice-card='alert'] ~ [data-notice-card],
-.chat-composer-container:has(> [data-notice-card='alert'])
+:is(.chat-composer-container, .chat-limit-notice) > [data-notice-card='alert'] ~ [data-notice-card],
+:is(.chat-composer-container, .chat-limit-notice):has(> [data-notice-card='alert'])
   > [data-notice-card]:not([data-notice-card='alert']),
-.chat-composer-container
+:is(.chat-composer-container, .chat-limit-notice)
   > [data-notice-card]:not([data-notice-card='alert'])
   ~ [data-notice-card]:not([data-notice-card='alert']),
 .chat-reading:has(.chat-composer-container > [data-notice-card='alert']) .chat-notices,
@@ -1301,6 +1300,29 @@ body:not(:has([data-site='page'])) [data-cookie-banner] {
    the app, so it is taken off the page and not painted over. */
 html[data-account-covered] > body > :not([data-account-cover]) {
   display: none !important;
+}
+
+/* The page the server sends holds the list open and folded. Which of the two is seen before the app
+   has measured the window is decided here, with the widths of `resolveShellLayout`. */
+.served-folded-list {
+  display: none;
+}
+html[data-list-folded] .served-folded-list {
+  display: contents;
+}
+html[data-list-folded] .served-open-list {
+  display: none;
+}
+html[style*='--agi-list-width'] .served-open-list {
+  width: var(--agi-list-width, auto) !important;
+}
+@media (width < 900px), (width < 1024px) and (height <= 500px) {
+  .served-folded-list {
+    display: contents;
+  }
+  html .served-open-list {
+    display: none;
+  }
 }
 
 /* ─── Print ─────────────────────────────────────────────────────────────────
@@ -1385,14 +1407,6 @@ html[data-account-covered] > body > :not([data-account-cover]) {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
-} /* A spinner is the signal that a wait is in progress, so reduced motion slows
-   it rather than stopping it - a frozen spinner reads as a hung screen, which
-   is a worse answer than a slow one. Tailwind's animate-spin is otherwise a
-   fixed 1s loop with no reduced-motion variant. */
-@media (prefers-reduced-motion: reduce) {
-  .animate-spin {
-    animation-duration: 3s;
-  }
 }
 /* The button of the two places that keep the [data-design='agi'] tokens: the welcome after an upgrade
    and the Enterprise enquiry dialog. */

@@ -20,7 +20,8 @@ export default function ChatNotFound() {
   if (conversationIdFromPath(pathname, '/chat') !== undefined) return <WebChatRoot />;
 
   return (
-    <div
+    <main
+      id="main-content"
       style={{
         display: 'flex',
         minHeight: '60vh',
@@ -30,7 +31,7 @@ export default function ChatNotFound() {
       }}
     >
       <div style={{ maxWidth: 440, textAlign: 'center' }}>
-        <h2
+        <h1
           style={{
             fontSize: 20,
             fontWeight: 600,
@@ -39,7 +40,7 @@ export default function ChatNotFound() {
           }}
         >
           Page not found
-        </h2>
+        </h1>
         <p style={{ fontSize: 16, color: 'var(--text-3)', margin: '0 0 var(--space-5)' }}>
           It may have been deleted, or you no longer have access.
         </p>
@@ -60,6 +61,6 @@ export default function ChatNotFound() {
           Start a new chat
         </a>
       </div>
-    </div>
+    </main>
   );
 }

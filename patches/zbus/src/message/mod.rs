@@ -141,7 +141,7 @@ impl Message {
         }
 
         let (primary_header, fields_len) = PrimaryHeader::read_from_data(&bytes)?;
-        let encoded_fields = EncodedFields::new(bytes.slice(PRIMARY_HEADER_SIZE..));
+        let encoded_fields = EncodedFields::new(bytes.slice(PRIMARY_HEADER_SIZE..))?;
         let fields = encoded_fields.decode()?;
         let header = Header::new(primary_header.clone(), fields);
 

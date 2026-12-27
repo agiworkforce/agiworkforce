@@ -258,11 +258,11 @@ First run: to confirm
 | 3 | Press Escape | The dialog closes; no "Council" in the message box | 3 s |
 | 4 | Set up SIGN-IN premium | The chat page | 30 s |
 | 5 | Click the plus ("Add attachments and tools") | The menu | 5 s |
-| 6 | Click "More" | More lines, among them "Use incognito" | 3 s |
-| 7 | Click "Use incognito" | The chat is a temporary one | 5 s |
+| 6 | Click "More" | More lines, among them "Temporary chat" | 3 s |
+| 7 | Click "Temporary chat" | The chat is a temporary one | 5 s |
 | 8 | Click the plus ("Add attachments and tools") | "Council" is greyed out, and under it "Council needs a saved chat. Turn off temporary chat." | 5 s |
 | 9 | Press Escape | The menu closes | 2 s |
-| 10 | Open `http://localhost:3000/chat` | A new chat. When it still is a temporary one, "Exit incognito" under "More" ends that | 10 s |
+| 10 | Open `http://localhost:3000/chat` | A new chat. When it still is a temporary one, a press on "Temporary chat" under "More" ends that | 10 s |
 | 11 | Set up PHONE-WIDTH | The page at 390 by 844 | 5 s |
 | 12 | Set up COUNCIL-ON | "Council" with the scales stands in the message box and nothing runs out of it | 5 s |
 | 13 | Click "Council" in the message box ("Set up Council") | A sheet from the bottom that fills nearly the whole height, with the title "Council" and an x ("Close"). The figures and "Use this council" stay at the bottom while the list moves | 10 s |

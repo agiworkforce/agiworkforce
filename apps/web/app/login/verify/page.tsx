@@ -6,13 +6,14 @@ import { AccountSecurityVerify } from '@/features/account-security/components/Ac
 import { AuthLayout } from '@/features/auth/AuthLayout';
 import { AuthStepFrame } from '@/features/auth/AuthStepFrame';
 import { postAuthDestination } from '@/features/auth/postAuthDestination';
+import { documentTitle } from '@/lib/seo/metadata';
 import { subjectSessionPassesAccountSecurity } from '@/lib/server/account-security/gate';
 import { getRequestIdentity } from '@/lib/server/identity';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: "Verify it's you",
+  title: { absolute: documentTitle("Verify it's you") },
   robots: { index: false, follow: false },
 };
 

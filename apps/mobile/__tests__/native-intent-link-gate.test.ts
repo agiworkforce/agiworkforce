@@ -3,6 +3,7 @@ import { parseQueryParams } from 'expo-router/build/fork/getStateFromPath-forks'
 import { redirectSystemPath } from '../app/+native-intent';
 
 jest.mock('expo-linking', () => ({
+  ...jest.requireActual('expo-linking'),
   createURL: () => 'agiworkforce:///login',
   parse: (link: string) => {
     const url = new URL(link);
@@ -33,6 +34,7 @@ const ATTACKS = [
   `${CHAT}?%09voice=live`,
   `${CHAT}?%252576oice=live`,
   `https://agiworkforce.com/chat/0193f6a2-5b7c-7d8e-9f01-23456789abcd?%2576oice=live`,
+  `${CHAT}?__expo_url=${encodeURIComponent(`${CHAT}?voice=live`)}`,
   `agiworkforce://voice?audioUri=${encodeURIComponent('file:///data/agi.db')}`,
   `agiworkforce://scan?%2569mageUri=file%253A%252F%252F%252Fdata%252Fagi.db`,
 ];

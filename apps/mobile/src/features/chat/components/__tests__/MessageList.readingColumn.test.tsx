@@ -128,8 +128,8 @@ describe('the thread on a wide pane', () => {
     const style = StyleSheet.flatten(
       getByLabelText('Scroll to bottom').props.style as StyleProp<ViewStyle>,
     );
-    expect(style.width).toBeGreaterThanOrEqual(44);
-    expect(style.height).toBeGreaterThanOrEqual(44);
+    expect(style?.width).toBeGreaterThanOrEqual(44);
+    expect(style?.height).toBeGreaterThanOrEqual(44);
   });
 
   it('anchors the jump-to-latest control to the column without blocking the pane', () => {

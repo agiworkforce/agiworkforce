@@ -168,16 +168,11 @@ for (const layout of LAYOUTS) {
           const toggleChord = await sidebarToggleChord(page);
           await expect(page.locator(EXPANDED_SIDEBAR)).toBeVisible();
           await page.keyboard.press(toggleChord);
-          await expect(page.locator(COLLAPSED_SIDEBAR)).toHaveCount(0);
+          await expect(page.locator(COLLAPSED_SIDEBAR)).toBeVisible();
+          await expect(editor).toBeFocused();
+          await page.keyboard.press(toggleChord);
           await expect(page.locator(EXPANDED_SIDEBAR)).toBeVisible();
           await expect(editor).toBeFocused();
-
-          await bubble.getByText('Here it is:').click();
-          await page.keyboard.press(toggleChord);
-          await expect(page.locator(COLLAPSED_SIDEBAR)).toBeVisible();
-          await page.keyboard.press(toggleChord);
-          await expect(page.locator(EXPANDED_SIDEBAR)).toBeVisible();
-          await editor.click();
         }
 
         await page.keyboard.press('ControlOrMeta+a');

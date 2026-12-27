@@ -107,7 +107,7 @@ function scopeCopy(locale: string): string {
 }
 
 function displayLanguageRow() {
-  const label = screen.getByText('Display Language');
+  const label = screen.getByText('Display language');
   const labelColumn = label.parentElement as HTMLElement;
   const row = labelColumn.parentElement as HTMLElement;
   const select = screen.getByRole('combobox', { name: 'Display language' });
@@ -153,6 +153,9 @@ describe('Display Language row', () => {
     await waitFor(() => expect(screen.getAllByText(SCOPE_TAIL.es)).toHaveLength(1));
     expect(screen.getByText(SCOPE_TAIL.es)).toHaveTextContent(scopeCopy('es'));
     expect(screen.queryByText(SCOPE_TAIL.en)).toBeNull();
+    // The names of the settings beside it follow the language too.
+    expect(screen.getByText('Idioma de la interfaz')).toBeInTheDocument();
+    expect(screen.queryByText('Send with Enter')).toBeNull();
     expect(select).toHaveAccessibleDescription(scopeCopy('es'));
   });
 

@@ -10,6 +10,7 @@ import {
   type InstalledClerk,
   type SignInService,
 } from '@/test-utils/installedClerk';
+import { openAppWithInstalledClerk } from '@/test-utils/installedExpoClerk';
 
 const mockStorage = new Map<string, string>();
 const mockSdk: { clerk: InstalledClerk | null } = { clerk: null };
@@ -85,6 +86,7 @@ import {
 } from '@/src/features/auth/services/sessionIdleLimit';
 import { usePushTokenAccountRegistration } from '@/src/features/auth/hooks/usePushTokenAccountRegistration';
 import { useAuthStore } from '@/src/features/auth/store';
+import { getClerkToken } from '@/src/integrations/clerk';
 
 const A = { id: 'sess_a', userId: 'user_a' };
 const B = { id: 'sess_b', userId: 'user_b' };
@@ -102,6 +104,18 @@ async function signedIn(...accounts: Parameters<SignInService['signIn']>) {
   jest.useFakeTimers();
   service.requests.length = 0;
   await appShows(accounts[0]!);
+}
+
+/** With the provider of the root layout, which opens accounts by itself, around the SDK. */
+async function signedInInExpo(...accounts: Parameters<SignInService['signIn']>) {
+  service = fakeSignInService();
+  service.signIn(...accounts);
+  const app = await openAppWithInstalledClerk(service);
+  mockSdk.clerk = app.clerk;
+  jest.useFakeTimers();
+  service.requests.length = 0;
+  await appShows(accounts[0]!);
+  return app;
 }
 
 /** What the root layout does once the SDK shows somebody. */
@@ -322,7 +336,10 @@ describe('a log out of the only account', () => {
     const second = useAuthStore.getState().signOut();
     expect(await outcomeOf(Promise.all([first, second]).then(() => undefined))).toBe('done');
 
+    // The first is what the phone shows our own server once it has left. A minute later, when a
+    // token of the account would have been due for renewal, nothing more was asked for.
     expect(service.requests.filter((request) => /sessions/.test(request))).toEqual([
+      'POST /v1/client/sessions/sess_a/tokens/agi-mobile',
       'POST /v1/client/sessions/sess_a/remove',
     ]);
     expect(mockClearAccount).toHaveBeenCalledTimes(1);
@@ -385,6 +402,59 @@ describe('several accounts on one phone', () => {
 
     expect(service.alive()).toEqual([]);
     expect(clerk().session).toBeNull();
+  });
+});
+
+describe('with the provider of the SDK and its iOS and Android half', () => {
+  const later = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
+  const removals = () => service.requests.filter((request) => request.endsWith('/remove'));
+
+  it('ends one account once, goes on as the other and stays there', async () => {
+    const { clerk: sdk, nativeSessionIds } = await signedInInExpo(A, B);
+    const { signOut } = useAuthStore.getState();
+
+    const leaving = Promise.all([signOut(), signOut()]);
+    await later(LONG_AFTER_EVERY_DEADLINE_MS);
+    await leaving;
+
+    expectGone(A);
+    expect(removals()).toEqual(['POST /v1/client/sessions/sess_a/remove']);
+    expect(service.alive()).toEqual([B.id]);
+    expect(sdk.session?.id).toBe(B.id);
+    expect(nativeSessionIds()).toEqual([B.id]);
+  });
+
+  it('shows nobody after a log out of them all', async () => {
+    const { clerk: sdk, nativeSessionIds } = await signedInInExpo(A, B);
+
+    const leaving = useAuthStore.getState().signOutAllAccounts();
+    await later(LONG_AFTER_EVERY_DEADLINE_MS);
+    await leaving;
+
+    expect(removals()).toHaveLength(2);
+    expect(sdk.session).toBeNull();
+    expect(nativeSessionIds()).toEqual([]);
+  });
+
+  it('gives no token to an account the SDK opens again after an erase without a connection', async () => {
+    const { clerk: sdk, listChanged } = await signedInInExpo(A);
+    service.be('offline');
+    const erasing = useAuthStore.getState().signOutAllAccounts({ regardless: true });
+    await later(LONG_AFTER_EVERY_DEADLINE_MS);
+    await erasing;
+    expect(sdk.session).toBeNull();
+
+    service.be('answers');
+    listChanged();
+    await later(1_000);
+    expect(sdk.session?.id).toBe(A.id);
+    expect(await getClerkToken()).toBeNull();
+
+    const ending = useAuthStore.getState().endLoggedOutSessions();
+    await later(1_000);
+    await ending;
+    expect(service.alive()).toEqual([]);
+    expect(sdk.session).toBeNull();
   });
 });
 

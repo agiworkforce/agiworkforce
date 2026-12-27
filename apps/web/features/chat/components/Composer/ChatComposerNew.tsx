@@ -230,7 +230,7 @@ import {
 } from '@agiworkforce/ui';
 import { CHAT_OUTPUT_FORMAT_LABEL, type ChatOutputFormat } from '@/lib/chat-output-format';
 import { useRouter } from 'next/navigation';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import {
   canUseBillingPlanCapability,
   connectorReleased,
@@ -5698,102 +5698,17 @@ const ChatComposerNewComponent = ({
   const primaryOverflowActive = overflowActiveOptions[0];
   const PrimaryOverflowIcon = primaryOverflowActive?.Icon;
 
-  const councilCost =
-    councilArmed && !councilSetupOpen ? (
-      <CouncilComposerCost
-        config={councilConfig}
-        objective={message}
-        conversationId={conversationId ?? null}
-        projectId={unsavedChatProjectId}
-        onLimit={keepCouncilLimit}
-      />
-    ) : null;
-  const limitNotice = trialExhausted ? (
-    <NoticeCard
-      role="alert"
-      failed
-      icon={CircleAlert}
-      className="@container mb-2"
-      title={freeLimitNotice}
-      actions={onUpgradeRequest ? [{ label: 'Upgrade', onChoose: () => onUpgradeRequest() }] : []}
-    />
-  ) : usageBlock && !activeTaskRerun ? (
-    <NoticeCard
-      role="alert"
-      failed
-      data-testid="composer-usage-block"
-      icon={CircleAlert}
-      className="mb-2"
-      title={usageBlock.reason}
-      detail={
-        usageBlockResetLabel || reminderSet ? (
-          <>
-            {usageBlockResetLabel ? `${usageBlockResetLabel}. ` : null}
-            {reminderSet && usageResetReminder ? (
-              <span role="status" data-testid="composer-usage-reminder-status">
-                {USAGE_RESET_REMINDER_COPY[usageResetReminder]}
-              </span>
-            ) : null}
-          </>
-        ) : undefined
-      }
-      actions={[
-        ...(onRemindAtReset && !reminderSet
-          ? [
-              {
-                label: 'Notify me when it resets',
-                disabled: usageResetReminder === 'pending',
-                busy: usageResetReminder === 'pending',
-                onChoose: handleRemindAtReset,
-              },
-            ]
-          : []),
-        ...(usageBlock.onRecover && usageBlock.actionLabel
-          ? [{ label: usageBlock.actionLabel, onChoose: usageBlock.onRecover }]
-          : []),
-      ]}
-    />
-  ) : null;
-
-  // safe-area-bottom-additive keeps the send button clear of
-  // the iOS home indicator. layout.tsx sets viewportFit:'cover', which makes a
-  // missing inset worse rather than neutral. The inset below is the soft
-  // keyboard on a browser that does not resize the layout viewport for it.
-  return (
-    <div
-      data-testid="chat-composer"
-      className={MESSAGE_BOX_CONTAINER_CLASS}
-      style={
-        softKeyboardInset > 0 && !columnMoves
-          ? { transform: `translateY(-${softKeyboardInset}px)` }
-          : undefined
-      }
-      data-soft-keyboard-inset={softKeyboardInset > 0 ? softKeyboardInset : undefined}
-    >
-      <DragDropOverlay onDrop={handleFileDrop} maxFiles={attachmentsPerMessage} />
-      {leaveLocalModelDialog}
-
-      {endTemporaryChatDialog}
-      {councilSetupOpen ? (
-        <CouncilSetup
+  const passingNotices = (
+    <>
+      {councilArmed && !councilSetupOpen ? (
+        <CouncilComposerCost
           config={councilConfig}
           objective={message}
           conversationId={conversationId ?? null}
           projectId={unsavedChatProjectId}
-          onClose={(config, limit) => {
-            setCouncilSetupOpen(false);
-            councilShownRef.current = { config, conversationId, limit };
-            setComposerToggles({ councilConfig: config });
-          }}
-          onTurnOff={() => {
-            setCouncilSetupOpen(false);
-            setComposerToggles({ councilEnabled: false });
-          }}
-          {...(onUpgradeRequest ? { onUpgradeRequest: () => onUpgradeRequest() } : {})}
+          onLimit={keepCouncilLimit}
         />
       ) : null}
-
-      {noticeSlot ? createPortal(councilCost, noticeSlot) : councilCost}
 
       {statusLines && (
         <NoticeCard
@@ -5931,9 +5846,100 @@ const ChatComposerNewComponent = ({
           onDismiss={() => setPastedCodeUndo(null)}
         />
       )}
+    </>
+  );
+  const limitNotice = trialExhausted ? (
+    <NoticeCard
+      role="alert"
+      failed
+      icon={CircleAlert}
+      className="@container mb-2"
+      title={freeLimitNotice}
+      actions={onUpgradeRequest ? [{ label: 'Upgrade', onChoose: () => onUpgradeRequest() }] : []}
+    />
+  ) : usageBlock && !activeTaskRerun ? (
+    <NoticeCard
+      role="alert"
+      failed
+      data-testid="composer-usage-block"
+      icon={CircleAlert}
+      className="mb-2"
+      title={usageBlock.reason}
+      detail={
+        usageBlockResetLabel || reminderSet ? (
+          <>
+            {usageBlockResetLabel ? `${usageBlockResetLabel}. ` : null}
+            {reminderSet && usageResetReminder ? (
+              <span role="status" data-testid="composer-usage-reminder-status">
+                {USAGE_RESET_REMINDER_COPY[usageResetReminder]}
+              </span>
+            ) : null}
+          </>
+        ) : undefined
+      }
+      actions={[
+        ...(onRemindAtReset && !reminderSet
+          ? [
+              {
+                label: 'Notify me when it resets',
+                disabled: usageResetReminder === 'pending',
+                busy: usageResetReminder === 'pending',
+                onChoose: handleRemindAtReset,
+              },
+            ]
+          : []),
+        ...(usageBlock.onRecover && usageBlock.actionLabel
+          ? [{ label: usageBlock.actionLabel, onChoose: usageBlock.onRecover }]
+          : []),
+      ]}
+    />
+  ) : null;
+
+  // safe-area-bottom-additive keeps the send button clear of
+  // the iOS home indicator. layout.tsx sets viewportFit:'cover', which makes a
+  // missing inset worse rather than neutral. The inset below is the soft
+  // keyboard on a browser that does not resize the layout viewport for it.
+  return (
+    <div
+      data-testid="chat-composer"
+      className={MESSAGE_BOX_CONTAINER_CLASS}
+      style={
+        softKeyboardInset > 0 && !columnMoves
+          ? { transform: `translateY(-${softKeyboardInset}px)` }
+          : undefined
+      }
+      data-soft-keyboard-inset={softKeyboardInset > 0 ? softKeyboardInset : undefined}
+    >
+      <DragDropOverlay onDrop={handleFileDrop} maxFiles={attachmentsPerMessage} />
+      {leaveLocalModelDialog}
+
+      {endTemporaryChatDialog}
+      {councilSetupOpen ? (
+        <CouncilSetup
+          config={councilConfig}
+          objective={message}
+          conversationId={conversationId ?? null}
+          projectId={unsavedChatProjectId}
+          onClose={(config, limit) => {
+            setCouncilSetupOpen(false);
+            councilShownRef.current = { config, conversationId, limit };
+            setComposerToggles({ councilConfig: config });
+          }}
+          onTurnOff={() => {
+            setCouncilSetupOpen(false);
+            setComposerToggles({ councilEnabled: false });
+          }}
+          {...(onUpgradeRequest ? { onUpgradeRequest: () => onUpgradeRequest() } : {})}
+        />
+      ) : null}
+
+      {noticeSlot ? createPortal(passingNotices, noticeSlot) : passingNotices}
 
       {queuedFollowUps.length > 0 && (
-        <ul aria-label="Queued messages" className="mb-2 flex flex-col gap-1.5">
+        <ul
+          aria-label={tUi('composer.box.queuedMessages', 'Queued messages')}
+          className="mb-2 flex flex-col gap-1.5"
+        >
           {queuedFollowUps.map((queued, index) => {
             const preview = queuedFollowUpPreview(
               queued,
@@ -6104,7 +6110,10 @@ const ChatComposerNewComponent = ({
               setSelectedMcpContext(null);
             }}
             className="rounded-compact p-1 text-muted-foreground hover:bg-muted"
-            aria-label="Remove selected connector context"
+            aria-label={tUi(
+              'composer.box.removeConnectorContext',
+              'Remove selected connector context',
+            )}
           >
             <X className="h-4 w-4" />
           </button>
@@ -6124,7 +6133,7 @@ const ChatComposerNewComponent = ({
               type="button"
               onClick={clearFolder}
               className="rounded-compact p-0.5 hover:bg-muted"
-              aria-label="Clear working folder"
+              aria-label={tUi('composer.box.clearFolder', 'Clear working folder')}
             >
               <X className="h-4 w-4" />
             </button>
@@ -6459,7 +6468,7 @@ const ChatComposerNewComponent = ({
         <AnchoredComposerMenu
           anchorRef={composerRowRef}
           open={showMentions}
-          label="Mention suggestions"
+          label={tUi('composer.box.mentionSuggestions', 'Mention suggestions')}
           // Typing opens this one, and the user is still typing: the query keeps
           // narrowing after it appears. Arrows and Enter reach the menu through
           // the input's own key handler, so focus never has to live here.
@@ -6474,7 +6483,11 @@ const ChatComposerNewComponent = ({
           contentRef={mentionsRef}
           className="w-72"
         >
-          <div className="p-1.5" role="listbox" aria-label="Mentions">
+          <div
+            className="p-1.5"
+            role="listbox"
+            aria-label={tUi('composer.box.mentions', 'Mentions')}
+          >
             <div className="mb-1.5 px-3 py-1 text-caption font-medium text-muted-foreground">
               Skills
             </div>
@@ -6717,7 +6730,7 @@ const ChatComposerNewComponent = ({
                 }
               >
                 <Video className="h-4 w-4" />
-                Video
+                {tUi('composer.box.video', 'Video')}
               </button>
             </div>
           )}
@@ -7419,13 +7432,15 @@ const ChatComposerNewComponent = ({
                     type="button"
                     onClick={() => {
                       closeProjectPicker();
+                      // The menu goes away with this row; the window gives the focus back to its button.
+                      projectPickerTriggerRef.current?.focus();
                       projectPicker.onCreateProject();
                     }}
                     className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted"
                   >
                     <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
                     <span className="flex-1 text-start">
-                      {tUi('composer.createProject', 'Create new project')}
+                      {tUi('sidebar.newProject', 'New project')}
                     </span>
                   </button>
 
@@ -7462,11 +7477,13 @@ const ChatComposerNewComponent = ({
                     BOX_ROW_ITEM_CLASS,
                     'bg-muted text-foreground hover:bg-surface-active',
                   )}
-                  aria-label="Exit image generation mode"
-                  title="Click to exit image generation mode"
+                  aria-label={tUi('composer.box.imageExit', 'Exit image generation mode')}
+                  title={tUi('composer.box.imageExitHint', 'Click to exit image generation mode')}
                 >
                   <ImageIcon className="h-4 w-4" />
-                  <span className="@max-2xl/composer:hidden">Image</span>
+                  <span className="@max-2xl/composer:hidden">
+                    {tUi('composer.box.image', 'Image')}
+                  </span>
                   <X className="h-4 w-4 opacity-60" />
                 </button>
 
@@ -7495,7 +7512,7 @@ const ChatComposerNewComponent = ({
                     <AnchoredComposerMenu
                       anchorRef={imageAspectTriggerRef}
                       open={showImageAspectMenu}
-                      label="Image aspect ratio"
+                      label={tUi('composer.box.imageRatio', 'Image aspect ratio')}
                       onRequestClose={() => setShowImageAspectMenu(false)}
                       className="w-44 p-1"
                     >
@@ -7534,20 +7551,22 @@ const ChatComposerNewComponent = ({
                       setShowImageModelMenu(false);
                     }}
                     className={BOX_ROW_ITEM_CLASS}
-                    aria-label="Add a style to the prompt"
-                    title="Add a style to the prompt"
+                    aria-label={tUi('composer.box.addStyle', 'Add a style to the prompt')}
+                    title={tUi('composer.box.addStyle', 'Add a style to the prompt')}
                   >
                     <Palette
                       className="hidden h-4 w-4 @max-2xl/composer:block"
                       aria-hidden="true"
                     />
-                    <span className="@max-2xl/composer:hidden">Style</span>
+                    <span className="@max-2xl/composer:hidden">
+                      {tUi('composer.style', 'Style')}
+                    </span>
                     <ChevronDown className="h-4 w-4 @max-2xl/composer:hidden" />
                   </button>
                   <AnchoredComposerMenu
                     anchorRef={imageStyleTriggerRef}
                     open={showImageStyleMenu}
-                    label="Image style"
+                    label={tUi('composer.box.imageStyle', 'Image style')}
                     onRequestClose={() => setShowImageStyleMenu(false)}
                     className="w-56 p-1"
                   >
@@ -7595,7 +7614,7 @@ const ChatComposerNewComponent = ({
                     <AnchoredComposerMenu
                       anchorRef={imageOperationTriggerRef}
                       open={showImageOperationMenu}
-                      label="Attached image action"
+                      label={tUi('composer.box.attachedImageAction', 'Attached image action')}
                       onRequestClose={() => setShowImageOperationMenu(false)}
                       className="w-64 p-1"
                     >
@@ -7632,9 +7651,11 @@ const ChatComposerNewComponent = ({
                           }}
                           className="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-1.5 text-start text-xs transition-colors hover:bg-muted"
                         >
-                          <span className="font-medium text-foreground">Select an area</span>
+                          <span className="font-medium text-foreground">
+                            {tUi('composer.box.selectArea', 'Select an area')}
+                          </span>
                           <span className="text-muted-foreground">
-                            Paint over the part to redraw
+                            {tUi('composer.box.selectAreaHint', 'Paint over the part to redraw')}
                           </span>
                         </button>
                       )}
@@ -7658,14 +7679,19 @@ const ChatComposerNewComponent = ({
                         ? 'border-border bg-muted text-primary'
                         : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
                     )}
-                    aria-label="Transparent background"
-                    title="Return the image on a transparent background"
+                    aria-label={tUi('composer.box.transparentLabel', 'Transparent background')}
+                    title={tUi(
+                      'composer.box.transparentHint',
+                      'Return the image on a transparent background',
+                    )}
                   >
                     <ImageOff
                       className="hidden h-4 w-4 @max-2xl/composer:block"
                       aria-hidden="true"
                     />
-                    <span className="@max-2xl/composer:hidden">Transparent</span>
+                    <span className="@max-2xl/composer:hidden">
+                      {tUi('composer.box.transparent', 'Transparent')}
+                    </span>
                   </button>
                 )}
               </div>
@@ -7676,11 +7702,14 @@ const ChatComposerNewComponent = ({
               <span
                 data-testid="memory-indicator"
                 data-active="false"
-                title="Memory is off for this conversation. This turn neither reads nor saves account memories."
+                title={tUi(
+                  'composer.box.memoryOffHint',
+                  'Memory is off for this conversation. This turn neither reads nor saves account memories.',
+                )}
                 className="inline-flex h-7 shrink-0 items-center px-[var(--chat-composer-control-pad-x)] text-muted-foreground"
               >
                 <Brain className="h-4 w-4" aria-hidden="true" />
-                <span className="sr-only">Memory off</span>
+                <span className="sr-only">{tUi('composer.box.memoryOff', 'Memory off')}</span>
               </span>
             )}
 
@@ -7725,11 +7754,11 @@ const ChatComposerNewComponent = ({
                   BOX_ROW_ITEM_CLASS,
                   'bg-muted text-foreground hover:bg-surface-active',
                 )}
-                aria-label="Exit video generation mode"
-                title="Click to exit video generation mode"
+                aria-label={tUi('composer.box.videoExit', 'Exit video generation mode')}
+                title={tUi('composer.box.videoExitHint', 'Click to exit video generation mode')}
               >
                 <Video className="h-4 w-4" />
-                <span>Video</span>
+                <span>{tUi('composer.box.video', 'Video')}</span>
                 <X className="h-4 w-4 opacity-60" />
               </button>
 
@@ -7749,7 +7778,7 @@ const ChatComposerNewComponent = ({
                         setShowVideoModelMenu(false);
                       }}
                       className={BOX_ROW_ITEM_CLASS}
-                      aria-label="How the attached image is used"
+                      aria-label={tUi('composer.box.imageUse', 'How the attached image is used')}
                     >
                       {
                         VIDEO_INPUT_OPTIONS.find((option) => option.id === effectiveVideoInputKind)
@@ -7760,7 +7789,7 @@ const ChatComposerNewComponent = ({
                     <AnchoredComposerMenu
                       anchorRef={videoInputTriggerRef}
                       open={showVideoInputMenu}
-                      label="Attached image use"
+                      label={tUi('composer.box.attachedImageUse', 'Attached image use')}
                       onRequestClose={() => setShowVideoInputMenu(false)}
                       className="w-64 p-1"
                     >
@@ -7792,7 +7821,7 @@ const ChatComposerNewComponent = ({
                   </div>
                 ) : (
                   <span className="flex h-7 items-center px-[var(--chat-composer-control-pad-x)] text-[13px] leading-5 text-muted-foreground">
-                    Reference images
+                    {tUi('composer.box.referenceImages', 'Reference images')}
                   </span>
                 ))}
 
@@ -7811,7 +7840,7 @@ const ChatComposerNewComponent = ({
                       setShowVideoModelMenu(false);
                     }}
                     className={BOX_ROW_ITEM_CLASS}
-                    aria-label="Select video aspect ratio"
+                    aria-label={tUi('composer.box.videoRatioPick', 'Select video aspect ratio')}
                   >
                     {effectiveVideoAspectRatio}
                     <ChevronDown className="h-4 w-4" />
@@ -7819,7 +7848,7 @@ const ChatComposerNewComponent = ({
                   <AnchoredComposerMenu
                     anchorRef={videoAspectTriggerRef}
                     open={showVideoAspectMenu}
-                    label="Video aspect ratio"
+                    label={tUi('composer.box.videoRatio', 'Video aspect ratio')}
                     onRequestClose={() => setShowVideoAspectMenu(false)}
                     className="w-44 p-1"
                   >
@@ -7864,7 +7893,7 @@ const ChatComposerNewComponent = ({
                       setShowVideoModelMenu(false);
                     }}
                     className={BOX_ROW_ITEM_CLASS}
-                    aria-label="Select video quality"
+                    aria-label={tUi('composer.box.videoQualityPick', 'Select video quality')}
                   >
                     {videoQualityOptions.find((o) => o.id === effectiveVideoResolution)?.label ??
                       effectiveVideoResolution}
@@ -7873,7 +7902,7 @@ const ChatComposerNewComponent = ({
                   <AnchoredComposerMenu
                     anchorRef={videoQualityTriggerRef}
                     open={showVideoQualityMenu}
-                    label="Video quality"
+                    label={tUi('composer.box.videoQuality', 'Video quality')}
                     onRequestClose={() => setShowVideoQualityMenu(false)}
                     className="w-52 p-1"
                   >
@@ -7918,7 +7947,7 @@ const ChatComposerNewComponent = ({
                       setShowVideoModelMenu(false);
                     }}
                     className={BOX_ROW_ITEM_CLASS}
-                    aria-label="Select video length"
+                    aria-label={tUi('composer.box.videoLengthPick', 'Select video length')}
                   >
                     {effectiveVideoDurationSecs}s
                     <ChevronDown className="h-4 w-4" />
@@ -7926,7 +7955,7 @@ const ChatComposerNewComponent = ({
                   <AnchoredComposerMenu
                     anchorRef={videoDurationTriggerRef}
                     open={showVideoDurationMenu}
-                    label="Video length"
+                    label={tUi('composer.box.videoLength', 'Video length')}
                     onRequestClose={() => setShowVideoDurationMenu(false)}
                     className="w-40 p-1"
                   >
@@ -7980,21 +8009,23 @@ const ChatComposerNewComponent = ({
                 type="button"
                 onClick={() => setShowVideoModelMenu((p) => !p)}
                 className={BOX_ROW_ITEM_CLASS}
-                aria-label="Select video model"
+                aria-label={tUi('composer.box.videoModelPick', 'Select video model')}
               >
                 {/* Same contract as the image label: the catalog is the only
                   source, so an empty catalog says so instead of naming a
                   model that cannot run. */}
                 <span className="max-w-[120px] truncate">
                   {availableVideoModels.find((m) => m.id === videoModelId)?.label ??
-                    (!mediaModelsSettled ? 'Checking video models…' : 'No video model available')}
+                    (!mediaModelsSettled
+                      ? tUi('composer.box.checkingVideoModels', 'Checking video models…')
+                      : tUi('composer.box.noVideoModel', 'No video model available'))}
                 </span>
                 <ChevronDown className="h-4 w-4 shrink-0" />
               </button>
               <AnchoredComposerMenu
                 anchorRef={videoModelTriggerRef}
                 open={showVideoModelMenu}
-                label="Video model"
+                label={tUi('composer.box.videoModel', 'Video model')}
                 onRequestClose={() => setShowVideoModelMenu(false)}
                 align="end"
                 className={MEDIA_MODEL_MENU_CLASS}
@@ -8034,7 +8065,7 @@ const ChatComposerNewComponent = ({
                     onClick={retryMediaAvailability}
                     className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
-                    Retry model availability
+                    {tUi('composer.box.retryModels', 'Retry model availability')}
                   </button>
                 )}
                 {promotionalMediaStatus === 'error' && (
@@ -8043,7 +8074,7 @@ const ChatComposerNewComponent = ({
                     onClick={retryPromotionalMedia}
                     className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
-                    Retry free model availability
+                    {tUi('composer.box.retryFreeModels', 'Retry free model availability')}
                   </button>
                 )}
                 {mediaModelsSettled && availableVideoModels.length === 0 && (
@@ -8080,22 +8111,22 @@ const ChatComposerNewComponent = ({
                     setShowImageAspectMenu(false);
                   }}
                   className={cn(BOX_ROW_ITEM_CLASS, 'max-w-full shrink text-foreground')}
-                  aria-label="Select image model"
-                  title="Image model"
+                  aria-label={tUi('composer.box.imageModelPick', 'Select image model')}
+                  title={tUi('composer.box.imageModel', 'Image model')}
                 >
                   <span className="max-w-[11rem] truncate @max-[26rem]:max-w-[6.5rem]">
                     {imageModelId === IMAGE_MODEL_AUTOMATIC && paidImageModelAvailable
                       ? IMAGE_MODEL_AUTOMATIC_LABEL
                       : (availableImageModels.find((m) => m.id === imageModelId)?.label ??
                         (!mediaModelsSettled
-                          ? 'Checking image models…'
-                          : 'No image model available'))}
+                          ? tUi('composer.box.checkingImageModels', 'Checking image models…')
+                          : tUi('composer.box.noImageModel', 'No image model available')))}
                   </span>
                 </button>
                 <AnchoredComposerMenu
                   anchorRef={imageModelTriggerRef}
                   open={showImageModelMenu}
-                  label="Image model"
+                  label={tUi('composer.box.imageModel', 'Image model')}
                   onRequestClose={() => setShowImageModelMenu(false)}
                   align="end"
                   className={MEDIA_MODEL_MENU_CLASS}
@@ -8175,7 +8206,7 @@ const ChatComposerNewComponent = ({
                       onClick={retryMediaAvailability}
                       className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
-                      Retry model availability
+                      {tUi('composer.box.retryModels', 'Retry model availability')}
                     </button>
                   )}
                   {promotionalMediaStatus === 'error' && (
@@ -8184,7 +8215,7 @@ const ChatComposerNewComponent = ({
                       onClick={retryPromotionalMedia}
                       className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
-                      Retry free model availability
+                      {tUi('composer.box.retryFreeModels', 'Retry free model availability')}
                     </button>
                   )}
                   {mediaModelsSettled && availableImageModels.length === 0 && (

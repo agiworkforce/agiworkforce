@@ -35,7 +35,8 @@ vi.mock('@/features/settings/components/SettingsModalProvider', async (importOri
   }),
 }));
 
-import { COMPOSER_NOTICE_WAIT_MS, HomeStarters } from '../HomeStarters';
+import { BOUNDED_WAIT_MS } from '@shared/hooks/use-bounded-wait';
+import { HomeStarters } from '../HomeStarters';
 
 function renderWithLocale(ui: ReactElement, lng = 'en') {
   const instance = createInstance();
@@ -188,7 +189,7 @@ describe('HomeStarters', () => {
       expect(screen.queryByRole('list', { name: 'Suggestions' })).toBeNull();
 
       act(() => {
-        vi.advanceTimersByTime(COMPOSER_NOTICE_WAIT_MS - 1);
+        vi.advanceTimersByTime(BOUNDED_WAIT_MS - 1);
       });
       expect(screen.queryByRole('list', { name: 'Suggestions' })).toBeNull();
 

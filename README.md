@@ -102,7 +102,7 @@ the hosted web runtime for conversation inference.
 
 | Directory                   | Contents                                                                                                                                                                                                     |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `apps/mobile`               | Expo 57 / React Native iOS + Android app with on-device LLM support                                                                                                                                          |
+| `apps/mobile`               | Expo 58 / React Native iOS + Android app with on-device LLM support                                                                                                                                          |
 | `apps/web`                  | Next.js 16 web application: product site, chat, billing, docs, admin                                                                                                                                         |
 | `apps/desktop`              | Public Electron managed-cloud shell plus retained, non-public Tauri/Rust implementation                                                                                                                      |
 | `apps/cli`                  | Rust CLI binary (`agi`): interactive TUI, one-shot exec, daemon mode                                                                                                                                         |
@@ -168,7 +168,7 @@ plus a per-request explain view.
 ## Tech stack
 
 - **Frontend**: React 19 + TypeScript 7 (desktop, web; 5.9 in the other
-  packages), React Native 0.86 / Expo 57 (mobile), Tailwind CSS 4 (web,
+  packages), React Native 0.88 / Expo 58 (mobile), Tailwind CSS 4 (web,
   desktop; 3 in mobile), Radix UI, Framer Motion, Zustand 5,
   Expo Router (mobile), Next.js App Router (web),
   Monaco Editor, xterm.js, Mermaid/KaTeX/react-markdown, i18next.
