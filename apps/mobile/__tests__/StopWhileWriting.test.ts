@@ -193,7 +193,7 @@ describe('tapping Stop while the answer is being written', () => {
     useChatExecutionStore.getState().stopStreaming();
 
     expect(mockCancelRun).toHaveBeenCalledTimes(1);
-    expect(mockCancelRun).toHaveBeenCalledWith(RUN_ID);
+    expect(mockCancelRun).toHaveBeenCalledWith(RUN_ID, {});
   });
 
   it('ignores text and endings that arrive after the tap', async () => {
@@ -221,6 +221,16 @@ describe('tapping Stop while the answer is being written', () => {
 
     expect(mockCancelRun).toHaveBeenCalledTimes(1);
     expect(answer()?.metadata?.finishReason).toBe('stopped');
+  });
+
+  it('cancels the run in the workspace of the chat, whichever one is selected', async () => {
+    const organizationId = '0190a000-0000-7000-8000-0000000000e1';
+    useChatCloudMessageStore.getState().patchCloudConversation(CONV_ID, { organizationId });
+    await startWriting();
+
+    useChatExecutionStore.getState().stopStreaming();
+
+    expect(mockCancelRun).toHaveBeenCalledWith(RUN_ID, { organizationId });
   });
 
   it('stays stopped and shows the error when the server cannot cancel the run', async () => {
@@ -280,6 +290,18 @@ describe('tapping Stop before the answer starts', () => {
     expect(cancelMobileCloudSend).toHaveBeenCalledTimes(1);
     expect(cancelMobileCloudSend).toHaveBeenCalledWith({ operationId, purpose: 'send' });
     expect(mockCancelRun).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['its workspace', '0190a000-0000-7000-8000-0000000000e1'],
+    ['the personal space', null],
+  ])('asks where the chat belongs, in %s, whichever one is selected', async (_where, home) => {
+    useChatCloudMessageStore.getState().patchCloudConversation(CONV_ID, { organizationId: home });
+
+    await stopUnnamedSend();
+    expect(cancelMobileCloudSend).toHaveBeenCalledWith(
+      expect.objectContaining({ purpose: 'send', organizationId: home }),
+    );
   });
 
   it('looks for none in a temporary chat, which keeps no run', async () => {

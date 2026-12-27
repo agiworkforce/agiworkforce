@@ -278,7 +278,7 @@ describe('runToolLoop, a page whose script does not parse is not presented as wo
     expect(usage).toMatchObject({ providerCalls: 1, inputTokens: 1_000 });
     expect(vi.mocked(recordAbsorbedManagedUsage)).toHaveBeenCalledTimes(1);
     expect(vi.mocked(recordAbsorbedManagedUsage).mock.calls[0]?.[0]).toMatchObject({
-      attemptRef: 'artifact-repair:2',
+      attemptRef: 'provider:2',
       reason: 'artifact_repair',
       usage: expect.objectContaining({ inputTokens: 4_000 }),
     });
@@ -294,5 +294,56 @@ describe('runToolLoop, a page whose script does not parse is not presented as wo
       run(processed, [pageStep(W06_DASHBOARD), pageStep(W10_CALCULATOR)]),
     ).rejects.toThrow('step refused');
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends as finished when the time of the run is over before the repair starts', async () => {
+    let clock = 0;
+    mockBuildToolLoopStream.mockImplementationOnce(async () => {
+      clock = 60_000;
+      return closedStream(pageStep(W06_DASHBOARD));
+    });
+    const decoder = new TextDecoder();
+    let output = '';
+    for await (const value of runToolLoop(makeProcessed(), {
+      approvalMode: 'auto',
+      maxDurationMs: 60_000,
+      now: () => clock,
+    })) {
+      output += decoder.decode(value);
+    }
+
+    expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(1);
+    expect(answerContent(output)).toContain('will not run as written');
+    expect(agentEvents(output).filter((event) => event['type'] === 'error')).toEqual([]);
+  });
+
+  it('says so too when the repair fails in the process that took the run over', async () => {
+    const processed = makeProcessed();
+    await run(processed, [pageStep(W06_DASHBOARD), pageStep(W10_CALCULATOR, 'Fixed it.')]);
+    processed.llmRequest.messages = providerMessages(1) as never;
+    mockBuildToolLoopStream.mockReset();
+
+    const output = await run(processed, [[chunk({}, 'stop')]]);
+
+    expect(answerContent(output)).toContain('the corrected version was not written');
+    expect(agentEvents(output).filter((event) => event['type'] === 'error')).toEqual([]);
+  });
+
+  it('closes the code block of a repair that broke off before it says so', async () => {
+    const broken = openStream();
+    mockBuildToolLoopStream
+      .mockResolvedValueOnce(closedStream(pageStep(W06_DASHBOARD)))
+      .mockImplementationOnce(async () => {
+        broken.push(chunk({ content: 'Fixed.\n\n```html\n<!doctype html>\n<scr' }));
+        setTimeout(() => broken.fail(new Error('socket hang up')));
+        return broken.stream;
+      });
+    const decoder = new TextDecoder();
+    let output = '';
+    for await (const value of runToolLoop(makeProcessed(), { approvalMode: 'auto' })) {
+      output += decoder.decode(value);
+    }
+
+    expect(answerContent(output)).toMatch(/<scr\n+```\n\nCheck failed: /);
   });
 });

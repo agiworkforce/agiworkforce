@@ -713,6 +713,21 @@ describe('streamFreeChat, auth and quota errors', () => {
     expect(chromeMock._localStore[LEGACY_FREE_PROMPTS_USED_KEY]).toBeUndefined();
   });
 
+  it('says what the server says when the account already has an answer running', async () => {
+    const message =
+      'Your plan allows 1 response at a time and one is already running. Stop a running response or wait for it to finish, then send this message again.';
+    fetchMock.mockResolvedValueOnce(
+      makeErrorResponse(
+        429,
+        JSON.stringify({ error: { code: 'concurrent_turn_limit_reached', message } }),
+      ),
+    );
+
+    const chunks = await collectChunks(streamFreeChat(SAMPLE_MESSAGES, 'token'));
+
+    expect(chunks[0]).toEqual({ type: 'error', code: 'rate_limited', message });
+  });
+
   it('treats an upgrade-required 403 as a plan gate, not a usage counter', async () => {
     fetchMock.mockResolvedValueOnce(makeErrorResponse(403, 'Upgrade your plan'));
     const chunks = await collectChunks(streamFreeChat(SAMPLE_MESSAGES, 'token'));

@@ -3756,7 +3756,7 @@ describe('chatStore, streaming state', () => {
         getState().stopStreaming();
       });
 
-      await waitFor(() => expect(mockCancelMobileCloudAgentRun).toHaveBeenCalledWith(runId));
+      await waitFor(() => expect(mockCancelMobileCloudAgentRun).toHaveBeenCalledWith(runId, {}));
     });
 
     it('sets isStreaming=false when stopStreaming is called', async () => {

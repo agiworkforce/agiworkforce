@@ -1304,6 +1304,9 @@ const TURN_STILL_RUNNING_CODE = 'agent_turn_unreachable';
 const TURN_STILL_RUNNING_MESSAGE =
   'This reply is still being worked on but could not be shown here. Open the chat again in a moment to see it.';
 
+/** The account's own other answer is the cause, and the server's sentence says what to do about it. */
+const CONCURRENT_TURN_LIMIT_CODE = 'concurrent_turn_limit_reached';
+
 const ACCOUNT_GATE_MESSAGE =
   'This AGI account needs an extra sign-in check before AGI Cloud can answer. Finish it in AGI Cloud settings, then try again.';
 
@@ -1388,6 +1391,9 @@ function accountRefusal(
   }
   if (status === 401) {
     return { type: 'error', message: 'Sign in to use AGI Cloud chat.', code: 'auth_required' };
+  }
+  if (gatewayError.code === CONCURRENT_TURN_LIMIT_CODE && gatewayError.message) {
+    return { type: 'error', code: 'rate_limited', message: gatewayError.message };
   }
   if (status === 429) {
     const retryAfterSeconds = retryAfterFromHeader(headers) ?? retryAfterFromBody(body);

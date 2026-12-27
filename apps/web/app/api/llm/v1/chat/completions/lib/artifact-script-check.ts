@@ -231,6 +231,18 @@ export const ARTIFACT_REPAIR_MISSING_NOTICE =
   'Check failed: the page above will not run as written, because its script does not parse, ' +
   'and the corrected version was not written. Ask me to fix it.';
 
+/** What closes the code block an interrupted text ends in, so a notice after it is not read as code. */
+export function openFenceClosing(text: string): string {
+  let open: string | null = null;
+  for (const line of text.split('\n')) {
+    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if (!marker) continue;
+    if (open === null) open = marker;
+    else if (marker.startsWith(open) && line.trim() === marker) open = null;
+  }
+  return open === null ? '' : `\n${open}\n\n`;
+}
+
 export function artifactCheckProgressId(turnId: string): string {
   return `artifact-check:${turnId}`;
 }

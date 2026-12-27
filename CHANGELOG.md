@@ -277,7 +277,11 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A message you corrected before it reached the server no longer comes back in its old wording after a reload.
 - An answer goes on when you reload or close the page while it is being written, on Free too, and your other tabs show it as it comes, with Stop. In a temporary chat it still ends with the page.
 - Stop works from the moment you press Send. Pressed before the first words, it also ends the answer on our side, so your next message is not refused because the stopped one is still being written.
-- On Free, a finished answer no longer ends with "You have reached the free usage limit" when only a page in it could not be repaired. It says what is wrong with the page instead.
+- A finished answer no longer ends with an error when only a page in it could not be repaired. It says what is wrong with the page instead, and our try to repair the page never counts toward your usage.
+- Reloading, closing the page or losing the connection right after Send no longer loses the answer. It is written on our side, and the chat shows it when you come back.
+- On the phone, Stop ends the answer in the workspace the chat belongs to, also when another workspace is selected.
+- On Free, a message the phone sends again after a lost connection is no longer refused as "You have reached the free usage limit".
+- In Chrome, a message sent while another answer of your account is still being written says so, instead of that there are too many requests.
 - An answer that stopped early says that it was cut off, instead of that no response was received.
 - The offer to run Deep Research shows again under an answer that could use it, and only under the question it is about, not under what you say next. It goes once you use it, and stays when the research cannot start because another tab is being answered. It shows only where Deep Research can run, so not on a plan without it or in Lockdown mode.
 - An offer under an answer, to run Deep Research or to connect an app, is there too when you reloaded the page while the answer was being written.

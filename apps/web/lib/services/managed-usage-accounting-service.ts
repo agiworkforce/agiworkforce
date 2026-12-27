@@ -47,6 +47,8 @@ export interface ObservedProviderUsage {
   webFetchRequests?: number;
   hostedCodeExecution?: HostedCodeExecutionEvidence;
   toolSpendMicrousd?: number;
+  /** Spend on the turn the account is not charged for, still to be booked when it settles. */
+  absorbedMicrousd?: number;
   providerCostDollars?: number;
   providerCallObservations?: ProviderUsageObservation[];
 }
@@ -326,6 +328,7 @@ export function mergeObservedProviderUsage(
     );
   }
   addToolSpend(target, source.toolSpendMicrousd);
+  addAbsorbedSpend(target, source.absorbedMicrousd);
 }
 
 /** Kept absent while zero, as a usage record without 12-hour writes always was. */
@@ -337,6 +340,14 @@ function addTwelveHourWrites(target: ObservedProviderUsage, tokens: number | und
 export function addToolSpend(target: ObservedProviderUsage, microusd: number | undefined): void {
   const toolSpendMicrousd = nonNegative(target.toolSpendMicrousd) + nonNegative(microusd);
   if (toolSpendMicrousd > 0) target.toolSpendMicrousd = toolSpendMicrousd;
+}
+
+export function addAbsorbedSpend(
+  target: ObservedProviderUsage,
+  microusd: number | undefined,
+): void {
+  const absorbedMicrousd = nonNegative(target.absorbedMicrousd) + nonNegative(microusd);
+  if (absorbedMicrousd > 0) target.absorbedMicrousd = absorbedMicrousd;
 }
 
 /**
@@ -518,7 +529,12 @@ export function observedProviderUsageLedgerMicrousd(
 export function observedTurnCost(
   usage: ObservedProviderUsage,
   pricing: ProviderUsagePricingContext,
-): { tokenMicrousd: number; toolMicrousd: number; serverToolMicrousd?: number } {
+): {
+  tokenMicrousd: number;
+  toolMicrousd: number;
+  absorbedMicrousd?: number;
+  serverToolMicrousd?: number;
+} {
   const serverToolMicrousd = priceServerToolUsage({
     provider: pricing.provider,
     webSearchRequests: usage.webSearchRequests,
@@ -528,6 +544,7 @@ export function observedTurnCost(
   return {
     tokenMicrousd: observedProviderUsageLedgerMicrousd(usage, pricing),
     toolMicrousd: serverToolMicrousd + nonNegative(usage.toolSpendMicrousd),
+    ...(usage.absorbedMicrousd ? { absorbedMicrousd: usage.absorbedMicrousd } : {}),
     ...(serverToolMicrousd > 0 ? { serverToolMicrousd } : {}),
   };
 }
@@ -537,11 +554,14 @@ export function absorbedTurnCost(
   usage: ObservedProviderUsage,
   pricing: ProviderUsagePricingContext,
 ): { tokenMicrousd: 0; toolMicrousd: 0; absorbedMicrousd: number; serverToolMicrousd?: number } {
-  const { tokenMicrousd, toolMicrousd, serverToolMicrousd } = observedTurnCost(usage, pricing);
+  const { tokenMicrousd, toolMicrousd, absorbedMicrousd, serverToolMicrousd } = observedTurnCost(
+    usage,
+    pricing,
+  );
   return {
     tokenMicrousd: 0,
     toolMicrousd: 0,
-    absorbedMicrousd: tokenMicrousd + toolMicrousd,
+    absorbedMicrousd: tokenMicrousd + toolMicrousd + nonNegative(absorbedMicrousd),
     ...(serverToolMicrousd === undefined ? {} : { serverToolMicrousd }),
   };
 }

@@ -126,6 +126,9 @@ First run: to confirm
 | 75 | Repeated press | Type `Kept in the new chat` | The words stay in the box, the address stays `/chat`, and the first chat does not come back by itself, also not after 20 seconds. It is in "Recents" | 25 s |
 | 76 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 77 | Repeated press | Click the first chat in "Recents" | "QA echo left" once, with its answer "left" | 15 s |
+| 78 | Refresh | Type `QA long` | The words are in the box | 1 s |
+| 79 | Refresh | Press Return | "QA long" stands in the chat | 1 s |
+| 80 | Refresh | Reload at once, before the first line | "QA long" stands there once, and its lines come by themselves or stand there already; no "Retry" and no error | 30 s |
 
 ### Pass
 

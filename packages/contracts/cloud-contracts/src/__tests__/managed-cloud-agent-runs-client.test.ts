@@ -6,6 +6,7 @@ import {
   MANAGED_CLOUD_AGENT_RUN_SEARCH_MAX_LENGTH,
   ManagedCloudAgentRunAbortError,
   ManagedCloudAgentRunContractError,
+  ManagedCloudAgentRunHttpError,
   ManagedCloudAgentRunReferenceSchema,
   cancelRunOfStoppedSend,
   createManagedCloudAgentRunClient,
@@ -599,7 +600,7 @@ describe('managed Cloud agent-run client', () => {
 describe('cancelRunOfStoppedSend', () => {
   const page = (...runs: unknown[]) => ({ runs, nextCursor: null }) as never;
 
-  async function stopped(answers: Array<unknown>) {
+  async function stopped(answers: Array<unknown>, refusals: Error[] = []) {
     vi.useFakeTimers();
     try {
       const listRuns = vi.fn(async () => {
@@ -607,7 +608,11 @@ describe('cancelRunOfStoppedSend', () => {
         if (answer instanceof Error) throw answer;
         return answer as never;
       });
-      const cancelRun = vi.fn(async () => run('cancelled') as never);
+      const cancelRun = vi.fn(async () => {
+        const refusal = refusals.shift();
+        if (refusal) throw refusal;
+        return run('cancelled') as never;
+      });
       const outcome = cancelRunOfStoppedSend({ listRuns, cancelRun }, 'request-1').then(
         () => 'settled',
         (error: unknown) => error,
@@ -638,6 +643,30 @@ describe('cancelRunOfStoppedSend', () => {
     const none = await stopped([]);
     expect(none.outcome).toBe('settled');
     expect(none.listRuns).toHaveBeenCalledTimes(5);
+  });
+
+  it('cancels again after a passing failure, for as long as it would have looked', async () => {
+    const busy = () => new ManagedCloudAgentRunHttpError('HTTP 503', 503);
+    const running = () => Array.from({ length: 5 }, () => page(run('running')));
+
+    const once = await stopped(running(), [busy(), new TypeError('network')]);
+    expect(once.outcome).toBe('settled');
+    expect(once.cancelRun).toHaveBeenCalledTimes(3);
+
+    const ended = await stopped([page(run('running')), page(run('cancelled'))], [busy()]);
+    expect(ended.outcome).toBe('settled');
+    expect(ended.cancelRun).toHaveBeenCalledOnce();
+
+    const never = await stopped(
+      running(),
+      Array.from({ length: 5 }, () => busy()),
+    );
+    expect(never.outcome).toBeInstanceOf(ManagedCloudAgentRunHttpError);
+    expect(never.cancelRun).toHaveBeenCalledTimes(5);
+
+    const refused = await stopped(running(), [new ManagedCloudAgentRunHttpError('HTTP 403', 403)]);
+    expect(refused.outcome).toBeInstanceOf(ManagedCloudAgentRunHttpError);
+    expect(refused.cancelRun).toHaveBeenCalledOnce();
   });
 
   it('looks again after a lost connection, and says so when it never learns the answer', async () => {

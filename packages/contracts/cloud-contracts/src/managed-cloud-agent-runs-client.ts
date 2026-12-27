@@ -605,23 +605,24 @@ export async function cancelRunOfStoppedSend(
   client: Pick<ManagedCloudAgentRunClient, 'listRuns' | 'cancelRun'>,
   requestId: string,
 ): Promise<void> {
-  let unread: unknown;
+  let failure: unknown;
   for (const delayMs of STOPPED_SEND_LOOKUP_DELAYS_MS) {
     if (delayMs > 0) await defaultWait(delayMs);
-    let run: CloudAgentRun | undefined;
     try {
-      [run] = (
-        await client.listRuns({ requestId, states: [...AgentTaskStateSchema.options], limit: 1 })
-      ).runs;
-      unread = undefined;
+      const { runs } = await client.listRuns({
+        requestId,
+        states: [...AgentTaskStateSchema.options],
+        limit: 1,
+      });
+      failure = undefined;
+      const [run] = runs;
+      if (!run) continue;
+      if (!TERMINAL_AGENT_TASK_STATES.has(run.state)) await client.cancelRun(run.id);
+      return;
     } catch (error) {
       if (!isTransient(error)) throw error;
-      unread = error;
-      continue;
+      failure = error;
     }
-    if (!run) continue;
-    if (!TERMINAL_AGENT_TASK_STATES.has(run.state)) await client.cancelRun(run.id);
-    return;
   }
-  if (unread !== undefined) throw unread;
+  if (failure !== undefined) throw failure;
 }

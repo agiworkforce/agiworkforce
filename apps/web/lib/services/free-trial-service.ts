@@ -176,9 +176,9 @@ export type FreeTrialCost = {
   tokenMicrousd: number;
   toolMicrousd: number;
   /**
-   * Provider spend of a turn that failed after the provider produced tokens:
-   * never charged to the windows, but AGI paid it, so the budget lines and the
-   * cost ledger count it.
+   * Provider spend of a turn that failed after the provider produced tokens, or
+   * of a page repair: never charged to the windows, but AGI paid it, so the
+   * budget lines and the cost ledger count it.
    */
   absorbedMicrousd?: number;
   /** The part of `toolMicrousd` the model provider bills on the same account as the tokens. */
@@ -1439,7 +1439,6 @@ export async function settleFreeTrialRequest(params: {
     await settlePromotion(params.reservation, params);
   }
   if (settledCostMicrousd !== null && params.usage && params.provider) {
-    const delivered = params.outcome === 'completed';
     await recordFreeTurnProviderCost({
       reservation: params.reservation,
       fundingClass: settledFundingClass,
@@ -1449,7 +1448,7 @@ export async function settleFreeTrialRequest(params: {
       tokenMicrousd: params.reservation.unmetered
         ? 0
         : nonNegativeMicrousd(cost.tokenMicrousd) + absorbedMicrousd,
-      delivered: delivered && absorbedMicrousd === 0,
+      delivered: params.outcome === 'completed',
     });
   }
   return settledCostMicrousd;

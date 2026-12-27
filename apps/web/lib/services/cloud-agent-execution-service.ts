@@ -14,6 +14,7 @@ import { toIsoTimestamp } from '@/lib/server/iso-timestamps';
 import type { SameKeys } from '@/lib/schema-key-guard';
 import { parseProviderAttemptOperationKey } from '@/app/api/llm/v1/chat/completions/lib/provider-attempt-key';
 import {
+  addAbsorbedSpend,
   addToolSpend,
   createObservedProviderUsage,
   mergeObservedProviderUsage,
@@ -688,6 +689,7 @@ interface CloudAgentExecutionUsageRow extends Record<string, unknown> {
   reasoning_tokens: number | string;
   provider_usage_receipts: unknown;
   tool_spend_microusd: number | string;
+  absorbed_microusd: number | string;
 }
 
 const ProviderUsageObservationSchema = z
@@ -774,7 +776,15 @@ async function readCloudAgentUsage(
                 and tool.operation_kind = 'tool' and tool.status = 'completed'
                 and jsonb_typeof(tool.usage->'toolSpendMicrousd') = 'number'
                 and ($3::text is null or tool.usage->>'billingIdempotencyKey' = $3))
-              as tool_spend_microusd
+              as tool_spend_microusd,
+            (select coalesce(sum((own.usage->>'absorbedMicrousd')::numeric), 0)
+               from public.cloud_agent_execution_operations own
+              where own.run_id = $1 and own.user_id = $2
+                and own.operation_kind = 'provider'
+                and coalesce((own.usage->>'absorbed')::boolean, false)
+                and jsonb_typeof(own.usage->'absorbedMicrousd') = 'number'
+                and ($3::text is null or own.usage->>'billingIdempotencyKey' = $3))
+              as absorbed_microusd
        from public.cloud_agent_execution_operations
       where run_id = $1 and user_id = $2
         and operation_kind = 'provider'
@@ -822,6 +832,7 @@ async function readCloudAgentUsage(
     });
   }
   addToolSpend(toolUsage, z.coerce.number().nonnegative().parse(row.tool_spend_microusd));
+  addAbsorbedSpend(toolUsage, z.coerce.number().nonnegative().parse(row.absorbed_microusd));
   return {
     ...toolUsage,
     providerCalls: counter.parse(row.provider_calls),
@@ -842,12 +853,13 @@ async function readCloudAgentUsage(
 }
 
 /**
- * A provider attempt the run retried or rotated away from: its spend is booked
- * as absorbed cost, so the run's billed usage no longer counts it.
+ * A provider attempt the run retried or rotated away from, or one that repaired
+ * a page: its spend is booked as absorbed cost, so the run's billed usage no
+ * longer counts it. A Free run books it when it settles, so it is kept here.
  */
 export async function markCloudAgentProviderOperationAbsorbed(
   db: DatabaseAdapter,
-  input: { userId: string; runId: string; operationKey: string },
+  input: { userId: string; runId: string; operationKey: string; absorbedMicrousd?: number },
 ): Promise<void> {
   await db.transaction(async (tx) => {
     await markCloudAgentProviderOperationAbsorbedLocked(tx, input);
@@ -862,7 +874,7 @@ export async function markCloudAgentProviderOperationAbsorbed(
  */
 export async function markCloudAgentProviderOperationAbsorbedLocked(
   tx: DatabaseAdapter,
-  input: { userId: string; runId: string; operationKey: string },
+  input: { userId: string; runId: string; operationKey: string; absorbedMicrousd?: number },
 ): Promise<void> {
   const operationKey = z.string().min(1).max(255).parse(input.operationKey);
   await tx.query(
@@ -873,10 +885,18 @@ export async function markCloudAgentProviderOperationAbsorbedLocked(
   );
   await tx.query(
     `update public.cloud_agent_execution_operations
-        set usage = usage || '{"absorbed": true}'::jsonb, updated_at = now()
+        set usage = usage || $4::jsonb, updated_at = now()
       where run_id = $1 and user_id = $2 and operation_key = $3
         and operation_kind = 'provider' and usage is not null`,
-    [input.runId, input.userId, operationKey],
+    [
+      input.runId,
+      input.userId,
+      operationKey,
+      JSON.stringify({
+        absorbed: true,
+        ...(input.absorbedMicrousd ? { absorbedMicrousd: input.absorbedMicrousd } : {}),
+      }),
+    ],
   );
 }
 
