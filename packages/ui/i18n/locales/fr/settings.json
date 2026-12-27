@@ -305,5 +305,49 @@
     "refusalIds": "L'identifiant de la réponse refusée et celui de sa discussion sont envoyés avec votre rapport pour que l'équipe puisse la retrouver. La discussion elle-même n'est pas jointe.",
     "pictureTooLargeTitle": "Image trop volumineuse",
     "pictureTooLargeBody": "Choisissez une image de moins de {{limit}} Mo."
+  },
+  "supportAccess": {
+    "title": "Accès de l’assistance",
+    "company": "Assistance {{company}}",
+    "intro": "Ce que l’assistance {{company}} a demandé, obtenu et lu dans cet espace de travail, du plus récent au plus ancien. Seuls ses propriétaires et administrateurs voient cette liste.",
+    "loading": "Chargement des accès de l’assistance…",
+    "failed": "Impossible de charger les accès de l’assistance.",
+    "tryAgain": "Réessayer",
+    "empty": "Aucun accès de l’assistance pour le moment",
+    "emptyHint": "Lorsque l’assistance {{company}} demande à lire des données de cet espace de travail, la demande, son motif et chaque lecture apparaissent ici.",
+    "older": "Afficher les plus anciens",
+    "loadingOlder": "Chargement…",
+    "olderFailed": "Impossible de charger les entrées plus anciennes.",
+    "steps": {
+      "requested": "L’assistance {{company}} a demandé un accès",
+      "approved": "Une deuxième personne de l’assistance {{company}} a approuvé l’accès jusqu’au {{time}}",
+      "denied": "L’assistance {{company}} a refusé la demande",
+      "withdrawn": "L’assistance {{company}} a retiré la demande avant son approbation",
+      "revoked": "L’assistance {{company}} a mis fin à l’accès avant son terme",
+      "expired": "L’accès a pris fin de lui-même",
+      "accessed": "L’assistance {{company}} a lu des données avec cet accès",
+      "refused": "L’assistance {{company}} a tenté de lire des données sans accès approuvé et a été refusée"
+    },
+    "purpose": "Finalité : {{purpose}}",
+    "data": "Données : {{data}}",
+    "reason": "Motif : {{reason}}",
+    "entriesRead": "Entrées lues : {{number}}",
+    "purposes": {
+      "support": "Aide pour un problème",
+      "security": "Enquête de sécurité",
+      "abuse": "Enquête sur un abus",
+      "legal": "Obligation légale",
+      "customer_consent": "Consentement d’un membre"
+    },
+    "scopes": {
+      "conversations": "Chats",
+      "files": "Fichiers",
+      "projects": "Projets",
+      "connectors": "Connecteurs",
+      "billing": "Facturation",
+      "audit_logs": "Journal d’audit",
+      "workspace_settings": "Paramètres de l’espace de travail",
+      "background_jobs": "Tâches en arrière-plan"
+    }
   }
 }

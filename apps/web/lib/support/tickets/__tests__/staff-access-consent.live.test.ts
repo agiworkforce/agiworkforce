@@ -2,7 +2,10 @@
 import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
+import type { WorkspaceSupportAccessEntry } from '@agiworkforce/cloud-contracts';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
+
+import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 
 import { supportLiveDatabaseUrl } from '../../__tests__/live-database';
 
@@ -27,14 +30,42 @@ const RUN = randomUUID().slice(0, 8);
 const ORG = randomUUID();
 const MEMBER = `consent_live_member_${RUN}`;
 const OWNER = `consent_live_owner_${RUN}`;
+const ADMIN = `consent_live_admin_${RUN}`;
+const OTHER_ORG = randomUUID();
+const OTHER_OWNER = `consent_live_other_${RUN}`;
 const OPERATOR = `consent_live_operator_${RUN}`;
 const APPROVER = `consent_live_approver_${RUN}`;
-const PEOPLE = [MEMBER, OWNER, OPERATOR, APPROVER];
+const PEOPLE = [MEMBER, OWNER, ADMIN, OTHER_OWNER, OPERATOR, APPROVER];
 const address = (id: string) => `${id}@example.test`;
 const REFUSED = /signed in, gave that consent/;
 const LOCKED = /lock timeout/;
 
 const access = () => import('@/lib/server/support-access-service');
+
+/** What one person reads of a workspace's trail on their own connection, page by page. */
+async function trailReadBy(
+  tx: DatabaseAdapter,
+  userId: string,
+  { organizationId = ORG, pageSize = 20 } = {},
+) {
+  const { listWorkspaceSupportAccess } = await access();
+  const reader = createClaimedUserScopedDb(
+    { transaction: (run) => run(tx) },
+    { userId, organizationId },
+  );
+  const pages: WorkspaceSupportAccessEntry[][] = [];
+  let cursor: string | null = null;
+  try {
+    do {
+      const page = await listWorkspaceSupportAccess(reader, organizationId, cursor, pageSize);
+      pages.push(page.entries);
+      cursor = page.nextCursor;
+    } while (cursor);
+  } finally {
+    await tx.execute('reset role');
+  }
+  return pages;
+}
 const conversations = () => import('@/lib/support/conversation/service');
 
 /** Runs `work` in a transaction that is undone, because the trail of requests is append-only. */
@@ -235,13 +266,13 @@ describe.skipIf(!connectionString)(
       await db.transaction(async (tx) => {
         await tx.query(
           `insert into public.organizations (id, name, slug, licensed_seats)
-             values ($1::uuid, 'Consent live test', $2, 5)`,
-          [ORG, `consent-${RUN}`],
+             values ($1::uuid, 'Consent live test', $2, 5), ($3::uuid, 'Another', $4, 5)`,
+          [ORG, `consent-${RUN}`, OTHER_ORG, `consent-other-${RUN}`],
         );
         await tx.query(
           `insert into public.organization_members (organization_id, user_id, role)
-             values ($1::uuid, $2, 'owner')`,
-          [ORG, OWNER],
+             values ($1::uuid, $2, 'owner'), ($1::uuid, $3, 'admin'), ($4::uuid, $5, 'owner')`,
+          [ORG, OWNER, ADMIN, OTHER_ORG, OTHER_OWNER],
         );
       });
       await joinWorkspace();
@@ -258,7 +289,9 @@ describe.skipIf(!connectionString)(
       await db.execute('delete from public.support_handoff_sessions where id = any($1::uuid[])', [
         cases.map((row) => row.handoff_session_id),
       ]);
-      await db.execute('delete from public.organizations where id = $1::uuid', [ORG]);
+      await db.execute('delete from public.organizations where id = any($1::uuid[])', [
+        [ORG, OTHER_ORG],
+      ]);
       await db.execute('delete from public.profiles where id = any($1::text[])', [PEOPLE]);
       await db.dispose();
     });
@@ -366,6 +399,113 @@ describe.skipIf(!connectionString)(
         expect(await counts(ticket.id)).toBe(true);
       },
     );
+
+    it('the reference the desk shows stands for the id of its case, under the same rule', async () => {
+      const { requestSupportAccess } = await access();
+      const referenceOf = async (ticketId: string) => {
+        const [row] = await db.query<{ reference_id: string }>(
+          `select session.reference_id from public.support_handoff_sessions session
+             join public.support_tickets ticket on ticket.handoff_session_id = session.id
+            where ticket.id = $1::uuid`,
+          [ticketId],
+        );
+        return row!.reference_id;
+      };
+      const ticket = await file();
+      const reference = await referenceOf(ticket.id);
+      expect(await counts(` ${reference.toLowerCase()} `)).toBe(true);
+      expect(await counts('AGI-20200101-00000000')).toBe(false);
+      expect(await counts(await referenceOf(await recoveryTicket()))).toBe(false);
+
+      await undone(async (tx) => {
+        for (const purpose of ['customer_consent', 'support'] as const) {
+          const grant = await requestSupportAccess({
+            db: tx,
+            organizationId: ORG,
+            requestedByUserId: OPERATOR,
+            reason: 'The member asked us to look at a failed import in this workspace.',
+            ticketRef: reference,
+            purpose,
+            scopes: ['background_jobs'],
+          });
+          expect(grant.ticketRef).toBe(ticket.id);
+          expect((await approvalOf(tx, grant.id)).status).toBe('approved');
+        }
+      });
+    });
+
+    it('the owners and admins of the workspace read every step, and nobody else does', async () => {
+      const service = await access();
+      const ticket = await file();
+      const reason = 'The member asked us to look at a failed import in this workspace.';
+      await undone(async (tx) => {
+        const ask = (purpose: 'customer_consent' | 'support') =>
+          service.requestSupportAccess({
+            db: tx,
+            organizationId: ORG,
+            requestedByUserId: OPERATOR,
+            reason,
+            ticketRef: ticket.id,
+            purpose,
+            scopes: ['background_jobs', 'conversations'],
+          });
+        const asked = await ask('customer_consent');
+        const grant = await approvalOf(tx, asked.id);
+        await service.recordSupportDataAccess({
+          db: tx,
+          grant,
+          actorUserId: OPERATOR,
+          resourceType: 'background_job',
+          rowCount: 3,
+        });
+        await expect(
+          service.assertSupportAccess({
+            db: tx,
+            organizationId: ORG,
+            actorUserId: OPERATOR,
+            scope: 'files',
+          }),
+        ).rejects.toThrow(/refused/);
+        await service.revokeSupportAccess({ db: tx, grantId: grant.id, actorUserId: APPROVER });
+        const denied = await ask('support');
+        await service.denySupportAccess({ db: tx, grantId: denied.id, actorUserId: APPROVER });
+        const withdrawn = await ask('support');
+        await service.revokeSupportAccess({ db: tx, grantId: withdrawn.id, actorUserId: OPERATOR });
+
+        const steps = [
+          'withdrawn',
+          'requested',
+          'denied',
+          'requested',
+          'revoked',
+          'refused',
+          'accessed',
+          'approved',
+          'requested',
+        ];
+        const pages = await trailReadBy(tx, OWNER, { pageSize: 4 });
+        expect(pages.map((page) => page.length)).toEqual([4, 4, 1]);
+        const trail = pages.flat();
+        expect(trail.map((entry) => entry.step)).toEqual(steps);
+        expect(trail.at(-1)).toMatchObject({
+          purpose: 'customer_consent',
+          reason,
+          data: ['background_jobs', 'conversations'],
+        });
+        expect(trail.at(-2)).toMatchObject({ accessUntil: grant.expiresAt });
+        expect(trail.at(-3)).toMatchObject({ data: ['background_jobs'], entriesRead: 3 });
+        expect(trail.at(-4)).toMatchObject({ data: ['files'], purpose: null, reason: null });
+        const words = JSON.stringify(trail);
+        for (const hidden of [...PEOPLE, ticket.id]) expect(words).not.toContain(hidden);
+
+        expect((await trailReadBy(tx, ADMIN)).flat()).toHaveLength(steps.length);
+        expect((await trailReadBy(tx, MEMBER)).flat()).toEqual([]);
+        expect((await trailReadBy(tx, OTHER_OWNER)).flat()).toEqual([]);
+        expect((await trailReadBy(tx, OTHER_OWNER, { organizationId: OTHER_ORG })).flat()).toEqual(
+          [],
+        );
+      });
+    });
 
     it('approval of another purpose needs no ticket of a member', async () => {
       await undone(async (tx) => {

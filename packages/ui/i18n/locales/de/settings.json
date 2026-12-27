@@ -305,5 +305,49 @@
     "refusalIds": "Die ID der abgelehnten Antwort und die ID ihres Chats werden mit deinem Bericht gesendet, damit das Team sie finden kann. Der Chat selbst ist nicht angehängt.",
     "pictureTooLargeTitle": "Bild zu groß",
     "pictureTooLargeBody": "Wähle ein Bild unter {{limit}} MB."
+  },
+  "supportAccess": {
+    "title": "Support-Zugriff",
+    "company": "Support von {{company}}",
+    "intro": "Was der Support von {{company}} in diesem Arbeitsbereich angefragt, erhalten und gelesen hat, Neuestes zuerst. Nur Inhaber und Administratoren sehen diese Liste.",
+    "loading": "Support-Zugriff wird geladen…",
+    "failed": "Der Support-Zugriff konnte nicht geladen werden.",
+    "tryAgain": "Erneut versuchen",
+    "empty": "Noch kein Support-Zugriff",
+    "emptyHint": "Wenn der Support von {{company}} Daten dieses Arbeitsbereichs lesen möchte, erscheinen hier die Anfrage, ihr Grund und jeder Lesezugriff.",
+    "older": "Ältere anzeigen",
+    "loadingOlder": "Wird geladen…",
+    "olderFailed": "Ältere Einträge konnten nicht geladen werden.",
+    "steps": {
+      "requested": "Der Support von {{company}} hat Zugriff angefragt",
+      "approved": "Eine zweite Person beim Support von {{company}} hat den Zugriff bis {{time}} genehmigt",
+      "denied": "Der Support von {{company}} hat die Anfrage abgelehnt",
+      "withdrawn": "Der Support von {{company}} hat die Anfrage vor der Genehmigung zurückgezogen",
+      "revoked": "Der Support von {{company}} hat den Zugriff vorzeitig beendet",
+      "expired": "Der Zugriff ist von selbst abgelaufen",
+      "accessed": "Der Support von {{company}} hat mit diesem Zugriff Daten gelesen",
+      "refused": "Der Support von {{company}} wollte ohne genehmigten Zugriff Daten lesen und wurde abgewiesen"
+    },
+    "purpose": "Zweck: {{purpose}}",
+    "data": "Daten: {{data}}",
+    "reason": "Grund: {{reason}}",
+    "entriesRead": "Gelesene Einträge: {{number}}",
+    "purposes": {
+      "support": "Hilfe bei einem Problem",
+      "security": "Sicherheitsuntersuchung",
+      "abuse": "Untersuchung eines Missbrauchs",
+      "legal": "Gesetzliche Pflicht",
+      "customer_consent": "Einwilligung eines Mitglieds"
+    },
+    "scopes": {
+      "conversations": "Chats",
+      "files": "Dateien",
+      "projects": "Projekte",
+      "connectors": "Konnektoren",
+      "billing": "Abrechnung",
+      "audit_logs": "Audit-Protokoll",
+      "workspace_settings": "Einstellungen des Arbeitsbereichs",
+      "background_jobs": "Hintergrundaufgaben"
+    }
   }
 }

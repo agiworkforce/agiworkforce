@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-27
 
 The console an owner or admin of a team workspace uses. Models, data and money are in `workspace/console-data-models-and-spend.md`; seats and invitations in `workspace/team-section.md`.
 
@@ -28,6 +28,7 @@ The console an owner or admin of a team workspace uses. Models, data and money a
 - `web:/workspace/sharing`
 - `web:/workspace/audit`
 - `panel:web/workspace-audit-section`
+- `panel:web/workspace-support-access`
 - `panel:web/audit-log-panel`
 - `panel:web/workspace-audit-streaming`
 
@@ -364,7 +365,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow WORKSPACE-AUDIT-01: Identity, sharing and the audit trail
 
-Covers: `web:/workspace/identity`, `panel:web/workspace-identity-panels`, `web:/workspace/sharing`, `web:/workspace/audit`, `panel:web/workspace-audit-section`, `panel:web/audit-log-panel`, `panel:web/workspace-audit-streaming`
+Covers: `web:/workspace/identity`, `panel:web/workspace-identity-panels`, `web:/workspace/sharing`, `web:/workspace/audit`, `panel:web/workspace-audit-section`, `panel:web/workspace-support-access`, `panel:web/audit-log-panel`, `panel:web/workspace-audit-streaming`
 
 First run: to confirm
 
@@ -372,7 +373,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/workspace/audit`, signed in as `team`, window 1280 by 800, gate on Normal.
 - State: run WORKSPACE-PEOPLE-02 first so events exist. Streaming goes only to `https://example.com/qa`. Workspace API keys on this page are tested in `workspace/console-data-models-and-spend.md`.
-- Anchors: "Audit trail" with three filters, "Export JSONL" and the columns "When", "Actor", "Action", "Resource", "Surface", "Outcome"; "SIEM streaming".
+- Anchors: "Audit trail" with three filters, "Export JSONL" and the columns "When", "Actor", "Action", "Resource", "Surface", "Outcome"; "Support access"; "SIEM streaming".
 
 ### Steps
 
@@ -380,61 +381,62 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/workspace/identity` as `enterprise` | "Loading identity configuration…", then single sign-on, "Directory sync (SCIM 2.0)", "Service principals", "What deprovisioning does" and "Not yet available" | 30 s |
 | 2 | Open `http://localhost:3000/workspace/sharing` | "Sharing" with "Shared projects" ("Nothing is shared yet."), "Shared artifacts" ("No artifacts are shared yet."), "Shared conversations" and the shared connectors | 30 s |
-| 3 | Open `http://localhost:3000/workspace/audit` | The table, newest first; "Actor" shows a member's name, and an id for somebody who is not a member | 30 s |
+| 3 | Open `http://localhost:3000/workspace/audit` | The table, newest first; "Actor" shows a member's name, and an id for somebody who is not a member; a step of staff access reads "Support access" by "AGI Workforce support" | 30 s |
 | 4 | Click "Filter by action" | "All actions" and the actions that exist | 5 s |
 | 5 | Choose one action | Only rows of that action, and "Clear filters" appears | 10 s |
 | 6 | Choose "denied" in "Filter by outcome" (first line "All outcomes") | Only denied rows, or "No events match these filters" with "Choose other filters or clear them."; write which | 10 s |
 | 7 | Choose "critical" in "Filter by severity" (first line "All severities") | The list narrows | 10 s |
 | 8 | Click "Clear filters" | All rows again | 10 s |
-| 9 | Click "Export JSONL" | A file with the extension jsonl downloads | 30 s |
-| 10 | Click the box "Audit destination endpoint" under "SIEM streaming" | The cursor is in it, with the hint "https://" | 3 s |
-| 11 | Type `https://example.com/qa` | "Start streaming" is ready | 3 s |
-| 12 | Click "Start streaming" | "Saving…", then "Copy the signing secret now" with the secret and "Copy secret" | 30 s |
-| 13 | Click "Copy secret" | The button reads "Copied" | 5 s |
-| 14 | Click "I have stored it" | The secret is gone and is not shown again | 5 s |
-| 15 | Look at the destination | The address, "Last delivered Never" at first, "Secret" and its first characters, and "Waiting for events" | 5 s |
-| 16 | Click "Pause delivery" | The state reads "Paused" and the button "Resume delivery" | 20 s |
-| 17 | Click "Resume delivery" | The button reads "Pause delivery" | 20 s |
-| 18 | Click "Change endpoint" | The address box and "Save endpoint" appear | 3 s |
-| 19 | Type `https://example.com/qa2` | "Save endpoint" is ready | 3 s |
-| 20 | Click "Save endpoint" | "Replace the endpoint and its signing secret?" with "Save and rotate" and "Keep current" | 5 s |
-| 21 | Click "Keep current" | The old address stays | 5 s |
-| 22 | Click "Rotate secret" | "Rotate the signing secret?" naming the address | 5 s |
-| 23 | Click "Keep secret" | Nothing changes | 3 s |
-| 24 | Click "Remove" | "Stop streaming the audit trail?" with "Remove destination" and "Keep streaming" | 5 s |
-| 25 | Click "Remove destination" | "No destination" with the address box | 20 s |
-| 26 | Open `http://localhost:3000/chat` | The chat | 20 s |
-| 27 | Open `http://localhost:3000/settings/security` | Settings on "Security" | 20 s |
-| 28 | Look at the card "Security activity" | "All activity" in "Filter security activity", a refresh button "Refresh security activity" and "Page 1" | 20 s |
-| 29 | Click "Next security activity page" | "Page 2"; greyed out when there is one page | 10 s |
-| 30 | Click "Previous security activity page" | "Page 1" | 10 s |
+| 9 | Look at "Support access" under the trail | "No support access yet", or each step newest first: who ("AGI Workforce support"), what (asked, approved until a time, turned down, ended, read, refused), "Purpose:", "Data:", "Reason:" and the time; no account id, no name, no ticket; "Show older" ("Loading…" while it reads) when there are more than 20 | 10 s |
+| 10 | Click "Export JSONL" | A file with the extension jsonl downloads | 30 s |
+| 11 | Click the box "Audit destination endpoint" under "SIEM streaming" | The cursor is in it, with the hint "https://" | 3 s |
+| 12 | Type `https://example.com/qa` | "Start streaming" is ready | 3 s |
+| 13 | Click "Start streaming" | "Saving…", then "Copy the signing secret now" with the secret and "Copy secret" | 30 s |
+| 14 | Click "Copy secret" | The button reads "Copied" | 5 s |
+| 15 | Click "I have stored it" | The secret is gone and is not shown again | 5 s |
+| 16 | Look at the destination | The address, "Last delivered Never" at first, "Secret" and its first characters, and "Waiting for events" | 5 s |
+| 17 | Click "Pause delivery" | The state reads "Paused" and the button "Resume delivery" | 20 s |
+| 18 | Click "Resume delivery" | The button reads "Pause delivery" | 20 s |
+| 19 | Click "Change endpoint" | The address box and "Save endpoint" appear | 3 s |
+| 20 | Type `https://example.com/qa2` | "Save endpoint" is ready | 3 s |
+| 21 | Click "Save endpoint" | "Replace the endpoint and its signing secret?" with "Save and rotate" and "Keep current" | 5 s |
+| 22 | Click "Keep current" | The old address stays | 5 s |
+| 23 | Click "Rotate secret" | "Rotate the signing secret?" naming the address | 5 s |
+| 24 | Click "Keep secret" | Nothing changes | 3 s |
+| 25 | Click "Remove" | "Stop streaming the audit trail?" with "Remove destination" and "Keep streaming" | 5 s |
+| 26 | Click "Remove destination" | "No destination" with the address box | 20 s |
+| 27 | Open `http://localhost:3000/chat` | The chat | 20 s |
+| 28 | Open `http://localhost:3000/settings/security` | Settings on "Security" | 20 s |
+| 29 | Look at the card "Security activity" | "All activity" in "Filter security activity", a refresh button "Refresh security activity" and "Page 1" | 20 s |
+| 30 | Click "Next security activity page" | "Page 2"; greyed out when there is one page | 10 s |
+| 31 | Click "Previous security activity page" | "Page 1" | 10 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 31 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
-| 32 | Loading | Open `http://localhost:3000/workspace/audit` | "Loading the audit trail…", never "No events recorded yet" first | 40 s |
-| 33 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 34 | Repeated press | Type `https://example.com/qa` in the endpoint box | "Start streaming" is ready | 3 s |
-| 35 | Repeated press | Rapid-click "Start streaming" | One secret, and the gate counts one request | 30 s |
-| 36 | Session ends while idle | Set up SESSION-REVOKED | The page has not moved | 90 s |
-| 37 | Session ends while idle | Click "Pause delivery" | A red line with "Your session has expired. Sign in again to continue." | 30 s |
-| 38 | Session ends mid-action | Set up SIGN-IN team | Signed in, on the Audit page | 60 s |
-| 39 | Session ends mid-action | Click "Rotate secret" | The question | 5 s |
-| 40 | Session ends mid-action | Set up SESSION-END | The question is open or the tab moved to sign-in | 30 s |
-| 41 | Session ends mid-action | Click "Rotate secret" in the question | No new secret is shown | 30 s |
-| 42 | Input limits | Click "Change endpoint" | The address box | 3 s |
-| 43 | Input limits | Type `http://example.com` | "Save endpoint" stays greyed out | 3 s |
-| 44 | Empty | Open the audit page of a workspace with no events | "No events recorded yet"; BLOCKED once any flow has run | 10 s |
-| 45 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
-| 46 | Error | Reload | "The audit trail could not be loaded." with "Try again", and "We could not load audit streaming" with "Try again" | 40 s |
-| 47 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 48 | Error | Click "Try again" on the trail | The table | 30 s |
-| 49 | Offline | Set up BROWSER-OFFLINE | The page stays | 10 s |
-| 50 | Offline | Click "Pause delivery" | The button is greyed out and the state does not change | 10 s |
-| 51 | Offline | Set up BROWSER-ONLINE | The state changes once by itself | 30 s |
-| 52 | Refresh | Reload | The events stay and no secret is shown | 30 s |
+| 32 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
+| 33 | Loading | Open `http://localhost:3000/workspace/audit` | "Loading the audit trail…" and "Loading support access…", never "No events recorded yet" or "No support access yet" first | 40 s |
+| 34 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 35 | Repeated press | Type `https://example.com/qa` in the endpoint box | "Start streaming" is ready | 3 s |
+| 36 | Repeated press | Rapid-click "Start streaming" | One secret, and the gate counts one request | 30 s |
+| 37 | Session ends while idle | Set up SESSION-REVOKED | The page has not moved | 90 s |
+| 38 | Session ends while idle | Click "Pause delivery" | A red line with "Your session has expired. Sign in again to continue." | 30 s |
+| 39 | Session ends mid-action | Set up SIGN-IN team | Signed in, on the Audit page | 60 s |
+| 40 | Session ends mid-action | Click "Rotate secret" | The question | 5 s |
+| 41 | Session ends mid-action | Set up SESSION-END | The question is open or the tab moved to sign-in | 30 s |
+| 42 | Session ends mid-action | Click "Rotate secret" in the question | No new secret is shown | 30 s |
+| 43 | Input limits | Click "Change endpoint" | The address box | 3 s |
+| 44 | Input limits | Type `http://example.com` | "Save endpoint" stays greyed out | 3 s |
+| 45 | Empty | Open the audit page of a workspace with no events | "No events recorded yet"; BLOCKED once any flow has run | 10 s |
+| 46 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 47 | Error | Reload | "The audit trail could not be loaded." with "Try again", "Support access could not be loaded." with "Try again", and "We could not load audit streaming" with "Try again" | 40 s |
+| 48 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 49 | Error | Click "Try again" on the trail | The table | 30 s |
+| 50 | Offline | Set up BROWSER-OFFLINE | The page stays | 10 s |
+| 51 | Offline | Click "Pause delivery" | The button is greyed out and the state does not change | 10 s |
+| 52 | Offline | Set up BROWSER-ONLINE | The state changes once by itself | 30 s |
+| 53 | Refresh | Reload | The events stay and no secret is shown | 30 s |
 
 ### Pass
 

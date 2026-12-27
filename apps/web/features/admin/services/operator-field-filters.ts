@@ -221,6 +221,7 @@ export function filterCosts(costs: OperatorCosts, holds: Holds): FilteredCosts {
 const BILLING_ACCOUNT_KEYS = [
   'id',
   'email',
+  'plan',
   'planTier',
   'subscriptionStatus',
   'creditsAllocated',
@@ -239,9 +240,14 @@ export type FilteredAccount = BillingAccount &
 /**
  * Plan, billing and usage for a role that looks accounts up for billing; the
  * profile, sign-up date, account state, feedback and ticket counts and
- * workspace memberships only for a role that holds the full lookup.
+ * workspace memberships only for a role that holds the full lookup. The workspace behind a
+ * seat is a membership too, so its name stays out.
  */
 export function filterAccount(account: FounderAccount, holds: Holds): FilteredAccount {
   if (holds('account.lookup_full')) return account;
-  return pick(account, BILLING_ACCOUNT_KEYS);
+  const { plan } = account;
+  return {
+    ...pick(account, BILLING_ACCOUNT_KEYS),
+    plan: plan?.seat ? { ...plan, seat: { workspaceName: null } } : plan,
+  };
 }

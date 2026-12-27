@@ -11168,7 +11168,7 @@
    "type": "feature",
    "title": "Billing, compliance, legal holds and support access",
    "path": "20-features/087-enterprise-administration-screens/F087-12-billing-compliance-legal-holds-and-support-access.md",
-   "words": 2833,
+   "words": 2896,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11438,7 +11438,7 @@
    "type": "feature",
    "title": "Support staff access to customer data",
    "path": "20-features/089-account-and-access-components/F089-12-support-staff-access-to-customer-data.md",
-   "words": 2755,
+   "words": 2745,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20538,7 +20538,7 @@
    "type": "gap-list",
    "title": "Gaps: Enterprise administration screens",
    "path": "80-gaps/by-area/087-enterprise-administration-screens.md",
-   "words": 10173,
+   "words": 10167,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

@@ -61,8 +61,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web admin API only: GET and POST /api/admin/support-access (apps/web/app/api/admin/support-access/route.ts:94-215). No admin screen for it was found by search [inferred].
-- Workspace owners and admins read their own grants and events through database row policies (apps/web/db/neon/0229_support_access_grants.sql header comment); a screen for this was not found.
+- Staff console, Accounts, 'Support access' (apps/web/features/admin/components/AccountLookupPanel.tsx), over GET and POST /api/admin/support-access (apps/web/app/api/admin/support-access/route.ts).
+- Workspace owners and admins read their own trail under Workspace, Audit, 'Support access' (apps/web/features/workspace-console/components/WorkspaceSupportAccess.tsx), through database row policies (apps/web/db/neon/0229_support_access_grants.sql header comment).
 - Desktop, mobile, CLI, VS Code and Chrome: none.
 
 **Before you start**

@@ -1141,6 +1141,17 @@ const ALLOWLIST = [
   },
   {
     match: /lib\/server\/support-access-service\.ts$/,
+    tables: ['support_handoff_sessions', 'support_tickets'],
+    functions: ['caseIdForReference'],
+    reason:
+      'turns the reference an operator typed into the id of its case and returns only that id. It ' +
+      'is reached from api/admin/support-access/route.ts alone, behind requirePlatformAdmin() and ' +
+      'a fresh confirmation, by staff who read the same case on the support desk. Whether the ' +
+      'case counts as a consent is decided after it by consentingMember, which binds the ' +
+      'workspace, the member and the open account',
+  },
+  {
+    match: /lib\/server\/support-access-service\.ts$/,
     tables: ['support_access_grants'],
     functions: [
       'loadGrantForUpdate',

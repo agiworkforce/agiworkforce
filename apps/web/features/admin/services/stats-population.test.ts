@@ -70,6 +70,7 @@ const COUNTS_CUSTOMERS = [
 ] as const;
 
 const NOT_A_POPULATION_STATISTIC: Record<string, string> = {
+  'account-plans.ts': 'the plan of the accounts it is handed; counts nothing',
   'admin-security-client.ts': 'browser client; runs no query',
   'broken-rollup.ts': 'work queues (new feedback, open tickets): every row needs handling',
   'content-report-queue-client.ts': 'browser client; runs no query',

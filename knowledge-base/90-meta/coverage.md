@@ -139,6 +139,6 @@ What has been documented, read in the code, tested by a person, and what is stil
 - Links checked: 28428; broken: 0.
 - References to project files checked: 37892; not found: 173 ({'00-start': 11, '20-features': 90, '30-surfaces': 7, '40-systems': 39, '50-competitors': 18, '60-engineering': 1, '70-qa': 7}).
 - Duplicate identifiers: 0.
-- Relationship map: 25233 nodes, 88289 edges.
+- Relationship map: 25233 nodes, 88290 edges.
 
 Details: [checks.json](checks.json).

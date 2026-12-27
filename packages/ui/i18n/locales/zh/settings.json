@@ -305,5 +305,49 @@
     "refusalIds": "被拒绝的回答的 ID 及其聊天的 ID 会随报告一起发送，方便团队找到它。聊天内容本身不会附上。",
     "pictureTooLargeTitle": "图片太大",
     "pictureTooLargeBody": "请选择小于 {{limit}} MB 的图片。"
+  },
+  "supportAccess": {
+    "title": "支持团队访问",
+    "company": "{{company}} 支持团队",
+    "intro": "{{company}} 支持团队在此工作区中请求、获准和读取的内容，最新的在前。只有所有者和管理员能看到此列表。",
+    "loading": "正在加载支持团队访问…",
+    "failed": "无法加载支持团队访问。",
+    "tryAgain": "重试",
+    "empty": "还没有支持团队访问",
+    "emptyHint": "当 {{company}} 支持团队请求读取此工作区的数据时，该请求、其原因和每次读取都会显示在这里。",
+    "older": "显示更早的",
+    "loadingOlder": "正在加载…",
+    "olderFailed": "无法加载更早的记录。",
+    "steps": {
+      "requested": "{{company}} 支持团队请求了访问",
+      "approved": "{{company}} 支持团队的另一位人员批准了访问，有效至 {{time}}",
+      "denied": "{{company}} 支持团队拒绝了该请求",
+      "withdrawn": "{{company}} 支持团队在批准前撤回了请求",
+      "revoked": "{{company}} 支持团队提前结束了访问",
+      "expired": "访问已自动结束",
+      "accessed": "{{company}} 支持团队通过此访问读取了数据",
+      "refused": "{{company}} 支持团队试图在未获批准的情况下读取数据，已被拒绝"
+    },
+    "purpose": "用途：{{purpose}}",
+    "data": "数据：{{data}}",
+    "reason": "原因：{{reason}}",
+    "entriesRead": "读取条目数：{{number}}",
+    "purposes": {
+      "support": "协助解决问题",
+      "security": "安全调查",
+      "abuse": "滥用调查",
+      "legal": "法律义务",
+      "customer_consent": "成员同意"
+    },
+    "scopes": {
+      "conversations": "聊天",
+      "files": "文件",
+      "projects": "项目",
+      "connectors": "连接器",
+      "billing": "账单",
+      "audit_logs": "审计记录",
+      "workspace_settings": "工作区设置",
+      "background_jobs": "后台任务"
+    }
   }
 }

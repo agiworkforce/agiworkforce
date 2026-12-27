@@ -32,7 +32,8 @@ settings. Its sections are:
   across the workspace.
 - **Usage**: managed cloud spend by member, model and provider.
 - **Data**: legal holds, and the record of what retention has deleted.
-- **Audit**: administrative and policy events, with export and SIEM streaming.
+- **Audit**: administrative and policy events, with export and SIEM streaming,
+  and what our support asked for and read in the workspace.
 
 {{#purchase}}
 - **Billing**: plan, seats, and where workspace billing is managed.

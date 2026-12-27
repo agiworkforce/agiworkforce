@@ -24,6 +24,7 @@ import {
   findLiveSupportAccessGrant,
   findLiveSupportAccessGrants,
   listSupportAccessEvents,
+  listWorkspaceSupportAccess,
   readOperatorContentUnderGrants,
   requestSupportAccess,
   revokeSupportAccess,
@@ -963,7 +964,7 @@ function listing(h: ReturnType<typeof harness>) {
   return readOperatorContentUnderGrants<OperatorRow>({
     db: h.db,
     actorUserId: REQUESTER,
-    scope: 'conversations',
+    scope: 'background_jobs',
     resourceType: 'operator_listing',
     records: rows(),
     organizationIdOf: (row) => row.organizationId,
@@ -974,7 +975,7 @@ function listing(h: ReturnType<typeof harness>) {
 describe('an operator listing that spans workspaces', () => {
   it('serves content only for the workspace a live grant covers', async () => {
     const h = harness();
-    await approvedGrant(h);
+    await approvedGrant(h, ['background_jobs']);
 
     const view = await listing(h);
 
@@ -997,7 +998,7 @@ describe('an operator listing that spans workspaces', () => {
 
   it('stops serving content on the next listing once the grant is revoked', async () => {
     const h = harness();
-    const grant = await approvedGrant(h);
+    const grant = await approvedGrant(h, ['background_jobs']);
     await expect(listing(h)).resolves.toMatchObject({ redactedCount: 2 });
 
     await revokeSupportAccess({ db: h.db, grantId: grant.id, actorUserId: APPROVER });
@@ -1007,7 +1008,7 @@ describe('an operator listing that spans workspaces', () => {
 
   it('stops serving content on the next listing once the grant has expired', async () => {
     const h = harness();
-    await approvedGrant(h);
+    await approvedGrant(h, ['background_jobs']);
     await expect(listing(h)).resolves.toMatchObject({ redactedCount: 2 });
 
     h.advance(61 * 60_000);
@@ -1024,7 +1025,7 @@ describe('an operator listing that spans workspaces', () => {
 
   it('appends one accessed entry naming the grant and the rows it served', async () => {
     const h = harness();
-    const grant = await approvedGrant(h);
+    const grant = await approvedGrant(h, ['background_jobs']);
 
     await listing(h);
 
@@ -1042,7 +1043,7 @@ describe('an operator listing that spans workspaces', () => {
 
   it('serves a workspace without content when its accessed entry cannot be appended', async () => {
     const h = harness();
-    await approvedGrant(h);
+    await approvedGrant(h, ['background_jobs']);
     h.failEventInserts(true);
 
     const view = await listing(h);
@@ -1055,12 +1056,12 @@ describe('an operator listing that spans workspaces', () => {
 
   it('asks the database once for every workspace on the page', async () => {
     const h = harness();
-    await approvedGrant(h);
+    await approvedGrant(h, ['background_jobs']);
 
     const grants = await findLiveSupportAccessGrants({
       db: h.db,
       actorUserId: REQUESTER,
-      scope: 'conversations',
+      scope: 'background_jobs',
       organizationIds: [ORG, OTHER_ORG, ORG],
     });
 
@@ -1139,6 +1140,40 @@ describe('every grant names its purpose', () => {
   });
 });
 
+describe('the trail as the workspace reads it', () => {
+  it('dates the end of an access by when it ended, not by when the sweep wrote it down', async () => {
+    const query = vi.fn(async () => [
+      {
+        id: 7,
+        event: 'expired',
+        resource_type: null,
+        row_count: null,
+        occurred_at: '2026-09-18T03:00:00.000Z',
+        purpose: 'support',
+        reason: REASON,
+        scopes: ['conversations'],
+        approved: true,
+        expires_at: '2026-09-17T10:00:00.000Z',
+      },
+    ]);
+    const db = { query } as unknown as DatabaseAdapter;
+    const { entries, nextCursor } = await listWorkspaceSupportAccess(db, ORG);
+    expect(entries).toEqual([
+      expect.objectContaining({ step: 'expired', at: '2026-09-17T10:00:00.000Z' }),
+    ]);
+    expect(nextCursor).toBeNull();
+  });
+
+  it('refuses a cursor it did not write, before it reads anything', async () => {
+    const query = vi.fn();
+    const db = { query } as unknown as DatabaseAdapter;
+    for (const cursor of ['', 'nonsense', Buffer.from('["1","1 or 1=1"]').toString('base64url')]) {
+      await expect(listWorkspaceSupportAccess(db, ORG, cursor)).rejects.toThrow(/cursor/);
+    }
+    expect(query).not.toHaveBeenCalled();
+  });
+});
+
 describe('customer consent needs the customer’s ticket', () => {
   it('refuses a consent grant whose ticket reference is not a support ticket id', async () => {
     const h = harness();
@@ -1152,7 +1187,7 @@ describe('customer consent needs the customer’s ticket', () => {
         purpose: 'customer_consent',
         scopes: ['background_jobs'],
       }),
-    ).rejects.toThrow(/support ticket/i);
+    ).rejects.toThrow(/support case.*AGI-/i);
     expect(h.grants).toHaveLength(0);
   });
 

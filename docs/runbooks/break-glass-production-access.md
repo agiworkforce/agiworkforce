@@ -87,14 +87,17 @@ Mac's password. No code can stop that person, so these make it visible instead:
    `POST /api/admin/support-access` with `action: "request"`, the workspace id,
    the scopes (`conversations`, `files`, `projects`, `connectors`, `billing`,
    `audit_logs`, `workspace_settings`, `background_jobs`), the ticket, and a reason of at least 20
-   characters. The workspace's owners and admins can read that reason, so write
-   it for them. Requesting and approving each ask for a fresh confirmation of the
+   characters. The workspace's owners and admins read that reason under Workspace, Audit, so write
+   it for them. In the console this is Accounts, Support access. Only the scopes in
+   `SUPPORT_ACCESS_SCOPES_WITH_A_PAGE` (today `background_jobs`) have a page that reads with them,
+   and the questions before a request and before an approval say so. Requesting and approving each ask for a fresh confirmation of the
    operator's identity (`requireStepUp` in the same route).
 2. A **different** platform operator calls the same route with
    `action: "approve"` and the grant id. The requester approving their own
    request is refused twice over: in `approveSupportAccess`, and by the
    `support_access_grants_needs_a_second_approver` check constraint, so the
-   property holds even for a write made directly against the database.
+   property holds even for a write made directly against the database. The console
+   offers the requester no approval and says that another operator has to give it.
 3. The grant expires on its own. `ttlMs` may shorten the window; nothing can
    lengthen it past eight hours, because `support_access_grants_is_time_boxed`
    is a constraint rather than a code path. Access ends at `expires_at` whether
@@ -108,8 +111,8 @@ Mac's password. No code can stop that person, so these make it visible instead:
 
 ### When the customer's consent is the reason
 
-With the purpose `customer_consent` the ticket is the evidence, so it has to be the id of a support
-ticket. `consentingMember` in `apps/web/lib/server/support-access-service.ts` accepts it only when all of
+With the purpose `customer_consent` the ticket is the evidence, so it has to be a support case: give the
+reference the desk shows (`AGI-...`) or the id. Either way the id is stored. `consentingMember` in `apps/web/lib/server/support-access-service.ts` accepts it only when all of
 these hold:
 
 - the ticket is of an active member of that workspace, whose account is open now, so not suspended or locked;
@@ -139,8 +142,10 @@ three ways:
 
 `GET /api/admin/support-access?action=verify&organizationId=…` recomputes the
 chain and names the first entry that does not reconcile. A workspace's owners
-and admins read their own grants and their own events directly through row-level
-security, so the record is not one we can edit and screenshot for them.
+and admins read their own trail under Workspace, Audit, "Support access"
+(`GET /api/settings/organization/support-access`), on their own connection and through row-level
+security, so the record is not one we can edit and screenshot for them. It shows each step, the purpose,
+the reason, the data and the times. It names no operator, no ticket and not the member who consented.
 
 ## Keys, and why support cannot read around this
 
@@ -229,3 +234,5 @@ Twice a year, and after any change to the tables above:
 4. On a throwaway copy of the database only, delete one event row with the trigger
    disabled and re-run verify. Confirm it reports the break and names the entry.
    Never do this against production data.
+5. As an owner of the scratch workspace, open Workspace, Audit and read each step of the rehearsal in
+   "Support access".
