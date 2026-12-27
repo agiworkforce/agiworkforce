@@ -131,7 +131,7 @@
     "fflate": "^0.8.4",
     "i18next": "^26.7.2",
     "jszip": "^3.10.2",
-    "llama.rn": "^0.12.9",
+    "llama.rn": "^0.13.0",
     "lucide-react-native": "^0.577.0",
     "mermaid": "^11.17.2",
     "nativewind": "^4.2.7",

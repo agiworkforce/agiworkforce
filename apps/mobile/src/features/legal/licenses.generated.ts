@@ -9,7 +9,7 @@
  */
 import type { OssLicenseAttribution } from './types';
 
-export const OSS_LICENSES_GENERATED_AT = '2026-12-26T00:23:37.862Z';
+export const OSS_LICENSES_GENERATED_AT = '2026-12-27T17:40:45.643Z';
 
 export const OSS_LICENSE_BODIES: Record<string, string> = {
   '02d36686d93b':
@@ -5604,7 +5604,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'llama.rn',
-    version: '0.12.9',
+    version: '0.13.0',
     license: 'MIT',
     copyright: 'Copyright (c) 2023 Jhen-Jie Hong',
     bodyId: '7c9b48b52dec',
