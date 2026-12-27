@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 The headset "Support" button and the panel it opens: help search, a question to the support assistant, asking for a person, ratings and account actions. The button shows only on the Help center, Support and Contact pages. The staff side is in `support/desk.md`.
 
@@ -23,6 +23,7 @@ The headset "Support" button and the panel it opens: help search, a question to 
 - `panel:web/messenger-resolution`
 - `panel:web/messenger-action-card`
 - `panel:web/messenger-claimable`
+- `panel:web/messenger-missing`
 
 ## Flow SUPPORT-CHAT-01: Ask the assistant a question
 
@@ -95,7 +96,7 @@ First run: to confirm
 | 48 | Session ends mid-action | Type `Half question` signed in | The words stand in the field | 2 s |
 | 49 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 40 s |
 | 50 | Session ends mid-action | Reload | The help page, signed out | 40 s |
-| 51 | Session ends mid-action | Click the headset button if the panel is closed | None of the signed-in conversations are listed; a panel left on one says "This conversation is no longer available." with "Sign in to see your conversations" | 40 s |
+| 51 | Session ends mid-action | Click the headset button if the panel is closed | None of the signed-in conversations are listed; a panel left on one says "This conversation is no longer available." with "Sign in to see your conversations" and "Go to support home" | 40 s |
 | 52 | Input limits | Type only spaces in "Message support" | "Send message" stays greyed out | 3 s |
 | 53 | Input limits | Paste 4100 letters | The box keeps 4,000 and "0 characters left" shows under it | 5 s |
 | 54 | Input limits | Type `QA echo <b>سلام😀` | The words stand in the field | 2 s |
@@ -133,7 +134,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow SUPPORT-CHAT-02: Ask for a person, rate and close
 
-Covers: `panel:web/messenger-human-request`, `panel:web/messenger-resolution`, `panel:web/messenger-action-card`, `panel:web/messenger-claimable`, `panel:web/messenger-home`
+Covers: `panel:web/messenger-human-request`, `panel:web/messenger-resolution`, `panel:web/messenger-action-card`, `panel:web/messenger-claimable`, `panel:web/messenger-missing`, `panel:web/messenger-home`
 
 First run: to confirm
 
@@ -172,9 +173,9 @@ First run: to confirm
 | 23 | Click "Send message" | Your words and one answer | 60 s |
 | 24 | Set up SIGN-IN free in that window | The chat page | 90 s |
 | 25 | Open `http://localhost:3000/support` | The support page | 20 s |
-| 26 | Click the headset button, then "Back to support home" if a conversation shows | "Conversations from this browser while signed out" with your conversation and "Add to my account" | 20 s |
+| 26 | Look at the panel, which opens on your conversation (the headset button opens it if it is closed) | "You started this conversation in this browser before you signed in. Add it to your account to read it and go on with it." with "Add to my account" and "Go to support home". Behind "Go to support home" the same conversation is under "Conversations from this browser while signed out" | 20 s |
 | 27 | Click "Add to my account" | A dialog "Add this conversation to your account?" that says it will be attached to the account and cannot be undone from here, with "Add to my account" and "Cancel" | 5 s |
-| 28 | Click "Add to my account" in the dialog | The conversation opens and is in your list | 20 s |
+| 28 | Click "Add to my account" in the dialog | The conversation opens in place with "QA signed out", and is in your list | 20 s |
 | 29 | Look | With more than three conversations the first view shows "See all conversations"; behind it "Your conversations", "New conversation" and, after a long list, "Show older conversations". A conversation opened from an email link says "Opened from an email link: you can read and reply here." with "Sign in to do more"; that needs test mail: BLOCKED | 5 s |
 
 ### Edge cases
@@ -200,7 +201,7 @@ First run: to confirm
 | 46 | Error | Click "Request a person" on a filled form | A red line under the form: "Support could not be reached just now. Try again in a moment." with "Email contact@agiworkforce.com instead". The typed details stay | 30 s |
 | 47 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 30 s |
 | 48 | Error | Click "Request a person" | One handover: the waiting banner | 30 s |
-| 49 | Error | Look | An action card can say "This can no longer be done from here.", "Sign in to do this from your account.", "Too many attempts just now. Try again shortly." or "Please set up" the action "again."; an old mail link says "This link has expired. Sign in, or start a new conversation.". Each needs that state: write what you saw | 5 s |
+| 49 | Error | Look | An action card can say "This can no longer be done from here.", "Sign in to do this from your account.", "Too many attempts just now. Try again shortly." or "Please set up" the action "again."; an old mail link says "This link has expired. Sign in, or start a new conversation.", or signed in "This link has expired. Your conversations are on the support home.", with "Go to support home". Each needs that state: write what you saw | 5 s |
 | 50 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 20 s |
 | 51 | Offline | Click "Yes, it is resolved" on a case staff resolved | A red line "You appear to be offline. Check your connection and try again."; the question stays | 20 s |
 | 52 | Offline | Set up BROWSER-ONLINE | Chrome's Network panel says "No throttling" | 20 s |

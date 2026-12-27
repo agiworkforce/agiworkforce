@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import postcss from 'postcss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SupportWidgetMount } from '../components/SupportWidgetMount';
 import {
@@ -331,6 +331,136 @@ describe('SupportWidgetMount', () => {
     expect(screen.queryByRole('button', { name: 'Talk to a person' })).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Message support' })).toBeInTheDocument();
     window.history.pushState({}, '', '/');
+  });
+
+  describe('left open on a visitor’s conversation, after signing in', () => {
+    const NOT_FOUND = jsonResponse.bind(
+      null,
+      { error: { code: 'NOT_FOUND', details: { reason: 'conversation_not_found' } } },
+      404,
+    );
+
+    /** The server of a signed-in account; `claimable` is what this browser started signed out. */
+    function installSignedInFetch(claimable: () => Response) {
+      const claims: string[] = [];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = String(input);
+          if (url.includes('/api/support/account/context')) return jsonResponse({ plan: 'free' });
+          if (url === '/api/support/conversations/claimable') return claimable();
+          if (url === '/api/support/conversations/conv-1/claim' && init?.method === 'POST') {
+            claims.push(url);
+            return jsonResponse({ conversation: { ...SUMMARY, handler: 'ai', case: null } });
+          }
+          if (url.startsWith('/api/support/conversations/conv-1') && claims.length > 0) {
+            return jsonResponse({
+              conversation: { ...SUMMARY, handler: 'ai', case: null },
+              messages: [
+                {
+                  seq: 1,
+                  author: 'user',
+                  kind: 'message',
+                  eventType: null,
+                  authorDisplayName: null,
+                  clientMessageId: 'client-id-1',
+                  createdAt: SUMMARY.createdAt,
+                  payload: {},
+                  body: 'I was charged twice',
+                },
+              ],
+              nextAfter: 6,
+              hasMore: false,
+              pollIntervalMs: 60_000,
+            });
+          }
+          if (url.startsWith('/api/support/conversations?')) {
+            return jsonResponse({ conversations: [], nextCursor: null });
+          }
+          return NOT_FOUND();
+        }),
+      );
+      return claims;
+    }
+    const unavailable = 'This conversation is no longer available.';
+
+    it('offers to add it to the account in place, and goes on with it', async () => {
+      const claims = installSignedInFetch(() =>
+        jsonResponse({ conversations: [{ ...SUMMARY, case: null }] }),
+      );
+      const user = userEvent.setup();
+      act(() => openSupportMessenger({ conversationId: 'conv-1' }));
+      render(<SupportWidgetMount launcher />);
+
+      await user.click(await screen.findByRole('button', { name: 'Add to my account' }));
+      expect(screen.queryByText(unavailable)).not.toBeInTheDocument();
+      expect(claims).toEqual([]);
+      const question = await screen.findByRole('alertdialog');
+      await user.click(within(question).getByRole('button', { name: 'Add to my account' }));
+
+      expect(await screen.findByText('I was charged twice')).toBeInTheDocument();
+      expect(claims).toHaveLength(1);
+      expect(screen.queryByRole('button', { name: 'Add to my account' })).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.getByRole('textbox', { name: 'Message support' })).toHaveFocus();
+      });
+    });
+
+    it('leads to the home, and shows nothing of it, when this browser did not start it', async () => {
+      const claims = installSignedInFetch(() =>
+        jsonResponse({ conversations: [{ ...SUMMARY, id: 'conv-2', title: 'Another one' }] }),
+      );
+      const user = userEvent.setup();
+      act(() => openSupportMessenger({ conversationId: 'conv-1' }));
+      render(<SupportWidgetMount launcher />);
+
+      expect(await screen.findByText(unavailable)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Add to my account' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Another one')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Go to support home' }));
+      expect(await screen.findByText('How can we help?')).toBeInTheDocument();
+      expect(claims).toEqual([]);
+    });
+
+    it('asks again when it could not look for it', async () => {
+      let failing = true;
+      installSignedInFetch(() =>
+        failing ? jsonResponse({}, 503) : jsonResponse({ conversations: [SUMMARY] }),
+      );
+      const user = userEvent.setup();
+      act(() => openSupportMessenger({ conversationId: 'conv-1' }));
+      render(<SupportWidgetMount launcher />);
+
+      const again = await screen.findByRole('button', { name: 'Try again' });
+      expect(screen.queryByText(unavailable)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Go to support home' })).toBeInTheDocument();
+      failing = false;
+      await user.click(again);
+      expect(await screen.findByRole('button', { name: 'Add to my account' })).toBeInTheDocument();
+    });
+  });
+
+  it('gives a visitor whose conversation is gone the way to sign in and to the home', async () => {
+    act(() => openSupportMessenger({ conversationId: 'conv-gone' }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) =>
+        Promise.resolve(
+          String(input).includes('/api/support/account/context')
+            ? jsonResponse({ error: 'unauthorized' }, 401)
+            : jsonResponse(
+                { error: { code: 'NOT_FOUND', details: { reason: 'conversation_not_found' } } },
+                404,
+              ),
+        ),
+      ),
+    );
+    render(<SupportWidgetMount launcher />);
+    expect(
+      await screen.findByRole('link', { name: 'Sign in to see your conversations' }),
+    ).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('button', { name: 'Go to support home' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add to my account' })).not.toBeInTheDocument();
   });
 
   it('opens on a request for a person marked as an accessibility barrier, from the home or from outside', async () => {

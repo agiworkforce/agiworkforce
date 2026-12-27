@@ -283,7 +283,10 @@ in the product.
   words read as a visitor's, and the alert says "Reply waiting" for both. When
   the visitor signs in and adds the conversation to an account, what they wrote
   before is marked "Sent while signed out, not verified" on the desk, and their
-  messenger keeps it as theirs. Such
+  messenger keeps it as theirs. Who sent and who opened the case is decided by
+  who opened that case: asked for signed in, it is the customer's, also when the
+  conversation began before; a case the assistant or staff opened is the
+  customer's once they had written there signed in. Such
   words are no consent to staff access to a workspace, also not after the
   person signs in and adds the conversation to an account: the member has to
   write there signed in (`docs/runbooks/break-glass-production-access.md`).
@@ -605,6 +608,10 @@ shows the live counts. `/operator/support` (the retired live-wait queue) redirec
   status, priority, category and assignee in the header; customer context, the assistant's
   investigation (handover and the checks it ran), refunds, notes, tags, actions and history in the
   side panel.
+- **Unassigning** a case that support owes a reply puts it back to "Waiting for a person": the
+  assistant stops if it was answering, the deadline runs, and the customer reads once that the case
+  waits for a specialist. On a case that is resolved, closed or waiting for the customer nothing
+  changes for them, so they are told nothing. The question says which of these will happen.
 - **Unsent text** is kept per case and per composer in the browser tab's session storage, so a
   refresh, a poll or switching cases does not lose it. A failed send keeps the text; sending again
   reuses the same message id, so the customer never sees it twice.

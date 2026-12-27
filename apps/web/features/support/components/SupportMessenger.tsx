@@ -206,6 +206,7 @@ export function SupportMessenger({
       {view.kind === 'conversation' ? (
         <MessengerConversation
           thread={thread}
+          conversationId={conversationId}
           signedIn={signedIn}
           startWithRequest={startWithRequest || requestCategory !== null}
           initialCategory={requestCategory ?? requestFromHome}

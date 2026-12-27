@@ -16,6 +16,7 @@ import { describeSupportFailure, type SupportRequestFailure } from '../lib/conve
 import type { SupportStepUpRunner } from '../lib/support-client';
 import { MessengerComposer, type MessengerComposerHandle } from './MessengerComposer';
 import { MessengerHumanRequest } from './MessengerHumanRequest';
+import { MessengerMissing } from './MessengerMissing';
 import { MessengerResolution } from './MessengerResolution';
 import { ASSISTANT_NAME, MessengerMessage, type MessageHandlers } from './MessengerMessage';
 import styles from './Messenger.module.css';
@@ -75,6 +76,7 @@ const STICK_TO_END_PX = 96;
 
 export function MessengerConversation({
   thread,
+  conversationId = null,
   signedIn,
   startWithRequest = false,
   initialCategory = null,
@@ -85,6 +87,8 @@ export function MessengerConversation({
 }: {
   linkMode?: boolean;
   thread: SupportThread;
+  /** The conversation asked for, which the thread may not have. */
+  conversationId?: string | null;
   signedIn: boolean | null;
   withStepUp: SupportStepUpRunner | null;
   /** Open on the request-a-person form (the home's Talk to a person). */
@@ -131,6 +135,18 @@ export function MessengerConversation({
     pinnedRef.current = true;
     setShowJump(false);
   }, []);
+
+  const addedRef = useRef(false);
+  const { reload } = thread;
+  const onAdded = useCallback(() => {
+    addedRef.current = true;
+    reload();
+  }, [reload]);
+  useEffect(() => {
+    if (!addedRef.current || load !== 'ready') return;
+    addedRef.current = false;
+    composerRef.current?.focus();
+  }, [load]);
 
   const lastSeq = messages.at(-1)?.seq ?? 0;
   // A send turning into a failure grows its row (the reason and its controls).
@@ -270,18 +286,12 @@ export function MessengerConversation({
           </div>
         ) : null}
         {load === 'missing' ? (
-          <div className={styles['notice']} role="alert">
-            <p>
-              {linkMode
-                ? 'This link has expired. Sign in, or start a new conversation.'
-                : describeSupportFailure({ kind: 'not_found' })}
-            </p>
-            {signedIn === true ? null : (
-              <a className={styles['textButton']} href="/login">
-                Sign in to see your conversations
-              </a>
-            )}
-          </div>
+          <MessengerMissing
+            conversationId={conversationId}
+            signedIn={signedIn}
+            linkMode={linkMode}
+            onAdded={onAdded}
+          />
         ) : null}
         {load === 'error' && thread.loadFailure ? (
           <div className={styles['notice']} role="alert">

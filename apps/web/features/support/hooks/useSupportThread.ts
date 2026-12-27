@@ -422,7 +422,7 @@ export function useSupportThread({
 
   const reload = useCallback(() => {
     failuresRef.current = 0;
-    setLoad((current) => (current === 'error' ? 'loading' : current));
+    setLoad((current) => (current === 'error' || current === 'missing' ? 'loading' : current));
     setPollNonce((nonce) => nonce + 1);
   }, []);
 
