@@ -591,6 +591,8 @@ export function useQuickWrite() {
   const checkSpeech = useCallback(async () => {
     const { language } = useVoiceInputStore.getState();
     const status = (await panel?.deviceSpeech(language).catch(() => null)) ?? 'unavailable';
+    // A slow answer about a language chosen before must not replace a newer one.
+    if (language !== useVoiceInputStore.getState().language) return;
     speech.current = { language, status };
   }, [panel]);
 
