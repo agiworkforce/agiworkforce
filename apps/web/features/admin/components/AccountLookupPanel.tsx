@@ -1,6 +1,8 @@
 'use client';
 
 import {
+  DEFAULT_SUPPORT_ACCESS_TTL_MS,
+  MAX_SUPPORT_ACCESS_TTL_MS,
   MIN_SUPPORT_ACCESS_REASON_LENGTH,
   OPERATOR_SUPPORT_ACCESS_PATH,
   SUPPORT_ACCESS_PURPOSES,
@@ -13,6 +15,7 @@ import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 
 import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@/features/settings/hooks/useStepUp';
+import { useNow } from '@/features/support-desk/lib/use-now';
 import { BILLING_UPGRADES_OPEN_FLAG_KEY } from '@/lib/feature-flags/billing-upgrades';
 import type { Capability } from '../lib/staff-capabilities';
 import type { ResetPromotionOption } from '../services/founder-accounts';
@@ -33,6 +36,7 @@ import { performAdminAccountAction } from '../services/admin-security-client';
 import {
   formatCreditAmount,
   formatDateTime,
+  formatDurationMs,
   formatPlanLabel,
   NOT_RECORDED,
 } from '../lib/operator-format';
@@ -66,6 +70,7 @@ interface SupportGrant {
   id: string;
   organization_id: string;
   requested_by: string;
+  requested_at: string;
   ticket_ref: string;
   status: string;
   purpose: string;
@@ -78,6 +83,13 @@ const FIELD_CLASS =
   'rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground';
 
 const LINK_CLASS = 'underline underline-offset-2';
+
+const ACCESS_WINDOW_HOURS = MAX_SUPPORT_ACCESS_TTL_MS / 3_600_000;
+
+/** What is left of the hours a request has, approved or not. */
+function accessTimeLeft(grant: SupportGrant, now: number): number {
+  return Date.parse(grant.requested_at) + MAX_SUPPORT_ACCESS_TTL_MS - now;
+}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -109,6 +121,7 @@ export default function AccountLookupPanel() {
   const [grants, setGrants] = useState<SupportGrant[]>([]);
   const { confirm, dialog } = useConfirmAction();
   const { withStepUp, dialog: stepUpDialog } = useStepUp();
+  const now = useNow();
 
   const account = data?.account ?? null;
   const label = account ? (account.email ?? account.id) : '';
@@ -411,8 +424,13 @@ export default function AccountLookupPanel() {
   }
 
   function decideGrant(grant: SupportGrant, action: 'approve' | 'deny' | 'revoke') {
+    const left = accessTimeLeft(grant, Date.now());
+    const lasts =
+      left < DEFAULT_SUPPORT_ACCESS_TTL_MS
+        ? `${formatDurationMs(Math.max(0, left))}. Access ends ${ACCESS_WINDOW_HOURS} hours after it was asked for.`
+        : 'hour.';
     const descriptions = {
-      approve: `Support can read ${grant.scopes.join(', ')} in this workspace for the next hour. The workspace's audit trail records every read.`,
+      approve: `Support can read ${grant.scopes.join(', ')} in this workspace for the next ${lasts} The workspace's audit trail records every read.`,
       deny: 'The request closes and nothing becomes readable.',
       revoke: 'Support loses access straight away.',
     };
@@ -803,7 +821,7 @@ export default function AccountLookupPanel() {
                             <br />
                             Reason: {grant.reason}
                             <br />
-                            Asked by{' '}
+                            Asked {formatDateTime(grant.requested_at)} by{' '}
                             <a
                               href={accountHref(CONSOLE_ACCOUNTS_PAGE, grant.requested_by)}
                               className={LINK_CLASS}
@@ -818,18 +836,26 @@ export default function AccountLookupPanel() {
                             ) : (
                               `ticket ${grant.ticket_ref}`
                             )}
+                            {grant.status === 'pending' && accessTimeLeft(grant, now) <= 0 ? (
+                              <span className="block">
+                                Asked for more than {ACCESS_WINDOW_HOURS} hours ago, so it can no
+                                longer be approved. Deny it and make a new request.
+                              </span>
+                            ) : null}
                           </span>
                           <span className="flex gap-2">
                             {grant.status === 'pending' ? (
                               <>
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() => decideGrant(grant, 'approve')}
-                                  className={ACTION_CLASS}
-                                >
-                                  Approve
-                                </button>
+                                {accessTimeLeft(grant, now) > 0 ? (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => decideGrant(grant, 'approve')}
+                                    className={ACTION_CLASS}
+                                  >
+                                    Approve
+                                  </button>
+                                ) : null}
                                 <button
                                   type="button"
                                   disabled={busy}

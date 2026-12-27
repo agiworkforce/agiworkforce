@@ -68,7 +68,7 @@ First run: to confirm
 | 24 | Click "Suspend account" | "is suspended.", for a paid web plan also "Their web plan no longer renews", and the button "Restore" | 40 s |
 | 25 | Click "Restore" | "Restore" the address "?" | 5 s |
 | 26 | Click "Restore account" | "is restored.", and "Their web plan renews again." where the suspension had stopped it | 40 s |
-| 27 | Look at "Support access" | "This account belongs to no workspace, so there is nothing to grant access to.", or the fields with "Request access"; each grant shows "Reason:", "Asked by" with a link to that account, and "Open the case" or the ticket as typed; a waiting grant offers "Approve" and "Deny", a given one "Revoke" | 10 s |
+| 27 | Look at "Support access" | "This account belongs to no workspace, so there is nothing to grant access to.", or the fields with "Request access"; each grant shows "Reason:", "Asked" with the time and a link to the account that asked, and "Open the case" or the ticket as typed; a waiting grant offers "Approve" and "Deny", one older than eight hours only "Deny" and why, a given one "Revoke" | 10 s |
 | 28 | Type `RESET ALL` in "Type RESET ALL USAGE to continue" (hint "RESET ALL USAGE") | "Reset all usage" stays greyed out. Never finish these words | 5 s |
 
 ### Edge cases

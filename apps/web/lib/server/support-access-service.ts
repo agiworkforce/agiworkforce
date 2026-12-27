@@ -3,6 +3,7 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 
 import {
+  DEFAULT_SUPPORT_ACCESS_TTL_MS,
   MAX_SUPPORT_ACCESS_TTL_MS,
   MIN_SUPPORT_ACCESS_REASON_LENGTH,
   SUPPORT_ACCESS_PURPOSES,
@@ -23,6 +24,7 @@ import { caseSenderSql, ownerWroteSignedInSql } from '@/lib/support/tickets/case
 // The scope and purpose lists, and the request bounds below, are the wire
 // contract the console builds its request from; this service enforces them.
 export {
+  DEFAULT_SUPPORT_ACCESS_TTL_MS,
   MAX_SUPPORT_ACCESS_TTL_MS,
   MIN_SUPPORT_ACCESS_REASON_LENGTH,
   SUPPORT_ACCESS_PURPOSES,
@@ -53,7 +55,6 @@ export type SupportAccessStatus = 'pending' | 'approved' | 'denied' | 'revoked' 
 export type SupportAccessEventName =
   'requested' | 'approved' | 'denied' | 'revoked' | 'expired' | 'accessed' | 'refused';
 
-export const DEFAULT_SUPPORT_ACCESS_TTL_MS = 60 * 60_000;
 const MAX_SUPPORT_ACCESS_REASON_LENGTH = 2_000;
 const MIN_TICKET_REF_LENGTH = 3;
 const MAX_TICKET_REF_LENGTH = 128;
@@ -516,10 +517,18 @@ export async function approveSupportAccess(
                 requested_at + make_interval(secs => $4::double precision / 1000)
               )
         where id = $1 and status = 'pending'
+          and requested_at + make_interval(secs => $4::double precision / 1000) > now()
         returning ${GRANT_COLUMNS}`,
       [input.grantId, input.actorUserId, ttlMs, MAX_SUPPORT_ACCESS_TTL_MS],
     );
-    if (!row) throw new SupportAccessRequestError(`Grant ${input.grantId} was not approved.`);
+    // The row is held and pending, so only its age can keep it from being approved.
+    if (!row) {
+      const hours = MAX_SUPPORT_ACCESS_TTL_MS / 3_600_000;
+      throw new SupportAccessRequestError(
+        `This access was asked for more than ${hours} hours ago, and access always ends ` +
+          `${hours} hours after it was asked for. Deny this request and make a new one.`,
+      );
+    }
     await appendEvent(tx, {
       grantId: row.id,
       organizationId: row.organization_id,

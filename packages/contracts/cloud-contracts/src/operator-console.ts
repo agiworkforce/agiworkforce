@@ -147,7 +147,10 @@ export const SUPPORT_ACCESS_PURPOSES = Object.freeze([
 ] as const);
 export type SupportAccessPurpose = (typeof SUPPORT_ACCESS_PURPOSES)[number];
 
+/** Counted from the request, not from the approval. */
 export const MAX_SUPPORT_ACCESS_TTL_MS = 8 * 60 * 60_000;
+/** How long access lasts from its approval when nobody asks for another time. */
+export const DEFAULT_SUPPORT_ACCESS_TTL_MS = 60 * 60_000;
 export const MIN_SUPPORT_ACCESS_REASON_LENGTH = 20;
 
 const SupportAccessRequestSchema = z.object({
