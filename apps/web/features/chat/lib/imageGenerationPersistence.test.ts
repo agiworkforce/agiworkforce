@@ -67,6 +67,28 @@ describe('isTemporaryConversationById', () => {
 });
 
 describe('WEB-IMAGE-CHAT-PERSISTENCE-01: persistImageGenerationUserMessage', () => {
+  it('says that the request only follows the message it names, which another tab may have answered', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(200, { message: { id: USER_MESSAGE_ID } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const save = (parentId?: string) =>
+      persistImageGenerationUserMessage({
+        conversationId: 'conv-1',
+        messageId: USER_MESSAGE_ID,
+        ...(parentId ? { parentId } : {}),
+        content: 'draw a cat',
+        getAuthToken: TOK,
+        updateMessage: vi.fn(),
+      });
+
+    await save(ASSISTANT_MESSAGE_ID);
+    expect(lastRequestBody(fetchMock)).toMatchObject({
+      parentId: ASSISTANT_MESSAGE_ID,
+      continues: true,
+    });
+    await save();
+    expect(lastRequestBody(fetchMock)).not.toHaveProperty('continues');
+  });
+
   beforeEach(() => {
     toastError.mockReset();
     vi.restoreAllMocks();

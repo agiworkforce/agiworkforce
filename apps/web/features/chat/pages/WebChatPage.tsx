@@ -8177,6 +8177,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               content: written,
               ...(hasMetadata ? { metadata } : {}),
               ...parent,
+              continues: turn.role === 'user',
             },
             mediaPersistenceToken(authority),
           ),

@@ -168,6 +168,8 @@ export const FreeOfferingRequestSchema = z.object({
       id: z.string().uuid(),
       metadata: ManagedCloudMessageMetadataSchema.optional().default({}),
       parent_id: z.string().uuid().nullable().optional(),
+      /** `parent_id` is the last message the page shows, not the place of an edit. */
+      continues: z.literal(true).optional(),
     })
     .optional(),
   messages: z

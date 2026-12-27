@@ -5,6 +5,7 @@ import { PostgresDatabaseAdapter, type DatabaseAdapter } from '@agiworkforce/dat
 import {
   ChatSyncPullResponseSchema,
   ChatSyncPushResponseSchema,
+  FreeOfferingRequestSchema,
   SYNC_PROTOCOL_VERSION,
   resolveVisibleThread,
 } from '@agiworkforce/cloud-contracts';
@@ -105,6 +106,8 @@ const { admitConversationTurn } =
 const { readRefusedQuestion } =
   await import('@/app/api/llm/v1/chat/completions/lib/conversation-run-conflict');
 const { DELETE, PATCH } = await import('../../[messageId]/route');
+const { POST: SAVE } = await import('../../route');
+const { persistFreeOfferingUser } = await import('@/lib/server/persist-free-offering-user');
 const { POST: POST_BULK } = await import('../../bulk/route');
 const { GET } = await import('../../../route');
 const { persistAssistantTurn } =
@@ -1170,6 +1173,64 @@ describe.skipIf(!live)('a question from a page that is behind the chat', () => {
       expect(await chat.shown()).toEqual({ page: whole, pull: whole });
     });
   });
+
+  /** What a page sends to save a question whose turn was refused, and a free model's turn. */
+  const waysToSave: Array<
+    [name: string, save: (chat: Chat, id: string, parentId: string) => Promise<void>]
+  > = [
+    [
+      'the page saves itself',
+      async (chat, id, parentId) => {
+        const response = await SAVE(
+          new NextRequest(
+            `https://agiworkforce.com/api/chat/conversations/${chat.conversationId}/messages`,
+            {
+              method: 'POST',
+              body: JSON.stringify({ id, role: 'user', content: id, parentId, continues: true }),
+            },
+          ),
+          { params: Promise.resolve({ id: chat.conversationId }) },
+        );
+        expect(response.status).toBe(200);
+      },
+    ],
+    [
+      'a free model is asked',
+      async (chat, id, parentId) => {
+        const request = FreeOfferingRequestSchema.parse({
+          model: 'qa-offering',
+          conversation_id: chat.conversationId,
+          assistant_message_id: randomUUID(),
+          user_message: { id, parent_id: parentId, continues: true },
+          messages: [{ role: 'user', content: id }],
+        });
+        expect(
+          await persistFreeOfferingUser({
+            db: scope.db!,
+            userId: scope.userId,
+            organizationId: null,
+            conversationId: chat.conversationId,
+            messages: request.messages,
+            userMessage: request.user_message!,
+          }),
+        ).toBeNull();
+      },
+    ],
+  ];
+
+  it.each(waysToSave)(
+    'does not hide the answer another tab waits for when %s',
+    async (_name, saveQuestion) => {
+      await withChat(TWO_ANSWERS.slice(0, 3), 'a1b', async (chat) => {
+        await chat.send('long', 'user', continuing(chat, 'a1b'));
+        await saveQuestion(chat, chat.id('refused'), chat.id('a1b'));
+        await chat.send('limit', 'assistant', { parentId: chat.id('refused') });
+        await chat.answer('answerLong', 'long');
+        const whole = ['q1', 'a1b', 'long', 'answerLong', 'refused', 'limit'];
+        expect(await chat.shown()).toEqual({ page: whole, pull: whole });
+      });
+    },
+  );
 
   it('stays in the version the person reads', async () => {
     await withChat([...SIRI, ['a1b', 'assistant', 'q1']], 'a1b', async (chat) => {

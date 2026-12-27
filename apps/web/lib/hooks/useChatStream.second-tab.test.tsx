@@ -305,6 +305,50 @@ describe('the place a message names', () => {
     expect(question(sent)).not.toHaveProperty('continues');
   });
 
+  const tooMany = () =>
+    json({ error: { code: 'concurrent_turn_limit_reached', message: 'One at a time.' } }, 429);
+  const savedQuestion = (sent: Sent[]) =>
+    savedMessages(sent).find(({ body }) => body['role'] === 'user')?.body;
+
+  it('is only the last one shown for a message the page saves itself, and its place for an edit', async () => {
+    open(VERSIONS, A1B);
+    const sent = serve(tooMany);
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('go on', { conversationId: CHAT.id });
+    });
+    expect(savedQuestion(sent)).toMatchObject({ parentId: A1B, continues: true });
+
+    open(VERSIONS, A1B);
+    sent.length = 0;
+    await act(async () => {
+      await result.current.sendMessage('go on, edited', {
+        conversationId: CHAT.id,
+        userMessageParentId: A1B,
+      });
+    });
+    expect(savedQuestion(sent)).toMatchObject({ parentId: A1B });
+    expect(savedQuestion(sent)).not.toHaveProperty('continues');
+  });
+
+  it('is only the last one shown for a message whose turn was stopped before it was answered', async () => {
+    open(VERSIONS, A1B);
+    let refuse = (_error: unknown): void => undefined;
+    const sent = serve(() => new Promise<Response>((_resolve, reject) => (refuse = reject)));
+    const { result } = renderHook(() => useChatStream());
+    let turn: Promise<boolean> = Promise.resolve(false);
+    await act(async () => {
+      turn = result.current.sendMessage('go on', { conversationId: CHAT.id });
+      await vi.waitFor(() => expect(question(sent)).toBeDefined());
+    });
+    await act(async () => {
+      result.current.stopGeneration(CHAT.id);
+      refuse(new DOMException('stopped', 'AbortError'));
+      await turn;
+    });
+    expect(savedQuestion(sent)).toMatchObject({ parentId: A1B, continues: true });
+  });
+
   it('is the question for an answer that was stopped, in a chat without versions too', async () => {
     open(LINE);
     let stop = (): void => undefined;

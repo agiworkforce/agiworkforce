@@ -309,7 +309,7 @@ describe('MOBILE-CLOUD-TURN-PERSISTENCE-01, a threaded chat whose last answer th
       conversation_id: CONV_A,
       assistant_message_id: answer.id,
       assistant_parent_id: question.id,
-      user_message: { id: question.id, parent_id: parentId },
+      user_message: { id: question.id, parent_id: parentId, continues: true },
     });
   }
 
@@ -564,6 +564,23 @@ describe('MOBILE-CLOUD-TURN-PERSISTENCE-01, a threaded chat whose last answer th
       for (const release of heldPushes.splice(0)) release();
       await until(() => useCloudSyncStateStore.getState().status !== 'syncing');
       useChatAppModeStore.getState().setAppMode('local');
+    });
+
+    it('tells the Free route that a question only follows the last one shown, and that an edit has its own place', async () => {
+      await runFreeTurn();
+      expect(sentBody()).toMatchObject({ user_message: { parent_id: LEAF, continues: true } });
+
+      jest.spyOn(managedCloudChat, 'saveMessage').mockResolvedValue({ id: 'saved' } as never);
+      mockStreamChat.mockImplementationOnce(async (_request, callbacks) =>
+        answerThenFinish(callbacks, 'Free answer again.'),
+      );
+      await useChatExecutionStore
+        .getState()
+        .sendMessage(CONV_A, 'Edited question.', readyFreeQuotaChatModel(), undefined, {
+          branchParentId: LEAF,
+        });
+      expect(sentBody(1)).toMatchObject({ user_message: { parent_id: LEAF } });
+      expect(sentBody(1)['user_message']).not.toHaveProperty('continues');
     });
 
     it('keeps a paid follow-up to a Free answer with the sync push while that answer waits for its push', async () => {

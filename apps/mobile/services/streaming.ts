@@ -610,6 +610,8 @@ interface InitialStreamRequest extends WorkspaceBoundRequest {
     id: string;
     metadata?: Record<string, unknown>;
     parent_id?: string | null;
+    /** `parent_id` is the last message this phone shows, not the place of an edit. */
+    continues?: true;
   };
   /** False is a switch nobody touched; a picked off on a model that starts on is the object. */
   thinking?: boolean | { type: 'disabled' };
@@ -678,6 +680,8 @@ export interface FreeQuotaStreamRequest extends WorkspaceBoundRequest {
     id: string;
     metadata?: Record<string, unknown>;
     parent_id?: string | null;
+    /** `parent_id` is the last message this phone shows, not the place of an edit. */
+    continues?: true;
   };
   messages: Array<{
     role: 'system' | 'user' | 'assistant';

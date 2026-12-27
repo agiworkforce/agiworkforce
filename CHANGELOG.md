@@ -236,6 +236,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A message that was sent again because the connection dropped is never removed while its answer is being written.
 - A message you corrected before it reached the server no longer comes back in its old wording after a reload.
 - The offer to run Deep Research shows again under an answer that could use it. It goes once you use it, and stays when the research cannot start because another tab is being answered.
+- On Free, a message sent from a second tab during an answer no longer hides that answer in a chat with versions. A message from a phone that is behind no longer hides a newer one either.
 - Going back to a tab shows at once what another tab or device added, changed or deleted in the chat. A message sent from a tab that was behind follows the newest one instead of hiding it, and one sent under a deleted version follows what is left.
 - An answer you stop stays under its question when another tab edited an earlier message meanwhile.
 - Continue on an answer no longer writes an error into it when another tab is being answered.

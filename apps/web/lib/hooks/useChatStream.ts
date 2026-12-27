@@ -968,6 +968,8 @@ async function saveMessageToDb(
      * parent already counts as being saved.
      */
     parentId?: string | null | (() => Promise<string | null | undefined>);
+    /** `parentId` is only the last message this page shows, and not the place of an edit. */
+    continues?: boolean;
   },
   getAuthToken: AuthTokenProvider,
   options: SaveRetryOptions = {},
@@ -1001,6 +1003,7 @@ async function saveMessageToDb(
         // Null is a value the route reads, not an omission: it is the only way
         // to say "root sibling" rather than "continue from the leaf".
         ...(parentId === undefined ? {} : { parentId }),
+        ...(parentId && message.continues ? { continues: true } : {}),
       },
       options,
     );
@@ -5733,6 +5736,7 @@ export function useChatStream(
               asked?.parentId === undefined
                 ? undefined
                 : await sentParentId(conversationId, asked.parentId),
+            continues: !questionVersions.has(userMessageId),
           }
         : null;
 
@@ -5919,7 +5923,7 @@ export function useChatStream(
                     ...(questionToSave.parentId === undefined
                       ? {}
                       : { parent_id: questionToSave.parentId }),
-                    ...(questionToSave.parentId && !questionVersions.has(questionToSave.id)
+                    ...(questionToSave.parentId && questionToSave.continues
                       ? { continues: true }
                       : {}),
                     ...(options.replacesMessageIds?.length
@@ -7698,6 +7702,7 @@ interface StreamErrorContext {
     content: string;
     metadata?: MessageMetadata;
     parentId?: string | null;
+    continues?: boolean;
   };
   /** The completions route answered, so it has already saved the user message. */
   userMessageAccepted?: boolean;
@@ -7791,6 +7796,7 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
           content: ctx.userMessage.content,
           metadata: ctx.userMessage.metadata,
           ...(ctx.userMessage.parentId !== undefined ? { parentId: ctx.userMessage.parentId } : {}),
+          ...(ctx.userMessage.continues ? { continues: true } : {}),
         },
         getAuthToken,
       ).then(
@@ -7884,6 +7890,7 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
           content: question.content,
           metadata: usageRefusal ? { ...question.metadata, ...usageRefusal } : question.metadata,
           ...(question.parentId !== undefined ? { parentId: question.parentId } : {}),
+          ...(ctx.userMessage?.continues ? { continues: true } : {}),
         },
         getAuthToken,
       );
