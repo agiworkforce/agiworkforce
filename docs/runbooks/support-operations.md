@@ -279,7 +279,9 @@ in the product.
   thread, the lists, the review list and the history. A case such a person
   opened is headed "About" the account it names, with the address they gave
   under "Who sent this" and the account apart under "Account this is about".
-  The account holder's messenger does not say "You" of them either.
+  The account holder's messenger does not say "You" of them either. A visitor's
+  words read as a visitor's, and the alert says "Reply waiting" for both. A
+  ticket such a person opened is no consent to staff access to a workspace.
 - **Email.** Nothing in the product verifies who sent an email. Ask for the
   **User ID**, and the **Organization ID** for a workspace question, from
   Settings, Account; they locate the account and grant nothing.
