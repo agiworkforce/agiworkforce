@@ -125,6 +125,17 @@ describe('WorkspaceRoles', () => {
     expect(screen.getByText(/Read-only: opens what the workspace shares/)).toBeInTheDocument();
   });
 
+  it('counts what a role may do and lists it one under the other once it is opened', () => {
+    withRoles({ roles: [auditor] });
+    render(<WorkspaceRoles />);
+
+    const count = screen.getByText('2 permissions');
+    const fold = count.closest('details')!;
+    expect(fold).not.toHaveAttribute('open');
+    expect(within(fold).getAllByRole('listitem', { hidden: true })).toHaveLength(2);
+    expect(fold.textContent).not.toContain(', ');
+  });
+
   it('only lets an admin grant permissions they hold when creating a role', () => {
     withRoles();
     render(<WorkspaceRoles />);

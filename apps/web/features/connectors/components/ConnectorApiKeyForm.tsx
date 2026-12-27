@@ -129,7 +129,7 @@ export function ConnectorApiKeyForm({
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-border/80 px-3 py-3 text-xs text-muted-foreground">
+      <div className="flex items-center gap-2 rounded-lg border border-border px-3 py-3 text-xs text-muted-foreground">
         <Spinner size="sm" aria-label={LOADING_LABEL} />
         {LOADING_LABEL}
       </div>
@@ -140,12 +140,12 @@ export function ConnectorApiKeyForm({
     return (
       <div
         role="alert"
-        className="rounded-lg border border-border/80 px-3 py-3 text-xs text-muted-foreground"
+        className="rounded-lg border border-border px-3 py-3 text-xs text-muted-foreground"
       >
         <p>{loadError ?? LOAD_FAILED_COPY}</p>
         <button
           type="button"
-          className="mt-2 font-medium text-foreground underline"
+          className="mt-2 font-medium text-[var(--chat-accent-primary-text)] underline"
           onClick={() => setAttempt((value) => value + 1)}
         >
           {RETRY_LABEL}
@@ -159,7 +159,7 @@ export function ConnectorApiKeyForm({
     return (
       <div
         role="status"
-        className="space-y-2 rounded-lg border border-border/80 px-3 py-3 text-xs text-muted-foreground"
+        className="space-y-2 rounded-lg border border-border px-3 py-3 text-xs text-muted-foreground"
       >
         <p className="font-medium text-foreground">
           {CONNECTED_PREFIX} {saved.toolCount} {TOOLS_SUFFIX}.
@@ -182,7 +182,7 @@ export function ConnectorApiKeyForm({
   return (
     <form
       onSubmit={submit}
-      className="space-y-3 rounded-lg border border-border/80 px-3 py-3 text-xs"
+      className="space-y-3 rounded-lg border border-border px-3 py-3 text-xs"
       aria-label={`${spec.name} ${API_KEY_LABEL}`}
     >
       <div className="space-y-1">
@@ -209,7 +209,7 @@ export function ConnectorApiKeyForm({
             href={spec.documentationUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-block font-medium text-foreground underline"
+            className="inline-block font-medium text-[var(--chat-accent-primary-text)] underline"
           >
             {DOCUMENTATION_LABEL}
           </a>

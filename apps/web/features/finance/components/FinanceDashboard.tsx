@@ -10,7 +10,8 @@ import {
   type FinanceOverviewPeriod,
   type FinanceOverviewResponse,
 } from '@agiworkforce/cloud-contracts';
-import { Spinner } from '@agiworkforce/ui';
+import { cn } from '@shared/lib/utils';
+import { Spinner, PageFrame, PageHeader, TAB_LIST_CLASS, tabClass } from '@agiworkforce/ui';
 import { toUserMessage } from '@/lib/user-error-message';
 import { LinkedBanks } from './LinkedBanks';
 
@@ -75,7 +76,7 @@ function Notice({ children }: { children: React.ReactNode }) {
   return (
     <div
       role="status"
-      className="rounded-lg border border-border/60 bg-card px-5 py-4 text-sm text-foreground"
+      className="rounded-lg border border-border bg-card px-5 py-4 text-sm text-foreground"
     >
       {children}
     </div>
@@ -127,7 +128,7 @@ function Summary({ overview }: { overview: ReadyOverview }) {
   return (
     <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       {tiles.map((tile) => (
-        <div key={tile.label} className="rounded-lg border border-border/60 bg-card px-4 py-3">
+        <div key={tile.label} className="rounded-lg border border-border bg-card px-4 py-3">
           <dt className="text-xs text-muted-foreground">{tile.label}</dt>
           <dd className="mt-1 text-xl font-semibold tabular-nums text-foreground">{tile.value}</dd>
         </div>
@@ -142,7 +143,7 @@ function Accounts({ accounts }: { accounts: readonly FinanceAccount[] }) {
       <h2 id="finance-accounts" className="text-sm font-semibold text-foreground">
         Accounts
       </h2>
-      <ul className="divide-y divide-border/60 rounded-lg border border-border/60 bg-card">
+      <ul className="divide-y divide-border rounded-lg border border-border bg-card">
         {accounts.map((account) => (
           <li
             key={account.accountId}
@@ -183,7 +184,7 @@ function SpendingByCategory({ overview }: { overview: ReadyOverview }) {
       {overview.spending.byCategory.length === 0 ? (
         <p className="text-sm text-muted-foreground">No spending in this period.</p>
       ) : (
-        <ul className="space-y-2 rounded-lg border border-border/60 bg-card px-4 py-3">
+        <ul className="space-y-2 rounded-lg border border-border bg-card px-4 py-3">
           {overview.spending.byCategory.map((entry) => (
             <li key={entry.category} className="space-y-1">
               <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -216,7 +217,7 @@ function ByMonth({ overview }: { overview: ReadyOverview }) {
       <h2 id="finance-months" className="text-sm font-semibold text-foreground">
         By month
       </h2>
-      <div className="overflow-x-auto rounded-lg border border-border/60 bg-card">
+      <div className="overflow-x-auto rounded-lg border border-border bg-card">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-start text-xs text-muted-foreground">
@@ -233,7 +234,7 @@ function ByMonth({ overview }: { overview: ReadyOverview }) {
           </thead>
           <tbody>
             {overview.spending.byMonth.map((entry) => (
-              <tr key={entry.month} className="border-t border-border/60">
+              <tr key={entry.month} className="border-t border-border">
                 <td className="px-4 py-2 text-foreground">{monthLabel(entry.month)}</td>
                 <td className="px-4 py-2 text-end tabular-nums text-foreground">
                   {money(entry.spending, overview.currency)}
@@ -260,7 +261,7 @@ function RecentTransactions({ overview }: { overview: ReadyOverview }) {
       {overview.recent.length === 0 ? (
         <p className="text-sm text-muted-foreground">No transactions in this period.</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border/60 bg-card">
+        <div className="overflow-x-auto rounded-lg border border-border bg-card">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-start text-xs text-muted-foreground">
@@ -282,7 +283,7 @@ function RecentTransactions({ overview }: { overview: ReadyOverview }) {
               {overview.recent.map((transaction, index) => (
                 <tr
                   key={`${transaction.accountId}:${transaction.date}:${index}`}
-                  className="border-t border-border/60"
+                  className="border-t border-border"
                 >
                   <td className="whitespace-nowrap px-4 py-2 text-muted-foreground">
                     {dayLabel(transaction.date)}
@@ -291,7 +292,7 @@ function RecentTransactions({ overview }: { overview: ReadyOverview }) {
                     <span className="block max-w-xs truncate">{transaction.description}</span>
                     <span className="block text-xs text-muted-foreground">
                       {accounts.get(transaction.accountId)?.name ?? ''}
-                      {transaction.pending ? ' · Pending' : ''}
+                      {transaction.pending ? ', pending' : ''}
                     </span>
                   </td>
                   <td className="px-4 py-2 text-muted-foreground">
@@ -351,18 +352,16 @@ export function FinanceDashboard() {
   const overview = state.kind === 'loaded' ? state.overview : null;
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold text-foreground">Finances</h1>
-        <p className="text-sm text-muted-foreground">
-          A read-only view of your banks through Plaid. Nothing here can move money.
-        </p>
-      </header>
+    <PageFrame>
+      <PageHeader
+        title="Finances"
+        description="A read-only view of your banks through Plaid. Nothing here can move money."
+      />
 
       <div
         role="group"
         aria-labelledby={periodLabelId}
-        className="flex flex-wrap items-center gap-2"
+        className={cn(TAB_LIST_CLASS, 'flex flex-wrap')}
       >
         <span id={periodLabelId} className="sr-only">
           Period
@@ -373,11 +372,7 @@ export function FinanceDashboard() {
             type="button"
             aria-pressed={period === option}
             onClick={() => setPeriod(option)}
-            className={
-              period === option
-                ? 'min-h-9 rounded-md border border-foreground bg-foreground px-3 text-sm font-medium text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-                : 'min-h-9 rounded-md border border-border px-3 text-sm text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-            }
+            className={tabClass(period === option)}
           >
             {PERIOD_LABELS[option]}
           </button>
@@ -403,6 +398,6 @@ export function FinanceDashboard() {
       ) : overview ? (
         <StateNotice overview={overview} />
       ) : null}
-    </div>
+    </PageFrame>
   );
 }

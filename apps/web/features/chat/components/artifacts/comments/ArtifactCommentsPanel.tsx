@@ -35,7 +35,7 @@ function AnchorQuote({
           ? anchor.text || anchor.selector
           : 'Whole artifact';
   const slideNote =
-    anchor.kind === 'text' && anchor.slide !== undefined ? `Slide ${anchor.slide + 1} · ` : '';
+    anchor.kind === 'text' && anchor.slide !== undefined ? `Slide ${anchor.slide + 1}, ` : '';
   const content = (
     <span className="line-clamp-2 text-start text-xs text-muted-foreground">
       {slideNote}
@@ -96,7 +96,7 @@ function CommentComposer({
         aria-label={placeholder}
         autoFocus={autoFocus}
         rows={2}
-        className="min-h-11 w-full resize-y rounded-lg border border-border/60 bg-background px-2.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="min-h-11 w-full resize-y rounded-lg border border-border bg-background px-2.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
       <div className="flex justify-end gap-1">
         {onCancel ? (
@@ -144,7 +144,7 @@ function ThreadCard({
   return (
     <li
       className={cn(
-        'flex flex-col gap-2 rounded-xl border border-border/50 bg-card p-3',
+        'flex flex-col gap-2 rounded-xl border border-border bg-card p-3',
         resolved && 'opacity-70',
       )}
       data-testid="artifact-comment-thread"
@@ -289,11 +289,11 @@ export function ArtifactCommentsPanel({
 
   return (
     <aside
-      className="absolute inset-y-0 end-0 z-[var(--z-content-raised)] flex w-full max-w-sm flex-col border-s border-border/40 bg-background shadow-e2"
+      className="absolute inset-y-0 end-0 z-[var(--z-content-raised)] flex w-full max-w-sm flex-col border-s border-border bg-background shadow-e2"
       aria-label={COMMENTS_LABEL}
       data-testid="artifact-comments-panel"
     >
-      <div className="flex shrink-0 items-center gap-2 border-b border-border/30 px-3 py-2">
+      <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
         <MessageSquare className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
         <h3 className="flex-1 text-sm font-semibold text-foreground">{COMMENTS_LABEL}</h3>
         {resolvedCount > 0 ? (
@@ -366,7 +366,7 @@ export function ArtifactCommentsPanel({
             <button
               type="button"
               onClick={() => void load()}
-              className="min-h-11 rounded-md px-2 text-sm text-foreground underline sm:min-h-8"
+              className="min-h-11 rounded-md px-2 text-sm text-[var(--chat-accent-primary-text)] underline sm:min-h-8"
             >
               Try again
             </button>

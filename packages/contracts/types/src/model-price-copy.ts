@@ -34,5 +34,5 @@ export function formatModelPriceInCredits(
     ...(cachedUsdPerMillionTokens === undefined
       ? []
       : [perMillion(cachedUsdPerMillionTokens, 'cached')]),
-  ].join(' · ');
+  ].join(', ');
 }

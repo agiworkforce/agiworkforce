@@ -45,7 +45,7 @@ export function ArtifactChangesReview({
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="artifact-changes-review">
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border/30 px-4 py-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2">
         <p className="flex-1 text-xs text-muted-foreground" role="status">
           Version {toVersion} against version {fromVersion}: {review.changeCount}{' '}
           {review.changeCount === 1 ? 'change' : 'changes'}, keeping {kept}
@@ -117,7 +117,7 @@ export function ArtifactChangesReview({
                   aria-label={
                     isUndone ? `Keep change ${piece.index + 1}` : `Undo change ${piece.index + 1}`
                   }
-                  className="mx-0.5 inline-flex h-6 w-6 translate-y-1 items-center justify-center rounded-compact border border-border/60 text-muted-foreground hover:bg-[var(--chat-surface-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="mx-0.5 inline-flex h-6 w-6 translate-y-1 items-center justify-center rounded-compact border border-border text-muted-foreground hover:bg-[var(--chat-surface-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   data-testid={`artifact-review-toggle-${piece.index}`}
                 >
                   {isUndone ? (

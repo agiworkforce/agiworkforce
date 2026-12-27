@@ -51,13 +51,14 @@ export function Tools({
   standing: {
     title: string;
     body: ReactNode;
-    more: ReactNode;
-    tool: string;
-    waiting: string;
-    notice: string;
-    highNotice: string;
-    answers: readonly CardAnswer[];
-    highAnswers: readonly CardAnswer[];
+    also: ReactNode;
+    reason: string;
+    leavesReason: string;
+    deny: CardAnswer;
+    allow: CardAnswer;
+    chat: CardAnswer;
+    write: CardAnswer;
+    more: string;
   };
   saved: {
     title: string;
@@ -109,28 +110,29 @@ export function Tools({
           </h2>
           <div className={styles['cards']}>
             <ApprovalCard
-              label="Example approval with three answers"
-              tool={standing.tool}
-              waiting={standing.waiting}
-              notice={standing.notice}
-              request={'{\n  "path": "q3-launch-summary.md"\n}'}
-              answers={standing.answers}
-              again="Ask again"
+              label="Example question about a file"
+              question="Write File?"
+              reason={standing.reason}
+              change={{ path: 'q3-launch-summary.md', content: 'Q3 launch summary' }}
+              deny={standing.deny}
+              allow={standing.allow}
+              further={[standing.chat, standing.write]}
+              words={{ more: standing.more, again: 'Ask again' }}
             />
             <ApprovalCard
-              label="Example high-risk approval with two answers"
-              high
-              tool="Send message"
-              waiting={standing.waiting}
-              notice={standing.highNotice}
-              request={'{\n  "to": "press@example.com",\n  "body": "Q3 launch summary"\n}'}
-              answers={standing.highAnswers}
-              again="Ask again"
+              label="Example question about private data"
+              question="Send message?"
+              reason={standing.leavesReason}
+              change={{ to: 'press@example.com', body: 'Q3 launch summary' }}
+              deny={standing.deny}
+              allow={standing.allow}
+              further={[standing.write]}
+              words={{ more: standing.more, again: 'Ask again' }}
             />
           </div>
           <div className={styles['standingBody']}>
             <p>{standing.body}</p>
-            <p>{standing.more}</p>
+            <p>{standing.also}</p>
           </div>
           <Act className={styles['inChat']}>
             <Window shared>

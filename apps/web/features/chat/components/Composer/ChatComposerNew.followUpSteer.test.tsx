@@ -126,6 +126,24 @@ describe('one-message override on MAIN follow-up behavior', () => {
     await send('go');
     await waitFor(() => expect(steer).toHaveBeenCalledWith('go'));
   });
+  it.each([
+    ['queue', 'Add a message. It waits until this is done.'],
+    ['steer', 'Add a message'],
+  ] as const)('%s setting: the empty box says what happens to a message', (behavior, words) => {
+    useSettingsStore.setState({ followUpBehavior: behavior });
+    streamRun();
+    render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        onStop={vi.fn()}
+        isLoading
+        isGenerating
+        conversationId="c1"
+        onSteerQueuedMessage={vi.fn()}
+      />,
+    );
+    expect(field()).toHaveAttribute('placeholder', words);
+  });
   it('steer setting: Cmd/Ctrl+Shift+Enter keeps this one queued', async () => {
     useSettingsStore.setState({ followUpBehavior: 'steer' });
     streamRun();

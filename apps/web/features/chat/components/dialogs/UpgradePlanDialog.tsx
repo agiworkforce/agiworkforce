@@ -298,8 +298,8 @@ function PlanCardView(props: PlanCardViewProps) {
       data-testid={`plan-card-${plan.id}`}
       data-recommended={recommended || undefined}
       className={cn(
-        'relative flex flex-col rounded-2xl border bg-background p-4 sm:p-5',
-        recommended ? 'border-primary/40' : 'border-border/60',
+        'relative flex flex-col rounded-2xl border border-border p-4 sm:p-5',
+        recommended ? 'bg-muted' : 'bg-card',
       )}
     >
       <div className="mb-3">
@@ -322,7 +322,7 @@ function PlanCardView(props: PlanCardViewProps) {
 
       {plan.seats.length > 0 ? (
         <div className="mb-4">
-          <ul className="divide-y divide-border/60 border-y border-border/60">
+          <ul className="divide-y divide-border border-y border-border">
             {plan.seats.map((seat) => (
               <li key={seat.type} className="space-y-0.5 py-3">
                 <h4 className="text-sm font-medium text-foreground">{seat.name}</h4>
@@ -450,7 +450,7 @@ export function UpgradePlanDialog({
         className={cn(
           // One height cap for the whole card: the plans scroll and the footer
           // with the refund and compare links stays inside the viewport.
-          'flex max-h-[min(90dvh,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden border-border/70 bg-background p-0 sm:rounded-2xl',
+          'flex max-h-[min(90dvh,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden border-border bg-background p-0 sm:rounded-2xl',
           showAll ? 'w-[min(98vw,56rem)]' : 'w-[min(94vw,38rem)]',
         )}
         closeLabel="Close upgrade plan dialog"
@@ -487,7 +487,7 @@ export function UpgradePlanDialog({
 
           {showAll ? (
             <div
-              className="mb-5 inline-flex rounded-full border border-border/60 p-1"
+              className="mb-5 inline-flex rounded-compact border border-border p-1"
               role="group"
               aria-label={t('audienceLabel')}
             >
@@ -498,7 +498,7 @@ export function UpgradePlanDialog({
                   aria-pressed={audience === option}
                   onClick={() => setAudienceChoice(option)}
                   className={cn(
-                    'rounded-full px-4 py-1.5 text-sm font-medium',
+                    'rounded-md px-4 py-1.5 text-sm font-medium',
                     audience === option
                       ? 'bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:text-foreground',
@@ -577,7 +577,7 @@ export function UpgradePlanDialog({
 
         <div
           data-testid="upgrade-dialog-footer"
-          className="shrink-0 border-t border-border/60 px-6 py-3 text-sm text-muted-foreground"
+          className="shrink-0 border-t border-border px-6 py-3 text-sm text-muted-foreground"
         >
           <p className="flex justify-center gap-x-6 whitespace-nowrap">
             <a

@@ -49,7 +49,7 @@ First run: to confirm
 | 17 | Switch to the owner window | That window is in front, the share window still open | 5 s |
 | 18 | Choose "Can edit" in the member's row | The box (read aloud "Access for" and the name) reads "Can edit" and a notice says "Access updated" | 10 s |
 | 19 | Switch to the member window | That window is in front | 5 s |
-| 20 | Reload | The label reads "Shared with you · you can edit" | 20 s |
+| 20 | Reload | The label reads "Shared with you, you can edit" | 20 s |
 | 21 | Click the three dots at the top right | "Share" and "Project settings", but no "Pin project" | 3 s |
 | 22 | Click "Project settings" | The window has "Save" but no "Delete project", "Duplicate", "Export" or "Personalization": those stay with the owner | 5 s |
 | 23 | Click the x at the top right of the window | The window closes | 3 s |

@@ -20,6 +20,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   Spinner,
+  Button,
+  EmptyState,
+  PageFrame,
+  PageHeader,
 } from '@agiworkforce/ui';
 
 type SortMode = 'updated' | 'created' | 'name' | 'starred';
@@ -162,165 +166,84 @@ export default function ProjectsPage() {
     <WebAppShell>
       <section
         data-design="agi"
-        className="px-8 py-12 max-md:px-4 max-md:pt-6"
         style={{
           minHeight: '100%',
           background: 'hsl(var(--background))',
           color: 'hsl(var(--foreground))',
         }}
       >
-        <div
-          style={{
-            maxWidth: 1024,
-            margin: '0 auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 'var(--space-5)',
-          }}
-        >
-          {/* Page header with sort control */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              justifyContent: 'space-between',
-              gap: 'var(--space-4)',
-              flexWrap: 'wrap',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 'var(--space-2)',
-                flex: '1 1 260px',
-                minWidth: 0,
-              }}
-            >
-              <h1
-                className="max-md:leading-[1.2]"
-                style={{
-                  fontFamily: 'var(--sans)',
-                  fontSize: 28,
-                  fontWeight: 500,
-                  color: 'var(--agi-ink)',
-                  margin: 0,
-                }}
-              >
-                Projects
-              </h1>
-              <p
-                style={{
-                  fontSize: 14,
-                  color: 'var(--agi-ink-2)',
-                  margin: 0,
-                  maxWidth: 640,
-                  lineHeight: 1.55,
-                }}
-              >
-                Keep related chats, files and instructions together.
-              </p>
-            </div>
-
-            {/* Hidden on the gallery branch, which ships its own New button. */}
-            {!useGallery && projectStatus === 'ready' && (
-              <button
-                type="button"
-                data-testid="projects-new-btn"
-                onClick={() => setCreateOpen(true)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 'var(--space-2)',
-                  padding: 'var(--space-2) var(--space-4)',
-                  border: '1px solid transparent',
-                  borderRadius: 'var(--corner-pill)',
-                  background: 'var(--color-primary)',
-                  color: 'var(--color-primary-foreground)',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                }}
-              >
-                New project
-              </button>
-            )}
-
-            {/* Show archived toggle */}
-            {(showArchived || archivedProjects.length > 0) && (
-              <button
-                type="button"
-                data-testid="projects-show-archived-btn"
-                onClick={() => setShowArchived((v) => !v)}
-                aria-pressed={showArchived}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 'var(--space-2)',
-                  padding: 'var(--space-2) var(--space-4)',
-                  border: '1px solid var(--agi-rule-strong)',
-                  borderRadius: 'var(--corner-pill)',
-                  background: showArchived ? 'var(--agi-rule)' : 'transparent',
-                  color: 'var(--agi-ink-2)',
-                  fontSize: 12,
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                }}
-              >
-                {showArchived ? 'Active projects' : `Archived (${archivedProjects.length})`}
-              </button>
-            )}
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  data-testid="projects-sort-btn"
-                  className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--agi-rule-strong)] bg-transparent px-3.5 py-[7px] text-xs font-medium text-[var(--agi-ink-2)] transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                >
-                  <span>Sort: {SORT_LABELS[sortMode]}</span>
-                  <ChevronDown className="h-3 w-3 opacity-60" aria-hidden="true" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="min-w-[180px]"
-                aria-label="Sort projects by"
-              >
-                {(Object.entries(SORT_LABELS) as [SortMode, string][]).map(([mode, label]) => (
-                  <DropdownMenuItem
-                    key={mode}
-                    data-testid={`projects-sort-${mode}`}
-                    onSelect={() => setSortMode(mode)}
-                    className="flex items-center justify-between gap-3 text-[13px]"
+        <PageFrame>
+          <PageHeader
+            title="Projects"
+            description="Keep related chats, files and instructions together."
+            actions={
+              <>
+                {(showArchived || archivedProjects.length > 0) && (
+                  <Button
+                    variant="outline"
+                    data-testid="projects-show-archived-btn"
+                    className="pointer-coarse:min-h-11"
+                    onClick={() => setShowArchived((v) => !v)}
+                    aria-pressed={showArchived}
                   >
-                    <span
-                      className={sortMode === mode ? 'font-semibold text-foreground' : undefined}
+                    {showArchived ? 'Active projects' : `Archived (${archivedProjects.length})`}
+                  </Button>
+                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      data-testid="projects-sort-btn"
+                      className="pointer-coarse:min-h-11"
                     >
-                      {label}
-                    </span>
-                    {sortMode === mode && (
-                      <Check
-                        className="h-3.5 w-3.5 text-[var(--color-primary)]"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+                      <span>Sort: {SORT_LABELS[sortMode]}</span>
+                      <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    className="min-w-[180px]"
+                    aria-label="Sort projects by"
+                  >
+                    {(Object.entries(SORT_LABELS) as [SortMode, string][]).map(([mode, label]) => (
+                      <DropdownMenuItem
+                        key={mode}
+                        data-testid={`projects-sort-${mode}`}
+                        onSelect={() => setSortMode(mode)}
+                        className="flex items-center justify-between gap-3 text-[13px]"
+                      >
+                        <span
+                          className={
+                            sortMode === mode ? 'font-semibold text-foreground' : undefined
+                          }
+                        >
+                          {label}
+                        </span>
+                        {sortMode === mode && (
+                          <Check
+                            className="h-3.5 w-3.5 text-[var(--color-primary)]"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                {/* The gallery ships its own New button. */}
+                {!useGallery && projectStatus === 'ready' && (
+                  <Button
+                    data-testid="projects-new-btn"
+                    className="pointer-coarse:min-h-11"
+                    onClick={() => setCreateOpen(true)}
+                  >
+                    New project
+                  </Button>
+                )}
+              </>
+            }
+          />
 
-          <section
-            style={{
-              padding: 'var(--space-1) 0 0',
-              minHeight: 320,
-            }}
-          >
+          <section style={{ minHeight: 320 }}>
             {projectStatus === 'loading' || projectStatus === 'idle' ? (
               <div
                 role="status"
@@ -343,7 +266,7 @@ export default function ProjectsPage() {
                   style={{
                     padding: 'var(--space-2) var(--space-4)',
                     border: '1px solid var(--agi-rule-strong)',
-                    borderRadius: 'var(--corner-pill)',
+                    borderRadius: 'var(--corner-field)',
                     background: 'transparent',
                     color: 'var(--agi-ink-2)',
                     fontSize: 12,
@@ -388,52 +311,25 @@ export default function ProjectsPage() {
             ) : (
               <div>
                 {displayProjects.length === 0 ? (
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 'var(--space-2)',
-                      padding: 'var(--space-7) var(--space-4)',
-                      textAlign: 'center',
-                    }}
-                  >
-                    <p style={{ fontSize: 14, color: 'var(--agi-ink-2)', margin: 0 }}>
-                      {showArchived ? 'No archived projects.' : 'No projects yet.'}
-                    </p>
-                    {!showArchived && (
-                      <>
-                        <p
-                          style={{
-                            fontSize: 12,
-                            color: 'var(--agi-ink-2)',
-                            margin: 0,
-                          }}
-                        >
-                          Group conversations, attach files, and share instructions.
-                        </p>
-                        <button
-                          type="button"
+                  <EmptyState
+                    title={showArchived ? 'No archived projects' : 'No projects yet'}
+                    description={
+                      showArchived
+                        ? 'Projects you archive show up here.'
+                        : 'A project keeps related chats, files and instructions together.'
+                    }
+                    action={
+                      showArchived ? null : (
+                        <Button
                           data-testid="projects-empty-new-btn"
+                          className="pointer-coarse:min-h-11"
                           onClick={() => setCreateOpen(true)}
-                          style={{
-                            marginTop: 'var(--space-2)',
-                            padding: 'var(--space-2) var(--space-4)',
-                            border: '1px solid transparent',
-                            borderRadius: 'var(--corner-pill)',
-                            background: 'var(--color-primary)',
-                            color: 'var(--color-primary-foreground)',
-                            fontSize: 13,
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                          }}
                         >
                           New project
-                        </button>
-                      </>
-                    )}
-                  </div>
+                        </Button>
+                      )
+                    }
+                  />
                 ) : (
                   <div
                     style={{
@@ -493,7 +389,7 @@ export default function ProjectsPage() {
               </div>
             )}
           </section>
-        </div>
+        </PageFrame>
 
         <CreateProjectDialog open={createOpen} onOpenChange={setCreateOpen} />
 

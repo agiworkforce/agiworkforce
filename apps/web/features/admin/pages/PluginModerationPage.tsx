@@ -28,26 +28,27 @@ import {
   type PluginSubmissionStatus,
 } from '@agiworkforce/cloud-contracts';
 import { formatDateTime } from '../lib/operator-format';
+import { PageTitle } from '@shared/components/PaneTitle';
 
 const LIST_ENDPOINT = '/api/admin/plugins';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
-  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40 pointer-coarse:min-h-11';
+  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border pointer-coarse:min-h-11';
 const ACTION_CLASS =
-  'shrink-0 rounded-full border border-border px-4 py-2 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50 pointer-coarse:min-h-11';
+  'shrink-0 rounded-md border border-border px-4 py-2 text-sm transition-colors hover:border-input disabled:opacity-50 pointer-coarse:min-h-11';
 const DESTRUCTIVE_CLASS =
-  'shrink-0 rounded-full border border-destructive/50 px-4 py-2 text-sm font-medium text-danger transition-colors hover:bg-destructive/10 disabled:opacity-50 pointer-coarse:min-h-11';
-const BADGE_CLASS = 'inline-flex items-center rounded-full border px-2 py-0.5 text-sm';
+  'shrink-0 rounded-md border border-border px-4 py-2 text-sm font-medium text-danger transition-colors hover:bg-muted disabled:opacity-50 pointer-coarse:min-h-11';
+const BADGE_CLASS = 'inline-flex items-center rounded-compact border px-2 py-0.5 text-sm';
 
 type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
 const TONE_CLASS: Record<Tone, string> = {
   neutral: 'border-border text-muted-foreground',
-  info: 'border-info-fill/30 bg-info-fill/10 text-info-text',
-  success: 'border-success-fill/30 bg-success-fill/10 text-success-text',
-  warning: 'border-warning-fill/30 bg-warning-fill/10 text-warning-text',
-  danger: 'border-danger-fill/30 bg-danger-fill/10 text-danger-text',
+  info: 'border-border bg-muted text-foreground',
+  success: 'border-border bg-muted text-success-text',
+  warning: 'border-border bg-muted text-warning-text',
+  danger: 'border-border bg-muted text-danger-text',
 };
 
 interface StatusView {
@@ -559,7 +560,7 @@ function PluginReviewPanel({
                       {EVENT_TITLE[event.action](event.version)}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      {statusChange(event)} · {formatDateTime(event.createdAt)}
+                      {statusChange(event)}, {formatDateTime(event.createdAt)}
                     </p>
                     {event.reason ? (
                       <p className="break-words text-sm text-muted-foreground">“{event.reason}”</p>
@@ -890,7 +891,7 @@ function SubmissionQueue({ confirm }: { confirm: (request: ConfirmActionRequest)
                           ) : null}
                         </p>
                         <p className="break-words text-sm text-muted-foreground">
-                          {`${submission.publisherName} · version ${submission.version} · submitted ${formatDateTime(submission.submittedAt)}`}
+                          {`${submission.publisherName}, version ${submission.version}, submitted ${formatDateTime(submission.submittedAt)}`}
                         </p>
                         {submission.reviewNote ? (
                           <p className="break-words text-sm text-muted-foreground">
@@ -983,7 +984,7 @@ export default function PluginModerationPage() {
     <div className="min-h-screen bg-background text-foreground">
       <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12">
         <header>
-          <h1 className="text-h1 text-foreground">Plugin moderation</h1>
+          <PageTitle>Plugin moderation</PageTitle>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             Review the plugins in the registry and act on their versions. Publishing a version in
             review makes it the one new installs get. Deprecating a version tells people not to
@@ -1123,7 +1124,7 @@ export default function PluginModerationPage() {
                                 ) : null}
                               </p>
                               <p className="break-words text-sm text-muted-foreground">
-                                {plugin.publisherName} · version {plugin.version}
+                                {plugin.publisherName}, version {plugin.version}
                               </p>
                               <p className="break-all font-mono text-sm text-muted-foreground">
                                 {plugin.id}

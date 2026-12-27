@@ -425,9 +425,9 @@ describe('ComposerFooter · picker rows', () => {
     fireEvent.click(more);
     expect(within(dialog).getByRole('textbox', { name: 'Search models' })).toBeInTheDocument();
     const locked = within(dialog).getByRole('option', { name: new RegExp(lockedFixture.name) });
-    expect(locked).toHaveTextContent(`Upgrade to use · ${lockedFixture.planLabel}`);
+    expect(locked).toHaveTextContent(`Needs ${lockedFixture.planLabel}`);
     expect(locked.className).toContain('h-12');
-    expect(within(locked).getByText(/^Upgrade to use/).className).toContain('max-sm:sr-only');
+    expect(within(locked).getByText('Needs').className).toContain('max-sm:sr-only');
   });
 
   it('opens with a title, a close button, a search field and collapsed filters, as on AGI Mobile', () => {

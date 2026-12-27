@@ -230,10 +230,12 @@ export function PublishedArtifactView({
             {copyError}
           </p>
         ) : null}
-        <p className="text-xs text-muted-foreground">
-          {publishedLabel
-            ? `${t('artifactPublish.publishedOn', 'Published {{date}}', { date: publishedLabel })} · `
-            : ''}
+        <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+          {publishedLabel ? (
+            <span>
+              {t('artifactPublish.publishedOn', 'Published {{date}}', { date: publishedLabel })}
+            </span>
+          ) : null}
           <Link
             href={audience === 'public' ? '/' : '/chat'}
             className="underline-offset-2 hover:underline"
@@ -250,7 +252,7 @@ export function PublishedArtifactView({
       {renderError ? (
         <div
           role="alert"
-          className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-danger"
+          className="rounded-lg border border-border bg-card px-4 py-3 text-sm text-danger"
         >
           {t(
             'artifactPublish.renderFailed',
@@ -262,7 +264,7 @@ export function PublishedArtifactView({
       {runtime.signInNeeded && token ? (
         <div
           role="status"
-          className="flex flex-wrap items-center gap-3 rounded-lg border border-border/40 bg-muted/40 px-4 py-3 text-sm text-foreground"
+          className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground"
         >
           <p className="min-w-0 flex-1">
             {t(
@@ -318,7 +320,7 @@ export function PublishedArtifactView({
           payload={payload}
           fallbackSrcDoc={fallbackSrcDoc}
           title={heading}
-          className="h-[70vh] w-full rounded-lg border border-border/40 bg-white"
+          className="h-[70vh] w-full rounded-lg border border-border bg-[var(--plate-fill)]"
           onRenderError={setRenderError}
           runtime={runtime.host}
           refreshKey={dataRefresh}
@@ -328,10 +330,10 @@ export function PublishedArtifactView({
           <img
             src={svgSrc}
             alt={heading}
-            className="mx-auto max-h-[70vh] w-auto max-w-full rounded-lg border border-border/40 bg-white p-4"
+            className="mx-auto max-h-[70vh] w-auto max-w-full rounded-lg border border-border bg-[var(--plate-fill)] p-4"
           />
         ) : (
-          <p className="rounded-lg border border-border/40 px-4 py-3 text-sm text-muted-foreground">
+          <p className="rounded-lg border border-border px-4 py-3 text-sm text-muted-foreground">
             {t(
               'artifactPublish.svgUnavailable',
               'This SVG contained nothing that could be safely displayed.',
@@ -339,11 +341,11 @@ export function PublishedArtifactView({
           </p>
         )
       ) : kind === 'markdown' ? (
-        <div className="rounded-lg border border-border/40 px-5 py-4">
+        <div className="rounded-lg border border-border px-5 py-4">
           <MarkdownContent content={content} />
         </div>
       ) : (
-        <pre className="overflow-x-auto rounded-lg border border-border/40 px-5 py-4 text-sm">
+        <pre className="overflow-x-auto rounded-lg border border-border px-5 py-4 text-sm">
           <code data-language={language ?? undefined}>{content}</code>
         </pre>
       )}

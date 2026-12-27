@@ -110,7 +110,7 @@ export function EmailArtifact({ artifact, className }: EmailArtifactProps) {
       data-testid="email-artifact"
     >
       {/* Email chrome header */}
-      <div className="border-b border-border bg-muted/30 px-4 py-3">
+      <div className="border-b border-border bg-card px-4 py-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">

@@ -53,7 +53,7 @@ export default function SupportTicketQueuePanel() {
   return (
     <section
       aria-labelledby="support-desk-entry"
-      className="rounded-2xl border border-border bg-card p-5"
+      className="rounded-xl border border-border bg-card p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="support-desk-entry" className="text-lg font-semibold">
@@ -61,7 +61,7 @@ export default function SupportTicketQueuePanel() {
         </h2>
         <a
           href={SUPPORT_DESK_PAGE_PATH}
-          className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
         >
           Open the support desk
         </a>

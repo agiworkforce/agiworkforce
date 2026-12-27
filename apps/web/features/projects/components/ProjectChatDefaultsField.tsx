@@ -49,7 +49,7 @@ export function ProjectChatDefaultsField({
         value={skillName ?? ''}
         disabled={loading && skillName === null}
         onChange={(event) => onChange({ ...value, skillName: event.target.value || null })}
-        className="h-11 w-full rounded-xl border border-input bg-muted/40 px-3 text-sm text-foreground"
+        className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm text-foreground"
       >
         <option value="">No Skill</option>
         {!skillListed && skillName ? (

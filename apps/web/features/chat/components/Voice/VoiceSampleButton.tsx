@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Square, Volume2 } from '@agiworkforce/icons';
 
+import { cn } from '@shared/lib/utils';
+
 import {
   parseVoiceSampleManifest,
   VOICE_SAMPLE_MANIFEST_URL,
@@ -24,9 +26,12 @@ function loadVoiceSamples(): Promise<Record<string, string>> {
 export function VoiceSampleButton({
   voiceUri,
   voiceName,
+  compact = false,
 }: {
   voiceUri: string;
   voiceName: string;
+  /** Only its sign, beside a list of voices. */
+  compact?: boolean;
 }) {
   const [url, setUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -95,7 +100,7 @@ export function VoiceSampleButton({
   };
 
   return (
-    <div className="mx-auto flex flex-col items-center gap-1">
+    <div className={compact ? 'shrink-0' : 'mx-auto flex flex-col items-center gap-1'}>
       <button
         type="button"
         onClick={toggle}
@@ -103,17 +108,25 @@ export function VoiceSampleButton({
         aria-busy={starting}
         aria-label={playing ? `Stop the ${voiceName} sample` : `Play a sample of ${voiceName}`}
         data-testid="voice-sample-toggle"
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--chat-border-strong)] px-4 py-2 text-sm font-medium text-[var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)]"
+        className={cn(
+          'inline-flex items-center justify-center gap-1.5 rounded-md border text-sm font-medium text-[var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          compact
+            ? 'h-8 w-8 border-border pointer-coarse:h-11 pointer-coarse:w-11'
+            : 'min-h-11 border-[var(--chat-border-strong)] px-4 py-2',
+        )}
       >
         {playing ? (
           <Square className="h-4 w-4" aria-hidden="true" />
         ) : (
           <Volume2 className="h-4 w-4" aria-hidden="true" />
         )}
-        {playing ? 'Stop' : 'Play sample'}
+        {compact ? null : playing ? 'Stop' : 'Play sample'}
       </button>
       {errorMessage ? (
-        <p role="status" className="text-xs text-[var(--chat-text-secondary)]">
+        <p
+          role="status"
+          className={cn('text-xs text-[var(--chat-text-secondary)]', compact && 'sr-only')}
+        >
           {errorMessage}
         </p>
       ) : null}

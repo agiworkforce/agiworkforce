@@ -1,3 +1,13 @@
+@import '@agiworkforce/design-tokens/mona-sans.css';
+
+[data-auth-column] {
+  font-family: var(--chat-font-sans);
+}
+
+[data-auth-column] h1:focus {
+  outline: none;
+}
+
 [data-auth-column] .auth-control:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;

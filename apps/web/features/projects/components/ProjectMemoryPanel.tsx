@@ -146,7 +146,7 @@ function OwnedProjectMemoryPanel({
         <ul aria-label="Project memories" className="space-y-1">
           {projectFacts.map((fact) =>
             editingId === fact.id ? (
-              <li key={fact.id} className="rounded-lg bg-muted/40 px-3 py-2">
+              <li key={fact.id} className="rounded-lg bg-muted px-3 py-2">
                 <form
                   onSubmit={(event) => void onSaveEdit(event, fact.id, fact.text)}
                   className="flex items-center gap-2"
@@ -177,7 +177,7 @@ function OwnedProjectMemoryPanel({
             ) : (
               <li
                 key={fact.id}
-                className="flex items-start justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm text-foreground"
+                className="flex items-start justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-sm text-foreground"
               >
                 <span className="min-w-0 break-words">{fact.text}</span>
                 <span className="flex shrink-0 items-center gap-1">
@@ -238,7 +238,7 @@ function OwnedProjectMemoryPanel({
           }}
           aria-label="Add a memory only this project uses"
           placeholder="e.g. This project targets the EU market."
-          className="h-8 rounded-xl bg-muted/40 text-xs"
+          className="h-8 rounded-xl bg-muted text-xs"
         />
         <Button
           type="submit"

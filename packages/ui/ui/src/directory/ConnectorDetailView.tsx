@@ -130,7 +130,7 @@ function ToolList({ values }: { values: readonly string[] }) {
           type="button"
           onClick={() => setExpanded(!expanded)}
           className={cn(
-            'w-fit rounded-md text-xs text-foreground underline underline-offset-4',
+            'w-fit rounded-md text-xs text-[var(--chat-accent-primary-text)] underline underline-offset-4',
             DIRECTORY_FOCUS_RING,
           )}
         >
@@ -479,7 +479,10 @@ export function ConnectorDetailView({
             href={detail.termsHref}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn('text-foreground underline underline-offset-4', DIRECTORY_FOCUS_RING)}
+            className={cn(
+              'text-[var(--chat-accent-primary-text)] underline underline-offset-4',
+              DIRECTORY_FOCUS_RING,
+            )}
           >
             {CONNECTOR_TERMS_LINK_LABEL}
           </a>

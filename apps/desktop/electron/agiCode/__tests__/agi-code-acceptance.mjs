@@ -1,7 +1,7 @@
 // Drives the built Electron app with AGI Code turned on, against the stand-in server or, with
 // AGI_DESKTOP_CODE_SERVER set, a real one. It needs `pnpm build:electron` first and a display.
 //   node electron/agiCode/__tests__/agi-code-acceptance.mjs [--pictures <folder>]
-/* global WebSocket, fetch, innerHeight, innerWidth, window -- the functions sent to a page run there */
+/* global WebSocket, document, fetch, innerHeight, innerWidth, window -- the functions sent to a page run there */
 import assert from 'node:assert/strict';
 import console from 'node:console';
 import fs from 'node:fs';
@@ -237,6 +237,135 @@ try {
         .get({})
         .then((all) => all.every((cookie) => cookie.domain === '127.0.0.1')),
     ),
+  );
+
+  const inView = (source) =>
+    codeContents((code, script) => code.executeJavaScript(script, true), source);
+  const frame = () => inView('window.agiDesktopFrame.read()');
+  check(
+    'the view can hear about its window and ask for two places, and nothing else',
+    (await inView('Object.keys(window.agiDesktopFrame).sort().join()')) === 'ask,onChange,read',
+  );
+  const firstFrame = await frame();
+  check(
+    'it is told the platform, full screen, the window buttons, the theme and the zoom',
+    Object.keys(firstFrame).sort().join() === 'fullScreen,platform,theme,windowButtons,zoom' &&
+      firstFrame.platform === process.platform &&
+      firstFrame.fullScreen === false &&
+      firstFrame.zoom === 1,
+  );
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme-preference', 'dark'));
+  check(
+    'it follows the appearance of the app',
+    await until('dark', async () => (await frame()).theme === 'dark', 10_000).catch(() => false),
+  );
+  await inView("window.agiDesktopFrame.ask('home'); window.agiDesktopFrame.ask('quit'); null");
+  await inView("window.agiDesktopFrame.ask('settings'); null");
+  await sleep(300);
+  check(
+    'the page hears that AGI Code asks for its home and the settings, and no other word',
+    (await page.evaluate(() =>
+      window.heard
+        .filter(({ kind }) => kind === 'agi-code-ask')
+        .map(({ place }) => place)
+        .join(),
+    )) === 'home,settings',
+  );
+
+  const menu = (...labels) =>
+    inMain(({ Menu }, path) => {
+      let items = Menu.getApplicationMenu().items;
+      let found = null;
+      for (const label of path) {
+        found = items.find((entry) => entry.label === label);
+        items = found?.submenu?.items ?? [];
+      }
+      if (!found.enabled) return 'off';
+      found.click();
+      return 'on';
+    }, labels);
+  await menu('View', 'Zoom In');
+  await menu('View', 'Zoom In');
+  const zoomed = await until(
+    'the zoom of the view',
+    () => codeContents((code) => (code.getZoomFactor() > 1.4 ? code.getZoomFactor() : null)),
+    10_000,
+  ).catch(() => null);
+  check(
+    'the view has the zoom of the window',
+    zoomed !== null &&
+      Math.abs(
+        zoomed -
+          (await inMain(({ BrowserWindow }) =>
+            BrowserWindow.getAllWindows()
+              .find((window) => window.isVisible())
+              .webContents.getZoomFactor(),
+          )),
+      ) < 0.01 &&
+      Math.abs((await frame()).zoom - zoomed) < 0.01,
+  );
+  await menu('View', 'Actual Size');
+
+  const fullScreen = (on) =>
+    inMain(
+      ({ BrowserWindow }, next) =>
+        BrowserWindow.getAllWindows()
+          .find((window) => window.isVisible() && window.isResizable())
+          .setFullScreen(next),
+      on,
+    );
+  const saysFullScreen = async (on) =>
+    (await frame()).fullScreen === on &&
+    (await page.evaluate(() => window.agiHost.fullScreen.read())) === on;
+  await fullScreen(true);
+  check(
+    'the page and the view hear of full screen',
+    await until('full screen', () => saysFullScreen(true), 10_000).catch(() => false),
+  );
+  await fullScreen(false);
+  check(
+    'and that it ended',
+    await until('the end of full screen', () => saysFullScreen(false), 10_000).catch(() => false),
+  );
+
+  await inView(
+    "window.keys = []; addEventListener('keydown', (event) => window.keys.push(event.key)); null",
+  );
+  const windows = () =>
+    inMain(
+      ({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w.isVisible()).length,
+    );
+  const before = { windows: await windows(), url: page.url() };
+  await sleep(600);
+  await menu('File', 'New Chat');
+  check(
+    'New Chat in the menu is a new chat in AGI Code while it is in front',
+    await until('the key', () => inView("window.keys.includes('n')"), 5_000).catch(() => false),
+  );
+  check('and the page stays where it is', page.url() === before.url && (await shows()));
+  check(
+    'Open Folder is off while AGI Code is in front',
+    (await menu('File', 'Open Folder')) === 'off',
+  );
+  await inView('window.keys = []; null');
+  await codeContents(
+    (code, modifier) => {
+      for (const type of ['keyDown', 'keyUp'])
+        code.sendInputEvent({ type, keyCode: 'N', modifiers: [modifier, 'shift'] });
+    },
+    process.platform === 'darwin' ? 'meta' : 'control',
+  );
+  check(
+    'a chord of the app opens one new window and never reaches AGI Code',
+    (await until('a new window', async () => (await windows()) > before.windows, 10_000).catch(
+      () => false,
+    )) && !(await inView("window.keys.some((key) => key.toLowerCase() === 'n')")),
+  );
+  await inMain(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()
+      .filter((window) => window.isVisible() && window.isResizable())
+      .sort((one, other) => other.id - one.id)[0]
+      .close(),
   );
 
   const denied = await codeContents((code) =>

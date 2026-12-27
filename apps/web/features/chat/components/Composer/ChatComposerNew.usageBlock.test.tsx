@@ -660,7 +660,7 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
     expect(screen.queryByTestId('host-notice')).toBeNull();
     expect(document.getElementById('chat-composer')).toBe(card);
     expect(card.childElementCount).toBe(childCount - 1);
-    expect(card.className).toContain('rounded-2xl');
+    expect(card.className).toContain('rounded-xl');
   });
 });
 

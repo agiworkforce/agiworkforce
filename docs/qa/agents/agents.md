@@ -206,7 +206,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Type `first` in "What changed (optional)" | The word is in the box | 3 s |
-| 2 | Click "Publish" | The notice "Published version 1.", and "Version history" lists "Version 1 · Published" with a date and "first"; "Publish changes" is grey | 20 s |
+| 2 | Click "Publish" | The notice "Published version 1.", and "Version history" lists "Version 1, Published" with a date and "first"; "Publish changes" is grey | 20 s |
 | 3 | Type `Answer in one line.` in "What should this agent do, and how?" | "Unsaved changes", "Save your draft before you publish it." and "Publish changes" grey | 5 s |
 | 4 | Click "Save draft" | "Draft saved."; "Version 1 is what people you share with use. Your draft has changes they do not have yet." | 20 s |
 | 5 | Click "Publish changes" | "Published version 2." | 20 s |

@@ -30,8 +30,8 @@ export function turnThinkingSeconds(blocks: readonly TimedReasoningBlock[]): num
 /** What every surface shows while a turn has produced nothing yet, with no step of its own to name. */
 export const WAITING_ACTIVITY_LABEL = 'Thinking';
 
-/** A wait shorter than this reads as quick, so no counter is shown beside the label. */
-export const LIVE_COUNTER_AFTER_MS = 5_000;
+/** The first moment has no whole second to count, so the label stands alone. */
+export const LIVE_COUNTER_AFTER_MS = 1_000;
 
 const SECONDS_PER_MINUTE = 60;
 const MIN_REPORTED_DURATION_SECONDS = 1;

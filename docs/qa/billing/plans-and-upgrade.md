@@ -252,7 +252,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Open `http://localhost:3000/upgrade` | "Checking your plan…", then "Your plan" "Free" "Free", a card "Premium" marked "Recommended" at "$20/month" with "What changes" and "Continue with Premium", and "Or jump ahead:" "Max · $100/month" | 30 s |
+| 1 | Open `http://localhost:3000/upgrade` | "Checking your plan…", then "Your plan" "Free" "Free", a card "Premium" marked "Recommended" at "$20/month" with "What changes" and "Continue with Premium", and "Or jump ahead:" "Max, $100/month" | 30 s |
 | 2 | Click "Continue with Premium" | "Upgrade" back link, the heading "Premium", a box "Order details" with "Premium" "$20.00" and "Tax is calculated at checkout." | 30 s |
 | 3 | Look under the box | A tick box that starts "You agree that AGI Workforce will charge the payment method you provide at checkout in the amount above now and on a recurring monthly basis" with a link "terms", and a greyed "Subscribe to Premium" | 5 s |
 | 4 | Click the tick box | "Subscribe to Premium" becomes active | 3 s |

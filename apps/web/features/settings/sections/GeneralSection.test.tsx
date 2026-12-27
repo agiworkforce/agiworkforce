@@ -191,7 +191,7 @@ describe('GeneralSection switches', () => {
     render(<GeneralSection />);
 
     expect(screen.queryByRole('group', { name: 'Theme' })).toBeNull();
-    expect(screen.queryByRole('group', { name: 'Accent colour' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Accent color' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Motion' })).toBeNull();
     expect(screen.queryByRole('switch', { name: 'Wrap long code lines' })).toBeNull();
     for (const name of ['Contrast', 'Chat font', 'Chat text size', 'Code theme']) {
@@ -362,9 +362,9 @@ describe('GeneralSection composer captions', () => {
   it('draws Save profile as the ink primary action, not the accent', async () => {
     render(<GeneralSection />);
     const save = screen.getByRole('button', { name: 'Save profile' });
-    expect(save.className).toContain('bg-[var(--action-primary)]');
-    expect(save.className).toContain('text-[var(--action-primary-foreground)]');
-    expect(save.className).not.toContain('chat-accent-primary');
+    expect(save.className).toContain('bg-primary');
+    expect(save.className).toContain('text-primary-foreground');
+    expect(save.className).not.toMatch(/action-primary|chat-accent-primary/);
   });
 });
 

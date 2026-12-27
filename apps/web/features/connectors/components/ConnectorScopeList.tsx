@@ -13,14 +13,14 @@ const ACCESS_BADGE_LABEL: Record<'read' | 'write', string> = { read: 'Read', wri
 
 const ACCESS_BADGE_CLASS: Record<'read' | 'write', string> = {
   read: 'border-border text-muted-foreground',
-  write: 'border-warning-fill/40 text-warning-text',
+  write: 'border-border text-warning-text',
 };
 
 function AccessExplanation({ connectorId, pending }: { connectorId: string; pending: boolean }) {
   const riskClass = getConnectorCapability(connectorId)?.riskClass;
   return (
     <div
-      className="space-y-1 rounded-lg border border-border/80 p-3 text-xs text-muted-foreground"
+      className="space-y-1 rounded-lg border border-border p-3 text-xs text-muted-foreground"
       aria-label="What this connector can do"
     >
       <p>{connectorAccessSentence(riskClass)}</p>
@@ -47,7 +47,7 @@ export function ConnectorScopeList({
   if (requested.length === 0) {
     return (
       <div
-        className="rounded-lg border border-border/80 p-3 text-xs text-muted-foreground"
+        className="rounded-lg border border-border p-3 text-xs text-muted-foreground"
         aria-label="Permissions requested"
       >
         This provider does not use OAuth scopes. Capabilities are set on its own side, not requested
@@ -58,7 +58,7 @@ export function ConnectorScopeList({
 
   return (
     <div
-      className="space-y-1.5 rounded-lg border border-border/80 p-3"
+      className="space-y-1.5 rounded-lg border border-border p-3"
       aria-label="Permissions requested"
     >
       <h4 className="text-xs font-semibold text-foreground">Permissions requested</h4>
@@ -68,7 +68,7 @@ export function ConnectorScopeList({
             <span className="text-muted-foreground">{entry.sentence}</span>
             <span
               className={cn(
-                'shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium',
+                'shrink-0 rounded-compact border px-2 py-0.5 text-xs font-medium',
                 ACCESS_BADGE_CLASS[entry.access],
               )}
             >
@@ -85,7 +85,7 @@ export function ConnectorGrantedScopeList({ scopes }: { scopes: readonly string[
   if (scopes.length === 0) return null;
   return (
     <div
-      className="space-y-1.5 rounded-lg border border-border/80 p-3"
+      className="space-y-1.5 rounded-lg border border-border p-3"
       aria-label="Permissions granted"
     >
       <h4 className="text-xs font-semibold text-foreground">Permissions granted</h4>
@@ -95,7 +95,7 @@ export function ConnectorGrantedScopeList({ scopes }: { scopes: readonly string[
             <span className="text-muted-foreground">{entry.sentence}</span>
             <span
               className={cn(
-                'shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium',
+                'shrink-0 rounded-compact border px-2 py-0.5 text-xs font-medium',
                 ACCESS_BADGE_CLASS[entry.access],
               )}
             >

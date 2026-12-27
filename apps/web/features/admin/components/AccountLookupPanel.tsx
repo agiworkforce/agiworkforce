@@ -70,11 +70,11 @@ interface SupportGrant {
 }
 
 const FIELD_CLASS =
-  'rounded-compact border border-border bg-background px-3 py-1.5 text-sm text-foreground';
+  'rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
       <h3 className="text-sm font-medium">{title}</h3>
       {children}
     </section>
@@ -479,7 +479,7 @@ export default function AccountLookupPanel() {
                 <dt className="text-sm text-muted-foreground">Plan</dt>
                 <dd>
                   {formatPlanLabel(account.planTier ?? 'free')}
-                  {account.subscriptionStatus ? ` · ${account.subscriptionStatus}` : ''}
+                  {account.subscriptionStatus ? `, ${account.subscriptionStatus}` : ''}
                 </dd>
               </div>
               {account.accountStatus !== undefined ? (
@@ -791,8 +791,8 @@ export default function AccountLookupPanel() {
                           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2 text-sm"
                         >
                           <span>
-                            {grant.status} · {grant.purpose} · {grant.scopes.join(', ')}
-                            {grant.expires_at ? ` · until ${formatDateTime(grant.expires_at)}` : ''}
+                            {grant.status}, {grant.purpose}, {grant.scopes.join(', ')}
+                            {grant.expires_at ? `, until ${formatDateTime(grant.expires_at)}` : ''}
                           </span>
                           <span className="flex gap-2">
                             {grant.status === 'pending' ? (

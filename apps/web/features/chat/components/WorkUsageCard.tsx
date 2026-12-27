@@ -49,17 +49,13 @@ export function WorkUsageCard({ creditTopUpTier, action, resetLabel, footer }: W
       {canAddCredits ? (
         <Button
           type="button"
-          className="w-full rounded-full font-semibold"
+          className="w-full rounded-md font-semibold"
           onClick={() => setAddCreditsOpen(true)}
         >
           {WORK_USAGE_COPY.addCredits}
         </Button>
       ) : action ? (
-        <Button
-          type="button"
-          className="w-full rounded-full font-semibold"
-          onClick={action.onSelect}
-        >
+        <Button type="button" className="w-full rounded-md font-semibold" onClick={action.onSelect}>
           {action.label}
         </Button>
       ) : null}
@@ -70,7 +66,7 @@ export function WorkUsageCard({ creditTopUpTier, action, resetLabel, footer }: W
       ) : null}
       {canAddCredits ? (
         <Dialog open={addCreditsOpen} onOpenChange={setAddCreditsOpen}>
-          <DialogContent className="w-[min(94vw,30rem)] border-border/70 bg-background sm:rounded-2xl">
+          <DialogContent className="w-[min(94vw,30rem)] border-border bg-background sm:rounded-2xl">
             <DialogHeader className="sr-only">
               <DialogTitle>{WORK_USAGE_COPY.addCredits}</DialogTitle>
               <DialogDescription>{WORK_USAGE_COPY.body.add_credits}</DialogDescription>

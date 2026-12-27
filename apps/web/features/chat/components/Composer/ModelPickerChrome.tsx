@@ -48,7 +48,7 @@ export function ModelPickerHeader({ title, onClose }: { title: string; onClose: 
         type="button"
         onClick={onClose}
         aria-label="Close model picker"
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/60 text-muted-foreground transition-colors hover:text-foreground ${FOCUS_RING}`}
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:w-10 ${FOCUS_RING}`}
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -66,7 +66,7 @@ export function ModelPickerSearch({
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
   return (
-    <label className="mx-3 mb-2 flex h-10 shrink-0 items-center gap-2 rounded-full border border-[var(--chat-border)] bg-background px-3.5 text-muted-foreground focus-within:border-[var(--chat-focus-ring)]">
+    <label className="mx-3 mb-2 flex h-10 shrink-0 items-center gap-2 rounded-md border border-[var(--chat-border)] bg-background px-3.5 text-muted-foreground focus-within:border-[var(--chat-border-strong)]">
       <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
       <input
         ref={inputRef}
@@ -101,11 +101,11 @@ export function ModelPickerFilters({
   ];
   const value = names.length > 0 ? names.join(', ') : 'All models';
   const chipClass = (on: boolean) =>
-    `inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs transition-colors ${FOCUS_RING} ${
-      on ? 'bg-foreground text-background' : 'bg-background text-foreground hover:bg-muted/60'
+    `inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs transition-colors ${FOCUS_RING} ${
+      on ? 'bg-foreground text-background' : 'bg-background text-foreground hover:bg-muted'
     }`;
   return (
-    <div className="mx-3 mb-2 shrink-0 overflow-hidden rounded-xl bg-muted/40">
+    <div className="mx-3 mb-2 shrink-0 overflow-hidden rounded-xl bg-muted">
       <button
         type="button"
         {...MENU_ITEM}
@@ -113,7 +113,7 @@ export function ModelPickerFilters({
         aria-controls="model-picker-filter-chips"
         aria-label={`Filters: ${names.length > 0 ? names.join(', ') : 'none'}`}
         onClick={() => onOpenChange(!open)}
-        className={`flex h-11 w-full items-center gap-2 px-3 text-start text-sm text-foreground hover:bg-muted/60 ${FOCUS_RING}`}
+        className={`flex h-11 w-full items-center gap-2 px-3 text-start text-sm text-foreground hover:bg-muted ${FOCUS_RING}`}
       >
         <span className="min-w-0 flex-1">Filters</span>
         <span className="min-w-0 truncate text-muted-foreground">{value}</span>
@@ -181,7 +181,7 @@ export function ModelLineDisclosure({
       aria-expanded={expanded}
       aria-label={label}
       onClick={onToggle}
-      className={`flex w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground ${FOCUS_RING}`}
+      className={`flex w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground ${FOCUS_RING}`}
     >
       <span
         className={`flex transition-transform motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`}

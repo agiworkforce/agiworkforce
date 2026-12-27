@@ -74,9 +74,9 @@ type Tone = 'plain' | 'danger' | 'warning' | 'good';
 
 const TONE_CLASS: Readonly<Record<Tone, string>> = {
   plain: 'border-border text-muted-foreground',
-  danger: 'border-destructive/40 text-destructive-text',
-  warning: 'border-warning-fill/50 text-warning-text',
-  good: 'border-success-fill/50 text-success-text',
+  danger: 'border-border text-destructive-text',
+  warning: 'border-border text-warning-text',
+  good: 'border-border text-success-text',
 };
 
 export function Mark({ tone = 'plain', children }: { tone?: Tone; children: ReactNode }) {

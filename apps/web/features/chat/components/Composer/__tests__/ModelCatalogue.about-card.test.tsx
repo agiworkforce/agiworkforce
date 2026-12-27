@@ -151,7 +151,7 @@ describe('model About card - notes that stay', () => {
   it('still tells an account below the plan how to get the model', () => {
     openAboutCard(entry({ admitted: false, minimumPlanLabel: PLAN_LABEL }));
 
-    expect(screen.getByText(`Upgrade to use · ${PLAN_LABEL}`)).toBeTruthy();
+    expect(screen.getByText(`Needs ${PLAN_LABEL}`)).toBeTruthy();
   });
 
   it('still lists the capabilities', () => {

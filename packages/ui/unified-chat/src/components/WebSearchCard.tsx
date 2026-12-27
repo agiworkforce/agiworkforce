@@ -176,7 +176,7 @@ export function WebSearchCard({
                         target="_blank"
                         rel="noopener noreferrer"
                         className={cn(
-                          'inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm',
+                          'inline-flex w-fit items-center gap-1.5 rounded-md px-3 py-1 text-sm',
                           'border border-[color:var(--border-subtle,rgba(0,0,0,0.08))]',
                           'text-[color:var(--chat-text-secondary,inherit)]',
                           'hover:bg-[color:var(--bg-hover,rgba(0,0,0,0.04))] transition-colors duration-instant',

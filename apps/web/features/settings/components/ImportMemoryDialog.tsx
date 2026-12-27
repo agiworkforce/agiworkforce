@@ -351,14 +351,14 @@ function OwnedImportMemoryDialog({
                 <button
                   type="button"
                   onClick={() => void handleCopyPrompt()}
-                  className="rounded-full border border-border px-3 py-1 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                  className="rounded-md border border-border px-3 py-1 text-sm font-medium text-foreground transition-colors hover:bg-muted"
                 >
                   {promptCopy === 'copied' ? 'Copied' : 'Copy prompt'}
                 </button>
               </div>
               <p
                 aria-labelledby="import-memory-prompt"
-                className="select-all rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+                className="select-all rounded-md border border-border bg-card px-3 py-2 text-sm text-muted-foreground"
               >
                 {EXPORT_PROMPT}
               </p>

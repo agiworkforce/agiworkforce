@@ -76,7 +76,7 @@
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 10px 30px var(--msg-shadow);
+  box-shadow: 0 4px 12px var(--msg-shadow);
   transition:
     background-color var(--msg-dur) var(--msg-ease),
     transform var(--msg-dur) var(--msg-ease);
@@ -181,10 +181,10 @@
     )
   );
   min-height: 0;
-  border: 1px solid var(--msg-rule-strong);
+  border: 1px solid var(--msg-rule);
   border-radius: var(--corner-panel);
   background: var(--msg-ground);
-  box-shadow: 0 24px 80px var(--msg-shadow);
+  box-shadow: 0 8px 24px var(--msg-shadow);
   overflow: hidden;
   transform-origin: bottom right;
   animation: panelIn var(--duration-moved) var(--curve-reveal);
@@ -1213,12 +1213,14 @@
   gap: 8px;
   padding: 6px 6px 6px 14px;
   border: 1px solid var(--msg-rule-strong);
-  border-radius: var(--corner-overlay);
+  border-radius: var(--corner-panel);
   background: var(--msg-card);
 }
 
 .composerBox:focus-within {
-  border-color: var(--msg-ink-2);
+  border-color: var(--rule-strong);
+  outline: 1px solid var(--rule-strong);
+  outline-offset: -1px;
 }
 
 .composerInput {
@@ -1249,7 +1251,7 @@
   width: 34px;
   height: 34px;
   border: 0;
-  border-radius: var(--corner-pill);
+  border-radius: var(--corner-field);
   background: var(--msg-fill);
   color: var(--msg-on-fill);
   cursor: pointer;
@@ -1467,7 +1469,7 @@
   min-height: 100%;
 }
 
-/* The box draws the focus ring; the global public focus outline would draw a
+/* The box takes the stronger line; the global outline of a field would draw a
    second rectangle inside it. */
 .composerBox .composerInput:focus-visible,
 .composerBox .composerInput:focus {
@@ -1481,11 +1483,6 @@
 .select:focus-visible,
 .textarea:focus-visible {
   box-shadow: none;
-}
-
-.composerBox:focus-within {
-  outline: 2px solid var(--msg-focus);
-  outline-offset: 1px;
 }
 
 .sourceText {

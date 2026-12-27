@@ -99,7 +99,7 @@ export function SshConnectionControl({
             </DialogDescription>
           </DialogHeader>
           {error && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-destructive-text">
               {error}
             </p>
           )}
@@ -150,7 +150,7 @@ export function SshConnectionControl({
               {connections.map((connection) => (
                 <li key={connection.id} className="flex items-center justify-between gap-3 text-sm">
                   <span className="min-w-0 break-words">
-                    {connection.name} · {connection.hostAlias}
+                    {connection.name}, {connection.hostAlias}
                   </span>
                   <Button
                     size="sm"

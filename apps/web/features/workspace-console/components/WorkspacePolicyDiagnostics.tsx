@@ -249,13 +249,13 @@ export function WorkspacePolicyDiagnostics({ organizationId }: { organizationId:
                 </ul>
               )}
               <p>
-                Reasoning up to {effective.controls.maxReasoningEffort ?? 'any level'} · Countries{' '}
+                Reasoning up to {effective.controls.maxReasoningEffort ?? 'any level'}, countries{' '}
                 {effective.controls.allowedCountries.length > 0
                   ? effective.controls.allowedCountries.join(', ')
                   : isWorkspaceCountryRestrictionActive(effective.controls)
                     ? 'none'
-                    : 'any'}{' '}
-                · Apps{' '}
+                    : 'any'}
+                {', '}apps{' '}
                 {effective.controls.allowedSurfaces
                   ? effective.controls.allowedSurfaces.join(', ')
                   : 'all'}

@@ -123,7 +123,7 @@ describe('DirectorySyncAdminPage role mapping step-up', () => {
 
     fireEvent.change(screen.getByLabelText(/Connection/), { target: { value: CONNECTION_ID } });
     fireEvent.change(screen.getByLabelText(/Token name/), { target: { value: 'Okta production' } });
-    fireEvent.click(screen.getByRole('button', { name: /Mint token/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Create token/i }));
 
     await waitFor(() => expect(mocks.withStepUp).toHaveBeenCalledTimes(1));
     expect(mocks.withStepUp.mock.calls[0]?.[1]).toBe(ORG_ID);

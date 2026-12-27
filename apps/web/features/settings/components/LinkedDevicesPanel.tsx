@@ -122,7 +122,7 @@ function describeSystem(device: LinkedDevice): string {
   if (device.workspaceId !== undefined) {
     parts.push(device.workspaceId ? 'Workspace sign-in' : 'Personal sign-in');
   }
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 function describeState(device: LinkedDevice): string {
@@ -132,7 +132,7 @@ function describeState(device: LinkedDevice): string {
   }
   if (device.lastSeenAt) parts.push(`Last seen ${formatRelativeTime(device.lastSeenAt)}`);
   if (device.registeredAt) parts.push(`Linked ${formatDaysAgo(device.registeredAt)}`);
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 function describeCapabilities(device: LinkedDevice): string | null {

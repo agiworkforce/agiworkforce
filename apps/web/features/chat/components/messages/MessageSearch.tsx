@@ -74,7 +74,7 @@ const MessageSearchComponent = ({
       exit={{ opacity: 0, y: -12 }}
       transition={{ duration: 0.15 }}
       className={cn(
-        'absolute inset-x-0 top-0 z-[var(--z-content-sticky)] border-b border-border/60 bg-background px-3 py-2',
+        'absolute inset-x-0 top-0 z-[var(--z-content-sticky)] border-b border-border bg-background px-3 py-2',
         className,
       )}
       role="search"
@@ -95,7 +95,7 @@ const MessageSearchComponent = ({
             onKeyDown={handleKeyDown}
             placeholder="Search messages..."
             aria-label="Search messages"
-            className="w-full rounded-md border border-border bg-muted/50 py-1.5 ps-9 pe-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-focus-ring/50"
+            className="w-full rounded-md border border-border bg-card py-1.5 ps-9 pe-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-border focus:outline-none focus:ring-1 focus:ring-focus-ring/50"
           />
         </div>
 

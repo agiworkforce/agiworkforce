@@ -49,7 +49,7 @@ describe('/chat/[sessionId] tab title before the conversation loads', () => {
     mocks.rlsDb.mockResolvedValue({ db: { query: mocks.query }, userId: 'user-1' });
     mocks.query.mockResolvedValue([{ title: 'Pineapple identity check' }]);
 
-    expect(await titleFor(CONVERSATION_ID)).toEqual({ absolute: 'Pineapple identity check · AGI' });
+    expect(await titleFor(CONVERSATION_ID)).toEqual({ absolute: 'Pineapple identity check | AGI' });
     const [sql, params] = mocks.query.mock.calls[0]!;
     expect(sql).toMatch(/user_id = \$2/);
     expect(sql).toMatch(/deleted_at is null/);

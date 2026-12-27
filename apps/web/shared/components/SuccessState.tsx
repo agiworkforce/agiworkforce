@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ArrowRight, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 
 interface SuccessStateAction {
   label: string;
@@ -42,9 +42,7 @@ export function SuccessState({
       aria-live="polite"
       aria-label={title}
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10">
-        <Icon className="h-6 w-6 text-primary" aria-hidden="true" />
-      </div>
+      <Icon className="h-6 w-6 text-success-text" aria-hidden="true" />
       <div className="max-w-xs space-y-1">
         <p className="text-sm font-medium text-foreground">{title}</p>
         {description && <p className="text-xs text-muted-foreground">{description}</p>}
@@ -57,7 +55,6 @@ export function SuccessState({
         >
           {action.icon ? <action.icon className="h-3.5 w-3.5" aria-hidden="true" /> : null}
           {action.label}
-          <ArrowRight className="h-3 w-3" aria-hidden="true" />
         </button>
       )}
     </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { AlertCircle, Check, Hand, X } from 'lucide-react';
+import { Check, Hand, MoreHorizontal, X } from 'lucide-react';
 import { Piece } from './Kit';
 import styles from './tools.module.css';
 
@@ -157,54 +157,75 @@ export interface CardAnswer {
 /** One approval card. What it offers depends on what the call could do. */
 export function ApprovalCard({
   label,
-  tool,
-  waiting,
-  notice,
-  high = false,
-  request,
-  answers,
-  again,
+  question,
+  reason,
+  change,
+  deny,
+  allow,
+  further,
+  words,
 }: {
   label: string;
-  tool: string;
-  waiting: string;
-  notice: string;
-  high?: boolean;
-  request: string;
-  answers: readonly CardAnswer[];
-  again: string;
+  question: string;
+  reason: string;
+  change: Readonly<Record<string, string>>;
+  deny: CardAnswer;
+  allow: CardAnswer;
+  further: readonly CardAnswer[];
+  words: { more: string; again: string };
 }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
   const [given, setGiven] = useState<CardAnswer | null>(null);
+  const give = (answer: CardAnswer) => {
+    setOpen(false);
+    setGiven(answer);
+  };
   return (
     <Piece label={label} operable className={styles['card']}>
       <div className={styles['cardHead']}>
-        <i aria-hidden="true">{tool.charAt(0)}</i>
-        <b>{tool}</b>
-        <span aria-live="polite">{given ? given.result : waiting}</span>
+        <b>{question}</b>
+        <span>{reason}</span>
       </div>
-      <div className={styles['cardBody']}>
-        <p data-high={high || undefined}>
-          <AlertCircle aria-hidden="true" />
-          {notice}
-        </p>
-        <pre>{request}</pre>
-      </div>
+      <dl className={styles['change']}>
+        {Object.entries(change).map(([field, value]) => (
+          <div key={field}>
+            <dt>{field}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
       <div className={styles['answers']}>
+        <p aria-live="polite">{given?.result}</p>
         {given ? (
           <button type="button" onClick={() => setGiven(null)}>
-            {again}
+            {words.again}
           </button>
         ) : (
-          answers.map((answer, index) => (
-            <button
-              key={answer.label}
-              type="button"
-              data-first={index === 0 || undefined}
-              onClick={() => setGiven(answer)}
-            >
-              {answer.label}
+          <>
+            <button type="button" onClick={() => give(deny)}>
+              {deny.label}
             </button>
-          ))
+            <button type="button" data-allow="true" onClick={() => give(allow)}>
+              {allow.label}
+            </button>
+            <button
+              type="button"
+              aria-label={words.more}
+              aria-expanded={open}
+              aria-controls={id}
+              onClick={() => setOpen(!open)}
+            >
+              <MoreHorizontal aria-hidden="true" />
+            </button>
+            <div id={id} className={styles['further']} hidden={!open}>
+              {further.map((answer) => (
+                <button key={answer.label} type="button" onClick={() => give(answer)}>
+                  {answer.label}
+                </button>
+              ))}
+            </div>
+          </>
         )}
       </div>
     </Piece>

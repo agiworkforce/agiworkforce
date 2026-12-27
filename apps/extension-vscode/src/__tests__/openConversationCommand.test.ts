@@ -121,19 +121,16 @@ describe('palette entries that a tree row usually fills in', () => {
       return new vscode.Disposable(() => undefined);
     }) as never);
     const unused = new Proxy({}, { get: () => vi.fn() });
-    setupCommands(
-      { subscriptions: [], secrets: {} } as unknown as vscode.ExtensionContext,
-      {
-        sidebarProvider: unused,
-        conversationTreeProvider: unused,
-        localRuntimes: unused,
-        contextPanelProvider: unused,
-        memoryTreeProvider: unused,
-        diffDecorationProvider: unused,
-        diagnosticsProvider: unused,
-        ...deps,
-      } as unknown as CommandDeps,
-    );
+    setupCommands(new vscode.ExtensionContext(), {
+      sidebarProvider: unused,
+      conversationTreeProvider: unused,
+      localRuntimes: unused,
+      contextPanelProvider: unused,
+      memoryTreeProvider: unused,
+      diffDecorationProvider: unused,
+      diagnosticsProvider: unused,
+      ...deps,
+    } as unknown as CommandDeps);
     return handlers;
   }
 

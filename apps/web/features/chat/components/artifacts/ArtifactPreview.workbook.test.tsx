@@ -249,7 +249,7 @@ describe('ArtifactPreview · one header above the sheet', () => {
     await screen.findByRole('gridcell', { name: '400.50' });
     expect(screen.queryByTestId('generated-file-card')).toBeNull();
     expect(screen.getAllByText('monthly_budget.xlsx')).toHaveLength(1);
-    expect(screen.queryByText(/rows · /)).toBeNull();
+    expect(screen.queryByText(/rows, /)).toBeNull();
   });
 
   it('shows the formula of the total cell and the stored format of the food cell', async () => {

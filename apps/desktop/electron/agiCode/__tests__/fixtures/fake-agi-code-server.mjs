@@ -33,6 +33,23 @@ function accepts(credential) {
   return true;
 }
 
+// What the page of AGI Code does with the shell: it takes the frame, and asks for home or settings.
+const FRAME_SCRIPT = `
+  const show = (id, value) => (document.getElementById(id).textContent = value);
+  const frame = window.agiDesktopFrame;
+  const take = (next) => {
+    show('frame', JSON.stringify(next));
+    document.body.style.colorScheme = next?.theme ?? 'light';
+  };
+  frame?.read().then(take);
+  frame?.onChange(take);
+  for (const place of ['home', 'settings'])
+    document.getElementById(place).onclick = () => frame?.ask(place);
+  addEventListener('keydown', (event) =>
+    show('key', [event.ctrlKey && 'Control', event.metaKey && 'Command', event.shiftKey && 'Shift', event.key]
+      .filter(Boolean).join(' ')));
+`;
+
 if (mode === 'exits') {
   process.stderr.write(`The database could not be opened. ${boot.t3Home}, port ${boot.port}\n`);
   process.exit(1);
@@ -74,10 +91,14 @@ const server = createServer((request, response) => {
     response.end('notes');
   } else {
     response.setHeader('content-type', 'text/html');
-    response.end(`<!doctype html><title>${THREAD_TITLE}</title><body style="background:#fff">
+    response.end(`<!doctype html><title>${THREAD_TITLE}</title><body style="background:Canvas;color:CanvasText">
       <h1>${signedIn ? THREAD_TITLE : 'Pair this browser'}</h1><p>${THREAD_PATH}</p>
       <p id="path">${url.pathname}</p><button id="approve" style="position:fixed;inset:0"
-      onclick="document.title='approved'">Approve</button></body>`);
+      onclick="document.title='approved'">Approve</button>
+      <nav style="position:fixed;z-index:1;inset:0 0 auto 160px;background:Canvas">
+      <button id="home">Home</button> <button id="settings">Settings of the app</button>
+      <p>The app says: <span id="frame"></span></p><p>Last key: <span id="key"></span></p></nav>
+      <script>${FRAME_SCRIPT}</script></body>`);
   }
 });
 

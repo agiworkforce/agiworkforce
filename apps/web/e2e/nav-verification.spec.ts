@@ -25,7 +25,7 @@ const ERROR_TEXT = /something went wrong|application error|unhandled runtime err
  * on it would be asserting on a fixture rather than on navigation.
  */
 const RAIL_DESTINATIONS = [
-  { label: 'Chat', path: '/chat' },
+  { label: 'Home', path: '/chat' },
   { label: 'Projects', path: '/chat/projects' },
   { label: 'Library', path: '/chat/library' },
   { label: 'Sites', path: '/chat/sites' },
@@ -47,7 +47,7 @@ async function openApp(page: Page): Promise<void> {
 
 async function railEntry(page: Page, label: string) {
   const entry = page.getByRole('button', { name: label, exact: true }).first();
-  if (label === 'Chat' || (await entry.isVisible())) return entry;
+  if (label === 'Home' || (await entry.isVisible())) return entry;
   const more = page.getByRole('button', { name: 'More', exact: true }).first();
   if ((await more.count()) > 0 && (await more.getAttribute('aria-expanded')) === 'false') {
     await more.click();
@@ -175,7 +175,7 @@ test.describe('primary navigation works at runtime', () => {
       // Whatever the route decides, the user keeps a way out: either the rail
       // is still there or it redirected somewhere that has one.
       await expect(
-        await railEntry(page, 'Chat'),
+        await railEntry(page, 'Home'),
         `/chat/${id} left the user with no rail`,
       ).toBeVisible({
         timeout: LOAD_TIMEOUT_MS,

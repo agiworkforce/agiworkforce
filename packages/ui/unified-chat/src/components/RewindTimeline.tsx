@@ -178,7 +178,7 @@ export function RewindTimeline({
 
       {/* Error */}
       {error && (
-        <div className="mx-3 my-2 rounded-compact border border-[color:var(--chat-destructive)]/30 bg-[var(--chat-destructive)]/10 px-3 py-2 text-xs text-[var(--chat-destructive-text)] shrink-0">
+        <div className="mx-3 my-2 rounded-compact border border-[color:var(--chat-border)] bg-[var(--chat-surface-hover)] px-3 py-2 text-xs text-[var(--chat-destructive-text)] shrink-0">
           {error}
         </div>
       )}
@@ -221,7 +221,7 @@ export function RewindTimeline({
                     className={cn(
                       'absolute start-[18px] top-1.5 w-2 h-2 rounded-full border-2 shrink-0 -translate-x-1/2',
                       index === 0
-                        ? 'border-[var(--chat-accent-secondary)] bg-[var(--chat-accent-secondary)]/20'
+                        ? 'border-[var(--chat-border)] bg-[var(--chat-surface-selected)]'
                         : 'border-[var(--chat-border-strong)] bg-[var(--chat-surface-elevated)]',
                     )}
                     aria-hidden

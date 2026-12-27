@@ -37,7 +37,7 @@ function SettingsSection({
     <section
       className={
         danger
-          ? 'flex flex-col gap-3 rounded-xl border border-[var(--chat-destructive)] p-4'
+          ? 'flex flex-col gap-3 rounded-xl border border-[var(--chat-border)] p-4'
           : 'flex flex-col gap-3 border-b border-[var(--chat-border-subtle)] pb-6'
       }
     >
@@ -356,7 +356,7 @@ function VersionsSession({ site, onRestored }: { site: PublishedSite; onRestored
                 Version {entry.version}
                 {formatRelativeTime(entry.createdAt) ? (
                   <span className="text-[var(--chat-text-muted)]">
-                    {' · Published '}
+                    {', published '}
                     {formatRelativeTime(entry.createdAt)}
                   </span>
                 ) : null}

@@ -67,7 +67,7 @@ describe('AdsControls with ads on', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Ads controls' })).toBeInTheDocument();
     const history = screen.getByRole('region', { name: 'Ads shown in the last 30 days' });
-    expect(within(history).getByText(`${AD.advertiser} · ${AD.title}`)).toBeInTheDocument();
+    expect(within(history).getByText(`${AD.advertiser}, ${AD.title}`)).toBeInTheDocument();
     expect(within(history).getByText(/Matched topic: Productivity/)).toBeInTheDocument();
     const hidden = screen.getByRole('region', { name: 'Hidden ads' });
     expect(within(hidden).getByRole('button', { name: `Unhide ${AD.title}` })).toBeInTheDocument();
@@ -161,7 +161,7 @@ describe('AdsControls delete', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(routes.to('/api/ads/controls/data')).toHaveLength(0);
-    expect(within(historyRegion()).getByText(`${AD.advertiser} · ${AD.title}`)).toBeInTheDocument();
+    expect(within(historyRegion()).getByText(`${AD.advertiser}, ${AD.title}`)).toBeInTheDocument();
   });
 
   it('deletes on confirmation and shows the empty page', async () => {
@@ -189,7 +189,7 @@ describe('AdsControls delete', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete ads data' }));
 
     expect(await screen.findByText("Couldn't delete your ads data.")).toBeInTheDocument();
-    expect(within(historyRegion()).getByText(`${AD.advertiser} · ${AD.title}`)).toBeInTheDocument();
+    expect(within(historyRegion()).getByText(`${AD.advertiser}, ${AD.title}`)).toBeInTheDocument();
   });
 });
 

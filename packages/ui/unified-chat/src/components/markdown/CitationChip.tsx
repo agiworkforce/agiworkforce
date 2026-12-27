@@ -99,7 +99,6 @@ function SourceRow({ index, citation }: CitationItem) {
           <span className="truncate">{host}</span>
           {published && (
             <>
-              <span aria-hidden="true">&middot;</span>
               <span className="shrink-0 whitespace-nowrap">{published}</span>
             </>
           )}
@@ -153,7 +152,7 @@ type OpenReason = 'hover' | 'focus' | 'press';
 
 const CHIP_CLASS = cn(
   'relative mx-0.5 inline-flex h-4 max-w-[8.5rem] items-center gap-1 align-middle',
-  'rounded-full bg-[var(--chat-surface-hover)] px-1.5',
+  'rounded-md bg-[var(--chat-surface-hover)] px-1.5',
   'text-caption leading-none font-medium text-[var(--chat-text-secondary)] no-underline',
   "before:absolute before:inset-x-0 before:-inset-y-1 before:content-['']",
   'transition-colors duration-instant hover:text-[var(--chat-text-primary)] motion-reduce:transition-none',

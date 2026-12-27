@@ -380,7 +380,7 @@ export function LocalMcpSettings() {
                       SCOPE_LABELS[server.scope],
                       server.disabled ? 'Off' : STATUS_LABELS[server.status],
                       server.url ?? server.transport,
-                    ].join(' · ')}
+                    ].join(', ')}
                   </span>
                   {server.scope === 'project' && server.status === 'needs_approval' && (
                     <span className="text-sm text-[var(--text-3)]">{PROJECT_NOTE}</span>
