@@ -95,7 +95,10 @@ import {
   saveMessageToDb,
   shownParentId,
 } from '@/lib/hooks/useChatStream';
-import { noteMessageUnsent } from '../lib/cached-transcript';
+import { isMessageHeld, noteMessageUnsent } from '../lib/cached-transcript';
+import { preloadTranscriptMarkdownWhenIdle } from '../lib/preload-transcript-markdown';
+import { forgetUnsentQuestion, takeUnsentQuestions } from '../lib/unsent-questions';
+import { readPersistedDraft } from '../components/Composer/composer-draft-storage';
 import { interactiveCardNeedsResume } from '@agiworkforce/cloud-contracts';
 import { useChatStreamRuntime } from '../components/ChatStreamRuntimeProvider';
 import {
@@ -588,6 +591,7 @@ import { useProjectChatDefaults } from '@/features/projects/hooks/use-project-ch
 import type { McpContextSelection } from '@/features/connectors/lib/mcp-context-selection';
 import {
   IN_FLIGHT_TURN_SETTLED_EVENT,
+  announceTranscriptReread,
   type InFlightTurnSettledDetail,
 } from '@/lib/hooks/inFlightTurnRecovery';
 
@@ -705,7 +709,8 @@ const AUTO_TITLE_PLACEHOLDERS: ReadonlySet<string> = new Set([
  */
 const SERVER_TITLE_READ_DELAYS_MS = [0, 1200, 3000] as const;
 
-const OPEN_CONVERSATION_REFRESH_MIN_GAP_MS = 30_000;
+/** One return to a tab fires both a focus and a visibility event. */
+const OPEN_CONVERSATION_REFRESH_MIN_GAP_MS = 1_000;
 const SEARCH_JUMP_MOUNT_MAX_FRAMES = 90;
 const SEARCH_JUMP_SETTLE_MAX_FRAMES = 180;
 
@@ -2256,12 +2261,49 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     fetchConversations,
     getConversationLoadError,
     createConversation,
-    loadConversation,
-    refreshOpenConversation,
+    loadConversation: readConversation,
+    refreshOpenConversation: rereadConversation,
     deleteConversation,
     updateConversation,
     setActiveConversation,
   } = useConversations();
+  // The words of a message an earlier load of this page sent and the server never got. Asked
+  // for once the chat is read, because the server can hold it although the reply was lost.
+  const returnUnsentWords = useCallback((conversationId: string | null) => {
+    const state = useChatStore.getState();
+    // A read another one overtook has not said yet which messages the server holds.
+    const isRead =
+      conversationId === null ||
+      (state.activeConversationId === conversationId &&
+        state.messagesByConversation[conversationId] !== undefined);
+    if (!isRead) return;
+    const words = takeUnsentQuestions(conversationId, isMessageHeld).join('\n\n');
+    if (!words) return;
+    const writing = state.getDraftContent(conversationId) || readPersistedDraft(conversationId);
+    if (writing.trim()) setComposerPrefill(words);
+    else parkUnsentDraft(conversationId, words);
+  }, []);
+  const loadConversation = useCallback(
+    async (id: string) => {
+      const read = await readConversation(id);
+      if (read) returnUnsentWords(id);
+      return read;
+    },
+    [readConversation, returnUnsentWords],
+  );
+  const refreshOpenConversation = useCallback(
+    async (...[id, ...rest]: Parameters<typeof rereadConversation>) => {
+      const read = await rereadConversation(id, ...rest);
+      if (read) returnUnsentWords(id);
+      announceTranscriptReread(id);
+      return read;
+    },
+    [rereadConversation, returnUnsentWords],
+  );
+  useEffect(() => preloadTranscriptMarkdownWhenIdle(), []);
+  useEffect(() => {
+    if (authLoaded && !displayedConversationId) returnUnsentWords(null);
+  }, [authLoaded, displayedConversationId, returnUnsentWords, userId]);
   const draftConflict = useConversationDraftSync();
   const adoptPendingChatToggles = useChatStore((s) => s.adoptPendingComposerToggles);
   const adoptPendingComposerToggles = useCallback(
@@ -3269,6 +3311,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             assistantMessageId: options.assistantMessageId,
             conversationId: convId,
             ensureConversationId,
+            startsTemporaryChat: temporaryIntent,
             ...(replacing ? { replacesMessageIds: replacing.replacesMessageIds } : {}),
             ...(replacing?.userMessageParentId === undefined
               ? {}
@@ -6344,6 +6387,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
 
   const handleDeleteMessage = useCallback(
     (id: string) => {
+      forgetUnsentQuestion(id);
       void deletePersistedMessages([id]);
     },
     [deletePersistedMessages],
@@ -6377,6 +6421,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             removeImageTranscriptRecoveriesForMessages(doomedIds);
             return;
           }
+          for (const doomedId of doomedIds) forgetUnsentQuestion(doomedId);
           const authToken = await getToken();
           if (!authToken) {
             reportMessageActionFailure(notDeletedLabel, messageId, new Error('Not authenticated'));
@@ -6683,13 +6728,20 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         // lineage to copy, and null here would silently mean "root sibling".
         if (!editedRow) return;
         const editedParentId = editedRow.parentId ?? null;
+        const revisedId = crypto.randomUUID();
         setVariantAnchorMessageId(null);
         void sendMessage(next, {
           model: activeModelId,
           conversationId,
+          userMessageId: revisedId,
           attachments: planned.message.attachments,
           ...replayOptions,
           userMessageParentId: editedParentId,
+        }).then((sent) => {
+          const shown = selectConversationAllRows(conversationId)(useChatStore.getState()).some(
+            (row) => row.id === revisedId,
+          );
+          if (!sent && !shown) parkUnsentDraft(conversationId, next);
         });
         return;
       }
@@ -6887,10 +6939,17 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       if (userRetryIndex >= 0 && !conversations.some((c) => c.id === displayedConversationId)) {
         const conversationId = displayedConversationId;
         const shouldActivate = captureStillHere();
+        const temporary = resolveNewChatTemporary(
+          useChatStore.getState().pendingTemporaryChat,
+          useSettingsStore.getState().newChatsTemporary,
+          activeProjectId,
+        );
         deleteMessage(userMsg.id, conversationId);
         await sendMessage(userMsg.content, {
           model: targetModelId,
           conversationId,
+          userMessageId: userMsg.id,
+          startsTemporaryChat: temporary,
           attachments: userMsg.attachments,
           ...replayOptions,
           ensureConversationId: async () => {

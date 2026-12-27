@@ -32,6 +32,21 @@ export function announceInFlightTurnSettled(conversationId: string): void {
 }
 
 /**
+ * Fired on window when the open chat was read again. The read can bring a question another tab
+ * asked, whose answer is still being written, so whoever follows answers asks after it.
+ */
+export const TRANSCRIPT_REREAD_EVENT = 'agi:transcript-reread';
+
+export function announceTranscriptReread(conversationId: string): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent<InFlightTurnSettledDetail>(TRANSCRIPT_REREAD_EVENT, {
+      detail: { conversationId },
+    }),
+  );
+}
+
+/**
  * How long an active run row may sit untouched before the client stops
  * believing it. The durable transport bounds its own silence at this deadline,
  * so a row quieter than that has no executor left to move it: the function
@@ -46,6 +61,8 @@ export interface InFlightTurnQuestion {
   messages: readonly Message[];
   isLoading: boolean;
   isTemporaryConversation: boolean;
+  /** The server refused a message here because a turn is running, whatever the page ends on. */
+  knownToRun?: boolean;
 }
 
 /**
@@ -86,6 +103,7 @@ export function shouldAskWhetherTurnIsRunning(question: InFlightTurnQuestion): b
   if (!question.conversationId) return false;
   if (question.isTemporaryConversation) return false;
   if (question.isLoading) return false;
+  if (question.knownToRun) return true;
   const last = question.messages[question.messages.length - 1];
   if (!last) return false;
   if (last.isStreaming) return false;

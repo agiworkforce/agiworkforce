@@ -1,6 +1,7 @@
 import { EMPTY_KEPT_ASSISTANT_CONTENT } from '@/lib/chat-kept-messages';
 import type { Message } from '@shared/stores/web-chat-store';
 import { readsInLine, stampLinearParents } from './messageThread';
+import { forgetUnsentQuestion } from './unsent-questions';
 
 /**
  * What this tab knows the server holds: the ids it saved or read, each with a
@@ -42,6 +43,7 @@ export function isMessageUnsent(messageId: string): boolean {
 export function noteMessageHeld(messageId: string): void {
   heldByServer.add(messageId);
   unsentRows.delete(messageId);
+  forgetUnsentQuestion(messageId);
 }
 
 export function isMessageHeld(messageId: string): boolean {

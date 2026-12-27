@@ -17,6 +17,7 @@ import {
   noteMessageUnsent,
 } from '@/features/chat/lib/cached-transcript';
 import { trackMessageSave } from '@/features/chat/lib/pending-message-saves';
+import { forgetUnsentQuestion, keepUnsentQuestion } from '@/features/chat/lib/unsent-questions';
 import type { ChatOutputFormat } from '@/lib/chat-output-format';
 import { EMPTY_KEPT_ASSISTANT_CONTENT } from '@/lib/chat-kept-messages';
 import {
@@ -206,10 +207,12 @@ import {
 } from '@/lib/chat-fallback-reason';
 import {
   IN_FLIGHT_TURN_RECHECK_MS,
+  TRANSCRIPT_REREAD_EVENT,
   announceInFlightTurnSettled,
   askWhetherTurnIsRunning,
   shouldAskWhetherTurnIsRunning,
   type InFlightTurnRecovery,
+  type InFlightTurnSettledDetail,
 } from './inFlightTurnRecovery';
 import {
   startTurnStartTicker,
@@ -443,6 +446,8 @@ interface SendMessageOptions {
    * touching the network.
    */
   ensureConversationId?: () => Promise<string | null>;
+  /** Whether the chat `ensureConversationId` creates is temporary, so that nothing of it is kept. */
+  startsTemporaryChat?: boolean;
 }
 
 const CLIENT_MESSAGE_ID_PATTERN =
@@ -517,6 +522,8 @@ class ChatApiError extends Error {
   recovery: readonly ServerQuotaRecovery[];
   freeLimit: FreeLimit | undefined;
   alternativeModel: string | undefined;
+  /** On a refusal because another turn runs: the chat holds the question all the same. */
+  questionSaved: boolean;
 
   constructor(
     message: string,
@@ -529,6 +536,7 @@ class ChatApiError extends Error {
       recovery?: readonly ServerQuotaRecovery[];
       freeLimit?: FreeLimit;
       alternativeModel?: string;
+      questionSaved?: boolean;
     } = {},
   ) {
     super(message);
@@ -541,7 +549,15 @@ class ChatApiError extends Error {
     this.recovery = options.recovery ?? NO_RECOVERY_OPTIONS;
     this.freeLimit = options.freeLimit;
     this.alternativeModel = options.alternativeModel;
+    this.questionSaved = options.questionSaved === true;
   }
+}
+
+const CONVERSATION_RUN_IN_PROGRESS_CODE = 'conversation_run_in_progress';
+
+/** The chat is being answered, from another tab or device: nothing began, and nothing failed. */
+function isRunningElsewhere(error: unknown): error is ChatApiError {
+  return error instanceof ChatApiError && error.code === CONVERSATION_RUN_IN_PROGRESS_CODE;
 }
 
 function readErrorResetAt(payload: unknown, response: Response): string | undefined {
@@ -699,6 +715,7 @@ function readChatApiErrorPayload(
   retryAt?: string;
   freeLimit?: FreeLimit;
   alternativeModel?: string;
+  questionSaved?: boolean;
 } {
   if (!payload || typeof payload !== 'object') {
     return { message: fallbackMessage };
@@ -730,6 +747,7 @@ function readChatApiErrorPayload(
       ...(retryAt ? { retryAt } : {}),
       ...(freeLimit ? { freeLimit } : {}),
       ...(alternativeModel ? { alternativeModel } : {}),
+      ...(errorBody['question_saved'] === true ? { questionSaved: true } : {}),
     };
   }
 
@@ -741,7 +759,7 @@ async function chatApiErrorFromResponse(
   fallbackMessage: string,
 ): Promise<ChatApiError> {
   const errorData: unknown = await response.json().catch(() => ({}));
-  const { message, code, reason, recovery, retryAt, freeLimit, alternativeModel } =
+  const { message, code, reason, recovery, retryAt, freeLimit, alternativeModel, questionSaved } =
     readChatApiErrorPayload(errorData, fallbackMessage);
   return new ChatApiError(message, {
     code,
@@ -752,6 +770,7 @@ async function chatApiErrorFromResponse(
     ...(retryAt ? { retryAt } : {}),
     ...(freeLimit ? { freeLimit } : {}),
     ...(alternativeModel ? { alternativeModel } : {}),
+    ...(questionSaved ? { questionSaved } : {}),
   });
 }
 
@@ -1052,6 +1071,17 @@ function isThreadedConversation(conversationId: string): boolean {
   return !isUnbranchedThread(readConversationRows(conversationId), readActiveLeaf(conversationId));
 }
 
+/** Questions placed as a version of another one. Any other follows the last message shown. */
+const questionVersions = new Set<string>();
+
+/** A temporary chat leaves nothing behind, not even the words of a message that did not go. */
+function isTemporarySend(conversationId: string, options: SendMessageOptions): boolean {
+  if (options.ensureConversationId) return options.startsTemporaryChat !== false;
+  return Boolean(
+    useChatStore.getState().conversations.find((entry) => entry.id === conversationId)?.isTemporary,
+  );
+}
+
 /**
  * The parent a user message states, in the three-way distinction the write
  * routes share (see `resolveParentId` in the messages route's message-thread
@@ -1181,6 +1211,22 @@ function resolveAssistantParentId(
   userMessageId: string,
 ): string | undefined {
   return isThreadedConversation(conversationId) ? userMessageId : undefined;
+}
+
+/**
+ * The question to name when an answer is saved, in every chat: another tab may have given a
+ * chat its versions since this page read it, and the server alone knows whether the answer
+ * still comes last. Undefined while the question itself is only on this page.
+ */
+function answeredQuestionId(conversationId: string, answerId: string): string | undefined {
+  const thread = readConversationMessages(conversationId);
+  const place = thread.findIndex((message) => message.id === answerId);
+  const questionId =
+    thread[place]?.parentId ??
+    thread.slice(0, Math.max(place, 0)).findLast((message) => message.role === 'user')?.id;
+  const isNamed =
+    questionId && CLIENT_MESSAGE_ID_PATTERN.test(questionId) && !isMessageUnsent(questionId);
+  return isNamed ? questionId : undefined;
 }
 
 /**
@@ -1864,7 +1910,8 @@ export async function reattachRunningTurn(
   if (!findConversationMessage(conversationId, run.assistantMessageId)) {
     const messages = readConversationMessages(conversationId);
     const parent = messages[messages.length - 1];
-    if (parent?.role !== 'user') return false;
+    // The run answers a question of the server, and not one that is only on this page.
+    if (parent?.role !== 'user' || isMessageUnsent(parent.id)) return false;
     store.addMessage(
       {
         id: run.assistantMessageId,
@@ -3579,7 +3626,8 @@ async function consumeStreamLeg(ctx: ConsumeStreamContext): Promise<StreamOutcom
             content: fullContent || EMPTY_KEPT_ASSISTANT_CONTENT,
             model,
             metadata: researchFromJournal ? { ...metadata, research: undefined } : metadata,
-            ...(ctx.assistantParentId ? { parentId: ctx.assistantParentId } : {}),
+            parentId:
+              ctx.assistantParentId ?? answeredQuestionId(conversationId, assistantMessageId),
           },
           getAuthToken,
         )
@@ -4900,6 +4948,13 @@ export function useChatStream(
   const reattachedRunsRef = useRef<Set<string>>(new Set());
   const cancellationsRef = useRef<Map<string, 'pending' | 'unconfirmed'>>(new Map());
   const ownerVersionRef = useRef(0);
+  /** Chats whose running turn refused a message of this page, until that turn is over. */
+  const runningElsewhereRef = useRef<Set<string>>(new Set());
+  /** Shows that turn here: the chat is read again, and its answer followed from there. */
+  const joinRunningTurn = useCallback((conversationId: string): void => {
+    runningElsewhereRef.current.add(conversationId);
+    announceInFlightTurnSettled(conversationId);
+  }, []);
 
   const invalidateRecovery = useCallback((conversationId: string): number => {
     const version = (recoveryVersionsRef.current.get(conversationId) ?? 0) + 1;
@@ -5113,8 +5168,19 @@ export function useChatStream(
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
     let announcedSettled = false;
+    let asking = false;
 
     const ask = async (): Promise<void> => {
+      if (asking) return;
+      asking = true;
+      clearTimeout(timer);
+      try {
+        await askOnce();
+      } finally {
+        asking = false;
+      }
+    };
+    const askOnce = async (): Promise<void> => {
       if (stopped || !authority.isCurrent()) return;
       const store = useChatStore.getState();
       const conversationId = store.activeConversationId;
@@ -5132,6 +5198,7 @@ export function useChatStream(
               abortControllersRef.current.has(conversationId as string)),
           isTemporaryConversation:
             store.conversations.find((entry) => entry.id === conversationId)?.isTemporary ?? false,
+          knownToRun: runningElsewhereRef.current.has(conversationId ?? ''),
         })
       ) {
         return;
@@ -5174,7 +5241,9 @@ export function useChatStream(
         activeRunsRef.current.delete(conversationId as string);
       }
       useChatStore.getState().setLoading(verdict === 'running', conversationId as string);
+      if (verdict !== 'running') runningElsewhereRef.current.delete(conversationId as string);
       if (verdict === 'running') {
+        announcedSettled = false;
         if (
           runId &&
           recovery.assistantMessageId &&
@@ -5255,9 +5324,15 @@ export function useChatStream(
       }
     };
 
+    const askAfterReread = (event: Event): void => {
+      const { conversationId } = (event as CustomEvent<InFlightTurnSettledDetail>).detail;
+      if (conversationId === useChatStore.getState().activeConversationId) void ask();
+    };
+    window.addEventListener(TRANSCRIPT_REREAD_EVENT, askAfterReread);
     void ask();
     return () => {
       stopped = true;
+      window.removeEventListener(TRANSCRIPT_REREAD_EVENT, askAfterReread);
       controller.abort();
       if (timer) clearTimeout(timer);
       if (!adopted) {
@@ -5460,6 +5535,7 @@ export function useChatStream(
       // the parent onto its own child. userMessageStartedAtMs floors the
       // assistant placeholder's timestamp one millisecond past its question's.
       const userMessageStartedAtMs = Date.now();
+      let keepsWords = false;
       if (!regenerateParentId) {
         const userMessage: Message = {
           id: userMessageId,
@@ -5471,6 +5547,14 @@ export function useChatStream(
           ...(threadsThisWrite ? { parentId: userMessageParentId } : {}),
         };
         addMessage(userMessage, conversationId);
+        keepsWords = !localModel && !isTemporarySend(conversationId, options);
+        if (keepsWords) {
+          keepUnsentQuestion(options.ensureConversationId ? null : conversationId, {
+            id: userMessageId,
+            text: content.trim(),
+          });
+        }
+        if (options.userMessageParentId !== undefined) questionVersions.add(userMessageId);
         if (threadsThisWrite) {
           useChatStore.getState().setActiveLeaf(conversationId, userMessageId);
         }
@@ -5600,6 +5684,9 @@ export function useChatStream(
             .adoptConversationPreference(conversationId, realConversationId);
           conversationId = realConversationId;
         }
+        if (keepsWords) {
+          keepUnsentQuestion(conversationId, { id: userMessageId, text: content.trim() });
+        }
         createdConversation = true;
       }
 
@@ -5667,6 +5754,7 @@ export function useChatStream(
 
       let retriedEmptyTurn = false;
       let userMessageAccepted = false;
+      let runsElsewhere = false;
       try {
         if (localModel) {
           connectingTicker.stop();
@@ -5803,7 +5891,7 @@ export function useChatStream(
               messages: requestMessages,
               conversation_id: conversationId,
               assistant_message_id: assistantMessageId,
-              ...(assistantParentId ? { assistant_parent_id: assistantParentId } : {}),
+              assistant_parent_id: assistantParentId ?? regenerateParentId,
               user_message: questionToSave
                 ? {
                     id: questionToSave.id,
@@ -5811,6 +5899,9 @@ export function useChatStream(
                     ...(questionToSave.parentId === undefined
                       ? {}
                       : { parent_id: questionToSave.parentId }),
+                    ...(questionToSave.parentId && !questionVersions.has(questionToSave.id)
+                      ? { continues: true }
+                      : {}),
                     ...(options.replacesMessageIds?.length
                       ? { replaces_message_ids: [...options.replacesMessageIds] }
                       : {}),
@@ -6085,6 +6176,34 @@ export function useChatStream(
           isTermsAcceptanceRequiredChatError(error)
         ) {
           parkUnsentDraft(conversationId, content);
+          forgetUnsentQuestion(userMessageId);
+        }
+        if (isRunningElsewhere(error)) {
+          runsElsewhere = true;
+          stopStreaming(conversationId);
+          setLoading(false, conversationId);
+          deleteMessage(assistantMessageId, conversationId);
+          // A question asked again stays where it is; a new one goes back to the caller, unless
+          // the chat holds it and the running answer is its own.
+          const questionStays = regenerateParentId !== undefined || error.questionSaved;
+          if (questionStays) {
+            if (error.questionSaved) noteMessageSaved(userMessageId);
+          } else {
+            deleteMessage(userMessageId, conversationId);
+            forgetUnsentQuestion(userMessageId);
+          }
+          useChatStore
+            .getState()
+            .setActiveLeaf(
+              conversationId,
+              questionStays && threadsThisWrite ? userMessageId : restoreLeafId,
+            );
+          if (!error.questionSaved) {
+            toast.error(getVisibleErrorMessage(error), {
+              id: `running-elsewhere:${conversationId}`,
+            });
+          }
+          return questionStays;
         }
         if (isPasskeyRequiredChatError(error)) {
           window.location.assign(
@@ -6128,7 +6247,10 @@ export function useChatStream(
             : {}),
           replacedTurnStands,
         });
-        if (replacedTurnStands) return false;
+        if (replacedTurnStands) {
+          forgetUnsentQuestion(userMessageId);
+          return false;
+        }
       } finally {
         connectingTicker.stop();
         authority?.signal.removeEventListener('abort', retireTransport);
@@ -6141,6 +6263,7 @@ export function useChatStream(
           activeRunsRef.current.delete(conversationId);
         }
         endConversationRequest(conversationId, request);
+        if (runsElsewhere) joinRunningTurn(conversationId);
       }
       return true;
     },
@@ -6159,6 +6282,7 @@ export function useChatStream(
       captureSessionSnapshot,
       renewFollowedAuthority,
       requestSettlements,
+      joinRunningTurn,
     ],
   );
 
@@ -6195,6 +6319,7 @@ export function useChatStream(
         request,
         requestSettlements,
       );
+      let runsElsewhere = false;
       try {
         const isTemporaryConversation = Boolean(
           store.conversations.find((conversation) => conversation.id === conversationId)
@@ -6376,6 +6501,19 @@ export function useChatStream(
           const errorMessage = getVisibleErrorMessage(error);
           const errorCode = error instanceof ChatApiError ? error.code : undefined;
 
+          if (isRunningElsewhere(error)) {
+            runsElsewhere = true;
+            updateMessage(
+              assistantMessageId,
+              { isStreaming: false, metadata: earlierLegMetadata },
+              conversationId,
+            );
+            toast.error(errorMessage, { id: `running-elsewhere:${conversationId}` });
+            stopStreaming(conversationId);
+            setLoading(false, conversationId);
+            return;
+          }
+
           if (isFreeTrialErrorCode(errorCode)) {
             if (error instanceof ChatApiError && isOwnFreeLimit(error)) {
               useFreeTrialStore.getState().markLimitReached();
@@ -6496,6 +6634,7 @@ export function useChatStream(
         }
         endConversationRequest(conversationId, request);
         continuationClaimsRef.current.delete(conversationId);
+        if (runsElsewhere) joinRunningTurn(conversationId);
       }
     },
     [
@@ -6510,6 +6649,7 @@ export function useChatStream(
       captureSessionSnapshot,
       renewFollowedAuthority,
       requestSettlements,
+      joinRunningTurn,
     ],
   );
 
@@ -7650,7 +7790,7 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
           content: currentMessage.content || EMPTY_KEPT_ASSISTANT_CONTENT,
           model: currentMessage.model ?? model,
           metadata: cancelledMetadata,
-          ...(currentMessage.parentId ? { parentId: currentMessage.parentId } : {}),
+          parentId: answeredQuestionId(conversationId, assistantMessageId),
         },
         getAuthToken,
       ).catch((err) => notifyPersistenceFailure('assistant', err));
@@ -7819,7 +7959,7 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
               content: errorMessage,
               model,
               metadata: refusalMetadata,
-              ...(currentMessage?.parentId ? { parentId: currentMessage.parentId } : {}),
+              parentId: answeredQuestionId(conversationId, assistantMessageId),
             },
             getAuthToken,
           )
@@ -7889,7 +8029,7 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
           content: errorContent,
           model: currentMessage?.model ?? model,
           metadata,
-          ...(currentMessage?.parentId ? { parentId: currentMessage.parentId } : {}),
+          parentId: answeredQuestionId(conversationId, assistantMessageId),
         },
         getAuthToken,
       )
