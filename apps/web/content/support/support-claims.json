@@ -6581,6 +6581,24 @@
       ]
     },
     {
+      "id": "schedules-one-time-task-needs-new-time",
+      "doc": "schedules-and-triggers",
+      "section": "Editing and deleting",
+      "kind": "prose",
+      "sentence": "A one-time task whose time has passed cannot be resumed until you edit it and give it a new time.",
+      "implementation": [
+        "apps/web/lib/services/schedule-service.ts#setScheduleEnabled",
+        "apps/web/lib/services/schedule-service.ts#updateSchedule"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/schedule-service.live.test.ts",
+          "name": "tells the owner of a one-time task what turns it back on once its time has passed"
+        }
+      ]
+    },
+    {
       "id": "cli-help-getting-started-desktop-boundary",
       "doc": "getting-started",
       "section": "Choose a model route",

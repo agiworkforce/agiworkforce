@@ -22,7 +22,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 - A chat moves to the top of the list as soon as you send a message in it, and Last used shows the new time.
 - A chat of a project that is open, at work or needs you stays in the list, however many newer chats the project has.
-- Deleting a project pauses its scheduled tasks and takes the project off them, and the question says so; the question about deleting a chat names the task that answers in it, also on the phone. A task whose project is gone no longer runs, and a run of it that waits for your approval ends.
+- Deleting a project pauses its scheduled tasks and takes the project off them, and the question says so; the question about deleting a chat names the task that answers in it, also on the phone. A task whose project is gone no longer runs, and a run of it that waits for your approval ends. For a one-time task the message says that it needs a new time first when its time has passed.
 - On a phone, a scheduled task a week or more away shows its date without the hour, so its name can be read.
 - The arrow keys, Home and End move between the tabs of a project page and of the Library.
 - Lists of connectors, plugins and apps no longer load logos from Google, Slack, Wikimedia or other companies, so nobody else learns that you opened them. An app without a picture of its own shows its first letters. Pictures of the sources of an answer come from our own server too.

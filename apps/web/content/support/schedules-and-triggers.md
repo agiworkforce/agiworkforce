@@ -52,6 +52,7 @@ asks first, and deleting a trigger is a separate confirmation.
 Deleting a project pauses its scheduled tasks and takes the project off them. A
 run that waits for your approval ends.
 Resume a task to run it without the project.
+A one-time task whose time has passed cannot be resumed until you edit it and give it a new time.
 
 ## Limits
 
