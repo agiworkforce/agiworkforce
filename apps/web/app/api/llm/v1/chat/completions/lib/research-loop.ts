@@ -3703,6 +3703,7 @@ export async function* runResearchLoop(
             );
           }
         } catch (err) {
+          if (yield* flushCancellationIfRequested()) return;
           if (err instanceof ManagedUsageRequestError) {
             yield* stopAtUsageLimit(err, []);
             return;
@@ -3969,6 +3970,7 @@ export async function* runResearchLoop(
             roundCounts.unansweredNote ??
             (roundFailedHostedSearches > 0 ? SEARCH_FAILED_NOTE : null);
         } catch (err) {
+          if (yield* flushCancellationIfRequested()) return;
           if (err instanceof ManagedUsageRequestError) {
             yield encoder.encode(toolStatusEvent('failed', responseModel, round));
             if (sources.size === 0) {
@@ -4323,6 +4325,7 @@ export async function* runResearchLoop(
       }
       reportSaved = await persistRun('completed', synthesis.canonicalText);
     } catch (err) {
+      if (yield* flushCancellationIfRequested()) return;
       if (err instanceof ManagedUsageRequestError) {
         yield* stopAtUsageLimit(err, [synthesisStepId]);
         return;

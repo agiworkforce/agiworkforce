@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { requireMobileCloudModel } from '../test-utils/modelFixtures';
+import { CHATS_USED_UP, usedUpChatsError } from '../test-utils/usedUpChats';
 
 let mockAudioUri: string | undefined;
 let mockSelectedModel = 'test-model';
@@ -670,6 +671,24 @@ describe('Voice conversation PTT + hands-free', () => {
     await waitFor(() => expect(state.sendMessage).toHaveBeenCalledTimes(2));
     expect(queryByText('Retry sending')).toBeNull();
     expect(getByTestId('voice-transcript-preview').props.children).toBe('recorded request');
+  });
+
+  it('says that the new chats are used up, for typed words and for a recording', async () => {
+    const state = chatState();
+    state.createConversation.mockRejectedValue(usedUpChatsError());
+    const typed = render(<VoiceScreen />);
+    fireEvent.changeText(typed.getByLabelText('Type a message'), 'hello');
+    await act(async () => fireEvent.press(typed.getByLabelText('Send typed message')));
+    await waitFor(() =>
+      expect(typed.getByTestId('voice-transcript-preview').props.children).toBe(CHATS_USED_UP),
+    );
+    typed.unmount();
+
+    mockAudioUri = 'file:///recording.m4a';
+    (VoiceInput.transcribeAudioFile as jest.Mock).mockResolvedValue({ text: 'recorded request' });
+    const recorded = render(<VoiceScreen />);
+    await waitFor(() => expect(recorded.getByText(CHATS_USED_UP)).toBeTruthy());
+    expect(recorded.getByText('Retry sending')).toBeTruthy();
   });
 
   it('push-to-talk: press-in starts capture, release stops and sends the transcript', async () => {

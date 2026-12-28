@@ -292,6 +292,7 @@ async function admitAndDispatchResume(
       userId: authResult.userId,
       planTier: authResult.subscription.plan_tier,
       turnKey: parsedRunId.data,
+      signal: request.signal,
     },
     () => handlePausedRunResume(request, authResult, parsedRunId.data),
   );

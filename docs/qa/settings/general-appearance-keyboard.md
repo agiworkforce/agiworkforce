@@ -196,7 +196,7 @@ First run: to confirm
 | 10 | Look at "Image model" | A list starting "Automatic", with "Used when you ask any model for an image. Picking a model for one image overrides it." | 10 s |
 | 11 | Look at "Video model" | The same for video, with "Used when you ask any model for a video. Picking a model for one video overrides it." | 10 s |
 | 12 | Click the switch "Show model name under responses" | It is on (it starts off). Under it: "Off hides the model line. It stays in the reply's menu, and notices about a change still show." | 3 s |
-| 13 | Click the list "Reasoning effort" | Words from "none" upwards: "none", "low", "medium", "high", "xhigh", "max"; a level the plan lacks ends ", not on your plan" and is greyed out (on `free` no level is greyed out). Under it "Each chat can change this in the composer." and a link "Choosing a model and effort" | 3 s |
+| 13 | Click the list "Reasoning effort" | Words from "none" upwards: "none", "low", "medium", "high", "xhigh", "max"; a level the plan lacks ends ", not on your plan" and is greyed out (on `free` no level is greyed out). For a model that always reasons "none" is not in the list. The box shows the effort that the message box of a new chat shows, and for a level above the plan the most the plan allows. Under it "Each chat can change this in the composer." and a link "Choosing a model and effort" | 3 s |
 | 14 | Press Escape | The list closes | 1 s |
 | 15 | Click the switch "Suggest follow-ups after web searches" | It changes side | 3 s |
 | 16 | Look at "Read-aloud voice" | A list starting "Browser default", a button "Preview" and "Audio plays on your system default output device." (with a cloud voice the row is "Backup read-aloud voice") | 3 s |

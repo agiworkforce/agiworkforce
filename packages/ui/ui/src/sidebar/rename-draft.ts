@@ -345,6 +345,23 @@ export function dropRename(field: HTMLInputElement | null): void {
   if (field && current?.field === field) setCurrent(null);
 }
 
+/** A command that came without a key, from the menu of the desktop app, ends a name as a key does. */
+export function endRename(): void {
+  if (!current) return;
+  const { field } = current;
+  current.finish();
+  field.blur();
+  setTimeout(focusFoldedList);
+}
+
+/**
+ * The app answers a shortcut before the name it was pressed in has ended. What takes the keyboard
+ * for that answer asks this first, or it would leave the keyboard in a field that is about to go.
+ */
+export function endAnsweredRename(): void {
+  if (current?.shortcut?.defaultPrevented) endRename();
+}
+
 /**
  * The second press belongs to the chat of the first one, whatever stands under it by then. It
  * counts when it is let go: a page that changes under a held button leaves no click behind.

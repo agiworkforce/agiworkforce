@@ -506,7 +506,9 @@ Shown on: 35 pages (10 account, 25 chat).
 
 Built from: the hook `useTranslation`.
 
-No props.
+| Prop | Type | Default |
+| --- | --- | --- |
+| `onPress` | `() => void` |  |
 
 ## `apps/web/shared/components/layout`
 

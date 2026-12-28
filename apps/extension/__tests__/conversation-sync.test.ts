@@ -516,6 +516,32 @@ describe('conversation cloud sync', () => {
     expect(requests).toHaveLength(countBefore);
   });
 
+  it('waits for a used-up allowance to open again, and does not promise a moment', async () => {
+    const resetsAt = new Date(Date.now() + 6 * 60 * 60_000).toISOString();
+    const message = 'Today’s conversations are used up. Start more after midnight UTC.';
+    await upsertConversation(OWNER, 'conv-day-used', cloudMessages(5_050));
+    respond = (request) =>
+      request.url.endsWith('/api/chat/conversations')
+        ? jsonResponse(
+            {
+              error: {
+                code: 'RATE_LIMIT_EXCEEDED',
+                message,
+                details: { code: 'free_daily_conversation_limit_reached', resetsAt },
+              },
+            },
+            429,
+          )
+        : defaultResponder(request);
+
+    await flushConversation(OWNER, 'conv-day-used');
+
+    const sync = (await getConversation(OWNER, 'conv-day-used'))?.cloudSync;
+    expect(sync?.lastError).toContain(`${message} It resets `);
+    expect(sync?.lastError).not.toContain('Try again');
+    expect(sync?.retryAfter).toBeGreaterThan(Date.parse(resetsAt) - 60_000);
+  });
+
   it('saves at once when the user asks, even inside the wait an earlier failure set', async () => {
     await upsertConversation(OWNER, 'conv-save-now', cloudMessages(5_100));
     respond = (request) =>

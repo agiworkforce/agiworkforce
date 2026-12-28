@@ -713,6 +713,26 @@ describe('streamFreeChat, auth and quota errors', () => {
     expect(chromeMock._localStore[LEGACY_FREE_PROMPTS_USED_KEY]).toBeUndefined();
   });
 
+  it('says which allowance is used up, and not that requests are too many', async () => {
+    const message = 'Today’s messages are used up. Save more after midnight UTC.';
+    fetchMock.mockResolvedValueOnce(
+      makeErrorResponse(
+        429,
+        JSON.stringify({
+          error: {
+            code: 'RATE_LIMIT_EXCEEDED',
+            message,
+            details: { code: 'free_daily_message_limit_reached' },
+          },
+        }),
+      ),
+    );
+
+    const chunks = await collectChunks(streamFreeChat(SAMPLE_MESSAGES, 'token'));
+
+    expect(chunks[0]).toEqual({ type: 'error', code: 'rate_limited', message });
+  });
+
   it('says what the server says when the account already has an answer running', async () => {
     const message =
       'Your plan allows 1 response at a time and one is already running. Stop a running response or wait for it to finish, then send this message again.';

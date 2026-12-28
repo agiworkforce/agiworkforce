@@ -182,6 +182,8 @@ First run: to confirm
 | 12 | Look at an answer that searches the web when little usage is left | A line "Fewer web searches this time" with "What is left of your usage covers 2 more web searches here, so this answer may rest on fewer sources." (the number is what is left), or "No web search this time" with "What is left of your usage does not cover a web search, so this answer is written without one.". BLOCKED with the test model: real web search does not go through it | 60 s |
 | 13 | Look at the answer that uses up a plan's limit | It is finished although it passes the limit, and only the next message waits; deep research that has started on a plan is finished with its report | 60 s |
 
+A Free account that has started its 100 chats of the day reads, over the message box of a new chat, "Free accounts can start 100 conversations a day, and today’s are used up. Start more after midnight UTC, or upgrade for a higher limit." with "Resets in " a time. "sending requests too quickly" there is FAIL.
+
 What a refusal says when credits are what ran out, on a plan and on Free:
 
 - before anything ran: "Your credits do not cover this message, so nothing was sent or charged. Buy more credits, or pick a model your plan includes.", with "Buy credits" and no reset time;

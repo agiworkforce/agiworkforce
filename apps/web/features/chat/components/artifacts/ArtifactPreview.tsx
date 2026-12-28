@@ -190,6 +190,7 @@ import {
   removeArtifactDraft,
   writeArtifactDraft,
 } from '../../lib/artifact-drafts';
+import { refusedRequestError } from '@/lib/refused-request-error';
 import { toUserMessage } from '@/lib/user-error-message';
 import { formatRelativeTime } from '@shared/utils/format';
 import { SiteViewersEditor } from '@features/sites/components/SiteViewersEditor';
@@ -1716,7 +1717,7 @@ export function ArtifactPreview({
     let blob: Blob;
     if (cloudSaveBinaryUri) {
       const response = await fetch(cloudSaveBinaryUri);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (!response.ok) throw await refusedRequestError(response, `HTTP ${response.status}`);
       blob = await response.blob();
     } else {
       blob = new Blob([activeContent]);

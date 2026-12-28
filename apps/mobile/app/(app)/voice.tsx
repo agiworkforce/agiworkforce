@@ -23,6 +23,7 @@ import { Text } from '@/components/ui/Text';
 import { VoiceOrb } from '@/src/features/voice/components/VoiceOrb';
 import { VoiceStateGlow } from '@/src/features/voice/components/VoiceStateGlow';
 import { useChatStore } from '@/stores/chatStore';
+import { planLimitMessage } from '@/services/userMessage';
 import { useModelStore } from '@/src/features/model-picker/store';
 import { useModelInstallStore } from '@/src/features/model-picker/installStore';
 import { DEFAULT_LOCAL_MODEL_ID } from '@/src/features/model-picker/service';
@@ -62,6 +63,7 @@ const COMPOSER_SIDE_MARGIN = 20;
 
 const REPORT_THIS_RESPONSE = 'Report this response';
 const NEW_CHAT_ROUTE = '/(app)/(tabs)/chat';
+const FILE_NOT_SENT = 'The recording was transcribed, but could not be sent.';
 
 const PHASE_LABEL: Record<Phase, string> = {
   idle: 'Tap to speak',
@@ -230,7 +232,7 @@ function VoiceCompanion() {
 
   const [lastResponseMs, setLastResponseMs] = useState<number | undefined>(undefined);
   const [fileTranscription, setFileTranscription] = useState<string | null>(null);
-  const [fileSendError, setFileSendError] = useState(false);
+  const [fileSendError, setFileSendError] = useState<string | null>(null);
   const [retryingFileSend, setRetryingFileSend] = useState(false);
   const [typedDraft, setTypedDraft] = useState('');
   const [sendingTyped, setSendingTyped] = useState(false);
@@ -257,7 +259,8 @@ function VoiceCompanion() {
         })
         .catch((error: unknown) => {
           conversationPromiseRef.current = null;
-          throw error;
+          const planLimit = planLimitMessage(error);
+          throw planLimit ? new Error(planLimit, { cause: error }) : error;
         });
     }
     return conversationPromiseRef.current;
@@ -338,7 +341,7 @@ function VoiceCompanion() {
     const controller = new AbortController();
     importAbortRef.current = controller;
     const { signal } = controller;
-    setFileSendError(false);
+    setFileSendError(null);
     setFileTranscription('Transcribing the recording…');
     transcribeAudioFile(audioUri, { lang: activeSpeechLanguage(), signal })
       .then(async ({ text }) => {
@@ -349,8 +352,8 @@ function VoiceCompanion() {
           return;
         }
         setFileTranscription(trimmed);
-        await latestSendVoiceMessage.current(trimmed, signal).catch(() => {
-          if (!signal.aborted) setFileSendError(true);
+        await latestSendVoiceMessage.current(trimmed, signal).catch((error: unknown) => {
+          if (!signal.aborted) setFileSendError(planLimitMessage(error) ?? FILE_NOT_SENT);
         });
       })
       .catch((err: unknown) => {
@@ -376,9 +379,9 @@ function VoiceCompanion() {
     setRetryingFileSend(true);
     try {
       await sendVoiceMessage(fileTranscription, importAbortRef.current?.signal);
-      setFileSendError(false);
-    } catch {
-      setFileSendError(true);
+      setFileSendError(null);
+    } catch (error) {
+      setFileSendError(planLimitMessage(error) ?? FILE_NOT_SENT);
     } finally {
       setRetryingFileSend(false);
     }
@@ -414,7 +417,7 @@ function VoiceCompanion() {
     if (importAbortRef.current) {
       abortImport();
       setFileTranscription(null);
-      setFileSendError(false);
+      setFileSendError(null);
     }
     void endConversation();
     if (params.returnTo === '/(app)/settings/voice') {
@@ -581,9 +584,7 @@ function VoiceCompanion() {
               </ScrollView>
               {fileSendError ? (
                 <>
-                  <Text style={styles.fileSendError}>
-                    The recording was transcribed, but could not be sent.
-                  </Text>
+                  <Text style={styles.fileSendError}>{fileSendError}</Text>
                   <PressableBox
                     onPress={() => void handleRetryFileSend()}
                     disabled={retryingFileSend}

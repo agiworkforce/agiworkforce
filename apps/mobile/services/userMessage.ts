@@ -1,8 +1,14 @@
 import {
+  ManagedCloudChatHttpError,
+  planLimitSentence,
+  readPlanLimitRefusal,
+} from '@agiworkforce/cloud-contracts';
+import {
   ACCOUNT_UNCONFIRMED_MESSAGE,
   ApiHttpError,
   CloudCredentialUnavailableError,
 } from './apiErrors';
+import { withoutExternalPurchaseSteering } from './failureCopy';
 
 const NETWORK_FAILURE = /failed to fetch|networkerror|network request failed|\bload failed\b/i;
 const HTTP_STATUS_PREFIX = /^\s*HTTP\s+(\d{3})\b/;
@@ -42,7 +48,23 @@ function isEnvelopeSentence(error: unknown): error is ApiHttpError {
   );
 }
 
+/**
+ * The server's sentence when an allowance of the plan is used up, without its upgrade part. Null
+ * for any other failure, which keeps the words of the place that shows it.
+ */
+export function planLimitMessage(error: unknown): string | null {
+  if (error instanceof ManagedCloudChatHttpError && error.planLimit) {
+    return withoutExternalPurchaseSteering(planLimitSentence(error.planLimit));
+  }
+  if (error instanceof ApiHttpError && error.status === 429 && readPlanLimitRefusal(error.body)) {
+    return error.message;
+  }
+  return error instanceof Error && error.cause ? planLimitMessage(error.cause) : null;
+}
+
 export function toUserMessage(error: unknown, fallback: string): string {
+  const planLimit = planLimitMessage(error);
+  if (planLimit) return planLimit;
   const raw = error instanceof Error ? error.message.trim() : '';
   if (NETWORK_FAILURE.test(raw)) return NETWORK_UNREACHABLE_MESSAGE;
   if (error instanceof CloudCredentialUnavailableError) return ACCOUNT_UNCONFIRMED_MESSAGE;

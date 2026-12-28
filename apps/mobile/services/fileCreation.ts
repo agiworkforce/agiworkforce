@@ -16,6 +16,11 @@ import {
   requestPermissionsAsync as requestPhotoPermissionsAsync,
   saveToLibraryAsync,
 } from 'expo-media-library/legacy';
+import {
+  planLimitOfResponse,
+  planLimitSentence,
+  type PlanLimitRefusal,
+} from '@agiworkforce/cloud-contracts';
 import { localDeviceManagedFile, type FileLineage, type ManagedFile } from '@agiworkforce/types';
 import { codeFileFor } from '@agiworkforce/unified-chat/code-file-name';
 import { appendFilenameExtension } from '@agiworkforce/unified-chat/filename';
@@ -410,17 +415,22 @@ const FILE_TOO_LARGE_CODE = 'file_too_large';
 const FILE_TOO_LARGE_MESSAGE = 'This file is too large to open on this device.';
 
 export class FileDownloadError extends ApiHttpError {
-  constructor(status: number) {
+  constructor(
+    status: number,
+    readonly planLimit: PlanLimitRefusal | null = null,
+  ) {
     super(
-      SIGNED_OUT_STATUSES.has(status)
-        ? 'You must be signed in to download this file.'
-        : GONE_STATUSES.has(status)
-          ? 'This file no longer exists.'
-          : status === TOO_LARGE_STATUS
-            ? FILE_TOO_LARGE_MESSAGE
-            : `Download failed (HTTP ${status})`,
+      planLimit
+        ? planLimitSentence(planLimit)
+        : SIGNED_OUT_STATUSES.has(status)
+          ? 'You must be signed in to download this file.'
+          : GONE_STATUSES.has(status)
+            ? 'This file no longer exists.'
+            : status === TOO_LARGE_STATUS
+              ? FILE_TOO_LARGE_MESSAGE
+              : `Download failed (HTTP ${status})`,
       status,
-      status === TOO_LARGE_STATUS ? FILE_TOO_LARGE_CODE : null,
+      planLimit?.code ?? (status === TOO_LARGE_STATUS ? FILE_TOO_LARGE_CODE : null),
     );
     this.name = 'FileDownloadError';
   }
@@ -431,7 +441,8 @@ export function downloadFailureMessage(error: unknown, fallback: string): string
     error instanceof FileDownloadError &&
     (SIGNED_OUT_STATUSES.has(error.status) ||
       GONE_STATUSES.has(error.status) ||
-      error.status === TOO_LARGE_STATUS)
+      error.status === TOO_LARGE_STATUS ||
+      error.planLimit !== null)
   ) {
     return error.message;
   }
@@ -453,7 +464,7 @@ async function fetchGeneratedFileBytes(
     origin === new URL(API_URL).origin ? await getAuthHeaders() : {};
 
   const res = await guardedFetch(url, { headers });
-  if (!res.ok) throw new FileDownloadError(res.status);
+  if (!res.ok) throw new FileDownloadError(res.status, await planLimitOfResponse(res));
   const base64 = await blobToBase64(await res.blob());
   return {
     base64,

@@ -20,6 +20,7 @@ import {
 import type { LibraryItem } from '@agiworkforce/cloud-contracts';
 import { inAppPath, isFreeOfChargePlanTier } from '@agiworkforce/types';
 import { getCsrfToken } from '@/lib/client/csrf';
+import { refusedRequestError } from '@/lib/refused-request-error';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { exportDocument } from '@features/chat/services/document-export-service';
 import { uploadChatAttachments } from '@features/chat/services/chat-attachment-upload';
@@ -58,7 +59,7 @@ function publishableArtifactShape(item: LibraryItem): { type: string; language?:
 
 async function shareLibraryArtifact(item: LibraryItem, refusal: string): Promise<void> {
   const response = await fetchLibraryFile(item.uri, refusal);
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (!response.ok) throw await refusedRequestError(response, `HTTP ${response.status}`);
   const result = await publishArtifact({
     artifact: {
       id: item.id,

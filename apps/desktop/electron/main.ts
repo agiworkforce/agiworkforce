@@ -274,6 +274,7 @@ import {
 } from './quickAsk';
 import { deliverBrowserHandoff } from './browserHandoff';
 import { focusComposerWhenReady } from './composerFocus';
+import { loadNewChatOver } from './pageLeaving';
 import { openSettingsOverPage, settingsAddress } from './pageSettings';
 import { captureToChat, captureWindowToChat } from './screenshot';
 import {
@@ -1640,13 +1641,16 @@ function commandWindow(): BrowserWindow | null {
 }
 
 function openNewChat(): void {
-  void commandWindow()?.loadURL(windowUrlFor(null));
+  const win = commandWindow();
+  if (win) void loadNewChatOver(win, () => windowUrlFor(null));
 }
 
 function openNewChatInFront(): void {
   const win = commandWindow();
   if (!win) return;
-  void win.loadURL(windowUrlFor(newChatRouteFrom(shellWindows.get(win.id)?.route ?? null)));
+  void loadNewChatOver(win, () =>
+    windowUrlFor(newChatRouteFrom(shellWindows.get(win.id)?.route ?? null)),
+  );
 }
 
 const NEW_CHAT_COMPOSER_WAIT_MS = 5000;
@@ -1666,8 +1670,10 @@ async function newChatFromShortcut(): Promise<void> {
     showsTrustedPage(win.webContents) &&
     !win.webContents.isLoading();
   if (!onNewChat) {
-    if (entry) entry.route = NEW_CHAT_ROUTE;
-    await win.loadURL(windowUrlFor(null)).catch(() => undefined);
+    await loadNewChatOver(win, () => {
+      if (entry) entry.route = NEW_CHAT_ROUTE;
+      return windowUrlFor(null);
+    });
   }
   if (win.isDestroyed()) return;
   win.webContents.focus();

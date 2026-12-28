@@ -195,6 +195,25 @@ describe('user-approved browser file upload', () => {
     expect(result.files[0]?.bytes).toEqual(bytes);
   });
 
+  it('says that the downloads of the plan are used up, and not that the file is gone', async () => {
+    const message = 'Today’s downloads are used up. Download more after midnight UTC.';
+    fetchMock.mockResolvedValueOnce(
+      Response.json(
+        {
+          error: {
+            code: 'RATE_LIMIT_EXCEEDED',
+            message,
+            details: { code: 'free_daily_download_limit_reached' },
+          },
+        },
+        { status: 429 },
+      ),
+    );
+    await expect(resolveUploadedUserFiles([await approvedFile()], binding)).rejects.toThrow(
+      message,
+    );
+  });
+
   it('refuses arbitrary paths, URLs, malformed bindings, and oversized metadata before egress', async () => {
     const metadata = await approvedFile();
     for (const url of [

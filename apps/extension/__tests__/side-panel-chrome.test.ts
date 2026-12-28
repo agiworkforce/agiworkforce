@@ -303,6 +303,46 @@ describe('side panel presence', () => {
   });
 });
 
+describe('starting a temporary chat', () => {
+  it('says that the chats of the day are used up when the server refuses one for that', async () => {
+    const message = 'Today’s conversations are used up. Start more after midnight UTC.';
+    const fetchMock = vi.mocked(globalThis.fetch);
+    const previousFetch = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) =>
+      String(input).includes('/api/chat/conversations')
+        ? Response.json(
+            {
+              error: {
+                code: 'RATE_LIMIT_EXCEEDED',
+                message,
+                details: { code: 'free_daily_conversation_limit_reached' },
+              },
+            },
+            { status: 429 },
+          )
+        : previousFetch(input, init),
+    );
+    const transcript = () => byId('sp-messages')!.textContent ?? '';
+    try {
+      byId('sp-temporary-item')!.click();
+      const composer = byId('sp-input') as HTMLTextAreaElement;
+      composer.value = 'A question past the limit';
+      composer.dispatchEvent(new Event('input', { bubbles: true }));
+      composer.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+      await vi.waitFor(() => expect(transcript()).toContain(message));
+      expect(transcript()).not.toContain(catalogMessage('spTemporaryChatUnavailable', []));
+    } finally {
+      const end = byId('sp-temporary-notice-end')!;
+      end.click();
+      end.click();
+      await vi.waitFor(() => expect(transcript()).not.toContain('A question past the limit'));
+      fetchMock.mockImplementation(previousFetch);
+    }
+  });
+});
+
 describe('ending a temporary chat', () => {
   const temporary = {
     id: '66666666-6666-4666-8666-666666666666',

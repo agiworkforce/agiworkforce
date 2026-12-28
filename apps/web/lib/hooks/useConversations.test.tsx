@@ -222,6 +222,36 @@ describe('useConversations.createConversation', () => {
     expect(result.current.isLoading).toBe(false);
   });
 
+  it('says which limit of the plan is used up, and not that the requests come too quickly', async () => {
+    const resetsAt = new Date(Date.now() + 5 * 60 * 60_000 + 30_000).toISOString();
+    const limitMessage =
+      'Free accounts can start 100 conversations a day, and today’s are used up. Start more after midnight UTC, or upgrade for a higher limit.';
+    const refuse = async (error: Record<string, unknown>) => {
+      const { result, unmount } = renderHook(() => useConversations());
+      await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
+      vi.mocked(fetch).mockResolvedValueOnce(Response.json({ error }, { status: 429 }));
+      await act(async () => {
+        expect(await result.current.createConversation('New Chat')).toBeNull();
+      });
+      unmount();
+      return useChatStore.getState().error;
+    };
+
+    expect(
+      await refuse({
+        code: 'RATE_LIMIT_EXCEEDED',
+        message: limitMessage,
+        details: { code: 'free_daily_conversation_limit_reached', resetsAt },
+      }),
+    ).toBe(`${limitMessage} Resets in 5 hours.`);
+    expect(
+      await refuse({
+        code: 'RATE_LIMIT_EXCEEDED',
+        message: 'Too many requests. Please wait before trying again.',
+      }),
+    ).toBe('This account is sending requests too quickly. Wait a moment and try again.');
+  });
+
   it('settles only its own create busy lease when an earlier request retires', async () => {
     const { result } = renderHook(() => useConversations());
     await waitFor(() => expect(result.current.isLoading).toBe(false));

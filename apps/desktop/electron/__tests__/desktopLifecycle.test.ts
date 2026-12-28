@@ -59,6 +59,7 @@ vi.mock('electron', () => {
       once: vi.fn(),
       off: vi.fn(),
       isLoading: () => loading,
+      isLoadingMainFrame: () => loading,
       getURL: () => pageUrl,
       setWindowOpenHandler: vi.fn(),
       setZoomLevel: vi.fn(),
@@ -1865,6 +1866,7 @@ describe('menu commands with a second window open', () => {
 
   it('opens New Chat and Settings in the window in front, not the first one', async () => {
     menuActions().newChat();
+    await settle();
     menuActions().openSettings();
     await settle();
 
@@ -1873,6 +1875,22 @@ describe('menu commands with a second window open', () => {
       '/settings',
     ]);
     expect(first.loadURL).not.toHaveBeenCalled();
+  });
+
+  it('loads a new chat only once the page has saved the name being written', async () => {
+    let saved!: () => void;
+    inFront.webContents.executeJavaScript.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        saved = resolve;
+      }),
+    );
+    menuActions().newChat();
+    await settle();
+    expect(inFront.loadURL).not.toHaveBeenCalled();
+
+    saved();
+    await settle();
+    expect(inFront.loadURL.mock.calls).toEqual([['https://agiworkforce.com/chat']]);
   });
 
   it('opens Settings over the page in the window, and loads none for it', async () => {
@@ -1920,13 +1938,14 @@ describe('menu commands with a second window open', () => {
     expect(inFront.loadURL.mock.calls).toEqual([['https://agiworkforce.com/settings']]);
   });
 
-  it('uses the main window when the command comes from outside the app', () => {
+  it('uses the main window when the command comes from outside the app', async () => {
     vi.mocked(electron.BrowserWindow.getFocusedWindow).mockReturnValue(null);
     const [first] = createdWindows as unknown as Array<{ loadURL: ReturnType<typeof vi.fn> }>;
     if (!first) throw new Error('no main window');
     first.loadURL.mockClear();
 
     menuActions().newChat();
+    await settle();
 
     expect(first.loadURL.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual([
       '/chat',

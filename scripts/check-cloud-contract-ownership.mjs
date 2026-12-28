@@ -40,6 +40,7 @@ const cloudModules = [
   'replayed-tool-trust',
   'research-plan-decision',
   'concurrent-turn-limit',
+  'plan-limit-refusal',
   'message-thread',
   'interactive-cards',
   'interactive-card-response',

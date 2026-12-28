@@ -142,7 +142,7 @@ import { useHeaderWindowInsets } from '@/src/platform/windowControls';
 import { openNearestDrawer } from '@/src/navigation/openNearestDrawer';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
-import { toUserMessage } from '@/services/userMessage';
+import { planLimitMessage, toUserMessage } from '@/services/userMessage';
 import { resolveOnAcceptedSend } from '@/src/features/chat/utils/sendDispatch';
 import { refuseFilteredSend } from '@/src/features/chat/utils/refuseFilteredSend';
 import { runImageGenerationTurn } from '@/src/features/chat/actions/runImageGenerationTurn';
@@ -1190,12 +1190,15 @@ export default function ChatTabScreen() {
         stageVoiceStart(conversationId);
         openThread(conversationId);
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        const planLimit = planLimitMessage(error);
         if (!onDeviceRecognizerGuaranteed()) {
-          Alert.alert('Voice is unavailable', 'The chat could not be started.');
+          Alert.alert('Voice is unavailable', planLimit ?? 'The chat could not be started.');
           return;
         }
-        setVoiceFallbackReason('The chat could not be started, so voice stays turn based.');
+        setVoiceFallbackReason(
+          planLimit ?? 'The chat could not be started, so voice stays turn based.',
+        );
         setVoiceInlineVisible(true);
       });
   }, [

@@ -37,6 +37,7 @@ import {
 } from '../lib/agi-work-progress';
 import { ConnectorConnectCard } from './ConnectorConnectCard';
 import { safeExternalHref } from './markdown/citationMarkers';
+import { TextWithCode, withoutCodeMarks } from './markdown/InlineCode';
 import { connectorNameFromSummary, parseQualifiedConnectorTool } from './connector-step-sentence';
 import { stepLabelForPhase } from '../lib/step-label-tense';
 import {
@@ -1386,11 +1387,12 @@ export function AgentActivityTimeline({
         ? `${summary}: ${failureReason}`
         : failureReason
       : summary;
+  const spokenLead = narrating ? withoutCodeMarks(failureLead) : failureLead;
   const announcement = approvalLapsed
     ? summary
     : buildAgentActivityAnnouncement(
         activity,
-        failureLead,
+        spokenLead,
         announceStopped,
         answerStarted,
         deviceStepHere,
@@ -1504,8 +1506,8 @@ export function AgentActivityTimeline({
           aria-expanded={canExpand ? isOpen : undefined}
           aria-label={
             canExpand
-              ? `${isOpen ? 'Hide' : 'Show'} agent activity: ${failureLead}`
-              : `Agent activity: ${failureLead}`
+              ? `${isOpen ? 'Hide' : 'Show'} agent activity: ${spokenLead}`
+              : `Agent activity: ${spokenLead}`
           }
           className="group inline-flex min-h-6 min-w-0 max-w-full touch-manipulation items-center gap-1 rounded-md text-start text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-default disabled:hover:text-muted-foreground pointer-coarse:min-h-11"
         >
@@ -1522,7 +1524,7 @@ export function AgentActivityTimeline({
               sweeping && 'chat-activity-shimmer',
             )}
           >
-            {failureLead}
+            {narrating ? <TextWithCode text={failureLead} /> : failureLead}
             {liveCounter ? <span data-activity-counter="">{liveCounter}</span> : null}
           </span>
           {canExpand && (
@@ -1554,7 +1556,7 @@ export function AgentActivityTimeline({
           data-testid="activity-live-note"
           className="mb-1 max-w-[var(--chat-text-width,42.5rem)] text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-foreground"
         >
-          {liveNote}
+          <TextWithCode text={liveNote} />
         </p>
       )}
 
@@ -1580,7 +1582,7 @@ export function AgentActivityTimeline({
               data-testid="activity-note"
               className="max-w-[var(--chat-text-width,42.5rem)] py-1 text-foreground"
             >
-              {note}
+              <TextWithCode text={note} />
             </p>
           ))}
           {hiddenEntryCount > 0 && (
@@ -1625,7 +1627,7 @@ export function AgentActivityTimeline({
           data-testid="activity-narration"
           className="break-words py-1 text-[color:var(--chat-text-secondary)]"
         >
-          {entry.summary}
+          <TextWithCode text={entry.summary} />
         </p>
       );
     }

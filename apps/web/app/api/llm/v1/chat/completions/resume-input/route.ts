@@ -570,6 +570,7 @@ async function admitAndDispatchResume(request: NextRequest): Promise<NextRespons
       userId: authResult.userId,
       planTier: authResult.subscription.plan_tier,
       turnKey: await resumedTurnKey(request),
+      signal: request.signal,
     },
     (slotHold) => handleToolInputResume(request, authResult, slotHold),
   );

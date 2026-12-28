@@ -26,6 +26,7 @@ import {
   refusalResetsAt,
   withFailureReference,
 } from '@/services/failureCopy';
+import { planLimitMessage } from '@/services/userMessage';
 import { contextWindowFullFailureDetails } from '@/src/features/chat/contextWindowFull';
 import {
   buildAttachedDocumentContext,
@@ -414,7 +415,7 @@ export interface SendMessageOptions {
 
 export type SendErrorRetry =
   | { kind: 'resend' }
-  /** `refused`: the server turned the request away, so no answer can still arrive for it. */
+  /** `refused`: the turn was turned away, so no answer can still arrive for it. */
   | { kind: 'regenerate'; messageId: string; refused?: true };
 
 interface DeferredSend {
@@ -1183,6 +1184,11 @@ function scopeFailureWrite(
     ...('error' in partial ? { errorRetry: null } : {}),
     ...(FAILURE_FIELDS.every((field) => next[field] == null) ? { errorConversationId: null } : {}),
   };
+}
+
+/** A new version that was never asked for: the answer on screen does not settle its failure. */
+function withoutAnswerToCome(retry: SendErrorRetry | null): SendErrorRetry | null {
+  return retry?.kind === 'regenerate' ? { ...retry, refused: true } : retry;
 }
 
 function failureScopedSet(
@@ -3003,10 +3009,13 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           branchPoint,
           regenerateAnchor ? (regenerateAnchor.parentId ?? null) : (branchParentId ?? null),
         );
-      } catch {
+      } catch (error) {
         if (!isTurnAccountCurrent()) return false;
+        failureRetry = withoutAnswerToCome(failureRetry);
         set({
-          error: 'Could not start a new version of this message. Check your connection and retry.',
+          error:
+            planLimitMessage(error) ??
+            'Could not start a new version of this message. Check your connection and retry.',
           paywallError: null,
           ...streamingFlags(),
         });
@@ -3059,11 +3068,13 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           });
         } catch (error) {
           if (!isTurnAccountCurrent()) return false;
+          failureRetry = withoutAnswerToCome(failureRetry);
           set({
             error:
               error instanceof ManagedCloudChatHttpError && error.status === 409
                 ? 'This Free conversation is no longer available in AGI Cloud. Start a new chat and send again.'
-                : 'Could not start this Free conversation. Check your connection and retry.',
+                : (planLimitMessage(error) ??
+                  'Could not start this Free conversation. Check your connection and retry.'),
             paywallError: null,
             ...streamingFlags(),
           });

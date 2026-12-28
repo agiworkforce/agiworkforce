@@ -1,3 +1,5 @@
+import { planLimitMessage } from '@/services/userMessage';
+
 export type SharePreviewStatus =
   'idle' | 'pending' | 'refused' | 'accepted' | 'uncertain' | 'invalid';
 
@@ -12,7 +14,8 @@ interface SharePreviewAdmissionDependencies {
     onAccepted: () => void,
   ) => Promise<unknown>;
   navigate: (id: string | null) => void;
-  onChange: (status: SharePreviewStatus) => void;
+  /** `planLimit` says which allowance is used up when that is why the message was refused. */
+  onChange: (status: SharePreviewStatus, planLimit?: string) => void;
 }
 
 export function createSharePreviewAdmission(dependencies: SharePreviewAdmissionDependencies) {
@@ -81,8 +84,15 @@ export function createSharePreviewAdmission(dependencies: SharePreviewAdmissionD
         if (!isCurrent() || admitted) return;
         if (result === true) accept();
         else update(result === false ? 'refused' : 'uncertain');
-      } catch {
-        if (isCurrent() && !admitted) update('uncertain');
+      } catch (error) {
+        if (!isCurrent() || admitted) return;
+        const planLimit = planLimitMessage(error);
+        if (!planLimit) {
+          update('uncertain');
+          return;
+        }
+        status = 'refused';
+        dependencies.onChange('refused', planLimit);
       }
     },
   };

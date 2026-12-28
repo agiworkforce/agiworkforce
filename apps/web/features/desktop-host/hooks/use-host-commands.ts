@@ -1,7 +1,14 @@
 'use client';
 
 import { useEffect } from 'react';
-import type { HostBridge, HostCommand } from '@agiworkforce/local-runtime-contract';
+import {
+  HOST_PAGE_LEAVING_EVENT,
+  type HostBridge,
+  type HostCommand,
+  type HostPageLeaving,
+} from '@agiworkforce/local-runtime-contract';
+import { endRename } from '@agiworkforce/ui';
+import { chatNamesAnswered } from '@/lib/hooks/useConversations';
 import { useUIStore } from '@shared/stores/layout-store';
 import { accountIsCovered } from '@shared/lib/account-cover';
 import { useChatStore } from '@shared/stores/web-chat-store';
@@ -21,6 +28,13 @@ function holdQueuedFollowUps(): void {
   }
 }
 
+/** Taking the keyboard from the title of the open chat ends a name written there. */
+function saveNameBeforeLeaving(event: Event): void {
+  endRename();
+  if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+  (event as CustomEvent<HostPageLeaving>).detail.waitUntil(chatNamesAnswered());
+}
+
 /**
  * Carries out the menu items the shell cannot do itself.
  *
@@ -35,9 +49,16 @@ function holdQueuedFollowUps(): void {
 export function useHostCommands(host: HostBridge | null): void {
   useEffect(() => {
     if (!host) return undefined;
+    window.addEventListener(HOST_PAGE_LEAVING_EVENT, saveNameBeforeLeaving);
+    return () => window.removeEventListener(HOST_PAGE_LEAVING_EVENT, saveNameBeforeLeaving);
+  }, [host]);
+
+  useEffect(() => {
+    if (!host) return undefined;
 
     return host.onHostCommand((command: HostCommand) => {
       if (accountIsCovered()) return;
+      endRename();
       if (command === 'toggle-sidebar') {
         if (emitAppCommand('toggle-sidebar')) return;
         const { sidebarCollapsed, setSidebarCollapsed } = useUIStore.getState();

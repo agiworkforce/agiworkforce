@@ -6,6 +6,7 @@ import {
   getDefaultCloudModelIdForTier,
 } from '@/src/features/model-picker/service';
 import { executionModeForSelection } from '@/src/features/chat/utils/conversationMode';
+import { planLimitMessage } from '@/services/userMessage';
 import { resolveOnAcceptedSend } from '@/src/features/chat/utils/sendDispatch';
 import { buildAgiWorkGoalInput, type AgiWorkGoalInput } from './agiWorkGoal';
 
@@ -15,7 +16,7 @@ export const START_WORK_EMPTY_GOAL_ERROR = 'Describe what this task should accom
 export function startWorkFailureMessage(error: unknown): string {
   return error instanceof Error && error.message === START_WORK_EMPTY_GOAL_ERROR
     ? START_WORK_EMPTY_GOAL_ERROR
-    : START_WORK_ERROR;
+    : (planLimitMessage(error) ?? START_WORK_ERROR);
 }
 
 export interface StartCloudWorkRunInput {

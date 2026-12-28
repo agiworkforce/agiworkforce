@@ -34,7 +34,11 @@ import {
   ChatComposerNew,
   type ComposerSendMeta,
 } from '@/features/chat/components/Composer/ChatComposerNew';
+import type { ChatAttachmentStageTarget } from '@/features/chat/hooks/use-staged-chat-attachments';
+import { useLocalModelSelection } from '@/features/desktop-host';
 import { useProjectConversations } from '@/lib/hooks/useConversations';
+import { createRequestAuthority } from '@/lib/identity/request-authority';
+import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import { SourcesPanel } from '@/features/projects/components/SourcesPanel';
 import { ProjectArtifactsPanel } from '@/features/projects/components/ProjectArtifactsPanel';
 import { ProjectWorkPanel } from '@/features/projects/components/ProjectWorkPanel';
@@ -328,6 +332,16 @@ export default function ProjectDetailPage() {
     },
     [project, router, setActiveProject],
   );
+
+  const captureSessionSnapshot = useSessionSnapshot();
+  const usesLocalModel = useLocalModelSelection((state) => state.selected !== null);
+  // The chat this opens is saved and new, which is what its send looks the uploaded copy up by.
+  const resolveAttachmentStaging = useCallback((): ChatAttachmentStageTarget | null => {
+    if (usesLocalModel) return null;
+    const session = captureSessionSnapshot();
+    if (!session?.isCurrent()) return null;
+    return { context: { temporary: false }, authority: createRequestAuthority(session) };
+  }, [captureSessionSnapshot, usesLocalModel]);
 
   const handleUpgradeRequest = useCallback(
     (targetTier?: UpgradeTarget | null, context?: UpgradeContext) =>
@@ -1130,6 +1144,7 @@ export default function ProjectDetailPage() {
               councilBlockedReason={null}
               onSend={handleProjectSend}
               onUpgradeRequest={handleUpgradeRequest}
+              resolveAttachmentStaging={resolveAttachmentStaging}
               projectId={project.id}
               toggleScope={projectComposerScope(project.id)}
               placeholder={`New chat in ${project.name}`}

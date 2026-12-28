@@ -218,7 +218,9 @@ hold is released as failed (`releaseUnownedReservation`).
      answers: after the time a turn of that model may take to its first word, 40 seconds for one that does not
      reason long, and after the longest gap a tool call may leave when it has tools (`unreadSilenceMs` in
      `lib/provider-deadlines.ts`, watched in `apps/web/lib/services/cloud-agent-run-cancellation.ts`). It is
-     unread once its stream was given up and no page has asked for new events since. A page that follows a turn
+     unread once its stream was given up and no page has asked for new events since. A reader who left before
+     the response was ready counts as gone as well: the server neither reads nor cancels such a body, so
+     `withManagedTurnSlot` cancels it (`cancelBodyNobodyReads` in `lib/turn-slot.ts`). A page that follows a turn
      never stands for the reader of its stream, so plans without a ceiling record their open turns too
      (`lib/managed-turn-slots.ts`). A task and a research run are left to work alone.
    - **Plain stream**: `buildAdapterStreamResponse` over the provider adapter, for what nothing can follow: a

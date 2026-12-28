@@ -163,6 +163,34 @@ describe('downloadGeneratedFile', () => {
     expect(mockWriteAsStringAsync).not.toHaveBeenCalled();
   });
 
+  it('says that the downloads of the plan are used up and when they return', async () => {
+    mockGuardedFetch.mockResolvedValue({
+      ok: false,
+      status: 429,
+      json: async () => ({
+        error: {
+          code: 'RATE_LIMIT_EXCEEDED',
+          message:
+            'Free accounts can download 25 MB of files a day, and today’s allowance is used up. Download more after midnight UTC, or upgrade for a higher limit.',
+          details: { code: 'free_daily_download_limit_reached' },
+        },
+      }),
+    });
+    const refused = await downloadGeneratedFile(
+      'https://agiworkforce.com/api/files/gf-1',
+      'report.pdf',
+    ).catch((e: unknown) => e);
+
+    for (const said of [
+      downloadFailureMessage(refused, 'Download failed'),
+      toUserMessage(refused, 'This file could not be opened. Check your connection.'),
+    ]) {
+      expect(said).toContain('today’s allowance is used up');
+      expect(said).toContain('after midnight UTC');
+      expect(said).not.toMatch(/upgrade|a little fast/i);
+    }
+  });
+
   it('keeps the plain copy of other refusals on the viewer path', () => {
     const fallback = 'This file could not be opened. Check your connection.';
     expect(toUserMessage(new FileDownloadError(404), fallback)).toBe(

@@ -869,6 +869,48 @@ describe('runResearchLoop', () => {
     expect(run.doneCount).toBe(1);
   });
 
+  it.each([
+    ['the planning call', 0],
+    ['the first search round', 1],
+    ['a later search round', 2],
+  ])('says a run was stopped, not failed, when Stop aborts %s', async (_where, answeredCalls) => {
+    const controller = new AbortController();
+    const reports: ResearchRunReport[] = [];
+    const answers = [
+      planStream(),
+      sseStream([
+        searchResultsEvent([{ url: 'https://a.com', title: 'A' }]),
+        contentEvent('notes of the first round'),
+        finishEvent(),
+      ]),
+    ];
+    for (const answer of answers.slice(0, answeredCalls)) {
+      streamRequestMock.mockResolvedValueOnce(answer);
+    }
+    streamRequestMock.mockImplementationOnce(async () => {
+      controller.abort();
+      throw controller.signal.reason;
+    });
+    const run = await collectRun(
+      runResearchLoop(makeProcessed(), BILLING, {
+        signal: controller.signal,
+        requirePlanApproval: answeredCalls === 0,
+        persistReport: async (report) => {
+          reports.push(report);
+        },
+      }),
+    );
+    expect(streamRequestMock).toHaveBeenCalledTimes(answeredCalls + 1);
+    expect(reports.map((report) => report.status)).toEqual(['interrupted']);
+    expect(reports[0]?.steps.filter((step) => step.status === 'failed')).toEqual([]);
+    const phases = researchStatuses(run).map((status) => status['phase']);
+    expect(phases).not.toContain('error');
+    expect(phases).not.toContain('awaiting_approval');
+    expect(JSON.stringify(run)).toContain('"state":"cancelled"');
+    expect(forwardedContent(run)).not.toContain('failed');
+    expect(run.doneCount).toBe(1);
+  });
+
   it('reports an honest error (keeping sources) when the synthesis turn fails', async () => {
     streamRequestMock
       .mockResolvedValueOnce(planStream())

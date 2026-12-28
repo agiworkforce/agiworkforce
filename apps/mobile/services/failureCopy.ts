@@ -282,6 +282,7 @@ export function withoutExternalPurchaseSteering(message: string): string {
 }
 
 export const DAILY_UPLOAD_LIMIT_CODE = 'daily_upload_limit_reached';
+const WEEKLY_UPLOAD_LIMIT_CODE = 'weekly_upload_limit_reached';
 
 export const DAILY_UPLOAD_LIMIT_MESSAGE =
   'Today’s file uploads are used. Upload more after midnight UTC.';
@@ -303,17 +304,16 @@ function refusalDetailsCode(body: Record<string, unknown> | undefined): string |
 }
 
 /**
- * What a person reads when the plan's uploads for the day are spent, or null
- * when the refusal is some other 429, which a retry can still clear. The server
- * ends this sentence on how to pay for more, so the phone keeps the part that
- * is true here: when uploads open again.
+ * What a person reads when the plan's uploads for the day or the week are
+ * spent, or null when the refusal is some other 429, which a retry can still
+ * clear. The server can end this sentence on how to pay for more, so the phone
+ * keeps the part that is true here: when uploads open again.
  */
-export function dailyUploadLimitMessage(refusal: UploadRefusal): string | null {
+export function uploadLimitMessage(refusal: UploadRefusal): string | null {
   if (refusal.status !== 429) return null;
-  const daily =
-    refusal.code === DAILY_UPLOAD_LIMIT_CODE ||
-    refusalDetailsCode(refusal.body) === DAILY_UPLOAD_LIMIT_CODE;
-  if (!daily) return null;
+  const code = refusalDetailsCode(refusal.body) ?? refusal.code;
+  if (code === WEEKLY_UPLOAD_LIMIT_CODE) return withoutExternalPurchaseSteering(refusal.message);
+  if (code !== DAILY_UPLOAD_LIMIT_CODE) return null;
   const remainder = purchaseNeutralRemainder(refusal.message);
   return remainder && remainder !== NOT_INCLUDED_IN_PLAN ? remainder : DAILY_UPLOAD_LIMIT_MESSAGE;
 }

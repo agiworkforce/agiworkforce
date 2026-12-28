@@ -89,6 +89,7 @@ export default function SharePreviewScreen() {
   const clerkUserId = useAuthStore((state) => state.clerkUserId);
 
   const [status, setStatus] = useState<SharePreviewStatus>('idle');
+  const [planLimit, setPlanLimit] = useState<string | null>(null);
   const mounted = useRef(true);
   const previewIdentity = JSON.stringify([rawText, handoffKey, params.nativeTruncated]);
   const currentPreviewIdentity = useRef(previewIdentity);
@@ -134,8 +135,10 @@ export default function SharePreviewScreen() {
         if (id) router.replace({ pathname: '/(app)/chat/[id]' as const, params: { id } });
         else router.replace('/(app)/(tabs)/chat' as Parameters<typeof router.replace>[0]);
       },
-      onChange: (next) => {
-        if (mounted.current) setStatus(next);
+      onChange: (next, limit) => {
+        if (!mounted.current) return;
+        setStatus(next);
+        setPlanLimit(limit ?? null);
       },
     }),
   );
@@ -325,7 +328,9 @@ export default function SharePreviewScreen() {
         {(status === 'refused' || canCheckChat || status === 'invalid') && (
           <Text accessibilityRole="alert" style={{ color: themeColors.textSecondary }}>
             {status === 'refused'
-              ? 'Your message was not accepted. The shared content is still here. You can try sending again.'
+              ? planLimit
+                ? `${planLimit} The shared content is still here.`
+                : 'Your message was not accepted. The shared content is still here. You can try sending again.'
               : status === 'invalid'
                 ? receipt.reoffers
                   ? 'This preview is no longer active for its original mode or account. Dismiss it to review the shared content again.'

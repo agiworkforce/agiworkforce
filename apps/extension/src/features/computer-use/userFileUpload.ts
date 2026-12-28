@@ -4,6 +4,8 @@ import {
   ManagedCloudChatAttachmentSchema,
   MAX_CHAT_ATTACHMENT_BYTES,
   MAX_CHAT_ATTACHMENT_COUNT,
+  planLimitOfResponse,
+  planLimitSentence,
   resolveChatAttachmentMimeType,
   type ManagedCloudChatAttachment,
   type ManagedCloudChatAttachmentUploadOptions,
@@ -322,8 +324,12 @@ export async function resolveUploadedUserFiles(
       signal: options.signal,
     });
     await ownedCredential(binding, options);
-    if (!response.ok || response.redirected)
-      throw new Error('The approved file is unavailable for this account.');
+    if (!response.ok || response.redirected) {
+      const limit = await planLimitOfResponse(response);
+      throw new Error(
+        limit ? planLimitSentence(limit) : 'The approved file is unavailable for this account.',
+      );
+    }
     const url = response.url ? new URL(response.url) : null;
     if (url && (url.origin !== origin || url.pathname !== file.attachment.url || url.search))
       throw new Error('The file service returned a different file destination.');

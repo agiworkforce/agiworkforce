@@ -37,6 +37,8 @@ import {
   type CallerToolResumeRequest,
   type ManagedCloudChatAttachmentContentPart,
   WORK_WITHHELD_HEADER,
+  planLimitSentence,
+  readPlanLimitRefusal,
   readWorkWithheldSignal,
 } from '@agiworkforce/cloud-contracts';
 import {
@@ -1394,6 +1396,10 @@ function accountRefusal(
   }
   if (gatewayError.code === CONCURRENT_TURN_LIMIT_CODE && gatewayError.message) {
     return { type: 'error', code: 'rate_limited', message: gatewayError.message };
+  }
+  const planLimit = status === 429 ? readPlanLimitRefusal(parsedErrorBody(body)) : null;
+  if (planLimit) {
+    return { type: 'error', code: 'rate_limited', message: planLimitSentence(planLimit) };
   }
   if (status === 429) {
     const retryAfterSeconds = retryAfterFromHeader(headers) ?? retryAfterFromBody(body);

@@ -8,7 +8,15 @@ import { GeneralSection } from './GeneralSection';
 import { useCloudSettingsSyncStatusStore } from '@/features/settings/lib/cloud-settings-sync-status';
 import { COMPOSER_FOLLOW_UP_INVERT_SHORTCUT, formatShortcutKeys } from '@agiworkforce/unified-chat';
 import { safePlatform } from '@shared/utils/browser-utils';
-import { getDefaultModelFor, getEffortLadder, getModels } from '@agiworkforce/types';
+import {
+  clampEffortToEntitlement,
+  getDefaultModelFor,
+  getEffortLadder,
+  getModelReasoning,
+  getModels,
+  isAlwaysOnReasoningModel,
+  resolveThinkingSendPolicy,
+} from '@agiworkforce/types';
 import { getLastPick, resetLastPickedModelForTest } from '@features/chat/lib/last-picked-model';
 
 type DefaultModelPreferenceModule = typeof import('@features/chat/lib/default-model-preference');
@@ -21,6 +29,11 @@ const mocks = vi.hoisted(() => ({
     followUpBehavior: 'queue' as 'queue' | 'steer',
   },
   selectedModelId: 'auto',
+  thinking: { enabled: false, effort: 'medium' } as {
+    enabled: boolean | null;
+    effort: string | null;
+  },
+  subscription: null as { tier: string } | null,
   availableModels: [] as Array<Record<string, unknown>>,
   saveDefault: vi.fn(async () => undefined),
   tts: {
@@ -37,6 +50,7 @@ vi.mock('@shared/stores/web-auth-store', () => ({
   useBillingStore: (selector: (state: unknown) => unknown) =>
     selector({
       initialized: true,
+      subscription: mocks.subscription,
       user: {
         email: 'demo@example.com',
         name: 'Demo User',
@@ -81,7 +95,7 @@ vi.mock('@features/chat/lib/default-model-preference', async (importOriginal) =>
 
 vi.mock('@shared/stores/thinking-store', () => ({
   useThinkingStore: (selector: (state: unknown) => unknown) =>
-    selector({ enabled: false, effort: 'medium', setEnabled: vi.fn(), setEffort: vi.fn() }),
+    selector({ ...mocks.thinking, setEnabled: vi.fn(), setEffort: vi.fn() }),
 }));
 
 vi.mock('@shared/stores/web-settings-store', async (importOriginal) => {
@@ -376,6 +390,8 @@ describe('GeneralSection reasoning effort', () => {
     mocks.fetchPreferences.mockReset();
     mocks.fetchPreferences.mockResolvedValue({});
     mocks.selectedModelId = 'auto';
+    mocks.thinking = { enabled: false, effort: 'medium' };
+    mocks.subscription = null;
   });
 
   function effortOptions(): string[] {
@@ -395,7 +411,11 @@ describe('GeneralSection reasoning effort', () => {
     const defaults = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
     const model = getModels().find((candidate) => {
       const levels = getEffortLadder(candidate.id, null).levels;
-      return levels.length > 0 && levels.join() !== defaults.join();
+      return (
+        levels.length > 0 &&
+        levels.join() !== defaults.join() &&
+        !isAlwaysOnReasoningModel(getModelReasoning(candidate.id))
+      );
     });
     if (!model) throw new Error('the catalog has no model whose ladder differs from the default');
     mocks.selectedModelId = model.id;
@@ -403,6 +423,43 @@ describe('GeneralSection reasoning effort', () => {
 
     const levels = getEffortLadder(model.id, null).levels;
     expect(effortOptions()).toEqual(levels.includes('none') ? [...levels] : ['none', ...levels]);
+  });
+
+  it.each([
+    ['nothing was picked', { enabled: null, effort: null }],
+    ['reasoning was turned off for another model', { enabled: false, effort: null }],
+  ])('names the effort sent to a model that always reasons when %s', (_when, thinking) => {
+    const model = getModels().find(
+      ({ id }) =>
+        isAlwaysOnReasoningModel(getModelReasoning(id)) &&
+        getEffortLadder(id, null).levels.length > 0,
+    );
+    if (!model) throw new Error('the catalog has no model that always reasons with an effort');
+    mocks.selectedModelId = model.id;
+    mocks.thinking = thinking;
+    render(<GeneralSection />);
+
+    const sent = resolveThinkingSendPolicy({ modelId: model.id, requestedThinking: false }).effort;
+    expect(sent).toBeDefined();
+    expect(screen.getByRole('combobox', { name: 'Reasoning effort' })).toHaveValue(sent);
+    expect(effortOptions()).not.toContain('none');
+  });
+
+  it('names the most the plan allows for a level picked above it', () => {
+    const [model] = getModels().flatMap(({ id }) => {
+      const picked = getEffortLadder(id, 'free').gated[0];
+      const allowed = clampEffortToEntitlement(id, picked, 'free');
+      return picked && allowed !== getEffortLadder(id, 'free').defaultEffort
+        ? [{ id, picked, allowed }]
+        : [];
+    });
+    if (!model) throw new Error('the catalog has no model that starts below what Free allows');
+    mocks.selectedModelId = model.id;
+    mocks.thinking = { enabled: true, effort: model.picked };
+    mocks.subscription = { tier: 'free' };
+    render(<GeneralSection />);
+
+    expect(screen.getByRole('combobox', { name: 'Reasoning effort' })).toHaveValue(model.allowed);
   });
 });
 
