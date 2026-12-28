@@ -147,6 +147,24 @@ export interface ManagedTurnCaller {
   planTier: string;
   /** The turn's request id or its run id, by which a cancel finds this turn's place. */
   turnKey?: string | undefined;
+  /** Aborted when whoever sent the request is gone. */
+  signal?: AbortSignal | undefined;
+}
+
+/**
+ * The server neither reads nor cancels the body of a response whose reader left before it was
+ * ready, so the turn would hold its place and never learn that nobody waits for it.
+ */
+function cancelBodyNobodyReads(
+  response: NextResponse | Response,
+  signal: AbortSignal | undefined,
+): void {
+  if (!signal || !response.body) return;
+  const cancel = (): void => {
+    if (response.body?.locked === false) void response.body.cancel().catch(() => undefined);
+  };
+  if (signal.aborted) cancel();
+  else signal.addEventListener('abort', cancel, { once: true });
 }
 
 /** The run a request resumes, read from a copy of its body; the handler judges the body itself. */
@@ -212,6 +230,7 @@ export async function withManagedTurnSlot(
       void hold.settled.finally(() => {
         void release();
       });
+      cancelBodyNobodyReads(response, caller.signal);
       return response;
     }
     if (isEventStreamResponse(response)) {
@@ -221,6 +240,7 @@ export async function withManagedTurnSlot(
         if (caller.turnKey) await noteTurnReaderLeft(caller.userId, caller.turnKey);
       });
       streamOwnsSlot = true;
+      cancelBodyNobodyReads(owned, caller.signal);
       return owned;
     }
     return response;

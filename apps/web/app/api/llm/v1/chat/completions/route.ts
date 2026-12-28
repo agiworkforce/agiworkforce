@@ -2094,6 +2094,7 @@ async function admitAndDispatchTurn(request: NextRequest): Promise<NextResponse 
           idempotencyKey && isManagedUsageIdempotencyKey(idempotencyKey)
             ? idempotencyKey
             : undefined,
+        signal: request.signal,
       },
       () => dispatchChatCompletions(request, authResult),
       (slot) => refusalNamingRunningAnswer(request, authResult, slot),

@@ -166,4 +166,74 @@ describe('the reader of an answer', () => {
     await left.body?.cancel();
     await vi.waitFor(() => expect(noteTurnReaderLeft).toHaveBeenCalledWith('user-1', 'turn-1'));
   });
+
+  it.each([
+    ['before the answer was ready', true],
+    ['before the server began to read it', false],
+  ])('is noted as gone when it left %s, and the place goes back', async (_when, early) => {
+    vi.mocked(noteTurnReaderLeft).mockClear();
+    const release = vi.fn(async () => undefined);
+    vi.mocked(acquireManagedTurnSlot).mockResolvedValue({
+      admitted: true,
+      limit: 1,
+      active: 1,
+      slot: { release },
+    });
+    const reader = new AbortController();
+    const cancelled = vi.fn();
+    await withManagedTurnSlot(
+      { userId: 'user-1', planTier: 'free', turnKey: 'turn-1', signal: reader.signal },
+      async () => {
+        if (early) reader.abort();
+        return new Response(new ReadableStream<Uint8Array>({ cancel: cancelled }), {
+          headers: { 'content-type': 'text/event-stream' },
+        });
+      },
+    );
+    if (!early) reader.abort();
+
+    await vi.waitFor(() => expect(release).toHaveBeenCalledOnce());
+    expect(cancelled).toHaveBeenCalledOnce();
+    expect(noteTurnReaderLeft).toHaveBeenCalledExactlyOnceWith('user-1', 'turn-1');
+  });
+
+  it('is given up too when the turn holds its place by itself', async () => {
+    vi.mocked(acquireManagedTurnSlot).mockResolvedValue({
+      admitted: true,
+      limit: 1,
+      active: 1,
+      slot: { release: async () => undefined },
+    });
+    const reader = new AbortController();
+    const cancelled = vi.fn();
+    await withManagedTurnSlot(
+      { userId: 'user-1', planTier: 'free', signal: reader.signal },
+      async (hold) => {
+        hold.holdUntil(new Promise(() => undefined));
+        reader.abort();
+        return new Response(new ReadableStream<Uint8Array>({ cancel: cancelled }), {
+          headers: { 'content-type': 'text/event-stream' },
+        });
+      },
+    );
+    expect(cancelled).toHaveBeenCalledOnce();
+  });
+
+  it('leaves a body that is being read to the one who reads it', async () => {
+    vi.mocked(acquireManagedTurnSlot).mockResolvedValue({
+      admitted: true,
+      limit: 1,
+      active: 1,
+      slot: { release: async () => undefined },
+    });
+    const reader = new AbortController();
+    const response = await withManagedTurnSlot(
+      { userId: 'user-1', planTier: 'free', signal: reader.signal },
+      async () =>
+        new Response('data: all of it\n\n', { headers: { 'content-type': 'text/event-stream' } }),
+    );
+    const text = response.text();
+    reader.abort();
+    expect(await text).toBe('data: all of it\n\n');
+  });
 });
