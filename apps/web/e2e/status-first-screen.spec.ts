@@ -40,6 +40,8 @@ async function open(page: Page): Promise<FirstScreen> {
   });
 
   const summary = page.getByRole('region', { name: 'Current status' });
+  // The page is loaded before React puts the checks in the place of the loading sign.
+  await expect(summary).toBeVisible();
   return {
     title: page.getByRole('heading', { level: 1, name: 'Service status' }),
     summary,
