@@ -3,6 +3,7 @@
 import { useDefaultRoutingProfile } from '@features/chat/hooks/use-new-chat-default-model';
 import {
   useMenuKeyboard,
+  useTablistKeyboard,
   confirmNavigation,
   PROJECT_ICON_REGISTRY,
   PROJECT_ACCENT_REGISTRY,
@@ -77,6 +78,8 @@ import { cn } from '@shared/lib/utils';
 type Tab = 'chats' | 'artifacts' | 'work' | 'sources' | 'scheduled';
 
 const TAB_ORDER: readonly Tab[] = ['chats', 'artifacts', 'work', 'sources', 'scheduled'];
+
+const tabElementId = (tab: Tab) => `project-detail-tab-${tab}`;
 
 const TAB_LABEL: Record<Tab, string> = {
   chats: 'Chats',
@@ -179,6 +182,15 @@ export default function ProjectDetailPage() {
       ? 'sources'
       : 'chats',
   );
+  const selectTab = (next: Tab) => {
+    if (next !== tab) confirmNavigation(() => setTab(next));
+  };
+  const { onKeyDown: onTabKeyDown, tabIndexFor } = useTablistKeyboard({
+    count: TAB_ORDER.length,
+    active: TAB_ORDER.indexOf(tab),
+    onSelect: (index) => selectTab(TAB_ORDER[index]!),
+    tabId: (index) => tabElementId(TAB_ORDER[index]!),
+  });
 
   /**
    * Reached through an organisation share rather than owned. Every project
@@ -1152,16 +1164,18 @@ export default function ProjectDetailPage() {
             className={cn(TAB_LIST_CLASS, 'flex shrink-0 overflow-x-auto')}
             role="tablist"
             aria-label="Project tabs"
+            onKeyDown={onTabKeyDown}
           >
-            {TAB_ORDER.map((t) => (
+            {TAB_ORDER.map((t, index) => (
               <button
                 key={t}
                 type="button"
                 role="tab"
-                id={`project-detail-tab-${t}`}
+                id={tabElementId(t)}
+                tabIndex={tabIndexFor(index)}
                 aria-selected={tab === t}
                 aria-controls={`project-detail-panel-${t}`}
-                onClick={() => (t === tab ? undefined : confirmNavigation(() => setTab(t)))}
+                onClick={() => selectTab(t)}
                 data-testid={`project-detail-tab-${t}`}
                 className={tabClass(tab === t)}
               >
@@ -1177,7 +1191,7 @@ export default function ProjectDetailPage() {
             style={{ flex: 1, paddingTop: 'var(--space-5)', paddingBottom: 'var(--space-7)' }}
             role="tabpanel"
             id={`project-detail-panel-${tab}`}
-            aria-labelledby={`project-detail-tab-${tab}`}
+            aria-labelledby={tabElementId(tab)}
             data-testid={`project-detail-panel-${tab}`}
           >
             {tab === 'chats' ? (

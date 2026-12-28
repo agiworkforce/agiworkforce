@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { formatUpcomingRun } from './upcoming-runs';
+import { formatUpcomingRun, formatUpcomingRunBriefly } from './upcoming-runs';
 
 const SUNDAY = new Date('2026-12-27T15:00:00.000Z');
 const NEW_YORK = 'America/New_York';
@@ -43,5 +43,13 @@ describe('when a task runs next', () => {
 
   it('is a date for a run that is overdue', () => {
     expect(said('2026-12-23T14:00:00.000Z')).toBe('Dec 23, 9:00 AM');
+  });
+
+  it('goes without the hour where there is little room, once it is a date', () => {
+    const briefly = (run: string) =>
+      formatUpcomingRunBriefly(new Date(run), NEW_YORK, SUNDAY).replace(/\s/g, ' ');
+    expect(briefly('2026-12-30T14:00:00.000Z')).toBe('Wed 9:00 AM');
+    expect(briefly('2027-01-03T14:00:00.000Z')).toBe('Jan 3, 2027');
+    expect(briefly('2026-12-20T14:00:00.000Z')).toBe('Dec 20');
   });
 });

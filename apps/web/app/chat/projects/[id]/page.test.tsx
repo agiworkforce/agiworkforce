@@ -522,6 +522,27 @@ describe('project detail page header', () => {
     );
     expect(chatsTab).toHaveClass(...tabClass(false).split(' '));
   });
+
+  it('moves between the tabs with the arrow keys, Home and End, and is one stop for Tab', async () => {
+    const user = userEvent.setup();
+    render(<ProjectDetailPage />);
+    const tab = (id: string) => screen.getByTestId(`project-detail-tab-${id}`);
+    const stops = () => screen.getAllByRole('tab').filter((stop) => stop.tabIndex === 0);
+
+    tab('chats').focus();
+    for (const [key, opened] of [
+      ['{End}', 'scheduled'],
+      ['{ArrowRight}', 'chats'],
+      ['{ArrowLeft}', 'scheduled'],
+      ['{ArrowLeft}', 'sources'],
+      ['{Home}', 'chats'],
+    ] as const) {
+      await user.keyboard(key);
+      expect(tab(opened)).toHaveFocus();
+      expect(tab(opened)).toHaveAttribute('aria-selected', 'true');
+      expect(stops()).toEqual([tab(opened)]);
+    }
+  });
 });
 
 describe('project detail page icon and colour picker', () => {

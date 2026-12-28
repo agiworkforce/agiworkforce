@@ -18,7 +18,7 @@ import { useUiTranslation } from '../i18n';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../primitives/Tooltip';
 import { Menu, MenuItem, MenuSeparator } from './Menu';
 import { RunningState } from './SessionItem';
-import { newestFirst } from './order';
+import { newestFirst, staysListed } from './order';
 import { moveSection, type SidebarSectionId } from './section-order';
 import type { SidebarProject, SidebarSession } from './types';
 
@@ -45,13 +45,23 @@ const ACTIONS_AT_REST =
   'flex w-0 shrink-0 items-center gap-0.5 overflow-hidden opacity-0 [@media(hover:none)]:w-auto [@media(hover:none)]:overflow-visible [@media(hover:none)]:opacity-100';
 const ACTIONS_SHOWN = 'w-auto overflow-visible opacity-100';
 
-export const PROJECT_CHATS_SHOW_LIMIT = 5;
+const PROJECT_CHATS_SHOW_LIMIT = 5;
 
 export function chatsOfProject(
   sessions: readonly SidebarSession[],
   projectId: string,
 ): SidebarSession[] {
   return sessions.filter((s) => s.projectId === projectId && !s.archived).sort(newestFirst);
+}
+
+/** The chats a project lists before Show more. */
+export function firstChatsOfProject(
+  chats: readonly SidebarSession[],
+  activeSessionId: string | null | undefined,
+): SidebarSession[] {
+  return chats.filter(
+    (chat, index) => index < PROJECT_CHATS_SHOW_LIMIT || staysListed(chat, activeSessionId),
+  );
 }
 
 interface SectionPlace {
@@ -233,6 +243,7 @@ function useTruncated<T extends HTMLElement>(dependency: unknown) {
 export interface ProjectRowsProps {
   project: SidebarProject;
   sessions: SidebarSession[];
+  activeSessionId?: string | null;
   open: boolean;
   onOpenChange: (projectId: string, open: boolean) => void;
   showsAllChats: boolean;
@@ -251,6 +262,7 @@ export interface ProjectRowsProps {
 export function ProjectRows({
   project,
   sessions,
+  activeSessionId,
   open,
   onOpenChange,
   showsAllChats,
@@ -278,8 +290,12 @@ export function ProjectRows({
     () => chatsOfProject(sessions, project.id),
     [sessions, project.id],
   );
-  const shownCount = !open ? 0 : showsAllChats ? projectSessions.length : PROJECT_CHATS_SHOW_LIMIT;
-  const hidden = projectSessions.slice(shownCount);
+  const firstSessions = useMemo(
+    () => firstChatsOfProject(projectSessions, activeSessionId),
+    [projectSessions, activeSessionId],
+  );
+  const shown = !open ? [] : showsAllChats ? projectSessions : firstSessions;
+  const hidden = projectSessions.filter((session) => !shown.includes(session));
   const Icon = open ? FolderOpen : Folder;
 
   return (
@@ -428,8 +444,8 @@ export function ProjectRows({
           {t('noChats', 'No chats yet')}
         </p>
       )}
-      {open && projectSessions.slice(0, shownCount).map(renderSession)}
-      {open && projectSessions.length > PROJECT_CHATS_SHOW_LIMIT && (
+      {shown.map(renderSession)}
+      {open && projectSessions.length > firstSessions.length && (
         <button
           type="button"
           onClick={() => onToggleAllChats(project.id)}

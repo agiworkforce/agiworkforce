@@ -1862,7 +1862,7 @@ Used in: `features/library/components/LibraryView.tsx`, `apps/desktop/src/featur
 
 Shown on: `/chat/library`.
 
-Built from: `AddToProjectDialog`, `Button`, `EmptyState`, `FileViewerOverlay`, `IconToggle`, `LibraryGrid`, `LibraryList`, `MediaJobsSection` and 6 more; the hooks `useConfirmAction`, `useTierStore`, `useUiTranslation`.
+Built from: `AddToProjectDialog`, `Button`, `EmptyState`, `FileViewerOverlay`, `IconToggle`, `LibraryGrid`, `LibraryList`, `MediaJobsSection` and 6 more; the hooks `useConfirmAction`, `useTablistKeyboard`, `useTierStore`, `useUiTranslation`.
 
 Described in: [pages-chat-other-views.md](../../../docs/architecture/web-frontend/pages-chat-other-views.md).
 

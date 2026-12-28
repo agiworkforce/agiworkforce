@@ -5,6 +5,14 @@ export function newestFirst(a: SidebarSession, b: SidebarSession): number {
   return toSafeDate(b.updatedAt).getTime() - toSafeDate(a.updatedAt).getTime();
 }
 
+/** A chat that is open, at work or in need of the person stays listed however old it is. */
+export function staysListed(
+  session: SidebarSession,
+  activeSessionId: string | null | undefined,
+): boolean {
+  return session.id === activeSessionId || Boolean(session.needsYou || session.runState);
+}
+
 /**
  * The chats in the order the rail lists them by default: pinned first, then
  * the rest, each newest first, with archived chats left out.

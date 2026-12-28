@@ -2918,6 +2918,7 @@ Built from: `HiddenChatsState`, `Menu`, `MenuItem`, `MenuSeparator`, `Tooltip`, 
 | --- | --- | --- |
 | `project` | `SidebarProject` | required |
 | `sessions` | `SidebarSession[]` | required |
+| `activeSessionId` | `string \| null` |  |
 | `open` | `boolean` | required |
 | `onOpenChange` | `(projectId: string, open: boolean) => void` | required |
 | `showsAllChats` | `boolean` | required |

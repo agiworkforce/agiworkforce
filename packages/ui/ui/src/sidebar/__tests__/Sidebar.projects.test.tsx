@@ -121,6 +121,46 @@ describe('Sidebar projects section (hover pattern)', () => {
     expect(screen.queryByText('Chat 0')).toBeNull();
   });
 
+  it('keeps the open chat listed however old it is, with Show more for the rest', () => {
+    renderSidebar({ activeSessionId: 's0' });
+
+    expect(screen.getByText('Chat 0')).toBeTruthy();
+    expect(screen.queryByText('Chat 5')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
+    expect(screen.getByText('Chat 5')).toBeTruthy();
+  });
+
+  it('keeps an old chat listed that is at work or needs the person, and then has no more to show', () => {
+    renderSidebar({
+      activeSessionId: 's4',
+      sessions: sessions.map((session) =>
+        session.id === 's0'
+          ? { ...session, runState: 'running' as const }
+          : session.id === 's5'
+            ? { ...session, needsYou: true }
+            : session,
+      ),
+    });
+
+    expect(screen.getByText('Chat 0')).toBeTruthy();
+    expect(screen.getByText('Chat 5')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+  });
+
+  it('keeps the project of the open chat listed past the first three', () => {
+    const many = Array.from({ length: 5 }, (_, i) => ({ id: `m${i}`, name: `Project ${i}` }));
+    renderSidebar({
+      projects: many,
+      sessions: [{ ...sessions[0]!, projectId: 'm4' }],
+      activeSessionId: 's0',
+    });
+
+    expect(screen.getByText('Chat 0')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Project 3' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
+    expect(screen.getByRole('button', { name: 'Project 3' })).toBeTruthy();
+  });
+
   it('opens a chat from the expanded project list', () => {
     const onSelect = vi.fn();
     renderSidebar({ onSelect });
