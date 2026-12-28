@@ -343,6 +343,15 @@ try {
       )
       .match(/alter table public\.scheduled_tasks\s+add column if not exists project_id[^;]*;/i)[0],
   );
+  await db.query(
+    'alter table scheduled_tasks add column organization_id uuid, add column paused_reason text',
+  );
+  await db.query(tableDefinition('0009_scheduling.sql', 'scheduled_task_runs'));
+  await db.query(
+    fs
+      .readFileSync(path.join(root, 'apps/web/db/neon/0308_schedule_run_approval.sql'), 'utf8')
+      .match(/alter table public\.scheduled_task_runs[^;]*;/i)[0],
+  );
   await db.query(tableDefinition('0036_media_assets.sql', 'media_assets'));
   await db.query('alter table media_assets add column organization_id uuid');
   await db.query(
@@ -450,6 +459,7 @@ try {
     create policy fixture_asset_service on media_assets to lifecycle_owner using(true) with check(true);
     create policy fixture_asset_user on media_assets to app_rls using(user_id=public.current_app_user_id() and organization_id is not distinct from public.current_app_org_id()) with check(user_id=public.current_app_user_id() and organization_id is not distinct from public.current_app_org_id());
     grant select,update on media_assets to app_rls;
+    grant select,update on scheduled_tasks,scheduled_task_runs to app_rls;
     grant select,insert,update,delete on user_projects,project_knowledge_files to app_rls; grant usage on schema public to app_rls`);
   const a = await project(db);
   const b = await project(db, 'user-b');
