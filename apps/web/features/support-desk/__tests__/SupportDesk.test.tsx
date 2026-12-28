@@ -364,6 +364,34 @@ describe('SupportDesk', () => {
       ),
     ).toBe(false);
   });
+
+  it.each([
+    ['open', ['Open', 'In progress', 'Awaiting customer', 'Resolved', 'Closed']],
+    ['in_progress', ['In progress', 'Awaiting customer', 'Resolved', 'Closed']],
+    ['awaiting_customer', ['In progress', 'Awaiting customer', 'Resolved', 'Closed']],
+    ['resolved', ['Open', 'In progress', 'Awaiting customer', 'Resolved', 'Closed']],
+  ])(
+    'offers a case that is %s only the statuses the server lets it take',
+    async (status, names) => {
+      const served = fetchMock.getMockImplementation() as (
+        url: string,
+        init?: RequestInit,
+      ) => Promise<Response>;
+      fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+        url === `/api/support/staff/tickets/${TICKET}`
+          ? json({ ...DETAIL, case: { ...DETAIL.case, status } })
+          : served(url, init),
+      );
+      renderDesk();
+      const list = await screen.findByLabelText('Status');
+      expect(
+        within(list)
+          .getAllByRole('option')
+          .map((option) => option.textContent),
+      ).toEqual(names);
+    },
+  );
+
   it.each([
     [
       'the assistant holds',

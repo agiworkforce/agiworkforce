@@ -39,6 +39,7 @@ import { uuidv7 } from '@agiworkforce/utils/uuidv7';
 import {
   appendToThread,
   CONVERSATION_TITLE_MAX_LENGTH,
+  copyTitle,
   MANAGED_CLOUD_CHAT_MAX_PAGE_SIZE,
   ManagedCloudChatHttpError,
   ManagedCloudCreateConversationBranchResponseSchema,
@@ -50,6 +51,7 @@ import {
   RESPONSE_RATING_SEND_FAILED,
   lineAfterRemoval,
   resolveSurvivingLeaf,
+  type ConversationCopyKind,
   type ManagedCloudConversation,
   type ManagedCloudConversationHistoryStats,
   type ResponseRating,
@@ -651,11 +653,12 @@ export const useChatMessageStore = create<MessageState>()(
           options?.model && requestedModelMode === sourceMode
             ? options.model
             : sourceConversation?.model;
+        const kind = options?.forkPointMessageId ? 'branch' : 'copy';
         if (sourceMode === 'cloud') {
           const branchPointId =
             options?.forkPointMessageId ?? sourceMessages[sourceMessages.length - 1]?.id;
           if (!branchPointId) throw new Error('There is no message to branch from yet.');
-          const branchId = await createCloudBranch(sourceConversationId, branchPointId);
+          const branchId = await createCloudBranch(sourceConversationId, branchPointId, kind);
           const branchPatch = {
             ...(forkModel && forkModel !== sourceConversation?.model ? { model: forkModel } : {}),
             ...(options?.title?.trim() ? { title: options.title.trim() } : {}),
@@ -670,7 +673,11 @@ export const useChatMessageStore = create<MessageState>()(
 
         const forkTitle =
           options?.title ??
-          `${sourceConversation?.title ?? 'Chat'} (${options?.model ? 'model' : 'copy'} fork)`;
+          copyTitle(
+            sourceConversation?.title,
+            kind,
+            sourceState.conversations.map((conversation) => conversation.title),
+          );
         const forkId = createStoredConversation(
           set,
           forkTitle,
@@ -2188,11 +2195,16 @@ function continuationPatch(
   return Object.keys(patch).length > 0 ? patch : null;
 }
 
-async function createCloudBranch(sourceConversationId: string, messageId: string): Promise<string> {
+async function createCloudBranch(
+  sourceConversationId: string,
+  messageId: string,
+  kind: ConversationCopyKind,
+): Promise<string> {
   const response = ManagedCloudCreateConversationBranchResponseSchema.parse(
     await api.post<unknown>(managedCloudConversationBranchesPath(sourceConversationId), {
       messageId,
       requestId: uuidv7(),
+      kind,
     }),
   );
   const branch = normalizeManagedCloudConversation(response.conversation);

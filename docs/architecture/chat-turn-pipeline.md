@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 One Managed Cloud chat turn, from the request to the streamed answer, the stored messages and the
 settled usage. The route is `POST /api/llm/v1/chat/completions` in `apps/web`, an
@@ -60,7 +60,12 @@ Each phase below is named in `CHAT_TURN_PHASE` and timed on the `chat.turn` span
    continues as Free with a notice rather than being refused. The limits themselves are in
    `docs/standards/api-rate-limits.md`.
 2. **Turn slot.** `withManagedTurnSlot` holds one of the plan's concurrent turn slots for the life
-   of the response and releases it when the stream ends.
+   of the response and releases it when the stream ends. The slot is held under the turn's request id, or its
+   run id for a run that goes on, so a cancel gives it back at once (`releaseManagedTurnSlotsOf` in
+   `apps/web/lib/managed-turn-slots.ts`). When no slot is free, an answer that runs in the same chat is what
+   refuses the message, with 409; otherwise the 429 names a running chat in its sentence and in
+   `error.running_chat` (`refusalNamingRunningAnswer` in `lib/turn-place-refusal.ts`), and web, desktop and
+   phone lead there.
 3. **Workspace gates.** The managed-compute kill switch, then in parallel the workspace model and
    provider policy, the workspace spend cap and the workspace controls. All run before anything is
    reserved, so a refused turn spends nothing.
@@ -68,7 +73,8 @@ Each phase below is named in `CHAT_TURN_PHASE` and timed on the `chat.turn` span
 ### 2. Preparing the request (`processRequest`)
 
 1. **Identity of the turn.** The `Idempotency-Key` header names the turn; an API call without one
-   gets a generated key. An API call that failed can be sent again with the same key and body: each attempt
+   gets a generated key. A key that begins with `council:` is refused, because that name marks the run of a
+   council, which another answer may run beside. An API call that failed can be sent again with the same key and body: each attempt
    is booked under a name of its own (`managedUsageAttemptKey` in
    `apps/web/lib/services/managed-usage-request-service.ts`; on main, not deployed). The body is
    size-capped, parsed and validated.
@@ -130,12 +136,23 @@ hold is released as failed (`releaseUnownedReservation`).
 
 **Replacing and continuing a turn.** Implemented on main, not deployed.
 
-- **A message that replaces an earlier turn.** `processRequest` hands the save to the route as
-  `commitReplacedTurn`, and the route calls it once nothing can refuse the turn any more: before the first
-  model call of a tool or research turn, after the provider's first chunk of a plain stream, and after the
-  whole answer when nothing is streamed (`replaceEarlierTurn` in `route.ts`). It writes the new question and
-  deletes the earlier turn in one transaction. A turn that is refused before that leaves the earlier one as it
-  was, and a failed save gives the hold back.
+- **A message that replaces an earlier turn.** Its question is saved, and the earlier turn deleted for good,
+  in one transaction and only once the new answer has begun. Until then a Stop, a refusal or a failure leaves
+  the earlier turn as it was, and nothing of the new one is stored. A failed save gives the hold back.
+  - **Without a run**, the route saves it after the provider's first chunk of a plain stream, and after the
+    whole answer when nothing is streamed (`replaceEarlierTurn` in `route.ts`). Deep Research still saves it
+    before its first model call (`WEB-RESEARCH-STOP-LOSES-EARLIER-TURN-01`).
+  - **With a run**, the question travels with the request (`replacingQuestion`) and the tool loop saves it
+    before the first thinking, word, plan or tool call goes out, or before a pause is stored
+    (`giveUpEarlierTurn` in `lib/replaced-turn.ts`). It reads a recorded Stop first. Both transports do so,
+    and a step that runs again finds it done. The browser takes a reply it can read for the end of the
+    earlier turn, so the route answers only then (`untilEarlierTurnGivenUp`): with the stream, with 499 after
+    a Stop, or with what ended the turn. A limit or a refusal of the provider answers as it does before a turn
+    starts: its own status, when it resets and what helps (`newTurnRefusedFrame`, `lib/turn-refusal-reply.ts`).
+    Anything else is a 502.
+  - A page reloaded before that finds the earlier turn. It asks for a running answer because an earlier load
+    left an unsent message, and reads the chat again until the question is there (`TURN_MAY_RUN_EVENT`). The
+    words of that message go back to the box only once the server says that the chat is not being answered.
 - **Continue.** The stream carries only the new part. The server reads the saved answer
   (`readContinuedAssistantContent` in `apps/web/lib/server/assistant-content-edits.ts`) and stores both parts
   joined, also when the turn stops for an approval and goes on later. A part that ends without a word never
@@ -169,11 +186,45 @@ hold is released as failed (`releaseUnownedReservation`).
    - **Deep Research**: a bounded plan, search and cited-synthesis loop (`apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts`).
      When the person chose their files as a source, the plan and the report say if they matched nothing,
      could not be searched, or were left out in a temporary chat (`ResearchFileOutcome` in
-     `research-sources.ts`; on main, not deployed).
+     `research-sources.ts`; on main, not deployed). A plan waits in its message for Start or Cancel. Cancel is
+     saved first (`PATCH` on the message), no later save takes it back, and `processRequest` refuses to start a
+     plan that was cancelled, started or replaced, before anything is counted (`researchPlanStartRefusal` in
+     `apps/web/app/api/chat/conversations/[id]/messages/lib/research-plan-decision.ts`). Only the page that
+     asked for a plan counts down to its start. Retry of a research that ended without a report is no Start:
+     with Start again on a cancelled plan it carries `retries_run`, which a countdown never sends, and what
+     became of the plan does not stand in its way. A client that is too old to say so is refused on a
+     cancelled plan that nothing followed, with what to do. Cancel is refused once the research has begun.
    - **Tool turn**: when the routed model takes tools and the turn has any, the tool loop runs every
      call through the tool-call gate and streams through `buildManagedAgentStream`. Pauses for
      approval, input or a device are checkpointed to the run.
-   - **Plain stream**: `buildAdapterStreamResponse` over the provider adapter.
+   - **Turn without tools in a saved chat, on web, desktop and mobile**: runs as a tool turn does, with
+     the same run, journal, Stop and limits, so a reload or a closed page does not end the answer and another
+     tab can follow it (`plainTurnOutlivesReader` in `route.ts`), bounded by `CHAT_TOOL_LOOP_BUDGET_MS`. It
+     takes one provider step, and a second only to repair a page whose script does not parse. A Free hold
+     covers one step at full length, so the repair runs in what the answer left of it. From the moment a repair
+     is due the answer is whole: whatever ends the repair (no room left, an empty reply, a provider that fails
+     or breaks off, the time of the run) ends the turn as finished and charged, with the notice that the page
+     does not run (`endUnfinishedStep` in `lib/tool-loop.ts`). The same goes for a repair the safety layer
+     stops or that runs out of room in the middle, and a code block it leaves open is closed before the
+     notice. That a step is our repair is state of the turn (`pageRepair` in `turn-trust-context.ts`, saved
+     with each checkpoint) and never read from a message, since a person can type the same words. A message or
+     tool result that joins the step makes it an ordinary one, also after a restore (`joined`). The repair itself is never charged, on either
+     transport: a paid turn books it as an absorbed row, a Free turn beside its charge when it settles, and the
+     operation ledger of the durable run leaves it out of the bill. `answersWithoutTools` keeps its
+     billing that of a plain stream: a failure of the provider is not charged and its cost is booked as
+     absorbed, estimated when the provider sent no count. A stop by our own limit is charged for what was
+     delivered (`failureIsUncharged` in `lib/turn-charge.ts`). On main, not deployed.
+     A chat answer that nobody reads ends sooner when it falls silent, because it takes one of the plan's
+     answers: after the time a turn of that model may take to its first word, 40 seconds for one that does not
+     reason long, and after the longest gap a tool call may leave when it has tools (`unreadSilenceMs` in
+     `lib/provider-deadlines.ts`, watched in `apps/web/lib/services/cloud-agent-run-cancellation.ts`). It is
+     unread once its stream was given up and no page has asked for new events since. A page that follows a turn
+     never stands for the reader of its stream, so plans without a ceiling record their open turns too
+     (`lib/managed-turn-slots.ts`). A task and a research run are left to work alone.
+   - **Plain stream**: `buildAdapterStreamResponse` over the provider adapter, for what nothing can follow: a
+     temporary chat, the API and the other surfaces. Also for a turn that replaces an earlier one in a chat
+     without versions, because the earlier turn is given up only once the provider answers. It is refused while
+     the account's runs take every answer its plan allows at a time (`admitRunlessTurn`).
    - **Non-streamed**: the whole provider response is drained before anything is written.
 
    Agent and research turns can run as a durable workflow, and fall back to the request-scoped
@@ -194,13 +245,35 @@ For the plain stream, in `apps/web/app/api/llm/v1/chat/completions/lib/stream-tr
    open hold (on main, not deployed).
 2. Then the assistant message is written with `persistAssistantTurn` into `web_messages`, scoped
    through the conversation row, and the post-turn hook runs `recordManagedAutoMemoryTurn`.
-3. A client Stop is not a provider failure. `settleStreamBilling` settles a stopped turn that
+3. A run does not listen to its reader, so a Stop reaches it by its id. A Stop before the run was named looks
+   for it by the request id for about 15 seconds, tries a cancel that failed in passing again in that time, and
+   says so when it stays unsure (`cancelRunOfStoppedSend`, on web and mobile, in the workspace of the chat; the
+   Desktop window has its own in `use-server-turns.ts`). A closed page, a reload, a lost connection and a Stop
+   look the same to the server, so where the page can come back to its run (`readerCanComeBack` in `route.ts`)
+   only a recorded cancel ends the turn before the model is asked. Everywhere else a request that is gone by
+   then starts no run, or has its run closed as cancelled, and its hold is given back. A request id sent again,
+   as the phone does when it reconnects, gets 409 `idempotency_in_progress` or `idempotency_replay`, on Free
+   as on a paid plan.
+
+   Whether the server hears that a request is gone depends on the host:
+
+   | Host                                                   | `request.signal` when the reader leaves                                                                                                                                                                                                                              |
+   | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | A Next.js server of our own (`next dev`, `next start`) | Aborts when the connection closes (`next/dist/server/web/spec-extension/adapters/next-request.js`). A proxy in front has to pass the close on; that was not checked                                                                                                  |
+   | Vercel, as deployed                                    | Does not abort. Cancellation is opt-in, on the Node.js runtime, through `supportsCancellation` in `vercel.json`, which this repository does not set ([Vercel's reference](https://vercel.com/docs/functions/functions-api-reference#cancel-requests), of 2026-12-16) |
+
+   So on Vercel a turn with a run is stopped by its id alone, and a turn without one is not stopped at all
+   (`WEB-STOP-WITHOUT-RUN-ON-VERCEL-01`). The setting stays off until it is proven here: Vercel then may
+   terminate the invocation of every matching function, listening or not, and a run that fell back to the
+   request-scoped stream lives in that invocation (`after` in `route.ts`).
+
+4. A client Stop is not a provider failure. `settleStreamBilling` settles a stopped turn that
    delivered output as completed (`resolveBilledOutcome`), priced on the prompt estimate and the
    delivered text when the provider has not reported counts yet (`stoppedTurnUsage`), and the
    partial answer is stored. A stop before any output, and a provider stream that throws without
    a client stop, settle through the same function as failed: the hold is refunded in full, and
    for a thrown stream what the attempt cost is recorded as absorbed spend, never charged.
-4. Failures before the stream starts are refunded by `refundFailedReservation` in
+5. Failures before the stream starts are refunded by `refundFailedReservation` in
    `apps/web/app/api/llm/v1/chat/completions/route.ts`: a secret block, a conversation run
    conflict, an agent run that could not be created, a failed provider-start mark, a provider error before the first byte once
    failover has no route left, a replaced turn that could not be saved, and an unsupported provider.
@@ -261,11 +334,11 @@ Paths without a folder are in `apps/web/app/api/llm/v1/chat/completions/`.
 
 ### Resuming
 
-| What was dropped                          | How the client catches up                                                                                                                                                                                                                                                                           |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A plain answer                            | `POST /api/llm/v1/chat/completions/runs/{turnId}/resume/stream` with the conversation and a cursor: the last sequence and the number of characters already shown. The server replays the rest of the stored answer. It can do so only once the turn is stored, so a client that asks early gets 404 |
-| A turn with a run (tools, task, research) | `GET /api/llm/v1/chat/completions/runs/{runId}?after=<sequence>` returns the stored events after that number as JSON pages, whoever is still running the task                                                                                                                                       |
-| A run waiting for a person                | The approve, input, device, caller and resume routes start a new stream for the same run (`docs/standards/http-api-surface.md`, "Long-running turns")                                                                                                                                               |
+| What was dropped                                                                    | How the client catches up                                                                                                                                                                                                                                                                           |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A plain answer                                                                      | `POST /api/llm/v1/chat/completions/runs/{turnId}/resume/stream` with the conversation and a cursor: the last sequence and the number of characters already shown. The server replays the rest of the stored answer. It can do so only once the turn is stored, so a client that asks early gets 404 |
+| A turn with a run (tools, task, research, any saved chat on web, desktop or mobile) | `GET /api/llm/v1/chat/completions/runs/{runId}?after=<sequence>` returns the stored events after that number as JSON pages, whoever is still running the task                                                                                                                                       |
+| A run waiting for a person                                                          | The approve, input, device, caller and resume routes start a new stream for the same run (`docs/standards/http-api-surface.md`, "Long-running turns")                                                                                                                                               |
 
 A temporary chat stores nothing, so a dropped answer there cannot be replayed.
 
@@ -314,7 +387,7 @@ vocabulary and does not invent its own (`pnpm check:stream-protocol`). The behav
   tool inventory and memory are added and before compaction, so a large turn can be held at a
   fraction of its cost.
 - `BILLING-FAILED-TOOL-TURN-BILLS-PARTIAL-01`: a tool turn that fails after output bills the
-  partial output while a plain stream that fails after output bills nothing; the owner has not
+  partial output while a turn without tools that fails after output bills nothing; the owner has not
   decided which is right.
 - `BILLING-UNBOOKED-RESERVATION-LEFT-RESERVING-01`: a hold whose settlement hits a retryable
   database error leaves the request reserving, and same-key retry is unsafe.
@@ -328,6 +401,12 @@ vocabulary and does not invent its own (`pnpm check:stream-protocol`). The behav
   released, but those charges stay.
 - `WEB-DEEP-RESEARCH-REFUSED-RUN-COUNTED-01`: some refusals of a Deep Research turn do not give the counted
   run back.
+- `WEB-STOP-WITHOUT-RUN-ON-VERCEL-01`: on Vercel a Stop in a temporary chat or in a turn that replaces an
+  earlier one leaves the provider call running.
+- `WEB-RESEARCH-STOP-LOSES-EARLIER-TURN-01`: a Deep Research that replaces an earlier turn gives that turn up
+  before its first model call, so a Stop right after it began does not bring the turn back.
+- `WEB-UNREAD-ANSWER-ON-VERCEL-01`: on Vercel a silent answer whose page was closed keeps the plan's place
+  until its time limit.
 - `WEB-CHAT-PIPELINE-IMPORT-CYCLE-01`: `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` and `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts` import
   each other through attachment hydration.
 

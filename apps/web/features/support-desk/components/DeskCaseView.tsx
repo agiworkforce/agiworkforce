@@ -10,6 +10,7 @@ import {
   TICKET_PRIORITIES,
   TICKET_STATUSES,
   TICKET_STATUS_LABEL,
+  canDeskTransition,
   type SupportDeskCaseDetail,
   type SupportDeskCasePatch,
   type SupportDeskMutationResponse,
@@ -266,7 +267,10 @@ function LoadedCase({
               disabled={busy !== null}
               onChange={(event) => askStatus(event.target.value as TicketStatus)}
             >
-              {TICKET_STATUSES.map((status) => (
+              {TICKET_STATUSES.filter(
+                (status) =>
+                  status === deskCase.status || canDeskTransition(deskCase.status, status),
+              ).map((status) => (
                 <option key={status} value={status}>
                   {TICKET_STATUS_LABEL[status]}
                 </option>

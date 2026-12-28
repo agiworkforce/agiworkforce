@@ -1715,12 +1715,12 @@ revision: "f51d16e747"
 
 ## GAP-F087-12-01
 
-**Workspace admins cannot approve, deny, revoke or review support access**
+**Workspace admins cannot approve, deny or revoke support access**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F087-12](../../20-features/087-enterprise-administration-screens/F087-12-billing-compliance-legal-holds-and-support-access.md)
-- Detail: Affects: Enterprise admins on all apps. Work needed: Add a workspace panel and, if required, an approval step
-- Evidence: No workspace route or screen; DB read policy exists at 0229_support_access_grants.sql:163
+- Detail: Affects: Enterprise admins on all apps. Work needed: If required, an approval step
+- Evidence: the list under Workspace, Audit is read-only; only operators decide (admin/support-access/route.ts)
 
 ## GAP-F087-12-02
 

@@ -1230,7 +1230,9 @@ export default function ChatScreen() {
       return false;
     }
     try {
-      await createMobileCloudAgentRunClient().pauseRun(reference.data.runId);
+      await createMobileCloudAgentRunClient(undefined, {
+        organizationId: conversation?.organizationId,
+      }).pauseRun(reference.data.runId);
       return true;
     } catch {
       setSendError('Could not pause this research. It is still running.');
@@ -1459,7 +1461,6 @@ export default function ChatScreen() {
       try {
         const branchId = await forkConversation(id, {
           forkPointMessageId: messageId,
-          title: `${title} (branch)`,
         });
         showToast('Conversation branch created');
         router.push(`/(app)/chat/${branchId}` as Parameters<typeof router.push>[0]);
@@ -1477,7 +1478,7 @@ export default function ChatScreen() {
         branchingRef.current = false;
       }
     },
-    [conversationExecutionMode, forkConversation, id, router, title],
+    [conversationExecutionMode, forkConversation, id, router],
   );
 
   const [dismissedStallFor, setDismissedStallFor] = useState<string | null>(null);

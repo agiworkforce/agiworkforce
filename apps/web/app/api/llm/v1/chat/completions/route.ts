@@ -68,9 +68,11 @@ import { createObservedProviderUsage } from '@/lib/services/managed-usage-accoun
 import {
   firstTokenDeadlineMs,
   firstTokenDeadlinesFor,
+  unreadSilenceMs,
   hasFirstTokenBudgetLeft,
   startProviderStreamWithinTurnDeadlines,
 } from './lib/provider-deadlines';
+import { canPersistAssistantTurn } from './lib/assistant-turn-persistence';
 import { recordFailedTurn } from './lib/failed-turn-record';
 import { isStructuredSafetyStop } from './lib/turn-completeness';
 import { ADAPTER_PROVIDERS } from './lib/adapter-providers';
@@ -87,7 +89,6 @@ import {
 } from '@/lib/deadline-policy';
 import { getRun } from 'workflow/api';
 import {
-  assertWorkAdmitted,
   CloudAgentWorkflowUncertainStartError,
   handOverStalledCloudAgentWorkflow,
   startCloudAgentWorkflowExecution,
@@ -139,7 +140,15 @@ import {
   readRefusedQuestion,
   type RefusedQuestion,
 } from './lib/conversation-run-conflict';
-import { admitConversationTurn } from './lib/conversation-turn-admission';
+import {
+  admitConversationTurn,
+  admitRunlessTurn,
+  findRunningChat,
+} from './lib/conversation-turn-admission';
+import { giveUpEarlierTurn, untilEarlierTurnGivenUp } from './lib/replaced-turn';
+import { turnRefusalResponse, usageRefusalReply } from './lib/turn-refusal-reply';
+import { refusalNamingRunningAnswer } from './lib/turn-place-refusal';
+import { requestCancelledResponse } from './lib/request-cancelled';
 import {
   hostedToolRunsUnasked,
   loadTurnToolPermissions,
@@ -157,6 +166,7 @@ import {
   managedUsageFailure,
   markManagedUsageProviderStarted,
 } from '@/lib/services/managed-usage-request-service';
+import { isManagedUsageIdempotencyKey } from '@/lib/services/managed-usage-key-format';
 import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
 import {
   findActiveCloudAgentRunForConversation,
@@ -359,6 +369,19 @@ function durableTurnUnreachableResponse(
 
 const REATTACHING_CHAT_SURFACES: ReadonlySet<string> = new Set(['web', 'mobile', 'desktop']);
 
+/** A temporary chat keeps nothing to come back to, so its turn stays with its reader. */
+function readerCanComeBack(processed: ProcessedRequest): boolean {
+  return REATTACHING_CHAT_SURFACES.has(processed.chatSurface) && canPersistAssistantTurn(processed);
+}
+
+/**
+ * A turn without tools runs as a tool turn does when its page can come back to it, so a reload
+ * does not end the answer.
+ */
+function plainTurnOutlivesReader(processed: ProcessedRequest): boolean {
+  return readerCanComeBack(processed) && Boolean(ADAPTER_PROVIDERS[processed.provider]);
+}
+
 /**
  * Follows a durable turn that kept the turn after its first claim timed out.
  * That claim cancelled its reader and still holds the lock on the start-time
@@ -401,6 +424,7 @@ async function conversationRunConflictResponse(
 async function concurrentTurnLimitResponse(
   userId: string,
   processed: ProcessedRequest,
+  db: DatabaseAdapter,
   turns: { limit: number; active: number },
 ): Promise<NextResponse> {
   await refundFailedReservation(
@@ -409,13 +433,18 @@ async function concurrentTurnLimitResponse(
     'request_failure',
     'concurrent_turn_limit_reached',
   );
-  return managedTurnSlotExhaustedResponse({
-    admitted: false,
-    limit: turns.limit,
-    active: turns.active,
-    slot: null,
-    denial: 'ceiling-reached',
-  });
+  return managedTurnSlotExhaustedResponse(
+    {
+      admitted: false,
+      limit: turns.limit,
+      active: turns.active,
+      slot: null,
+      denial: 'ceiling-reached',
+    },
+    resolveAgentOriginSurface(processed.chatSurface) === 'api'
+      ? null
+      : await findRunningChat(db, userId),
+  );
 }
 
 async function beginCloudAgentRun(
@@ -461,7 +490,7 @@ async function beginCloudAgentRun(
     });
     if (!admission.admitted) {
       return 'concurrentTurns' in admission
-        ? await concurrentTurnLimitResponse(userId, processed, admission.concurrentTurns)
+        ? await concurrentTurnLimitResponse(userId, processed, db, admission.concurrentTurns)
         : await conversationRunConflictResponse(
             userId,
             processed,
@@ -486,6 +515,52 @@ async function beginCloudAgentRun(
       },
       { status: 503, headers: getSecurityHeaders() },
     );
+  }
+}
+
+/**
+ * Refuses a turn that keeps no run while the chat still answers another message, or while the
+ * account's runs, which go on without a reader, take every answer its plan allows at a time.
+ */
+async function runlessTurnRefusal(
+  userId: string,
+  processed: ProcessedRequest,
+  db: DatabaseAdapter,
+  planTier: string | null | undefined,
+  refusedQuestion: (activeRunId: string) => Promise<RefusedQuestion>,
+): Promise<NextResponse | null> {
+  try {
+    if (processed.conversationId && plainTurnOutlivesReader(processed)) {
+      const activeRun = await findActiveCloudAgentRunForConversation(db, {
+        userId,
+        conversationId: processed.conversationId,
+        excludeRequestId: processed.requestId,
+      });
+      if (activeRun) {
+        return await conversationRunConflictResponse(userId, processed, activeRun, refusedQuestion);
+      }
+    }
+    const admission = await admitRunlessTurn(db, {
+      userId,
+      requestId: processed.requestId,
+      planTier,
+    });
+    return admission.admitted
+      ? null
+      : await concurrentTurnLimitResponse(userId, processed, db, admission.concurrentTurns);
+  } catch (error) {
+    logger.error(
+      { error, userId, requestId: processed.requestId },
+      'The running answers of an account could not be counted',
+    );
+    await refundFailedReservation(userId, processed, 'request_failure', 'turn_count_unavailable');
+    return managedTurnSlotExhaustedResponse({
+      admitted: false,
+      limit: null,
+      active: 0,
+      slot: null,
+      denial: 'limiter-unavailable',
+    });
   }
 }
 
@@ -587,7 +662,7 @@ async function dispatchChatCompletions(
   if (!processResult.ok) return processResult.response;
   markTurnTiming(TURN_TIMING_SEGMENT.prepare);
 
-  const { commitReplacedTurn, withdrawQuestion, ...processed } = processResult;
+  const { commitReplacedTurn, questionToReplace, withdrawQuestion, ...processed } = processResult;
   let replacementPending = commitReplacedTurn !== undefined;
   const requestDb = (await scopedDbPromise).db;
   /** For a turn another one got ahead of: takes its question out again where it can. */
@@ -634,6 +709,52 @@ async function dispatchChatCompletions(
       await refundFailedReservation(userId, processed, 'request_failure', refusal.errorClass);
     }
     return refusal.response;
+  };
+  /**
+   * The reply of a run. The browser takes one it can read for the end of the earlier turn, so a
+   * turn that replaces one answers once that is so, and otherwise with what ended it.
+   */
+  const runReply = async (
+    stream: ReadableStream<Uint8Array>,
+    headers: Record<string, string>,
+  ): Promise<NextResponse> => {
+    if (!questionToReplace) return new NextResponse(withSseHeartbeat(stream), { headers });
+    const reply = await untilEarlierTurnGivenUp(stream);
+    if ('stream' in reply) return new NextResponse(withSseHeartbeat(reply.stream), { headers });
+    const noRetry = { ...getSecurityHeaders(), 'x-should-retry': 'false' };
+    if ('refused' in reply) return turnRefusalResponse(reply.refused, noRetry);
+    if (reply.ended === 'cancelled') return requestCancelledResponse();
+    const { code, message, retryable } = reply.ended;
+    return NextResponse.json(
+      { error: { message, type: 'server_error', code, retryable } },
+      { status: 502, headers: noRetry },
+    );
+  };
+  /**
+   * Closes a run nobody waits for before the model is asked. A page that can come back to its run
+   * looks the same when it is closed, reloaded or stopped, so there only a recorded cancel counts.
+   */
+  const closeStoppedRun = async (started: {
+    run: CloudAgentRun;
+    db: DatabaseAdapter;
+  }): Promise<NextResponse | null> => {
+    if (!request.signal.aborted) return null;
+    if (readerCanComeBack(processed)) {
+      const runId = started.run.id;
+      const stopped = await isCloudAgentRunCancellationRequested(started.db, {
+        userId,
+        runId,
+      }).catch((error: unknown) => {
+        logger.warn(
+          { error, userId, runId },
+          'The stop of a run could not be read before it started',
+        );
+        return false;
+      });
+      if (!stopped) return null;
+    }
+    await closeRefusedAgentRun(userId, processed, started.run.id, started.db, 'request_cancelled');
+    return requestCancelledResponse();
   };
   annotateActiveSpan({
     [OBSERVABILITY_ATTRIBUTE.sessionId]: processed.conversationId,
@@ -729,23 +850,13 @@ async function dispatchChatCompletions(
     try {
       return await coverSingleCall(processed, serving);
     } catch (error) {
-      const refusal = await refusalForRun(
+      const { error: refusal, recovery } = await refusalForRun(
         managedUsageFailure(error, { phase: 'provider_call_cover', userId }),
         processed,
         userId,
       );
       await refundFailedReservation(userId, processed, 'request_failure', refusal.code);
-      return NextResponse.json(
-        {
-          error: {
-            message: refusal.message,
-            type: 'invalid_request_error',
-            code: refusal.code,
-            contract_version: refusal.contractVersion,
-          },
-        },
-        { status: refusal.status, headers: getSecurityHeaders() },
-      );
+      return turnRefusalResponse(usageRefusalReply(refusal, recovery), getSecurityHeaders());
     }
   };
 
@@ -1183,12 +1294,22 @@ async function dispatchChatCompletions(
       },
     );
 
-    if (!loopInputs.shouldRun && !isAgiWorkTurn) {
+    const usesTools = loopInputs.shouldRun || isAgiWorkTurn;
+    if (!usesTools) {
       processed.llmRequest.tools = withoutAnswerUiTool(processed.llmRequest.tools);
+      // One that replaces an earlier turn stays with its reader: that turn is given up only once
+      // the provider answers, which a run cannot wait for.
+      if (plainTurnOutlivesReader(processed) && !replacementPending) {
+        processed.answersWithoutTools = true;
+      }
     }
     markTurnTiming(TURN_TIMING_SEGMENT.tools);
 
-    if (loopInputs.shouldRun || isAgiWorkTurn) {
+    if (usesTools || processed.answersWithoutTools) {
+      if (request.signal.aborted && !readerCanComeBack(processed)) {
+        await refundFailedReservation(userId, processed, 'request_failure', 'request_cancelled');
+        return requestCancelledResponse();
+      }
       const startedRun = await timePhase(CHAT_TURN_PHASE.agentRunStart, () =>
         beginCloudAgentRun(
           userId,
@@ -1201,6 +1322,7 @@ async function dispatchChatCompletions(
       );
       if (startedRun instanceof NextResponse) return startedRun;
       const { run, db: runDb } = startedRun;
+      if (questionToReplace) processed.replacingQuestion = questionToReplace;
       markTurnTiming(TURN_TIMING_SEGMENT.runStart);
 
       const baseAgentHeaders = (): Record<string, string> => {
@@ -1260,9 +1382,8 @@ async function dispatchChatCompletions(
       if (durableTurnsEnabled && !durableBreakerOpen) {
         let agentTurnKeptBy: { workflowRunId: string } | null = null;
         try {
-          if (replacementPending) await assertWorkAdmitted({ userId, processed });
-          const unreplaced = await replaceEarlierTurn(startedRun);
-          if (unreplaced) return unreplaced;
+          const stopped = await closeStoppedRun(startedRun);
+          if (stopped) return stopped;
           const workflow = await timePhase(CHAT_TURN_PHASE.durableStart, () =>
             startCloudAgentWorkflowExecution({
               db: runDb,
@@ -1322,9 +1443,7 @@ async function dispatchChatCompletions(
             workflowRunId: workflow.workflowRunId,
             requestId: processed.requestId,
           });
-          return new NextResponse(withSseHeartbeat(bounded), {
-            headers: durableHeaders,
-          });
+          return await runReply(bounded, durableHeaders);
         } catch (error) {
           if (error instanceof CloudAgentCapabilityRefusedError) {
             await closeRefusedAgentRun(userId, processed, run.id, runDb, 'capability_unavailable');
@@ -1365,8 +1484,8 @@ async function dispatchChatCompletions(
         }
       }
 
-      const unreplaced = await replaceEarlierTurn(startedRun);
-      if (unreplaced) return unreplaced;
+      const stopped = await closeStoppedRun(startedRun);
+      if (stopped) return stopped;
 
       // Approval mode:
       //   - Built-in platform tools only: 'auto', E2B tools run in an isolated sandbox,
@@ -1446,8 +1565,28 @@ async function dispatchChatCompletions(
             return attempt;
           },
         },
-        isCancellationRequested: () =>
-          isCloudAgentRunCancellationRequested(runDb, { userId, runId: run.id }),
+        isCancellationRequested: async () => {
+          const requested = await isCloudAgentRunCancellationRequested(runDb, {
+            userId,
+            runId: run.id,
+          });
+          if (requested) toolLoopCancellation.abort();
+          return requested;
+        },
+        ...(processed.replacingQuestion
+          ? {
+              giveUpEarlierTurn: async () => {
+                const ended = await giveUpEarlierTurn({
+                  db: runDb,
+                  userId,
+                  runId: run.id,
+                  processed,
+                });
+                if (ended) toolLoopCancellation.abort();
+                return ended;
+              },
+            }
+          : {}),
         takeSteerMessages: () =>
           takeCloudAgentRunSteers(runDb, {
             userId,
@@ -1580,6 +1719,18 @@ async function dispatchChatCompletions(
           userId,
           runId: run.id,
           controller: toolLoopCancellation,
+          ...(readerCanReattach && !isAgiWorkTurn
+            ? {
+                unread: {
+                  requestId: processed.requestId,
+                  silenceMs: unreadSilenceMs({
+                    model: processed.llmRequest.model,
+                    effort: processed.llmRequest.effort,
+                    usesTools,
+                  }),
+                },
+              }
+            : {}),
         }),
         processed,
         usage: toolLoopUsage,
@@ -1614,12 +1765,21 @@ async function dispatchChatCompletions(
       const streamHeaders = baseAgentHeaders();
       streamHeaders['X-AGI-Tool-Loop'] = 'active';
 
-      return new NextResponse(withSseHeartbeat(agentStream), { headers: streamHeaders });
+      return runReply(agentStream, streamHeaders);
     }
 
-    // Standard single-turn streaming path (no MCP tools configured).
+    // The turn without tools that nothing can follow: a temporary chat, one that replaces an
+    // earlier turn, the developer API and the surfaces that do not re-attach.
     const adapterProvider = ADAPTER_PROVIDERS[processed.provider];
     if (adapterProvider) {
+      const refused = await runlessTurnRefusal(
+        userId,
+        processed,
+        requestDb,
+        subscription.plan_tier,
+        refusedQuestion,
+      );
+      if (refused) return refused;
       // Captured BEFORE startProviderStream's error-detection peek, which
       // awaits the first StreamChunk -- taking this timestamp any later
       // would measure the peek's own wait, not the real time-to-first-token.
@@ -1772,6 +1932,14 @@ async function dispatchChatCompletions(
   // Non-streaming path
   const nonStreamAdapterProvider = ADAPTER_PROVIDERS[processed.provider];
   if (nonStreamAdapterProvider) {
+    const refused = await runlessTurnRefusal(
+      userId,
+      processed,
+      requestDb,
+      subscription.plan_tier,
+      refusedQuestion,
+    );
+    if (refused) return refused;
     // Same managed-failover semantics as the streaming path. Non-streaming
     // drains the ENTIRE provider response before anything reaches the
     // client, so every failure here is pre-first-byte by construction and a
@@ -1916,9 +2084,19 @@ async function admitAndDispatchTurn(request: NextRequest): Promise<NextResponse 
   if (!authResult.ok) return authResult.response;
 
   const { userId } = authResult;
+  const idempotencyKey = request.headers.get('idempotency-key')?.trim();
   const response = await timePhase(CHAT_TURN_PHASE.turnSlot, () =>
-    withManagedTurnSlot({ userId, planTier: authResult.subscription.plan_tier }, () =>
-      dispatchChatCompletions(request, authResult),
+    withManagedTurnSlot(
+      {
+        userId,
+        planTier: authResult.subscription.plan_tier,
+        turnKey:
+          idempotencyKey && isManagedUsageIdempotencyKey(idempotencyKey)
+            ? idempotencyKey
+            : undefined,
+      },
+      () => dispatchChatCompletions(request, authResult),
+      (slot) => refusalNamingRunningAnswer(request, authResult, slot),
     ),
   );
   if (authResult.termsNotice) attachHeaders(response, authResult.termsNotice);

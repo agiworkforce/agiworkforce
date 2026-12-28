@@ -9,6 +9,7 @@ export {
   parseSettingsHash,
   replaceSettingsHash,
   settingsHashForSection,
+  settingsHashNow,
   skillFileDownloadHref,
   SETTINGS_SECTION_HASH_SLUGS,
   SETTINGS_SECTION_SLUGS,

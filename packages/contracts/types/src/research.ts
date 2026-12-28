@@ -403,6 +403,19 @@ export function approvedResearchSteps(steps: readonly ResearchStep[] | undefined
   });
 }
 
+/** A plan that ended with none of its searches begun: the person cancelled it. */
+export function isCancelledResearchPlan(research: {
+  phase: string;
+  steps?: readonly ResearchStep[] | undefined;
+}): boolean {
+  const searches = (research.steps ?? []).filter((step) => step.type === 'search');
+  return (
+    research.phase === 'interrupted' &&
+    searches.length > 0 &&
+    searches.every((step) => step.status === 'pending')
+  );
+}
+
 export const RESEARCH_GUIDANCE_MAX_CHARS = 2_000;
 
 export function isPausedResearchReport(report: {

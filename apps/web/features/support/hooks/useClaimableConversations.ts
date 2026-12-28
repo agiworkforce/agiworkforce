@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { useConfirmAction } from '@agiworkforce/ui';
 import type { SupportConversationSummary } from '@agiworkforce/cloud-contracts/support';
+import { browserAccount, currentAsker } from '../lib/browser-account';
 import {
   claimSupportConversation,
   describeSupportFailure,
   listClaimableSupportConversations,
   type SupportRequestFailure,
 } from '../lib/conversation-client';
+import { useShownAccount } from './useShownAccount';
 
 export type ClaimableState =
   | { kind: 'loading' }
@@ -19,7 +21,7 @@ export interface ClaimableConversations {
   state: ClaimableState;
   /** Why the last one could not be added. */
   claimError: string | null;
-  /** Asks first, then adds the conversation to the account. */
+  /** Asks first, then adds the conversation to the account that was asked. */
   claim: (conversationId: string) => void;
   reload: () => void;
   dialog: ReactNode;
@@ -38,13 +40,24 @@ export function useClaimableConversations(
   const [state, setState] = useState<ClaimableState>({ kind: 'loading' });
   const [claimError, setClaimError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
-  const { confirm, dialog } = useConfirmAction();
+  const { confirm, dismiss, dialog } = useConfirmAction();
+  const startOver = useCallback(() => {
+    dismiss();
+    setClaimError(null);
+    setNonce((value) => value + 1);
+  }, [dismiss]);
+  const { noteShown } = useShownAccount(true, startOver);
 
   useEffect(() => {
     const controller = new AbortController();
     void listClaimableSupportConversations(controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return;
+        if (!result.ok && result.failure.kind === 'account_changed') {
+          startOver();
+          return;
+        }
+        noteShown(result.ok ? result.asker.account : browserAccount());
         setState(
           result.ok
             ? { kind: 'ready', conversations: result.data.conversations }
@@ -55,7 +68,7 @@ export function useClaimableConversations(
     return () => {
       controller.abort();
     };
-  }, [nonce]);
+  }, [nonce, noteShown, startOver]);
 
   const reload = useCallback(() => {
     setState({ kind: 'loading' });
@@ -64,17 +77,22 @@ export function useClaimableConversations(
 
   const claim = useCallback(
     (conversationId: string) => {
-      const asked = document.activeElement;
+      const opener = document.activeElement;
+      const asked = currentAsker();
       confirm({
         title: 'Add this conversation to your account?',
         description:
           'It will be attached to the account you are signed in to. The support team will see it with your account, and it will no longer belong to this browser. This cannot be undone from here.',
         confirmLabel: 'Add to my account',
         getRestoreTarget: () =>
-          asked instanceof HTMLElement && asked.isConnected ? asked : fallbackFocusRef.current,
+          opener instanceof HTMLElement && opener.isConnected ? opener : fallbackFocusRef.current,
         onConfirm: async () => {
           setClaimError(null);
-          const result = await claimSupportConversation(conversationId);
+          const result = await claimSupportConversation(conversationId, asked);
+          if (!result.ok && result.failure.kind === 'account_changed') {
+            startOver();
+            return;
+          }
           if (!result.ok) setClaimError(describeSupportFailure(result.failure));
           if (!result.ok && result.failure.kind !== 'not_found') return;
           setState((current) =>
@@ -91,7 +109,7 @@ export function useClaimableConversations(
         },
       });
     },
-    [confirm, fallbackFocusRef, onClaimed],
+    [confirm, fallbackFocusRef, onClaimed, startOver],
   );
 
   return { state, claimError, claim, reload, dialog };

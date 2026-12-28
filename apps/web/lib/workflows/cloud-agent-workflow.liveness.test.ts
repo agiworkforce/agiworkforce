@@ -2,6 +2,7 @@ import { contextPolicySnapshotFixture } from '@/lib/services/__tests__/fixtures/
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as EventJournalModule from '@/lib/services/cloud-agent-event-journal';
 
+type ManagedTurnSlotsModule = typeof import('@/lib/managed-turn-slots');
 type ExecutionServiceModule = typeof import('@/lib/services/cloud-agent-execution-service');
 type ToolLoopModule = typeof import('@/app/api/llm/v1/chat/completions/lib/tool-loop');
 type WorkflowStreamModule = typeof import('./cloud-agent-workflow-stream');
@@ -12,6 +13,7 @@ const order: string[] = [];
 const mocks = vi.hoisted(() => ({
   runToolLoop: vi.fn(),
   isCancellationRequested: vi.fn(async () => false),
+  turnUnreadSince: vi.fn(async (): Promise<number | null> => null),
   executeOperation: vi.fn(),
   settle: vi.fn(),
   appendEvent: vi.fn(),
@@ -28,6 +30,10 @@ const mocks = vi.hoisted(() => ({
 const db = { query: vi.fn(), execute: vi.fn(), transaction: vi.fn() };
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/managed-turn-slots', async (importOriginal) => ({
+  ...(await importOriginal<ManagedTurnSlotsModule>()),
+  turnUnreadSince: mocks.turnUnreadSince,
+}));
 vi.mock('@/lib/logger', () => ({
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
@@ -104,6 +110,7 @@ vi.mock('@/lib/user-connector-tools', async (importOriginal) => {
 
 import {
   CLOUD_AGENT_CANCELLATION_POLL_MS,
+  TURN_FIRST_TOKEN_BUDGET_MS,
   CLOUD_AGENT_IN_FLIGHT_WINDOW_MS,
   CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS,
   DURABLE_STEP_LIVENESS_INTERVAL_MS,
@@ -303,6 +310,47 @@ describe('a cancel reaches the provider call, not only the failover plan', () =>
       await vi.advanceTimersByTimeAsync(CLOUD_AGENT_CANCELLATION_POLL_MS);
 
       expect(signal?.aborted).toBe(true);
+      await invocation;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    { what: 'a chat answer that nobody reads', workMode: 'chat', ended: true },
+    { what: 'a task', workMode: 'agiwork', ended: false },
+  ])('ends $what when it falls silent: $ended', async ({ workMode, ended }) => {
+    vi.useFakeTimers();
+    try {
+      mocks.isCancellationRequested.mockResolvedValue(false);
+      mocks.turnUnreadSince.mockResolvedValue(Date.now());
+      let signal: AbortSignal | undefined;
+      let release = (): void => undefined;
+      mocks.runToolLoop.mockImplementation(
+        (_processed: unknown, options: { signal?: AbortSignal }) => {
+          signal = options.signal;
+          return (async function* () {
+            await new Promise<void>((resolve) => {
+              release = resolve;
+              options.signal?.addEventListener('abort', () => resolve());
+            });
+            yield* [];
+          })();
+        },
+      );
+      const input = makeInput();
+      const invocation = executeCloudAgentWorkflowInvocation({
+        ...input,
+        processed: {
+          ...input.processed,
+          answersWithoutTools: true,
+          chatRequest: { ...input.processed.chatRequest, work_mode: workMode },
+        } as CloudAgentWorkflowInput['processed'],
+      });
+      await vi.advanceTimersByTimeAsync(TURN_FIRST_TOKEN_BUDGET_MS * 2);
+      expect(signal?.aborted).toBe(ended);
+      release();
+      await vi.advanceTimersByTimeAsync(CLOUD_AGENT_CANCELLATION_POLL_MS);
       await invocation;
     } finally {
       vi.useRealTimers();

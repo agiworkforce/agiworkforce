@@ -279,7 +279,7 @@ import {
 } from './quickAsk';
 import { deliverBrowserHandoff } from './browserHandoff';
 import { focusComposerWhenReady } from './composerFocus';
-import { openSettingsOverPage, settingsAreOverPage } from './pageSettings';
+import { openSettingsOverPage, settingsAddress, settingsAreOverPage } from './pageSettings';
 import { captureToChat, captureWindowToChat } from './screenshot';
 import { frontWindowIdOutside } from './runtime/computerUseService';
 import { registerQuickWriteIpc } from './quickWrite/ipc';
@@ -371,6 +371,8 @@ interface ShellWindowEntry {
   returningTo: string | null;
   /** The last public page the window was carried to, so a bouncing page cannot loop. */
   bounce: PublicPageBounce;
+  /** The address the screen in the window tries again, or null when it shows none of ours. */
+  retryUrl: string | null;
 }
 
 const shellWindows = new Map<number, ShellWindowEntry>();
@@ -1040,6 +1042,8 @@ function installRendererRecovery(win: BrowserWindow, entryUrl: string): void {
     }
     // The page that failed twice may be the cause, so the way out is the entry.
     screenRetry.release(win.id);
+    const entry = shellWindows.get(win.id);
+    if (entry) entry.retryUrl = entryUrl;
     void win.loadURL(shellScreenUrl(crashScreen(plan.reference), entryUrl));
   };
 
@@ -1341,6 +1345,7 @@ function createShellWindow(options: { primary: boolean; route?: string | null })
     route: entryRoute ?? NEW_CHAT_ROUTE,
     returningTo: null,
     bounce: NO_PUBLIC_PAGE_BOUNCE,
+    retryUrl: null,
   };
   shellWindows.set(win.id, entry);
   followFullScreen(win);
@@ -1420,6 +1425,7 @@ function createShellWindow(options: { primary: boolean; route?: string | null })
 
   const showRecovery = (screen: ShellScreen, failedUrl: string): void => {
     const retryUrl = retryUrlAfterFailedLoad(failedUrl, entryUrl);
+    entry.retryUrl = retryUrl;
     void win.loadURL(shellScreenUrl(screen, retryUrl)).catch(() => undefined);
     screenRetry.watch(win.id, (isCurrent) => reloadOnceReachable(win, retryUrl, isCurrent));
   };
@@ -1527,7 +1533,10 @@ function createShellWindow(options: { primary: boolean; route?: string | null })
       showRecovery(serviceUnavailableScreen(httpStatusCode), url);
       return;
     }
-    if (/^https?:/u.test(url) || signInScreens.isShowing(win)) screenRetry.release(win.id);
+    if (/^https?:/u.test(url) || signInScreens.isShowing(win)) {
+      screenRetry.release(win.id);
+      entry.retryUrl = null;
+    }
     if (leaveDisallowedPage(url)) return;
     followRoute(event, url, httpStatusCode);
   });
@@ -1879,7 +1888,9 @@ async function openSettings(): Promise<void> {
   if (!win) return;
   const onProductPage = isSignedInProductPage(win.webContents.getURL(), CLOUD_APP_ORIGIN);
   if (onProductPage && (await openSettingsOverPage(win))) return;
-  if (!win.isDestroyed()) await win.loadURL(`${CLOUD_APP_ORIGIN}/settings`).catch(() => undefined);
+  if (win.isDestroyed()) return;
+  const address = settingsAddress(shellWindows.get(win.id)?.retryUrl ?? null, CLOUD_APP_ORIGIN);
+  await win.loadURL(address).catch(() => undefined);
 }
 
 function openLogsFolder(): void {

@@ -138,6 +138,12 @@ export const SUPPORT_ACCESS_SCOPES = Object.freeze([
 ] as const);
 export type SupportAccessScope = (typeof SUPPORT_ACCESS_SCOPES)[number];
 
+/** The scopes some console page reads content with. An access to any other opens nothing yet. */
+export const SUPPORT_ACCESS_SCOPES_WITH_A_PAGE = Object.freeze([
+  'background_jobs',
+] as const satisfies readonly SupportAccessScope[]);
+export type SupportAccessScopeWithAPage = (typeof SUPPORT_ACCESS_SCOPES_WITH_A_PAGE)[number];
+
 export const SUPPORT_ACCESS_PURPOSES = Object.freeze([
   'support',
   'security',

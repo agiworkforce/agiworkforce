@@ -1471,19 +1471,28 @@
       ]
     },
     {
-      "file": "desktop/menus-tray-and-shortcuts.md",
-      "title": "Menu bar, tray, Dock menu, global and menu shortcuts",
+      "file": "desktop/menu-bar-symbol-and-global-keys.md",
+      "title": "AGI symbol in the menu bar, keys that work everywhere",
       "slot": 6,
       "risk": 1,
       "accounts": ["lane-desktop"],
       "run": "mac",
       "parts": [
-        "app-menu:desktop/*",
         "tray:desktop/*",
-        "shortcut:desktop/*",
+        "shortcut:desktop/global-*",
         "notification:desktop/tray*",
-        "notification:desktop/shortcuts*"
+        "notification:desktop/shortcuts*",
+        "notification:desktop/main-stop-agents-from-shortcut"
       ]
+    },
+    {
+      "file": "desktop/menus-tray-and-shortcuts.md",
+      "title": "Menu bar, Dock menu, menu shortcuts",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-desktop"],
+      "run": "mac",
+      "parts": ["app-menu:desktop/*", "shortcut:desktop/*"]
     },
     {
       "file": "desktop/windows-tabs-and-panes.md",

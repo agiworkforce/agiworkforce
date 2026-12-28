@@ -68,7 +68,23 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 ### Fixed
 
 - On a phone, a notice moves up with the message box when the keyboard opens, and closing the list no longer opens a hint about a keyboard shortcut.
+- A new chat that was saved while the next page was still opening is there when you go back, instead of an empty new chat. A chat you left with New chat no longer comes back by itself when a page never opens, or because it was saved only after you pressed New chat, also in a project or while its files were still being sent. It is in your list, and you can send in the new chat at once.
+- A chat sent at once from a link that fills the message box keeps its own address, so a reload shows it again.
+- A research plan you cancel stays cancelled, after a reload, in other tabs and on your phone, and never starts later. A plan starts by itself only in the page that asked for it, and one whose research has begun can no longer be cancelled as a plan. Retry of a research that stopped or failed always works, on the web and on your phone.
+- When an answer you ask for again, or an edited message, meets a usage limit, the notice says when the limit resets and what helps, and the earlier answer stays.
+- After a reload, a message whose answer is still on its way no longer comes back into the message box as not sent.
+- On Free, a message you queued is sent as soon as you stop the answer from another tab. When another answer is still running, the notice names that chat and leads to it, also on the phone, and the list marks chats that are being answered after a reload too. An answer nobody reads ends sooner when nothing more comes. A message sent while the same chat is still being answered is no longer refused as a limit of your plan.
+- When you come back to a tab and type at once, the words you left in another tab are kept above the message box as Not sent.
+- Opening another chat while files are being sent no longer loses your message: the words and files go back to the message box, and a notice says so.
+- Under Linked devices, Signed out has an arrow that shows it opens, computers that signed out are folded also on accounts with more than 100 sign-ins, and a computer is no longer said to have no local capabilities.
 - Without a connection the start page says so once and no longer offers a Retry that cannot work.
+- A chat keeps its place in the list when you rename, pin, move or archive it, on the web, on your phone and in Chrome. Only a message moves it to the top, so the chat you click next is the one that opens. A Code session keeps its place too.
+- Where a workspace enforces a retention window, renaming or pinning a chat no longer counts as using it. A chat, or a project, that only a rename or a pin kept is now deleted when the window ends. Messages, stars, archiving, another model and putting a chat into a project count as before.
+- In Code, a name given in another window shows in the open chat while it works, also after you renamed it here. A slow answer no longer brings an older name or state back.
+- After a rename with the keyboard, Tab and the arrow keys go on from the chat you renamed.
+- A chat you marked as unread is read again once you open it.
+- Duplicate names the new chat "(copy)" and counts further copies, instead of "(branch) (branch)".
+- Scheduled shows the date of a next run that is a week or more away, not only its weekday.
 
 ## [Unreleased, phone app], 2026-12-27
 
@@ -134,6 +150,13 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - After a crash, asking for the output of a command that was kept running, such as a development server, says that it may still be running instead of that there is none.
 - After a crash, Running on this Mac shows a command of the crashed app that still runs, or says that one may still be running, instead of that nothing runs. The line goes once the command has ended.
 - Settings in the app menu and Command comma open over the chat you are in, and closing them leaves you there. The chat no longer loads again or gives way to a new one, also when Settings cannot load without a connection.
+- Settings opened just after you clicked another page no longer cancels that click: the page you asked for still arrives under Settings. This also holds for Settings in the account menu on the web.
+- Settings chosen on the screen Can't reach AGI opens over your chat once the connection is back, instead of over a new chat.
+- After signing out and in again, your computer is always taken over by the new sign-in, so chats can run commands on it again without unlinking it first.
+- Under Linked devices, computers whose sign-in has ended are folded under Signed out, and the desktop app marks the computer you are on as This device. Unlink all other devices leaves that computer linked, also when another sign-in holds it. The question says so when that sign-in is still active, because it can be another computer set up from a copy of this one.
+- The list of linked devices still opens when the sign-in service does not answer.
+- The app now names the real way to pair Chrome: Extension settings in the menu of the side panel, then Account, then Pair with Desktop.
+- A sign-in that has just finished is no longer sent back to the screen Sign in to AGI when the first answer about your account is late.
 - Manage beside Chrome in Computer use settings goes to the pairing with Chrome, not to the top of Capabilities.
 - When you sign out while a chat asks to run something, the chat says later that it did not start, not that it may have run.
 - Under Running on this Mac, a command goes from the list as soon as it has ended, also when you press Stop.
@@ -279,9 +302,13 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Logging out while our server cannot be reached removes everything the browser had saved for your account, as any other log out does. Unsent words of an inactivity log out are still kept for you, also when the next page is slow to come or a second tab is open.
 - "Sign-in methods" shows Google or GitHub as connected only once you have finished connecting it. On the phone, an account that only started to connect Apple is no longer logged out when Apple reports a revoked sign-in.
 - When a log out takes long, your account leaves the page as soon as your session is over and "Logging you out" stays until the next page is there. A log out that fails leaves the page as it was, with your words. "Use a different account" on the device page hides your account in the same way. While nobody is signed in, or your plan is still being read, the page no longer says that a model is not on your plan and no longer offers an upgrade.
-- When your session was ended on another device, every open tab says so on the sign-in page, and none stays behind on an empty chat. At the site's main address the tab can show the home page instead, and the sign-in page you open from it says so. A log out you did yourself is not described that way.
-- After an inactivity log out on a slow connection, the home page and the sign-in page say why you were logged out and whether unsent words were kept.
+- When your session was ended on another device, every open tab says so on the sign-in page, and none stays behind on an empty chat. That holds at the site's main address and at the short addresses of AGI Work and AGI Code too. A log out you did yourself is not described that way.
+- After an inactivity log out on a slow connection, the home page and the sign-in page say why you were logged out and whether unsent words were kept. The message goes in every open tab once somebody has signed in, and is never shown to another account.
+- When a log out takes long, "Logging you out" shows a second after you press it, also while the app checks for artifact changes that are not saved. That question now comes on a slow connection too, where the log out could go ahead without it.
 - "We could not log you out" goes away when you have logged out in another tab.
+- After you log out at the site's main address, the home page no longer says "Logging you out…" for a minute.
+- When you log out, or your session ends, your other open tabs hide your account at once, also on a slow connection, and stay covered until the next page is there instead of turning white. A tab that was still loading says the right thing and no longer waits ten seconds.
+- The account menu stays open when you press your name right after the page appears.
 - When the inactivity limit could not be saved, your choice stays selected and can be saved again.
 - "Add a passkey" says that no passkey was added when you close the question or the device cannot make one, instead of asking you to review your passkeys.
 
@@ -334,10 +361,21 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - When two tabs send at the same moment, the message that has to wait is taken out of the chat and goes back into the message box, also in a chat with versions. If it stays in the chat, a notice says that it is not being answered.
 - A message that was sent again because the connection dropped is never removed while its answer is being written.
 - A message you corrected before it reached the server no longer comes back in its old wording after a reload.
-- The offer to run Deep Research shows again under an answer that could use it. It goes once you use it, and stays when the research cannot start because another tab is being answered. It shows only where Deep Research can run, so not on a plan without it or in Lockdown mode.
+- An answer goes on when you reload or close the page while it is being written, on Free too, and your other tabs show it as it comes, with Stop. In a temporary chat it still ends with the page.
+- Stop works from the moment you press Send. Pressed before the first words, it also ends the answer on our side, so your next message is not refused because the stopped one is still being written.
+- A finished answer no longer ends with an error when only a page in it could not be repaired. It says what is wrong with the page instead, and our try to repair the page never counts toward your usage.
+- Reloading, closing the page or losing the connection right after Send no longer loses the answer. It is written on our side, and the chat shows it when you come back.
+- A page that could not be repaired says so below its code, also when the repair was cut off in the middle, and never inside the code.
+- When you stop a task that was to replace an earlier answer before anything new has appeared, the earlier message and answer stay.
+- On the phone, Stop and "Message the agent" reach the answer in the workspace the chat belongs to, also when another workspace is selected.
+- On the phone, turning off "Share with AI providers" pauses the schedules and tasks of all your workspaces, not only of the selected one.
+- On Free, a message the phone sends again after a lost connection is no longer refused as "You have reached the free usage limit".
+- In Chrome, a message sent while another answer of your account is still being written says so, instead of that there are too many requests.
+- An answer that stopped early says that it was cut off, instead of that no response was received.
+- The offer to run Deep Research shows again under an answer that could use it, and only under the question it is about, not under what you say next. It goes once you use it, and stays when the research cannot start because another tab is being answered. It shows only where Deep Research can run, so not on a plan without it or in Lockdown mode.
 - An offer under an answer, to run Deep Research or to connect an app, is there too when you reloaded the page while the answer was being written.
-- A message that could not be sent while you were already writing the next one shows above the message box as "Not sent". You can put it back with one click, and a reload no longer loses it, before or after you put it back.
-- The last words you wrote in the message box of a saved chat are still there when you reload the page at once.
+- A message that could not be sent while you were already writing the next one shows above the message box as "Not sent". It stays there, apart from what you type and send, until you put it back or remove it with one click. A reload no longer loses it, and when you close the tab the next page you open in that chat shows it. When the message turns out to be in the chat after all, or you sent the same words from another tab, it goes by itself.
+- The last words you wrote in the message box of a saved chat are still there when you reload the page at once, also when another tab or device had saved a draft before them. The older draft then waits above the message box.
 - On Free, a message sent from a second tab during an answer no longer hides that answer in a chat with versions. A message from a phone that is behind no longer hides a newer one either.
 - An answer you ask for again is followed after a reload and in your other tabs, also in the one that asked the question first, with Stop, instead of leaving the old answer there as if nothing ran.
 - When a research plan cannot start because another tab is being answered, the page shows that tab's question and answer below the plan.
@@ -384,6 +422,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - "New project" in the sidebar opens its window on the Projects page too, each time you press it.
 - When a setting under General could not be saved, one line at the foot of the window says so, in view beside every choice.
 - Archived chats, Recently deleted and Reflect no longer say for a moment that they could not be loaded before they load.
+- After you change, make or join a workspace, its pages open for it at once. They could say for up to five minutes that no workspace was selected.
 
 ## [Unreleased, the look of the web and desktop app], 2026-12-26
 
@@ -428,8 +467,9 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - An error in shared links, archived chats, recently deleted chats and published pages is shown in red, not in the blue of a link.
 - The workspace menu names single sign-on only once it is available.
 - A question that names a chat, a project or a file keeps its buttons in view when the name is one very long word.
-- The name of a project that is one very long word breaks into lines on the project's page, instead of running past both edges.
-- Double-clicking a chat that is not open opens it with its name ready to be changed, and every letter you type goes into the name, also while the chat is still loading. An archived chat, or one further down in a project, stays in view in the list.
+- The name of a project that is one very long word breaks into lines on the project's page and its Scheduled tab, instead of running past the edge.
+- Double-clicking a chat that is not open opens it with its name ready to be changed, and every letter you type goes into the name, also while the chat is still loading. The name is saved when you press Return or click elsewhere, never while you are still typing. If the list is folded or was opened over the page, it opens again so that you see the name, and a word you are still choosing in Chinese, Japanese or Korean is not cut off when the chat appears. An archived chat, or one further down in a project, stays in view in the list.
+- When a chat cannot be renamed, pinned, archived, moved or deleted, one notice says so. The bar with Retry above the message box is only there for an answer that failed.
 - A chat or a cloud coding session you rename shows its new name at once. When the name cannot be saved, the old one comes back and a notice says so. A list or chat that was still loading no longer brings the old name back.
 - "Needs you" leaves the list of chats once the request has run out of time or a newer message has taken its place.
 - Folding a step whose permission request has expired leaves no empty space in the chat.
@@ -523,6 +563,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Added
 
+- Owners and admins of a workspace see under Workspace, Audit each time our support asked to read its data: why, which data, whether a second person approved it or it was turned down, when it ended, and every read. No name and no account id is shown.
 - The support desk holds everything customers send in one place: every bug report and piece of feedback, however old, with its picture, diagnostics and the app it came from; every conversation, also those the assistant handled; and every case.
 - A report can be turned into a case with one press. The case keeps the picture, the diagnostics, the app and the category.
 
@@ -548,6 +589,12 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Back in the browser closes a case and returns to the last view of the support desk instead of leaving it. A chosen view shows at once, and says that it loads instead of showing the cases of the view before.
 - History on a case shows your own change at once, and the choice Send and resolve counts for one answer only, so the next answer to a reopened case no longer resolves it again.
 - Assigning a case the assistant holds, taking its specialist away or opening it again really gives it to a person: the assistant stops answering and a reply is due, as the customer is told. Unassigning a case that is finished, or that waits for the customer, no longer tells them that it waits for a specialist, and when they write again they no longer read that a person is handling it while nobody has it.
+- An open support conversation stays on the help, support and contact pages for as long as you are signed in. After a minute or two it used to disappear and ask you to sign in.
+- Signing in from the support messenger leads back to the page and the conversation you came from.
+- When your session ends, or you log out in another tab, while your support conversations or one of them, also a new one, is open on the help, support or contact page, the messenger says which of the two it was and offers to sign in and go back, instead of closing without a word. Nothing you read or wrote there stays on the page.
+- A message to support that could not be sent stays with the account it was written for. It is gone when somebody else signs in in the same browser, and it is never sent for them. Conversations that load slowly while the account changes no longer show up for the next one.
+- When you sign in again in another tab, the support messenger in the first tab notices it. While your session cannot be confirmed, the messenger says that your conversations could not be loaded, instead of showing none.
+- The support desk offers a case only the statuses it can take, so Open is no longer listed for a case in progress and then refused.
 - A support conversation you began before you signed in can be added to your account right where it is open, instead of saying only that it is no longer available, also when you signed in in another tab or the account check failed once. One that can no longer be added is no longer offered. Where a conversation cannot be opened, a button leads to the support home.
 - A case you open while signed in is yours on the support desk, also when the conversation began before you signed in. Only what was written before is marked as not verified.
 - What you write under Talk to a person is your message in the conversation, for you and for the specialist, and names the case. Sent again after a lost answer it is still one message.
@@ -555,6 +602,17 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - The support desk says what a case is about without calling a sentence the customer's that a visitor, the assistant or the refund check wrote, also in the history and in the alert e-mails.
 - Your own message no longer marks a support conversation as New activity when you leave it right after sending.
 - Staff access to a workspace on a member's consent now needs words that member wrote in a support ticket while signed in, and is approved only while they belong to the workspace and their account is open. A request to recover an account, an appeal or a message written signed out does not count.
+- In the staff console, the answer to a button stands beside that button, a request for support access takes the reference the support desk shows, its questions say what the access really opens, and Back from a case returns to the same account.
+- The staff console shows the plan a member has through a workspace seat, with the name of the workspace, instead of Free.
+- Where an account's own plan no longer counts, the staff console never calls that plan active beside Free: it says how the plan ended, or that it is on hold.
+- Looking at accounts in the staff console no longer counts as if those people had been refused something, and no longer opens a usage record for a member with a seat.
+- The list of support access in Workspace, Audit takes the purpose, the reason, the data and the end time from the log of each step, no longer from the request itself, which can be changed afterwards. A suspended owner or admin cannot read it.
+- Staff access that has run out reads as ended in the staff console and in Workspace, Audit within half a minute after its time is over, and is never recorded as ended early by somebody. The server's clock decides it: a computer clock that runs ahead neither ends a live access on the page nor hides "Revoke".
+- In the staff console, a refused step says so at once and then shows what is true now, its answer is always inside the window and stays when the part of the page it belonged to goes away, and a second operator who cannot approve is told to deny the request.
+- The support access form tells our staff that the workspace's owners and admins read the reason, and to name nobody else in it.
+- The security and trust pages no longer say that every refused read is in the support access log, or that a workspace can verify that log itself. A page that leaves content out for want of an approved access makes no entry, and our staff run the check of the log. They also say what that check does not show: that the newest entries were removed, or that the chain was computed again after a change.
+- Add to my account files a support conversation only under the account that was asked. When somebody else signs in while the question is open, it closes and nothing is added.
+- A support message written while the browser could not tell who was signed in is never passed on to the next account. It stays when nobody is signed in any more, and is sent only for the person who wrote it.
 - Searching the support desk by an account's e-mail address also finds a request to recover that account, and the number of pending refund requests in Metrics is that of the requests Refund review lists.
 
 ## [Unreleased, new look in VS Code], 2026-12-26

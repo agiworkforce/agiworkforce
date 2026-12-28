@@ -1401,6 +1401,36 @@
       ]
     },
     {
+      "id": "policy-retention-counts-from-the-last-use",
+      "doc": "workspace-policy",
+      "section": "Retention and legal holds",
+      "kind": "prose",
+      "sentence": "An enforced window counts from the last use.",
+      "implementation": ["apps/web/lib/services/retention-service.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/chat/conversations/__tests__/last-use-order.live.test.ts",
+          "name": "counts %s as it did, except a name or a pin"
+        }
+      ]
+    },
+    {
+      "id": "policy-retention-ignores-a-name-or-a-pin",
+      "doc": "workspace-policy",
+      "section": "Retention and legal holds",
+      "kind": "prose",
+      "sentence": "Renaming or pinning a chat does not count for either.",
+      "implementation": ["apps/web/lib/services/domain-retention-service.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/chat/conversations/__tests__/last-use-order.live.test.ts",
+          "name": "after %s keeps a long unused project: %s"
+        }
+      ]
+    },
+    {
       "id": "policy-exceptions-scope-to-role-group-or-person",
       "doc": "workspace-policy",
       "section": "Exceptions",

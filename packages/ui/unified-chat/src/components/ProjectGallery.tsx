@@ -80,12 +80,11 @@ export function ProjectGallery({
 
   const listRef = useRef<HTMLDivElement | null>(null);
   const cardLeaves = useProjectCardFocus(visibleProjects, listRef, () => searchInputRef.current);
-  // The settings that open for a card can delete its project too.
-  const mayLeave = (action?: (project: Project) => void) =>
-    action &&
+  const leaving = (act?: (project: Project) => void) =>
+    act &&
     ((project: Project) => {
       cardLeaves(project.id);
-      action(project);
+      act(project);
     });
 
   return (
@@ -109,10 +108,10 @@ export function ProjectGallery({
                 {...(projectHref ? { href: projectHref(project) } : {})}
                 onSelect={handleSelect}
                 onShare={project.space === 'health' ? undefined : onShareProject}
-                onEdit={mayLeave(onEditProject)}
-                onArchive={mayLeave(onArchiveProject)}
-                onUnarchive={mayLeave(onUnarchiveProject)}
-                onDelete={mayLeave(onDeleteProject)}
+                onEdit={onEditProject}
+                onArchive={leaving(onArchiveProject)}
+                onUnarchive={leaving(onUnarchiveProject)}
+                onDelete={leaving(onDeleteProject)}
                 onStarChange={onStarProject}
               />
             ))}

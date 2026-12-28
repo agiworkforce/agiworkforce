@@ -12,11 +12,14 @@
 export const NATIVE_MESSAGING_HOST_NAME = 'com.agiworkforce.browser';
 
 /**
- * What the extension calls the two steps to pairing, for a shell that tells a
- * person where to press. A test in the extension holds its own messages to them.
+ * What the extension calls each step to pairing, in the order a person meets
+ * them, for a shell that says where to press. Tests in the extension look for
+ * them in the menu of its side panel and in its settings.
  */
 export const BROWSER_PAIRING_LABELS = {
-  menuItem: 'Desktop connection',
+  menuItem: 'Extension settings',
+  settingsPage: 'Account',
+  settingsSection: 'Desktop app',
   pair: 'Pair with Desktop',
 } as const;
 

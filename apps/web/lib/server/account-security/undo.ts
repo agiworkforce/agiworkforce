@@ -22,6 +22,7 @@ import {
   type UndoCleanupProgress,
 } from './store';
 import { revokeEveryMobileIntentToken } from '@/lib/server/mobile-intent-tokens';
+import { isAlreadyGone } from '@/lib/server/session-revocation';
 
 const CLEANUP_LEASE_SECONDS = 120;
 
@@ -103,7 +104,9 @@ export async function turnOffFromEmailLink(
           await settle({ enrollingSession: 'none' });
           return;
         }
-        await identity.revokeSession(progress.enrolledSessionId);
+        await identity.revokeSession(progress.enrolledSessionId).catch((error: unknown) => {
+          if (!isAlreadyGone(error)) throw error;
+        });
         await settle({ enrollingSession: 'ended' });
       });
     }

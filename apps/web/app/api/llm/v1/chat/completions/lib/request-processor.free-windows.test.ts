@@ -202,6 +202,29 @@ describe('processRequest on the Free usage windows', () => {
     expect(mocks.fitFree).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['is still being answered', 'in_progress', 'idempotency_in_progress'],
+    ['was answered already', 'settled', 'idempotency_replay'],
+  ])(
+    'answers a message sent again that %s as a paid one, not with the limit',
+    async (_when, repeated, code) => {
+      mocks.beginFree.mockResolvedValue({
+        ok: false,
+        code: 'budget_reached',
+        resetAt: null,
+        repeated,
+      });
+
+      const { response, error } = await refusal(await freeTurn(`free-window-${repeated}`));
+
+      expect(response.status).toBe(409);
+      expect(error['code']).toBe(code);
+      expect(error['message']).not.toContain('usage limit');
+      expect(error).not.toHaveProperty('reason');
+      expect(mocks.settleFree).not.toHaveBeenCalled();
+    },
+  );
+
   it('names the Free program reason beside the Free limit code when the program refuses', async () => {
     const resetAt = new Date(Date.now() + 3_600_000).toISOString();
     mocks.beginFree.mockResolvedValue({

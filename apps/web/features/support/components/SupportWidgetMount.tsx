@@ -76,13 +76,15 @@ interface FocusLeftBehind {
 
 function SupportWidget({
   launcher,
+  nonce,
   focusLeftBehind,
 }: {
   launcher: boolean;
+  nonce: string;
   focusLeftBehind: RefObject<FocusLeftBehind | null>;
 }) {
   const pathname = usePathname();
-  const { open, view, request } = useMessengerState();
+  const { open, view, request, sessionEnd } = useMessengerState();
   const launcherRef = useRef<HTMLButtonElement | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const panelId = useId();
@@ -196,6 +198,7 @@ function SupportWidget({
           panelId={panelId}
           view={view}
           requestCategory={request?.category ?? null}
+          sessionEnd={sessionEnd}
           narrow={narrow}
           coarsePointer={coarsePointer}
           signedIn={signedIn}
@@ -203,6 +206,7 @@ function SupportWidget({
           surface={signedIn === true ? 'app' : 'marketing'}
           accessToken={accessToken}
           linkMode={accessToken !== null}
+          nonce={nonce}
           openArticlesInNewTab={!launcher}
           onClose={close}
         />
@@ -220,8 +224,22 @@ function SupportWidget({
  * The widget starts again when the signed-in account changes: whether the visitor is signed
  * in and an email link's token are held in it, and both belong to the account that left.
  */
-export function SupportWidgetMount({ launcher }: { launcher: boolean }) {
+export function SupportWidgetMount({
+  launcher,
+  nonce = '',
+}: {
+  launcher: boolean;
+  /** The page's script nonce, for the sign-in client's loader. */
+  nonce?: string;
+}) {
   const account = useMessengerAccountEpoch();
   const focusLeftBehind = useRef<FocusLeftBehind | null>(null);
-  return <SupportWidget key={account} launcher={launcher} focusLeftBehind={focusLeftBehind} />;
+  return (
+    <SupportWidget
+      key={account}
+      launcher={launcher}
+      nonce={nonce}
+      focusLeftBehind={focusLeftBehind}
+    />
+  );
 }

@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createMemoryKeyValueStore, type KeyValueStore } from '@agiworkforce/key-value';
+
+type KeyValueModule = typeof import('@/lib/server/key-value');
 
 vi.mock('server-only', () => ({}));
 
@@ -38,6 +41,14 @@ vi.mock('@/lib/server/neon-db', () => ({
   })),
 }));
 
+const cache = vi.hoisted(() => ({ store: null as KeyValueStore | null }));
+vi.mock('@/lib/server/key-value', async (importOriginal) => ({
+  ...(await importOriginal<KeyValueModule>()),
+  getKeyValueStore: () => cache.store,
+}));
+
+import { getCachedActiveOrganizationId } from '@/lib/server/request-context-cache';
+
 import { GET, POST } from '../route';
 
 const organizationId = '11111111-1111-4111-8111-111111111111';
@@ -61,6 +72,7 @@ function createRequest(body: unknown) {
 describe('organization creation and plan response', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    cache.store = createMemoryKeyValueStore();
     mockTeamAccess.mockResolvedValue({
       plan: 'team',
       canManageTeam: true,
@@ -84,10 +96,16 @@ describe('organization creation and plan response', () => {
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([organization]);
     mockExecute.mockResolvedValueOnce(1);
+    mockTransaction.mockImplementationOnce(async (run: (tx: unknown) => Promise<unknown>) => {
+      const created = await run({ query: mockQuery, execute: mockExecute });
+      await expect(getCachedActiveOrganizationId('team-owner')).resolves.toBeUndefined();
+      return created;
+    });
 
     const response = await POST(createRequest({ name: 'Demo Team', slug: 'demo-team' }));
 
     expect(response.status).toBe(201);
+    await expect(getCachedActiveOrganizationId('team-owner')).resolves.toBe(organizationId);
     expect(mockTransaction).toHaveBeenCalledOnce();
     expect(mockQuery.mock.calls[2]?.[0]).toContain('pg_advisory_xact_lock');
     expect(mockQuery.mock.calls[3]?.[0]).toContain('organization_members');

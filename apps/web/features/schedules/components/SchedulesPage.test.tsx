@@ -1074,6 +1074,33 @@ describe('SchedulesPage', () => {
     expect(screen.getByRole('heading', { name: schedule.name })).toBeInTheDocument();
   });
 
+  it("keeps a project's name of one long word inside the page", async () => {
+    const longName = 'a'.repeat(200);
+    const scoped = { ...schedule, projectId: 'project-1' };
+    const { unmount } = render(
+      <SchedulesPage
+        api={createApi()}
+        scope={{ projectId: 'project-1', projectName: longName }}
+        onOpenChat={() => undefined}
+      />,
+    );
+    const sentence = await screen.findByText(/^Recurring tasks that run with a/);
+    expect(sentence).toHaveClass('wrap-break-word');
+    expect(sentence.parentElement).toHaveClass('min-w-0');
+    unmount();
+
+    render(
+      <SchedulesPage
+        api={createApi({ listSchedules: vi.fn(async () => page([scoped])) })}
+        projects={[{ id: 'project-1', name: longName }]}
+        onOpenChat={() => undefined}
+      />,
+    );
+    const filter = await screen.findByRole('button', { name: longName });
+    expect(filter).toHaveClass('max-w-full');
+    expect(within(filter).getByText(longName)).toHaveClass('truncate');
+  });
+
   it('scopes the list request and locks a new task to the current project', async () => {
     const listSchedules = vi.fn(async () => page());
     const createSchedule = vi.fn<ScheduleApi['createSchedule']>(async (input) => ({

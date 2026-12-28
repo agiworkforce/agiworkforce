@@ -1,4 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { createMemoryKeyValueStore, type KeyValueStore } from '@agiworkforce/key-value';
+
+type KeyValueModule = typeof import('@/lib/server/key-value');
 
 vi.mock('server-only', () => ({}));
 
@@ -18,6 +22,14 @@ vi.mock('@/lib/server/rls-db', () => ({
   })),
 }));
 
+const cache = vi.hoisted(() => ({ store: null as KeyValueStore | null }));
+vi.mock('@/lib/server/key-value', async (importOriginal) => ({
+  ...(await importOriginal<KeyValueModule>()),
+  getKeyValueStore: () => cache.store,
+}));
+
+import { resolveActiveOrganizationId } from '@/lib/services/active-workspace-service';
+
 import { PUT } from './route';
 
 const ORGANIZATION_ID = '11111111-1111-4111-8111-111111111111';
@@ -33,6 +45,7 @@ function request(organizationId: unknown) {
 describe('PUT /api/settings/organization/active', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    cache.store = createMemoryKeyValueStore();
     mockTransaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) =>
       callback({ query: mockQuery, execute: mockExecute }),
     );
@@ -54,6 +67,47 @@ describe('PUT /api/settings/organization/active', () => {
       expect.stringContaining('insert into public.user_settings'),
       ['user-1', ORGANIZATION_ID],
     );
+  });
+
+  const SELECTED = [{ organization_id: ORGANIZATION_ID }];
+  const page = (query: () => Promise<unknown[]>) =>
+    resolveActiveOrganizationId({ query } as unknown as DatabaseAdapter, 'user-1');
+
+  it('reaches the next page although an older page read the choice before it', async () => {
+    let answerOldPage: (rows: unknown[]) => void = () => undefined;
+    const oldPage = page(() => new Promise((resolve) => (answerOldPage = resolve)));
+    await vi.waitFor(() => expect(answerOldPage.length).toBe(1));
+    mockQuery.mockResolvedValueOnce([]).mockResolvedValueOnce(SELECTED);
+
+    expect((await PUT(request(ORGANIZATION_ID))).status).toBe(200);
+    answerOldPage([]);
+
+    await expect(oldPage).resolves.toBeNull();
+    await expect(page(async () => SELECTED)).resolves.toBe(ORGANIZATION_ID);
+  });
+
+  it('is put in the cache once it is committed, and has arrived when the answer goes out', async () => {
+    const store = cache.store!;
+    const set = vi.spyOn(store, 'set');
+    let committed = false;
+    mockQuery.mockResolvedValueOnce([]).mockResolvedValueOnce(SELECTED);
+    mockTransaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => {
+      const result = await callback({ query: mockQuery, execute: mockExecute });
+      expect(set).not.toHaveBeenCalled();
+      committed = true;
+      return result;
+    });
+    let arrived = false;
+    set.mockImplementation(async () => {
+      expect(committed).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      arrived = true;
+      return true;
+    });
+
+    await PUT(request(ORGANIZATION_ID));
+
+    expect(arrived).toBe(true);
   });
 
   it('rejects a selection outside the authenticated account memberships', async () => {

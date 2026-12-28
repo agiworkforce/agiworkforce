@@ -15,7 +15,12 @@ import { fileSearchToolDefinitions } from '@/lib/server/tools/file-search-tool';
 import { ToolSchemaStateSchema, createToolSchemaState } from './tool-schema-state';
 import type { ModelSelection } from './capability-preamble';
 import type { ChatCompletionRequest, ProcessedRequest } from './request-processor';
-import { createTurnTrust, readTurnTrust, type TurnTrustCarrier } from './turn-trust-context';
+import {
+  createTurnTrust,
+  readTurnTrust,
+  type TurnTrustCarrier,
+  type TurnTrustSnapshot,
+} from './turn-trust-context';
 
 const internalTool = {
   type: 'function' as const,
@@ -613,7 +618,7 @@ describe('the trust snapshot a checkpoint keeps (S-F21, S-F122)', () => {
   const turn = { model: 'fixture-model', messages: [], stream: true } as ChatCompletionRequest;
   const SHOWN = 'https://docs.example.com/guide';
 
-  function saved(turnTrust?: boolean | { untrusted: boolean; shownUrls: string[] }) {
+  function saved(turnTrust?: boolean | TurnTrustSnapshot) {
     return buildApprovalCheckpointRequest(
       turn,
       {},
@@ -658,6 +663,17 @@ describe('the trust snapshot a checkpoint keeps (S-F21, S-F122)', () => {
       shownUrls: [],
     });
     expect(readTurnTrust(resumed(saved(), admitted))).toEqual({ untrusted: false, shownUrls: [] });
+  });
+
+  it('restores where the page repair and the skill attempts of the turn stood', () => {
+    const snapshot: TurnTrustSnapshot = {
+      untrusted: false,
+      shownUrls: [SHOWN],
+      serverSkillAttempts: { github: { load: 1, read: 2 } },
+      pageRepair: 'running',
+    };
+
+    expect(readTurnTrust(resumed(saved(snapshot)))).toEqual(snapshot);
   });
 
   it('never keeps a snapshot the caller sent, nor one that does not parse', () => {

@@ -3,7 +3,7 @@ import {
   type CloudAgentRun,
   type CloudAgentRunSteerResponse,
 } from '@agiworkforce/cloud-contracts';
-import { createMobileCloudAgentRunClient } from '@/services/streaming';
+import { createMobileCloudAgentRunClient, type WorkspaceBoundRequest } from '@/services/streaming';
 
 const CLOUD_RUN_STEER_ERROR = 'Your message was not sent. The task keeps working without it.';
 const REFUSAL_STATUSES = new Set([400, 409]);
@@ -11,9 +11,9 @@ const REFUSAL_STATUSES = new Set([400, 409]);
 export function steerCloudRun(
   runId: string,
   message: string,
-  signal?: AbortSignal,
+  chat: WorkspaceBoundRequest = {},
 ): Promise<CloudAgentRunSteerResponse> {
-  return createMobileCloudAgentRunClient().steerRun(runId, message, { signal });
+  return createMobileCloudAgentRunClient(undefined, chat).steerRun(runId, message);
 }
 
 export function withdrawCloudRunSteer(runId: string, steerId: string): Promise<CloudAgentRun> {

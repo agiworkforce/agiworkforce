@@ -7,11 +7,14 @@ import { attendServerTurn, leaveServerTurn } from '@shared/lib/server-turns';
  * map is handed to `server-turns`, because a run goes on without the hook.
  */
 export class ActiveRuns<Run extends { runId: string; resumed?: boolean }> extends Map<string, Run> {
-  readonly #expected = new Map<string, { request: object; ranNothing: boolean }>();
+  readonly #expected = new Map<
+    string,
+    { request: object; requestId: string; ranNothing: boolean }
+  >();
 
   /** A send is on its way, and the server may start a run for it before it names one. */
   expect(conversationId: string, request: object, requestId: string): void {
-    this.#expected.set(conversationId, { request, ranNothing: false });
+    this.#expected.set(conversationId, { request, requestId, ranNothing: false });
     attendServerTurn({ kind: 'chat', id: conversationId, requestId }, this);
   }
 
@@ -27,9 +30,14 @@ export class ActiveRuns<Run extends { runId: string; resumed?: boolean }> extend
     this.#leaveExpected(conversationId, true);
   }
 
-  /** The person stopped a send the server had not answered, and a run may still start for it. */
-  abandon(conversationId: string): void {
+  /**
+   * The person stopped a send the server had not answered. Gives the request id of a run that may
+   * still start for it.
+   */
+  abandon(conversationId: string): string | null {
+    const expected = this.#expected.get(conversationId);
     this.#leaveExpected(conversationId, false);
+    return expected && !expected.ranNothing ? expected.requestId : null;
   }
 
   /** Nothing here follows the run any more, and it goes on. */

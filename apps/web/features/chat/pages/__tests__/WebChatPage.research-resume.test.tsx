@@ -2,6 +2,7 @@ import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import type { ReactNode } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { RESEARCH_PLAN_CANCELLED_LABEL } from '@agiworkforce/cloud-contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
@@ -183,8 +184,19 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
     ChatMessageList: (props: {
       onSelectVariant?: (id: string) => void;
       onRegenerate?: (id: string) => void;
+      onResearchPlanDecision?: (id: string, decision: 'cancel' | 'start') => void;
     }) => (
       <>
+        {(['cancel', 'start'] as const).map((decision) => (
+          <button
+            key={decision}
+            type="button"
+            data-testid={`probe-plan-${decision}`}
+            onClick={() => props.onResearchPlanDecision?.('m2', decision)}
+          >
+            {decision}
+          </button>
+        ))}
         <ResumeProbe />
         <OfferProbe />
         <EditProbe />
@@ -534,6 +546,99 @@ describe('WebChatPage research Resume while another reply streams', () => {
     );
   });
 
+  describe('a plan that waits for its Start', () => {
+    const phase = () =>
+      useChatStore.getState().messagesByConversation[CONVERSATION_ID]?.find(({ id }) => id === 'm2')
+        ?.metadata?.research?.phase;
+    const steps = [
+      { id: 'plan-1', type: 'search' as const, description: 'prices', status: 'pending' as const },
+    ];
+
+    async function openPlan(research: Record<string, unknown> = { phase: 'awaiting_approval' }) {
+      await act(async () => {
+        const [question, answer] = pausedResearchTurn();
+        useChatStore
+          .getState()
+          .setMessages(
+            [question!, { ...answer!, metadata: { research: { steps, ...research } } } as Message],
+            CONVERSATION_ID,
+          );
+      });
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    }
+
+    it('is shown as cancelled only once the server has it so', async () => {
+      let answer: (response: Response) => void = () => {};
+      const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
+        init?.method === 'PATCH'
+          ? new Promise<Response>((resolve) => (answer = resolve))
+          : Promise.resolve(new Response('{}', { status: 200 })),
+      );
+      vi.stubGlobal('fetch', fetchMock);
+      await openPlan();
+
+      await userEvent.click(await screen.findByTestId('probe-plan-cancel'));
+      await waitFor(() =>
+        expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(true),
+      );
+      expect(phase()).toBe('awaiting_approval');
+
+      await act(async () => answer(Response.json({ research: { phase: 'interrupted', steps } })));
+      await waitFor(() => expect(phase()).toBe('interrupted'));
+    });
+
+    it('stays a plan, and is read again, when the server did not cancel it', async () => {
+      const message = 'This research plan was already started or replaced.';
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) =>
+          init?.method === 'PATCH'
+            ? Response.json({ error: { message } }, { status: 409 })
+            : new Response('{}', { status: 200 }),
+        ),
+      );
+      await openPlan();
+      await userEvent.click(await screen.findByTestId('probe-plan-cancel'));
+
+      await waitFor(() =>
+        expect(resume.toastError).toHaveBeenCalledWith(message, { id: expect.any(String) }),
+      );
+      expect(phase()).toBe('awaiting_approval');
+      expect(resume.refreshOpenConversation).toHaveBeenCalledWith(CONVERSATION_ID);
+    });
+
+    it('names its message when it is started', async () => {
+      await openPlan();
+      await userEvent.click(await screen.findByTestId('probe-plan-start'));
+      await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledOnce());
+      const { researchResume } = resume.sendMessage.mock.calls[0]![1] as {
+        researchResume?: Record<string, unknown>;
+      };
+      expect(researchResume).toMatchObject({ planMessageId: 'm2' });
+      expect(researchResume).not.toHaveProperty('retriesRun');
+    });
+
+    it('says that a cancelled one is started again', async () => {
+      await openPlan({ phase: 'interrupted', label: RESEARCH_PLAN_CANCELLED_LABEL });
+      await userEvent.click(await screen.findByTestId('probe-resume'));
+      await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledOnce());
+      expect(resume.sendMessage.mock.calls[0]![1]).toMatchObject({
+        researchResume: { planMessageId: 'm2', retriesRun: true },
+      });
+    });
+
+    it('is no plan any more once its research was interrupted before the first search', async () => {
+      await openPlan({ phase: 'interrupted', label: 'Research stopped' });
+      await userEvent.click(await screen.findByTestId('probe-resume'));
+      await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledOnce());
+      const { researchResume } = resume.sendMessage.mock.calls[0]![1] as {
+        researchResume?: Record<string, unknown>;
+      };
+      expect(researchResume).toMatchObject({ retriesRun: true });
+      expect(researchResume).not.toHaveProperty('planMessageId');
+    });
+  });
+
   describe('the offer to research an answer', () => {
     const offered = () =>
       useChatStore.getState().messages.find(({ id }) => id === 'm2')?.metadata?.researchOffer;
@@ -592,7 +697,7 @@ describe('WebChatPage research Resume while another reply streams', () => {
     const afterReload = () => {
       __resetUnsentQuestionsForTests();
       __resetComposerDraftStorageForTests();
-      return takeUnsentQuestions(CONVERSATION_ID, () => false);
+      return takeUnsentQuestions(CONVERSATION_ID, () => false).map(({ text }) => text);
     };
 
     beforeEach(() => {

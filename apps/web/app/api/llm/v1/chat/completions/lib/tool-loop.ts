@@ -105,6 +105,7 @@ import {
   getModelMetadataById,
   SERVED_MODEL_DELTA_KEY,
   getRegistryRoute,
+  FREE_ACCOUNT_CAP_REFUSAL_REASON,
   harnessFeatureImplemented,
   isBrowserCommand,
   isImageChatToolName,
@@ -148,13 +149,11 @@ import { isReservedCallerToolName } from './caller-tool-reservation';
 import { runToolCallOnce } from './tool-idempotency';
 import {
   ARTIFACT_REPAIR_MISSING_NOTICE,
-  MAX_ARTIFACT_REPAIRS_PER_TURN,
   artifactCheckNotice,
   artifactCheckProgressId,
   artifactRepairDirective,
-  artifactRepairsInTurn,
+  openFenceClosing,
   checkArtifactPages,
-  stepWasArtifactRepair,
 } from './artifact-script-check';
 import {
   recordRouteOutcome,
@@ -173,6 +172,7 @@ import {
   streamErrorFrame,
   toolFailureMessage,
   turnTimeBudgetStopError,
+  type UpstreamErrorShape,
 } from './upstream-error-copy';
 import {
   classifyEmptyTurn,
@@ -230,7 +230,6 @@ import {
 } from '@/lib/e2b/attachment-staging';
 import { researchDomainAllowed, type ResearchDomainPolicy } from './research-sources';
 import {
-  STORED_RESULT_NOTICE_MARKER,
   TOOL_RESULT_READER_TOOL_NAME,
   keepTrimmedToolResult,
   createToolResultReference,
@@ -460,7 +459,19 @@ import {
   type WebSearchSpend,
 } from '@/lib/web-search/web-search-tool';
 import { normalizeSourceUrlKey } from '@/lib/web-search/source-url-key';
-import { currentTurnMessages, earlierTurnMessages, readTurnToolHistory } from './turn-tool-history';
+import { earlierTurnGivenUpFrame, newTurnRefusedFrame, type EndedTurn } from './replaced-turn';
+import {
+  freeBudgetReply,
+  freeModelPromotionLimitReply,
+  upstreamErrorReply,
+  usageRefusalReply,
+} from './turn-refusal-reply';
+import {
+  continuesToolRound,
+  currentTurnMessages,
+  earlierTurnMessages,
+  readTurnToolHistory,
+} from './turn-tool-history';
 import {
   isRequiredSearchToolChoice,
   REQUIRED_SEARCH_RETRY_DIRECTIVE,
@@ -478,13 +489,16 @@ import {
   type ProcessedRequest,
 } from './request-processor';
 import {
+  addAbsorbedSpend,
   addToolSpend,
   accumulateObservedProviderUsage,
   createAbsorbedAttemptAccumulator,
   createObservedProviderUsage,
   providerAttemptWasAbandoned,
   recordAbandonedProviderAttempt,
+  hasObservedProviderUsage,
   mergeObservedProviderUsage,
+  observedProviderCostMicrousd,
   observedTurnCost,
   type ObservedProviderUsage,
 } from '@/lib/services/managed-usage-accounting-service';
@@ -1137,11 +1151,18 @@ export interface ToolLoopOptions {
   recordedUsage?: () => Promise<ObservedProviderUsage>;
   isCancellationRequested?: () => Promise<boolean>;
   /**
-   * A provider attempt whose spend was absorbed because another attempt
-   * followed. A transport that bills from its own operation ledger (the
-   * durable step) excludes that operation, so it is never charged as well.
+   * A provider attempt whose spend was absorbed, because another attempt
+   * followed or because it repaired a page. A transport that bills from its own
+   * operation ledger (the durable step) excludes that operation, so it is never
+   * charged as well. `unbookedMicrousd` is what settlement still has to book.
    */
-  onProviderAttemptAbsorbed?: (operationKey: string) => Promise<void>;
+  onProviderAttemptAbsorbed?: (operationKey: string, unbookedMicrousd?: number) => Promise<void>;
+  /**
+   * Present on a turn that replaces an earlier one: saves its question and gives the earlier turn
+   * up for good. Called once, when the new answer begins and no Stop is recorded; an error it
+   * returns ends the turn.
+   */
+  giveUpEarlierTurn?: () => Promise<EndedTurn | null>;
   /** Read at each step boundary; honoured only when `onPauseCheckpoint` can store the pause. */
   isPauseRequested?: () => Promise<boolean>;
   onPauseCheckpoint?: (checkpoint: ToolLoopPauseCheckpoint) => Promise<void>;
@@ -4277,13 +4298,15 @@ function parseAssistantToolCalls(toolCalls: unknown[]): PendingToolCall[] {
  * Only the newest picture describes the screen the model is about to act on, so
  * the earlier ones are left as their sentence and their image dropped. Without
  * this a ten-step session would carry ten full-screen captures into every
- * later request and into every checkpoint row.
+ * later request and into every checkpoint row. A capture follows the result of
+ * its step; the caption alone is a sentence a person can put above a picture.
  */
 function dropStaleDeviceScreenshots(messages: ProcessedRequest['llmRequest']['messages']): void {
-  for (const message of messages) {
+  for (const [index, message] of messages.entries()) {
     if (
       message.role === 'user' &&
       message.multimodal_content !== undefined &&
+      continuesToolRound(messages, index) &&
       message.content.startsWith(DEVICE_SCREENSHOT_MESSAGE_PREFIX)
     ) {
       delete message.multimodal_content;
@@ -4292,7 +4315,7 @@ function dropStaleDeviceScreenshots(messages: ProcessedRequest['llmRequest']['me
 }
 
 function pruneCallerObservationHistory(messages: ProcessedRequest['llmRequest']['messages']): void {
-  const observations = messages.map((message) => {
+  const observations = messages.map((message, index) => {
     const hasAttachments = message.multimodal_content?.some(
       (part) =>
         typeof part !== 'object' || part === null || !('type' in part) || part.type !== 'text',
@@ -4300,6 +4323,7 @@ function pruneCallerObservationHistory(messages: ProcessedRequest['llmRequest'][
     const browserObservation =
       message.role === 'tool' ||
       (message.role === 'user' &&
+        continuesToolRound(messages, index) &&
         (message.content.startsWith(DEVICE_SCREENSHOT_MESSAGE_PREFIX) ||
           (!hasAttachments &&
             message.content.includes(DOM_SUMMARY_HEADING) &&
@@ -5309,10 +5333,7 @@ export async function* runToolLoop(
     const storedResults =
       earlierStoredResults.length > 0 ||
       messages.some(
-        (message) =>
-          message.role === 'tool' &&
-          typeof message.content === 'string' &&
-          message.content.includes(STORED_RESULT_NOTICE_MARKER),
+        (message) => message.role === 'tool' && message.__retainedToolResultReference !== undefined,
       );
     return [
       ...loaded,
@@ -5431,14 +5452,15 @@ export async function* runToolLoop(
       createSkillToolDefinition() as NonNullable<typeof processed.llmRequest.tools>[number],
     ];
   }
-  // Once a server's skill is in the run, code execution asks (skills extension).
-  let actingOnServerSkill = processed.llmRequest.messages.some(
-    (message) =>
-      message.role === 'tool' &&
-      typeof message.content === 'string' &&
-      (message.content.includes('<skill_result') || message.content.includes('<skill_file')) &&
-      message.content.includes(' origin="'),
-  );
+  // Once a server's skill is in the run, code execution asks (skills extension). Only the skill
+  // tool brings one in; any other result with the same words is just a text.
+  let actingOnServerSkill = toolNamesWithResult(
+    processed.llmRequest.messages,
+    (content) =>
+      typeof content === 'string' &&
+      (content.includes('<skill_result') || content.includes('<skill_file')) &&
+      content.includes(' origin="'),
+  ).has(SKILL_TOOL_NAME);
   const availableTools = new Set([
     ...mcpTools.map((tool) => tool.qualifiedName),
     ...(processed.llmRequest.tools ?? []).map(functionToolName).filter(Boolean),
@@ -5506,12 +5528,10 @@ export async function* runToolLoop(
     availableTools.has(RENDER_PAGES_TOOL) &&
     availableTools.has(SKILL_TOOL_NAME) &&
     !modelNeedsPreloadedFormatSkill(getModelMetadataById(llmRequest.model)?.capabilities) &&
-    !thisTurnMessages().some(
-      (message) =>
-        message.role === 'tool' &&
-        typeof message.content === 'string' &&
-        preflightOfferedOfficeFileTool(message.content),
-    );
+    !toolNamesWithResult(
+      thisTurnMessages(),
+      (content) => typeof content === 'string' && preflightOfferedOfficeFileTool(content),
+    ).has(SKILL_TOOL_NAME);
   const toolsDeclinedThisTurn = new Set([
     ...declinedTools,
     ...toolNamesWithResult(
@@ -5805,7 +5825,6 @@ export async function* runToolLoop(
     return { request, spentMicrousd: spent.tokenMicrousd + spent.toolMicrousd };
   };
   let emptyResponseRotationUsed = false;
-  let artifactRepairAbsorbed = false;
   let freePostToolEmptyRetryUsed = false;
   let freePostToolAvailabilityRetryUsed = false;
   const sameRouteEmptyRetryConfigured =
@@ -5813,6 +5832,21 @@ export async function* runToolLoop(
   let servedRouteId: string | undefined;
   const toolCapabilityEvidence = emptyToolCapabilityEvidence();
   let toolCapabilityObservationWithheld = false;
+
+  /** A page repair is AGI's own correction (E2E-25), so the account is never charged for it. */
+  async function absorbPageRepair(spend: AttemptSpend): Promise<void> {
+    if (!hasObservedProviderUsage(spend.usage)) return;
+    if (processed.managedUsage) {
+      const absorbed = createAbsorbedAttemptAccumulator();
+      absorbed.note(spend.attemptRef, 'artifact_repair', spend.usage, spend.pricing);
+      await absorbed.flush(processed.managedUsage);
+      await options.onProviderAttemptAbsorbed?.(spend.attemptRef);
+      return;
+    }
+    const microusd = observedProviderCostMicrousd(spend.usage, spend.pricing);
+    addAbsorbedSpend(observedUsage, microusd);
+    await options.onProviderAttemptAbsorbed?.(spend.attemptRef, microusd);
+  }
 
   async function runProviderStepWithFailover(
     step: number,
@@ -5837,6 +5871,7 @@ export async function* runToolLoop(
     // owner's call on that remainder).
     let failedAttempt: AttemptSpend | null = null;
     const absorbAttempt = async (spend: AttemptSpend | null, nextProcessed: ProcessedRequest) => {
+      if (spend && processed.pageRepairAbsorbed) return absorbPageRepair(spend);
       const reservation = processed.managedUsage;
       if (!spend || !reservation) return;
       const absorbed = createAbsorbedAttemptAccumulator();
@@ -5849,8 +5884,10 @@ export async function* runToolLoop(
       await absorbed.flush(reservation);
       await options.onProviderAttemptAbsorbed?.(spend.attemptRef);
     };
-    const billFailedAttempt = (spend: AttemptSpend | null): void => {
-      if (spend) mergeObservedProviderUsage(observedUsage, spend.usage);
+    const billFailedAttempt = async (spend: AttemptSpend | null): Promise<void> => {
+      if (!spend) return;
+      if (processed.pageRepairAbsorbed) await absorbPageRepair(spend);
+      else mergeObservedProviderUsage(observedUsage, spend.usage);
     };
     for (;;) {
       failedAttempt = null;
@@ -5941,6 +5978,25 @@ export async function* runToolLoop(
         // Grounding is priced against Google's free pool by recordGroundingSpend.
         searchSettledApartFor: GOOGLE_GROUNDING_PROVIDER,
       };
+      const estimateUnreportedUsage = (): void => {
+        if (stepUsage.providerCalls > 0 || !stepSink.text.trim()) return;
+        accumulateObservedProviderUsage(
+          stepUsage,
+          {
+            inputTokens: collectManagedPromptMaterials(attemptRequest).reduce(
+              (sum, material) => sum + estimateTokens(material, attemptRequest.model),
+              0,
+            ),
+            outputTokens: estimateTokens(stepSink.text, attemptRequest.model),
+            tokenSource: 'estimated',
+          },
+          {
+            provider: attemptProcessed.provider,
+            model: attemptRequest.model,
+            routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
+          },
+        );
+      };
       const executeProviderStep = async (): Promise<ToolLoopProviderStepResult> => {
         try {
           markTurnTiming(TURN_TIMING_SEGMENT.providerDispatch);
@@ -6013,6 +6069,11 @@ export async function* runToolLoop(
               ...(classification ? { classification } : {}),
             });
           }
+          // Only for a turn whose failure is not charged: elsewhere an estimate would bill the
+          // person for an answer the provider cut off without a count.
+          if (collected.finishReason === null && processed.answersWithoutTools) {
+            estimateUnreportedUsage();
+          }
           return {
             ...collected,
             thinkingBlocks: stepSink.thinkingBlocks,
@@ -6025,24 +6086,7 @@ export async function* runToolLoop(
               : {}),
           };
         } catch (error) {
-          if (stepUsage.providerCalls === 0 && stepSink.text.trim()) {
-            accumulateObservedProviderUsage(
-              stepUsage,
-              {
-                inputTokens: collectManagedPromptMaterials(attemptRequest).reduce(
-                  (sum, material) => sum + estimateTokens(material, attemptRequest.model),
-                  0,
-                ),
-                outputTokens: estimateTokens(stepSink.text, attemptRequest.model),
-                tokenSource: 'estimated',
-              },
-              {
-                provider: attemptProcessed.provider,
-                model: attemptRequest.model,
-                routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
-              },
-            );
-          }
+          estimateUnreportedUsage();
           if (
             processed.managedUsage &&
             stepUsage.providerCalls === 0 &&
@@ -6063,7 +6107,7 @@ export async function* runToolLoop(
               },
             });
           }
-          if (processed.managedUsage) {
+          if (processed.managedUsage || processed.pageRepairAbsorbed) {
             failedAttempt = {
               attemptRef: providerAttemptOperationKey(step, attempt),
               servedBy: attemptProcessed,
@@ -6240,6 +6284,7 @@ export async function* runToolLoop(
           }
         }
         if (holdLeadingLines) releaseHeldLines();
+        if (processed.pageRepairAbsorbed) await absorbPageRepair(resultSpend(result));
         // A safety block says nothing about the route's health: it is neither
         // a success to credit nor a failure to count.
         if (isBlockedFinishReason(result.finishReason)) return result;
@@ -6263,7 +6308,7 @@ export async function* runToolLoop(
           err instanceof SharedProviderStreamDeadlineError ||
           releasedLinesToClient
         ) {
-          billFailedAttempt(thrownAttempt);
+          await billFailedAttempt(thrownAttempt);
           throw err;
         }
         const classified = classifyError(err);
@@ -6379,7 +6424,7 @@ export async function* runToolLoop(
             identity = nextOperationAttempt(identity);
             continue;
           }
-          billFailedAttempt(thrownAttempt);
+          await billFailedAttempt(thrownAttempt);
           throw rootQuotaExhaustedError && classified.category !== 'quota_exhausted'
             ? rootQuotaExhaustedError
             : err;
@@ -6629,11 +6674,30 @@ export async function* runToolLoop(
       model: servingProcessed.chatRequest?.model ?? servingProcessed.llmRequest.model,
     };
     return {
-      tokenMicrousd: runHold.spent((usage) => observedTurnCost(usage, pricing).tokenMicrousd),
+      tokenMicrousd: runHold.spent(
+        (usage) => observedTurnCost(usage, pricing).tokenMicrousd + (usage.absorbedMicrousd ?? 0),
+      ),
       toolMicrousd: runHold.spent((usage) => observedTurnCost(usage, pricing).toolMicrousd),
     };
   };
 
+  // Set from the moment a page repair is due until it has answered, also by an earlier process.
+  let unrepairedPageNotice: string | null =
+    turnTrust.pageRepair === 'due' || turnTrust.pageRepair === 'running'
+      ? ARTIFACT_REPAIR_MISSING_NOTICE
+      : null;
+  /** What a person or a tool adds makes the step more than our repair: it is theirs, and charged. */
+  const joinPageRepair = (): void => {
+    if (turnTrust.pageRepair !== 'due' && turnTrust.pageRepair !== 'running') return;
+    turnTrust.notePageRepair('joined');
+    unrepairedPageNotice = null;
+  };
+  let repairText = '';
+  /** While a page repair is due the answer is whole, so whatever ends the repair finishes the turn. */
+  const endUnfinishedStep = (stop: AsyncGenerator<Uint8Array>): AsyncGenerator<Uint8Array> =>
+    unrepairedPageNotice === null
+      ? stop
+      : finishWithNotice(openFenceClosing(repairText) + unrepairedPageNotice);
   let hostedToolLimits: HostedToolLimits | null = null;
   let fewerSearchesAnnounced = false;
   /** A retry with a larger output cap or a dearer model asks again, for what is short. */
@@ -6690,6 +6754,16 @@ export async function* runToolLoop(
   let requiredSearchNoResults: 'none_found' | 'left_out' | null = null;
   function searchRetryEligible(): boolean {
     return searchRequired && searchOnlyAskedFor && !searchRetryUsed && !searchObserved;
+  }
+  function providerLineAnswers(entry: CollectedProviderLine): boolean {
+    return (
+      Boolean(entry.publicTextDelta?.trim()) ||
+      Boolean(entry.reasoningDelta) ||
+      entry.toolCallDelta === true ||
+      entry.providerToolRan === true ||
+      (entry.serverFetchSources?.length ?? 0) > 0 ||
+      providerLineShowsSearch(entry)
+    );
   }
   function providerLineShowsSearch(entry: CollectedProviderLine): boolean {
     return (
@@ -6843,11 +6917,10 @@ export async function* runToolLoop(
   // it, since an earlier turn's result is replayed as a stored preview.
   const skillBodyInContext = (name: string): boolean => {
     const opening = skillBodyOpening(name);
-    const carries = (message: { content: unknown }) =>
-      typeof message.content === 'string' && message.content.includes(opening);
+    const carries = (content: unknown) => typeof content === 'string' && content.includes(opening);
     return (
-      messages.some((message) => message.role === 'system' && carries(message)) ||
-      thisTurnMessages().some((message) => message.role === 'tool' && carries(message))
+      messages.some((message) => message.role === 'system' && carries(message.content)) ||
+      toolNamesWithResult(thisTurnMessages(), carries).has(SKILL_TOOL_NAME)
     );
   };
   // A create_office_file put on the turn for discovery stays out of the
@@ -7228,6 +7301,7 @@ export async function* runToolLoop(
     reservation: FreeTrialReservation,
   ): AsyncGenerator<Uint8Array> {
     if (reservation.promotion) {
+      if (earlierTurnStands) yield newTurnRefusedFrame(freeModelPromotionLimitReply());
       yield encoder.encode(
         eventStream.emit({
           type: 'error',
@@ -7242,9 +7316,18 @@ export async function* runToolLoop(
     // A hold cut to the per-hold cap ran out while the account may still have
     // room, so its windows' reset time would be wrong: the turn ends with the
     // plain Free limit and no retry time.
-    const retryAfterSeconds = reservation.heldAtCap
-      ? undefined
-      : freeTrialRetryAfterSeconds(await freeTrialResetAt(reservation.userId));
+    const resetsAt = reservation.heldAtCap ? null : await freeTrialResetAt(reservation.userId);
+    const retryAfterSeconds = freeTrialRetryAfterSeconds(resetsAt);
+    if (earlierTurnStands) {
+      const limit = new ManagedUsageRequestError(
+        FREE_USAGE_LIMIT_REACHED_MESSAGE,
+        429,
+        'free_trial_token_budget_reached',
+      );
+      limit.limitContext = { resetsAt, alternativeModel: null };
+      const { recovery } = await refusalForRun(limit, processed, reservation.userId);
+      yield newTurnRefusedFrame(freeBudgetReply(limit, recovery, FREE_ACCOUNT_CAP_REFUSAL_REASON));
+    }
     yield encoder.encode(
       eventStream.emit({
         type: 'error',
@@ -7261,7 +7344,8 @@ export async function* runToolLoop(
     caught: ManagedUsageRequestError,
     step: number,
   ): AsyncGenerator<Uint8Array> {
-    const err = await refusalForRun(caught, processed, options.userId);
+    const { error: err, recovery } = await refusalForRun(caught, processed, options.userId);
+    if (earlierTurnStands) yield newTurnRefusedFrame(usageRefusalReply(err, recovery));
     const workDone = observedUsage.providerCalls > 0 || step > FIRST_PROVIDER_STEP;
     if (workDone && isUsageLimitRefusal(err)) {
       // A plan limit between steps ends the task, not the work: what the earlier
@@ -7279,6 +7363,31 @@ export async function* runToolLoop(
       }),
     );
     yield* flushTerminal('error');
+  }
+
+  async function* stopAtTimeLimit(): AsyncGenerator<Uint8Array> {
+    yield encoder.encode(
+      eventStream.emit({
+        type: 'error',
+        message:
+          'This task reached the time limit for one run. Continue in the conversation to resume from the visible results.',
+        code: TURN_TIME_BUDGET_CODE,
+        retryable: true,
+      }),
+    );
+    yield* flushTerminal('error', 'timed_out');
+  }
+
+  async function* stopAtStepLimit(): AsyncGenerator<Uint8Array> {
+    yield encoder.encode(
+      eventStream.emit({
+        type: 'error',
+        message: `Agent stopped after reaching the ${maxSteps}-step execution limit.`,
+        code: 'max_agent_steps_reached',
+        retryable: false,
+      }),
+    );
+    yield* flushTerminal('error', 'partial');
   }
 
   async function* stopAtUsageLimit(err: ManagedUsageRequestError): AsyncGenerator<Uint8Array> {
@@ -7677,7 +7786,37 @@ export async function* runToolLoop(
     message: string,
     retryable: boolean,
   ): AsyncGenerator<Uint8Array> {
-    const streamError = { code, message, retryable };
+    yield* failStep({ code, message, retryable });
+  }
+
+  let earlierTurnStands = options.giveUpEarlierTurn !== undefined;
+  /** Run before anything of the new answer goes out. False when the turn has ended here. */
+  async function* takesEarlierTurnsPlace(): AsyncGenerator<Uint8Array, boolean> {
+    if (!earlierTurnStands || !options.giveUpEarlierTurn) return true;
+    if (await shouldStopForCancellation()) {
+      yield* flushTerminal('cancelled');
+      return false;
+    }
+    const ended = await options.giveUpEarlierTurn();
+    if (ended) {
+      yield* failStep(ended);
+      return false;
+    }
+    earlierTurnStands = false;
+    yield earlierTurnGivenUpFrame();
+    return true;
+  }
+
+  async function* failStep(
+    streamError: { code: string; message: string; retryable: boolean },
+    reason: AgentEventStopReason = 'error',
+    upstream?: UpstreamErrorShape,
+  ): AsyncGenerator<Uint8Array> {
+    if (earlierTurnStands && upstream) {
+      const { retryable } = streamError;
+      const { requestedModel } = processed;
+      yield newTurnRefusedFrame(upstreamErrorReply(upstream, { retryable, requestedModel }));
+    }
     yield encoder.encode(eventStream.emit({ type: 'error', ...streamError }));
     yield encoder.encode(
       sseData({
@@ -7685,7 +7824,7 @@ export async function* runToolLoop(
         model: responseModel,
       }),
     );
-    yield* flushTerminal('error');
+    yield* flushTerminal(reason);
   }
 
   async function* finishNoResultSearch(): AsyncGenerator<Uint8Array> {
@@ -7696,14 +7835,17 @@ export async function* runToolLoop(
     );
   }
 
-  async function* finishWithNotice(answer: string): AsyncGenerator<Uint8Array> {
+  async function* writeAnswerText(text: string): AsyncGenerator<Uint8Array> {
     publicTextEmitted = true;
-    const text = paragraphBreakBetween(deliveredTextTail, answer) + answer;
     deliveredTextTail = (deliveredTextTail + text).slice(-DELIVERED_TEXT_TAIL_CHARS);
     yield encoder.encode(
       sseData({ choices: [{ index: 0, delta: { content: text } }], model: responseModel }),
     );
     yield encoder.encode(eventStream.emit({ type: 'text-delta', delta: text }));
+  }
+
+  async function* finishWithNotice(answer: string): AsyncGenerator<Uint8Array> {
+    yield* writeAnswerText(paragraphBreakBetween(deliveredTextTail, answer) + answer);
     yield encoder.encode(
       sseData({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], model: responseModel }),
     );
@@ -7730,6 +7872,7 @@ export async function* runToolLoop(
    * refusal finish the clients draw a short "stopped" line for.
    */
   async function* finishSafetyStop(): AsyncGenerator<Uint8Array> {
+    if (!(yield* takesEarlierTurnsPlace())) return;
     const continuesShownAnswer =
       continuesSavedAnswer(processed) ||
       options.resume !== undefined ||
@@ -8793,6 +8936,7 @@ export async function* runToolLoop(
     yield encoder.encode(eventStream.emit({ type: 'lifecycle', phase: 'resumed' }));
     const pauseGuidance = options.resumedFromPause.guidance?.trim();
     if (pauseGuidance) {
+      joinPageRepair();
       const last = messages.at(-1);
       if (last?.role === 'user') {
         messages[messages.length - 1] = {
@@ -8867,6 +9011,7 @@ export async function* runToolLoop(
         }
       }
 
+      if (agiWorkPlan.length > 0 && !(yield* takesEarlierTurnsPlace())) return;
       if (
         agiWorkGoal &&
         agiWorkPlan.length === 0 &&
@@ -9359,6 +9504,8 @@ export async function* runToolLoop(
         return;
       }
       if (options.onPauseCheckpoint && pauseRequested && (await pauseRequested) === true) {
+        // A paused run goes on from its checkpoint, which does not know the earlier turn.
+        if (!(yield* takesEarlierTurnsPlace())) return;
         const pauseChunks: Uint8Array[] = [];
         const pauseEvents: AgentEventEnvelope[] = [];
         for (const line of await harvestGeneratedFilesEvents()) {
@@ -9393,6 +9540,7 @@ export async function* runToolLoop(
         yield encoder.encode(sseDone());
         return;
       }
+      const threadLength = messages.length;
       if (options.takeSteerMessages) {
         yield* applySteerMessages(await options.takeSteerMessages());
       }
@@ -9404,6 +9552,7 @@ export async function* runToolLoop(
         const finishedTasks = await takeFinishedBackgroundTasks();
         if (finishedTasks.length > 0) yield* deliverBackgroundTaskResults(finishedTasks);
       }
+      if (messages.length > threadLength) joinPageRepair();
       if (now() - startedAt >= maxDurationMs) {
         logger.warn(
           { maxDurationMs, maxSteps, completedSteps: step, provider: processed.provider },
@@ -9425,16 +9574,7 @@ export async function* runToolLoop(
           });
           return;
         }
-        yield encoder.encode(
-          eventStream.emit({
-            type: 'error',
-            message:
-              'This task reached the time limit for one run. Continue in the conversation to resume from the visible results.',
-            code: TURN_TIME_BUDGET_CODE,
-            retryable: true,
-          }),
-        );
-        yield* flushTerminal('error', 'timed_out');
+        yield* endUnfinishedStep(stopAtTimeLimit());
         return;
       }
       step++;
@@ -9600,7 +9740,7 @@ export async function* runToolLoop(
             });
         stepRequest.max_tokens = pricedRequest.max_tokens;
         if (!fitted?.ok) {
-          yield* stopAtFreeTrialLimit(processed.freeTrial);
+          yield* endUnfinishedStep(stopAtFreeTrialLimit(processed.freeTrial));
           return;
         }
       }
@@ -9613,7 +9753,7 @@ export async function* runToolLoop(
         });
       } catch (error) {
         if (!(error instanceof ManagedUsageRequestError)) throw error;
-        yield* stopAtRefusedCall(error, step);
+        yield* endUnfinishedStep(stopAtRefusedCall(error, step));
         return;
       }
       if (hostedToolLimits && !fewerSearchesAnnounced) {
@@ -9666,6 +9806,13 @@ export async function* runToolLoop(
       let heldProviderChars = 0;
       let heldProviderOverflow = false;
       let releasedProviderLines = !holdUntilSearchSeen && !holdForRequiredFreeExecution;
+      const repairsPage = turnTrust.pageRepair === 'due';
+      if (repairsPage) turnTrust.notePageRepair('running');
+      // A Free turn without a meter has nothing on the account to keep the repair out of.
+      processed.pageRepairAbsorbed =
+        repairsPage &&
+        (processed.managedUsage !== undefined ||
+          (processed.freeTrial !== undefined && !processed.freeTrial.unmetered));
       try {
         const liveLines = createLiveLineQueue<CollectedProviderLine>();
         paragraphBreakPending = step > FIRST_PROVIDER_STEP && deliveredTextTail.trim().length > 0;
@@ -9685,13 +9832,22 @@ export async function* runToolLoop(
           .find((name) => name.length > 0);
         let capAnnounced = false;
         for await (const entry of liveLines.drain()) {
+          const begins = earlierTurnStands && providerLineAnswers(entry);
+          if (begins) await shouldStopForCancellation();
           if (options.signal?.aborted) {
             const completed = await stepPromise.catch(() => undefined);
-            if (completed) mergeObservedProviderUsage(observedUsage, completed.usage);
+            if (completed && !processed.pageRepairAbsorbed) {
+              mergeObservedProviderUsage(observedUsage, completed.usage);
+            }
             yield* emitNarrationDecision(narrationHold.release());
             yield* flushTerminal('cancelled');
             return;
           }
+          if (begins && !(yield* takesEarlierTurnsPlace())) {
+            stepPromise.catch(() => undefined);
+            return;
+          }
+          if (unrepairedPageNotice !== null) repairText += entry.publicTextDelta ?? '';
           turnTrust.noteProviderLine(entry);
           if (providerLineShowsSearch(entry)) {
             searchObserved = true;
@@ -9754,6 +9910,8 @@ export async function* runToolLoop(
           yield* emitNarrationDecision(narrationHold.accept(entry));
         }
         providerStep = await stepPromise;
+        // A step read back from the journal has no lines.
+        if (!isEmptyProviderStep(providerStep) && !(yield* takesEarlierTurnsPlace())) return;
         warnWhenInputPassesPriceThreshold({
           planTier: processed.subscriptionTier,
           model: stepRequest.model,
@@ -9762,23 +9920,7 @@ export async function* runToolLoop(
           cacheReadTokens: providerStep.usage.cacheReadTokens,
           cacheWriteTokens: providerStep.usage.cacheWriteTokens,
         });
-        // The page-repair step is AGI's own correction, so its spend is
-        // absorbed (E2E-25): at most one per turn, never billed to the account.
-        if (
-          processed.managedUsage &&
-          !artifactRepairAbsorbed &&
-          stepWasArtifactRepair(messages) &&
-          artifactRepairsInTurn(messages) <= MAX_ARTIFACT_REPAIRS_PER_TURN
-        ) {
-          artifactRepairAbsorbed = true;
-          const repairSpend = createAbsorbedAttemptAccumulator();
-          repairSpend.note(`artifact-repair:${step}`, 'artifact_repair', providerStep.usage, {
-            provider: servingProcessed.provider,
-            model: stepRequest.model,
-            routeId: buildServingRouteId(servingProcessed.provider, stepRequest.model),
-          });
-          await repairSpend.flush(processed.managedUsage);
-        } else {
+        if (!processed.pageRepairAbsorbed) {
           mergeObservedProviderUsage(observedUsage, providerStep.usage);
         }
         runHold.noteAnswered(
@@ -9849,11 +9991,15 @@ export async function* runToolLoop(
           return;
         }
         if (err instanceof ManagedUsageRequestError) {
-          yield* stopAtRefusedCall(err, step);
+          yield* endUnfinishedStep(stopAtRefusedCall(err, step));
           return;
         }
         const msg = err instanceof Error ? err.message : String(err);
-        if (err instanceof SharedProviderStreamDeadlineError && publicTextEmitted) {
+        if (
+          err instanceof SharedProviderStreamDeadlineError &&
+          publicTextEmitted &&
+          unrepairedPageNotice === null
+        ) {
           logger.warn(
             {
               provider: servingProcessed.provider,
@@ -9874,7 +10020,8 @@ export async function* runToolLoop(
         if (
           err instanceof SharedProviderStreamDeadlineError &&
           options.onInvocationCheckpoint &&
-          step > firstStepOfInvocation
+          step > firstStepOfInvocation &&
+          repairText === ''
         ) {
           logger.warn(
             {
@@ -9898,6 +10045,7 @@ export async function* runToolLoop(
             yield encoder.encode(line);
           }
           await recordGroundingSpend(true);
+          if (repairsPage) turnTrust.notePageRepair('due');
           // The cut step counts as spent: its provider operation is journaled
           // as failed under `provider:<step>`, and reusing that key would
           // replay the failure instead of running the step again.
@@ -9932,7 +10080,7 @@ export async function* runToolLoop(
             },
             '[tool-loop] provider safety layer stopped the turn; ending it as declined',
           );
-          yield* finishSafetyStop();
+          yield* endUnfinishedStep(finishSafetyStop());
           return;
         }
         const mappedUpstream =
@@ -9965,14 +10113,7 @@ export async function* runToolLoop(
             }),
           );
         }
-        yield encoder.encode(eventStream.emit({ type: 'error', ...streamError }));
-        yield encoder.encode(
-          sseData({
-            choices: [{ delta: { x_stream_error: streamError }, index: 0 }],
-            model: responseModel,
-          }),
-        );
-        yield* flushTerminal('error');
+        yield* endUnfinishedStep(failStep(streamError, 'error', mappedUpstream));
         return;
       }
 
@@ -10212,6 +10353,7 @@ export async function* runToolLoop(
         deliveredTextTail = (deliveredTextTail + publicTextTail).slice(-DELIVERED_TEXT_TAIL_CHARS);
         yield encoder.encode(eventStream.emit({ type: 'text-delta', delta: publicTextTail }));
       }
+      if (unrepairedPageNotice !== null) repairText += publicTextTail;
 
       if (await shouldStopForCancellation()) {
         yield* flushTerminal('cancelled');
@@ -10236,13 +10378,17 @@ export async function* runToolLoop(
             },
             '[tool-loop] provider step ended with no assistant text, tool call, or artifact',
           );
-          if (classified.code === 'empty_response' && declinedWithNothingRunSince) {
+          if (
+            classified.code === 'empty_response' &&
+            declinedWithNothingRunSince &&
+            unrepairedPageNotice === null
+          ) {
             toolCapabilityObservationWithheld = true;
             yield* finishWithNotice(DECLINED_ACTION_ANSWER);
             return;
           }
           if (isStructuredSafetyStop(classified) && endsSafetyStopsAsDeclined) {
-            yield* finishSafetyStop();
+            yield* endUnfinishedStep(finishSafetyStop());
             return;
           }
           const mappedUpstream = mapClassifiedUpstreamError(classified, servingProcessed.provider, {
@@ -10250,14 +10396,9 @@ export async function* runToolLoop(
             isolatedCredential: servedOnIsolatedPromotionCredential(servingProcessed),
           });
           const streamError = streamErrorFrame(mappedUpstream, classified.retryable);
-          yield encoder.encode(eventStream.emit({ type: 'error', ...streamError }));
-          yield encoder.encode(
-            sseData({
-              choices: [{ delta: { x_stream_error: streamError }, index: 0 }],
-              model: responseModel,
-            }),
+          yield* endUnfinishedStep(
+            failStep(streamError, blocked ? 'refusal' : 'error', mappedUpstream),
           );
-          yield* flushTerminal(blocked ? 'refusal' : 'error');
           return;
         }
         // The step produced something to keep AND the stream reported a
@@ -10285,14 +10426,7 @@ export async function* runToolLoop(
             },
             '[tool-loop] provider step reported a failure after delivering part of the answer',
           );
-          yield encoder.encode(eventStream.emit({ type: 'error', ...streamError }));
-          yield encoder.encode(
-            sseData({
-              choices: [{ delta: { x_stream_error: streamError }, index: 0 }],
-              model: responseModel,
-            }),
-          );
-          yield* flushTerminal('error');
+          yield* endUnfinishedStep(failStep(streamError, 'error', mappedUpstream));
           return;
         }
         if (finishReason === null) {
@@ -10312,25 +10446,29 @@ export async function* runToolLoop(
             },
             '[tool-loop] provider step ended without a terminal signal',
           );
-          yield encoder.encode(eventStream.emit({ type: 'error', ...streamError }));
-          yield encoder.encode(
-            sseData({
-              choices: [{ delta: { x_stream_error: streamError }, index: 0 }],
-              model: responseModel,
-            }),
-          );
-          yield* flushTerminal('error');
+          yield* endUnfinishedStep(failStep(streamError, 'error', mappedUpstream));
           return;
         }
+        if (isBlockedFinishReason(finishReason) && unrepairedPageNotice !== null) {
+          yield* endUnfinishedStep(finishSafetyStop());
+          return;
+        }
+        unrepairedPageNotice = null;
         // A page the answer made is checked before the turn ends. A script that
         // does not parse gets one repair step, which enters the loop again and so
-        // is reserved and step-budgeted like any other; past that the turn ends
-        // saying the page does not run, instead of presenting it as working.
+        // is reserved and step-budgeted like any other; past that, or when the
+        // repair is refused, the turn ends saying the page does not run, instead
+        // of presenting it as working.
         const pageCheck =
           isBlockedFinishReason(finishReason) || isCancelledFinishReason(finishReason)
             ? null
             : checkArtifactPages(publicTextOf(providerStep));
-        const pageRepairStep = stepWasArtifactRepair(messages);
+        const pageRepairStep =
+          turnTrust.pageRepair === 'running' || turnTrust.pageRepair === 'joined';
+        if (pageRepairStep) turnTrust.notePageRepair('answered');
+        const cutBlockClosing = openFenceClosing(
+          (pageRepairStep && repairText) || publicTextOf(providerStep),
+        );
         if (pageCheck && (pageCheck.checked > 0 || pageRepairStep)) {
           const pageCheckRow = artifactCheckProgressId(turnId);
           if (pageCheck.failures.length === 0 && pageCheck.checked > 0) {
@@ -10359,19 +10497,23 @@ export async function* runToolLoop(
             if (
               pageCheck.failures.length > 0 &&
               step < maxSteps &&
-              artifactRepairsInTurn(messages) < MAX_ARTIFACT_REPAIRS_PER_TURN
+              turnTrust.pageRepair === undefined
             ) {
+              if (cutBlockClosing) yield* writeAnswerText(cutBlockClosing);
               messages.push({
                 role: 'assistant',
                 ...replayedAssistantStep(providerStep, textContent),
               });
               messages.push({ role: 'user', content: artifactRepairDirective(pageCheck.failures) });
+              unrepairedPageNotice = artifactCheckNotice(pageCheck.failures);
+              turnTrust.notePageRepair('due');
               continue;
             }
             yield* finishWithNotice(
-              pageCheck.failures.length > 0
-                ? artifactCheckNotice(pageCheck.failures)
-                : ARTIFACT_REPAIR_MISSING_NOTICE,
+              cutBlockClosing +
+                (pageCheck.failures.length > 0
+                  ? artifactCheckNotice(pageCheck.failures)
+                  : ARTIFACT_REPAIR_MISSING_NOTICE),
             );
             return;
           }
@@ -10998,15 +11140,7 @@ export async function* runToolLoop(
       { maxSteps, resumedWithoutStepBudget, provider: processed.provider },
       '[tool-loop] max steps reached without terminal stop',
     );
-    yield encoder.encode(
-      eventStream.emit({
-        type: 'error',
-        message: `Agent stopped after reaching the ${maxSteps}-step execution limit.`,
-        code: 'max_agent_steps_reached',
-        retryable: false,
-      }),
-    );
-    yield* flushTerminal('error', 'partial');
+    yield* endUnfinishedStep(stopAtStepLimit());
   } catch (error) {
     backgroundTurnFailed = true;
     throw error;

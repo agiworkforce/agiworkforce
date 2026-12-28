@@ -1203,7 +1203,9 @@ export function AgentActivityTimeline({
             return <StaticRow key={entry.id} entry={entry} onRetry={onRetry} />;
           })}
 
-          {steerRunId && settledStatus === 'running' ? <RunSteerInput runId={steerRunId} /> : null}
+          {steerRunId && settledStatus === 'running' ? (
+            <RunSteerInput runId={steerRunId} conversationId={codeRunConversationId} />
+          ) : null}
 
           {settledStatus === 'completed' ? (
             <View style={{ flexDirection: 'row', gap: 9, paddingVertical: 7 }}>

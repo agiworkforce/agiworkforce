@@ -6,6 +6,8 @@ import {
   WEB_SETTINGS_SECTION_ALIASES,
 } from '@/features/settings/lib/web-settings-sections';
 
+import { afterRouterMove } from '@shared/lib/router-move';
+
 import { SKILLS_PATH } from './constants';
 
 const SETTINGS_PREFIX = 'settings';
@@ -126,12 +128,27 @@ export function settingsHashForSection(section: string, currentHash: string): st
   return parseSettingsHash(currentHash) ? '' : null;
 }
 
+let waiting: { hash: string; callOff: () => void } | null = null;
+
+/** The address as it is, or as it will be once the page the router is opening has arrived. */
+export function settingsHashNow(): string {
+  return waiting?.hash ?? window.location.hash;
+}
+
+/** The last call counts, also when an earlier one still waits for the router. */
 export function replaceSettingsHash(next: string): void {
-  window.history.replaceState(
-    null,
-    '',
-    `${window.location.pathname}${window.location.search}${next}`,
-  );
+  waiting?.callOff();
+  waiting = { hash: next, callOff: () => undefined };
+  const callOff = afterRouterMove(() => {
+    waiting = null;
+    if (window.location.hash === next) return;
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${window.location.search}${next}`,
+    );
+  });
+  if (waiting) waiting.callOff = callOff;
 }
 
 export function skillFileDownloadHref(skillId: string, path: string): string {

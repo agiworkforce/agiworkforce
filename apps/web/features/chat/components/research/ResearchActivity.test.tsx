@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { MessageResearchState } from '@shared/stores/web-chat-store';
 
@@ -9,6 +9,7 @@ vi.mock('@/features/chat/hooks/use-browser-reply-ready-preference', async () => 
   return { useBrowserReplyReadyPreference: () => NOTIFICATION_DEFAULTS.browserReplyReady };
 });
 
+import { forgetResearchPlanAsked, noteResearchPlanAsked } from '../../lib/research-plan-decision';
 import { ResearchActivity } from './ResearchActivity';
 import {
   ResearchRunControlsProvider,
@@ -386,6 +387,55 @@ describe('ResearchActivity plan card that a later message replaced', () => {
     );
     expect(screen.queryByTestId('research-plan-start')).not.toBeInTheDocument();
     expect(screen.getByText('Plan not started')).toBeInTheDocument();
+  });
+});
+
+describe('ResearchActivity plan countdown', () => {
+  const steps = [
+    { id: 'plan-1', type: 'search' as const, description: 'query one', status: 'pending' as const },
+  ];
+
+  /** The decisions the card took by itself while its countdown would have run out. */
+  function decidedAlone(over: Partial<Parameters<typeof research>[0]> = {}): unknown[] {
+    vi.useFakeTimers();
+    try {
+      const onPlanDecision = vi.fn();
+      const { unmount } = render(
+        <ResearchActivity
+          messageId="plan"
+          isStreaming={false}
+          research={research({ phase: 'awaiting_approval', steps, ...over })}
+          onPlanDecision={onPlanDecision}
+        />,
+      );
+      act(() => void vi.advanceTimersByTime(60_000));
+      unmount();
+      return onPlanDecision.mock.calls.map(([decision]) => decision);
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
+  const clarify = [
+    {
+      id: 'q1',
+      header: '',
+      question: 'Which country?',
+      options: [],
+      multiSelect: false,
+      isOther: true,
+      isSecret: false,
+    },
+  ];
+
+  afterEach(() => forgetResearchPlanAsked('plan'));
+
+  it('starts a plan by itself only in the page that asked for it', () => {
+    expect(decidedAlone()).toEqual([]);
+    expect(decidedAlone({ clarify })).toEqual([]);
+    noteResearchPlanAsked('plan', 'chat-1');
+    expect(decidedAlone()).toEqual(['start']);
+    expect(decidedAlone({ clarify })).toEqual(['skip-questions']);
   });
 });
 

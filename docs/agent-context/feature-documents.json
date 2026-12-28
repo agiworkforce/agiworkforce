@@ -609,7 +609,10 @@
         "packages/contracts/local-runtime/src/desktop-privacy.ts"
       ],
       "security": [],
-      "qa": ["docs/qa/desktop/menus-tray-and-shortcuts.md", "docs/qa/desktop/desktop-settings.md"],
+      "qa": [
+        "docs/qa/desktop/menu-bar-symbol-and-global-keys.md",
+        "docs/qa/desktop/desktop-settings.md"
+      ],
       "runbooks": {
         "notNeeded": "the desktop app takes the picture on the person's computer"
       },
@@ -1002,7 +1005,7 @@
       "architecture": ["docs/architecture/desktop.md#voice-and-computer-control-target"],
       "contracts": ["packages/contracts/local-runtime/src/host-bridge.ts"],
       "security": [],
-      "qa": ["docs/qa/desktop/menus-tray-and-shortcuts.md"],
+      "qa": ["docs/qa/desktop/menu-bar-symbol-and-global-keys.md"],
       "runbooks": {
         "notNeeded": "a shortcut on the person's own computer"
       },

@@ -10,7 +10,9 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission', () 
   admitConversationTurn: vi.fn(),
   admitResumedTurn: vi.fn(),
   admitResumedTurnWithin: vi.fn(),
+  admitRunlessTurn: vi.fn(),
   conversationTurnLockKey: vi.fn(),
+  findRunningChat: vi.fn(),
   resumedTurnLimitResponse: turnAdmission.resumedTurnLimitResponse,
   userTurnsLockKey: vi.fn(),
 }));

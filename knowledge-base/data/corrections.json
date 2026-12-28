@@ -3062,38 +3062,43 @@
    ]
   },
   "40-systems/chat-turn-pipeline.md": {
-   "why": "statements that readers of 2026-12-26 found wrong or stale, corrected against the code",
+   "why": "statements that readers of 2026-12-26 found wrong or stale, corrected against the code; joined on 2026-12-26",
    "hunks": [
     {
      "from": [
-      "In Cloud mode, pressing Send makes the web hook useChatStream draw the bubbles and POST to /api/llm/v1/chat/completions. The route authenticates, takes a turn slot, applies policy gates, builds context, picks model and route, reserves usage, then streams via a tool loop (durable workflow transport) or a plain adapter stream. It settles billing and saves the answer on the server and client. Local turns skip the route; own-key runs only in CLI/VS Code."
+      "# Chat turn pipeline"
      ],
      "to": [
-      "**The owner is `docs/architecture/chat-turn-pipeline.md`, and it wins where the two differ.** This page adds the client side and context building; its server steps were read on 2026-11-24.",
+      "# Chat turn pipeline",
       "",
-      "In Cloud mode, pressing Send makes the web hook useChatStream draw the bubbles and POST to /api/llm/v1/chat/completions. The route authenticates, takes a turn slot, applies policy gates, builds context, picks model and route, reserves usage, then streams via a tool loop (durable workflow transport) or a plain adapter stream. It settles billing and saves the answer on the server and client. Local turns skip the route; own-key runs only in CLI/VS Code."
+      "**The owner is `docs/architecture/chat-turn-pipeline.md`, and it wins where the two differ.** This page adds the client side and context building; its server steps were read on 2026-11-24."
      ]
     },
     {
      "from": [
-      "| 5 | Gates before spend | Managed-compute gate (private-beta kill switch; Free requests always pass), organization policy gate, workspace spend-limit gate, workspace controls. Run in parallel, before any credit is reserved. | route.ts:396-459 |"
-     ],
-     "to": [
-      "| 5 | Gates before spend | The managed-compute gate (kill switch) runs first; then the organization policy gate, the workspace spend-limit gate and the workspace controls run in parallel. All before any credit is reserved. | route.ts:396-459 |"
-     ]
-    },
-    {
-     "from": [
-      "| 6 | Free-quota-first | Optional replay lane: a Free request may first be tried on a free-quota route, and a refusal can fall back to it. | route.ts:1488-1512 |"
-     ],
-     "to": []
-    },
-    {
-     "from": [
+      "| 5 | Gates before spend | Managed-compute gate (private-beta kill switch; Free requests always pass), organization policy gate, workspace spend-limit gate, workspace controls. Run in parallel, before any credit is reserved. | route.ts:396-459 |",
+      "| 6 | Free-quota-first | Optional replay lane: a Free request may first be tried on a free-quota route, and a refusal can fall back to it. | route.ts:1488-1512 |",
       "| 7 | Request processing | `processRequest`: idempotency key to requestId; body size cap (413); JSON + zod schema parse; model-tier and workspace-policy checks; persist the user message BEFORE any model call (failure returns 503 `user_message_persistence_failed`, no model request sent); hydrate attachments; resolve context; select model and route; check credits; reserve usage; apply custom instructions; compact the context window. | lib/request-processor.ts:3386-6770 (phases listed in lib/turn-phases.ts) |"
      ],
      "to": [
+      "| 5 | Gates before spend | The managed-compute gate (kill switch) runs first; then the organization policy gate, the workspace spend-limit gate and the workspace controls run in parallel. All before any credit is reserved. | route.ts:396-459 |",
       "| 7 | Request processing | `processRequest`: idempotency key to requestId; body size cap (413); JSON + zod schema parse; model-tier and workspace-policy checks; persist the user message BEFORE any model call (failure returns 503 `user_message_persistence_failed`, no model request sent), except a message that replaces an earlier turn, which is saved only once nothing can refuse the turn any more (`commitReplacedTurn`); hydrate attachments; resolve context; select model and route; check credits; reserve usage; apply custom instructions; compact the context window. | lib/request-processor.ts:3386-6770 (phases listed in lib/turn-phases.ts) |"
+     ]
+    },
+    {
+     "from": [
+      "| 10 | Dispatch | Three streaming branches, then a non-streaming branch: (a) Deep Research loop (paid only); (b) agentic tool loop when tools are in play or the turn is a multi-step task; (c) plain adapter stream. | route.ts:567, 898, 1239, 1359 |"
+     ],
+     "to": [
+      "| 10 | Dispatch | Three streaming branches, then a non-streaming branch: (a) Deep Research loop (paid only); (b) agentic tool loop when tools are in play, when the turn is a multi-step task, and since 2026-12-27 also without tools when the chat is saved and the surface is web, desktop or mobile; (c) plain adapter stream for the rest: temporary chats, a turn that replaces an earlier one in a chat without versions, the API and the surfaces that do not re-attach. | route.ts:567, 898, 1239, 1359 |"
+     ]
+    },
+    {
+     "from": [
+      "- **Durable transport**: for the tool-loop branch the turn starts on the Vercel Workflow transport so it outlives the request, unless env kill switch `AGI_DURABLE_INITIAL_TURNS` is 0/false/off, the transport breaker is open, or the first event misses its budget (default 500 ms, env `AGI_DURABLE_FIRST_EVENT_BUDGET_MS`; not applied to multi-step tasks). On any failure it falls back to the request-scoped inline stream with the same wire. Plain no-tool chat does NOT use the durable transport. (route.ts:943-1024; lib/workflows/durable-initial-turns.ts; lib/workflows/durable-stream-liveness.ts:11-16)"
+     ],
+     "to": [
+      "- **Durable transport**: for the tool-loop branch the turn starts on the Vercel Workflow transport so it outlives the request, unless env kill switch `AGI_DURABLE_INITIAL_TURNS` is 0/false/off, the transport breaker is open, or the first event misses its budget (default 500 ms, env `AGI_DURABLE_FIRST_EVENT_BUDGET_MS`; not applied to multi-step tasks). On any failure it falls back to the request-scoped inline stream with the same wire. Since 2026-12-27 a turn without tools takes the same path in a saved chat on web, desktop and mobile (`plainTurnOutlivesReader`); a temporary chat, a turn that replaces an earlier one, the API and the other surfaces do not. A page that is left right after Send does not end its turn where it can come back to the run; only a recorded cancel does. Elsewhere a request that is gone before the model was asked starts nothing on either transport. (route.ts:943-1024; lib/workflows/durable-initial-turns.ts; lib/workflows/durable-stream-liveness.ts:11-16)"
      ]
     },
     {
@@ -3106,10 +3111,42 @@
     },
     {
      "from": [
+      "- **Every managed turn survives the connection**: the route header comment says a turn holding a free-tier or managed reservation starts on the durable transport. [requirement-in-code-comment] Today only tool-loop turns do (see Gaps). [proposed] Either make plain chat durable, or correct the comment."
+     ],
+     "to": [
+      "- **Every managed turn survives the connection**: the route header comment says a turn holding a free-tier or managed reservation starts on the durable transport. [requirement-in-code-comment] True since 2026-12-27 for a saved chat on web, desktop and mobile. A temporary chat keeps nothing to come back to and ends with its reader."
+     ]
+    },
+    {
+     "from": [
+      "1. The route's header comment says a managed or free-tier turn starts on the durable Workflow transport 'whatever the tier'. In the code read, the durable attempt sits inside the tool-loop and research branches only; the plain adapter stream and non-stream branches are request-scoped and die with the connection (the server still saves what it had, as truncated). (route.ts:162-196 vs 898-1024, 1239-1345)"
+     ],
+     "to": [
+      "1. The route's header comment says a managed or free-tier turn starts on the durable Workflow transport 'whatever the tier'. The plain adapter stream and the non-stream branches are request-scoped and die with the connection. Since 2026-12-27 they serve only temporary chats, the API and the surfaces that do not re-attach. (`plainTurnOutlivesReader` in route.ts)"
+     ]
+    },
+    {
+     "from": [
       "| The user message is persisted before any model call; if that fails the route returns 503 user_message_persistence_failed and sends no model request. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4083-4122` |"
      ],
      "to": [
       "| The user message is persisted before any model call; if that fails the route returns 503 user_message_persistence_failed and sends no model request. A message that replaces an earlier turn is saved later, once nothing can refuse the turn any more. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4083-4122` |"
+     ]
+    },
+    {
+     "from": [
+      "- Is plain (no-tool) chat meant to run on the durable Workflow transport? The route header says every managed or free-tier turn does; the code only does it for tool-loop and research turns."
+     ],
+     "to": [
+      "- Settled 2026-12-27: plain (no-tool) chat runs on the durable Workflow transport too, in a saved chat on web, desktop and mobile."
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/app/api/llm/v1/chat/completions/route.ts (header comment, lines 162-196; a code comment, not a doc)`: States that a turn holding a free-tier or managed reservation starts on the Workflow transport so it outlives the request, and 'Routes to 10+ LLM providers'. The code says: The durable attempt is made only in the tool-loop branch (and in the approved-research branch). The plain adapter stream and the non-streaming branch run request-scoped. Providers are whatever ADAPTER_PROVIDERS lists. (route.ts:898-1024 and 1239-1345 versus the comment at route.ts:162-196)"
+     ],
+     "to": [
+      "- `apps/web/app/api/llm/v1/chat/completions/route.ts (header comment, lines 162-196; a code comment, not a doc)`: States that a turn holding a free-tier or managed reservation starts on the Workflow transport so it outlives the request, and 'Routes to 10+ LLM providers'. The code says: The durable attempt is made in the tool-loop branch, which since 2026-12-27 also serves saved chats without tools on web, desktop and mobile, and in the approved-research branch. The plain adapter stream and the non-streaming branch run request-scoped. Providers are whatever ADAPTER_PROVIDERS lists. (route.ts:898-1024 and 1239-1345 versus the comment at route.ts:162-196)"
      ]
     }
    ]
@@ -3173,7 +3210,7 @@
       "- User-selectable idle sign-out: Security settings hold a `session_timeout` value (minutes). A browser-side timer, `useSessionTimeout`, signs the person out after that much inactivity, with a warning 2 minutes before. It is a browser timer only; the server never reads it, and the mobile app does not enforce it [code] (apps/web/shared/hooks/useSessionTimeout.ts; apps/web/features/settings/sections/SecuritySection.tsx). The page 70-qa/start-here/where-things-stand.md records the fixed behaviour as off unless the person picks a limit (15 minutes is one choice; one person stayed signed in for 62 minutes). The checked-in hook I read still falls back to 60 minutes when no value is stored, so the shipped default is [unknown] until that fix lands; confirm against the build you test."
      ],
      "to": [
-      "- User-selectable idle sign-out: Security settings hold a `session_timeout` value (minutes). A browser-side timer, `useSessionTimeout`, signs the person out after that much inactivity, with a warning 2 minutes before. The server reads the setting as well and refuses a request once its own record of activity is past the limit (`assertSessionWithinPickedIdleLimit`). Speaking in a voice call counts as activity. While the log out has not gone through the account is covered: the page is taken out of sight, a voice call, dictation and read aloud stop, and the page raises no system notification. The cover and its retry are mounted by the product runtime and, for every other page that names or acts for a signed-in account, by `AccountPageProviders`; a test walks the import graph for pages without it. The same mount covers the account once a log out by hand has ended the session, and on a page that needs an account as soon as the cookies say that nobody is signed in; such a page loads itself again after 10 seconds when nothing else moved it, and goes to `/session-expired` when only the server refused the account. At `/`, `/agi-work` and `/agi-code`, where a page load without a session would bring the page for visitors, it goes to sign-in instead. Leaving `/auth/device` for another account covers that page too. `/login/complete` clears a session the server no longer accepts by itself, which counts as an end of the session and not as a log out, so unsent words are kept as for any session that ran out [code] (apps/web/shared/hooks/usePageWithoutAccount.ts; apps/web/lib/product-rewrites.ts; apps/web/lib/identity/client.ts; apps/web/shared/hooks/useSessionTimeout.ts; apps/web/shared/lib/account-cover.ts; apps/web/app/AccountPageProviders.tsx; apps/web/app/__tests__/account-pages-are-covered.test.ts; apps/web/lib/api-auth.ts; apps/web/features/settings/sections/SecuritySection.tsx). The phone keeps the limit for itself and covers the account from the moment it is up until it is logged out, also without a connection and after a restart; Local stays open [code] (apps/mobile/src/features/auth/hooks/useSessionIdleLimit.ts; apps/mobile/src/features/auth/components/IdleAccountCover.tsx). The page 70-qa/start-here/where-things-stand.md records the fixed behaviour as off unless the person picks a limit (15 minutes is one choice; one person stayed signed in for 62 minutes). The checked-in hook I read still falls back to 60 minutes when no value is stored, so the shipped default is [unknown] until that fix lands; confirm against the build you test.",
+      "- User-selectable idle sign-out: Security settings hold a `session_timeout` value (minutes). A browser-side timer, `useSessionTimeout`, signs the person out after that much inactivity, with a warning 2 minutes before. The server reads the setting as well and refuses a request once its own record of activity is past the limit (`assertSessionWithinPickedIdleLimit`). Speaking in a voice call counts as activity. While the log out has not gone through the account is covered: the page is taken out of sight, a voice call, dictation and read aloud stop, and the page raises no system notification. The cover and its retry are mounted by the product runtime and, for every other page that names or acts for a signed-in account, by `AccountPageProviders`; a test walks the import graph for pages without it. The same mount covers the account once a log out by hand has ended the session, and on a page that needs an account as soon as the cookies say that nobody is signed in; such a page loads itself again after 10 seconds when nothing else moved it, and goes to `/session-expired` when only the server refused the account. At `/`, `/agi-work` and `/agi-code`, where a refresh or a page load without a session brings the page for visitors, it goes to sign-in at once, and the page for visitors goes on to sign-in when it opens in a tab whose session has just ended elsewhere. A log out by hand in another tab leaves the page for visitors there. What a tab still says of an ended session (the inactivity notice, the devices that \"Log out everywhere\" could not confirm) is withdrawn in every tab once another session is signed in. Leaving `/auth/device` for another account covers that page too. `/login/complete` clears a session the server no longer accepts by itself, which counts as an end of the session and not as a log out, so unsent words are kept as for any session that ran out and a tab that had shown the account says on the sign-in page that the session ended [code] (apps/web/shared/lib/ended-session-notice.ts; apps/web/shared/components/EndedSessionSignIn.tsx; apps/web/shared/hooks/usePageWithoutAccount.ts; apps/web/lib/product-rewrites.ts; apps/web/lib/identity/client.ts; apps/web/shared/hooks/useSessionTimeout.ts; apps/web/shared/lib/account-cover.ts; apps/web/app/AccountPageProviders.tsx; apps/web/app/__tests__/account-pages-are-covered.test.ts; apps/web/lib/api-auth.ts; apps/web/features/settings/sections/SecuritySection.tsx). The phone keeps the limit for itself and covers the account from the moment it is up until it is logged out, also without a connection and after a restart; Local stays open [code] (apps/mobile/src/features/auth/hooks/useSessionIdleLimit.ts; apps/mobile/src/features/auth/components/IdleAccountCover.tsx). The page 70-qa/start-here/where-things-stand.md records the fixed behaviour as off unless the person picks a limit (15 minutes is one choice; one person stayed signed in for 62 minutes). The checked-in hook I read still falls back to 60 minutes when no value is stored, so the shipped default is [unknown] until that fix lands; confirm against the build you test.",
       "- Phone log out: the sign-in service ends the session first, and only then does the phone clear the account. A log out that fails changes nothing; when nobody can say, the phone takes itself off the account's notifications and asks again until it knows. Our own server is told afterwards and nothing waits for it. Other accounts on the phone stay signed in. A log out cut short by closing the app is looked up at the next start [code] (apps/mobile/services/endClerkSession.ts; apps/mobile/src/features/auth/store.ts; apps/mobile/src/features/auth/services/pendingSignOut.ts)."
      ]
     },
@@ -5679,6 +5716,27 @@
      ],
      "to": [
       "- Code: `apps/web/features/chat/components/approvals/ApprovalDock.tsx:230`; `apps/cli/src/tui/approval_broker.rs:364`"
+     ]
+    }
+   ]
+  },
+  "20-features/010-modal-and-dialog-inventory/F010-01-create-and-rename.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- `apps/web/shared/components/layout/__tests__/sidebar-session-actions.test.ts` (not found): Row action failure copy and archive toast helper (inferred from file name; contents not read)"
+     ],
+     "to": [
+      "- apps/web/shared/components/layout/__tests__/sidebar-session-actions.test.ts (not found) (not found): Row action failure copy and archive toast helper (inferred from file name; contents not read)"
+     ]
+    },
+    {
+     "from": [
+      "- Tables user_projects and web_conversations (title, updated_at)."
+     ],
+     "to": [
+      "- Tables user_projects and web_conversations (title, server_version)."
      ]
     }
    ]

@@ -1,5 +1,5 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { useState } from 'react';
+import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ProjectGallery, type ProjectGalleryProps } from '../ProjectGallery';
@@ -167,23 +167,27 @@ describe('ProjectGallery, empty states', () => {
 });
 
 describe('ProjectGallery keyboard place', () => {
-  const optionsOf = (id: string) =>
-    document.querySelector<HTMLElement>(`[data-project-card="${id}"] [aria-haspopup="menu"]`);
+  const day = (n: number) => `2026-01-0${n}T00:00:00.000Z`;
+  const dated = (id: string, n: number) =>
+    project(id, id, { createdAt: day(n), updatedAt: day(n) });
 
-  function Host({ start }: { start: Project[] }) {
+  /** The page around the gallery: a project it archives or deletes leaves the list it hands in. */
+  function Page({ start }: { start: Project[] }) {
     const [projects, setProjects] = useState(start);
-    const leaves = (gone: Project) => setProjects((all) => all.filter(({ id }) => id !== gone.id));
+    const leaves = (left: Project) =>
+      setProjects((shown) => shown.filter(({ id }) => id !== left.id));
     return (
       <ProjectGallery
         projects={projects}
         onNewProject={vi.fn()}
         onArchiveProject={leaves}
         onDeleteProject={leaves}
-        onEditProject={leaves}
-        autoFocusSearch={false}
       />
     );
   }
+
+  const optionsOf = (id: string) =>
+    document.querySelector<HTMLElement>(`[data-project-card="${id}"] [aria-haspopup="menu"]`);
 
   async function choose(user: ReturnType<typeof userEvent.setup>, id: string, action: string) {
     optionsOf(id)!.focus();
@@ -192,9 +196,11 @@ describe('ProjectGallery keyboard place', () => {
     await user.keyboard('{Enter}');
   }
 
+  const THREE = [dated('a', 3), dated('b', 2), dated('c', 1)];
+
   it('goes to the card after an archived one, and before it when it was the last', async () => {
     const user = userEvent.setup();
-    render(<Host start={[project('a', 'a'), project('b', 'b'), project('c', 'c')]} />);
+    render(<Page start={THREE} />);
 
     await choose(user, 'b', 'Archive');
     expect(optionsOf('b')).toBeNull();
@@ -206,7 +212,7 @@ describe('ProjectGallery keyboard place', () => {
 
   it('goes to the next card after a delete, and to the search box when none is left', async () => {
     const user = userEvent.setup();
-    render(<Host start={[project('a', 'a'), project('b', 'b')]} />);
+    render(<Page start={THREE.slice(0, 2)} />);
     const remove = async (id: string) => {
       await choose(user, id, 'Delete');
       (await screen.findByRole('button', { name: 'Delete' })).focus();
@@ -224,16 +230,9 @@ describe('ProjectGallery keyboard place', () => {
     );
   });
 
-  it('goes to the next card when the settings of a card delete its project', async () => {
-    const user = userEvent.setup();
-    render(<Host start={[project('a', 'a'), project('b', 'b')]} />);
-    await choose(user, 'a', 'Edit details');
-    await waitFor(() => expect(document.activeElement).toBe(optionsOf('b')));
-  });
-
   it('leaves the focus alone when a card went away by a press', async () => {
     const user = userEvent.setup();
-    render(<Host start={[project('a', 'a'), project('b', 'b')]} />);
+    render(<Page start={THREE} />);
     await user.click(optionsOf('b')!);
     await user.click(await screen.findByRole('menuitem', { name: 'Archive' }));
     await waitFor(() => expect(optionsOf('b')).toBeNull());

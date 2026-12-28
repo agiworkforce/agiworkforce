@@ -8,11 +8,16 @@ import {
   MANAGED_CLOUD_ORGANIZATION_HEADER,
   managedCloudConversationPath,
 } from '@agiworkforce/cloud-contracts';
+import { __resetComposerDraftStorageForTests } from '@/features/chat/components/Composer/composer-draft-storage';
 import { DEFAULT_RESEARCH_DELIVERABLE, getModelsForTierAndSurface } from '@agiworkforce/types';
 import { buildProposedTurnResearch } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-research';
 import type { ProposedResearchPlan } from '@/app/api/llm/v1/chat/completions/lib/research-loop';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
-import { useChatStore, type Conversation } from '@shared/stores/web-chat-store';
+import {
+  selectDeferredUnsentDraft,
+  useChatStore,
+  type Conversation,
+} from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import {
   clearPendingDraftClear,
@@ -130,7 +135,9 @@ function deferredBody(status = 200) {
   return { response, resolve };
 }
 
-function conversationListResponse(conversations: (typeof WIRE_CONVERSATION)[] = []) {
+type WireRow = typeof WIRE_CONVERSATION & { server_version?: string };
+
+function conversationListResponse(conversations: WireRow[] = []) {
   return new Response(JSON.stringify({ conversations, hasMore: false, nextOffset: 0 }), {
     status: 200,
   });
@@ -667,7 +674,7 @@ describe('useConversations.updateConversation with a new name', () => {
   const shownTitle = () =>
     useChatStore.getState().conversations.find((conversation) => conversation.id === id)?.title;
   const minute = (at: number) => `2026-07-16T00:0${at}:00.000Z`;
-  const saved = (title: string, at = 0, changes: Partial<typeof WIRE_CONVERSATION> = {}) =>
+  const saved = (title: string, at = 0, changes: Partial<WireRow> = {}) =>
     new Response(
       JSON.stringify({
         conversation: { ...WIRE_CONVERSATION, title, updated_at: minute(at), ...changes },
@@ -830,6 +837,26 @@ describe('useConversations.updateConversation with a new name', () => {
     ]);
   });
 
+  it('keeps a new name that left the last use as it was over a list read before it', async () => {
+    const { result, update } = await renderList();
+    const list = deferredResponse();
+    const answerRenames = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation((input, init) =>
+      init?.method === 'PUT' ? answerRenames(input, init) : list.promise,
+    );
+    let read!: Promise<void>;
+    act(() => {
+      read = result.current.list.fetchConversations();
+    });
+    const rename = await update({ title: 'Trip to Rome' });
+    await rename(saved('Trip to Rome', 0, { server_version: '8' }));
+    list.resolve(conversationListResponse([{ ...WIRE_CONVERSATION, server_version: '7' }]));
+    await act(async () => {
+      await read;
+    });
+    expect(shownTitle()).toBe('Trip to Rome');
+  });
+
   it('shows the later of two names when the earlier one is answered last', async () => {
     const { update } = await renderList();
     const first = await update({ title: 'Rome' });
@@ -989,6 +1016,73 @@ describe('useConversations.loadConversation pagination races', () => {
     expect(useChatStore.getState().getDraftContent(DEEP_LINK_CONVERSATION.id)).toBe(
       'newer text in this tab',
     );
+  });
+
+  describe('a draft another tab saved while this box holds other words', () => {
+    const at = (second: number) => `2026-09-23T00:00:0${second}.000Z`;
+    beforeEach(() => {
+      window.localStorage.clear();
+      __resetComposerDraftStorageForTests();
+    });
+    const waiting = () =>
+      selectDeferredUnsentDraft(DEEP_LINK_CONVERSATION.id)(useChatStore.getState());
+
+    /** The chat as the server has it, read again each time the page comes back to it. */
+    async function openWith(first: { draft: string; at: string }) {
+      let served = first;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) =>
+          String(input).includes(DEEP_LINK_CONVERSATION.id)
+            ? new Response(
+                JSON.stringify({
+                  conversation: {
+                    ...DEEP_LINK_CONVERSATION,
+                    draft: served.draft,
+                    draft_updated_at: served.at,
+                  },
+                  messages: [],
+                  total: 0,
+                  hasMore: false,
+                }),
+                { status: 200 },
+              )
+            : conversationListResponse([WIRE_CONVERSATION]),
+        ),
+      );
+      const { result } = renderHook(() => useConversations());
+      await act(async () => {
+        await result.current.loadConversation(DEEP_LINK_CONVERSATION.id);
+      });
+      return async (next: { draft: string; at: string }) => {
+        served = next;
+        await act(async () => {
+          await result.current.refreshOpenConversation(DEEP_LINK_CONVERSATION.id);
+        });
+      };
+    }
+
+    it('waits above the box, once, and keeps up with what is typed there', async () => {
+      const comeBack = await openWith({ draft: 'alpha', at: at(0) });
+      useChatStore.getState().setDraftContent('gamma', DEEP_LINK_CONVERSATION.id);
+
+      await comeBack({ draft: 'beta', at: at(1) });
+      expect(waiting()).toBe('beta');
+      await comeBack({ draft: 'beta', at: at(1) });
+      expect(waiting()).toBe('beta');
+      await comeBack({ draft: 'beta and more', at: at(2) });
+      expect(waiting()).toBe('beta and more');
+      expect(useChatStore.getState().getDraftContent(DEEP_LINK_CONVERSATION.id)).toBe('gamma');
+    });
+
+    it('is not made of what this page saved or read itself', async () => {
+      const comeBack = await openWith({ draft: 'alpha', at: at(1) });
+      useChatStore.getState().setDraftContent('gamma', DEEP_LINK_CONVERSATION.id);
+
+      await comeBack({ draft: 'alpha', at: at(1) });
+      await comeBack({ draft: 'an answer older than that', at: at(0) });
+      expect(waiting()).toBe('');
+    });
   });
 
   it('upserts a deep-linked detail after the first sidebar page has loaded', async () => {
@@ -1990,12 +2084,65 @@ describe('useConversations offline error', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     act(() => {
-      useChatStore.getState().setError('Failed to update conversation', undefined);
+      useChatStore.getState().setError('Failed to create conversation', undefined);
     });
     act(() => {
       window.dispatchEvent(new Event('online'));
     });
-    expect(useChatStore.getState().error).toBe('Failed to update conversation');
+    expect(useChatStore.getState().error).toBe('Failed to create conversation');
+  });
+});
+
+describe("a refused change of a chat and the turn's own error", () => {
+  beforeEach(() => {
+    __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
+    useChatStore.getState().reset();
+    useChatProjectStore.setState({ projects: [], activeProjectId: null });
+    authMocks.getToken.mockResolvedValue('session-token');
+  });
+
+  async function openChatOnARefusingServer() {
+    const list = new Response(
+      JSON.stringify({ conversations: [WIRE_CONVERSATION], hasMore: true, nextOffset: 1 }),
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn(async () => new Response(JSON.stringify({ error: 'no' }), { status: 500 }))
+        .mockResolvedValueOnce(list),
+    );
+    const { result } = renderHook(() => useConversations());
+    await waitFor(() => expect(result.current.hasMoreConversations).toBe(true));
+    act(() => useChatStore.getState().setActiveConversation(WIRE_CONVERSATION.id));
+    return result;
+  }
+
+  type Chats = ReturnType<typeof useConversations>;
+  const CHANGES: ReadonlyArray<readonly [string, (chats: Chats) => Promise<boolean>]> = [
+    ['rename', (chats) => chats.updateConversation(WIRE_CONVERSATION.id, { title: 'Rome' })],
+    ['pin', (chats) => chats.updateConversation(WIRE_CONVERSATION.id, { pinned: true })],
+    ['archive', (chats) => chats.updateConversation(WIRE_CONVERSATION.id, { archived: true })],
+    ['move', (chats) => chats.updateConversation(WIRE_CONVERSATION.id, { projectId: null })],
+    ['delete', (chats) => chats.deleteConversation(WIRE_CONVERSATION.id)],
+    ['next page of the list', (chats) => chats.loadMoreConversations()],
+  ];
+
+  it.each(CHANGES)('leaves the open chat without an error: %s', async (_name, change) => {
+    const result = await openChatOnARefusingServer();
+    await act(async () => {
+      expect(await change(result.current)).toBe(false);
+    });
+    expect(useChatStore.getState().error).toBeNull();
+  });
+
+  it.each(CHANGES)('leaves the error of a failed answer alone: %s', async (_name, change) => {
+    const result = await openChatOnARefusingServer();
+    act(() => useChatStore.getState().setError('The answer failed', WIRE_CONVERSATION.id));
+    await act(async () => {
+      expect(await change(result.current)).toBe(false);
+    });
+    expect(useChatStore.getState().error).toBe('The answer failed');
   });
 });
 
@@ -2667,7 +2814,7 @@ describe('useConversations session-owned reads', () => {
       await waitFor(() => expect(hook.result.current.hasMoreConversations).toBe(true));
       const oldPage = deferredBody(status);
       vi.mocked(fetch).mockResolvedValueOnce(oldPage.response);
-      let loading!: Promise<void>;
+      let loading!: Promise<boolean>;
       await act(async () => {
         loading = hook.result.current.loadMoreConversations();
       });
@@ -2681,7 +2828,7 @@ describe('useConversations session-owned reads', () => {
       await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
       const currentPage = deferredResponse();
       vi.mocked(fetch).mockReturnValueOnce(currentPage.promise);
-      let currentLoading!: Promise<void>;
+      let currentLoading!: Promise<boolean>;
       await act(async () => {
         currentLoading = hook.result.current.loadMoreConversations();
       });

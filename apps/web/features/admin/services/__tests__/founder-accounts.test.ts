@@ -10,6 +10,9 @@ const promotions = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/services/usage-limit-promotion-service', () => promotions);
 
+const plans = vi.hoisted(() => ({ readAccountPlans: vi.fn() }));
+vi.mock('../account-plans', () => plans);
+
 import {
   ACCOUNT_LEDGER_LIMIT,
   applyBankedResetForAccount,
@@ -28,6 +31,9 @@ const RESET_PROMOTION = {
 beforeEach(() => {
   vi.clearAllMocks();
   promotions.listUsageLimitPromotions.mockResolvedValue([RESET_PROMOTION]);
+  plans.readAccountPlans.mockResolvedValue(
+    new Map([['user_1', { tier: 'team', seat: { workspaceName: 'Acme' } }]]),
+  );
 });
 
 describe('grantOperatorBankedResets', () => {
@@ -122,6 +128,16 @@ describe('the account credit ledger', () => {
       return [];
     });
   }
+
+  it('carries the plan the account is served as beside the subscription of its own', async () => {
+    answerLookup([]);
+    await expect(lookupFounderAccount('user_1')).resolves.toMatchObject({
+      plan: { tier: 'team', seat: { workspaceName: 'Acme' } },
+      planTier: 'plus',
+      subscriptionStatus: 'active',
+    });
+    expect(plans.readAccountPlans).toHaveBeenCalledWith(db, ['user_1']);
+  });
 
   it('reads the ledger newest first, with a stable tie-break, and never more than the bound', async () => {
     answerLookup([]);

@@ -32,6 +32,7 @@ jest.mock('../services/streaming', () => ({
   streamToolInputResume: jest.fn(),
   streamDeviceStepResume: jest.fn(),
   cancelMobileCloudAgentRun: jest.fn().mockResolvedValue(undefined),
+  cancelMobileCloudSend: jest.fn(async () => undefined),
 }));
 
 jest.mock('../services/remoteChatGate', () => {

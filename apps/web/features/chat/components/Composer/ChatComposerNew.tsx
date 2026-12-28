@@ -283,7 +283,7 @@ import type {
   ComposerMentionCommit,
   ComposerMentionConfig,
 } from '@agiworkforce/unified-chat/composer-editor';
-import { parkUnsentDraft } from '@features/chat/lib/parked-draft';
+import { dropUnsentDraft, onBoxWordsSent, parkUnsentDraft } from '@features/chat/lib/parked-draft';
 import { keepWordsGoingBack, settleWordsGoingBack } from '@features/chat/lib/unsent-questions';
 import {
   clearPendingDraftClear,
@@ -5046,7 +5046,7 @@ const ChatComposerNewComponent = ({
   // where it is known whether that chat is temporary.
   useEffect(() => {
     if (!conversationId && deferredUnsentDraft && !isIncognito) {
-      keepWordsGoingBack(null, deferredUnsentDraft);
+      keepWordsGoingBack(null, { text: deferredUnsentDraft });
     }
   }, [conversationId, deferredUnsentDraft, isIncognito]);
 
@@ -5067,23 +5067,21 @@ const ChatComposerNewComponent = ({
     writeComposerMessage,
   ]);
 
-  useEffect(() => {
-    if (!deferredUnsentDraft || messageRef.current.trim()) return;
-    setSendPendingFlag(false);
-    retireClipboardDraft();
-    writeComposerMessage(deferredUnsentDraft);
-    syncDraft(deferredUnsentDraft);
-    setLocalNotice(restoredDraftNotice());
-    clearDeferredUnsentDraft(conversationId);
-  }, [
-    clearDeferredUnsentDraft,
-    retireClipboardDraft,
-    conversationId,
-    deferredUnsentDraft,
-    message,
-    syncDraft,
-    writeComposerMessage,
-  ]);
+  const removeDeferredDraft = useCallback(() => {
+    dropUnsentDraft(conversationId);
+    setTimeout(focusComposerEnd, FOCUS_AFTER_COMMIT_MS);
+  }, [conversationId, focusComposerEnd]);
+
+  useEffect(
+    () =>
+      onBoxWordsSent((sentIn, words) => {
+        if (sentIn !== persistedDraftOwnerRef.current) return;
+        if (messageRef.current.trim() !== words.trim()) return;
+        handleUserDraftEdit('');
+        writeComposerMessage('');
+      }),
+    [handleUserDraftEdit, writeComposerMessage],
+  );
 
   /**
    * A send the guard refused is parked in the store under its own fingerprint,
@@ -6111,6 +6109,15 @@ const ChatComposerNewComponent = ({
             aria-label={`${tChat('followUps.putBack', { defaultValue: 'Put in the message box' })}: ${deferredUnsentDraft}`}
           >
             {tChat('followUps.putBack', { defaultValue: 'Put in the message box' })}
+          </button>
+          <button
+            type="button"
+            onClick={removeDeferredDraft}
+            className={QUEUED_ROW_BUTTON_CLASS}
+            aria-label={`${tChat('followUps.remove', { defaultValue: 'Remove' })}: ${deferredUnsentDraft}`}
+            title={tChat('followUps.remove', { defaultValue: 'Remove' })}
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}

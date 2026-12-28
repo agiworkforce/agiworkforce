@@ -7,7 +7,7 @@ import { pageIsShown, useSignedOutNotice } from '@shared/components/SignedOutNot
 import { useNextPage } from '@shared/hooks/useNextPage';
 import { usePageWithoutAccount } from '@shared/hooks/usePageWithoutAccount';
 import { useSessionTimeout } from '@shared/hooks/useSessionTimeout';
-import { coverAccount, uncoverAccount } from '@shared/lib/account-cover';
+import { coverAccount, keepCoverUntilNextPage, uncoverAccount } from '@shared/lib/account-cover';
 import { authService } from '@shared/services/authentication-manager';
 import { useAuthStore } from '@shared/stores/authentication-store';
 import { onPageLoggedOut, pageAccountIsHeld } from '@shared/stores/page-account';
@@ -43,9 +43,9 @@ export function SessionTimeoutGuard() {
     onSessionExtended: () => {
       warnedRef.current = false;
     },
-    onTimeout: () => {
+    onTimeout: (sessionId) => {
       warnedRef.current = false;
-      signedOutNow();
+      signedOutNow(sessionId);
     },
   });
 
@@ -57,14 +57,16 @@ export function SessionTimeoutGuard() {
   );
   useNextPage(isTimedOut ? null : pageAfterLogOut);
   const hasLoggedOut = pageAfterLogOut !== null;
-  const isOver = usePageWithoutAccount({ leaving: isTimedOut || hasLoggedOut });
+  const pageAfterSession = usePageWithoutAccount({ leaving: isTimedOut || hasLoggedOut });
 
   // Takes over from `AccountCoverScript`, which can have set it before this ran.
-  const isCovered = isTimedOut || hasLoggedOut || isOver;
+  const isCovered = isTimedOut || hasLoggedOut || pageAfterSession !== null;
   const leftHereRef = useRef(false);
+  const isLeavingRef = useRef(false);
   useLayoutEffect(() => {
     leftHereRef.current = isLoggedOut || hasLoggedOut;
-  }, [hasLoggedOut, isLoggedOut]);
+    isLeavingRef.current = leftHereRef.current || pageAfterSession !== null;
+  }, [hasLoggedOut, isLoggedOut, pageAfterSession]);
   useLayoutEffect(() => {
     if (isCovered) {
       coverAccount();
@@ -73,10 +75,17 @@ export function SessionTimeoutGuard() {
     if (usedUpSessionId() === null) uncoverAccount({ accountStays: true });
     return undefined;
   }, [isCovered]);
+  useLayoutEffect(
+    () => () => {
+      if (isLeavingRef.current) keepCoverUntilNextPage();
+    },
+    [],
+  );
 
   if (isTimedOut) return <IdleAccountCover failed={logOutFailed} onRetry={forceLogout} />;
   if (hasLoggedOut) return <AccountCover title="Logging you out" />;
-  if (isOver) {
+  if (pageAfterSession === 'page-for-visitors') return <AccountCover title="You are logged out" />;
+  if (pageAfterSession === 'sign-in') {
     return <AccountCover title="You are logged out" reason="Taking you to the sign-in page." />;
   }
   return null;

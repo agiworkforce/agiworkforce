@@ -1,11 +1,20 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useUnreadConversations } from './use-unread-conversations';
+
+type NavigationModule = typeof import('next/navigation');
+
+const at = vi.hoisted(() => ({ pathname: '/chat/projects' }));
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<NavigationModule>()),
+  usePathname: () => at.pathname,
+}));
 
 const STORAGE_KEY = 'agi.sidebar.unreadConversationIds';
 
 beforeEach(() => {
+  at.pathname = '/chat/projects';
   window.localStorage.clear();
 });
 
@@ -50,5 +59,43 @@ describe('unread marks outlive the tab that made them', () => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(['c1', 7, null]));
     const { result } = renderHook(() => useUnreadConversations());
     expect(result.current.isUnread('c1')).toBe(true);
+  });
+});
+
+describe('opening a chat reads it', () => {
+  function pages() {
+    const view = renderHook(() => useUnreadConversations());
+    return {
+      ...view,
+      goTo: (pathname: string) => {
+        at.pathname = pathname;
+        view.rerender();
+      },
+    };
+  }
+
+  it.each(['/chat/c1', '/quick-ask/c1'])('clears the mark at %s and keeps the others', (path) => {
+    const { result, goTo } = pages();
+    act(() => result.current.toggleUnread('c1'));
+    act(() => result.current.toggleUnread('c2'));
+
+    goTo(path);
+
+    expect(result.current.isUnread('c1')).toBe(false);
+    expect(result.current.isUnread('c2')).toBe(true);
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe('["c2"]');
+  });
+
+  it('keeps a mark set in the open chat until it is opened again', () => {
+    const { result, goTo } = pages();
+    goTo('/chat/c1');
+    act(() => result.current.toggleUnread('c1'));
+    expect(result.current.isUnread('c1')).toBe(true);
+
+    goTo('/chat/projects');
+    expect(result.current.isUnread('c1')).toBe(true);
+
+    goTo('/chat/c1');
+    expect(result.current.isUnread('c1')).toBe(false);
   });
 });

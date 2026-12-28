@@ -50,6 +50,16 @@ import {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+/** What a request changes without the chat counting as used in workspace retention. */
+const NO_CHAT_ACTIVITY: ReadonlySet<string> = new Set([
+  'title',
+  'expectedTitle',
+  'pinned',
+  'activeLeafMessageId',
+  'draft',
+  'draftUpdatedAt',
+]);
+
 // The cached compaction summary is model-facing text written from this
 // conversation, so it goes when the conversation does rather than waiting for a
 // restore to hand it back.
@@ -114,13 +124,12 @@ type VersionedConversationRow = ChatConversationRow & {
   end_has_turns_below?: boolean;
 };
 
-function withoutVersion({
-  server_version,
+function withVersion({
   thread_has_gaps: _mended,
   end_has_turns_below: _passed,
   ...conversation
 }: VersionedConversationRow) {
-  return { conversation, version: server_version };
+  return { conversation, version: conversation.server_version };
 }
 
 async function handleGetConversation(request: NextRequest, context: RouteContext) {
@@ -175,7 +184,7 @@ async function handleGetConversation(request: NextRequest, context: RouteContext
   if (!versionedConversation) {
     throw createError.notFound('Conversation not found');
   }
-  const { conversation, version } = withoutVersion(versionedConversation);
+  const { conversation, version } = withVersion(versionedConversation);
   const transcriptVersion = messageVersions
     ? `${version}.${messageVersions.rows}.${messageVersions.versions}`
     : null;
@@ -456,13 +465,16 @@ async function handleUpdateConversation(request: NextRequest, context: RouteCont
     }
   }
 
+  // `updated_at` orders every list of chats and moves when a message is added, so
+  // nothing here moves it: `server_version`, which every write raises, tells other
+  // devices. `last_activity_at` keeps the change for workspace retention.
   const [updated] = await db.query<VersionedConversationRow>(
     `
       update web_conversations
       set
         title = coalesce($3, title),
         model = coalesce($4, model),
-        selected_route_id = case when $20::boolean then $21::text else selected_route_id end,
+        selected_route_id = case when $19::boolean then $20::text else selected_route_id end,
         project_id = case when $5::boolean then $6::text else project_id end,
         pinned = case
           when $11::boolean and $12::boolean then false
@@ -473,13 +485,13 @@ async function handleUpdateConversation(request: NextRequest, context: RouteCont
         archived = case when $11::boolean then $12::boolean else archived end,
         is_temporary = case when $13::boolean then $14::boolean else is_temporary end,
         active_leaf_message_id = case when $16::boolean then $17::uuid else active_leaf_message_id end,
-        updated_at = case when $18::boolean then updated_at else now() end
+        last_activity_at = case when $22::boolean then now() else last_activity_at end
       where id = $1
         and user_id = $2
         and organization_id is not distinct from $15
         and deleted_at is null
-        and ($19::bigint is null or server_version = $19::bigint)
-        and ($22::text is null or title = $22::text)
+        and ($18::bigint is null or server_version = $18::bigint)
+        and ($21::text is null or title = $21::text)
         and not (
           (
             $13::boolean and $14::boolean
@@ -511,14 +523,11 @@ async function handleUpdateConversation(request: NextRequest, context: RouteCont
       organizationId,
       hasActiveLeafUpdate,
       updates['activeLeafMessageId'] ?? null,
-      // Paging between variants is a choice about what to read, not a change to
-      // the conversation. Bumping the timestamp for it would reorder the
-      // sidebar every time someone looked at the other answer.
-      hasActiveLeafUpdate && Object.keys(updates).length === 1,
       expectedVersion,
       hasRouteSelectionUpdate,
       body.selectedRouteId ?? null,
       body.expectedTitle ?? null,
+      Object.keys(body).some((key) => !NO_CHAT_ACTIVITY.has(key)),
     ],
   );
 
@@ -539,7 +548,7 @@ async function handleUpdateConversation(request: NextRequest, context: RouteCont
         [id, userId, organizationId, body.expectedTitle],
       );
       if (unchanged) {
-        const kept = withoutVersion(unchanged);
+        const kept = withVersion(unchanged);
         const response = NextResponse.json({ conversation: kept.conversation });
         if (kept.version) response.headers.set('etag', versionEtag(kept.version));
         return response;
@@ -580,7 +589,7 @@ async function handleUpdateConversation(request: NextRequest, context: RouteCont
         [id, userId, organizationId],
       );
       if (current) {
-        const latest = withoutVersion(current);
+        const latest = withVersion(current);
         return preconditionFailedResponse(
           'This conversation changed since you loaded it. Reload it and apply your change again.',
           latest.conversation,
@@ -600,7 +609,7 @@ async function handleUpdateConversation(request: NextRequest, context: RouteCont
     }
   }
 
-  const { conversation, version } = withoutVersion(updated);
+  const { conversation, version } = withVersion(updated);
   const response = NextResponse.json({ conversation });
   if (version) response.headers.set('etag', versionEtag(version));
   return response;

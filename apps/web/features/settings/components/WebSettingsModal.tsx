@@ -22,6 +22,7 @@ import {
   buildSettingsHash,
   parseSettingsHash,
   replaceSettingsHash,
+  settingsHashNow,
   settingsHashForSection,
 } from '@/features/directory';
 import { LifeBuoy } from 'lucide-react';
@@ -268,7 +269,7 @@ export function WebSettingsModal({
   const handleSectionChange = useCallback((requested: string) => {
     const key = canonicalWebSettingsSection(requested);
     setActiveSection(key);
-    const next = settingsHashForSection(addressedWebSettingsSection(key), window.location.hash);
+    const next = settingsHashForSection(addressedWebSettingsSection(key), settingsHashNow());
     if (next !== null) replaceSettingsHash(next);
     setNavEpoch((epoch) => epoch + 1);
   }, []);
@@ -303,7 +304,7 @@ export function WebSettingsModal({
     const hash = next
       ? buildSettingsCustomConnectorHash()
       : buildSettingsHash(SETTINGS_SECTION_CONNECTORS);
-    if (hash && window.location.hash !== hash) replaceSettingsHash(hash);
+    if (hash && settingsHashNow() !== hash) replaceSettingsHash(hash);
   }, []);
 
   // The `__session` cookie is a short-lived JWT that only a document request

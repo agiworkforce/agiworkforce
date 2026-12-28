@@ -94,7 +94,11 @@ import {
   type MessageToolEntry,
 } from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
-import { ASSISTANT_CONTENT_CHANGED_REASON } from '@agiworkforce/cloud-contracts';
+import {
+  ASSISTANT_CONTENT_CHANGED_REASON,
+  readRunningChat,
+  type RunningChatReference,
+} from '@agiworkforce/cloud-contracts';
 import { useFastModeAllowanceStore } from '@shared/stores/fast-mode-allowance-store';
 import { readSelectedLocalModel } from '@features/desktop-host';
 import {
@@ -146,6 +150,7 @@ import { readChatHostContext } from '@/lib/device-steps/host-headers';
 import {
   AGENT_EVENT_SCHEMA_VERSION,
   createManagedCloudChatClient,
+  cancelRunOfStoppedSend,
   createManagedCloudAgentRunClient,
   ManagedCloudAgentRunHttpError,
   ManagedCloudChatHttpError,
@@ -208,7 +213,9 @@ import {
 } from '@/lib/chat-fallback-reason';
 import {
   IN_FLIGHT_TURN_RECHECK_MS,
+  IN_FLIGHT_TURN_STALL_DEADLINE_MS,
   TRANSCRIPT_REREAD_EVENT,
+  TURN_MAY_RUN_EVENT,
   announceInFlightTurnSettled,
   askWhetherTurnIsRunning,
   shouldAskWhetherTurnIsRunning,
@@ -268,6 +275,7 @@ import {
   researchAfterRunEnded,
   researchFromRunEvent,
 } from '@/features/chat/utils/research-plan';
+import { noteResearchPlanAsked } from '@/features/chat/lib/research-plan-decision';
 import {
   parseResearchPlanQuestions,
   parseResearchRunConfig,
@@ -419,6 +427,10 @@ interface SendMessageOptions {
     guidance?: string;
     /** The id the run's last plan event carried; without it the server counts a new run. */
     runId?: string;
+    /** The message of the plan this starts. The server refuses one that is no longer there. */
+    planMessageId?: string;
+    /** The person pressed Retry, or Start again on a cancelled plan; a plan's own Start never says so. */
+    retriesRun?: boolean;
   };
   workMode?: CloudWorkModeRequest;
   agiWorkGoal?: AgiWorkGoalInput;
@@ -527,6 +539,8 @@ class ChatApiError extends Error {
   questionSaved: boolean;
   /** The turn that runs answers this very question. */
   questionBeingAnswered: boolean;
+  /** On a refusal because the plan's answers are taken: a chat that takes one. */
+  runningChat: RunningChatReference | undefined;
 
   constructor(
     message: string,
@@ -541,6 +555,7 @@ class ChatApiError extends Error {
       alternativeModel?: string;
       questionSaved?: boolean;
       questionBeingAnswered?: boolean;
+      runningChat?: RunningChatReference;
     } = {},
   ) {
     super(message);
@@ -555,6 +570,7 @@ class ChatApiError extends Error {
     this.alternativeModel = options.alternativeModel;
     this.questionSaved = options.questionSaved === true;
     this.questionBeingAnswered = options.questionBeingAnswered === true;
+    this.runningChat = options.runningChat;
   }
 }
 
@@ -722,6 +738,7 @@ function readChatApiErrorPayload(
   alternativeModel?: string;
   questionSaved?: boolean;
   questionBeingAnswered?: boolean;
+  runningChat?: RunningChatReference;
 } {
   if (!payload || typeof payload !== 'object') {
     return { message: fallbackMessage };
@@ -745,6 +762,7 @@ function readChatApiErrorPayload(
     const retryAt = readRetryAt(errorBody['retry_at']);
     const freeLimit = readFreeLimit(errorBody['free_limit']);
     const alternativeModel = readString(errorBody['alternative_model']);
+    const runningChat = readRunningChat(errorBody);
     return {
       message: nestedMessage ?? topLevelMessage ?? fallbackMessage,
       code: nestedCode ?? topLevelCode,
@@ -755,6 +773,7 @@ function readChatApiErrorPayload(
       ...(alternativeModel ? { alternativeModel } : {}),
       ...(errorBody['question_saved'] === true ? { questionSaved: true } : {}),
       ...(errorBody['question_being_answered'] === true ? { questionBeingAnswered: true } : {}),
+      ...(runningChat ? { runningChat } : {}),
     };
   }
 
@@ -776,6 +795,7 @@ async function chatApiErrorFromResponse(
     alternativeModel,
     questionSaved,
     questionBeingAnswered,
+    runningChat,
   } = readChatApiErrorPayload(errorData, fallbackMessage);
   return new ChatApiError(message, {
     code,
@@ -788,6 +808,7 @@ async function chatApiErrorFromResponse(
     ...(alternativeModel ? { alternativeModel } : {}),
     ...(questionSaved ? { questionSaved } : {}),
     ...(questionBeingAnswered ? { questionBeingAnswered } : {}),
+    ...(runningChat ? { runningChat } : {}),
   });
 }
 
@@ -4297,6 +4318,9 @@ async function consumeStreamLeg(ctx: ConsumeStreamContext): Promise<StreamOutcom
               phase === 'complete' ||
               phase === 'error'
             ) {
+              if (phase === 'awaiting_approval') {
+                noteResearchPlanAsked(assistantMessageId, conversationId);
+              }
               currentResearch = {
                 ...currentResearch,
                 phase,
@@ -5225,7 +5249,7 @@ export function useChatStream(
     let stopped = false;
     let announcedSettled = false;
     let asking = false;
-    const readForRuns = new Set<string>();
+    const readForRuns = new Map<string, number>();
 
     const ask = async (): Promise<void> => {
       if (asking) return;
@@ -5298,18 +5322,24 @@ export function useChatStream(
       } else if (!activeRunsRef.current.get(conversationId as string)?.assistantMessageId) {
         activeRunsRef.current.delete(conversationId as string);
       }
-      // Another tab asked what is being answered, and this page has not read it. A chat that is
-      // loading is not read again, so it is read before it is shown as answering.
+      // What is being answered is not on this page: another tab asked it, or it replaces an
+      // earlier turn and is saved only once the answer begins. A chat that is loading is not read
+      // again, so it is read before it is shown as answering, for as long as an answer may take to
+      // begin.
+      const readAt = runId ? readForRuns.get(runId) : undefined;
       if (
         verdict === 'running' &&
         runId &&
         recovery.assistantMessageId &&
-        !readForRuns.has(runId) &&
+        (readAt === undefined ||
+          Date.now() - (recovery.startedAtMs ?? 0) < IN_FLIGHT_TURN_STALL_DEADLINE_MS) &&
         !holdsRow(conversationId as string, recovery.assistantMessageId) &&
         !questionOfRun(conversationId as string, runId)
       ) {
-        readForRuns.add(runId);
-        announceInFlightTurnSettled(conversationId as string);
+        if (readAt === undefined || Date.now() - readAt >= IN_FLIGHT_TURN_RECHECK_MS) {
+          readForRuns.set(runId, Date.now());
+          announceInFlightTurnSettled(conversationId as string);
+        }
         timer = setTimeout(() => void ask(), IN_FLIGHT_TURN_RECHECK_MS);
         return;
       }
@@ -5401,11 +5431,18 @@ export function useChatStream(
       const { conversationId } = (event as CustomEvent<InFlightTurnSettledDetail>).detail;
       if (conversationId === useChatStore.getState().activeConversationId) void ask();
     };
+    const askAfterReload = (event: Event): void => {
+      const { conversationId } = (event as CustomEvent<InFlightTurnSettledDetail>).detail;
+      runningElsewhereRef.current.add(conversationId);
+      askAfterReread(event);
+    };
     window.addEventListener(TRANSCRIPT_REREAD_EVENT, askAfterReread);
+    window.addEventListener(TURN_MAY_RUN_EVENT, askAfterReload);
     void ask();
     return () => {
       stopped = true;
       window.removeEventListener(TRANSCRIPT_REREAD_EVENT, askAfterReread);
+      window.removeEventListener(TURN_MAY_RUN_EVENT, askAfterReload);
       controller.abort();
       if (timer) clearTimeout(timer);
       if (!adopted) {
@@ -6030,6 +6067,11 @@ export function useChatStream(
                         ? { guidance: options.researchResume.guidance }
                         : {}),
                       ...researchRunIdField(options.researchResume, options.replacesMessageIds),
+                      // Sent again after an empty reply, the plan has already given way to it.
+                      ...(options.researchResume.planMessageId && !retriedEmptyTurn
+                        ? { plan_message_id: options.researchResume.planMessageId }
+                        : {}),
+                      ...(options.researchResume.retriesRun ? { retries_run: true as const } : {}),
                     }
                   : undefined,
               code_execution: options.codeExecution || undefined,
@@ -7024,10 +7066,33 @@ export function useChatStream(
         return;
       }
       setLoading(false, targetConversationId);
-      activeRunsRef.current.abandon(targetConversationId);
-      stopServerTurn({ kind: 'chat', id: targetConversationId });
+      const requestId = activeRunsRef.current.abandon(targetConversationId);
+      if (stopServerTurn({ kind: 'chat', id: targetConversationId }) || !requestId) return;
+      const session = captureSessionSnapshot();
+      if (!session) return;
+      // One of its own: the next message of the chat retires the one the stopped send had.
+      const lookup = createRequestAuthority(session);
+      void cancelRunOfStoppedSend(
+        createManagedCloudAgentRunClient({
+          getAuthToken: lookup.getToken,
+          fetchImpl: lookup.fetch,
+          decorateMutationHeaders: addCsrfHeaders,
+        }),
+        requestId,
+      )
+        .catch(() => {
+          if (lookup.isCurrent()) toast.error(CLOUD_STOP_UNCONFIRMED_MESSAGE);
+        })
+        .finally(() => lookup.retire());
     },
-    [stopStreaming, setLoading, abortConversation, invalidateRecovery, renewFollowedAuthority],
+    [
+      stopStreaming,
+      setLoading,
+      abortConversation,
+      invalidateRecovery,
+      renewFollowedAuthority,
+      captureSessionSnapshot,
+    ],
   );
 
   // A page holds several of these, and only the one that started a turn can end it: another would
@@ -8081,6 +8146,9 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
         isExecutingCode: false,
         isSearching: false,
         ...(errorCode ? { errorCode } : {}),
+        ...(error instanceof ChatApiError && error.runningChat
+          ? { runningChat: error.runningChat }
+          : {}),
         ...(currentActivity
           ? {
               agentActivity: finishAgentActivityLocally(currentActivity, {

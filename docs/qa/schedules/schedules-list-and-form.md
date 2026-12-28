@@ -42,7 +42,7 @@ First run: to confirm
 | 6 | Scroll to the bottom of the dialog | "Active after save" is on, with "Cancel" and "Create task" under it | 2 s |
 | 7 | Scroll to "Run at" | An empty date and time field with "In the time zone below. Ambiguous daylight-saving times are rejected." | 2 s |
 | 8 | Type tomorrow's date and 09:00 in "Run at" | The field shows that date and time | 2 s |
-| 9 | Click "Create task" | The button says "Saving…", then the dialog closes, "Task created." stands above the list and a line "QA short" says "Next run" with the day and time, with a switch and three dots at its right | 10 s |
+| 9 | Click "Create task" | The button says "Saving…", then the dialog closes, "Task created." stands above the list and a line "QA short" says "Next run" with the weekday and time (the date when it is a week or more away), with a switch and three dots at its right | 10 s |
 | 10 | Click the name "QA short" | The line opens: the instructions, then "Timing", "Time zone", "Next run", "Last run" with "Not yet", "Runs" with 0, "Credits" and "Model" with "Auto" | 2 s |
 | 11 | Click the three dots ("More actions for QA short") | A menu with "Run now", "Latest result", "Run history", "Edit", "Share", "Notification settings" and, under a line, "Delete" in red | 2 s |
 | 12 | Click "Run now" | A turning ring with "Running" in the line, then "The task finished." above the list | 30 s |

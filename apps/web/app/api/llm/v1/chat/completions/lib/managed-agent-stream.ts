@@ -2,6 +2,7 @@ import 'server-only';
 
 import { logger } from '@/lib/logger';
 import {
+  absorbedTurnCost,
   accumulateObservedProviderUsage,
   finalizeObservedManagedUsage,
   observedTurnCost,
@@ -13,6 +14,7 @@ import type { GenerationAttempt } from '@/lib/services/generation-attempt';
 import { classifyError } from '@agiworkforce/provider-runtime';
 import { buildCpstUsageFields } from '@/lib/cpst-telemetry';
 import { settleFreeTrialRequest } from '@/lib/services/free-trial-service';
+import { observeFreeLaneSettlement } from '@/lib/services/free-lane/runtime-state-service';
 import {
   recordCloudAgentRunSettledUsage,
   transitionCloudAgentRun,
@@ -54,6 +56,7 @@ import {
   type PersistedTurnResearch,
 } from './assistant-turn-research';
 import type { ProposedResearchPlan } from './research-loop';
+import { failureIsUncharged } from './turn-charge';
 import { isEmptyTurnOutput } from './turn-completeness';
 import { recordResearchRunSettledCost } from '@/lib/services/research-report-settlement';
 import type { PersistedResearchReport } from '@/lib/services/research-report-service';
@@ -235,7 +238,9 @@ export function buildManagedAgentStream(
   };
 
   const persistTurn = async (outcome: 'completed' | 'failed' | 'cancelled'): Promise<void> => {
-    if (!persistable || turnPersisted || !input.userId) return;
+    if (!persistable || turnPersisted || !input.userId || input.processed.replacingQuestion) {
+      return;
+    }
     turnPersisted = true;
     const serving = input.getServingRequest?.() ?? input.processed;
     const sources = sourceCollector.snapshot();
@@ -320,7 +325,7 @@ export function buildManagedAgentStream(
   // Runs whether or not this leg wrote the row: a client that saves its own
   // turn may already have written it, and the run is cancelled only by now.
   const recordPersonStop = async (): Promise<void> => {
-    if (!input.runJournal) return;
+    if (!input.runJournal || input.processed.replacingQuestion) return;
     await recordStoppedRunAssistantTurn({
       userId: input.runJournal.userId,
       organizationId: input.processed.organizationId ?? null,
@@ -449,6 +454,14 @@ export function buildManagedAgentStream(
     if (settled) return;
     const serving = servingRequest();
     if (outcome === 'cancelled') recordStoppedTurnUsage(serving);
+    // A block settles on what the provider reported, as it does on every path.
+    const uncharged =
+      outcome === 'failed' &&
+      !declinedBeforeContent &&
+      failureIsUncharged(
+        input.processed,
+        reportedFailure ? reportedFailureCode : lastErrorEvent?.code,
+      );
     if (input.processed.managedUsage) {
       const finalization = await finalizeObservedManagedUsage({
         reservation: input.processed.managedUsage,
@@ -458,6 +471,7 @@ export function buildManagedAgentStream(
         reason,
         cancelled: outcome !== 'completed',
         stopped: outcome === 'cancelled',
+        ...(uncharged ? { uncharged } : {}),
         attempt,
         cpst: buildCpstUsageFields(serving, {
           billingOutcome: outcome === 'completed' ? 'completed' : 'failed',
@@ -480,7 +494,7 @@ export function buildManagedAgentStream(
         attempt,
         provider: serving.provider,
         model: serving.chatRequest.model,
-        cost: observedTurnCost(input.usage, {
+        cost: (uncharged ? absorbedTurnCost : observedTurnCost)(input.usage, {
           provider: serving.provider,
           model: serving.chatRequest.model,
         }),
@@ -495,6 +509,13 @@ export function buildManagedAgentStream(
         },
       });
       await recordRunUsage(null, input.processed.freeTrial.requestId);
+    }
+    if (serving.freeLane && input.usage.providerCalls > 0) {
+      observeFreeLaneSettlement({
+        routeId: serving.freeLane.dispatchedRouteId,
+        usage: { inputTokens: input.usage.inputTokens, outputTokens: input.usage.outputTokens },
+        succeeded: outcome === 'completed',
+      });
     }
     settled = true;
   };
@@ -592,7 +613,7 @@ export function buildManagedAgentStream(
           unbilledText = '';
           unbilledSinceProviderCalls = input.usage.providerCalls;
         }
-        unbilledText += textDelta;
+        if (!input.processed.pageRepairAbsorbed) unbilledText += textDelta;
         if (persistable) {
           assistantText += textDelta;
           sourceCollector.ingestWireBytes(next.value);

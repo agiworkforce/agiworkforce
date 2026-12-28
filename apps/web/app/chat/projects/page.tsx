@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ProjectGallery } from '@agiworkforce/unified-chat';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ProjectGallery, useProjectCardFocus } from '@agiworkforce/unified-chat';
 import type { Project } from '@agiworkforce/unified-chat';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CreateProjectDialog } from '@features/chat/components/dialogs/CreateProjectDialog';
@@ -106,6 +106,14 @@ export default function ProjectsPage() {
     [projects],
   );
   const displayProjects = showArchived ? archivedProjects : sortedProjects;
+  const cardsRef = useRef<HTMLElement | null>(null);
+  const archivedToggleRef = useRef<HTMLButtonElement | null>(null);
+  const sortRef = useRef<HTMLButtonElement | null>(null);
+  const cardLeaves = useProjectCardFocus(
+    displayProjects,
+    cardsRef,
+    () => archivedToggleRef.current ?? sortRef.current,
+  );
 
   const handleArchiveProjectServer = useCallback(
     async (project: Project) => {
@@ -182,6 +190,7 @@ export default function ProjectsPage() {
               <>
                 {(showArchived || archivedProjects.length > 0) && (
                   <Button
+                    ref={archivedToggleRef}
                     variant="outline"
                     data-testid="projects-show-archived-btn"
                     className="pointer-coarse:min-h-11"
@@ -194,6 +203,7 @@ export default function ProjectsPage() {
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
+                      ref={sortRef}
                       variant="outline"
                       data-testid="projects-sort-btn"
                       className="pointer-coarse:min-h-11"
@@ -244,7 +254,7 @@ export default function ProjectsPage() {
             }
           />
 
-          <section style={{ minHeight: 320 }}>
+          <section ref={cardsRef} style={{ minHeight: 320 }}>
             {projectStatus === 'loading' || projectStatus === 'idle' ? (
               <div
                 role="status"
@@ -348,6 +358,7 @@ export default function ProjectsPage() {
             onUpdate={(id, updates) => updateProject(id, updates)}
             onDuplicated={addProject}
             onDelete={(id) => {
+              cardLeaves(id);
               removeProject(id);
               setEditProject(null);
             }}

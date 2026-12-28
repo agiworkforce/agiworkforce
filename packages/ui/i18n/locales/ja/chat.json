@@ -315,7 +315,10 @@
       "feedbackWaiting": "送信待ちのフィードバック",
       "removeScreenshot": "スクリーンショットを削除",
       "planAndAbove": "{{plan}} 以上"
-    }
+    },
+    "leftChatUnsent": "ファイルのアップロード中にチャットを離れたため、メッセージは送信されませんでした。文章とファイルはそのチャットの入力欄に戻っています。",
+    "leftNewChatUnsent": "ファイルのアップロード中にチャットを離れたため、メッセージは送信されませんでした。文章とファイルは新しいチャットの入力欄に戻っています。",
+    "openLeftChat": "開く"
   },
   "bubble": {
     "assistantSaid": "AGIの発言:",
@@ -386,7 +389,8 @@
     "searching": "ウェブを検索中",
     "sourceMany": "{{n}} 件の情報源",
     "sourceOne": "{{n}} 件の情報源",
-    "synthesizing": "レポートを作成中"
+    "synthesizing": "レポートを作成中",
+    "planNotCancelled": "プランをキャンセルできませんでした。接続を確認して、もう一度お試しください。"
   },
   "stats": {
     "billableTotal": "請求対象の合計",
@@ -923,6 +927,8 @@
     "copyLink": "リンクをコピー",
     "copyMarkdown": "Markdown としてコピー",
     "duplicate": "複製",
+    "duplicated": "チャットを複製しました",
+    "duplicateFailed": "チャットを複製できませんでした",
     "editInstructions": "チャットの指示を編集",
     "export": "エクスポート",
     "exportMarkdown": "Markdown",

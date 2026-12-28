@@ -136,9 +136,9 @@ describe('BrowserPairingSection', () => {
     render(<BrowserPairingSection />);
 
     const steps = await screen.findByText(/Nothing has asked to pair yet/u);
-    expect(steps).toHaveTextContent(BROWSER_PAIRING_LABELS.menuItem);
-    expect(steps).toHaveTextContent(BROWSER_PAIRING_LABELS.pair);
-    expect(screen.queryByText(/Connect to Desktop/u)).not.toBeInTheDocument();
+    for (const label of Object.values(BROWSER_PAIRING_LABELS)) {
+      expect(steps).toHaveTextContent(label);
+    }
   });
 
   it('says a pairing is waiting and where its code is, without showing a code', async () => {

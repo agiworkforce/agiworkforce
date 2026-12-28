@@ -1,6 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import Home from './page';
+
+type NavigationModule = typeof import('next/navigation');
+
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<NavigationModule>()),
+  useRouter: () => ({ replace: vi.fn() }),
+}));
 
 function serverRender(): HTMLElement {
   const page = document.createElement('div');

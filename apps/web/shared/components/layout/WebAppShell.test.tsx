@@ -280,6 +280,9 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
           <button type="button" onClick={props.onNewChat}>
             New chat
           </button>
+          <button type="button" onClick={props.onProjectCreate}>
+            New project
+          </button>
           {props.onRetryLoad && (
             <button type="button" onClick={props.onRetryLoad}>
               Retry
@@ -501,6 +504,7 @@ const temporaryChatState = vi.hoisted(() => ({
 vi.mock('@shared/stores/web-chat-store', () => {
   const state = {
     updateConversation: vi.fn(),
+    conversations: [],
     loadingConversationIds: [],
     streamingConversationIds: [],
     workModeByConversation: {},
@@ -725,6 +729,29 @@ describe('WebAppShell responsive navigation', () => {
     expect(screen.getByRole('button', { name: 'Account menu for Demo, Free' })).toBeInTheDocument();
     expect(screen.getByText('signed-in@example.com')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Account menu for User' })).toBeNull();
+  });
+
+  it('keeps the name of a known account while its plan is read again', () => {
+    shellState.auth.user = null;
+    providerState.user = {
+      id: 'user-1',
+      fullName: 'Ada Lovelace',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      username: null,
+      email: 'signed-in@example.com',
+      emails: ['signed-in@example.com'],
+    };
+    shellState.billing.isLoading = true;
+
+    render(
+      <WebAppShell>
+        <main>content</main>
+      </WebAppShell>,
+    );
+
+    expect(screen.getByRole('button', { name: /^Account menu for Ada Lovelace/ })).toBeVisible();
+    expect(screen.queryByRole('status', { name: 'Loading account' })).toBeNull();
   });
 
   it('renders honest loading chrome while account and conversations hydrate', () => {

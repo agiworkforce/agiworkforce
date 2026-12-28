@@ -47,7 +47,9 @@ steps between variants, and a variant can be deleted from there.
 Open the three dots under a message and choose **Branch conversation from here**.
 A new conversation opens holding everything up to and including that message, and
 the chat you branched from stays as it was. **Duplicate** in the conversation title menu does
-the same from the last message, so it copies the whole thread.
+the same from the last message, so it copies the whole thread. The new chat is
+named after the old one with "(branch)" or "(copy)" behind it, and the next ones
+are counted, as in "(copy 2)".
 
 A message that has been branched shows a branch pager, which steps between the
 conversations that share it. While a branch is being created the control reads
@@ -57,10 +59,11 @@ limit the request is refused and the message says which.
 
 ## Rename, archive and delete
 
-The conversation title menu renames a chat. Archiving moves it out of the
-sidebar without deleting anything, and Settings holds an **Archived chats** list
-that restores a chat or moves it to **Recently deleted**. A deleted chat stays
-there for 30 days, so you can restore it, and is then deleted for good.
+The conversation title menu renames a chat, which keeps its place in the list.
+Archiving moves it out of the sidebar without deleting anything, and Settings
+holds an **Archived chats** list that restores a chat or moves it to **Recently
+deleted**. A deleted chat stays there for 30 days, so you can restore it, and is
+then deleted for good.
 
 ## Change the theme and appearance
 

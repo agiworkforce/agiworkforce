@@ -439,7 +439,7 @@
       "versions": [
         {
           "date": "2026-12-25",
-          "summary": "Cloud now runs on a server we operate ourselves in the United States. The page says what protects it (an encrypted disk, no port open to the internet, backups encrypted before they leave) and what does not: it is one server, not in a commercial data centre, with no second one to take over; up to one day of data can be lost; Cloudflare can technically see traffic as it passes; and the founder, who runs the server, could open the database directly. No certificate covers this server. The file storage row is corrected: new uploads and generated files go to a private bucket.",
+          "summary": "Cloud now runs on a server we operate ourselves in the United States. The page says what protects it (an encrypted disk, no port open to the internet, backups encrypted before they leave) and what does not: it is one server, not in a commercial data centre, with no second one to take over; up to one day of data can be lost; Cloudflare can technically see traffic as it passes; and the founder, who runs the server, could open the database directly. No certificate covers this server. The file storage row is corrected: new uploads and generated files go to a private bucket. The log of staff access to a workspace is described as it is: it holds requests, decisions and reads, not views from which the content was left out, and our check of it does not show every change.",
           "status": "current",
           "published": null
         },
@@ -624,7 +624,7 @@
       "versions": [
         {
           "date": "2026-12-25",
-          "summary": "Six rows change because Cloud now runs on a server we operate ourselves: business continuity and the two documents behind it, production access, DPDP data residency and Cloud maturity. They say it is one server with no second one, that up to one day of data can be lost, that the founder can open the database directly, and that no certificate covers the server.",
+          "summary": "Six rows change because Cloud now runs on a server we operate ourselves: business continuity and the two documents behind it, production access, DPDP data residency and Cloud maturity. They say it is one server with no second one, that up to one day of data can be lost, that the founder can open the database directly, and that no certificate covers the server. The production access row also no longer says that refused reads are logged or that a workspace can verify the log itself, and it says which changes our check of the log does not show.",
           "status": "current",
           "published": null
         },

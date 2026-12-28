@@ -107,6 +107,7 @@ describe('conversation branch service', () => {
       .mockResolvedValueOnce([sourceConversation])
       .mockResolvedValueOnce([{ id: '0190a000-0000-7000-8000-0000000000bb' }])
       .mockResolvedValueOnce([{ sibling_count: 0, group_count: 0 }])
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([targetConversation])
       .mockResolvedValueOnce([
         {
@@ -137,7 +138,7 @@ describe('conversation branch service', () => {
     expect(query.mock.calls[0]![0]).toContain('target.organization_id');
     expect(query.mock.calls[0]![0]).toContain('target.selected_route_id');
     expect(query.mock.calls[1]![0]).toContain('selected_route_id');
-    const [targetSql, targetParams] = query.mock.calls[4]!;
+    const [targetSql, targetParams] = query.mock.calls[5]!;
     expect(targetSql).toContain('returning id,');
     expect(targetSql).toContain('organization_id');
     expect(targetSql).toContain('selected_route_id');
@@ -151,7 +152,7 @@ describe('conversation branch service', () => {
       'user-1',
     ]);
 
-    const [copySql, copyParams] = query.mock.calls[5]!;
+    const [copySql, copyParams] = query.mock.calls[6]!;
     expect(copySql).toContain('row_number() over');
     expect(copySql).toContain('with recursive lineage');
     expect(copySql).toContain('ancestor.id = lineage.parent_id');
@@ -201,6 +202,7 @@ describe('conversation branch service', () => {
       .mockResolvedValueOnce([{ ...sourceConversation, google_user_data_at: marker }])
       .mockResolvedValueOnce([{ id: '0190a000-0000-7000-8000-0000000000bb' }])
       .mockResolvedValueOnce([{ sibling_count: 0, group_count: 0 }])
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([targetConversation])
       .mockResolvedValueOnce([]);
     execute.mockResolvedValue(1);
@@ -212,7 +214,7 @@ describe('conversation branch service', () => {
     });
 
     expect(query.mock.calls[1]![0]).toContain('google_user_data_at');
-    const [insertSql, insertParams] = query.mock.calls[4]!;
+    const [insertSql, insertParams] = query.mock.calls[5]!;
     expect(insertSql).toContain('insert into public.web_conversations');
     expect(insertSql).toContain('google_user_data_at');
     expect(insertSql).toMatch(/activated_at\)\s+values \(.*, now\(\)\)/);
@@ -243,6 +245,7 @@ describe('conversation branch service', () => {
       ])
       .mockResolvedValueOnce([{ id: '0190a000-0000-7000-8000-0000000000bb' }])
       .mockResolvedValueOnce([{ sibling_count: 0, group_count: 0 }])
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([targetConversation])
       .mockResolvedValueOnce([]);
     execute.mockResolvedValue(1);
@@ -253,7 +256,7 @@ describe('conversation branch service', () => {
       requestId: targetConversation.id,
     });
 
-    const [insertSql, insertParams] = query.mock.calls[4]!;
+    const [insertSql, insertParams] = query.mock.calls[5]!;
     expect(insertSql).toContain('insert into public.web_conversations');
     expect(insertParams[4]).toBeNull();
     expect(insertParams[5]).toBe(true);
@@ -272,6 +275,7 @@ describe('conversation branch service', () => {
       .mockResolvedValueOnce([{ ...sourceConversation, project_id: 'project-1' }])
       .mockResolvedValueOnce([{ id: '0190a000-0000-7000-8000-0000000000bb' }])
       .mockResolvedValueOnce([{ sibling_count: 0, group_count: 0 }])
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([targetConversation])
       .mockResolvedValueOnce([]);
     execute.mockResolvedValue(1);
@@ -282,7 +286,7 @@ describe('conversation branch service', () => {
       requestId: targetConversation.id,
     });
 
-    expect(query.mock.calls[4]![1]![4]).toBe('project-1');
+    expect(query.mock.calls[5]![1]![4]).toBe('project-1');
   });
 
   it('returns the first target for an idempotent retry without writing again', async () => {

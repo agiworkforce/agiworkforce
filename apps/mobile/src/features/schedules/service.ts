@@ -1,4 +1,5 @@
 import { api } from '@/services/api';
+import { workspaceHeaders, workspaceScopeOf } from '@/services/workspaceScope';
 import { FEATURES } from '@/lib/v1FeatureFlags';
 import * as Crypto from 'expo-crypto';
 import {
@@ -157,6 +158,16 @@ export async function fetchSchedules(): Promise<Schedule[]> {
 
 export interface ScheduleWithdrawalOptions {
   withdrawalControl?: boolean;
+  /** The workspace of the schedules. Left out, it is the one the account has selected. */
+  organizationId?: string | null;
+}
+
+function withdrawalRequest({ organizationId }: ScheduleWithdrawalOptions) {
+  const headers = workspaceHeaders(workspaceScopeOf(organizationId));
+  return {
+    withdrawalControl: true,
+    ...(Object.keys(headers).length > 0 ? { headers } : {}),
+  } as const;
 }
 
 export async function fetchSchedulePage(
@@ -170,7 +181,7 @@ export async function fetchSchedulePage(
   });
   const path = `${MANAGED_CLOUD_SCHEDULES_PATH}?${query.toString()}`;
   const value = options.withdrawalControl
-    ? await api.get<unknown>(path, { withdrawalControl: true })
+    ? await api.get<unknown>(path, withdrawalRequest(options))
     : await api.get<unknown>(path);
   const data = parseResponse(
     ManagedCloudScheduleListResponseSchema,
@@ -229,7 +240,7 @@ export async function toggleSchedule(
     ? await api.patch<unknown>(
         managedCloudSchedulePath(id),
         { isActive },
-        { withdrawalControl: true },
+        withdrawalRequest(options),
       )
     : await api.patch<unknown>(managedCloudSchedulePath(id), {
         isActive,

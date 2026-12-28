@@ -1,5 +1,12 @@
 import { clerkSessionEnded, clerkSessionId } from '@/lib/clerk-session';
+import { withdrawNoticesOfEndedSession } from '@shared/lib/ended-session-notice';
 import { logger } from '@shared/lib/logger';
+import {
+  forgetSessionOver,
+  onSessionOver,
+  personIsLoggingOut,
+  personLoggedOut,
+} from './session-over';
 
 /**
  * What is remembered about the signed-in session while it lives, to tell afterwards whether it came
@@ -80,6 +87,8 @@ function writeNote(note: SessionNote): void {
 }
 
 export function noteSignedInAccount(accountId: string): void {
+  withdrawNoticesOfEndedSession();
+  forgetSessionOver();
   setEndedWhileShown(false);
   endIsExplained = false;
   const note = readNote();
@@ -175,7 +184,7 @@ export function usedUpSessionId(): string | null {
 
 /** This page was showing an account when its session was found to be over, and the person did not end it here. */
 export function noteSessionEndedWhileShown(): void {
-  tellEndedWhileShown(!endIsExplained);
+  tellEndedWhileShown(!sessionEndIsExplained());
 }
 
 /**
@@ -189,13 +198,24 @@ export function noteSessionEndExplained(): void {
   tellEndedWhileShown(false);
 }
 
-export function takeSessionEndedWhileShown(): boolean {
-  let ended = endedWhileShown;
+/** Also for a page that opened after the person logged out in another tab. */
+export function sessionEndIsExplained(): boolean {
+  return endIsExplained || personIsLoggingOut();
+}
+
+/** Whether the end waits to be told on the sign-in page. */
+export function hasSessionEndedWhileShown(): boolean {
+  if (endedWhileShown) return true;
   try {
-    ended ||= window.sessionStorage.getItem(ENDED_WHILE_SHOWN_KEY) !== null;
+    return window.sessionStorage.getItem(ENDED_WHILE_SHOWN_KEY) !== null;
   } catch {
     logger.debug('Could not read whether the session ended on the page before');
+    return false;
   }
+}
+
+export function takeSessionEndedWhileShown(): boolean {
+  const ended = hasSessionEndedWhileShown();
   setEndedWhileShown(false);
   return ended;
 }
@@ -242,4 +262,10 @@ export function sessionReachedItsEnd(accountId: string, now: number): boolean {
     typeof note.idleLimitMs === 'number' && activity !== null ? activity + note.idleLimitMs : null,
   ];
   return ends.some((end) => end !== null && now >= end - TOLERANCE_MS);
+}
+
+if (typeof window !== 'undefined') {
+  onSessionOver(() => {
+    if (personLoggedOut()) noteSessionEndExplained();
+  });
 }

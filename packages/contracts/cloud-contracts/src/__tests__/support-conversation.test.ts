@@ -17,7 +17,7 @@ import {
   TICKET_STATUSES,
   TICKET_STATUS_LABEL,
   TICKET_STATUS_MEANING,
-  canTransition,
+  canDeskTransition,
   isSupportKnownEventType,
   parseSupportEventPayload,
   supportCaseCustomerStatus,
@@ -49,8 +49,16 @@ describe('customer case status', () => {
       expect(TICKET_STATUS_MEANING[status]).toBeTruthy();
     }
     expect(OPEN_TICKET_STATUSES).toContain('awaiting_customer');
-    expect(canTransition('awaiting_customer', 'in_progress')).toBe(true);
-    expect(canTransition('closed', 'awaiting_customer')).toBe(false);
+  });
+
+  it('lets the desk move a case anywhere but where it is, and back to open only once it is finished', () => {
+    const offered = (from: (typeof TICKET_STATUSES)[number]) =>
+      TICKET_STATUSES.filter((to) => canDeskTransition(from, to));
+    expect(offered('open')).toEqual(['in_progress', 'awaiting_customer', 'resolved', 'closed']);
+    expect(offered('in_progress')).toEqual(['awaiting_customer', 'resolved', 'closed']);
+    expect(offered('awaiting_customer')).toEqual(['in_progress', 'resolved', 'closed']);
+    expect(offered('resolved')).toEqual(['open', 'in_progress', 'awaiting_customer', 'closed']);
+    expect(offered('closed')).toEqual(['open', 'in_progress', 'awaiting_customer', 'resolved']);
   });
 
   it('treats a legacy waiting or connected row as an active conversation', () => {

@@ -169,11 +169,7 @@ function restoreTurnTrust(processed: ProcessedRequest, request: Record<string, u
     (processed.turnAttachments ?? []).length > 0 ||
     processed.largeFileTurn !== undefined;
   if (untrusted) processed.untrustedContextPresent = true;
-  storeTurnTrust(processed, {
-    untrusted,
-    shownUrls: snapshot?.shownUrls ?? [],
-    ...(snapshot?.searchUrls ? { searchUrls: snapshot.searchUrls } : {}),
-  });
+  storeTurnTrust(processed, { ...snapshot, untrusted, shownUrls: snapshot?.shownUrls ?? [] });
 }
 
 /**

@@ -305,6 +305,7 @@
     },
     "rateLimitWait": "Dieses Modell erhält gerade zu viele Anfragen. Versuchen Sie es in {{wait}} erneut oder wechseln Sie zu einem anderen Modell, falls Ihr Tarif eines enthält.",
     "incomplete": "Dieser Schritt wurde nicht abgeschlossen. Es kam keine Antwort.",
+    "cutOff": "Diese Antwort wurde abgebrochen.",
     "unanswered": "Diese Nachricht wurde nicht beantwortet. Versuchen Sie es erneut, um sie noch einmal zu senden.",
     "safetyDeclined": "Dabei kann ich nicht helfen.",
     "safetyStopped": "Diese Antwort wurde hier gestoppt.",
@@ -340,7 +341,8 @@
       "minutes_other": "etwa {{count}} Minuten",
       "hours_one": "etwa {{count}} Stunde",
       "hours_other": "etwa {{count}} Stunden"
-    }
+    },
+    "openRunningChat": "Diesen Chat öffnen"
   },
   "friendly": {
     "pageOutdated": {

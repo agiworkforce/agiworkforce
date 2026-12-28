@@ -108,6 +108,20 @@ Shown on: 205 pages (95 account, 4 chat, 106 public).
 | `className` | `string` |  |
 | `children` | `ReactNode` | required |
 
+### EndedSessionSignIn
+
+For the pages for visitors at whose address a signed-in browser gets the product.
+
+File: [`EndedSessionSignIn.tsx`](../../../apps/web/shared/components/EndedSessionSignIn.tsx). Imported by 3 files of the web app. Tested in `__tests__/EndedSessionSignIn.test.tsx`.
+
+Used in: `app/agi-code/page.tsx`, `app/agi-work/page.tsx`, `app/page.tsx`.
+
+Shown on: `/`, `/agi-code`, `/agi-work`.
+
+Built from: the package `next/navigation`.
+
+No props.
+
 ### GoogleAnalytics
 
 File: [`GoogleAnalytics.tsx`](../../../apps/web/shared/components/GoogleAnalytics.tsx). Imported by 1 file of the web app. Tested in `__tests__/CookieConsent.test.tsx`.
@@ -178,7 +192,7 @@ Described in: [implementation.md](../../../docs/architecture/web-frontend/implem
 
 ### OtherDevicesNotice
 
-On the sign-in page: what "Log out everywhere" could not confirm, until the person closes it.
+On the sign-in page: what "Log out everywhere" could not confirm, until the person closes it or somebody signs in.
 
 File: [`OtherDevicesNotice.tsx`](../../../apps/web/shared/components/OtherDevicesNotice.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/settings/sections/SecuritySection.sessions.test.tsx`.
 
@@ -372,7 +386,7 @@ No props.
 
 For the pages a sign-out leads to, where `SessionTimeoutGuard` is not mounted.
 
-File: [`SignedOutNotice.tsx`](../../../apps/web/shared/components/SignedOutNotice.tsx). Imported by 2 files of the web app. No test imports it.
+File: [`SignedOutNotice.tsx`](../../../apps/web/shared/components/SignedOutNotice.tsx). Imported by 2 files of the web app. Tested in `__tests__/SessionTimeoutGuard.test.tsx`.
 
 Used in: `app/login/AuthEntryScreen.tsx`, `app/page.tsx`.
 
@@ -662,7 +676,7 @@ Described in: [information-architecture.md](../../../docs/architecture/web-front
 
 Mounted once for the app: the account menu that asks has closed by the time the answer comes.
 
-File: [`LogoutConfirmation.tsx`](../../../apps/web/shared/components/layout/LogoutConfirmation.tsx). Imported by 2 files of the web app. Tested in `__tests__/LogoutConfirmation.test.tsx`.
+File: [`LogoutConfirmation.tsx`](../../../apps/web/shared/components/layout/LogoutConfirmation.tsx). Imported by 2 files of the web app. Tested in `__tests__/LogoutConfirmation.slow-check.test.tsx`, `__tests__/LogoutConfirmation.test.tsx`.
 
 Used in: `app/ProductRuntimeProviders.tsx`, `app/login/complete/TermsReviewSignOut.tsx`.
 
@@ -696,7 +710,7 @@ Used in: `app/chat/agents/[id]/edit/page.tsx`, `app/chat/agents/[id]/page.tsx`, 
 
 Shown on: 35 pages (10 account, 25 chat).
 
-Built from: `AccountFooter`, `AccountFooterProvider`, `AccountMenuItems`, `ComposerFeedbackDialog`, `CreateProjectDialog`, `DesktopUpdateReadyRow`, `GlobalSearchDialog`, `KeyboardShortcutsDialog` and 8 more; the hooks `useAgentNavPins`, `useAuthStore`, `useBillingStore`, `useBoundedWait`, `useChatStore`, `useConfirmAction` and 22 more; the package `next/navigation`.
+Built from: `AccountFooter`, `AccountFooterProvider`, `AccountMenuItems`, `ComposerFeedbackDialog`, `CreateProjectDialog`, `DesktopUpdateReadyRow`, `GlobalSearchDialog`, `KeyboardShortcutsDialog` and 8 more; the hooks `useAgentNavPins`, `useAuthStore`, `useBillingStore`, `useBoundedWait`, `useChatStore`, `useConfirmAction` and 23 more; the package `next/navigation`.
 
 Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [implementation.md](../../../docs/architecture/web-frontend/implementation.md), [overview.md](../../../docs/architecture/web-frontend/overview.md), [pages-account-work.md](../../../docs/architecture/web-frontend/pages-account-work.md), [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md).
 

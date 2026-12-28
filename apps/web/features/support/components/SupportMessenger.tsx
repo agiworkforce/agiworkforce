@@ -9,16 +9,20 @@ import type {
   SupportCaseCategory,
   SupportConversationView,
 } from '@agiworkforce/cloud-contracts/support';
+import { clerkSessionEnded, subscribeToClerkSessionChange } from '@/lib/clerk-session';
 import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { useSupportConversations } from '../hooks/useSupportConversations';
 import { useSupportThread } from '../hooks/useSupportThread';
 import {
   clearMessengerRequest,
   showMessengerView,
+  type MessengerSessionEnd,
   type MessengerView,
 } from '../lib/messenger-store';
 import { MessengerConversation } from './MessengerConversation';
 import { MessengerConversationList, MessengerHome } from './MessengerHome';
+import { MessengerSessionEnded } from './MessengerMissing';
+import { MessengerSession } from './MessengerSession';
 import styles from './Messenger.module.css';
 
 export const MESSENGER_TITLE = `${COMPANY_SITE_NAME} Support`;
@@ -46,6 +50,7 @@ export function SupportMessenger({
   panelId,
   view,
   requestCategory,
+  sessionEnd,
   narrow,
   coarsePointer,
   signedIn,
@@ -54,12 +59,15 @@ export function SupportMessenger({
   accessToken,
   linkMode,
   openArticlesInNewTab,
+  nonce,
   onClose,
 }: {
   panelId: string;
   view: MessengerView;
   /** Set when something outside opened the messenger on a request for a person. */
   requestCategory: SupportCaseCategory | null;
+  /** How the session of the account whose view this was ended. */
+  sessionEnd: MessengerSessionEnd | null;
   narrow: boolean;
   coarsePointer: boolean;
   /** Null while the server has not said. */
@@ -71,6 +79,7 @@ export function SupportMessenger({
   /** Opened from an email link: reading and replying only. */
   linkMode: boolean;
   openArticlesInNewTab: boolean;
+  nonce: string;
   onClose: () => void;
 }) {
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -89,14 +98,24 @@ export function SupportMessenger({
 
   const thread = useSupportThread({
     conversationId,
-    active: inConversation,
+    active: inConversation && !sessionEnd,
     surface,
     accessToken,
     onConversationCreated: useCallback((id: string) => {
       showMessengerView({ kind: 'conversation', conversationId: id });
     }, []),
   });
-  const list = useSupportConversations(!inConversation);
+  const list = useSupportConversations(!inConversation && !sessionEnd);
+
+  // Somebody signed in, perhaps in another tab: the view is asked for as theirs.
+  useEffect(() => {
+    if (!sessionEnd) return;
+    const look = () => {
+      if (!clerkSessionEnded()) showMessengerView(view);
+    };
+    look();
+    return subscribeToClerkSessionChange(look);
+  }, [view, sessionEnd]);
 
   const missing = thread.load === 'missing';
   useEffect(() => {
@@ -211,7 +230,11 @@ export function SupportMessenger({
         </button>
       </div>
 
-      {view.kind === 'conversation' ? (
+      {sessionEnd ? (
+        <div className={styles['body']}>
+          <MessengerSessionEnded how={sessionEnd} view={view} />
+        </div>
+      ) : view.kind === 'conversation' ? (
         <MessengerConversation
           thread={thread}
           conversationId={conversationId}
@@ -257,7 +280,7 @@ export function SupportMessenger({
           <span className="sr-only"> (opens in a new tab)</span>
         </Link>
       </p>
-      {stepUpDialog}
+      <MessengerSession nonce={nonce}>{stepUpDialog}</MessengerSession>
     </div>
   );
 }

@@ -57,6 +57,7 @@ import {
   type ToolApprovalPausePoint,
 } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-action';
 import { logger } from '@/lib/logger';
+import { releaseManagedTurnSlotsOf } from '@/lib/managed-turn-slots';
 import { OBSERVABILITY_ATTRIBUTE } from '@/lib/observability/attributes';
 import { recordFailure } from '@/lib/observability/metrics';
 import { withSpan } from '@/lib/observability/span';
@@ -1341,6 +1342,7 @@ export async function requestCloudAgentRunCancellation(
     [input.runId, input.userId],
   );
   const run = requireRun(rows);
+  await releaseManagedTurnSlotsOf(input.userId, [run.requestId, run.id]);
   // Connector calls this run handed to a server as background tasks stop with
   // it. Loaded on demand: the task runtime reaches the connector client, which
   // this service must not import at module load.

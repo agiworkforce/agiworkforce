@@ -42,6 +42,7 @@ type SentRequest = {
   body: unknown;
   authorization: string | undefined;
   stepUpToken: string | undefined;
+  workspace: string | undefined;
 };
 const mockEvents: string[] = [];
 const mockRequests: SentRequest[] = [];
@@ -60,6 +61,7 @@ jest.mock('@/services/secureFetch', () => ({
       body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
       authorization: headers.Authorization ?? headers.authorization,
       stepUpToken: headers['x-step-up-token'],
+      workspace: headers['x-agi-organization-id'],
     };
     mockRequests.push(request);
     mockEvents.push(`${request.method} ${request.path}`);
@@ -437,6 +439,7 @@ describe('turning off sharing from Local Mode reaches standing Cloud work', () =
     };
   }
 
+  const WORKSPACE_ID = '0190a000-0000-7000-8000-0000000000e1';
   let uninstallDoor: () => void;
 
   beforeEach(() => {
@@ -447,6 +450,9 @@ describe('turning off sharing from Local Mode reaches standing Cloud work', () =
     useChatAppModeStore.setState({ appMode: 'local' });
     mockAnswer = (request) => {
       const route = `${request.method} ${request.path}`;
+      if (route === 'GET /api/settings/organization') {
+        return json(200, { activeOrganizationId: null, workspaces: [{ id: WORKSPACE_ID }] });
+      }
       if (route === `GET ${MANAGED_CLOUD_SCHEDULES_PATH}`) {
         return json(200, {
           schedules: [serverSchedule],
@@ -481,15 +487,28 @@ describe('turning off sharing from Local Mode reaches standing Cloud work', () =
     });
 
     expect(mockEvents[0]).toBe(`remove ${ASK_INTENT_KEYCHAIN_KEY} from the keychain`);
+    const inEachWorkspace = [
+      `GET ${MANAGED_CLOUD_AGENT_RUNS_BASE_PATH}`,
+      `GET ${MANAGED_CLOUD_SCHEDULES_PATH}`,
+      `PATCH ${MANAGED_CLOUD_SCHEDULES_PATH}/schedule-1`,
+      `POST ${MANAGED_CLOUD_AGENT_RUNS_BASE_PATH}/${RUN_ID}/pause`,
+    ];
     expect(mockRequests.map((request) => `${request.method} ${request.path}`).sort()).toEqual(
       [
         `DELETE ${MOBILE_INTENT_TOKEN_PATH}`,
-        `GET ${MANAGED_CLOUD_AGENT_RUNS_BASE_PATH}`,
-        `GET ${MANAGED_CLOUD_SCHEDULES_PATH}`,
-        `PATCH ${MANAGED_CLOUD_SCHEDULES_PATH}/schedule-1`,
-        `POST ${MANAGED_CLOUD_AGENT_RUNS_BASE_PATH}/${RUN_ID}/pause`,
+        'GET /api/settings/organization',
+        ...inEachWorkspace,
+        ...inEachWorkspace,
       ].sort(),
     );
+    for (const workspace of ['personal', WORKSPACE_ID]) {
+      expect(
+        mockRequests
+          .filter((request) => request.workspace === workspace)
+          .map((request) => `${request.method} ${request.path}`)
+          .sort(),
+      ).toEqual([...inEachWorkspace].sort());
+    }
     expect(mockRequests.find((request) => request.method === 'PATCH')?.body).toEqual({
       isActive: false,
     });
@@ -498,7 +517,7 @@ describe('turning off sharing from Local Mode reaches standing Cloud work', () =
     );
     expect(mockRequests.some((request) => request.path.endsWith('/cancel'))).toBe(false);
     expect(mockShowToast).toHaveBeenCalledTimes(1);
-    expect(mockShowToast).toHaveBeenCalledWith(standingCloudWorkPausedMessage(1, 1));
+    expect(mockShowToast).toHaveBeenCalledWith(standingCloudWorkPausedMessage(2, 2));
     expect(hasCurrentCloudProviderConsent()).toBe(false);
     expect(mockStored.has(CLOUD_PROVIDER_CONSENT_KEY)).toBe(false);
     expect(mockStored.has(CLOUD_PROVIDER_CONSENT_WITHDRAWAL_KEY)).toBe(false);

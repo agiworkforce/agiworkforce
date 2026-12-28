@@ -76,7 +76,12 @@ export function conversationRunConflict(
  */
 export async function readChatBeforeQuestion(
   db: DatabaseAdapter,
-  input: { userId: string; conversationId: string; requestId: string; questionId: string },
+  input: {
+    userId: string;
+    conversationId: string;
+    requestId: string;
+    questionId?: string | undefined;
+  },
 ): Promise<{ activeRun: CloudAgentRun; question: RefusedQuestion } | null> {
   try {
     const activeRun = await findActiveCloudAgentRunForConversation(db, {
@@ -85,11 +90,13 @@ export async function readChatBeforeQuestion(
       excludeRequestId: input.requestId,
     });
     if (!activeRun) return null;
-    const question = await readRefusedQuestion(db, {
-      conversationId: input.conversationId,
-      questionId: input.questionId,
-      activeRunId: activeRun.id,
-    });
+    const question = input.questionId
+      ? await readRefusedQuestion(db, {
+          conversationId: input.conversationId,
+          questionId: input.questionId,
+          activeRunId: activeRun.id,
+        })
+      : QUESTION_NOT_SAVED;
     return { activeRun, question };
   } catch (error) {
     logger.warn(

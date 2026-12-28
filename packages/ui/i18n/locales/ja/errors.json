@@ -294,6 +294,7 @@
     },
     "rateLimitWait": "このモデルは現在リクエストが集中しています。{{wait}}後に再試行するか、プランに含まれる別のモデルに切り替えてください。",
     "incomplete": "このターンは完了しませんでした。応答を受信できませんでした。",
+    "cutOff": "この回答は途中で切れました。",
     "unanswered": "このメッセージには回答がありませんでした。再試行するともう一度送信します。",
     "safetyDeclined": "そのリクエストにはお応えできません。",
     "safetyStopped": "この回答はここで停止しました。",
@@ -329,7 +330,8 @@
       "minutes_other": "約 {{count}} 分",
       "hours_one": "約 {{count}} 時間",
       "hours_other": "約 {{count}} 時間"
-    }
+    },
+    "openRunningChat": "そのチャットを開く"
   },
   "friendly": {
     "pageOutdated": {

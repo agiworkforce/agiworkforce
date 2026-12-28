@@ -7,6 +7,13 @@ const mocks = vi.hoisted(() => ({
   privilegedQuery: vi.fn(),
   getOrCreateAccount: vi.fn(async () => 'account-1'),
   readOrganizationCollectionState: vi.fn(async () => ({ readOnly: false })),
+  recordCapabilityDenial: vi.fn(),
+}));
+
+type DenialsModule = typeof import('@/lib/observability/denials');
+vi.mock('@/lib/observability/denials', async (importOriginal) => ({
+  ...(await importOriginal<DenialsModule>()),
+  recordCapabilityDenial: mocks.recordCapabilityDenial,
 }));
 
 vi.mock('@/lib/logger', () => ({
@@ -154,6 +161,28 @@ describe('entitlement resolution characterization', () => {
     });
     expect(bundle.subscription).toMatchObject({ user_id: 'member-1', plan_tier: 'team' });
     expect(mocks.getOrCreateAccount).toHaveBeenCalledTimes(1);
+  });
+
+  it('a look at an account by somebody else counts no denial and opens no ledger', async () => {
+    mocks.getSubscription.mockResolvedValue(null);
+    await resolveEntitlementBundle(scopedDb, 'member-1', { readOnly: true });
+    expect(mocks.recordCapabilityDenial).not.toHaveBeenCalled();
+
+    mocks.privilegedQuery.mockResolvedValue([seatCandidate()]);
+    const bundle = await resolveEntitlementBundle(scopedDb, 'member-1', { readOnly: true });
+    expect(bundle).toMatchObject({ plan: 'team', source: 'seat' });
+    expect(mocks.getOrCreateAccount).not.toHaveBeenCalled();
+  });
+
+  it('counts one denial when the person themselves is refused', async () => {
+    mocks.getSubscription.mockResolvedValue(ownRow({ status: 'past_due' }));
+    await resolveEntitlementBundle(scopedDb, 'member-1');
+    expect(mocks.recordCapabilityDenial).toHaveBeenCalledTimes(1);
+    expect(mocks.recordCapabilityDenial).toHaveBeenCalledWith({
+      layer: 'entitlement',
+      reason: 'payment_required',
+      organizationId: null,
+    });
   });
 
   it('a seat beyond licensed_seats does not entitle', async () => {

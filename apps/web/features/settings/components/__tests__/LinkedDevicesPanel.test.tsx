@@ -1,12 +1,14 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/client/csrf', () => ({
   addCsrfHeaders: vi.fn(async () => ({ 'x-csrf-token': 'test-token' })),
 }));
 
-import { LinkedDevicesPanel } from '../LinkedDevicesPanel';
+import { DEVICE_INSTALL_ID_HEADER } from '@agiworkforce/cloud-contracts';
+import { DEVICE_REGISTRY_PROFILE_COMMAND } from '@agiworkforce/local-runtime-contract';
+import { LinkedDevicesPanel, type LinkedDevice } from '../LinkedDevicesPanel';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 const DESKTOP = {
@@ -75,6 +77,139 @@ describe('LinkedDevicesPanel', () => {
     ).toBeVisible();
   });
 
+  describe('in the desktop app', () => {
+    beforeEach(() => {
+      vi.stubGlobal('agiHost', {
+        version: 1,
+        shell: 'electron',
+        platform: 'darwin',
+        invokeRuntime: async (command: string) => ({
+          ok: command === DEVICE_REGISTRY_PROFILE_COMMAND,
+          value: { installId: 'install-of-this-app' },
+        }),
+      });
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('marks this computer among others of the same name, also while another sign-in holds it', async () => {
+      const mac = { ...DESKTOP, name: 'Mac', isCurrent: false, isThisInstall: false };
+      fetchMock.mockResolvedValue(
+        jsonResponse({
+          devices: [
+            { ...mac, id: '22222222-2222-4333-8444-555555555555' },
+            { ...mac, version: '9.9.9', isThisInstall: true },
+          ],
+          totalCount: 2,
+        }),
+      );
+
+      render(<LinkedDevicesPanel />);
+
+      const mark = await screen.findByText('This device');
+      expect(mark.parentElement?.parentElement).toHaveTextContent('9.9.9');
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/settings/devices',
+        expect.objectContaining({
+          headers: { [DEVICE_INSTALL_ID_HEADER]: 'install-of-this-app' },
+        }),
+      );
+    });
+
+    it('leaves this computer out of unlinking the others while another sign-in holds it', async () => {
+      const mac = { ...DESKTOP, name: 'Mac', isCurrent: false, isThisInstall: true };
+      const others = [
+        { ...DESKTOP, id: '22222222-2222-4333-8444-555555555555', name: 'Old Mac' },
+        { ...DESKTOP, id: '33333333-2222-4333-8444-555555555555', name: 'Older Mac' },
+      ].map((device) => ({ ...device, isCurrent: false, isThisInstall: false }));
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse({ devices: [mac, ...others], totalCount: 3 }))
+        .mockResolvedValue(jsonResponse({ message: 'Device unlinked', revokedCredentials: 1 }));
+
+      render(<LinkedDevicesPanel />);
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Unlink all other devices' }),
+      );
+      expect(await screen.findByText('Unlink 2 other devices?')).toBeVisible();
+      await userEvent.click(screen.getByRole('button', { name: 'Unlink other devices' }));
+
+      expect(await screen.findByRole('status')).toHaveTextContent('Unlinked 2 devices.');
+      expect(
+        fetchMock.mock.calls
+          .filter(([, init]) => (init as RequestInit).method === 'DELETE')
+          .map(([url]) => url),
+      ).toEqual(others.map((device) => `/api/settings/devices/${device.id}`));
+      expect(screen.getByText('This device')).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Unlink all other devices' })).toBeNull();
+    });
+
+    describe('while another sign-in holds the entry of this computer', () => {
+      const HELD = { ...DESKTOP, isCurrent: false, isThisInstall: true };
+      const OTHER = {
+        ...DESKTOP,
+        id: '22222222-2222-4333-8444-555555555555',
+        name: 'Old phone',
+        isCurrent: false,
+        isThisInstall: false,
+      };
+      const ONE = `Unlink the ${PRODUCT_NAMES.desktop} app on Work laptop`;
+      const ACTIVE =
+        'This computer’s entry is held by another sign-in that is still active, which can be another computer set up from a copy of this one.';
+      const UNKNOWN = ACTIVE.replace('is still active', 'may still be active');
+
+      async function questionOf(button: string, held: LinkedDevice): Promise<HTMLElement> {
+        fetchMock.mockResolvedValue(jsonResponse({ devices: [held, OTHER], totalCount: 2 }));
+        render(<LinkedDevicesPanel />);
+        if (held.hasLiveCredential === false) {
+          await userEvent.click(await screen.findByText('Signed out (1)'));
+        }
+        await userEvent.click(await screen.findByRole('button', { name: button }));
+        return screen.findByRole('alertdialog');
+      }
+
+      it.each([
+        ['is active', true, ACTIVE],
+        ['could not be checked', null, UNKNOWN],
+      ])('says so in both questions when that sign-in %s', async (_name, live, words) => {
+        const held = { ...HELD, hasLiveCredential: live };
+        const all = await questionOf('Unlink all other devices', held);
+        expect(all).toHaveTextContent('Unlink 1 other device?');
+        expect(all).toHaveTextContent(
+          `This device stays signed in. ${words} Unlink it in its own row to end it.`,
+        );
+        cleanup();
+
+        const one = await questionOf(ONE, held);
+        expect(one).toHaveTextContent(`${words} That sign-in ends and you stay signed in here.`);
+        expect(one).not.toHaveTextContent('This is the computer you are using now');
+        expect(one).not.toHaveTextContent('That device is signed out');
+      });
+
+      it('names no other holder once that sign-in has ended', async () => {
+        const held = { ...HELD, hasLiveCredential: false };
+        const all = await questionOf('Unlink all other devices', held);
+        expect(all).toHaveTextContent('This device stays signed in.');
+        expect(all).not.toHaveTextContent('held by another sign-in');
+        cleanup();
+
+        expect(await questionOf(ONE, held)).toHaveTextContent(
+          'This is the computer you are using now',
+        );
+      });
+    });
+  });
+
+  it('names no install in a browser', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ devices: [DESKTOP], totalCount: 1 }));
+
+    render(<LinkedDevicesPanel />);
+
+    await screen.findByText(/Work laptop/);
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ headers: {} });
+    expect(screen.queryByText('This device')).toBeNull();
+  });
+
   it('folds signed-out devices into a collapsed group below the signed-in ones', async () => {
     const signedOut = {
       ...DESKTOP,
@@ -90,6 +225,7 @@ describe('LinkedDevicesPanel', () => {
 
     expect(await screen.findByText(/Work laptop/)).toBeVisible();
     const group = screen.getByText('Signed out (1)');
+    expect(group.querySelector('svg')).not.toBeNull();
     expect(screen.getByText(/Old laptop/)).not.toBeVisible();
     await user.click(group);
     expect(screen.getByText(/Old laptop/)).toBeVisible();
@@ -498,6 +634,31 @@ describe('LinkedDevicesPanel', () => {
     ).toBeVisible();
     expect(screen.getByText(/^Sleeping, Signed in/)).toBeVisible();
     expect(screen.getByText('Can use Local models, Local MCP')).toBeVisible();
+  });
+
+  it('says nothing of a device that reports no capability', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({
+        devices: [
+          {
+            ...DESKTOP,
+            capabilities: {
+              browser: false,
+              computerUse: false,
+              localModels: false,
+              localMcp: false,
+              remoteControl: false,
+            },
+          },
+        ],
+        totalCount: 1,
+      }),
+    );
+
+    render(<LinkedDevicesPanel />);
+
+    expect(await screen.findByText(/Work laptop/)).toBeVisible();
+    expect(screen.queryByText(/capabilities/i)).toBeNull();
   });
 
   it('does not list Remote Control as something a device can use while it is coming soon', async () => {

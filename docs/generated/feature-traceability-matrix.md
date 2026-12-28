@@ -478,7 +478,7 @@ Matrix id `screen-sharing`, 1 requirement items in 1 catalog features.
 - Architecture: **gap**
 - Contract: `packages/contracts/local-runtime/src/host-bridge.ts`, `packages/contracts/local-runtime/src/desktop-privacy.ts`
 - Security: **gap**
-- QA steps: `docs/qa/desktop/menus-tray-and-shortcuts.md`, `docs/qa/desktop/desktop-settings.md`
+- QA steps: `docs/qa/desktop/menu-bar-symbol-and-global-keys.md`, `docs/qa/desktop/desktop-settings.md`
 - Runbook: not needed: the desktop app takes the picture on the person's computer
 - Help articles: **gap**
 - Analytics events: **gap**
@@ -712,7 +712,7 @@ Matrix id `global-voice`, 3 requirement items in 3 catalog features.
 - Architecture: `docs/architecture/desktop.md#voice-and-computer-control-target`
 - Contract: `packages/contracts/local-runtime/src/host-bridge.ts`
 - Security: **gap**
-- QA steps: `docs/qa/desktop/menus-tray-and-shortcuts.md`
+- QA steps: `docs/qa/desktop/menu-bar-symbol-and-global-keys.md`
 - Runbook: not needed: a shortcut on the person's own computer
 - Help articles: **gap**
 - Analytics events: **gap**

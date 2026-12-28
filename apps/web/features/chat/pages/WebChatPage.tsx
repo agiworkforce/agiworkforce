@@ -20,6 +20,7 @@ import { useConversationStudySession } from '@/features/study/hooks/use-conversa
 import { retryableUserMessageId } from '@/features/chat/lib/retryable-turn';
 import {
   adoptConversationUrl,
+  asksForAnotherNewChat,
   conversationIdFromPath,
   openNewChatUrl,
 } from '@/features/chat/lib/conversation-path';
@@ -95,13 +96,17 @@ import {
 } from '@/lib/hooks/useChatStream';
 import { isMessageHeld, noteMessageUnsent } from '../lib/cached-transcript';
 import { preloadTranscriptMarkdownWhenIdle } from '../lib/preload-transcript-markdown';
+import { claimUnsentOfClosedPages } from '../components/Composer/composer-draft-storage';
 import {
   forgetUnsentQuestion,
+  isQuestionSent,
+  keepUnsentQuestion,
+  hasUnsentQuestions,
   noteCorrectedQuestion,
   takeUnsentQuestions,
 } from '../lib/unsent-questions';
-import { parkUnsentDraft } from '../lib/parked-draft';
-import { interactiveCardNeedsResume } from '@agiworkforce/cloud-contracts';
+import { parkUnsentDraft, parkUnsentWords } from '../lib/parked-draft';
+import { interactiveCardNeedsResume, showsCancelledPlan } from '@agiworkforce/cloud-contracts';
 import { useChatStreamRuntime } from '../components/ChatStreamRuntimeProvider';
 import {
   CONVERSATION_NOT_FOUND_MESSAGE,
@@ -226,6 +231,7 @@ import {
   resolveSelectableModelId,
   useModelStore,
 } from '@shared/stores/model-store';
+import { onRouterMove } from '@shared/lib/router-move';
 import { showReplyReadyNotification } from '@shared/lib/reply-ready-notification';
 import { useMediaStore } from '@shared/stores/media-store';
 import { TimeoutPresets } from '@shared/lib/error-utils';
@@ -388,6 +394,7 @@ import {
   conversationHref,
   conversationShareHref,
   projectDeleteConfirm,
+  loadMoreChats,
   runSessionRowAction,
   toggleConversationArchive,
 } from '@shared/components/layout/sidebar-session-actions';
@@ -401,6 +408,8 @@ import {
 import { toSidebarSessions } from '@shared/components/layout/sidebar-session-rows';
 import { AccountFooter } from '@shared/components/layout/AccountFooter';
 import { useFailedConversationIds } from '@shared/components/layout/use-failed-conversations';
+import { leaveFilesFor, takeFilesLeftFor } from '../lib/files-left-behind';
+import { useRunningConversationIds } from '@shared/components/layout/use-running-conversations';
 import { useIsWorkspaceAdmin } from '@shared/hooks/use-workspace-admin';
 import {
   useDisabledWorkspaceFeatures,
@@ -488,6 +497,11 @@ import {
   researchReplayConfirmation,
   researchResumeSources,
 } from '../utils/research-plan';
+import {
+  cancelSavedResearchPlan,
+  forgetResearchPlanAsked,
+  forgetResearchPlansOf,
+} from '../lib/research-plan-decision';
 import { researchFollowUp } from '../utils/research-follow-up';
 import {
   notifyJobComplete,
@@ -585,6 +599,9 @@ import type { McpContextSelection } from '@/features/connectors/lib/mcp-context-
 import {
   IN_FLIGHT_TURN_SETTLED_EVENT,
   announceTranscriptReread,
+  announceTurnMayRun,
+  IN_FLIGHT_TURN_RECHECK_MS,
+  isChatBeingAnswered,
   type InFlightTurnSettledDetail,
 } from '@/lib/hooks/inFlightTurnRecovery';
 
@@ -1283,12 +1300,17 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   const { getToken, isLoaded: authLoaded, userId } = useSession();
   const captureSessionSnapshot = useSessionSnapshot();
   const prestreamAuthoritiesRef = useRef(new Set<RequestAuthority>());
+  /** Gives back each message whose files are still being sent, for when this page goes away. */
+  const giveBackUnsentRef = useRef(new Set<() => void>());
   const sendPageGenerationRef = useRef<object>({});
   useEffect(() => {
     const authorities = prestreamAuthoritiesRef.current;
+    const unsent = giveBackUnsentRef.current;
     const generation = {};
     sendPageGenerationRef.current = generation;
     return () => {
+      for (const giveBack of unsent) giveBack();
+      unsent.clear();
       sendPageGenerationRef.current = {};
       for (const authority of authorities) authority.retire();
       authorities.clear();
@@ -1510,6 +1532,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   // resolution comment inside sendContent for why the key itself can change
   // between the first send and a second one racing behind it.
   const inFlightSendFingerprintsRef = useRef<Map<string, string>>(new Map());
+  // The key of a chat that has no id yet. New chat takes a new one, so what is still being sent
+  // from the chat that was left does not hold back the next.
+  const newChatSendGuardKeyRef = useRef(NEW_CHAT_SEND_GUARD_KEY);
   // Client ids a new chat painted its turn under before the server saved it.
   // One stays on screen when the save failed after the turn was painted, and
   // the next send there must still create the conversation, not post to an id
@@ -1542,6 +1567,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     AttachmentUploadAttempt[]
   >([]);
   const handleRestoredAttachmentsConsumed = useCallback(() => setRestoredAttachments(null), []);
+  useEffect(() => {
+    if (!authLoaded) return;
+    const files = takeFilesLeftFor(displayedConversationId ?? null);
+    if (files.length > 0) setRestoredAttachments(files);
+  }, [authLoaded, displayedConversationId]);
   const attachmentUploadControllersRef = useRef(new Map<string, AbortController>());
   const [keptAttachments, setKeptAttachments] = useState<KeptAttachment[]>([]);
   const keptAttachmentsRef = useRef(keptAttachments);
@@ -2165,17 +2195,58 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   } = useConversations();
   // The words of a message an earlier load of this page sent and the server never got. Asked
   // for once the chat is read, because the server can hold it although the reply was lost.
+  // Those of a page that was closed come the same way, once it is known which pages are.
+  // While the chat is being answered they can be its question, which a turn that replaces an
+  // earlier one saves only when the answer begins, so they wait until that is over.
+  const unsentWordsWaitRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const pageLeftRef = useRef(false);
+  // Refs, so that a session which hands out a new `getToken` does not have the chat read again.
+  const isBeingAnsweredRef = useRef((id: string) => isChatBeingAnswered(id, getToken));
+  const rereadForUnsentWordsRef = useRef<(id: string) => Promise<boolean>>(async () => false);
   const returnUnsentWords = useCallback((conversationId: string | null) => {
-    const state = useChatStore.getState();
     // A read another one overtook has not said yet which messages the server holds.
-    const isRead =
-      conversationId === null ||
-      (state.activeConversationId === conversationId &&
-        state.messagesByConversation[conversationId] !== undefined);
-    if (!isRead) return;
-    const words = takeUnsentQuestions(conversationId, isMessageHeld).join('\n\n');
-    if (!words) return;
-    parkUnsentDraft(conversationId, words);
+    const isRead = (): boolean => {
+      const state = useChatStore.getState();
+      return (
+        conversationId === null ||
+        (state.activeConversationId === conversationId &&
+          state.messagesByConversation[conversationId] !== undefined)
+      );
+    };
+    const isSent = (question: Parameters<typeof isQuestionSent>[0]): boolean => {
+      const rows = useChatStore.getState().messagesByConversation[conversationId ?? ''] ?? [];
+      const held = rows.filter(({ id }) => isMessageHeld(id));
+      return isMessageHeld(question.id) || isQuestionSent(question, held);
+    };
+    const takeBack = (): void =>
+      parkUnsentWords(conversationId, takeUnsentQuestions(conversationId, isSent));
+    if (!isRead()) return;
+    if (conversationId === null) {
+      takeBack();
+      return;
+    }
+    const waitForAnswer = (): void => {
+      clearTimeout(unsentWordsWaitRef.current);
+      if (pageLeftRef.current) return;
+      unsentWordsWaitRef.current = setTimeout(async () => {
+        if (useChatStore.getState().activeConversationId !== conversationId) return;
+        const isOver = !(await isBeingAnsweredRef.current(conversationId));
+        if (isOver && (await rereadForUnsentWordsRef.current(conversationId))) return;
+        if (useChatStore.getState().activeConversationId === conversationId) waitForAnswer();
+      }, IN_FLIGHT_TURN_RECHECK_MS);
+    };
+    const giveBack = async (): Promise<void> => {
+      if (!hasUnsentQuestions(conversationId, isSent)) {
+        takeBack();
+        return;
+      }
+      announceTurnMayRun(conversationId);
+      if (await isBeingAnsweredRef.current(conversationId)) waitForAnswer();
+      else if (isRead()) takeBack();
+    };
+    void giveBack()
+      .then(() => claimUnsentOfClosedPages(conversationId))
+      .then((claimed) => (claimed ? giveBack() : undefined));
   }, []);
   const loadConversation = useCallback(
     async (id: string) => {
@@ -2197,6 +2268,17 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     },
     [rereadConversation, returnUnsentWords],
   );
+  useEffect(() => {
+    rereadForUnsentWordsRef.current = refreshOpenConversation;
+    isBeingAnsweredRef.current = (id) => isChatBeingAnswered(id, getToken);
+  }, [getToken, refreshOpenConversation]);
+  useEffect(() => {
+    pageLeftRef.current = false;
+    return () => {
+      pageLeftRef.current = true;
+      clearTimeout(unsentWordsWaitRef.current);
+    };
+  }, []);
   useEffect(() => preloadTranscriptMarkdownWhenIdle(), []);
   useEffect(() => {
     if (authLoaded && !displayedConversationId) returnUnsentWords(null);
@@ -2479,10 +2561,18 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     },
     [displayedConversation?.model, displayedConversationId, setSelectedModelId, updateConversation],
   );
+  const changeModelOrSaySo = useCallback(
+    async (modelId: string): Promise<boolean> => {
+      const saved = await handleConversationModelChange(modelId);
+      if (!saved) toast.error('Could not save this conversation’s model. Try again.');
+      return saved;
+    },
+    [handleConversationModelChange],
+  );
   const unavailableModelNotice = (
     <UnavailableModelNotice
       substitution={modelSubstitution ?? planReplacedModel.notice}
-      onUseSuccessor={(modelId) => void handleConversationModelChange(modelId)}
+      onUseSuccessor={(modelId) => void changeModelOrSaySo(modelId)}
       onDismiss={() => {
         setModelSubstitution(null);
         planReplacedModel.dismiss();
@@ -2505,18 +2595,13 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             ...composerUsageBlock,
             actionLabel: `Use ${usageBlockAlternative.name}`,
             onRecover: () => {
-              void handleConversationModelChange(usageBlockAlternative.id).then((switched) => {
+              void changeModelOrSaySo(usageBlockAlternative.id).then((switched) => {
                 if (switched) setAccountUsageBlock(null);
               });
             },
           }
         : composerUsageBlock,
-    [
-      composerUsageBlock,
-      usageBlockAlternative,
-      handleConversationModelChange,
-      setAccountUsageBlock,
-    ],
+    [composerUsageBlock, usageBlockAlternative, changeModelOrSaySo, setAccountUsageBlock],
   );
   const cloudUsageBlock =
     localModelSelection === null ? composerUsageBlockWithAlternative : undefined;
@@ -2784,6 +2869,53 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     [setActiveConversation],
   );
 
+  /**
+   * Moves a chat shown under an id of this page to the id the server saved it with, in one commit
+   * and without a route change, so the message box stays the same one with what is typed in it and
+   * the transcript never shows an empty state between the two. A reader who has gone on to another
+   * chat, or to a new one, stays there. Answers whether the chat is the one shown.
+   */
+  const adoptSavedConversation = useCallback(
+    (
+      placeholderId: string,
+      savedId: string,
+      shouldActivate: () => boolean,
+      provisionalTitle: string | null = null,
+    ): boolean => {
+      unsavedPlaceholderIdsRef.current.delete(placeholderId);
+      const shown =
+        shouldActivate() && useChatStore.getState().activeConversationId === placeholderId;
+      flushSync(() => {
+        useChatStore.getState().renameConversationId(placeholderId, savedId);
+        useThinkingStore.getState().adoptConversationPreference(placeholderId, savedId);
+        if (provisionalTitle) {
+          provisionalTitlesRef.current.set(savedId, provisionalTitle);
+          useChatStore.getState().updateConversation(savedId, { title: provisionalTitle });
+        }
+        if (!shown) {
+          adoptPendingChatToggles(savedId, placeholderId);
+          useStyleStore.getState().adoptSelection(placeholderId, savedId);
+          return;
+        }
+        adoptPendingComposerToggles(savedId);
+        if (!urlConversationId) setBareChatSessionId(savedId);
+      });
+      if (shown) {
+        adoptConversationUrl(
+          surfaceConversationHref(savedId),
+          () => displayedConversationIdRef.current === savedId,
+        );
+      }
+      return shown;
+    },
+    [
+      adoptPendingChatToggles,
+      adoptPendingComposerToggles,
+      surfaceConversationHref,
+      urlConversationId,
+    ],
+  );
+
   const sendContent = useCallback(
     async (
       content: string,
@@ -2815,17 +2947,20 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       const generation = sendPageGenerationRef.current;
       const pagePath = sendPagePathRef.current;
       const sendPagePaths = new Set([pagePath]);
-      const shouldActivate = () =>
-        sendPageGenerationRef.current === generation && sendPagePaths.has(sendPagePathRef.current);
+      const pageIsMounted = () => sendPageGenerationRef.current === generation;
+      const shouldActivate = () => pageIsMounted() && sendPagePaths.has(sendPagePathRef.current);
       let handedOff = false;
       const authority =
         localModelSelection !== null
           ? undefined
-          : createRequestAuthority(session!, () => handedOff || shouldActivate());
+          : createRequestAuthority(session!, () => handedOff || pageIsMounted());
       authority?.assertCurrent();
       lastSendGuardBlockedRef.current = false;
       const sendGuardKey =
-        options.conversationId || urlConversationId || bareChatSessionId || NEW_CHAT_SEND_GUARD_KEY;
+        options.conversationId ||
+        urlConversationId ||
+        bareChatSessionId ||
+        newChatSendGuardKeyRef.current;
       const sendFingerprint = buildSendFingerprint(content, options.attachments);
       const sendProjectId =
         options.meta?.projectId !== undefined ? options.meta.projectId : activeProjectId;
@@ -2919,6 +3054,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         if (!uploadAttemptId || controllers.get(uploadAttemptId) !== uploadController) return;
         controllers.delete(uploadAttemptId);
       };
+      /** `conversationId` is null for a chat that was not saved and gave its words back. */
+      const isShown = (conversationId: string | null) => {
+        if (!pageIsMounted()) return false;
+        const shownId = displayedConversationIdRef.current ?? null;
+        return shownId === conversationId || (conversationId === null && shownId === clientConvId);
+      };
       // False for a turn the person stopped before it began.
       let keepsWords = true;
       // Nothing reached a model, so the text is the user's again. Parking it on
@@ -2928,34 +3069,75 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       // the content, with its own inline Retry).
       const abandonSend = (): false => {
         if (authority && !authority.isCurrent()) return false;
+        if (resolvedFreshConvId) targetConversationId = resolvedFreshConvId;
         const survived =
           resolvedUserMessageId !== null &&
           targetConversationId !== null &&
           (useChatStore.getState().messagesByConversation[targetConversationId] ?? []).some(
             (m) => m.id === resolvedUserMessageId,
           );
+        forgetWordsWhileUploading();
         if (!survived && keepsWords) {
           parkUnsentDraft(targetConversationId, content);
           if (
             options.attachments?.length &&
             (attachmentsUploaded || !options.attachmentUploadAttemptId)
           ) {
-            const returned = keepCopiesAsRows(
-              options.attachments,
-              resolvedFreshConvId ?? targetConversationId,
-            );
-            if (returned.length > 0 && shouldActivate()) setRestoredAttachments(returned);
+            const returned = keepCopiesAsRows(options.attachments, targetConversationId);
+            if (returned.length > 0 && isShown(targetConversationId)) {
+              setRestoredAttachments(returned);
+            }
           }
         }
         return false;
       };
+      let wordsKeptAs: string | null = null;
+      const forgetWordsWhileUploading = () => {
+        if (wordsKeptAs !== null) forgetUnsentQuestion(wordsKeptAs);
+        wordsKeptAs = null;
+      };
+      // Leaving the page ends the upload, and the message with it: its words and files go back to
+      // the box they came from. A temporary chat ends when it is left, and leaves nothing behind.
+      const giveBackOnLeaving = (conversationId: string | null, temporary: boolean) => () => {
+        if (!authority?.isCurrent()) return;
+        forgetWordsWhileUploading();
+        if (temporary) return;
+        const { session: owner } = authority;
+        const back =
+          conversationId === null ? surfaceRootHref : surfaceConversationHref(conversationId);
+        // The box of the page that goes writes down that it is empty, so the words come after that.
+        queueMicrotask(() => {
+          if (!owner.isCurrent()) return;
+          parkUnsentDraft(conversationId, content);
+          leaveFilesFor(conversationId, options.attachments ?? [], owner);
+          toast.info(
+            conversationId === null
+              ? t(
+                  'chat:composer.leftNewChatUnsent',
+                  'Your message was not sent because you left while its files were uploading. The words and files are back in the message box of a new chat.',
+                )
+              : t(
+                  'chat:composer.leftChatUnsent',
+                  'Your message was not sent because you left while its files were uploading. The words and files are back in the message box of that chat.',
+                ),
+            {
+              action: {
+                label: t('chat:composer.openLeftChat', 'Open'),
+                onClick: () => router.push(back),
+              },
+            },
+          );
+        });
+      };
+      let giveBack: (() => void) | null = null;
       const returnHeldBackFiles = () => {
         if (!uploadAttemptId) return;
         const held = heldBackFilesRef.current.get(uploadAttemptId);
         heldBackFilesRef.current.delete(uploadAttemptId);
         if (!held || (authority && !authority.isCurrent())) return;
-        const returned = keepCopiesAsRows(held, resolvedFreshConvId ?? targetConversationId);
-        if (returned.length > 0 && shouldActivate()) setRestoredAttachments(returned);
+        const ownerId = resolvedFreshConvId ?? targetConversationId;
+        const returned = keepCopiesAsRows(held, ownerId);
+        if (returned.length > 0 && isShown(ownerId)) setRestoredAttachments(returned);
       };
       let clientConvId: string | null = null;
       let resolvedFreshConvId: string | null = null;
@@ -2967,7 +3149,18 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         if (!clientConvId || resolvedFreshConvId) return;
         const stillHasMessages =
           (useChatStore.getState().messagesByConversation[clientConvId]?.length ?? 0) > 0;
-        if (stillHasMessages) return;
+        const leftForNewChat =
+          pageIsMounted() && useChatStore.getState().activeConversationId !== clientConvId;
+        // A temporary chat ends when it is left, and leaves nothing behind.
+        if (leftForNewChat && temporaryIntent) keepsWords = false;
+        if (stillHasMessages) {
+          if (!leftForNewChat) return;
+          // Its Retry went with the chat, which nothing lists, so the words come back to the box.
+          if (resolvedUserMessageId) {
+            useChatStore.getState().deleteMessage(resolvedUserMessageId, clientConvId);
+            forgetUnsentQuestion(resolvedUserMessageId);
+          }
+        }
         unsavedPlaceholderIdsRef.current.delete(clientConvId);
         if (!urlConversationId && shouldActivate()) {
           setBareChatSessionId((current) => (current === clientConvId ? null : current));
@@ -2975,11 +3168,13 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         targetConversationId = null;
         if (options.attachmentUploadAttemptId) {
           setAttachmentUploadAttempts((current) =>
-            current.map((attempt) =>
-              attempt.id === options.attachmentUploadAttemptId
-                ? { ...attempt, ownerConversationId: null }
-                : attempt,
-            ),
+            keepsWords
+              ? current.map((attempt) =>
+                  attempt.id === options.attachmentUploadAttemptId
+                    ? { ...attempt, ownerConversationId: null }
+                    : attempt,
+                )
+              : current.filter((attempt) => attempt.id !== options.attachmentUploadAttemptId),
           );
         }
         const placeholderId = clientConvId;
@@ -3061,34 +3256,25 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               authority?.assertCurrent();
               if (!c) return null;
               resolvedFreshConvId = c.id;
-              if (clientConvId) unsavedPlaceholderIdsRef.current.delete(clientConvId);
-              if (shouldActivate()) {
-                // One commit: the messages move to the saved id in the same
-                // render that makes it the displayed id, so the transcript never
-                // shows an empty or loading state between the two.
-                flushSync(() => {
-                  useChatStore.getState().renameConversationId(clientConvId ?? c.id, c.id);
-                  const provisionalTitle = serverProvisionalTitle(content);
-                  if (provisionalTitle) {
-                    provisionalTitlesRef.current.set(c.id, provisionalTitle);
-                    useChatStore.getState().updateConversation(c.id, { title: provisionalTitle });
-                  }
-                  if (clientConvId) {
-                    useThinkingStore.getState().adoptConversationPreference(clientConvId, c.id);
-                  }
-                  adoptPendingComposerToggles(c.id);
-                  if (!urlConversationId) setBareChatSessionId(c.id);
-                });
-                // The address changes without a route change, so the page, the
-                // transcript and the composer stay the same mounted nodes.
-                const savedHref = surfaceConversationHref(c.id);
-                sendPagePaths.add(savedHref);
-                adoptConversationUrl(savedHref);
-              }
+              const shown = adoptSavedConversation(
+                clientConvId ?? c.id,
+                c.id,
+                shouldActivate,
+                serverProvisionalTitle(content),
+              );
+              if (shown) sendPagePaths.add(surfaceConversationHref(c.id));
               return c.id;
             }
           : undefined;
 
+        if (options.attachments?.length && !localModelTurn) {
+          giveBack = giveBackOnLeaving(existingConvId, conversationIsTemporary);
+          giveBackUnsentRef.current.add(giveBack);
+          if (!conversationIsTemporary) {
+            wordsKeptAs = resolvedUserMessageId;
+            keepUnsentQuestion(existingConvId, { id: resolvedUserMessageId, text: content });
+          }
+        }
         const resolvedAttachments = options.attachments?.length
           ? await uploadChatAttachments(
               options.attachments,
@@ -3197,6 +3383,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         const doSend = (replacing?: ReplacingTurn) => {
           authority?.assertCurrent();
           handedOff = true;
+          if (giveBack) giveBackUnsentRef.current.delete(giveBack);
+          forgetWordsWhileUploading();
           if (authority) prestreamAuthoritiesRef.current.delete(authority);
           if (options.meta?.council) {
             return startCouncil(options.meta.council, replacing);
@@ -3312,6 +3500,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         releaseSendWindow();
         releaseUploadController();
         returnHeldBackFiles();
+        if (giveBack) giveBackUnsentRef.current.delete(giveBack);
         if (authority) prestreamAuthoritiesRef.current.delete(authority);
         if (!handedOff) authority?.retire();
       }
@@ -3323,7 +3512,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       bareChatSessionId,
       createConversation,
       showUnsavedConversation,
-      adoptPendingComposerToggles,
+      adoptSavedConversation,
       parkBlockedSend,
       sendMessage,
       activeModelId,
@@ -3337,8 +3526,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       showKeptAttachments,
       keepCopiesAsRows,
       changeKeptAttachments,
+      router,
       runExplicitMemoryCommand,
       savedConversationIdOf,
+      surfaceRootHref,
       t,
     ],
   );
@@ -3953,28 +4144,6 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     ],
   );
 
-  /**
-   * Moves a chat shown under an id of this page to the id the server saved it with, in one commit
-   * and without a route change, so the message box stays the same one with what is typed in it.
-   * A reader who has gone on to another chat stays there.
-   */
-  const adoptSavedConversation = useCallback(
-    (placeholderId: string, savedId: string, shouldActivate: () => boolean) => {
-      unsavedPlaceholderIdsRef.current.delete(placeholderId);
-      const shown =
-        shouldActivate() && useChatStore.getState().activeConversationId === placeholderId;
-      flushSync(() => {
-        useChatStore.getState().renameConversationId(placeholderId, savedId);
-        useThinkingStore.getState().adoptConversationPreference(placeholderId, savedId);
-        if (!shown) return;
-        adoptPendingComposerToggles(savedId);
-        if (!urlConversationId) setBareChatSessionId(savedId);
-      });
-      if (shown) adoptConversationUrl(surfaceConversationHref(savedId));
-    },
-    [adoptPendingComposerToggles, surfaceConversationHref, urlConversationId],
-  );
-
   /** Whether the page still stands where it stood when this was called. */
   const captureStillHere = useCallback(() => {
     const generation = sendPageGenerationRef.current;
@@ -4025,6 +4194,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             setBareChatSessionId((current) => (current === placeholderId ? null : current));
           }
         }
+        if (isTemporary && state.activeConversationId !== placeholderId) return;
         parkUnsentDraft(ownerId, request.content);
         if (input.files?.length) setRestoredAttachments(input.files);
       };
@@ -4088,7 +4258,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       const session = captureSessionSnapshot();
       if (!session) return false;
       const authority = createRequestAuthority(session);
-      const imageGuardKey = displayedConversationId || NEW_CHAT_SEND_GUARD_KEY;
+      const imageGuardKey = displayedConversationId || newChatSendGuardKeyRef.current;
       if (sendingConversationsRef.current.has(imageGuardKey)) {
         toast.error(BLOCKED_SEND_TOAST);
         return false;
@@ -4784,7 +4954,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       const authority =
         videoOptions?.authority ?? (session ? createRequestAuthority(session) : null);
       if (!authority?.isCurrent()) return false;
-      const videoGuardKey = displayedConversationId || NEW_CHAT_SEND_GUARD_KEY;
+      const videoGuardKey = displayedConversationId || newChatSendGuardKeyRef.current;
       if (sendingConversationsRef.current.has(videoGuardKey)) {
         toast.error(BLOCKED_SEND_TOAST);
         return false;
@@ -5583,10 +5753,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
 
   const handleUseAutoInsteadOfProvider = useCallback(() => {
     handleDeclineProviderNotice();
-    void handleConversationModelChange(getBestAutoModeForTier(subscriptionTier)).then((saved) => {
-      if (!saved) toast.error('Could not save this conversation’s model. Try again.');
-    });
-  }, [handleConversationModelChange, handleDeclineProviderNotice, subscriptionTier]);
+    void changeModelOrSaySo(getBestAutoModeForTier(subscriptionTier));
+  }, [changeModelOrSaySo, handleDeclineProviderNotice, subscriptionTier]);
 
   useEffect(() => {
     if (!pendingByokHandoff) return;
@@ -5645,38 +5813,63 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     );
   }, []);
 
-  const handleNewChat = useCallback(() => {
-    const failedHere = liveAttachmentUploadAttempt?.statuses.some(
-      (status) => status.phase === 'failed',
-    )
-      ? liveAttachmentUploadAttempt
-      : null;
-    if (failedHere) keepCopiesAsRows(failedHere.files, failedHere.ownerConversationId);
-    setAttachmentUploadAttempts((current) =>
-      current.filter((attempt) => attempt.ownerConversationId !== displayedConversationId),
-    );
-    useChatStore.getState().setPendingTemporaryChat(null);
-    setActiveConversation(null);
-    setBareChatSessionId(null);
-    setComposerPrefill(undefined);
-    setComposerClearSignal((value) => value + 1);
-    // Global "New chat" starts unscoped. Project-scoped new chats go through
-    // the sidebar project row (/chat?projectId=...) or the composer picker.
-    setActiveProject(null);
-    startTransition(() => {
-      leaveConversationForNewChat(routeConversationId ?? null);
-      openNewChatUrl(surfaceRootHref);
+  const openNewChat = useCallback(
+    (projectId: string | null) => {
+      const failedHere = liveAttachmentUploadAttempt?.statuses.some(
+        (status) => status.phase === 'failed',
+      )
+        ? liveAttachmentUploadAttempt
+        : null;
+      if (failedHere) keepCopiesAsRows(failedHere.files, failedHere.ownerConversationId);
+      // Files still on their way go on to the chat they were sent in.
+      setAttachmentUploadAttempts((current) =>
+        current.filter(
+          (attempt) =>
+            attempt.ownerConversationId !== displayedConversationId ||
+            attachmentUploadControllersRef.current.has(attempt.id),
+        ),
+      );
+      if (displayedConversationId && !savedConversationIdOf(displayedConversationId)) {
+        adoptPendingComposerToggles(displayedConversationId);
+      }
+      newChatSendGuardKeyRef.current = `${NEW_CHAT_SEND_GUARD_KEY}:${crypto.randomUUID()}`;
+      useChatStore.getState().setPendingTemporaryChat(null);
+      setActiveConversation(null);
+      setBareChatSessionId(null);
+      setComposerPrefill(undefined);
+      setComposerClearSignal((value) => value + 1);
+      setActiveProject(projectId);
+      startTransition(() => {
+        leaveConversationForNewChat(routeConversationId ?? null);
+        openNewChatUrl(projectId ? projectNewChatHref(projectId) : surfaceRootHref);
+      });
+    },
+    [
+      adoptPendingComposerToggles,
+      displayedConversationId,
+      keepCopiesAsRows,
+      leaveConversationForNewChat,
+      liveAttachmentUploadAttempt,
+      routeConversationId,
+      savedConversationIdOf,
+      setActiveConversation,
+      setActiveProject,
+      surfaceRootHref,
+    ],
+  );
+
+  // Global "New chat" starts unscoped. Project-scoped new chats go through
+  // the sidebar project row or the composer picker.
+  const handleNewChat = useCallback(() => openNewChat(null), [openNewChat]);
+
+  // A chat has no address of its own until it is saved, so the other ways to a new chat (the name
+  // over the list, the command palette, the menu of the desktop app) would leave it on screen.
+  useEffect(() => {
+    if (!displayedConversationId || urlConversationId) return undefined;
+    return onRouterMove((to) => {
+      if (asksForAnotherNewChat(to, surfaceRootHref)) openNewChat(to.searchParams.get('projectId'));
     });
-  }, [
-    displayedConversationId,
-    keepCopiesAsRows,
-    leaveConversationForNewChat,
-    liveAttachmentUploadAttempt,
-    routeConversationId,
-    setActiveConversation,
-    setActiveProject,
-    surfaceRootHref,
-  ]);
+  }, [displayedConversationId, openNewChat, surfaceRootHref, urlConversationId]);
 
   const handleOpenSearch = useCallback(() => {
     setSearchDialogOpen(true);
@@ -5765,9 +5958,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
 
   const handleProjectNewChat = useCallback(
     (projectId: string) => {
-      router.push(projectNewChatHref(projectId));
+      setMobileNavOpen(false);
+      openNewChat(projectId);
     },
-    [router],
+    [openNewChat],
   );
 
   const { openProjectSettings, projectSettingsWindow } = useProjectSettingsWindow();
@@ -6920,10 +7114,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     async (id: string, modelId: string) => {
       const targetModelId = resolveSelectableModelId(modelId);
       const limitCard = displayedMessages.find((message) => message.id === id)?.metadata?.paywall;
-      if (limitCard && !(await handleConversationModelChange(targetModelId))) return;
+      if (limitCard && !(await changeModelOrSaySo(targetModelId))) return;
       await handleRegenerateMessage(id, targetModelId);
     },
-    [displayedMessages, handleConversationModelChange, handleRegenerateMessage],
+    [changeModelOrSaySo, displayedMessages, handleRegenerateMessage],
   );
 
   const lastAssistantMessage = useMemo(
@@ -6995,6 +7189,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     if (displayedConversationId) handleDeleteSession(displayedConversationId);
   }, [displayedConversationId, handleDeleteSession]);
 
+  useEffect(() => {
+    if (!displayedConversationId) return;
+    return () => forgetResearchPlansOf(displayedConversationId);
+  }, [displayedConversationId]);
+
   const [retryingResearchMessageId, setRetryingResearchMessageId] = useState<string | null>(null);
   const handleRetryResearch = useCallback(
     async (id: string, guidance?: string): Promise<boolean> => {
@@ -7056,6 +7255,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 ...(research.runConfig ? { deliverable: research.runConfig.deliverable } : {}),
                 ...(guidance ? { guidance } : {}),
                 ...(research.runId ? { runId: research.runId } : {}),
+                ...(showsCancelledPlan(research) ? { planMessageId: id } : {}),
+                retriesRun: true,
               },
               ...(research.runConfig ? { researchSources: research.runConfig.sources } : {}),
               ...replacing,
@@ -7236,6 +7437,17 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     };
   }, [conversationProject, conversationTitle]);
 
+  /** The server keeps this chat's answers: not in a temporary, a local or an own-key chat. */
+  const serverKeepsAnswers =
+    displayedConversation?.isTemporary !== true &&
+    !conversationHoldsLocalTurns(displayedMessages) &&
+    !displayedMessages.some(
+      (message) =>
+        message.metadata?.privacyMode === 'byok' ||
+        message.metadata?.providerMode === 'DirectByok' ||
+        message.metadata?.providerMode === 'Local',
+    );
+
   /** Saves what a shown answer carries after a change made here, in a chat the server keeps. */
   const saveAnswerMetadata = useCallback(
     async (
@@ -7243,19 +7455,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       metadata: MessageMetadata,
       onFailure: (error: unknown) => void,
     ): Promise<void> => {
-      if (
-        !displayedConversationId ||
-        displayedConversation?.isTemporary === true ||
-        conversationHoldsLocalTurns(displayedMessages) ||
-        displayedMessages.some(
-          (message) =>
-            message.metadata?.privacyMode === 'byok' ||
-            message.metadata?.providerMode === 'DirectByok' ||
-            message.metadata?.providerMode === 'Local',
-        )
-      ) {
-        return;
-      }
+      if (!displayedConversationId || !serverKeepsAnswers) return;
       const session = captureSessionSnapshot();
       const authority = session ? createRequestAuthority(session) : null;
       try {
@@ -7279,7 +7479,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         authority?.retire();
       }
     },
-    [captureSessionSnapshot, displayedConversation, displayedConversationId, displayedMessages],
+    [captureSessionSnapshot, displayedConversationId, serverKeepsAnswers],
   );
 
   const runOfferedResearch = useCallback(
@@ -7398,11 +7598,37 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       if (!research || research.phase !== 'awaiting_approval') return;
 
       if (decision === 'cancel') {
-        setResearchState(
-          id,
-          { ...research, phase: 'interrupted', label: 'Plan cancelled' },
-          displayedConversationId,
-        );
+        forgetResearchPlanAsked(id);
+        const cancelled = { ...research, phase: 'interrupted' as const, label: 'Plan cancelled' };
+        if (!serverKeepsAnswers) {
+          setResearchState(id, cancelled, displayedConversationId);
+          return;
+        }
+        setRetryingResearchMessageId(id);
+        try {
+          const authToken = await getToken();
+          if (!authToken) throw new Error('Sign in again to cancel this plan.');
+          const saved = await cancelSavedResearchPlan({
+            conversationId: displayedConversationId,
+            messageId: id,
+            authToken,
+          });
+          setResearchState(id, { ...cancelled, ...saved }, displayedConversationId);
+        } catch (error) {
+          toast.error(
+            toUserMessage(
+              error,
+              t(
+                'chat:research.planNotCancelled',
+                'The plan could not be cancelled. Check your connection and try again.',
+              ),
+            ),
+            { id: `message-action:${id}` },
+          );
+          void refreshOpenConversation(displayedConversationId);
+        } finally {
+          setRetryingResearchMessageId(null);
+        }
         return;
       }
 
@@ -7444,6 +7670,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 steps: [],
                 approvedSteps: [],
                 guidance: options?.answers ?? '',
+                planMessageId: id,
                 ...(research.runId ? { runId: research.runId } : {}),
               },
               ...replacing,
@@ -7491,6 +7718,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               approvedSteps: approved,
               ...(options?.deliverable ? { deliverable: options.deliverable } : {}),
               ...(options?.answers ? { guidance: options.answers } : {}),
+              planMessageId: id,
               ...(research.runId ? { runId: research.runId } : {}),
             },
             ...(options &&
@@ -7522,10 +7750,14 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       handleOpenUpgradeDialog,
       isStreaming,
       isTrialExhausted,
+      getToken,
+      refreshOpenConversation,
       sendMessage,
       sendReplacingMessages,
+      serverKeepsAnswers,
       setChatError,
       setResearchState,
+      t,
     ],
   );
 
@@ -7954,7 +8186,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       bindConversation(created.id);
       adoptPendingComposerToggles(created.id);
       if (!urlConversationId) setBareChatSessionId(created.id);
-      adoptConversationUrl(surfaceConversationHref(created.id));
+      adoptConversationUrl(
+        surfaceConversationHref(created.id),
+        () => displayedConversationIdRef.current === created.id,
+      );
       return created.id;
     },
     [
@@ -7973,7 +8208,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     (conversationId: string) => {
       setBareChatSessionId(null);
       setActiveConversation(null);
-      adoptConversationUrl(surfaceRootHref);
+      adoptConversationUrl(
+        surfaceRootHref,
+        () => (displayedConversationIdRef.current ?? conversationId) === conversationId,
+      );
       void deleteConversation(conversationId);
     },
     [deleteConversation, setActiveConversation, surfaceRootHref],
@@ -8284,12 +8522,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       />
     ) : null;
 
-  const loadingConversationIds = useChatStore((s) => s.loadingConversationIds);
-  const streamingConversationIds = useChatStore((s) => s.streamingConversationIds);
-  const runningConversationIds = useMemo(
-    () => new Set([...loadingConversationIds, ...streamingConversationIds]),
-    [loadingConversationIds, streamingConversationIds],
-  );
+  const runningConversationIds = useRunningConversationIds();
   const inputWaiting = displayedMessages.some(
     (message) =>
       message.metadata?.tools?.some((tool) => tool.status === 'awaiting_input') &&
@@ -8495,7 +8728,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     onRetryLoad: () => void fetchConversations(),
     hasMoreSessions: hasMoreConversations,
     isLoadingMoreSessions: isLoadingMoreConversations,
-    onLoadMoreSessions: () => void loadMoreConversations(),
+    onLoadMoreSessions: () =>
+      void loadMoreChats(
+        loadMoreConversations,
+        t('chat:sidebar.loadFailed', "Couldn't load chats"),
+      ),
     mode: 'cloud' as const,
     headerSlot: <SidebarWordmark />,
     onNewChat: handleSidebarNewChat,

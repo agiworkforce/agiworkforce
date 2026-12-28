@@ -93,10 +93,13 @@ import {
   resolveTurnWorkMode,
   type TurnWorkModeResolution,
 } from './turn-work-mode';
+import { FREE_USAGE_LIMIT_REACHED_MESSAGE } from './upstream-error-copy';
 import {
-  FREE_MODEL_PROMOTION_LIMIT_MESSAGE,
-  FREE_USAGE_LIMIT_REACHED_MESSAGE,
-} from './upstream-error-copy';
+  freeBudgetReply,
+  freeModelPromotionLimitReply,
+  turnRefusalResponse,
+  usageRefusalReply,
+} from './turn-refusal-reply';
 import {
   admitFreeModelPromotionTurn,
   freeModelPromotionContextSizing,
@@ -294,7 +297,6 @@ import {
   estimateFreeTurnHoldMicrousd,
   fitsFreeTrialWindow,
   freeTrialResetAt,
-  freeTrialRetryAfterSeconds,
   isEventPromotedRequest,
   isFreeTrialRequest,
   isFreePlanTier,
@@ -462,6 +464,7 @@ import {
   persistConversationMessage,
   withdrawConversationQuestion,
 } from '@/app/api/chat/conversations/[id]/messages/lib/persist-message';
+import { researchPlanStartRefusal } from '@/app/api/chat/conversations/[id]/messages/lib/research-plan-decision';
 import { conversationRunConflict, readChatBeforeQuestion } from './conversation-run-conflict';
 import { fillEmptyAssistantTurns } from '@/features/chat/lib/assistant-history-turn';
 import {
@@ -510,6 +513,8 @@ import {
   dispatchProviderForSelectedRoute,
 } from '@/lib/services/aggregator-routing';
 import type { AuthGateSuccess } from './auth-gate';
+import type { ReplacingQuestion } from './replaced-turn';
+import { requestCancelledResponse } from './request-cancelled';
 import { resolveAuthenticatedSurface } from './request-surface';
 import {
   CREDIT_MODEL_TIER,
@@ -535,6 +540,7 @@ import {
   parseManagedUsageIdempotencyKey,
   PROJECT_SPEND_HELD_CODE,
   isProprietaryShareSpent,
+  repeatedRequestRefusal,
   reserveManagedUsageRequest,
   modelExceedsRemainingUsageRefusal,
   accountRefusalSubject,
@@ -751,6 +757,7 @@ import { offeredConnectorIds } from '@/lib/connectors/offered-connectors';
 import { moderateManagedPrompt } from '@/lib/moderation';
 import { timePhase } from '@/lib/observability/phase-timer';
 import { assertCapabilityAvailable, readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
+import { COUNCIL_REQUEST_PREFIX, isCouncilRequestId } from '@/lib/council/run-id';
 import { closedCouncilCapabilities } from '@/lib/feature-flags/council-gate';
 import { upgradeOfferOpenFor } from '@/lib/server/billing-waitlist-access';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
@@ -1004,6 +1011,13 @@ export const ChatCompletionRequestSchema = z
         guidance: z.string().trim().min(1).max(RESEARCH_GUIDANCE_MAX_CHARS).optional(),
         /** The id the run's last plan event carried; anything else is counted as a new run. */
         run_id: z.string().trim().max(64).optional(),
+        /** The message that holds the plan this starts; the plan must still be there. */
+        plan_message_id: z.uuid().optional(),
+        /**
+         * The person pressed Retry, or Start again on a cancelled plan. A plan's Start never says
+         * so, because a countdown presses it too.
+         */
+        retries_run: z.literal(true).optional(),
       })
       .optional(),
     code_execution: z.boolean().optional(),
@@ -2416,6 +2430,10 @@ export type ProcessedRequest = {
   /** The custom agent this conversation runs as, already checked usable for this turn. */
   agentTurn?: AgentTurnConfig | null;
   toolExecutionObserved?: boolean;
+  /** Present while the turn this one replaces still stands: see `replaced-turn.ts`. */
+  replacingQuestion?: ReplacingQuestion;
+  /** The provider step under way repairs a page at our cost, so nothing of it is charged. */
+  pageRepairAbsorbed?: boolean;
   requestedModel: string;
   /** Persisted as the turn's requested model only; billing and routing keep `requestedModel`. */
   selectedModel?: string;
@@ -2495,6 +2513,11 @@ export type ProcessedRequest = {
   workModeResolution?: TurnWorkModeResolution;
   routePlanId?: string;
   retries?: number;
+  /**
+   * A turn that offers no tools and still runs as an agent run, so that its answer outlives the
+   * page. A failure of it is not charged, as on the direct stream.
+   */
+  answersWithoutTools?: true;
   resolvedTaskType: RoutingTaskType;
   /**
    * Whether this turn must produce a search, and how that was arranged. The
@@ -2637,9 +2660,12 @@ type ProcessSuccess = {
   /**
    * Present when the question replaces an earlier turn. It saves the question
    * and deletes that turn for good, so the caller runs it once nothing can
-   * refuse the turn any more. On a refusal the caller gives the hold back.
+   * refuse the turn any more. On a refusal the caller gives the hold back. A
+   * reader that is gone refuses it. A turn with a run takes `questionToReplace`
+   * along instead and saves it once its answer has begun.
    */
   commitReplacedTurn?: () => Promise<ReplacedTurnRefusal | null>;
+  questionToReplace?: ReplacingQuestion;
   /**
    * Takes the question this request added out of the chat again, for a turn refused because
    * another one began meanwhile. Says whether it is gone.
@@ -4198,7 +4224,6 @@ function cheaperEconomyRoute(
 }
 
 /** The code the reservation ledger refuses a spent billing period with (`managed-usage-request-service.ts`). */
-const RESERVATION_PERIOD_EXHAUSTED_CODE = 'insufficient_credits';
 
 function quotaRecoveryFor(
   code: string,
@@ -4393,26 +4418,11 @@ export async function managedUsageErrorResponse(
       purchaseOffered: surface !== 'mobile',
     },
   );
-  return NextResponse.json(
-    createManagedUsageErrorBody(
-      refusal.error,
-      refusal.error.code === RESERVATION_PERIOD_EXHAUSTED_CODE
-        ? 'insufficient_quota'
-        : 'invalid_request_error',
-      refusal.recovery,
-    ),
-    {
-      status: refusal.error.status,
-      headers: { 'X-AGI-Chat-Contract-Version': MANAGED_CHAT_CONTRACT_VERSION },
-    },
-  );
+  return turnRefusalResponse(usageRefusalReply(refusal.error, refusal.recovery), {
+    'X-AGI-Chat-Contract-Version': MANAGED_CHAT_CONTRACT_VERSION,
+  });
 }
 
-/**
- * Every Free refusal shares one code; `reason` says which limit it was, so a client can word the
- * account's own cap (`FREE_ACCOUNT_CAP_REFUSAL_REASON`) apart from a Free program stop such as the
- * shared daily limit, without reading the sentence.
- */
 async function freeTrialBudgetReachedResponse(
   subscription: SubscriptionInfo,
   input: {
@@ -4434,23 +4444,10 @@ async function freeTrialBudgetReachedResponse(
     model: input.model,
     resetsAt: input.resetsAt,
   });
-  const body = createManagedUsageErrorBody(
-    error,
-    'insufficient_quota',
-    quotaRecoveryFor(error.code, subscription),
-  );
-  const retryAfterSeconds = freeTrialRetryAfterSeconds(input.resetsAt);
+  const recovery = quotaRecoveryFor(error.code, subscription);
   return {
     ok: false,
-    response: NextResponse.json(
-      { error: { ...body.error, reason: input.reason, trial: { model: FREE_TRIAL_MODEL } } },
-      {
-        status: error.status,
-        ...(retryAfterSeconds === undefined
-          ? {}
-          : { headers: { 'Retry-After': String(retryAfterSeconds) } }),
-      },
-    ),
+    response: turnRefusalResponse(freeBudgetReply(error, recovery, input.reason)),
   };
 }
 
@@ -4715,19 +4712,7 @@ export function contextWindowFullResponse(input: {
 }
 
 function freeModelPromotionLimitResponse(): ProcessFailure {
-  return {
-    ok: false,
-    response: NextResponse.json(
-      {
-        error: {
-          message: FREE_MODEL_PROMOTION_LIMIT_MESSAGE,
-          type: 'invalid_request_error',
-          code: FREE_MODEL_PROMOTION_LIMIT_CODE,
-        },
-      },
-      { status: 413 },
-    ),
-  };
+  return { ok: false, response: turnRefusalResponse(freeModelPromotionLimitReply()) };
 }
 
 export function applyFreePlanDefaultModel(
@@ -4856,6 +4841,14 @@ async function processAdmittedRequest(
       idempotencyHeader === null && resolveAuthenticatedSurface(request, auth) === 'api'
         ? `agi.chat.api.${randomUUID()}`
         : parseManagedUsageIdempotencyKey(idempotencyHeader);
+    // A run named so is read as a council's, which another answer may run beside.
+    if (isCouncilRequestId(requestId)) {
+      throw new ManagedUsageRequestError(
+        `Idempotency-Key must not begin with "${COUNCIL_REQUEST_PREFIX}".`,
+        400,
+        'invalid_idempotency_key',
+      );
+    }
   } catch (error) {
     if (error instanceof ManagedUsageRequestError) {
       return { ok: false, response: await managedUsageErrorResponse(error, subscription, null) };
@@ -5730,10 +5723,21 @@ async function processAdmittedRequest(
   const conversationIsTemporary = ownership.isTemporary;
   const conversationProjectId = ownership.projectId;
   let questionInserted = false;
+  const savedQuestion =
+    chatRequest.user_message && !conversationIsTemporary && chatRequest.conversation_id
+      ? {
+          id: chatRequest.user_message.id,
+          content: latestUserPrompt,
+          metadata: chatRequest.user_message.metadata,
+          ...(chatRequest.user_message.parent_id !== undefined
+            ? { parentId: chatRequest.user_message.parent_id }
+            : {}),
+          ...(chatRequest.user_message.continues ? { continues: true as const } : {}),
+        }
+      : null;
+  const replacesMessageIds = chatRequest.user_message?.replaces_message_ids ?? [];
   const saveQuestion = async (): Promise<ProcessFailure | null> => {
-    if (!chatRequest.user_message || conversationIsTemporary || !chatRequest.conversation_id) {
-      return null;
-    }
+    if (!savedQuestion || !chatRequest.conversation_id) return null;
     try {
       const scoped = await scopedDbPromise;
       const saved = await persistConversationMessage({
@@ -5744,17 +5748,9 @@ async function processAdmittedRequest(
           organizationId: scoped.organizationId,
         },
         message: {
-          id: chatRequest.user_message.id,
           role: 'user',
-          content: latestUserPrompt,
-          metadata: chatRequest.user_message.metadata,
-          ...(chatRequest.user_message.parent_id !== undefined
-            ? { parentId: chatRequest.user_message.parent_id }
-            : {}),
-          ...(chatRequest.user_message.continues ? { continues: true } : {}),
-          ...(chatRequest.user_message.replaces_message_ids?.length
-            ? { replacesMessageIds: chatRequest.user_message.replaces_message_ids }
-            : {}),
+          ...savedQuestion,
+          ...(replacesMessageIds.length > 0 ? { replacesMessageIds } : {}),
         },
       });
       questionInserted = saved?.inserted === true;
@@ -5779,7 +5775,28 @@ async function processAdmittedRequest(
       };
     }
   };
-  const replacesEarlierTurn = Boolean(chatRequest.user_message?.replaces_message_ids?.length);
+  if (chatRequest.research_resume && chatRequest.conversation_id && !conversationIsTemporary) {
+    const { db, organizationId } = await scopedDbPromise;
+    const refusal = await researchPlanStartRefusal(db, {
+      userId,
+      organizationId,
+      conversationId: chatRequest.conversation_id,
+      planMessageId: chatRequest.research_resume.plan_message_id,
+      runId: chatRequest.research_resume.run_id,
+      replacesMessageIds,
+      retriesRun: chatRequest.research_resume.retries_run === true,
+    });
+    if (refusal) {
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { error: { ...refusal, type: 'invalid_request_error' } },
+          { status: 409 },
+        ),
+      };
+    }
+  }
+  const replacesEarlierTurn = replacesMessageIds.length > 0;
   let withdrawQuestion: (() => Promise<boolean>) | undefined;
   const questionId = chatRequest.user_message?.id;
   if (questionId && chatRequest.conversation_id && !conversationIsTemporary) {
@@ -6290,12 +6307,11 @@ async function processAdmittedRequest(
     options.turnToolProhibition,
   );
   applyTurnToolProhibition(chatRequest, turnToolProhibition);
-  const turnRuntime = routingRuntimeForTurn(resolvedTaskType, {
-    surface: chatSurface,
-    request: chatRequest,
-    text: lastUserText,
-  });
+  const turnRuntimeInput = { surface: chatSurface, request: chatRequest, text: lastUserText };
+  const turnRuntime = routingRuntimeForTurn(resolvedTaskType, turnRuntimeInput);
   resolvedTaskType = turnRuntime.taskType;
+  // The type above can come from the earlier questions of the chat; an offer is about this one.
+  const questionTaskType = routingRuntimeForTurn(currentTurnTaskType, turnRuntimeInput).taskType;
   const requestedMaxOutputTokens = chatRequest.max_tokens ?? chatRequest.max_completion_tokens;
   const initialResponseBudget =
     chatSurface === 'api' || !adaptiveResponseBudgetEnabled
@@ -9146,6 +9162,17 @@ async function processAdmittedRequest(
       networkId: clientIpRateLimitIdentifier(request),
     });
     if (!trialReservationResult.ok) {
+      if (trialReservationResult.code === 'budget_reached' && trialReservationResult.repeated) {
+        return {
+          ok: false,
+          response: await managedUsageErrorResponse(
+            repeatedRequestRefusal(trialReservationResult.repeated),
+            subscription,
+            { db: scopedForCompaction.db, userId },
+            chatSurface,
+          ),
+        };
+      }
       return trialReservationResult.code === 'program_refused'
         ? freeTrialBudgetReachedResponse(subscription, {
             model: chatRequest.model,
@@ -9203,16 +9230,7 @@ async function processAdmittedRequest(
     if (request.signal.aborted) {
       await researchRun?.release();
       return {
-        response: NextResponse.json(
-          {
-            error: {
-              message: 'The request was cancelled before the model started.',
-              type: 'request_cancelled',
-              code: 'request_cancelled',
-            },
-          },
-          { status: 499 },
-        ),
+        response: requestCancelledResponse(),
         errorClass: 'request_cancelled',
       };
     }
@@ -9266,7 +9284,7 @@ async function processAdmittedRequest(
   }
 
   const researchOffer = await offersDeepResearch({
-    taskType: resolvedTaskType,
+    taskType: questionTaskType,
     researchAsked: chatRequest.research === true,
     continuesAnswer: ownership.assistantContinuationSeed !== undefined,
     plan: turnPlan,
@@ -9283,6 +9301,9 @@ async function processAdmittedRequest(
   return {
     ok: true,
     ...(replacesEarlierTurn ? { commitReplacedTurn } : {}),
+    ...(replacesEarlierTurn && savedQuestion
+      ? { questionToReplace: { ...savedQuestion, replacesMessageIds } }
+      : {}),
     ...(withdrawQuestion ? { withdrawQuestion } : {}),
     requestId,
     chatSurface,

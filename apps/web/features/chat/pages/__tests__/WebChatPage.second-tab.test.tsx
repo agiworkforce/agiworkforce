@@ -239,7 +239,12 @@ import WebChatPage from '../WebChatPage';
 const workspaceFixture = createWebChatWorkspaceFixture();
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { __resetSavedCopiesForTests, noteMessageSaved } from '../../lib/cached-transcript';
-import { __resetUnsentQuestionsForTests, takeUnsentQuestions } from '../../lib/unsent-questions';
+import {
+  __resetUnsentQuestionsForTests,
+  keepUnsentQuestion,
+  takeUnsentQuestions,
+} from '../../lib/unsent-questions';
+import { __resetPageAccountForTests, notePageAccount } from '@shared/stores/page-account';
 import { __resetComposerDraftStorageForTests } from '../../components/Composer/composer-draft-storage';
 
 const QUESTION_ID = '00000000-0000-4000-8000-0000000009c1';
@@ -459,7 +464,99 @@ describe('a page whose chat is being answered in another tab', () => {
     page.unmount();
     __resetUnsentQuestionsForTests();
     __resetComposerDraftStorageForTests();
-    expect(takeUnsentQuestions(CONVERSATION_ID, () => false)).toEqual(['refused words']);
+    expect(takeUnsentQuestions(CONVERSATION_ID, () => false)).toMatchObject([
+      { text: 'refused words' },
+    ]);
+  }, 30_000);
+
+  it('shows the words that waited in a tab which is closed now, without those the server holds', async () => {
+    const closedTab = (unsent: { id: string; text: string }[]) =>
+      window.localStorage.setItem(
+        `agi-composer-draft:v2:closed-tab:${CONVERSATION_ID}`,
+        JSON.stringify({ version: 2, text: '', unsent, accountId: 'fixture-user' }),
+      );
+    const locks = {
+      request: async (_name: string, ...rest: unknown[]) =>
+        (rest.at(-1) as (lock: object) => unknown)({}),
+    };
+    Object.defineProperty(window.navigator, 'locks', { configurable: true, value: locks });
+    notePageAccount('fixture-user');
+    closedTab([
+      { id: QUESTION_ID, text: 'compare iron and gold' },
+      { id: 'refused-1', text: 'QA echo koala' },
+    ]);
+    serveAnswering([...PLANNED], () => false);
+
+    const page = await openPage([QUESTION_ID, PLAN_ID]);
+
+    await vi.waitFor(
+      () => expect(useChatStore.getState().getDraftContent(CONVERSATION_ID)).toBe('QA echo koala'),
+      { timeout: 8_000 },
+    );
+    expect(window.localStorage.getItem(`agi-composer-draft:v2:closed-tab:${CONVERSATION_ID}`)).toBe(
+      null,
+    );
+    page.unmount();
+    __resetPageAccountForTests();
+    Reflect.deleteProperty(window.navigator, 'locks');
+  }, 30_000);
+
+  it('takes the words of a closed tab back when the server gets their message a moment later', async () => {
+    const locks = {
+      request: async (_name: string, ...rest: unknown[]) =>
+        (rest.at(-1) as (lock: object) => unknown)({}),
+    };
+    Object.defineProperty(window.navigator, 'locks', { configurable: true, value: locks });
+    notePageAccount('fixture-user');
+    window.localStorage.setItem(
+      `agi-composer-draft:v2:closed-tab:${CONVERSATION_ID}`,
+      JSON.stringify({
+        version: 2,
+        text: '',
+        unsent: [{ id: OTHER_QUESTION_ID, text: 'QA long' }],
+        accountId: 'fixture-user',
+      }),
+    );
+    const rows = [...PLANNED];
+    serveAnswering(rows, () => false);
+    const page = await openPage([QUESTION_ID, PLAN_ID]);
+    const givenBack = () => useChatStore.getState().getDraftContent(CONVERSATION_ID);
+    await vi.waitFor(() => expect(givenBack()).toBe('QA long'), { timeout: 8_000 });
+
+    rows.push(message(OTHER_QUESTION_ID, 'user', 2, 'QA long'));
+    act(() => void window.dispatchEvent(new Event('focus')));
+
+    await vi.waitFor(() => expect(shown()).toEqual([QUESTION_ID, PLAN_ID, OTHER_QUESTION_ID]), {
+      timeout: 8_000,
+    });
+    expect(givenBack()).toBe('');
+    expect(JSON.stringify({ ...window.localStorage })).not.toContain('QA long');
+    page.unmount();
+    __resetPageAccountForTests();
+    Reflect.deleteProperty(window.navigator, 'locks');
+  }, 30_000);
+
+  it('gives words back only once the answer they may be the question of is over', async () => {
+    notePageAccount('fixture-user');
+    keepUnsentQuestion(CONVERSATION_ID, { id: crypto.randomUUID(), text: 'QA long, shorter' });
+    // A reload: the words are kept, and this page knows nothing of their send.
+    __resetUnsentQuestionsForTests();
+    let answering = true;
+    serveAnswering([...PLANNED], () => answering);
+    const page = await openPage([QUESTION_ID, PLAN_ID]);
+    const givenBack = () => [
+      useChatStore.getState().getDraftContent(CONVERSATION_ID),
+      ...Object.values(useChatStore.getState().deferredUnsentDraftsByConversation),
+    ];
+    await new Promise((resolve) => setTimeout(resolve, 7_000));
+    expect(givenBack().join('')).toBe('');
+
+    answering = false;
+    await vi.waitFor(() => expect(givenBack().join('')).toBe('QA long, shorter'), {
+      timeout: 15_000,
+    });
+    page.unmount();
+    __resetPageAccountForTests();
   }, 30_000);
 
   it('follows the answer another tab asks again for a question this tab sent', async () => {

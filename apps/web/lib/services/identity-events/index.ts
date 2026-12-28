@@ -12,6 +12,7 @@ import { SESSION_STATUS_ACTIVE } from '@/lib/server/session-status';
 import { revokeEveryDeviceRefreshCredential } from '@/lib/server/refresh-token-family';
 import {
   finishIntentRevocation,
+  isAlreadyGone,
   revokeEveryOtherSession,
   unfinishedSweep,
   type IdentitySessionOperations,
@@ -477,7 +478,12 @@ export async function resolveCompromiseResponse(
   };
 
   const openedAt = epochMs(row.opened_at);
-  const current = input.currentSessionId ? await identity.getSession(input.currentSessionId) : null;
+  const current = input.currentSessionId
+    ? await identity.getSession(input.currentSessionId).catch((error: unknown) => {
+        if (isAlreadyGone(error)) return null;
+        throw error;
+      })
+    : null;
   const reauthenticated =
     current !== null &&
     current.id === input.currentSessionId &&

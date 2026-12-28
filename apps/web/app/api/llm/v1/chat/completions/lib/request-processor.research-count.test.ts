@@ -254,6 +254,49 @@ describe('which Deep Research admission a request takes', () => {
   });
 });
 
+describe('a plan that was cancelled or started elsewhere', () => {
+  const CONVERSATION = '11111111-1111-4111-8111-111111111112';
+  const PLAN = '11111111-1111-4111-8111-111111111113';
+  const PLAN_ROW = { named: true, acted_on: true, started: false, finished: false };
+  const start = (key: string, standing: Record<string, unknown>[], resume = {}) => {
+    mocks.scopedQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes('as started')) return standing;
+      return sql.includes('web_conversations') ? [{ id: CONVERSATION, is_temporary: false }] : [];
+    });
+    return processRequest(
+      chatRequest(key, {
+        conversation_id: CONVERSATION,
+        research_resume: {
+          approved_steps: [APPROVED_STEP],
+          plan_message_id: PLAN,
+          ...resume,
+        },
+      }),
+      auth(),
+    );
+  };
+
+  it.each([
+    ['cancelled', [{ ...PLAN_ROW, cancelled: true }], 'research_plan_cancelled'],
+    ['replaced', [], 'research_plan_replaced'],
+    ['started', [{ ...PLAN_ROW, waiting: true, started: true }], 'research_plan_replaced'],
+  ])('is not started when it was %s, and nothing is counted', async (name, standing, code) => {
+    const result = await start(`research-plan-${name}`, standing);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.response.status).toBe(409);
+    expect(await result.response.json()).toMatchObject({ error: { code } });
+    expect(mocks.admitContinuation).not.toHaveBeenCalled();
+    expect(mocks.reserveManagedUsage).not.toHaveBeenCalled();
+  });
+
+  it('is started when the person starts the cancelled plan again', async () => {
+    const again = { retries_run: true };
+    const result = await start('research-plan-again', [{ ...PLAN_ROW, cancelled: true }], again);
+    expect(result.ok).toBe(true);
+  });
+});
+
 describe('whether an answer offers Deep Research', () => {
   const QUESTION = 'Research and compare the market for vector databases, citing sources.';
   const offered = async (key: string, over: Partial<AuthGateSuccess['subscription']> = {}) => {
@@ -269,6 +312,27 @@ describe('whether an answer offers Deep Research', () => {
 
   it('offers it to an account that can run it', async () => {
     expect(await offered('offer-max')).toBe(true);
+  });
+
+  it('offers it under the question that asks for research, not under the ones after it', async () => {
+    const follow = async (key: string, text: string) => {
+      const result = await processRequest(
+        chatRequest(key, {
+          messages: [
+            { role: 'user', content: QUESTION },
+            { role: 'assistant', content: 'Three of them lead the market.' },
+            { role: 'user', content: text },
+          ],
+          research: false,
+        }),
+        auth(),
+      );
+      expect(result.ok && result.resolvedTaskType).toBe('research');
+      return result.ok ? result.researchOffer : undefined;
+    };
+
+    expect(await follow('offer-after-thanks', 'thanks')).toBeUndefined();
+    expect(await follow('offer-asked-again', QUESTION)).toBe(true);
   });
 
   it('does not offer it in Lockdown mode, which would refuse the run', async () => {

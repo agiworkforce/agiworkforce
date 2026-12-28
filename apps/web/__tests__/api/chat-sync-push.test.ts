@@ -109,7 +109,9 @@ describe('POST /api/chat/sync, revision CAS', () => {
     const sql = String(convCall![0]);
     expect(sql).toContain('when incoming.has_model then incoming.model else existing.model');
     expect(sql).toContain('existing.server_version = incoming.base_version');
-    expect(sql).toContain('updated_at = now()');
+    expect(sql).toContain(
+      'updated_at = case when incoming.should_delete then now() else existing.updated_at end',
+    );
     expect(sql).not.toContain('excluded.updated_at');
   });
 

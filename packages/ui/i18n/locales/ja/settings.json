@@ -471,5 +471,49 @@
     "oldArchivedSessions": "古いアーカイブ済みセッション",
     "temporaryCommandFiles": "コマンドの一時ファイル",
     "dataFolder": "データフォルダ"
+  },
+  "supportAccess": {
+    "title": "サポートのアクセス",
+    "company": "{{company}} サポート",
+    "intro": "{{company}} サポートがこのワークスペースで求めたもの、許可されたもの、閲覧したものを新しい順に表示します。この一覧を見られるのは所有者と管理者だけです。",
+    "loading": "サポートのアクセスを読み込み中…",
+    "failed": "サポートのアクセスを読み込めませんでした。",
+    "tryAgain": "再試行",
+    "empty": "サポートのアクセスはまだありません",
+    "emptyHint": "{{company}} サポートがこのワークスペースのデータの閲覧を求めると、その申請と理由、すべての閲覧がここに表示されます。",
+    "older": "以前のものを表示",
+    "loadingOlder": "読み込み中…",
+    "olderFailed": "以前の記録を読み込めませんでした。",
+    "steps": {
+      "requested": "{{company}} サポートがアクセスを申請しました",
+      "approved": "{{company}} サポートの別の担当者が {{time}} までのアクセスを承認しました",
+      "denied": "{{company}} サポートが申請を却下しました",
+      "withdrawn": "{{company}} サポートが承認前に申請を取り下げました",
+      "revoked": "{{company}} サポートがアクセスを予定より早く終了しました",
+      "expired": "アクセスは自動的に終了しました",
+      "accessed": "{{company}} サポートがこのアクセスでデータを閲覧しました",
+      "refused": "{{company}} サポートが承認なしでデータを閲覧しようとし、拒否されました"
+    },
+    "purpose": "目的: {{purpose}}",
+    "data": "データ: {{data}}",
+    "reason": "理由: {{reason}}",
+    "entriesRead": "閲覧した件数: {{number}}",
+    "purposes": {
+      "support": "問題の解決支援",
+      "security": "セキュリティ調査",
+      "abuse": "不正利用の調査",
+      "legal": "法的義務",
+      "customer_consent": "メンバーの同意"
+    },
+    "scopes": {
+      "conversations": "チャット",
+      "files": "ファイル",
+      "projects": "プロジェクト",
+      "connectors": "コネクタ",
+      "billing": "請求",
+      "audit_logs": "監査記録",
+      "workspace_settings": "ワークスペースの設定",
+      "background_jobs": "バックグラウンドジョブ"
+    }
   }
 }

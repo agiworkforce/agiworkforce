@@ -110,7 +110,13 @@ vi.mock('@features/settings/components/DeviceSignInToggle', () => ({
   DeviceSignInToggle: () => null,
 }));
 
-import { OtherDevicesNotice } from '@shared/components/OtherDevicesNotice';
+import { OtherDevicesNotice, keepOtherDevicesNotice } from '@shared/components/OtherDevicesNotice';
+import { noteSignedInAccount } from '@shared/stores/session-note';
+
+function noteSignedInHere(sid: string) {
+  document.cookie = `__session=h.${btoa(JSON.stringify({ sub: 'user-1', sid }))}.s; path=/`;
+  noteSignedInAccount('user-1');
+}
 import { SecuritySection } from './SecuritySection';
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -365,6 +371,16 @@ describe('SecuritySection sessions', () => {
     await waitFor(() => expect(mocks.noticeWarning).toHaveBeenCalledOnce());
     expect(mocks.noticeWarning.mock.calls[0]![0]).toMatch(/could not confirm/);
     mocks.noticeWarning.mock.calls[0]![1].onDismiss();
+    expect(sessionStorage.getItem('agi.notice.other-devices')).toBeNull();
+  });
+
+  it('does not carry what is left to check over to whoever signs in next', async () => {
+    keepOtherDevicesNotice('unconfirmed', 'session-a');
+    noteSignedInHere('session-b');
+    document.cookie = '__session=; path=/; max-age=0';
+    render(<OtherDevicesNotice />);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    expect(mocks.noticeWarning).not.toHaveBeenCalled();
     expect(sessionStorage.getItem('agi.notice.other-devices')).toBeNull();
   });
 

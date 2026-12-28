@@ -315,7 +315,10 @@
       "feedbackWaiting": "等待发送的反馈",
       "removeScreenshot": "移除截图",
       "planAndAbove": "{{plan}} 及以上"
-    }
+    },
+    "leftChatUnsent": "您在文件上传期间离开了对话，因此消息未发送。文字和文件已放回该对话的输入框。",
+    "leftNewChatUnsent": "您在文件上传期间离开了对话，因此消息未发送。文字和文件已放回新对话的输入框。",
+    "openLeftChat": "打开"
   },
   "bubble": {
     "assistantSaid": "AGI 说：",
@@ -386,7 +389,8 @@
     "searching": "正在搜索网络",
     "sourceMany": "{{n}} 个来源",
     "sourceOne": "{{n}} 个来源",
-    "synthesizing": "正在撰写报告"
+    "synthesizing": "正在撰写报告",
+    "planNotCancelled": "无法取消该计划。请检查网络连接后重试。"
   },
   "stats": {
     "billableTotal": "可计费合计",
@@ -923,6 +927,8 @@
     "copyLink": "复制链接",
     "copyMarkdown": "复制为 Markdown",
     "duplicate": "复制一份",
+    "duplicated": "已复制对话",
+    "duplicateFailed": "无法复制对话",
     "editInstructions": "编辑聊天指令",
     "export": "导出",
     "exportMarkdown": "Markdown",

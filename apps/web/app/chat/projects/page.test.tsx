@@ -320,11 +320,13 @@ describe('Projects page keyboard place', () => {
     { id: 'p-2', name: 'Beta', createdAt: day(2), updatedAt: day(2) },
   ];
 
-  it('goes to the next card, then to the search box, when cards leave the list', async () => {
+  it('goes to the next card, then to the search box, when cards leave a sorted list', async () => {
     listState.projects = projects;
     vi.mocked(webManagedCloudProjects.updateProject).mockReset().mockResolvedValue(projects[0]!);
     const user = userEvent.setup();
     const view = render(<ProjectsPage />);
+    await user.click(screen.getByTestId('projects-sort-btn'));
+    await user.click(screen.getByTestId('projects-sort-name'));
 
     const archiveFirst = async () => {
       screen.getAllByRole('button', { name: 'Project options' })[0]!.focus();

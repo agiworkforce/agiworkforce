@@ -210,7 +210,7 @@ const ACCESS: { label: string; value: string }[] = [
   {
     label: 'Support access to your workspace',
     value:
-      'Inside the product, being on our staff is not access. Reading a workspace as support requires a grant naming that workspace, the scopes, a ticket and a written reason, requested by one operator and approved by a different one, and it expires: one hour by default and never more than eight, enforced by a database constraint rather than by a code path. Every grant, every read taken under one, and every read refused for want of one is appended to a log your owners and admins can read for themselves.',
+      'Inside the product, being on our staff is not access. Reading a workspace as support requires a grant naming that workspace, the scopes, a ticket and a written reason, requested by one operator and approved by a different one, and it expires: one hour by default and never more than eight, enforced by a database constraint rather than by a code path. Every request, every decision on one and every read taken under a grant is appended to a log your owners and admins can read for themselves. Without a grant our staff console leaves the content out. Nothing was read then, so the log gets no entry.',
   },
   {
     label: 'Who runs the server',
@@ -220,7 +220,7 @@ const ACCESS: { label: string; value: string }[] = [
   {
     label: 'Whether that log can be edited',
     value:
-      'The application role holds no write privilege on it, a trigger refuses updates and deletes for every role including the connection an operator holds, and each entry carries the hash of the entry before it for that workspace. A row removed or rewritten by someone who disabled the trigger still leaves a break, and a verification endpoint recomputes the chain and names the first entry that does not reconcile.',
+      'The application role holds no write privilege on it, a trigger refuses updates and deletes for every role including the connection an operator holds, and each entry carries the hash of the entry before it for that workspace. Whoever opens the database directly could turn that trigger off. A check that our staff run recomputes the chain and names the first entry that does not fit. It shows an entry that was changed, or removed from the middle, unless the chain from there on was computed again. It does not show that the newest entries were removed.',
   },
   {
     label: 'Whether support can read around encryption',

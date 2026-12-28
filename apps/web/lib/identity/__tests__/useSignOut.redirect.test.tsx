@@ -15,7 +15,13 @@ vi.mock('@/features/notifications/lib/web-push-client', async (importOriginal) =
 }));
 
 import { holdsAccountOfEndedSession, isBeingLoggedOut } from '@shared/stores/kept-unsent-work';
-import { onPageLoggedOut } from '@shared/stores/page-account';
+import {
+  __resetPageAccountForTests,
+  notePageAccount,
+  onPageLoggedOut,
+} from '@shared/stores/page-account';
+import { noteSignedInAccount, takeSessionEndedWhileShown } from '@shared/stores/session-note';
+import { personIsLoggingOut, personLoggedOut } from '@shared/stores/session-over';
 import { useSignOut } from '../client';
 
 const replace = vi.fn();
@@ -42,7 +48,9 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  __resetPageAccountForTests();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 describe('where a sign-out sends the page', () => {
@@ -103,6 +111,19 @@ describe('where a sign-out sends the page', () => {
     expect(localStorage.getItem('agi.unsent-work-kept:v1')).not.toBeNull();
   });
 
+  it('tells the other tabs that a person logs out before the session is over, and takes it back when it is not', async () => {
+    const { signOut, state } = page(['session-1']);
+    state.line = 'refused';
+    const refused = signOut({ byPerson: true, redirectUrl: '/login' });
+    expect(personIsLoggingOut()).toBe(true);
+    await expect(refused).rejects.toThrow();
+    expect(personIsLoggingOut()).toBe(false);
+
+    state.line = 'open';
+    await signOut({ byPerson: true, redirectUrl: '/login' });
+    expect(personLoggedOut()).toBe(true);
+  });
+
   it('covers the page a person left, and not one that clears a session that was over', async () => {
     const covered = vi.fn();
     const stop = onPageLoggedOut(covered);
@@ -114,6 +135,37 @@ describe('where a sign-out sends the page', () => {
     await page(['session-2']).signOut({ byPerson: true, redirectUrl: '/login' });
     expect(covered).toHaveBeenCalledExactlyOnceWith('/login');
     stop();
+  });
+
+  describe('when a page on the way out clears a session that was over', () => {
+    const clearStale = () =>
+      page([]).signOut({ byPerson: false, redirectUrl: '/login', redirectWithoutSession: true });
+
+    beforeEach(() => {
+      noteSignedInAccount('user-1');
+    });
+
+    it('leaves word for the sign-in page that the session of this tab ended', async () => {
+      notePageAccount('user-1');
+      notePageAccount(null);
+      await clearStale();
+      expect(replace).toHaveBeenCalledExactlyOnceWith('/login');
+      expect(sessionStorage.getItem('agi.notice.session-ended')).not.toBeNull();
+      expect(takeSessionEndedWhileShown()).toBe(true);
+    });
+
+    it('leaves none in a tab that showed no account', async () => {
+      await clearStale();
+      expect(replace).toHaveBeenCalledExactlyOnceWith('/login');
+      expect(takeSessionEndedWhileShown()).toBe(false);
+    });
+
+    it('leaves none after the person logged out', async () => {
+      notePageAccount('user-1');
+      await page(['session-1']).signOut({ byPerson: true, redirectUrl: '/login' });
+      await clearStale();
+      expect(takeSessionEndedWhileShown()).toBe(false);
+    });
   });
 
   it('fails, and goes nowhere, when the identity client cannot load', async () => {

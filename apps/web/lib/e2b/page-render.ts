@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { continuesToolRound } from '@/app/api/llm/v1/chat/completions/lib/turn-tool-history';
 import { PAGE_PREVIEW_LIMITS } from './page-preview-config';
 import { workspaceFileOutcome, workspaceFolderOutcome } from './sandbox-gone-guard';
 import { SANDBOX_WORKSPACE_ROOT } from './sandbox-paths';
@@ -281,12 +282,16 @@ export function renderedPagesMessage(images: readonly RenderedPageImage[]): {
   };
 }
 
-/** Earlier rounds keep their text but drop their images, so one turn carries one round of pages. */
+/**
+ * Earlier rounds keep their text but drop their images, so one turn carries one round of pages.
+ * Rendered pages follow a tool result: a person can open a message with the same words.
+ */
 export function dropStaleRenderedPages(messages: RenderMessage[]): void {
-  for (const message of messages) {
+  for (const [index, message] of messages.entries()) {
     if (
       message.role === 'user' &&
       message.multimodal_content !== undefined &&
+      continuesToolRound(messages, index) &&
       message.content.startsWith(RENDERED_PAGES_MESSAGE_PREFIX)
     ) {
       delete message.multimodal_content;

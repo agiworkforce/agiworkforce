@@ -59,7 +59,7 @@ export interface SessionTimeoutState {
 export interface UseSessionTimeoutOptions {
   enabled?: boolean;
   /** Runs once the session is over, before the page moves on. */
-  onTimeout?: () => void;
+  onTimeout?: (sessionId: string | null) => void;
   onWarning?: (secondsRemaining: number) => void;
   onSessionExtended?: () => void;
 }
@@ -275,7 +275,7 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
           clearLastActivity();
           // From a log out the person tried before they left.
           closeFailedNotice();
-          callbacksRef.current.onTimeout?.();
+          callbacksRef.current.onTimeout?.(usedUpSessionRef.current);
         },
       });
       if (!ended) openAgain();

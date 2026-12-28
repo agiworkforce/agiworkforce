@@ -417,57 +417,60 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click "Install extension" | The browser opens the page about the extension; the program stays | 15 s |
-| 2 | Switch to Chrome, the side panel of the extension, its menu, "Desktop connection" | The extension's settings at "Desktop app" with "Not paired" and "Pair with Desktop": the words the page in Settings names | 5 s |
-| 3 | Click "Pair with Desktop" | AGI Desktop comes to the front with a question of the program "Pairing code ABCD-EFGH" with its own signs, the ID of the extension, and "OK". The page in Settings says "The code is in a dialog Desktop opened on this Mac. It is never shown on this page." | 20 s |
-| 4 | Click "OK" | The dialog is gone. Keep the code on paper | 3 s |
-| 5 | Type the code in the box of the extension | "Confirm Code" is dark | 5 s |
-| 6 | Click "Confirm Code" | "Paired" in Chrome and "Paired and answering" with a short mark in AGI Desktop, with "Register the browser host again" and "Unpair" | 20 s |
-| 7 | Press Command N in AGI Desktop | A new chat | 15 s |
-| 8 | Click "Use the browser" in the plus menu | "Use the browser" with nine choices, "Read the page", "Screenshot", "Click", "Type", "Open a page", "Stop loading", "Read the console", "Read network activity" and "Download a file", then "Run", and "Recent activity" with "Nothing has used the paired browser since Desktop opened." | 5 s |
-| 9 | Click "Choose a tab" | The program asks first whether it may use the paired browser | 10 s |
-| 10 | Click "Allow this session" | "List the tabs open in the paired browser?" with "Cancel" and "Allow once" | 10 s |
-| 11 | Click "Allow once" | A list "Tab" with "The tab open now" and each open tab | 10 s |
-| 12 | Choose the line "QA test page" in "Tab" | The list shows it | 3 s |
-| 13 | Click "Run" | "Read the page open in the paired browser?" with "Cancel" and "Allow once" | 5 s |
-| 14 | Click "Allow once" | The title, the address and the words of the page, and "Add to chat"; or red words that the site is not approved in the extension. Write which | 20 s |
-| 15 | Click "Add to chat" | The dialog closes and a card that starts "page-" is in the message box | 5 s |
-| 16 | Click "Use the browser" in the plus menu | The dialog; "Recent activity" lists what ran, with the time and "done" | 5 s |
-| 17 | Click "Click" | A field "CSS selector" with "#submit" in grey, and "Run" greyed out | 3 s |
-| 18 | Click "Type" | Two fields, "CSS selector" and "Text" with "hello" in grey | 3 s |
-| 19 | Click "Open a page" | A field "Address" with "https://example.com" in grey | 3 s |
-| 20 | Type `http://localhost:8800/note.txt` in "Address" | "Run" is dark | 2 s |
-| 21 | Click "Run" | "Open a page in the paired browser?" with the address, "Cancel" and "Allow once" | 5 s |
-| 22 | Click "Allow once" | Chrome shows the page and the dialog says "Opened" with the address | 20 s |
-| 23 | Click "Download a file" | The field "Address" with the same words | 3 s |
-| 24 | Click "Run" | "Download a file through the paired browser?" | 5 s |
-| 25 | Click "Allow once" | "Downloading" with a name, and a heading "Downloads" with "Open Downloads folder" | 20 s |
-| 26 | Click "Open Downloads folder" | Finder opens the folder | 5 s |
-| 27 | Click "Close" | The dialog is gone | 3 s |
-| 28 | Set up DESK-TOOL `QA tool device_browser_navigate {"url":"http://localhost:8800","review":"open the test page"}` | "AGI Desktop wants to: open the test page" with "Deny" and "Allow once" | 40 s |
-| 29 | Click "Deny" | Chrome does not move | 10 s |
+| 2 | Switch to Chrome | The page `http://localhost:8800` with the side panel of the extension | 5 s |
+| 3 | Click the three dots at the top of the side panel | "Extension settings" is one of its lines, as the page in Settings says: "open the menu of its side panel, choose Extension settings, then Account, and press Pair with Desktop under Desktop app" | 5 s |
+| 4 | Click "Extension settings" | The settings of the extension open | 10 s |
+| 5 | Click "Account" at the left | Under "Desktop app" the line "Desktop connection" with "Not paired" and "Pair with Desktop" | 5 s |
+| 6 | Click "Pair with Desktop" | AGI Desktop comes to the front with a question of the program "Pairing code ABCD-EFGH" with its own signs, the ID of the extension, and "OK". The page in Settings says "The code is in a dialog Desktop opened on this Mac. It is never shown on this page." | 20 s |
+| 7 | Click "OK" | The dialog is gone. Keep the code on paper | 3 s |
+| 8 | Type the code in the box of the extension | "Confirm Code" is dark | 5 s |
+| 9 | Click "Confirm Code" | "Paired" in Chrome and "Paired and answering" with a short mark in AGI Desktop, with "Register the browser host again" and "Unpair" | 20 s |
+| 10 | Press Command N in AGI Desktop | A new chat | 15 s |
+| 11 | Click "Use the browser" in the plus menu | "Use the browser" with nine choices, "Read the page", "Screenshot", "Click", "Type", "Open a page", "Stop loading", "Read the console", "Read network activity" and "Download a file", then "Run", and "Recent activity" with "Nothing has used the paired browser since Desktop opened." | 5 s |
+| 12 | Click "Choose a tab" | The program asks first whether it may use the paired browser | 10 s |
+| 13 | Click "Allow this session" | "List the tabs open in the paired browser?" with "Cancel" and "Allow once" | 10 s |
+| 14 | Click "Allow once" | A list "Tab" with "The tab open now" and each open tab | 10 s |
+| 15 | Choose the line "QA test page" in "Tab" | The list shows it | 3 s |
+| 16 | Click "Run" | "Read the page open in the paired browser?" with "Cancel" and "Allow once" | 5 s |
+| 17 | Click "Allow once" | The title, the address and the words of the page, and "Add to chat"; or red words that the site is not approved in the extension. Write which | 20 s |
+| 18 | Click "Add to chat" | The dialog closes and a card that starts "page-" is in the message box | 5 s |
+| 19 | Click "Use the browser" in the plus menu | The dialog; "Recent activity" lists what ran, with the time and "done" | 5 s |
+| 20 | Click "Click" | A field "CSS selector" with "#submit" in grey, and "Run" greyed out | 3 s |
+| 21 | Click "Type" | Two fields, "CSS selector" and "Text" with "hello" in grey | 3 s |
+| 22 | Click "Open a page" | A field "Address" with "https://example.com" in grey | 3 s |
+| 23 | Type `http://localhost:8800/note.txt` in "Address" | "Run" is dark | 2 s |
+| 24 | Click "Run" | "Open a page in the paired browser?" with the address, "Cancel" and "Allow once" | 5 s |
+| 25 | Click "Allow once" | Chrome shows the page and the dialog says "Opened" with the address | 20 s |
+| 26 | Click "Download a file" | The field "Address" with the same words | 3 s |
+| 27 | Click "Run" | "Download a file through the paired browser?" | 5 s |
+| 28 | Click "Allow once" | "Downloading" with a name, and a heading "Downloads" with "Open Downloads folder" | 20 s |
+| 29 | Click "Open Downloads folder" | Finder opens the folder | 5 s |
+| 30 | Click "Close" | The dialog is gone | 3 s |
+| 31 | Set up DESK-TOOL `QA tool device_browser_navigate {"url":"http://localhost:8800","review":"open the test page"}` | "AGI Desktop wants to: open the test page" with "Deny" and "Allow once" | 40 s |
+| 32 | Click "Deny" | Chrome does not move | 10 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 30 | Loading | Look at the heading "Chrome" while the page loads | A turning ring, never "Nothing has asked to pair yet." first when it is paired | 5 s |
-| 31 | Repeated press | Rapid-click "Run" in "Use the browser" | One question and one line in "Recent activity" | 15 s |
-| 32 | Session ends while idle | Set up SESSION-REVOKED | The page still shows, or "Sign in to AGI" | 75 s |
-| 33 | Session ends while idle | Look at the extension's settings in Chrome | Still "Paired": it belongs to this Mac, not to the account | 5 s |
-| 34 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
-| 35 | Input limits | Click "Open a page" in "Use the browser" | The field "Address" | 3 s |
-| 36 | Input limits | Type `not an address` in "Address" | The words are there | 2 s |
-| 37 | Input limits | Click "Run" | Red words that it is no address; Chrome does not move | 10 s |
-| 38 | Empty | Look at "Use the browser" before pairing | "No browser is paired yet. Open Settings, Capabilities to pair the Extension with this Mac." and "Run" greyed out | 5 s |
-| 39 | Error | Quit Chrome | Chrome is closed | 5 s |
-| 40 | Error | Look at "Chrome" in Settings, "Capabilities" | "Paired, not answering right now"; "Use the browser" says "The paired browser is not answering. Open Chrome with the Extension enabled and try again." | 60 s |
-| 41 | Error | Open Chrome with the profile "AGI QA" | "Paired and answering" again | 60 s |
-| 42 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 43 | Offline | Look at "Chrome" | Still paired: the two programs talk on this Mac | 10 s |
-| 44 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 45 | Refresh | Reload | "Paired and answering" | 15 s |
-| 46 | Refresh | Click "Unpair" | "Unpair this browser?" that says nothing in Chrome is deleted, with "Unpair" and "Cancel" | 3 s |
-| 47 | Refresh | Click "Unpair" in the question | "Nothing has asked to pair yet." again, and Chrome says "Not paired" | 15 s |
+| 33 | Loading | Look at the heading "Chrome" while the page loads | A turning ring, never "Nothing has asked to pair yet." first when it is paired | 5 s |
+| 34 | Repeated press | Rapid-click "Run" in "Use the browser" | One question and one line in "Recent activity" | 15 s |
+| 35 | Session ends while idle | Set up SESSION-REVOKED | The page still shows, or "Sign in to AGI" | 75 s |
+| 36 | Session ends while idle | Look at the extension's settings in Chrome | Still "Paired": it belongs to this Mac, not to the account | 5 s |
+| 37 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
+| 38 | Input limits | Click "Open a page" in "Use the browser" | The field "Address" | 3 s |
+| 39 | Input limits | Type `not an address` in "Address" | The words are there | 2 s |
+| 40 | Input limits | Click "Run" | Red words that it is no address; Chrome does not move | 10 s |
+| 41 | Empty | Look at "Use the browser" before pairing | "No browser is paired yet. Open Settings, Capabilities to pair the Extension with this Mac." and "Run" greyed out | 5 s |
+| 42 | Error | Quit Chrome | Chrome is closed | 5 s |
+| 43 | Error | Look at "Chrome" in Settings, "Capabilities" | "Paired, not answering right now"; "Use the browser" says "The paired browser is not answering. Open Chrome with the Extension enabled and try again." | 60 s |
+| 44 | Error | Open Chrome with the profile "AGI QA" | "Paired and answering" again | 60 s |
+| 45 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 46 | Offline | Look at "Chrome" | Still paired: the two programs talk on this Mac | 10 s |
+| 47 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 48 | Refresh | Reload | "Paired and answering" | 15 s |
+| 49 | Refresh | Click "Unpair" | "Unpair this browser?" that says nothing in Chrome is deleted, with "Unpair" and "Cancel" | 3 s |
+| 50 | Refresh | Click "Unpair" in the question | "Nothing has asked to pair yet." again, and Chrome says "Not paired" | 15 s |
 
 ### Pass
 

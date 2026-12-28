@@ -70623,7 +70623,7 @@
     "Approval by the requester is refused: 'the requester cannot approve their own access' (apps/web/lib/server/support-access-service.ts:489-491).",
     "The window defaults to one hour and can be at most eight hours (support-access-service.ts:58-59, 214-226).",
     "Expired grants are moved to an expired state in the trail (support-access-service.ts:598-625).",
-    "Each event is written to a hash chain, so edits can be detected (support-access-service.ts:342-369).",
+    "Each event is written to a hash chain, so an event changed or removed in the middle can be detected, unless the chain from there on is computed again (support-access-service.ts:342-369).",
     "Every grant creation writes an audit event (route.ts:167-181), and each data read is also recorded (apps/web/lib/server/admin-data-access.ts:24-50).",
     "Failure: a read the grant does not allow is refused by the access check (support-access-service.ts:705) before any data is read."
    ],

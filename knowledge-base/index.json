@@ -1388,7 +1388,7 @@
    "type": "feature",
    "title": "Pair the browser extension and the phone",
    "path": "20-features/003-authentication-and-onboarding-screens/F003-11-pair-the-browser-extension-and-the-phone.md",
-   "words": 3496,
+   "words": 3526,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8628,7 +8628,7 @@
    "type": "feature",
    "title": "Ask about the page you are on",
    "path": "20-features/064-browser-assistant-experience/F064-01-ask-about-the-page-you-are-on.md",
-   "words": 4799,
+   "words": 4804,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9128,7 +9128,7 @@
    "type": "feature",
    "title": "Your machines",
    "path": "20-features/068-session-continuity-and-remote-session-product/F068-08-your-machines.md",
-   "words": 3343,
+   "words": 3346,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9908,7 +9908,7 @@
    "type": "feature",
    "title": "Desktop app pairing and connection status",
    "path": "20-features/074-browser-extension/F074-08-desktop-app-pairing-and-connection-status.md",
-   "words": 3987,
+   "words": 3993,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11168,7 +11168,7 @@
    "type": "feature",
    "title": "Billing, compliance, legal holds and support access",
    "path": "20-features/087-enterprise-administration-screens/F087-12-billing-compliance-legal-holds-and-support-access.md",
-   "words": 2833,
+   "words": 2900,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11438,7 +11438,7 @@
    "type": "feature",
    "title": "Support staff access to customer data",
    "path": "20-features/089-account-and-access-components/F089-12-support-staff-access-to-customer-data.md",
-   "words": 2755,
+   "words": 2850,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13878,7 +13878,7 @@
    "type": "surface",
    "title": "web app",
    "path": "30-surfaces/web.md",
-   "words": 4796,
+   "words": 4829,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "main after PR 742, 2026-12-26"
@@ -13918,7 +13918,7 @@
    "type": "system",
    "title": "Authentication and identity",
    "path": "40-systems/authentication-and-identity.md",
-   "words": 5750,
+   "words": 5839,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13928,7 +13928,7 @@
    "type": "system",
    "title": "Authorization, workspaces and sharing",
    "path": "40-systems/authorization-and-workspaces.md",
-   "words": 5674,
+   "words": 5705,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13938,7 +13938,7 @@
    "type": "system",
    "title": "Chat turn pipeline",
    "path": "40-systems/chat-turn-pipeline.md",
-   "words": 6203,
+   "words": 6333,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13958,7 +13958,7 @@
    "type": "system",
    "title": "Data model and migrations",
    "path": "40-systems/data-model-and-migrations.md",
-   "words": 5912,
+   "words": 5972,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -13968,7 +13968,7 @@
    "type": "system",
    "title": "Execution boundaries: Local, own key, Cloud",
    "path": "40-systems/execution-boundaries.md",
-   "words": 9406,
+   "words": 9410,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13998,7 +13998,7 @@
    "type": "system",
    "title": "Local inference",
    "path": "40-systems/local-inference.md",
-   "words": 6699,
+   "words": 6703,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14568,7 +14568,7 @@
    "type": "engineering",
    "title": "Recovery",
    "path": "60-engineering/recovery.md",
-   "words": 5152,
+   "words": 5166,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -17248,7 +17248,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 74. Browser extension",
    "path": "70-qa/test-plans/desktop/074-browser-extension.md",
-   "words": 295,
+   "words": 301,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20538,7 +20538,7 @@
    "type": "gap-list",
    "title": "Gaps: Enterprise administration screens",
    "path": "80-gaps/by-area/087-enterprise-administration-screens.md",
-   "words": 10173,
+   "words": 10167,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

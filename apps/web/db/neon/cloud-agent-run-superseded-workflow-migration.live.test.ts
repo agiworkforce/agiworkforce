@@ -142,6 +142,15 @@ describe.skipIf(!connectionString)('a replaced durable workflow is told to stop 
       });
 
       expect(await billed()).toMatchObject({ providerCalls: 1, inputTokens: 1_200 });
+      expect((await billed()).absorbedMicrousd).toBeUndefined();
+
+      await markCloudAgentProviderOperationAbsorbedLocked(tx, {
+        userId: USER,
+        runId,
+        operationKey: 'provider:1',
+        absorbedMicrousd: 340,
+      });
+      expect(await billed()).toMatchObject({ inputTokens: 1_200, absorbedMicrousd: 340 });
     });
   });
 });

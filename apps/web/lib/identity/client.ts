@@ -7,12 +7,19 @@ import type { AuthProviderId } from '@agiworkforce/client-runtime';
 import { getHostBridge } from '@agiworkforce/local-runtime-contract';
 import { isAuthPath } from '@agiworkforce/types/product-routes';
 import { AUTH_LOGIN_PATH } from '@/features/auth/authRoutes';
+import { clerkSessionId } from '@/lib/clerk-session';
 import type { RequestAuthority } from './request-authority';
 import { endSession, sessionHasEnded } from './end-session';
 import { nativeSessionFor } from './native-session-authority';
 import { browserSupportsPasskeys } from '@/lib/identity/passkey-support';
 import { noteLoggedOutByPerson, recordedAccountId } from '@shared/stores/kept-unsent-work';
-import { notePageLoggedOut } from '@shared/stores/page-account';
+import { notePageLoggedOut, pageAuthorId } from '@shared/stores/page-account';
+import { noteSessionEndedWhileShown } from '@shared/stores/session-note';
+import {
+  noteLogOutBegins,
+  noteLogOutGivenUp,
+  noteSessionFoundOver,
+} from '@shared/stores/session-over';
 
 /**
  * The browser half of the identity port. Components take the session, the
@@ -144,16 +151,27 @@ export function useSignOut(): IdentitySignOut {
   return useCallback(
     async ({ byPerson, ...options }: IdentitySignOutOptions) => {
       const redirectUrl = signedOutRedirectUrl(options.redirectUrl, getHostBridge() !== null);
-      await endSession(clerk, {
-        ...options,
-        ...(redirectUrl === undefined ? {} : { redirectUrl }),
-        releasesNotifications: options.sessionId === undefined,
-        onEnded: () => {
-          if (!byPerson) return;
-          noteLoggedOutByPerson(recordedAccountId());
-          notePageLoggedOut(redirectUrl);
-        },
-      });
+      const endingId = options.sessionId ?? clerkSessionId();
+      if (byPerson) noteLogOutBegins(endingId);
+      try {
+        await endSession(clerk, {
+          ...options,
+          ...(redirectUrl === undefined ? {} : { redirectUrl }),
+          releasesNotifications: options.sessionId === undefined,
+          onEnded: () => {
+            if (!byPerson) {
+              noteSessionFoundOver(endingId);
+              // This page can be passed on the way out, before the account store has seen the end.
+              if (pageAuthorId() !== null) noteSessionEndedWhileShown();
+              return;
+            }
+            noteLoggedOutByPerson(recordedAccountId(), endingId);
+            notePageLoggedOut(redirectUrl);
+          },
+        });
+      } finally {
+        if (byPerson) noteLogOutGivenUp();
+      }
     },
     [clerk],
   );

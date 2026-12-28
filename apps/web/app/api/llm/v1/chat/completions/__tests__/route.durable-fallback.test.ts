@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 
 /**
  * WEB-DURABLE-FALLBACK-ROUTE-UNTESTED-01: the chat route falls back from a
@@ -13,7 +13,10 @@ import { requireProviderDefaultModel } from '@agiworkforce/types';
 import { CloudAgentCapabilityRefusedError } from '@/lib/workflows/cloud-agent-capability-refusal';
 import { CloudAgentWorkflowUncertainStartError } from '@/lib/workflows/start-cloud-agent-workflow';
 import { admitDeepResearchContinuation } from '@/lib/server/deep-research-count';
-import { transitionCloudAgentRun } from '@/lib/services/cloud-agent-run-service';
+import {
+  isCloudAgentRunCancellationRequested,
+  transitionCloudAgentRun,
+} from '@/lib/services/cloud-agent-run-service';
 type ScanModule0 = typeof import('@/lib/server/terms');
 type ScanModule1 = typeof import('@/lib/server/neon-db');
 type ScanModule2 = typeof import('@/lib/services/cloud-agent-run-service');
@@ -30,6 +33,7 @@ type WorkflowApiModule = typeof import('workflow/api');
 const ZHIPU_MODEL_ID = requireProviderDefaultModel('zhipu');
 const USER_ID = 'user-1';
 const CONVERSATION_ID = '0190a000-0000-7000-8000-0000000000ac';
+const ANSWER_ID = '00000000-0000-4000-8000-0000000000c1';
 
 // Terms standing and the age decision are the auth gate's own concern (auth-gate.test.ts);
 // these turns run for an account that accepted the current version and is confirmed 18 and over.
@@ -125,6 +129,10 @@ vi.mock('@shared/utils/env', async (importOriginal) => ({
   requireEnv: vi.fn((key: string) => `mock-${key}`),
   getOptionalEnv: vi.fn((key: string) => `mock-${key}`),
 }));
+const zhipu = vi.hoisted(() => ({
+  refuses: false,
+  thinks: null as (() => Promise<void> | void) | null,
+}));
 vi.mock('@agiworkforce/providers-zhipu', () => ({
   createZhipuAdapter: vi.fn(() => ({
     id: 'zhipu',
@@ -135,6 +143,9 @@ vi.mock('@agiworkforce/providers-zhipu', () => ({
       return [];
     },
     async *stream() {
+      if (zhipu.refuses) throw Object.assign(new Error('invalid key'), { status: 401 });
+      await zhipu.thinks?.();
+      yield { type: 'text-delta', delta: 'A new answer.' };
       yield { type: 'stop', reason: 'end_turn' };
     },
   })),
@@ -208,7 +219,6 @@ vi.mock('@/app/api/chat/conversations/[id]/messages/lib/persist-message', () => 
 }));
 const workflowMocks = vi.hoisted(() => ({
   start: vi.fn(),
-  assertWork: vi.fn(async () => undefined),
   loadMcpTools: vi.fn(),
   loadConnectorTools: vi.fn(),
 }));
@@ -221,7 +231,6 @@ vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
 }));
 vi.mock('@/lib/workflows/start-cloud-agent-workflow', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  assertWorkAdmitted: workflowMocks.assertWork,
   startCloudAgentWorkflowExecution: workflowMocks.start,
   handOverStalledCloudAgentWorkflow: durable.handOver,
 }));
@@ -260,18 +269,27 @@ vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
   findActiveCloudAgentRunForConversation: runServiceMocks.findActive,
   // The run row is a fixture, so a turn this file drains to its end moves no real row.
   transitionCloudAgentRun: vi.fn(async () => undefined),
+  isCloudAgentRunCancellationRequested: vi.fn(async () => false),
   recordCloudAgentRunSettledUsage: vi.fn(async () => undefined),
+  appendCloudAgentEvents: vi.fn(async () => ({ state: 'running' })),
+  takeCloudAgentRunSteers: vi.fn(async () => []),
 }));
 vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
   ...(await importOriginal<ScanModule3>()),
   loadUserConnectorToolCatalog: workflowMocks.loadConnectorTools,
   makeUserConnectorExecutor: vi.fn(),
 }));
-vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-loop', async (importOriginal) => ({
-  ...(await importOriginal<ScanModule4>()),
-  loadMcpToolDefs: workflowMocks.loadMcpTools,
-  runToolLoop: durable.runToolLoop,
-}));
+type ToolLoopModule = ScanModule4['runToolLoop'];
+const realLoop = vi.hoisted(() => ({ run: null as unknown as ToolLoopModule | null }));
+vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-loop', async (importOriginal) => {
+  const actual = await importOriginal<ScanModule4>();
+  realLoop.run = actual.runToolLoop;
+  return {
+    ...actual,
+    loadMcpToolDefs: workflowMocks.loadMcpTools,
+    runToolLoop: durable.runToolLoop,
+  };
+});
 vi.mock('@/app/api/llm/v1/chat/completions/lib/research-loop', async (importOriginal) => ({
   ...(await importOriginal<ResearchLoopModule>()),
   runResearchLoop: durable.runResearchLoop,
@@ -354,6 +372,7 @@ vi.mock('@/lib/services/llm-cost-calculator', async (importOriginal) => ({
   resolveCacheRates: vi.fn(() => ({ read: 0, write5m: 0, write1h: 0 })),
 }));
 
+import { earlierTurnGivenUpFrame } from '@/app/api/llm/v1/chat/completions/lib/replaced-turn';
 import { POST } from '@/app/api/llm/v1/chat/completions/route';
 
 function chatRequest(idempotencyKey: string): NextRequest {
@@ -427,6 +446,28 @@ async function expectDetachedFromRun(response: Response): Promise<void> {
   expect(body).toContain('"x_run_detached"');
   expect(body).toContain('"run_id":"run-durable-1"');
   expect(body).toContain('data: [DONE]');
+}
+
+function conversationRow(row: Record<string, unknown>, liveRuns = 0): void {
+  const query = async (sql: string) =>
+    /count\(\*\)::int as active/.test(sql)
+      ? [{ active: liveRuns }]
+      : /web_conversations/i.test(sql) && !/web_messages/i.test(sql)
+        ? [{ id: CONVERSATION_ID, user_id: USER_ID, ...row }]
+        : [];
+  const tx = { query, execute: async () => 0 };
+  const db = {
+    ...tx,
+    transaction: async <T>(fn: (scoped: unknown) => Promise<T>) => fn(tx),
+    withUser() {
+      return this;
+    },
+    withOrg() {
+      return this;
+    },
+    dispose: async () => undefined,
+  };
+  rlsMocks.getUserScopedDb.mockResolvedValue({ db, userId: USER_ID, organizationId: null });
 }
 
 function arrangeTurn(): void {
@@ -630,6 +671,283 @@ describe('falling back from a silent durable turn', () => {
   });
 });
 
+describe('a turn without tools', () => {
+  beforeEach(() => {
+    arrangeTurn();
+    conversationRow({});
+    workflowMocks.start.mockResolvedValue({
+      workflowRunId: 'wrun_plain_1',
+      readable: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('data: [DONE]\n\n'));
+          controller.close();
+        },
+      }),
+    });
+  });
+
+  function plainRequest(key: string, surface = 'web'): NextRequest {
+    return new NextRequest('http://localhost/api/llm/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer test-token',
+        'Content-Type': 'application/json',
+        'Idempotency-Key': key,
+        'x-agi-surface': surface,
+      },
+      body: JSON.stringify({
+        model: ZHIPU_MODEL_ID,
+        messages: [{ role: 'user', content: 'say hello' }],
+        stream: true,
+        conversation_id: CONVERSATION_ID,
+        assistant_message_id: ANSWER_ID,
+        tool_choice: 'none',
+        connector_tools_enabled: false,
+      }),
+    });
+  }
+
+  it('runs as an agent run the page can come back to, and says that no tool can run in it', async () => {
+    const response = await POST(plainRequest('plain-web'));
+    await response.text();
+
+    expect(response.headers.get('X-AGI-Agent-Run-Id')).toBe('run-durable-1');
+    expect(workflowMocks.start).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        runId: 'run-durable-1',
+        processed: expect.objectContaining({ answersWithoutTools: true }),
+      }),
+    );
+  });
+
+  it('is written to its end when the page is reloaded, also without the durable transport', async () => {
+    workflowMocks.start.mockRejectedValue(new Error('transport down'));
+    let signal: AbortSignal | undefined;
+    let written = 0;
+    durable.runToolLoop.mockImplementationOnce(async function* (
+      _processed: unknown,
+      options: { signal: AbortSignal },
+    ) {
+      signal = options.signal;
+      for (const word of ['one ', 'two ', 'three']) {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        written += 1;
+        yield new TextEncoder().encode(`data: {"choices":[{"delta":{"content":"${word}"}}]}\n\n`);
+      }
+    } as never);
+    const page = new AbortController();
+    const asked = plainRequest('plain-reload');
+
+    const response = await POST(new NextRequest(asked, { signal: page.signal }));
+    const reader = response.body!.getReader();
+    await reader.read();
+    page.abort();
+    await reader.cancel();
+
+    await vi.waitFor(() => expect(managedUsageMocks.finalize).toHaveBeenCalledOnce());
+    expect(written).toBe(3);
+    expect(signal?.aborted).toBe(false);
+    expect(managedUsageMocks.finalize).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: 'completed' }),
+    );
+  });
+
+  /** The page is gone from the given moment on: closed, reloaded, offline or stopped. */
+  async function leavePageAt(moment: string, page: AbortController): Promise<void> {
+    if (moment === 'admission') {
+      workflowMocks.loadMcpTools.mockImplementation(async () => {
+        page.abort();
+        return [];
+      });
+      return;
+    }
+    if (moment === 'transport') {
+      workflowMocks.start.mockImplementation(async () => {
+        page.abort();
+        throw new Error('transport down');
+      });
+      return;
+    }
+    const created = await runServiceMocks.createRun();
+    runServiceMocks.createRun.mockClear();
+    runServiceMocks.createRun.mockImplementation(async () => {
+      page.abort();
+      return created;
+    });
+  }
+
+  function expectNothingWritten(): void {
+    expect(durable.runToolLoop).not.toHaveBeenCalled();
+    expect(managedUsageMocks.finalize).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ outcome: 'failed', actualCostCents: 0 }),
+    );
+  }
+
+  it.each([
+    ['before its run is made', 'admission'],
+    ['once its run is made', 'run'],
+  ])('is written all the same when the page is left %s', async (_when, moment) => {
+    const page = new AbortController();
+    await leavePageAt(moment, page);
+
+    const response = await POST(
+      new NextRequest(plainRequest(`plain-left-${moment}`), { signal: page.signal }),
+    );
+
+    expect(page.signal.aborted).toBe(true);
+    expect(response.headers.get('X-AGI-Agent-Run-Id')).toBe('run-durable-1');
+    expect(workflowMocks.start).toHaveBeenCalledOnce();
+    expect(transitionCloudAgentRun).not.toHaveBeenCalled();
+    expect(managedUsageMocks.finalize).not.toHaveBeenCalled();
+  });
+
+  it('is written here when the page is left while the durable transport fails', async () => {
+    const page = new AbortController();
+    await leavePageAt('transport', page);
+
+    const response = await POST(
+      new NextRequest(plainRequest('plain-left-fallback'), { signal: page.signal }),
+    );
+    await response.text();
+
+    expect(response.headers.get('X-AGI-Agent-Run-Id')).toBe('run-durable-1');
+    expect(durable.runToolLoop).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['once its run is made', 'run', 0],
+    ['while the durable transport fails', 'transport', 1],
+  ])('is not written when the person stops its run %s', async (_when, moment, starts) => {
+    const page = new AbortController();
+    await leavePageAt(moment, page);
+    vi.mocked(isCloudAgentRunCancellationRequested).mockResolvedValueOnce(true);
+
+    const response = await POST(
+      new NextRequest(plainRequest(`plain-stopped-${moment}`), { signal: page.signal }),
+    );
+
+    expect(response.status).toBe(499);
+    expect(workflowMocks.start).toHaveBeenCalledTimes(starts);
+    expect(transitionCloudAgentRun).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.objectContaining({ runId: 'run-durable-1', state: 'cancelled' }),
+    );
+    expectNothingWritten();
+  });
+
+  it.each([
+    ['before its run is made', 'admission'],
+    ['once its run is made', 'run'],
+  ])(
+    'ends with its reader in a temporary chat, which nobody can come back to, %s',
+    async (_when, moment) => {
+      conversationRow({ is_temporary: true });
+      const page = new AbortController();
+      await leavePageAt(moment, page);
+
+      const response = await POST(
+        new NextRequest(agiWorkRequest(`temporary-left-${moment}`), { signal: page.signal }),
+      );
+
+      expect(response.status).toBe(499);
+      expect(workflowMocks.start).not.toHaveBeenCalled();
+      expect(runServiceMocks.createRun).toHaveBeenCalledTimes(moment === 'run' ? 1 : 0);
+      expectNothingWritten();
+    },
+  );
+
+  it('is refused under a name that would pass it off as a council', async () => {
+    const response = await POST(plainRequest('council:beside-the-other-answer'));
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { code: 'invalid_idempotency_key' } });
+    expect(runServiceMocks.createRun).not.toHaveBeenCalled();
+  });
+
+  it('is refused while the chat still answers another message, and gives its hold back', async () => {
+    runServiceMocks.findActive.mockResolvedValue({ id: 'other', state: 'running' });
+
+    const response = await POST(plainRequest('plain-second'));
+
+    expect(response.status).toBe(409);
+    expect(workflowMocks.start).not.toHaveBeenCalled();
+    expect(managedUsageMocks.finalize).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ outcome: 'failed', actualCostCents: 0 }),
+    );
+  });
+
+  it('keeps no run of a temporary chat', async () => {
+    conversationRow({ is_temporary: true });
+
+    const response = await POST(plainRequest('plain-temporary'));
+    await response.text();
+
+    expect(response.headers.get('X-AGI-Agent-Run-Id')).toBeNull();
+    expect(runServiceMocks.createRun).not.toHaveBeenCalled();
+    expect(workflowMocks.start).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['keeps the turn it replaces when the provider refuses', true],
+    ['takes the place of an earlier turn once the provider answers', false],
+  ])('%s', async (_name, refuses) => {
+    persistQuestion.mockReset();
+    persistQuestion.mockResolvedValue({ id: 'saved', content: '' });
+    zhipu.refuses = refuses;
+    const asked = plainRequest(`plain-replacing-${refuses}`);
+    const body = (await asked.json()) as Record<string, unknown>;
+
+    try {
+      const response = await POST(
+        new NextRequest(asked.url, {
+          method: 'POST',
+          headers: asked.headers,
+          body: JSON.stringify({
+            ...body,
+            user_message: {
+              id: '00000000-0000-4000-8000-0000000000b1',
+              metadata: {},
+              replaces_message_ids: ['00000000-0000-4000-8000-0000000000a1'],
+            },
+          }),
+        }),
+      );
+
+      if (refuses) expect(response.status).toBeGreaterThanOrEqual(400);
+      else expect(await response.text()).toContain('A new answer.');
+      expect(persistQuestion).toHaveBeenCalledTimes(refuses ? 0 : 1);
+      expect(runServiceMocks.createRun).not.toHaveBeenCalled();
+    } finally {
+      zhipu.refuses = false;
+    }
+  });
+
+  it('is refused in a temporary chat while answers nobody reads take the whole plan', async () => {
+    conversationRow({ is_temporary: true }, 999);
+
+    const response = await POST(plainRequest('plain-temporary-second'));
+
+    expect(response.status).toBe(429);
+    expect((await response.json()).error.code).toBe('concurrent_turn_limit_reached');
+    expect(managedUsageMocks.finalize).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ outcome: 'failed', actualCostCents: 0 }),
+    );
+  });
+
+  it('stays with its reader on a surface that does not come back to a run', async () => {
+    mockGetClerkAuthUser.mockResolvedValue({
+      userId: USER_ID,
+      email: 'u@example.com',
+      boundSurface: 'cli',
+    });
+
+    const response = await POST(plainRequest('plain-cli', 'cli'));
+    await response.text();
+
+    expect(runServiceMocks.createRun).not.toHaveBeenCalled();
+  });
+});
+
 describe('falling back from a silent durable research run', () => {
   beforeEach(arrangeTurn);
 
@@ -748,8 +1066,6 @@ describe('a turn that replaces an earlier one', () => {
       durable.order.push('replaced');
       return { id: 'saved', content: '' };
     });
-    workflowMocks.assertWork.mockReset();
-    workflowMocks.assertWork.mockResolvedValue(undefined);
   });
 
   const turns: Array<[string, (key: string) => NextRequest]> = [
@@ -785,7 +1101,6 @@ describe('a turn that replaces an earlier one', () => {
   it('keeps the earlier turn when multi-step tasks are switched off', async () => {
     const refusal = Object.assign(new Error('Multi-step tasks are off.'), { statusCode: 503 });
     const refused = new CloudAgentCapabilityRefusedError(refusal as never);
-    workflowMocks.assertWork.mockRejectedValue(refused);
     workflowMocks.start.mockRejectedValue(refused);
 
     await expect(replacing(agiWorkRequest('replace-switched-off'))).rejects.toBe(refusal);
@@ -793,8 +1108,8 @@ describe('a turn that replaces an earlier one', () => {
     expect(persistQuestion).not.toHaveBeenCalled();
   });
 
-  it.each(turns)('replaces the earlier turn before the %s starts', async (kind, request) => {
-    const response = await replacing(request(`replace-${kind}-admitted`));
+  it('replaces the earlier turn before the research starts', async () => {
+    const response = await replacing(approvedResearchRequest('replace-research-admitted'));
 
     expect(response.status).toBe(200);
     expect(durable.order).toEqual(['replaced', 'handover', 'inline']);
@@ -830,6 +1145,138 @@ describe('a turn that replaces an earlier one', () => {
       );
     },
   );
+
+  /** A task whose answer is saved, so the page can come back to it. */
+  async function savedTask(key: string): Promise<NextRequest> {
+    const task = agiWorkRequest(key);
+    const body = (await task.json()) as Record<string, unknown>;
+    return new NextRequest(task.url, {
+      method: 'POST',
+      headers: task.headers,
+      body: JSON.stringify({ ...body, assistant_message_id: ANSWER_ID }),
+    });
+  }
+
+  /** The task as the loop writes it, with the model of this file. */
+  function writeTheTask(thinks: () => Promise<void> | void = () => undefined): void {
+    zhipu.thinks = async () => {
+      durable.order.push('asked');
+      await thinks();
+    };
+    durable.runToolLoop.mockImplementationOnce(((...args: Parameters<ToolLoopModule>) =>
+      realLoop.run!(...args)) as never);
+    conversationRow({});
+  }
+
+  afterEach(() => {
+    zhipu.thinks = null;
+    zhipu.refuses = false;
+    vi.mocked(isCloudAgentRunCancellationRequested).mockReset().mockResolvedValue(false);
+  });
+
+  it('gives the earlier turn up once the new answer has begun, and answers then', async () => {
+    writeTheTask();
+
+    const response = await replacing(await savedTask('replace-task-answered'));
+
+    expect(durable.order).toEqual(['handover', 'asked', 'replaced']);
+    expect(persistQuestion).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        message: expect.objectContaining({ role: 'user', replacesMessageIds: REPLACED }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('A new answer.');
+  });
+
+  it('goes on with the task when the page is left before the answer begins', async () => {
+    const page = new AbortController();
+    writeTheTask(() => page.abort());
+
+    const response = await replacing(await savedTask('replace-task-left'), page.signal);
+
+    expect(durable.order).toEqual(['handover', 'asked', 'replaced']);
+    expect(await response.text()).toContain('A new answer.');
+  });
+
+  it.each([
+    ['before it starts', false],
+    ['while the model has not answered yet', true],
+  ])('keeps the earlier turn when the person stops the task %s', async (_when, asked) => {
+    const page = new AbortController();
+    const stop = () => {
+      page.abort();
+      vi.mocked(isCloudAgentRunCancellationRequested).mockResolvedValue(true);
+    };
+    writeTheTask(asked ? stop : undefined);
+    if (!asked) stop();
+
+    const response = await replacing(await savedTask(`replace-stopped-${asked}`), page.signal);
+
+    expect(response.status).toBe(499);
+    expect(persistQuestion).not.toHaveBeenCalled();
+    expect(durable.order).toEqual(asked ? ['handover', 'asked'] : []);
+    expect(transitionCloudAgentRun).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ runId: 'run-durable-1', state: 'cancelled' }),
+    );
+    expect(managedUsageMocks.finalize).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the earlier turn when the model refuses, and says why', async () => {
+    zhipu.refuses = true;
+    writeTheTask();
+
+    const response = await replacing(await savedTask('replace-task-refused'));
+
+    // The status a plain stream answers with when the provider turns our key away.
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: { code: expect.any(String), message: expect.stringMatching(/\w/) },
+    });
+    expect(persistQuestion).not.toHaveBeenCalled();
+  });
+
+  it('gives the hold back when the new question cannot be saved', async () => {
+    persistQuestion.mockRejectedValue(new Error('database unavailable'));
+    writeTheTask();
+
+    const response = await replacing(await savedTask('replace-task-unsaved'));
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toMatchObject({
+      error: { code: 'user_message_persistence_failed' },
+    });
+    expect(managedUsageMocks.finalize).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ outcome: 'failed', actualCostMicrousd: 0 }),
+    );
+  });
+
+  it('follows the durable run once that has given the earlier turn up', async () => {
+    const encoder = new TextEncoder();
+    const run = new TransformStream<Uint8Array, Uint8Array>();
+    const writer = run.writable.getWriter();
+    workflowMocks.start.mockResolvedValue({ workflowRunId: 'wrun_1', readable: run.readable });
+    conversationRow({});
+    let answered = false;
+    const reply = replacing(await savedTask('replace-task-durable')).then((response) => {
+      answered = true;
+      return response;
+    });
+
+    await writer.write(encoder.encode('data: {"choices":[{"delta":{}}]}\n\n'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(answered).toBe(false);
+    void writer.write(earlierTurnGivenUpFrame());
+    void writer.write(encoder.encode('data: {"choices":[{"delta":{"content":"New."}}]}\n\n'));
+    void writer.close();
+
+    const response = await reply;
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('New.');
+    expect(durable.runToolLoop).not.toHaveBeenCalled();
+    expect(persistQuestion).not.toHaveBeenCalled();
+  });
 
   it('gives the hold and the research run back when the question cannot be saved', async () => {
     const release = vi.fn(async () => undefined);

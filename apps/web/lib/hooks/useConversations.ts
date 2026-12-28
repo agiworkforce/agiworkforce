@@ -28,10 +28,16 @@ import {
 import { readPersistedSendEffort } from '@/features/chat/lib/persisted-send-effort';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { hasPendingDraftClear } from '@/features/chat/lib/pending-draft-clear';
+import {
+  parkDraftFromElsewhere,
+  parkUnsentWords,
+  withdrawSentWords,
+} from '@/features/chat/lib/parked-draft';
 import { observeConversationDraftRevision } from '@/features/chat/services/conversation-draft';
 import {
+  isNewsOnServer,
   noteDraftOnServer,
-  readDraftAheadOfServer,
+  readNewerDraft,
   writePersistedDraft,
 } from '@/features/chat/components/Composer/composer-draft-storage';
 import {
@@ -53,6 +59,12 @@ import {
   type ManagedCloudConversationWire,
   type ManagedCloudMessageWire,
 } from '@agiworkforce/cloud-contracts';
+
+/** How long ago the server says it was, by its own clock; null when it does not say. */
+function ageByServerClock(at: string | null | undefined, serverTime: string | null): number | null {
+  const age = Date.parse(serverTime ?? '') - Date.parse(at ?? '');
+  return Number.isNaN(age) ? null : age;
+}
 
 export function readLoadedMessageMetadata(value: unknown): Message['metadata'] {
   if (value === null || value === undefined) return undefined;
@@ -375,6 +387,7 @@ function fromWire(wire: ManagedCloudConversationWire): Conversation {
     isTemporary: conversation.isTemporary,
     ...(conversation.workMode ? { workMode: conversation.workMode } : {}),
     ...(conversation.needsYou ? { needsYou: true } : {}),
+    ...(conversation.isAnswering ? { isAnswering: true } : {}),
     ...(wire.instructions ? { instructions: wire.instructions } : {}),
     ...(conversation.continuedFrom !== undefined
       ? { continuedFrom: conversation.continuedFrom }
@@ -384,6 +397,9 @@ function fromWire(wire: ManagedCloudConversationWire): Conversation {
       : {}),
     createdAt: conversation.createdAt,
     updatedAt: conversation.updatedAt,
+    ...(conversation.serverVersion !== undefined
+      ? { serverVersion: conversation.serverVersion }
+      : {}),
   };
 }
 
@@ -406,7 +422,8 @@ interface UseConversationsReturn {
   hasMoreConversations: boolean;
   isLoadingMoreConversations: boolean;
   fetchConversations: () => Promise<void>;
-  loadMoreConversations: () => Promise<void>;
+  /** False when the next page could not be read; the caller says so where it was asked for. */
+  loadMoreConversations: () => Promise<boolean>;
   createConversation: (
     title?: string,
     model?: string,
@@ -570,18 +587,17 @@ export function useConversations(): UseConversationsReturn {
     await applyListFetch(startConversationListFetch(cache));
   }, [applyListFetch, canRead, session]);
 
-  const loadMoreConversations = useCallback(async () => {
+  const loadMoreConversations = useCallback(async (): Promise<boolean> => {
     if (!session?.isCurrent() || loadMoreOwnerRef.current || !hasMoreConversations) {
-      return;
+      return true;
     }
     const authority: RequestAuthority | null = createReadAuthority(
       () => loadMoreOwnerRef.current === authority,
     );
-    if (!authority) return;
+    if (!authority) return true;
     loadMoreOwnerRef.current = authority;
 
     setIsLoadingMoreConversations(true);
-    setError(null);
 
     try {
       // W07: the next page starts after the rows still held, not after the
@@ -614,9 +630,9 @@ export function useConversations(): UseConversationsReturn {
 
       nextOffsetRef.current = data.nextOffset;
       setHasMoreConversations(data.hasMore);
-    } catch (err) {
-      if (!authority.isCurrent()) return;
-      setError(toUserMessage(err, 'Failed to load more conversations'));
+      return true;
+    } catch {
+      return !authority.isCurrent();
     } finally {
       if (loadMoreOwnerRef.current === authority) {
         loadMoreOwnerRef.current = null;
@@ -631,7 +647,6 @@ export function useConversations(): UseConversationsReturn {
     hasMoreConversations,
     conversations,
     setConversations,
-    setError,
   ]);
 
   const createConversation = useCallback(
@@ -777,6 +792,7 @@ export function useConversations(): UseConversationsReturn {
             ? held.version
             : '';
         let transcriptVersion: string | null = null;
+        let serverTime: string | null = null;
         let firstTotal: number | undefined;
         let readAgain = true;
         let missesMessages = false;
@@ -807,6 +823,7 @@ export function useConversations(): UseConversationsReturn {
           }
           if (offset === 0) {
             transcriptVersion = response.headers.get(MANAGED_CLOUD_TRANSCRIPT_VERSION_HEADER);
+            serverTime = response.headers.get('date');
           }
 
           const body: unknown = await response.json();
@@ -853,7 +870,7 @@ export function useConversations(): UseConversationsReturn {
         }
         const loadedConversation = toWebConversation(loadedConversationWire);
         upsertConversation(loadedConversation);
-        observeConversationDraftRevision(
+        const isLatestDraft = observeConversationDraftRevision(
           id,
           loadedConversationWire.draft_updated_at,
           authority.session,
@@ -862,16 +879,30 @@ export function useConversations(): UseConversationsReturn {
         // A draft this device has not seen belongs in the composer: it was
         // typed on another machine, or before a reload here. A draft already
         // parked locally wins, because it is what the person in front of this
-        // composer typed most recently. So do the words this browser kept when
-        // the page went away before they were saved.
+        // composer typed most recently. Between the words this browser kept when
+        // the page went away and the server's, the ones written last win, and the
+        // others wait above the box. Words another tab saved wait there too when this box holds
+        // words already: the next save from here counts as up to date and would write over them.
         const serverDraft = loadedConversationWire.draft?.trim() ?? '';
-        if (hasPendingDraftClear(id) && !useChatStore.getState().getDraftContent(id)) {
-          useChatStore.getState().clearDraftContent(id);
-        } else if (serverDraft && !useChatStore.getState().getDraftContent(id)) {
-          const ahead = readDraftAheadOfServer(id, serverDraft);
-          if (!ahead) writePersistedDraft(id, serverDraft);
+        const readAt = Date.parse(serverTime ?? '');
+        const serverDraftAgeMs = ageByServerClock(
+          loadedConversationWire.draft_updated_at,
+          serverTime,
+        );
+        const waitingSince = (ageMs: number | null) =>
+          ageMs === null || Number.isNaN(readAt) ? {} : { since: readAt - ageMs };
+        const inBox = useChatStore.getState().getDraftContent(id);
+        if (hasPendingDraftClear(id)) {
+          if (!inBox) useChatStore.getState().clearDraftContent(id);
+        } else if (serverDraft && !inBox) {
+          const { draft, other, otherAgeMs } = readNewerDraft(id, serverDraft, serverDraftAgeMs);
+          if (draft === serverDraft) writePersistedDraft(id, serverDraft);
           noteDraftOnServer(id, serverDraft);
-          useChatStore.getState().setDraftContent(ahead || serverDraft, id);
+          useChatStore.getState().setDraftContent(draft, id);
+          parkUnsentWords(id, [{ text: other, ...waitingSince(otherAgeMs) }]);
+        } else if (serverDraft && isLatestDraft && isNewsOnServer(id, serverDraft)) {
+          noteDraftOnServer(id, serverDraft);
+          parkDraftFromElsewhere(id, { text: serverDraft, ...waitingSince(serverDraftAgeMs) });
         }
 
         const messages: Message[] = loadedMessageWires.map((m) => {
@@ -894,6 +925,8 @@ export function useConversations(): UseConversationsReturn {
             metadata,
           };
         });
+
+        withdrawSentWords(id, messages);
 
         if (!quiet) {
           const sentEffort = readPersistedSendEffort(
@@ -1058,13 +1091,13 @@ export function useConversations(): UseConversationsReturn {
             .reassignConversation(id, previousProjectId, saved.projectId ?? null);
         }
         return true;
-      } catch (err) {
+      } catch {
+        // The caller says so. The store's error belongs to the turn, whose Retry asks the model.
         if (sentTitle) takeTitleBack(sentTitle);
-        setError(toUserMessage(err, 'Failed to update conversation'), id);
         return false;
       }
     },
-    [getAuthHeaders, updateConversationInStore, setError],
+    [getAuthHeaders, updateConversationInStore],
   );
 
   const deleteConversation = useCallback(
@@ -1097,12 +1130,11 @@ export function useConversations(): UseConversationsReturn {
 
         deleteConversationFromStore(id);
         return true;
-      } catch (err) {
-        setError(toUserMessage(err, 'Failed to delete conversation'), id);
+      } catch {
         return false;
       }
     },
-    [getAuthHeaders, deleteConversationFromStore, setError],
+    [getAuthHeaders, deleteConversationFromStore],
   );
 
   useEffect(() => {

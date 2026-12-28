@@ -35,7 +35,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/admin`, signed in as `staff`, window 1280 by 800, gate on Normal.
-- State: act only on `lane-credits` and `lane-cli`. A change asks you to sign in again: the code is `424242`.
+- State: act only on `lane-credits`, `lane-cli` and, for "Support access", `team-member`. A change asks you to sign in again: the code is `424242`.
 - Anchors: the title "Founder console", the tabs "Today" to "Operations", "Staff access" and "Get help" beside the title, "Chat" in the row above.
 
 ### Steps
@@ -45,12 +45,12 @@ First run: to confirm
 | 1 | Open `http://localhost:3000/admin` | "Founder console" on "Today" with "Key numbers", "Signups, last 30 days", "Reports" (ratings are not counted) and "Beta applications" | 30 s |
 | 2 | Click "Get help" | The staff help page | 20 s |
 | 3 | Go back | The console on "Today" | 20 s |
-| 4 | Click the tab "Accounts" | "Account email or id" with "Look up", "Clear usage for everyone" and a table of accounts with "Reset usage" and "Grant credit" | 30 s |
+| 4 | Click the tab "Accounts" | "Account email or id" with "Look up", "Clear usage for everyone" and a table of accounts with "Reset usage" and "Grant credit"; "Plan" of a member with a seat names the plan and "through" its workspace | 30 s |
 | 5 | Type the address of `lane-credits` in "Account email or id" | "Look up" is ready | 3 s |
-| 6 | Click "Look up" | "Looking up…", then a card with "Plan", "Usage this period", "Banked resets", "Joined" and "Upgrade access" | 30 s |
+| 6 | Click "Look up" | "Looking up…", then a card with "Plan" (for a seat "Team, through" the workspace, as the desk and the member's own app say), "Usage this period", "Banked resets", "Joined" and "Upgrade access"; the address holds `?account=` and the id, never the email | 30 s |
 | 7 | Click "Copy account ID" | The button reads "Copied" | 3 s |
 | 8 | Click "Reset usage" in the card | "Reset usage for" the address "?" saying it cannot be undone | 5 s |
-| 9 | Click "Reset usage" in the question | A sign-in question, "Resetting…" on the table row when pressed there ("Granting…" for a grant, "Working…" for the reset of everyone), then "Cleared" an amount "of usage for" the address, or that there is no active credit period | 40 s |
+| 9 | Click "Reset usage" in the question | A sign-in question, "Resetting…" on the table row when pressed there ("Granting…" for a grant, "Working…" for the reset of everyone), then "Cleared" an amount "of usage for" the address, or that there is no active credit period; the line stands under the pressed button, here and for every other button of this tab | 40 s |
 | 10 | Type `1` in "Credits" | The field shows 1 | 3 s |
 | 11 | Type `QA grant` in the "Reason" beside it | "Give credits" reacts | 3 s |
 | 12 | Click "Give credits" | "Give" the amount "to" the address "?" saying they cannot be taken back | 5 s |
@@ -68,40 +68,51 @@ First run: to confirm
 | 24 | Click "Suspend account" | "is suspended.", for a paid web plan also "Their web plan no longer renews", and the button "Restore" | 40 s |
 | 25 | Click "Restore" | "Restore" the address "?" | 5 s |
 | 26 | Click "Restore account" | "is restored.", and "Their web plan renews again." where the suspension had stopped it | 40 s |
-| 27 | Look at "Support access" | "This account belongs to no workspace, so there is nothing to grant access to.", or the fields with "Request access"; each grant shows "Reason:", "Asked" with the time and a link to the account that asked, and "Open the case" or the ticket as typed; a waiting grant offers "Approve" and "Deny", one older than eight hours only "Deny" and why, a given one "Revoke" | 10 s |
-| 28 | Type `RESET ALL` in "Type RESET ALL USAGE to continue" (hint "RESET ALL USAGE") | "Reset all usage" stays greyed out. Never finish these words | 5 s |
+| 27 | Look at "Support access" | "This account belongs to no workspace, so there is nothing to grant access to.", or the fields with "Request access" and a line that says which ticket is wanted; each access shows "Waiting for approval", "Approved", "Denied", "Revoked" or "Ended", the purpose and the data in words, "Reason:", "Asked" with the time and a link with the name of who asked ("you" for your own), and "Open the case" or the ticket as typed; a waiting one offers "Approve" and "Deny", your own only "Deny" and "another operator has to approve it", one older than eight hours only "Deny" and why, a given one "until" its end and "Revoke"; one past its end reads "Ended" without "Revoke", within half a minute also on an open page, whatever the clock of this computer says; a revoked one says "on" and when | 10 s |
+| 28 | Type the address of `team-member` in "Account email or id" | "Look up" is ready | 3 s |
+| 29 | Click "Look up" | The card, with "Support access" and the workspace of the member | 30 s |
+| 30 | Choose "customer consent" in "Purpose" | The line under the fields says that the ticket is the support case in which a member, signed in, agreed | 3 s |
+| 31 | Type the reference `AGI-` of a case that `team-member` wrote signed in, as the support desk shows it, in "Ticket reference" | The whole reference shows | 5 s |
+| 32 | Type `QA: the member asked us to look` in "Reason, at least 20 characters" | The words show, and the line under the field says that the workspace's owners and admins read this and to name no other customer, no colleague and no member | 3 s |
+| 33 | Click "Request access" | "Request support access to" the workspace "?" naming the data in words and that no page of the console shows conversations yet; its button "Request access" is not red | 5 s |
+| 34 | Click "Request access" in the question | After the sign-in question, "Support access requested." under the button and a new line "Waiting for approval, customer consent, conversations" by "you", without "Approve" | 40 s |
+| 35 | Click "Open the case" on the new line | The support desk with that case | 30 s |
+| 36 | Go back | The same account and the same request, not an empty field | 30 s |
+| 37 | Click "Deny" on it | "Deny this support access?" | 5 s |
+| 38 | Click "Deny" in the question | The line reads "Denied" with "Support access denied." under it, inside the window also when the button was at its lower edge; a refusal shows there at once, and under "Look up" when the line or its part of the page is gone; where another operator asked and has no name on record the link reads "an operator" | 20 s |
+| 39 | Type `RESET ALL` in "Type RESET ALL USAGE to continue" (hint "RESET ALL USAGE") | "Reset all usage" stays greyed out. Never finish these words | 5 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 29 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
-| 30 | Loading | Open `http://localhost:3000/admin#accounts` | A spinner or "Loading…", never an empty table first | 40 s |
-| 31 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 32 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
-| 33 | Error | Reload | A red line and "Try again" where the table would be | 40 s |
-| 34 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 35 | Error | Reload | The content again | 30 s |
-| 36 | Refresh | Reload | The saved state, with every half-typed field empty | 30 s |
-| 37 | Repeated press | Type `nobody@example.com` in "Account email or id" | "Look up" is ready | 5 s |
-| 38 | Repeated press | Rapid-click "Look up" | One question or one change, and the gate counts at most one request | 30 s |
-| 39 | Session ends while idle | Set up SESSION-REVOKED | The page has not moved | 90 s |
-| 40 | Session ends while idle | Type `nobody@example.com` in "Account email or id" | "Look up" is ready | 5 s |
-| 41 | Session ends while idle | Click "Look up" | Nothing changes; a red line or the sign-in page shows at the next request; write the words | 30 s |
-| 42 | Session ends mid-action | Set up SIGN-IN staff | Signed in | 60 s |
-| 43 | Session ends mid-action | Open `http://localhost:3000/admin#accounts` | The page | 30 s |
-| 44 | Session ends mid-action | Type `nobody@example.com` in "Account email or id" | "Look up" is ready | 5 s |
-| 45 | Session ends mid-action | Set up SESSION-END | The first tab has no name in it or shows the sign-in page | 30 s |
-| 46 | Session ends mid-action | Click "Look up" | Nothing is changed, as the page shows after signing in | 30 s |
-| 47 | Offline | Set up BROWSER-OFFLINE | The page stays | 10 s |
-| 48 | Offline | Type `nobody@example.com` in "Account email or id" | "Look up" is ready | 5 s |
-| 49 | Offline | Click "Look up" | "You appear to be offline. Check your connection." and nothing changes | 20 s |
-| 50 | Offline | Set up BROWSER-ONLINE | The old state still shows | 10 s |
-| 51 | Input limits | Click the box "Account email or id" | The cursor is in it | 3 s |
-| 52 | Input limits | Clear "Account email or id" | "Look up" is greyed out | 3 s |
-| 53 | Input limits | Type `<b>سلام😀` in "Account email or id" | The characters show as typed | 3 s |
-| 54 | Input limits | Click "Look up" | A red line that no account matches | 30 s |
-| 55 | Empty | Look at "Credit ledger, newest first" of an account with no grant | "No credit transactions recorded." | 5 s |
+| 40 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
+| 41 | Loading | Open `http://localhost:3000/admin#accounts` | A spinner or "Loading…", never an empty table first | 40 s |
+| 42 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 43 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 44 | Error | Reload | A red line and "Try again" where the table would be | 40 s |
+| 45 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 46 | Error | Reload | The content again | 30 s |
+| 47 | Refresh | Reload | The saved state, with every half-typed field empty | 30 s |
+| 48 | Repeated press | Type `nobody@example.com` in "Account email or id" | "Look up" is ready | 5 s |
+| 49 | Repeated press | Rapid-click "Look up" | One question or one change, and the gate counts at most one request | 30 s |
+| 50 | Session ends while idle | Set up SESSION-REVOKED | The page has not moved | 90 s |
+| 51 | Session ends while idle | Type `nobody@example.com` in "Account email or id" | "Look up" is ready | 5 s |
+| 52 | Session ends while idle | Click "Look up" | Nothing changes; a red line or the sign-in page shows at the next request; write the words | 30 s |
+| 53 | Session ends mid-action | Set up SIGN-IN staff | Signed in | 60 s |
+| 54 | Session ends mid-action | Open `http://localhost:3000/admin#accounts` | The page | 30 s |
+| 55 | Session ends mid-action | Type `nobody@example.com` in "Account email or id" | "Look up" is ready | 5 s |
+| 56 | Session ends mid-action | Set up SESSION-END | The first tab has no name in it or shows the sign-in page | 30 s |
+| 57 | Session ends mid-action | Click "Look up" | Nothing is changed, as the page shows after signing in | 30 s |
+| 58 | Offline | Set up BROWSER-OFFLINE | The page stays | 10 s |
+| 59 | Offline | Type `nobody@example.com` in "Account email or id" | "Look up" is ready | 5 s |
+| 60 | Offline | Click "Look up" | "You appear to be offline. Check your connection." and nothing changes | 20 s |
+| 61 | Offline | Set up BROWSER-ONLINE | The old state still shows | 10 s |
+| 62 | Input limits | Click the box "Account email or id" | The cursor is in it | 3 s |
+| 63 | Input limits | Clear "Account email or id" | "Look up" is greyed out | 3 s |
+| 64 | Input limits | Type `<b>سلام😀` in "Account email or id" | The characters show as typed | 3 s |
+| 65 | Input limits | Click "Look up" | A red line that no account matches | 30 s |
+| 66 | Empty | Look at "Credit ledger, newest first" of an account with no grant | "No credit transactions recorded." | 5 s |
 
 ### Pass
 

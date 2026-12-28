@@ -54,6 +54,7 @@ vi.mock('@/lib/services/account-activity-notifications', () => ({
   notifyAccountCompromiseContained: (...args: unknown[]) => mocks.compromiseNotice(...args),
 }));
 
+import { IdentityRequestRejectedError } from '@agiworkforce/identity';
 import {
   ACCOUNT_COMPROMISE_SUPPORT_PATH,
   emitIdentitySecurityEvent,
@@ -908,6 +909,21 @@ describe('resolveCompromiseResponse', () => {
       }),
     );
     expect(auditTypes()).not.toContain('account_compromise_contained');
+  });
+
+  it('asks for a new sign-in when the provider no longer holds the current session', async () => {
+    query.mockResolvedValueOnce([openRow()]);
+
+    const result = await resolve({
+      getSession: vi.fn(async () => {
+        throw new IdentityRequestRejectedError('Session not found', 'resource_not_found', true);
+      }),
+      listUserSessions: vi.fn(),
+      revokeSession: vi.fn(),
+    } as never);
+
+    expect(result.outstanding).toEqual(['fresh_authentication']);
+    expect(mocks.revoke).not.toHaveBeenCalled();
   });
 
   it('refuses while a session the sweep could not end is still signed in', async () => {

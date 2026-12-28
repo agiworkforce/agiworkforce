@@ -96,6 +96,7 @@ describe('SupportWidgetMount', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    document.cookie = '__session=; path=/; max-age=0';
     // A case that fails before its own last line would otherwise leave its address behind.
     window.history.pushState({}, '', '/');
   });
@@ -279,10 +280,12 @@ describe('SupportWidgetMount', () => {
     await screen.findByText(/opened from an email link/i);
     expect(readsOfTheConversation()[0]?.headers['x-support-access']).toBe('link-token-123');
 
+    document.cookie = `__session=h.${btoa(JSON.stringify({ sub: 'user_b' }))}.s; path=/`;
     act(() => {
       forgetSupportMessengerAccount();
     });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    document.cookie = '__session=; path=/; max-age=0';
     calls.length = 0;
     act(() => {
       openSupportMessenger({ conversationId: 'conv-1' });
@@ -610,7 +613,7 @@ describe('SupportWidgetMount', () => {
     expect(await screen.findByText('This conversation is no longer available.')).toBeVisible();
     expect(
       await screen.findByRole('link', { name: 'Sign in to see your conversations' }),
-    ).toHaveAttribute('href', '/login');
+    ).toHaveAttribute('href', expect.stringMatching(/^\/login\?redirectTo=.*conv-gone$/u));
     expect(screen.getByRole('button', { name: 'Go to support home' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add to my account' })).not.toBeInTheDocument();
   });

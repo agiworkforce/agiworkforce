@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('@/lib/services/managed-usage-accounting-service');
 type ScanModule1 = typeof import('@/lib/services/managed-usage-request-service');
 type TurnPersistenceModule = typeof import('./assistant-turn-persistence');
+type FreeLaneStateModule = typeof import('@/lib/services/free-lane/runtime-state-service');
 
 vi.mock('server-only', () => ({}));
 
@@ -105,6 +106,12 @@ vi.mock('@/lib/services/free-trial-service', () => ({
   freeTrialResetAt: vi.fn(async () => null),
   freeTrialRetryAfterSeconds: vi.fn(() => undefined),
   scopeFreeTrialToolSpend: vi.fn(),
+}));
+
+const observeFreeLaneSettlement = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/services/free-lane/runtime-state-service', async (importOriginal) => ({
+  ...(await importOriginal<FreeLaneStateModule>()),
+  observeFreeLaneSettlement,
 }));
 
 vi.mock('@/lib/services/cloud-agent-run-service', () => ({
@@ -678,6 +685,128 @@ describe('managed agent stream', () => {
       }),
     );
   });
+
+  it('counts what a Free lane turn used against the route that served it', async () => {
+    const laneTurn = async (succeeds: boolean, tokens: number) => {
+      const usage = createObservedProviderUsage();
+      await readAll(
+        buildManagedAgentStream({
+          generator: canonicalTerminalGenerator(
+            succeeds
+              ? [{ type: 'stop', reason: 'end-turn' }]
+              : [
+                  { type: 'task-state-changed', taskId: 'turn-1', state: 'failed' },
+                  { type: 'stop', reason: 'error' },
+                ],
+            () =>
+              tokens > 0 &&
+              accumulateObservedProviderUsage(usage, { inputTokens: tokens, outputTokens: 5 }),
+          ),
+          processed: {
+            ...processed,
+            answersWithoutTools: true,
+            freeLane: { dispatchedRouteId: 'lane/route' },
+          } as unknown as ProcessedRequest,
+          usage,
+          completionReason: 'tool_loop_completed',
+          cancellationReason: 'client_cancelled_tool_loop',
+        }),
+      );
+    };
+    observeFreeLaneSettlement.mockClear();
+
+    await laneTurn(true, 90);
+    await laneTurn(false, 40);
+    await laneTurn(false, 0);
+
+    const observed = (inputTokens: number, succeeded: boolean) => [
+      { routeId: 'lane/route', usage: { inputTokens, outputTokens: 5 }, succeeded },
+    ];
+    expect(observeFreeLaneSettlement.mock.calls).toEqual([observed(90, true), observed(40, false)]);
+  });
+
+  it('charges nothing when a turn without tools fails after part of its answer', async () => {
+    const failedTurn = async (over: Partial<ProcessedRequest>) => {
+      const usage = createObservedProviderUsage();
+      await readAll(
+        buildManagedAgentStream({
+          generator: canonicalTerminalGenerator(
+            [
+              { type: 'task-state-changed', taskId: 'turn-1', state: 'failed' },
+              { type: 'stop', reason: 'error' },
+            ],
+            () => accumulateObservedProviderUsage(usage, { inputTokens: 90, outputTokens: 30 }),
+          ),
+          processed: { ...processed, answersWithoutTools: true, ...over } as ProcessedRequest,
+          usage,
+          completionReason: 'tool_loop_completed',
+          cancellationReason: 'client_cancelled_tool_loop',
+        }),
+      );
+      return observedProviderUsageLedgerMicrousd(usage, {
+        provider: 'anthropic',
+        model: 'claude-test',
+      });
+    };
+
+    settleFreeTrialRequest.mockClear();
+    const spent = await failedTurn({
+      managedUsage: undefined,
+      freeTrial: { kind: 'free_trial', userId: 'free-user', requestId: 'free-plain-failed' },
+    } as never);
+    expect(spent).toBeGreaterThan(0);
+    expect(settleFreeTrialRequest).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        outcome: 'failed',
+        cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: spent },
+      }),
+    );
+
+    finalize.mockClear();
+    await failedTurn({});
+    expect(finalize).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ uncharged: true }));
+  });
+
+  it.each(['free_trial_token_budget_reached', 'free_promotion_turn_limit'])(
+    'charges what a turn without tools was given before our own limit stopped it (%s)',
+    async (code) => {
+      settleFreeTrialRequest.mockClear();
+      const usage = createObservedProviderUsage();
+      await readAll(
+        buildManagedAgentStream({
+          generator: canonicalTerminalGenerator(
+            [
+              { type: 'error', message: 'Limit reached.', code, retryable: false },
+              { type: 'task-state-changed', taskId: 'turn-1', state: 'failed' },
+              { type: 'stop', reason: 'error' },
+            ],
+            () => accumulateObservedProviderUsage(usage, { inputTokens: 90, outputTokens: 30 }),
+          ),
+          processed: {
+            ...processed,
+            answersWithoutTools: true,
+            managedUsage: undefined,
+            freeTrial: { kind: 'free_trial', userId: 'free-user', requestId: 'free-limit' },
+          } as unknown as ProcessedRequest,
+          usage,
+          completionReason: 'tool_loop_completed',
+          cancellationReason: 'client_cancelled_tool_loop',
+        }),
+      );
+
+      expect(settleFreeTrialRequest).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          cost: {
+            tokenMicrousd: observedProviderUsageLedgerMicrousd(usage, {
+              provider: 'anthropic',
+              model: 'claude-test',
+            }),
+            toolMicrousd: 0,
+          },
+        }),
+      );
+    },
+  );
 
   it.each([false, true])(
     'classifies canonical cancellation at EOF with journal=%s',

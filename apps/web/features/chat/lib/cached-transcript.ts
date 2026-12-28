@@ -166,11 +166,15 @@ function currentRow(kept: Message, loaded: Message, before: TranscriptBeforeRead
   if (councilAnswerLanded(kept, loaded)) return loaded;
   if (kept.followedAfterReload && !kept.isStreaming) return withSavedReply(kept, loaded);
   const copy = before.saved.get(kept.id);
+  const planCancelledElsewhere =
+    loaded.metadata?.researchPlanCancelled === true &&
+    kept.metadata?.research?.phase === 'awaiting_approval';
   const changedElsewhere =
     !kept.isStreaming &&
-    (typeof copy === 'string'
-      ? copy !== copyOf(loaded)
-      : copy === null && !showsSameAnswer(kept, loaded));
+    (planCancelledElsewhere ||
+      (typeof copy === 'string'
+        ? copy !== copyOf(loaded)
+        : copy === null && !showsSameAnswer(kept, loaded)));
   if (!changedElsewhere) return withParent(withServerMarks(kept, loaded), loaded.parentId ?? null);
   const { error: _failedHere, ...rest } = kept;
   return { ...rest, ...loaded };

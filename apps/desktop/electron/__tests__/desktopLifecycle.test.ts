@@ -1972,9 +1972,12 @@ describe('menu commands with a second window open', () => {
   };
   let first: Shown;
   let inFront: Shown;
+  let committed: Listener;
 
   beforeEach(() => {
+    const earlier = windowHandlers.get('did-navigate')?.length ?? 0;
     menuActions().newWindow();
+    committed = windowHandlers.get('did-navigate')![earlier]!;
     const windows = createdWindows as unknown as Shown[];
     first = windows[0]!;
     inFront = windows.at(-1)!;
@@ -2015,6 +2018,31 @@ describe('menu commands with a second window open', () => {
       pageUrl = 'https://agiworkforce.com/chat';
     }
     expect(inFront.webContents.executeJavaScript).not.toHaveBeenCalled();
+    expect(inFront.loadURL.mock.calls).toEqual([['https://agiworkforce.com/settings']]);
+  });
+
+  it('keeps the chat that a screen would try again, and opens Settings over it', async () => {
+    const chat = 'https://agiworkforce.com/chat/abc?tab=files';
+    const failLoad = windowHandlers.get('did-fail-load')!.at(-1)!;
+    pageUrl = 'data:text/html,';
+    try {
+      failLoad({}, -102, '', chat, true);
+      inFront.loadURL.mockClear();
+      menuActions().openSettings();
+      await settle();
+      expect(inFront.loadURL.mock.calls).toEqual([[`${chat}#settings/general`]]);
+
+      failLoad({}, -102, '', `${chat}#settings/general`, true);
+      const screen = decodeURIComponent(String(inFront.loadURL.mock.calls.at(-1)?.[0]));
+      expect(screen).toContain(`data-retry-url="${chat}#settings/general"`);
+    } finally {
+      pageUrl = 'https://agiworkforce.com/chat';
+      committed({}, pageUrl, 200);
+    }
+
+    inFront.loadURL.mockClear();
+    menuActions().openSettings();
+    await settle();
     expect(inFront.loadURL.mock.calls).toEqual([['https://agiworkforce.com/settings']]);
   });
 

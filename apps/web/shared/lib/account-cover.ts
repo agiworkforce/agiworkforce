@@ -77,6 +77,37 @@ export function uncoverAccount({ accountStays }: { accountStays: boolean }): voi
     document.title = hidden;
 }
 
+const COVER = '[data-account-cover]';
+/** Each page has one, the page behind this cover among them until it is gone. */
+const PAGE_CONTENT = 'main, [role="main"]';
+const NEXT_PAGE_LIMIT_MS = 60_000;
+
+/**
+ * For the moment the page of the account leaves the document with its cover. A refresh answered with
+ * a redirect draws nothing until the page after it has come, which a slow server makes a long white
+ * page. A copy of the cover stands until that page is drawn, and the document is loaded again if it
+ * never is.
+ */
+export function keepCoverUntilNextPage(): void {
+  const cover = document.querySelector(COVER);
+  if (cover === null) return;
+  const copy = cover.cloneNode(true) as Element;
+  document.body.append(copy);
+  coverAccount();
+  const from = window.location.pathname;
+  const watch = new MutationObserver(() => {
+    const isDrawn = window.location.pathname !== from || document.querySelector(PAGE_CONTENT);
+    if (!isDrawn) return;
+    clearTimeout(limit);
+    watch.disconnect();
+    copy.remove();
+    // The title hidden meanwhile is that of the page that has come.
+    if (document.querySelector(COVER) === null) uncoverAccount({ accountStays: true });
+  });
+  const limit = setTimeout(() => window.location.reload(), NEXT_PAGE_LIMIT_MS);
+  watch.observe(document.body, { childList: true, subtree: true });
+}
+
 export function accountIsCovered(): boolean {
   return (
     typeof document !== 'undefined' &&

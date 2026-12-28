@@ -566,7 +566,7 @@
             "steps": [
               "Open Settings and click Capabilities, then find the Chrome block.",
               "If it says nothing has asked to pair yet, install the extension in Chrome.",
-              "In Chrome, open the menu of the Extension side panel, choose Desktop connection, then Pair with Desktop, and type the code the app shows in its dialog.",
+              "In Chrome, open the menu of the Extension side panel, choose Extension settings, then Account, and press Pair with Desktop under Desktop app, and type the code the app shows in its dialog.",
               "Check that the block reads Paired and answering.",
               "Click Unpair and confirm Unpair this browser?, then compare with Expected."
             ],
@@ -30383,11 +30383,11 @@
           {
             "id": "S74.18",
             "reachable": "yes",
-            "where": "Settings > Capabilities > Chrome. The Chrome section is shown only inside the Desktop app (it is hidden in a normal browser). Pairing starts in Chrome: open the menu of the extension side panel, choose Desktop connection, then Pair with Desktop; Desktop then opens a dialog on this Mac that shows the code.",
+            "where": "Settings > Capabilities > Chrome. The Chrome section is shown only inside the Desktop app (it is hidden in a normal browser). Pairing starts in Chrome: open the menu of the extension side panel, choose Extension settings, then Account, and press Pair with Desktop under Desktop app; Desktop then opens a dialog on this Mac that shows the code.",
             "steps": [
               "Open the Desktop app on the Mac and sign in. Open the app menu, choose Settings…, then open the Capabilities tab.",
               "Scroll to the Chrome section. If it says Nothing has asked to pair yet, the Install extension button is shown; that is the path to the extension setup page.",
-              "In Chrome, open the menu of the AGI extension side panel, choose Desktop connection, then Pair with Desktop. A dialog opens on the Mac showing a code.",
+              "In Chrome, open the menu of the AGI extension side panel, choose Extension settings, then Account, and press Pair with Desktop under Desktop app. A dialog opens on the Mac showing a code.",
               "Type the code from the Desktop dialog into the Chrome side panel.",
               "Go back to Settings > Capabilities > Chrome and look for the line Paired and answering (with a fingerprint after a dot). Compare with Expected: the extension is paired with the Desktop app."
             ],
@@ -40606,7 +40606,7 @@
       "tokens": 60634,
       "toolCalls": 10,
       "durationMs": 35334,
-      "resultPreview": "{\"items\":[{\"id\":\"S74.18\",\"reachable\":\"yes\",\"where\":\"Settings > Capabilities > Chrome. The Chrome section is shown only inside the Desktop app (it is hidden in a normal browser). Pairing starts in Chrome: open the menu of the extension side panel, choose Desktop connection, then Pair with Desktop; Desktop then opens a dialog on this Mac that shows the code.\",\"steps\":[\"Open the Desktop app on the Mac and sign in. Open the app menu,…"
+      "resultPreview": "{\"items\":[{\"id\":\"S74.18\",\"reachable\":\"yes\",\"where\":\"Settings > Capabilities > Chrome. The Chrome section is shown only inside the Desktop app (it is hidden in a normal browser). Pairing starts in Chrome: open the menu of the extension side panel, choose Extension settings, then Account, and press Pair with Desktop under Desktop app; Desktop then opens a dialog on this Mac that shows the code.\",\"steps\":[\"Open the Desktop app on the Mac and sign in. Open the app menu,…"
     },
     {
       "type": "workflow_agent",

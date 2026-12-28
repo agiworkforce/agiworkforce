@@ -22,11 +22,21 @@ import {
   readSupportThread,
   sendSupportFeedback,
   sendSupportMessage,
+  type SupportAnswer,
   type SupportRequestFailure,
   type SupportResult,
 } from '../lib/conversation-client';
 import { isDesktopHost } from '@/features/desktop-host/lib/host';
+import { subscribeToClerkSessionChange } from '@/lib/clerk-session';
+import {
+  browserAccount,
+  currentAsker,
+  namedAsker,
+  type Asker,
+  type BrowserAccount,
+} from '../lib/browser-account';
 import { markConversationSeen, markOwnRowsSeen } from '../lib/last-seen';
+import { useShownAccount } from './useShownAccount';
 
 export type OutgoingStatus = 'sending' | 'failed';
 
@@ -35,6 +45,26 @@ export interface OutgoingMessage {
   body: string;
   status: OutgoingStatus;
   failure: SupportRequestFailure | null;
+}
+
+interface WrittenMessage extends OutgoingMessage {
+  /** Who was signed in when it was written. */
+  author: Asker;
+}
+
+/**
+ * What of the unsent messages stays when `now` has the browser. Another account's words go, and so
+ * do words of which nobody can tell whose they are. A visitor who signs in takes theirs along, and
+ * a session that ended leaves them for its return.
+ */
+function unsentFor(now: Asker, items: WrittenMessage[]): WrittenMessage[] {
+  if (now.account == null || items.every((item) => item.author.account === now.account)) {
+    return items;
+  }
+  return items.flatMap((item) => {
+    const { account } = namedAsker(item.author, now);
+    return account === null || account === now.account ? [{ ...item, author: now }] : [];
+  });
 }
 
 export type ThreadLoad = 'idle' | 'loading' | 'ready' | 'missing' | 'error';
@@ -155,7 +185,7 @@ export function useSupportThread({
 }: SupportThreadOptions): SupportThread {
   const [conversation, setConversation] = useState<SupportConversationView | null>(null);
   const [messages, setMessages] = useState<SupportMessageView[]>([]);
-  const [outgoing, setOutgoing] = useState<OutgoingMessage[]>([]);
+  const [outgoing, setOutgoing] = useState<WrittenMessage[]>([]);
   const [load, setLoad] = useState<ThreadLoad>(conversationId ? 'loading' : 'ready');
   const [loadFailure, setLoadFailure] = useState<SupportRequestFailure | null>(null);
   const [pollFailure, setPollFailure] = useState<SupportRequestFailure | null>(null);
@@ -176,6 +206,15 @@ export function useSupportThread({
   onCreatedRef.current = onConversationCreated;
   const [pollNonce, setPollNonce] = useState(0);
   const createdHereRef = useRef<string | null>(null);
+  const { noteShown, noteCleared } = useShownAccount(active, () => {
+    startOver();
+  });
+
+  useEffect(() => {
+    const look = () => setOutgoing((current) => unsentFor(currentAsker(), current));
+    look();
+    return subscribeToClerkSessionChange(look);
+  }, []);
 
   const applyMessages = useCallback((incoming: readonly SupportMessageView[]) => {
     if (incoming.length === 0) return;
@@ -198,17 +237,29 @@ export function useSupportThread({
     }
   }, []);
 
-  const applyConversation = useCallback((next: SupportConversationView) => {
-    assistantPendingRef.current = next.assistantPending && next.handler === 'ai';
-    setConversation(next);
-  }, []);
+  const applyConversation = useCallback(
+    (next: SupportConversationView, account: BrowserAccount) => {
+      assistantPendingRef.current = next.assistantPending && next.handler === 'ai';
+      noteShown(account);
+      setConversation(next);
+    },
+    [noteShown],
+  );
 
   const forgetRead = useCallback(() => {
     cursorRef.current = 0;
+    noteCleared();
     assistantPendingRef.current = false;
     setConversation(null);
     setMessages([]);
-  }, []);
+  }, [noteCleared]);
+
+  /** Somebody else has the browser: the thread is read again as theirs. */
+  const startOver = useCallback(() => {
+    forgetRead();
+    setLoad('loading');
+    setPollNonce((nonce) => nonce + 1);
+  }, [forgetRead]);
 
   // A different conversation starts from nothing: its own cursor, thread and outbox.
   useEffect(() => {
@@ -231,6 +282,10 @@ export function useSupportThread({
         const result = await readSupportThread(id, cursorRef.current, signal, accessToken);
         if (signal.aborted || conversationIdRef.current !== id) return false;
         if (!result.ok) {
+          if (result.failure.kind === 'account_changed') {
+            startOver();
+            return false;
+          }
           if (result.failure.kind === 'not_found') {
             // Whoever asks now may not be who read it, so none of it stays on the screen.
             forgetRead();
@@ -250,14 +305,14 @@ export function useSupportThread({
         setLoadFailure(null);
         intervalRef.current = page.pollIntervalMs > 0 ? page.pollIntervalMs : intervalRef.current;
         cursorRef.current = Math.max(cursorRef.current, page.nextAfter);
-        applyConversation(page.conversation);
+        applyConversation(page.conversation, result.asker.account);
         applyMessages(page.messages);
         setLoad('ready');
         hasMore = page.hasMore && page.messages.length > 0;
       }
       return true;
     },
-    [accessToken, applyConversation, applyMessages, forgetRead],
+    [accessToken, applyConversation, applyMessages, forgetRead, startOver],
   );
 
   // Cursor polling (D-2026-12-13-09): only while the messenger is open and the
@@ -332,28 +387,34 @@ export function useSupportThread({
     markConversationSeen(conversation.id, cursorRef.current);
   }, [active, conversation]);
 
-  const ensureConversation = useCallback(async (): Promise<SupportResult<string>> => {
-    const existing = conversationIdRef.current;
-    if (existing) return { ok: true, data: existing };
-    const pagePath = window.location.pathname;
-    const created = await createSupportConversation({
-      clientConversationId: pendingConversationId(),
-      surface,
-      productSurface: isDesktopHost() ? 'desktop' : 'web',
-      ...(pagePath.length <= 500 ? { pagePath } : {}),
-    });
-    if (!created.ok) return created;
-    clearPendingConversationId();
-    const id = created.data.conversation.id;
-    createdHereRef.current = id;
-    conversationIdRef.current = id;
-    applyConversation(created.data.conversation);
-    onCreatedRef.current(id);
-    return { ok: true, data: id };
-  }, [applyConversation, surface]);
+  const ensureConversation = useCallback(
+    async (asker: Asker): Promise<SupportAnswer<string>> => {
+      const existing = conversationIdRef.current;
+      if (existing) return { ok: true, data: existing, asker };
+      const pagePath = window.location.pathname;
+      const created = await createSupportConversation(
+        {
+          clientConversationId: pendingConversationId(),
+          surface,
+          productSurface: isDesktopHost() ? 'desktop' : 'web',
+          ...(pagePath.length <= 500 ? { pagePath } : {}),
+        },
+        asker,
+      );
+      if (!created.ok) return created;
+      clearPendingConversationId();
+      const id = created.data.conversation.id;
+      createdHereRef.current = id;
+      conversationIdRef.current = id;
+      applyConversation(created.data.conversation, created.asker.account);
+      onCreatedRef.current(id);
+      return { ok: true, data: id, asker: created.asker };
+    },
+    [applyConversation, surface],
+  );
 
   const deliver = useCallback(
-    async (clientMessageId: string, body: string) => {
+    async ({ clientMessageId, body, author }: WrittenMessage) => {
       setOutgoing((current) =>
         current.map((item) =>
           item.clientMessageId === clientMessageId
@@ -361,7 +422,11 @@ export function useSupportThread({
             : item,
         ),
       );
-      const markFailed = (failure: SupportRequestFailure) => {
+      const markFailed = (reason: SupportRequestFailure) => {
+        const failure: SupportRequestFailure =
+          reason.kind === 'account_changed' && browserAccount() === null
+            ? { kind: 'unauthorized' }
+            : reason;
         setOutgoing((current) =>
           current.map((item) =>
             item.clientMessageId === clientMessageId
@@ -371,14 +436,19 @@ export function useSupportThread({
         );
       };
 
-      const ensured = await ensureConversation();
+      const ensured = await ensureConversation(author);
       if (!ensured.ok) {
         markFailed(ensured.failure);
         return;
       }
       const id = ensured.data;
 
-      const sent = await sendSupportMessage(id, { clientMessageId, body }, accessToken);
+      const sent = await sendSupportMessage(
+        id,
+        { clientMessageId, body },
+        accessToken,
+        ensured.asker,
+      );
       if (sent.ok) markOwnRowsSeen(id, [sent.data.message, ...sent.data.replies]);
       if (conversationIdRef.current !== id) return;
       if (!sent.ok) {
@@ -386,7 +456,7 @@ export function useSupportThread({
         return;
       }
       const response = sent.data;
-      applyConversation(response.conversation);
+      applyConversation(response.conversation, sent.asker.account);
       applyMessages([response.message, ...response.replies]);
       setOutgoing((current) => current.filter((item) => item.clientMessageId !== clientMessageId));
       setLoad('ready');
@@ -400,12 +470,15 @@ export function useSupportThread({
       const body = raw.trim().slice(0, SUPPORT_CUSTOMER_MESSAGE_MAX_CHARS);
       if (!body) return;
       lastActivityRef.current = Date.now();
-      const clientMessageId = newSupportClientId();
-      setOutgoing((current) => [
-        ...current,
-        { clientMessageId, body, status: 'sending', failure: null },
-      ]);
-      void deliver(clientMessageId, body);
+      const written: WrittenMessage = {
+        clientMessageId: newSupportClientId(),
+        body,
+        status: 'sending',
+        failure: null,
+        author: currentAsker(),
+      };
+      setOutgoing((current) => [...current, written]);
+      void deliver(written);
     },
     [deliver],
   );
@@ -415,9 +488,11 @@ export function useSupportThread({
 
   const retry = useCallback(
     (clientMessageId: string) => {
-      const item = outgoingRef.current.find((entry) => entry.clientMessageId === clientMessageId);
+      const unsent = unsentFor(currentAsker(), outgoingRef.current);
+      setOutgoing(unsent);
+      const item = unsent.find((entry) => entry.clientMessageId === clientMessageId);
       if (!item || item.status === 'sending') return;
-      void deliver(item.clientMessageId, item.body);
+      void deliver(item);
     },
     [deliver],
   );
@@ -434,14 +509,14 @@ export function useSupportThread({
 
   const escalate = useCallback(
     async (request: SupportEscalateRequest) => {
-      const ensured = await ensureConversation();
+      const ensured = await ensureConversation(currentAsker());
       if (!ensured.ok) return ensured;
-      const result = await escalateSupportConversation(ensured.data, request);
+      const result = await escalateSupportConversation(ensured.data, request, ensured.asker);
       if (!result.ok) return result;
       const { message, events } = result.data;
       const written = message ? [message, ...events] : events;
       markOwnRowsSeen(ensured.data, written);
-      applyConversation(result.data.conversation);
+      applyConversation(result.data.conversation, result.asker.account);
       applyMessages(written);
       setPollNonce((nonce) => nonce + 1);
       return {
@@ -465,7 +540,7 @@ export function useSupportThread({
       const result = await closeSupportConversation(id, { outcome });
       if (!result.ok) return result;
       markOwnRowsSeen(id, result.data.events);
-      applyConversation(result.data.conversation);
+      applyConversation(result.data.conversation, result.asker.account);
       applyMessages(result.data.events);
       setPollNonce((nonce) => nonce + 1);
       return result;

@@ -353,6 +353,7 @@ export function promotionHistoryBudgetTokens(
 }
 
 export const FREE_MODEL_PROMOTION_LIMIT_CODE = 'free_promotion_turn_limit';
+export const FREE_MODEL_PROMOTION_LIMIT_STATUS = 413;
 
 export type FreeModelPromotionFit =
   | { ok: true; maxOutputTokens: number }

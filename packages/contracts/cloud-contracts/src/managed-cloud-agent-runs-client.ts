@@ -30,7 +30,7 @@ import {
   ToolApprovalResumeRequestSchema,
   ToolInputResumeRequestSchema,
 } from './tool-approval-resume';
-import { stripTrailingSlashes } from '@agiworkforce/types';
+import { stripTrailingSlashes, TERMINAL_AGENT_TASK_STATES } from '@agiworkforce/types';
 
 export const TOOL_APPROVAL_RESUME_PATH = '/api/llm/v1/chat/completions/approve';
 export const TOOL_INPUT_RESUME_PATH = '/api/llm/v1/chat/completions/resume-input';
@@ -592,4 +592,37 @@ export function createManagedCloudAgentRunClient(
   };
 
   return client;
+}
+
+/** A turn still being prepared has no run yet, so its run is looked for again after each of these. */
+const STOPPED_SEND_LOOKUP_DELAYS_MS = [0, 1_000, 2_000, 4_000, 8_000];
+
+/**
+ * Stops the run of a send that was stopped before the server named one: only its request id is known
+ * then. Resolves when the run is cancelled or none was started, and rejects when neither is certain.
+ */
+export async function cancelRunOfStoppedSend(
+  client: Pick<ManagedCloudAgentRunClient, 'listRuns' | 'cancelRun'>,
+  requestId: string,
+): Promise<void> {
+  let failure: unknown;
+  for (const delayMs of STOPPED_SEND_LOOKUP_DELAYS_MS) {
+    if (delayMs > 0) await defaultWait(delayMs);
+    try {
+      const { runs } = await client.listRuns({
+        requestId,
+        states: [...AgentTaskStateSchema.options],
+        limit: 1,
+      });
+      failure = undefined;
+      const [run] = runs;
+      if (!run) continue;
+      if (!TERMINAL_AGENT_TASK_STATES.has(run.state)) await client.cancelRun(run.id);
+      return;
+    } catch (error) {
+      if (!isTransient(error)) throw error;
+      failure = error;
+    }
+  }
+  if (failure !== undefined) throw failure;
 }

@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   revokeSupportAccess: vi.fn(),
   listSupportAccessGrants: vi.fn(),
   verifySupportAccessTrail: vi.fn(),
+  readOperatorNames: vi.fn(),
   recordAuditEvent: vi.fn(async () => undefined),
   requireCsrfToken: vi.fn<() => Promise<Response | null>>(async () => null),
   requireStepUp: vi.fn(),
@@ -58,6 +59,7 @@ vi.mock('@/lib/server/support-access-service', async () => {
     denySupportAccess: (...args: unknown[]) => mocks.denySupportAccess(...(args as [])),
     revokeSupportAccess: (...args: unknown[]) => mocks.revokeSupportAccess(...(args as [])),
     listSupportAccessGrants: (...args: unknown[]) => mocks.listSupportAccessGrants(...(args as [])),
+    readOperatorNames: (...args: unknown[]) => mocks.readOperatorNames(...(args as [])),
     verifySupportAccessTrail: (...args: unknown[]) =>
       mocks.verifySupportAccessTrail(...(args as [])),
   };
@@ -107,6 +109,7 @@ beforeEach(() => {
   mocks.listSupportAccessGrants.mockResolvedValue([grant]);
   mocks.verifySupportAccessTrail.mockResolvedValue({ intact: true, entries: 3 });
   mocks.requireStepUp.mockResolvedValue({});
+  mocks.readOperatorNames.mockResolvedValue(new Map([['user_support_a', 'Ada (ada@example.com)']]));
 });
 
 describe('the break-glass control plane is operator-only', () => {
@@ -132,6 +135,39 @@ describe('the break-glass control plane is operator-only', () => {
       }),
     );
     expect(mocks.requestSupportAccess).not.toHaveBeenCalled();
+  });
+});
+
+describe('who asked for an access', () => {
+  const list = async () => {
+    const response = await GET(
+      new NextRequest(`https://agiworkforce.com/api/admin/support-access?organizationId=${ORG}`),
+    );
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+    const { grants } = (await response.json()) as { grants: Record<string, unknown>[] };
+    return grants[0];
+  };
+
+  it('is named to another operator, who did not ask for it', async () => {
+    expect(await list()).toMatchObject({
+      requested_by: 'user_support_a',
+      requested_by_name: 'Ada (ada@example.com)',
+      requested_by_viewer: false,
+    });
+  });
+
+  it('is told apart when it is the operator who looks', async () => {
+    mocks.requirePlatformAdmin.mockResolvedValue({ userId: 'user_support_a' });
+    expect(await list()).toMatchObject({ requested_by_viewer: true });
+  });
+
+  it('does not turn a finished decision into a failure when the name cannot be read', async () => {
+    mocks.readOperatorNames.mockRejectedValue(new Error('down'));
+    const response = await POST(post({ action: 'approve', grantId: GRANT_ID }));
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      grant: { status: 'approved', requested_by_name: null },
+    });
   });
 });
 

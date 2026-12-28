@@ -2,6 +2,8 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Download, ScrollText } from 'lucide-react';
+import { useTranslation } from '@agiworkforce/ui/i18n';
+import { COMPANY_SITE_NAME } from '@agiworkforce/types';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@agiworkforce/ui';
 import {
   auditQueryToParams,
@@ -56,6 +58,7 @@ const cellStyle = {
 } as const;
 
 const LONG_VALUE_CHARS = 24;
+const SUPPORT_ACCESS_RESOURCE = 'support_access_grant';
 
 function TruncatedText({ text }: { text: string }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -127,11 +130,15 @@ function formatWhen(iso: string): string {
 }
 
 export function WorkspaceAuditSection() {
+  const { t } = useTranslation('settings');
   const [query, setQuery] = useState<AuditQuery>({});
   const result = useWorkspaceAudit(query);
   const data = result.data ?? null;
   const members = useTeamMembers(data?.organizationId);
-  const actorName = (userId: string | null) => {
+  const isSupportAccess = (event: AuditEventView) => event.resourceType === SUPPORT_ACCESS_RESOURCE;
+  const actorName = (event: AuditEventView) => {
+    if (isSupportAccess(event)) return t('supportAccess.company', { company: COMPANY_SITE_NAME });
+    const userId = event.actorUserId;
     if (userId === null) return 'System';
     const member = members.data?.find((entry) => entry.userId === userId);
     return member ? member.name || member.email : userId;
@@ -342,10 +349,10 @@ export function WorkspaceAuditSection() {
                       <TruncatedText text={formatWhen(event.createdAt)} />
                     </td>
                     <td style={{ ...cellStyle, color: 'var(--text-2)' }}>
-                      <TruncatedText text={actorName(event.actorUserId)} />
+                      <TruncatedText text={actorName(event)} />
                     </td>
                     <td style={{ ...cellStyle, color: 'var(--text-1)' }}>
-                      {auditWords(event.action)}
+                      {isSupportAccess(event) ? t('supportAccess.title') : auditWords(event.action)}
                     </td>
                     <td style={{ ...cellStyle, color: 'var(--text-2)' }}>
                       {auditWords(event.resourceType)}

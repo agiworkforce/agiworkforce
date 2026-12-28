@@ -74,6 +74,7 @@ import {
   SERVER_ASSISTANT_CONTENT_WRITE_ALLOWED_SQL,
 } from '@/lib/server/assistant-content-edits';
 import { isJsonObject, jsonbObjectSql, mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
+import { cancelledResearchPlanKeptSql } from '@/lib/server/server-owned-message-metadata';
 import { STOPPED_ASSISTANT_TURN_FINISH_REASON } from './stopped-run-turn';
 
 /** The reader went away first: a Stop, or a connection that dropped. */
@@ -139,6 +140,7 @@ const insertAssistantTurnSql = (conversationFilter: string): string => `insert i
                   `jsonb_build_object('finishReason', '${STOPPED_ASSISTANT_TURN_FINISH_REASON}'::text, 'truncated', true)`,
                 )}
                 else ${mergeJsonbObjectSql(FINISHED_TURN_PRIOR_METADATA_SQL, ASSISTANT_CONTENT_PRESERVED_METADATA_SQL)} end
+                || ${cancelledResearchPlanKeptSql('web_messages')}
         where web_messages.conversation_id = excluded.conversation_id
           and ${SERVER_ASSISTANT_CONTENT_WRITE_ALLOWED_SQL}`;
 

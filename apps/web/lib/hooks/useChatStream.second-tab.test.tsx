@@ -10,7 +10,12 @@ import {
 import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
-import { IN_FLIGHT_TURN_SETTLED_EVENT, announceTranscriptReread } from './inFlightTurnRecovery';
+import {
+  IN_FLIGHT_TURN_RECHECK_MS,
+  IN_FLIGHT_TURN_SETTLED_EVENT,
+  announceTranscriptReread,
+  announceTurnMayRun,
+} from './inFlightTurnRecovery';
 import { useChatStream } from './useChatStream';
 
 const toastError = vi.hoisted(() => vi.fn());
@@ -131,7 +136,7 @@ function open(rows: Message[], leafId: string | null = null, chat = CHAT): void 
 function afterReload(conversationId: string | null = CHAT.id): string[] {
   __resetUnsentQuestionsForTests();
   __resetComposerDraftStorageForTests();
-  return takeUnsentQuestions(conversationId, () => false);
+  return takeUnsentQuestions(conversationId, () => false).map(({ text }) => text);
 }
 
 beforeEach(() => {
@@ -431,6 +436,37 @@ describe('an answer that is being asked again', () => {
     page.unmount();
     window.removeEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, reread);
   });
+
+  it('is found after a reload that came before the answer had begun', async () => {
+    vi.useFakeTimers({ now: Date.parse(run.createdAt) + 1_000, shouldAdvanceTime: true });
+    open(LINE);
+    const sent = serveRun();
+    const reread = vi.fn();
+    window.addEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, reread);
+    const page = renderHook(() => useChatStream());
+    try {
+      await act(async () => undefined);
+      expect(asksAfterRuns(sent)).toBe(0);
+
+      await act(async () => announceTurnMayRun(CHAT.id));
+      await vi.waitFor(() => expect(reread).toHaveBeenCalledOnce());
+      // The chat still holds the earlier turn, and is not read in a circle for it.
+      await act(async () => announceTranscriptReread(CHAT.id));
+      expect(reread).toHaveBeenCalledOnce();
+      await act(() => vi.advanceTimersByTimeAsync(IN_FLIGHT_TURN_RECHECK_MS));
+      await vi.waitFor(() => expect(reread).toHaveBeenCalledTimes(2));
+
+      await act(async () => {
+        open([asked(row(Q2, 'user', 2))]);
+        announceTranscriptReread(CHAT.id);
+      });
+      await vi.waitFor(() => expect(shown()).toEqual([Q2, NEW]));
+    } finally {
+      page.unmount();
+      window.removeEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, reread);
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('the place a message names', () => {
@@ -481,6 +517,29 @@ describe('the place a message names', () => {
     });
     expect(savedQuestion(sent)).toMatchObject({ parentId: A1B });
     expect(savedQuestion(sent)).not.toHaveProperty('continues');
+  });
+
+  it('keeps the way to the chat that takes the plan’s place on the refused reply', async () => {
+    const running = '0190a000-0000-4000-8000-0000000000c1';
+    open(VERSIONS, A1B);
+    serve(() =>
+      json(
+        {
+          error: {
+            code: 'concurrent_turn_limit_reached',
+            message: 'One at a time.',
+            running_chat: { conversation_id: running, title: 'Tea prices' },
+          },
+        },
+        429,
+      ),
+    );
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('go on', { conversationId: CHAT.id });
+    });
+    const refused = useChatStore.getState().messagesByConversation[CHAT.id]?.at(-1);
+    expect(refused?.metadata?.runningChat).toEqual({ conversationId: running });
   });
 
   it('is only the last one shown for a message whose turn was stopped before it was answered', async () => {
@@ -617,7 +676,9 @@ describe('the words of a message the server never got', () => {
     });
     await sending;
     expect(afterReload(null)).toEqual([]);
-    expect(takeUnsentQuestions(CHAT.id, () => false)).toEqual(['my first long question']);
+    expect(takeUnsentQuestions(CHAT.id, () => false)).toMatchObject([
+      { text: 'my first long question' },
+    ]);
   });
 
   it('are gone once the server answers, or holds the message', async () => {

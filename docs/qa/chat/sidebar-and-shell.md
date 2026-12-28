@@ -161,7 +161,7 @@ First run: to confirm
 | 2 | Click the three dots ("More options for" the chat) | "Share", "Rename", "Pin", "Mark as unread", "Move to project", "Archive" and, under a line, "Delete" | 3 s |
 | 3 | Click "Rename" | The title is a field ("Chat name") with the words selected | 3 s |
 | 4 | Type `Renamed chat` | The words stand in the field | 2 s |
-| 5 | Press Return | The row says "Renamed chat" | 5 s |
+| 5 | Press Return | The row says "Renamed chat" and keeps its place in the list | 5 s |
 | 6 | Open `http://localhost:3000/chat/agents` | The page "Agents", and "Agents" above "More" in the list | 10 s |
 | 7 | Double-click the row | The chat opens, "Agents" leaves the list, the row stands higher and is the field again with the words selected | 10 s |
 | 8 | Type `Not kept` | The words stand in the field | 2 s |
@@ -171,7 +171,7 @@ First run: to confirm
 | 12 | Click the three dots of the row | The menu has "Unpin" | 3 s |
 | 13 | Click "Unpin" | The row is back under "Recents" | 5 s |
 | 14 | Click the three dots of the row | The menu | 3 s |
-| 15 | Click "Mark as unread" | The title is bold | 3 s |
+| 15 | Click "Mark as unread" | The title is bold, until the chat is opened the next time | 3 s |
 | 16 | Click the three dots of the row | The menu has "Mark as read" | 3 s |
 | 17 | Click "Mark as read" | The title is as before | 3 s |
 | 18 | Click the three dots of the row | The menu | 3 s |
@@ -209,38 +209,55 @@ First run: to confirm
 | 45 | Loading | Type `Quick name` at once, without waiting for the chat | The chat opens, its row is a field that holds the whole "Quick name" with the cursor in it, and the message box is empty | 40 s |
 | 46 | Loading | Press Return | The row says "Quick name" | 5 s |
 | 47 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 48 | Input limits | Double-click the row | The field | 3 s |
-| 49 | Input limits | Run `head -c 501 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 3 s |
-| 50 | Input limits | Press Command V in the field | The field takes 500 letters and no more, with "A name can hold 500 characters." under it | 3 s |
-| 51 | Input limits | Press Return | The row shows the long name on one line, cut fading out at the end | 10 s |
+| 48 | Repeated press | Open `http://localhost:3000/chat/projects` | The projects, and the row "Quick name" under "Recents" | 10 s |
+| 49 | Repeated press | Double-click the row "Quick name" | The chat opens. The name may be out of sight for a moment | 1 s |
+| 50 | Repeated press | Type `Name typed at once` at once, without waiting for the chat | The row of the open chat is a field that holds the whole "Name typed at once" with the cursor in it, and the message box is empty | 5 s |
+| 51 | Repeated press | Press Return | The row says "Name typed at once", and no message was sent | 5 s |
 | 52 | Input limits | Double-click the row | The field | 3 s |
-| 53 | Input limits | Clear the field | It is empty | 2 s |
-| 54 | Input limits | Press Return | The long name is back; no empty row | 5 s |
-| 55 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the row | 10 s |
-| 56 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
-| 57 | Session ends while idle | Click the three dots of the row | The menu, unless the page already asked you to sign in. Write which | 5 s |
-| 58 | Session ends while idle | Click "Pin" | The row does not move: a toast "Could not pin this conversation" or a sign-in page. Write which | 15 s |
-| 59 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 60 | Session ends mid-action | Double-click the row | The field | 3 s |
-| 61 | Session ends mid-action | Type `Lost name` | The words stand in the field | 2 s |
-| 62 | Session ends mid-action | Set up SESSION-END | Leaving the tab saves the name first: the row in the first tab says "Lost name" | 20 s |
-| 63 | Session ends mid-action | Set up SIGN-IN premium | The row says "Lost name" | 20 s |
-| 64 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
-| 65 | Error | Click the three dots of the row | The menu | 3 s |
-| 66 | Error | Click "Pin" | A toast "Could not pin this conversation"; the row stays under "Recents" | 10 s |
-| 67 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
-| 68 | Error | Double-click the row | The field | 3 s |
-| 69 | Error | Type `Refused name` | The words stand in the field | 2 s |
-| 70 | Error | Press Return | The row says "Refused name", then the name from before with a toast "Could not rename this conversation" | 15 s |
-| 71 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 72 | Offline | Click the three dots of the row | The menu | 3 s |
-| 73 | Offline | Click "Archive" | A toast "Could not archive this conversation"; the row stays | 15 s |
-| 74 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 75 | Refresh | Reload | The name, pin and place as they were | 15 s |
-| 76 | Repeated press | Click the three dots of the row | The menu | 3 s |
-| 77 | Repeated press | Click "Delete" | "Delete chat?" | 3 s |
-| 78 | Repeated press | Rapid-click "Delete chat" | One chat is deleted; the gate counts one "DELETE" request | 10 s |
-| 79 | Empty | Look | With no chat left: "No chats yet" and "Start a new chat" | 5 s |
+| 53 | Input limits | Run `head -c 501 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 3 s |
+| 54 | Input limits | Press Command V in the field | The field takes 500 letters and no more, with "A name can hold 500 characters." under it | 3 s |
+| 55 | Input limits | Press Return | The row shows the long name on one line, cut fading out at the end | 10 s |
+| 56 | Input limits | Double-click the row | The field | 3 s |
+| 57 | Input limits | Clear the field | It is empty | 2 s |
+| 58 | Input limits | Press Return | The long name is back; no empty row | 5 s |
+| 59 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the row | 10 s |
+| 60 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
+| 61 | Session ends while idle | Click the three dots of the row | The menu, unless the page already asked you to sign in. Write which | 5 s |
+| 62 | Session ends while idle | Click "Pin" | The row does not move: a toast "Could not pin this conversation" or a sign-in page. Write which | 15 s |
+| 63 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 64 | Session ends mid-action | Double-click the row | The field | 3 s |
+| 65 | Session ends mid-action | Type `Lost name` | The words stand in the field | 2 s |
+| 66 | Session ends mid-action | Set up SESSION-END | Leaving the tab saves the name first: the row in the first tab says "Lost name" | 20 s |
+| 67 | Session ends mid-action | Set up SIGN-IN premium | The row says "Lost name" | 20 s |
+| 68 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
+| 69 | Error | Click the three dots of the row | The menu | 3 s |
+| 70 | Error | Click "Pin" | A toast "Could not pin this conversation"; the row stays under "Recents", and no bar with "Retry" stands over the message box | 10 s |
+| 71 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
+| 72 | Error | Double-click the row | The field | 3 s |
+| 73 | Error | Type `Refused name` | The words stand in the field | 2 s |
+| 74 | Error | Press Return | The row says "Refused name", then the name from before with a toast "Could not rename this conversation". No bar with "Retry" stands over the message box | 15 s |
+| 75 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 76 | Offline | Click the three dots of the row | The menu | 3 s |
+| 77 | Offline | Click "Archive" | A toast "Could not archive this conversation"; the row stays | 15 s |
+| 78 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 79 | Refresh | Reload | The name, pin and place as they were | 15 s |
+| 80 | Input limits | Resize the window to 390 by 844 | The list is gone; "Open list" stands at the top left | 5 s |
+| 81 | Input limits | Click "Open list" | The list slides in over the page, with the open chat in it | 3 s |
+| 82 | Input limits | Double-click the row of the open chat | The list closes and opens again by itself, and the row is a field with the words selected | 5 s |
+| 83 | Input limits | Type `Drawer name` | The words stand in the field, and the message box is empty | 2 s |
+| 84 | Input limits | Press Return | The row says "Drawer name" | 5 s |
+| 85 | Input limits | Resize the window to 1280 by 800 | The list is beside the chat again | 5 s |
+| 86 | Input limits | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 87 | Input limits | Open `http://localhost:3000/chat/projects` | The projects, and the row "Drawer name" under "Recents" | 40 s |
+| 88 | Input limits | Double-click the row "Drawer name" with the keyboard "Pinyin - Simplified" on | A line that says it is loading, or the chat. BLOCKED up to step 90 when that keyboard is not installed | 3 s |
+| 89 | Input limits | Type `beijing` as soon as the line says it is loading | A small list of words opens and stays open, also once the chat is there. Write "too fast" when the chat came before the first letter | 40 s |
+| 90 | Input limits | Press the space bar | The row is a field that holds the two Chinese characters for Beijing, not the letters | 5 s |
+| 91 | Input limits | Press Return | The row says the two characters. Set the keyboard back to your own | 5 s |
+| 92 | Input limits | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
+| 93 | Repeated press | Click the three dots of the row | The menu | 3 s |
+| 94 | Repeated press | Click "Delete" | "Delete chat?" | 3 s |
+| 95 | Repeated press | Rapid-click "Delete chat" | One chat is deleted; the gate counts one "DELETE" request | 10 s |
+| 96 | Empty | Look | With no chat left: "No chats yet" and "Start a new chat" | 5 s |
 
 ### Pass
 
@@ -324,19 +341,21 @@ First run: to confirm
 | 48 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 49 | Error | Click "Reload to resolve workspace status" | The page loads again with one workspace ticked; write which | 30 s |
 | 50 | Refresh | Reload | The same account and workspace | 20 s |
-| 51 | Input limits | Resize the window to 390 by 844 | The sidebar is gone; its button ("Open list") and "New chat" stand at the top left | 5 s |
-| 52 | Input limits | Click "Open list" | The sidebar slides in | 3 s |
-| 53 | Input limits | Click the account button | The menu is inside the window; a long address is cut | 3 s |
-| 54 | Empty | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 55 | Empty | Click the account button | The menu | 3 s |
-| 56 | Empty | Hover "Workspace" | "Personal" ("Only You") with a tick and "Manage workspaces"; no "Enterprise" | 10 s |
-| 57 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the page | 10 s |
-| 58 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
-| 59 | Session ends while idle | Click "Settings" in the menu | A sign-in page, or settings that say they cannot load. Write which | 20 s |
-| 60 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 61 | Session ends mid-action | Click the account button | The menu | 3 s |
-| 62 | Session ends mid-action | Click "Log out" | The home page of the website. Another tab of the account goes to the sign-in page | 20 s |
-| 63 | Session ends mid-action | Go back | The sign-in page; no chat of the account shows | 15 s |
+| 51 | Refresh | Click the account button the moment your name shows after the reload | The menu opens and stays open | 20 s |
+| 52 | Refresh | Press Escape | The menu is closed | 3 s |
+| 53 | Input limits | Resize the window to 390 by 844 | The sidebar is gone; its button ("Open list") and "New chat" stand at the top left | 5 s |
+| 54 | Input limits | Click "Open list" | The sidebar slides in | 3 s |
+| 55 | Input limits | Click the account button | The menu is inside the window; a long address is cut | 3 s |
+| 56 | Empty | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 57 | Empty | Click the account button | The menu | 3 s |
+| 58 | Empty | Hover "Workspace" | "Personal" ("Only You") with a tick and "Manage workspaces"; no "Enterprise" | 10 s |
+| 59 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the page | 10 s |
+| 60 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
+| 61 | Session ends while idle | Click "Settings" in the menu | A sign-in page, or settings that say they cannot load. Write which | 20 s |
+| 62 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 63 | Session ends mid-action | Click the account button | The menu | 3 s |
+| 64 | Session ends mid-action | Click "Log out" | The home page of the website. Another tab of the account goes to the sign-in page | 20 s |
+| 65 | Session ends mid-action | Go back | The sign-in page; no chat of the account shows | 15 s |
 
 While the list loads it says "Loading workspaces…". A list that cannot be read offers "Try loading workspaces again", and a refused switch "Try switching again"; this stack gives no way to force either without breaking the sign-in.
 

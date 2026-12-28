@@ -1,3 +1,4 @@
+import { observeFreeLaneAttemptFailure } from '@/lib/services/free-lane/runtime-state-service';
 import { withCloudAgentRunCancellation } from '@/lib/services/cloud-agent-run-cancellation';
 import 'server-only';
 import {
@@ -26,6 +27,7 @@ import {
   scopeConnectorPermissionsToTurn,
 } from '@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions';
 import { managedConversationGrantScope } from '@/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants';
+import { unreadSilenceMs } from '@/app/api/llm/v1/chat/completions/lib/provider-deadlines';
 import {
   runResearchLoop,
   usageOfFailedResearchTurn,
@@ -35,6 +37,10 @@ import {
   type ResearchToolRecord,
   type ResearchTurnRecord,
 } from '@/app/api/llm/v1/chat/completions/lib/research-loop';
+import {
+  giveUpEarlierTurn,
+  isEarlierTurnFrame,
+} from '@/app/api/llm/v1/chat/completions/lib/replaced-turn';
 import { buildResearchRunOptions } from '@/app/api/llm/v1/chat/completions/lib/research-run-options';
 import { bookSupersededWorkflowSpend } from '@/lib/workflows/superseded-workflow-spend';
 import {
@@ -168,6 +174,7 @@ const UsageSchema = z
       .strict()
       .optional(),
     toolSpendMicrousd: z.number().nonnegative().optional(),
+    absorbedMicrousd: z.number().nonnegative().optional(),
     providerCostDollars: z.number().finite().nonnegative().optional(),
     providerCallObservations: z.array(ProviderCallObservationSchema).optional(),
   })
@@ -787,6 +794,7 @@ async function runRestoredInvocation(
     signal: cancellation.signal,
     isProviderDispatchable: (candidate) => Boolean(ADAPTER_PROVIDERS[candidate]),
     modelPolicy: processed.modelPolicy ?? null,
+    ...(processed.freeLane ? { onAttemptFailure: observeFreeLaneAttemptFailure } : {}),
   });
 
   // Every invocation of a run works on one reservation, so each asks the run's
@@ -878,11 +886,12 @@ async function runRestoredInvocation(
       },
       shouldPropagateExecutionError: (error) =>
         error instanceof FatalError || error instanceof RetryableError,
-      onProviderAttemptAbsorbed: (operationKey) =>
+      onProviderAttemptAbsorbed: (operationKey, absorbedMicrousd) =>
         markCloudAgentProviderOperationAbsorbed(db, {
           userId: input.userId,
           runId: input.runId,
           operationKey,
+          ...(absorbedMicrousd === undefined ? {} : { absorbedMicrousd }),
         }),
       providerExecutor: ({ operationKey, step, request, execute, failureUsage }) =>
         executeCloudAgentOperation<ToolLoopProviderStepResult>(db, {
@@ -926,7 +935,23 @@ async function runRestoredInvocation(
       },
       onInvocationCheckpoint: async (checkpoint) => {
         nextInput = workflowContinuation(input, serving, checkpoint);
+        // `serving` can be a failover's copy taken while the earlier turn still stood.
+        if (!processed.replacingQuestion) delete nextInput.processed.replacingQuestion;
       },
+      ...(processed.replacingQuestion
+        ? {
+            giveUpEarlierTurn: async () => {
+              const ended = await giveUpEarlierTurn({
+                db: managedUsageDb,
+                userId: input.userId,
+                runId: input.runId,
+                processed,
+              });
+              if (ended) cancellation.abort();
+              return ended;
+            },
+          }
+        : {}),
       isPauseRequested: () =>
         isCloudAgentRunPauseRequested(db, { userId: input.userId, runId: input.runId }),
       takeSteerMessages: () =>
@@ -1092,6 +1117,19 @@ async function runRestoredInvocation(
         runId: input.runId,
         controller: cancellation,
         isStopRequested: stopRequested,
+        // A task and a research run are left to work alone; a chat answer has a reader or none.
+        ...(research || processed.chatRequest.work_mode === 'agiwork'
+          ? {}
+          : {
+              unread: {
+                requestId: processed.requestId,
+                silenceMs: unreadSilenceMs({
+                  model: processed.llmRequest.model,
+                  effort: processed.llmRequest.effort,
+                  usesTools: processed.answersWithoutTools !== true,
+                }),
+              },
+            }),
       }),
       DURABLE_STEP_LIVENESS_INTERVAL_MS,
     )) {
@@ -1113,6 +1151,10 @@ async function runRestoredInvocation(
       // A replaced step's events belong to no one: the request-scoped turn
       // writes the run's journal and stream from here on.
       if (superseded) continue;
+      if (input.processed.replacingQuestion && isEarlierTurnFrame(paced.value)) {
+        await stream.write(paced.value);
+        continue;
+      }
       for (const projected of projectCloudAgentWorkflowChunk(paced.value)) {
         if (projected.envelope) {
           await journal.append(projected.envelope);

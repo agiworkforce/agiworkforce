@@ -227,19 +227,52 @@ With more than one version of an answer the menu has "Delete this response and w
 | 77 | Refresh | Type `next words` in the second tab without waiting | The words are in the box | 2 s |
 | 78 | Refresh | Look at the second tab | "This conversation already has a response in progress. Stop it before sending a new message." and a row with a clock above the box: "Not sent: QA echo sent words" with "Put in the message box". "QA long" and its lines show. BLOCKED when the message was queued instead, because the tab had noticed the answer | 20 s |
 | 79 | Refresh | Reload the second tab | "next words" is in the box and the row "Not sent: QA echo sent words" is still above it | 30 s |
-| 80 | Refresh | Click "Put in the message box" | Both texts are in the box, one under the other, and the row is gone | 3 s |
-| 81 | Refresh | Reload the second tab at once | Both texts are still in the box, and there is no row above it | 30 s |
-| 82 | Refresh | Clear the box in the second tab | The field is empty | 2 s |
-| 83 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 84 | Refresh | Switch to the first tab | The chat with the lines of "QA long" | 5 s |
-| 85 | Refresh | Wait until the stop button is gone | "Line 120 of 120" ends the answer | 90 s |
-| 86 | Refresh | Type `QA long` in the first tab | The words are in the box | 1 s |
-| 87 | Refresh | Press Return | Numbered lines appear | 5 s |
-| 88 | Refresh | Wait until the stop button is gone | "Line 120 of 120" ends the answer | 90 s |
-| 89 | Refresh | Switch to the second tab | The same question and answer are there | 10 s |
-| 90 | Refresh | Click "Regenerate response" | "Try again" is on screen | 3 s |
-| 91 | Refresh | Click "Try again" | New lines appear, with "2/2" | 5 s |
-| 92 | Refresh | Switch to the first tab, which asked the question itself | The new lines go on there without a reload, with the stop button. The old answer is behind the left arrow | 15 s |
+| 80 | Refresh | Close the second tab | The first tab is in front | 3 s |
+| 81 | Refresh | Set up SECOND-TAB | The chat page opens in the second tab | 10 s |
+| 82 | Refresh | Open the same chat in the second tab | "next words" is in the box and the row "Not sent: QA echo sent words" is above it, once; the first tab does not show it | 30 s |
+| 83 | Refresh | Clear the box in the second tab | The field is empty and the row stays above it | 3 s |
+| 84 | Refresh | Type `next words` in the second tab | The words are in the box, apart from the row | 2 s |
+| 85 | Refresh | Click "Put in the message box" | Both texts are in the box, one under the other, and the row is gone | 3 s |
+| 86 | Refresh | Reload the second tab at once | Both texts are still in the box, and there is no row above it | 30 s |
+| 87 | Refresh | Clear the box in the second tab | The field is empty | 2 s |
+| 88 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 89 | Refresh | Switch to the first tab | The chat with the lines of "QA long" | 5 s |
+| 90 | Refresh | Wait until the stop button is gone | "Line 120 of 120" ends the answer | 90 s |
+| 91 | Refresh | Type `QA long` in the first tab | The words are in the box | 1 s |
+| 92 | Refresh | Press Return | Numbered lines appear | 5 s |
+| 93 | Refresh | Wait until the stop button is gone | "Line 120 of 120" ends the answer | 90 s |
+| 94 | Refresh | Switch to the second tab | The same question and answer are there | 10 s |
+| 95 | Refresh | Click "Regenerate response" | "Try again" is on screen | 3 s |
+| 96 | Refresh | Click "Try again" | New lines appear, with "2/2" | 5 s |
+| 97 | Refresh | Switch to the first tab, which asked the question itself | The new lines go on there without a reload, with the stop button. The old answer is behind the left arrow | 15 s |
+| 98 | Refresh | Switch to the second tab | The same chat with its message box | 5 s |
+| 99 | Refresh | Type `beta` in the second tab | The word is in the box | 10 s |
+| 100 | Refresh | Switch to the first tab | The same chat with its message box | 2 s |
+| 101 | Refresh | Type `gamma` at once | "gamma" is in the box. When "beta" is not in it as well, it stands above the box as "Not sent: beta" with "Put in the message box", also without a reload | 5 s |
+| 102 | Refresh | Reload | The same words in the same two places, each once | 15 s |
+| 103 | Refresh | Set up SIGN-IN free | The chat page of the Free account | 60 s |
+| 104 | Refresh | Type `QA long` in a new chat | The words are in the box | 2 s |
+| 105 | Refresh | Press Return | Numbered lines appear | 5 s |
+| 106 | Refresh | Reload | The lines are there and go on, with the square stop button, as on a paid plan | 15 s |
+| 107 | Refresh | Set up SECOND-TAB | The chat page opens in the second tab | 10 s |
+| 108 | Refresh | Open the same chat in the second tab | The same lines go on there, with the stop button | 15 s |
+| 109 | Refresh | Click the stop button in the second tab | The lines end in both tabs, and never "No response was received." under them | 15 s |
+| 110 | Refresh | Type `QA long` in the second tab | The words are in the box | 2 s |
+| 111 | Refresh | Press Return | Numbered lines appear | 5 s |
+| 112 | Refresh | Switch to the first tab | The same lines go on there, with the stop button | 15 s |
+| 113 | Refresh | Type `QA echo queued one` | The words are in the box | 2 s |
+| 114 | Refresh | Press Return | "Queued" with your words | 3 s |
+| 115 | Refresh | Click the stop button | The lines end, and "queued one" is sent and answered by itself; a red line about your plan is FAIL | 20 s |
+| 116 | Refresh | Type `QA long` | The words are in the box | 2 s |
+| 117 | Refresh | Press Return | Numbered lines appear | 5 s |
+| 118 | Refresh | Close the second tab | The first tab is in front | 3 s |
+| 119 | Refresh | Click "New chat" | An empty chat; the chat of "QA long" has a turning ring in the list | 5 s |
+| 120 | Refresh | Reload | The ring is still at that chat, and goes when its answer ends | 15 s |
+| 121 | Refresh | Type `QA echo hello` | The words are in the box | 2 s |
+| 122 | Refresh | Press Return | "Your plan allows 1 response at a time and one is already running, in" the name of that chat, "Stop it there or wait for it to finish", with "Open that chat" and "Retry" | 10 s |
+| 123 | Refresh | Click "Open that chat" | The lines of "QA long" go on, with the stop button | 15 s |
+| 124 | Refresh | Click the stop button | "Response stopped." under the lines | 5 s |
+| 125 | Refresh | Set up SIGN-IN premium | The chat page of the first account | 60 s |
 
 ### Pass
 
@@ -251,7 +284,7 @@ Take a screenshot, and write the step number, the version label on screen and th
 
 ### Reset
 
-1. Set up GATE-NORMAL and close the second tab. Delete the chats, and run `pnpm dev:accounts reset premium`.
+1. Set up GATE-NORMAL and close the second tab. Delete the chats, and run `pnpm dev:accounts reset premium` and `pnpm dev:accounts reset free`.
 
 ## Flow CHAT-TRANSCRIPT-03: Rate, report and use an answer
 

@@ -278,7 +278,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - Toast text 'Could not rename this conversation'.
 - Server logs 'Failed to fetch projects' and project create errors in apps/web/app/api/projects/route.ts.
-- Tables user_projects and web_conversations (title, updated_at).
+- Tables user_projects and web_conversations (title, server_version).
 - CLI message 'Failed to rename:' from registry.rs.
 
 **Hands-on test plans**

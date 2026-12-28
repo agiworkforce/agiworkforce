@@ -177,14 +177,14 @@ export function fewerSearchesNotice(limits: HostedToolLimits): { summary: string
   };
 }
 
-/** The refusal of a call, worded for this account as its admission refusal is. */
+/** The refusal of a call, worded for this account as its admission refusal is, and what helps. */
 export async function refusalForRun(
   refusal: ManagedUsageRequestError,
   processed: ProcessedRequest,
   userId: string | undefined,
-): Promise<ManagedUsageRequestError> {
-  if (!userId) return refusal;
-  const { error } = await usageRefusalForAccount(refusal, {
+): ReturnType<typeof usageRefusalForAccount> {
+  if (!userId) return { error: refusal, recovery: null };
+  return usageRefusalForAccount(refusal, {
     db: createClaimedUserScopedDb(getNeonDb(), {
       userId,
       organizationId: processed.organizationId ?? null,
@@ -193,7 +193,6 @@ export async function refusalForRun(
     surface: processed.chatSurface,
     resetShown: refusalResetShown(processed.chatSurface, refusal),
   });
-  return error;
 }
 
 /** Whether a refusal is a limit the person can wait for, raise or pay for. */

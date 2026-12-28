@@ -1540,7 +1540,7 @@
    "name": "Pair the browser extension and the phone",
    "aliases": [
     "Browser pairing",
-    "Desktop connection > Pair with Desktop",
+    "Extension settings > Account > Desktop app",
     "Chrome pairing",
     "Remote Control",
     "Pair a phone",
@@ -63301,7 +63301,7 @@
     "S87.36",
     "S87.37"
    ],
-   "description": "The Billing page shows plan, seats and enterprise contract and invoices, and links out for payment. Admins place and release legal holds and export held records with a custody trail. Platform support access uses two-operator approval and a hash-chained log, but workspace admins have no screen to approve or review it.",
+   "description": "The Billing page shows plan, seats and enterprise contract and invoices, and links out for payment. Admins place and release legal holds and export held records with a custody trail. Platform support access uses two-operator approval and a hash-chained log, and owners and admins review it under Workspace, Audit; they do not approve it.",
    "area": "87",
    "area_title": "Enterprise administration screens",
    "implementation": {
@@ -64859,7 +64859,7 @@
     "Support access",
     "Operator access to customer data"
    ],
-   "description": "Platform staff can read a workspace's data only under a grant that has a reason, a ticket, a purpose, named scopes, a limited window and approval by a second operator. Every request, decision, read, refusal and expiry is written to a hash-chained trail the workspace can read.",
+   "description": "Platform staff can read a workspace's data only under a grant that has a reason, a ticket, a purpose, named scopes, a limited window and approval by a second operator. Every request, decision, read under a grant and expiry is written to a hash-chained trail the workspace can read. A console page without a grant leaves the content out and writes nothing.",
    "area": "89",
    "area_title": "Account and access components",
    "implementation": {

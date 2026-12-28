@@ -96,7 +96,7 @@ First run: to confirm
 | 48 | Session ends mid-action | Type `Half question` signed in | The words stand in the field | 2 s |
 | 49 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 40 s |
 | 50 | Session ends mid-action | Reload | The help page, signed out | 40 s |
-| 51 | Session ends mid-action | Click the headset button if the panel is closed | None of the signed-in conversations are listed; a panel left on one says "This conversation is no longer available." with "Sign in to see your conversations" and "Go to support home" | 40 s |
+| 51 | Session ends mid-action | Click the headset button if the panel is closed | None of the signed-in conversations are listed; a panel left open before the reload said "You are logged out. Sign in again to see your conversations."; one that opens on a conversation after it says "This conversation is no longer available.", with "Sign in to see your conversations" and "Go to support home" | 40 s |
 | 52 | Input limits | Type only spaces in "Message support" | "Send message" stays greyed out | 3 s |
 | 53 | Input limits | Paste 4100 letters | The box keeps 4,000 and "0 characters left" shows under it | 5 s |
 | 54 | Input limits | Type `QA echo <b>سلام😀` | The words stand in the field | 2 s |
@@ -119,6 +119,37 @@ First run: to confirm
 | 71 | Offline | Click "Retry" | One message, one answer | 60 s |
 | 72 | Refresh | Reload | The page loads and the panel opens again by itself on the same view | 30 s |
 | 73 | Refresh | Look | The conversation is still there with each message once | 30 s |
+| 74 | Session ends while idle | Set up SIGN-IN free | The chat page | 60 s |
+| 75 | Session ends while idle | Open `http://localhost:3000/support` | The Support page | 20 s |
+| 76 | Session ends while idle | Click the headset button if the panel is closed | The panel is open | 10 s |
+| 77 | Session ends while idle | Click a conversation under "Your conversations" | The conversation with its messages | 20 s |
+| 78 | Session ends while idle | Wait 4 minutes | The conversation is still there. It never says "This conversation is no longer available." | 250 s |
+| 79 | Session ends while idle | Reload | The panel opens again on the same conversation with its messages | 40 s |
+| 80 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 40 s |
+| 81 | Session ends mid-action | Look at the first tab | The panel is still open. The messages and anything half written are gone, with "You are logged out. Sign in again to see your conversations.", "Sign in to see your conversations" and "Go to support home" | 40 s |
+| 82 | Session ends mid-action | Click "Sign in to see your conversations" | The sign-in page | 20 s |
+| 83 | Session ends mid-action | Set up SIGN-IN free | The Support page again, with the panel open on that conversation and its messages. An account that did not start it reads "This conversation is no longer available." and none of its words | 60 s |
+| 84 | Session ends mid-action | Set up GATE-FAILING with the conversation open | The gate's page says "Network gate: Server errors" | 3 s |
+| 85 | Session ends mid-action | Type `QA left behind` in the message box | The words are in the box | 2 s |
+| 86 | Session ends mid-action | Click "Send message" | "Support could not be reached just now. Try again in a moment." with "Retry" and "Delete" | 30 s |
+| 87 | Session ends mid-action | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 88 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 40 s |
+| 89 | Session ends mid-action | Set up SIGN-IN premium in the second tab | The chat page | 60 s |
+| 90 | Session ends mid-action | Look at the first tab, without a reload | "This conversation is no longer available." Neither `QA left behind` nor "Retry" shows, and no other words of `free` | 40 s |
+| 91 | Session ends mid-action | Set up SIGN-IN free | The chat page | 60 s |
+| 92 | Session ends mid-action | Open `http://localhost:3000/support` | The Support page | 20 s |
+| 93 | Session ends mid-action | Click the headset button if the panel is closed | The panel is open | 10 s |
+| 94 | Session ends mid-action | Click "Back to support home" if a conversation is open | The first view | 5 s |
+| 95 | Session ends mid-action | Click "Send us a message" | An empty conversation | 10 s |
+| 96 | Session ends mid-action | Type `QA never sent` | The words are in the box | 2 s |
+| 97 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 40 s |
+| 98 | Session ends mid-action | Look at the first tab | The panel is still open. The words are gone, with "You are logged out. Sign in again to see your conversations.", "Sign in to see your conversations" and "Go to support home" | 40 s |
+| 99 | Session ends mid-action | Click "Sign in to see your conversations" | The sign-in page | 20 s |
+| 100 | Session ends mid-action | Set up SIGN-IN free | The Support page again, with the panel open on an empty conversation | 60 s |
+| 101 | Session ends mid-action | Click "Back to support home" | The first view | 5 s |
+| 102 | Session ends mid-action | Click "See all conversations" | "Your conversations". The button needs more than three conversations; with fewer, mark this and the next two steps BLOCKED | 10 s |
+| 103 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows its page | 60 s |
+| 104 | Session ends while idle | Wait 90 seconds | The list is gone, with "Your session has ended. Sign in again to see your conversations." and "Sign in to see your conversations", which leads back to the list | 95 s |
 
 ### Pass
 
@@ -191,7 +222,7 @@ First run: to confirm
 | 36 | Session ends while idle | Click "Request a person" | The form asks for "Your email", or a red line that the conversation is gone or the session ended, or the panel starts over; no case is filed under the account. Write which | 30 s |
 | 37 | Session ends mid-action | Type in the details | The words stand in the field | 2 s |
 | 38 | Session ends mid-action | Set up SESSION-END in another tab | The second tab is signed out | 30 s |
-| 39 | Session ends mid-action | Look at the panel | It has closed by itself; opened again it has none of the account's conversations | 30 s |
+| 39 | Session ends mid-action | Look at the panel | The panel is still open and says "You are logged out. Sign in again to see your conversations." The details are gone, and "Go to support home" shows none of the account's conversations | 30 s |
 | 40 | Input limits | Click "Request a person" signed out with "Your email" empty | "Enter the email address the team should reply to." | 5 s |
 | 41 | Input limits | Paste 2100 letters into the details | 2,000 stay | 5 s |
 | 42 | Input limits | Type `not-an-address` in "Your email" | The words stand in the field | 2 s |
@@ -208,6 +239,15 @@ First run: to confirm
 | 53 | Offline | Click "Yes, it is resolved" | "How was your support?" with the buttons 1 to 5 | 20 s |
 | 54 | Refresh | Reload | The same page, loaded again | 30 s |
 | 55 | Refresh | Look | The same conversation: waiting, answered or closed; a question you already answered is not asked again | 30 s |
+| 56 | Session ends mid-action | Open `http://localhost:3000/support` in a new private window | The page with the headset button | 20 s |
+| 57 | Session ends mid-action | Click the headset button, then "Send us a message" | An empty conversation | 10 s |
+| 58 | Session ends mid-action | Type `QA second visitor` | The words stand in the box | 2 s |
+| 59 | Session ends mid-action | Click "Send message" | Your words and one answer | 60 s |
+| 60 | Session ends mid-action | Set up SIGN-IN free in a second tab of that window | The chat page | 90 s |
+| 61 | Session ends mid-action | Click "Add to my account" in the first tab, behind "Go to support home" if it is not on screen | "Add this conversation to your account?" | 20 s |
+| 62 | Session ends mid-action | Set up SESSION-END in the second tab | The second tab is signed out | 40 s |
+| 63 | Session ends mid-action | Set up SIGN-IN premium in the second tab | The chat page | 90 s |
+| 64 | Session ends mid-action | Look at the first tab, without a reload | The question is gone, and `QA second visitor` is not in the list of `premium` under "Your conversations" | 10 s |
 
 ### Pass
 
