@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { emitAppCommand } from '@shared/lib/app-commands';
 type ScanModule0 = typeof import('@features/projects');
 
@@ -24,6 +24,7 @@ vi.mock('@shared/components/layout/WebAppShell', () => ({
 
 const listState = vi.hoisted(() => ({
   projects: [] as Array<Record<string, unknown>>,
+  fromStore: false,
   hasMore: false,
   isLoadingMore: false,
   loadMore: vi.fn(),
@@ -33,15 +34,18 @@ vi.mock('@features/projects', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
   return {
     ...actual,
-    useManagedCloudProjects: () => ({
-      projects: listState.projects,
-      status: 'ready' as const,
-      error: null,
-      hasMore: listState.hasMore,
-      isLoadingMore: listState.isLoadingMore,
-      loadMore: listState.loadMore,
-      retry: vi.fn(),
-    }),
+    useManagedCloudProjects: () => {
+      const stored = actual.useProjectStore((state) => state.projects);
+      return {
+        projects: listState.fromStore ? stored : listState.projects,
+        status: 'ready' as const,
+        error: null,
+        hasMore: listState.hasMore,
+        isLoadingMore: listState.isLoadingMore,
+        loadMore: listState.loadMore,
+        retry: vi.fn(),
+      };
+    },
   };
 });
 
@@ -51,6 +55,16 @@ vi.mock('@/features/projects/services/managed-cloud-projects', () => ({
     updateProject: vi.fn(),
     deleteProject: vi.fn(),
   },
+}));
+
+vi.mock('@/features/projects/components/KnowledgeFilesPanel', () => ({
+  KnowledgeFilesPanel: () => null,
+}));
+vi.mock('@/features/projects/components/ProjectMemoryPanel', () => ({
+  ProjectMemoryPanel: () => null,
+}));
+vi.mock('@features/chat/hooks/use-skills-list', () => ({
+  useSkillsList: () => ({ skills: [], loading: false, error: null }),
 }));
 
 import { useProjectStore } from '@features/projects';
@@ -348,6 +362,30 @@ describe('Projects page keyboard place', () => {
       expect(document.activeElement).toBe(
         screen.getByRole('searchbox', { name: 'Search projects' }),
       ),
+    );
+  });
+
+  it('goes to the next card when the settings window of a card deletes its project', async () => {
+    listState.fromStore = true;
+    onTestFinished(() => {
+      listState.fromStore = false;
+    });
+    useProjectStore.setState({ projects });
+    vi.mocked(webManagedCloudProjects.deleteProject).mockReset().mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    render(<ProjectsPage />);
+    screen.getAllByRole('button', { name: 'Project options' })[0]!.focus();
+    await user.keyboard('{Enter}');
+    (await screen.findByRole('menuitem', { name: 'Edit details' })).focus();
+    await user.keyboard('{Enter}');
+    (await screen.findByRole('button', { name: 'Delete project' })).focus();
+    await user.keyboard('{Enter}');
+    (await screen.findByRole('button', { name: 'Delete' })).focus();
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Project options' })),
     );
   });
 });
