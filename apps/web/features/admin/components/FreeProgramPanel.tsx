@@ -196,7 +196,7 @@ export default function FreeProgramPanel({ readOnly = false }: { readOnly?: bool
                 className={FIELD_CLASS}
               />
             </label>
-            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
+            <label className="flex min-w-44 flex-1 flex-col gap-1 text-sm text-muted-foreground">
               Providers Free may not use, comma separated
               <input
                 value={providers}

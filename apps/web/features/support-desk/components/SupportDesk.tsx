@@ -102,6 +102,7 @@ export default function SupportDesk({ viewer: viewerProps }: { viewer: DeskViewe
   const openCaseId = rawCase && UUID.test(rawCase) ? rawCase : null;
 
   const inbox = useDeskInbox(query);
+  const refundReviewHref = viewer.isPlatformAdmin ? REFUND_REVIEW_PATH : null;
   const counts = inbox.page?.counts ?? null;
 
   const pane = pick(params.get('pane'), DESK_PANES) ?? null;
@@ -137,7 +138,7 @@ export default function SupportDesk({ viewer: viewerProps }: { viewer: DeskViewe
         onSelect={selectView}
         activePane={pane}
         onPane={showPane}
-        refundReviewHref={viewer.isPlatformAdmin ? REFUND_REVIEW_PATH : null}
+        refundReviewHref={refundReviewHref}
       />
       {wide ? (
         <div className="flex min-w-0 flex-1 flex-col">
@@ -166,6 +167,7 @@ export default function SupportDesk({ viewer: viewerProps }: { viewer: DeskViewe
                 onFilter={narrow}
                 onOpenCase={(ticketId) => navigate({ case: ticketId })}
                 onPane={showPane}
+                refundReviewHref={refundReviewHref}
               />
             )}
           </div>

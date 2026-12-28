@@ -254,7 +254,7 @@ export default function MandatoryRestrictionsPanel() {
               ))}
             </select>
           </label>
-          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
+          <label className="flex min-w-44 flex-1 flex-col gap-1 text-sm text-muted-foreground">
             The id from the catalog
             <select
               value={id}

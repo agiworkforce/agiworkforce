@@ -9,3 +9,6 @@ export const DESK_PANE_LABEL: Readonly<Record<DeskPane, string>> = {
   review: 'Review',
   metrics: 'Metrics',
 };
+
+/** The page of refund requests, listed after the panes. */
+export const REFUND_DECISIONS_LABEL = 'Refund decisions';

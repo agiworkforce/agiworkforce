@@ -834,6 +834,16 @@ const ALLOWLIST = [
       'profiles and staff_roles read lists the people a case may be assigned to',
   },
   {
+    match: /lib\/server\/support-access-service\.ts$/,
+    tables: ['support_tickets'],
+    reason:
+      'why a request for support access on a member’s consent is refused: read by the id the ' +
+      'operator typed, on api/admin/support-access behind requirePlatformAdmin and a step-up, and ' +
+      'only whether the case exists and whether its own account holder wrote in it signed in; the ' +
+      'desk shows the same operator the whole case. The consent itself is still looked up by the ' +
+      'member and the workspace',
+  },
+  {
     match: /lib\/support\/notifications\/dispatch\.ts$/,
     tables: [
       'support_notifications',

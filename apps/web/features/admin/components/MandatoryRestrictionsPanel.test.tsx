@@ -56,6 +56,7 @@ describe('MandatoryRestrictionsPanel', () => {
     render(<MandatoryRestrictionsPanel />);
     await screen.findByText('Nothing is restricted.');
     const id = screen.getByLabelText('The id from the catalog') as HTMLSelectElement;
+    expect(id.parentElement).toHaveClass('min-w-44');
     const offered = () =>
       within(id)
         .getAllByRole('option')

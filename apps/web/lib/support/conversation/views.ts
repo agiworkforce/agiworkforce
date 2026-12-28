@@ -80,7 +80,8 @@ export interface ConversationSummaryRow extends ConversationRow {
 
 /**
  * The assistant counts as pending while its lease is younger than the bound;
- * `$bound` is the parameter index of the bound in seconds.
+ * `$bound` is the parameter index of the bound in seconds. A person given a finished case is not
+ * announced, so an assignment line older than the assignment names somebody who had it before.
  */
 export function conversationSelect(bound: string): string {
   return `select s.id, s.reference_id, s.owner_user_id, s.owner_session_key, s.title, s.status,
@@ -100,7 +101,8 @@ export function conversationSelect(bound: string): string {
            select coalesce(e.payload ->> 'assigneeDisplayName', e.author_display_name)
              from public.support_handoff_messages e
             where e.session_id = s.id
-              and ((e.kind = 'event' and e.event_type = 'case_assigned')
+              and ((e.kind = 'event' and e.event_type = 'case_assigned'
+                     and e.created_at >= t.assigned_at)
                    or (e.author = 'agent' and e.author_user_id = t.assigned_to_user_id))
             order by e.seq desc
             limit 1

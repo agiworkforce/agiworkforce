@@ -38,7 +38,13 @@ const OPERATOR = `consent_live_operator_${RUN}`;
 const APPROVER = `consent_live_approver_${RUN}`;
 const PEOPLE = [MEMBER, OWNER, ADMIN, SUSPENDED_ADMIN, OTHER_OWNER, OPERATOR, APPROVER];
 const address = (id: string) => `${id}@example.test`;
-const REFUSED = /signed in, gave that consent/;
+/** The sentence that says which condition of a consent a case fails. */
+const REFUSED = {
+  unknown: /^No support case has this reference/,
+  words: /^Nothing in this support case counts as consent/,
+  member: /is not an active member of this workspace with an open account now/,
+} as const;
+type Refused = keyof typeof REFUSED;
 const DENY_IT = /does not count now.*Deny this request\.$/;
 const LOCKED = /lock timeout/;
 
@@ -86,9 +92,10 @@ async function undone(work: (tx: DatabaseAdapter) => Promise<void>): Promise<voi
   ).rejects.toBe(undo);
 }
 
-async function counts(ticketRef: string): Promise<boolean> {
+/** What a request on a member's consent is refused for, or null when it is accepted. */
+async function refusalOf(ticketRef: string): Promise<Refused | null> {
   const { requestSupportAccess, SupportAccessRequestError } = await access();
-  let accepted = false;
+  let refused: Refused | null = null;
   await undone(async (tx) => {
     try {
       await requestSupportAccess({
@@ -100,14 +107,17 @@ async function counts(ticketRef: string): Promise<boolean> {
         purpose: 'customer_consent',
         scopes: ['background_jobs'],
       });
-      accepted = true;
     } catch (error) {
       expect(error).toBeInstanceOf(SupportAccessRequestError);
-      expect((error as Error).message).toMatch(REFUSED);
+      const { message } = error as Error;
+      refused = (Object.keys(REFUSED) as Refused[]).find((why) => REFUSED[why].test(message))!;
+      expect(refused, message).toBeDefined();
     }
   });
-  return accepted;
+  return refused;
 }
+
+const counts = async (ticketRef: string) => (await refusalOf(ticketRef)) === null;
 
 /** A request as it is stored, whatever rule was in force when it was asked for. */
 async function storedRequest(
@@ -347,7 +357,7 @@ describe.skipIf(!connectionString)(
       const conversationId = await startConversation(visitor, null);
       await say(conversationId, visitor);
       const ticketId = await askForPerson(conversationId, visitor, null);
-      expect(await counts(ticketId)).toBe(false);
+      expect(await refusalOf(ticketId)).toBe('words');
 
       expect(
         await claimAnonymousConversation(db, {
@@ -356,11 +366,11 @@ describe.skipIf(!connectionString)(
           userId: MEMBER,
         }),
       ).toBe('claimed');
-      expect(await counts(ticketId)).toBe(false);
+      expect(await refusalOf(ticketId)).toBe('words');
       await expectApprovalRefused(ticketId);
 
       await say(conversationId, MEMBER, true);
-      expect(await counts(ticketId)).toBe(false);
+      expect(await refusalOf(ticketId)).toBe('words');
       await say(conversationId, MEMBER);
       expect(await counts(ticketId)).toBe(true);
     });
@@ -368,7 +378,7 @@ describe.skipIf(!connectionString)(
     it('a case an operator made without a word of the member does not count', async () => {
       const conversationId = await startConversation(MEMBER, MEMBER);
       const ticketId = await takeOver(conversationId);
-      expect(await counts(ticketId)).toBe(false);
+      expect(await refusalOf(ticketId)).toBe('words');
       await expectApprovalRefused(ticketId);
       await say(conversationId, MEMBER);
       expect(await counts(ticketId)).toBe(true);
@@ -376,7 +386,7 @@ describe.skipIf(!connectionString)(
 
     it('a request stored on a recovery ticket is not approved', async () => {
       const ticketId = await recoveryTicket();
-      expect(await counts(ticketId)).toBe(false);
+      expect(await refusalOf(ticketId)).toBe('words');
       await expectApprovalRefused(ticketId);
     });
 
@@ -384,7 +394,7 @@ describe.skipIf(!connectionString)(
       const ticket = await file();
       onTestFinished(joinWorkspace);
       await leaveWorkspace();
-      expect(await counts(ticket.id)).toBe(false);
+      expect(await refusalOf(ticket.id)).toBe('member');
       await expectApprovalRefused(ticket.id);
     });
 
@@ -396,7 +406,7 @@ describe.skipIf(!connectionString)(
           await setStatus('active');
         });
         await setStatus(status);
-        expect(await counts(ticket.id)).toBe(false);
+        expect(await refusalOf(ticket.id)).toBe('member');
         await expectApprovalRefused(ticket.id);
         await setStatus('active');
         expect(await counts(ticket.id)).toBe(true);
@@ -417,8 +427,10 @@ describe.skipIf(!connectionString)(
       const ticket = await file();
       const reference = await referenceOf(ticket.id);
       expect(await counts(` ${reference.toLowerCase()} `)).toBe(true);
-      expect(await counts('AGI-20200101-00000000')).toBe(false);
-      expect(await counts(await referenceOf(await recoveryTicket()))).toBe(false);
+      expect(await refusalOf('AGI-20200101-00000000')).toBe('unknown');
+      expect(await refusalOf(randomUUID())).toBe('unknown');
+      expect(await refusalOf('SUP-4821')).toBe('unknown');
+      expect(await refusalOf(await referenceOf(await recoveryTicket()))).toBe('words');
 
       await undone(async (tx) => {
         for (const purpose of ['customer_consent', 'support'] as const) {

@@ -127,6 +127,10 @@ these hold:
   and what somebody wrote signed out before adding the conversation to an account do not count, and
   neither does a case an operator opened where the member never wrote.
 
+A refused request says which it is: no support case has the reference, nothing in the case counts as
+consent, or its writer is not an active member of the workspace with an open account. The last does not
+say whether the membership or the account is missing; the account's own card shows both.
+
 The same is checked again at the approval, so a request whose member has left since is refused; deny it.
 No code can tell whether the words are a consent. The second operator opens the case from the request in the
 console (Accounts, Support access), which also shows the reason and who asked, and reads it before approving.

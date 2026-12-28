@@ -574,6 +574,181 @@ describe.skipIf(!connectionString)(
       expect(ticket[0]?.response_due_at).not.toBeNull();
     });
 
+    it.each(['resolved', 'closed'] as const)(
+      'leaves a %s case with nobody, and tells the customer nothing, when somebody tries to take it over',
+      async (status) => {
+        const { cases, conversation } = await modules();
+        const conversationId = await newConversation();
+        const { ticketId } = await openCase(conversationId);
+        const change = async (to: 'resolved' | 'closed' | 'in_progress') =>
+          db.transaction(async (tx) =>
+            cases.updateCase(tx, {
+              ticketId,
+              staffUserId: STAFF,
+              patch: { expectedVersion: await version(ticketId), status: to },
+            }),
+          );
+        const takeOver = async () =>
+          db.transaction(async (tx) =>
+            cases.takeOverCase(tx, {
+              ticketId,
+              staffUserId: STAFF,
+              expectedVersion: await version(ticketId),
+            }),
+          );
+        const thread = async () =>
+          conversation.listConversationMessages(db, conversationId, { after: 0, limit: 200 });
+        await change(status);
+        const before = { state: await caseState(ticketId), thread: await thread() };
+
+        await expect(takeOver()).rejects.toBeInstanceOf(cases.FinishedCaseError);
+        expect({ state: await caseState(ticketId), thread: await thread() }).toEqual(before);
+
+        await change('in_progress');
+        await takeOver();
+        expect(await caseState(ticketId)).toMatchObject({
+          status: 'in_progress',
+          handler: 'human',
+          waiting_on: 'support',
+        });
+      },
+    );
+
+    describe('a finished case, of which nobody is told that somebody handles it', () => {
+      const change = async (ticketId: string, patch: Record<string, unknown>) => {
+        const { cases } = await modules();
+        return db.transaction(async (tx) =>
+          cases.updateCase(tx, {
+            ticketId,
+            staffUserId: STAFF,
+            patch: { expectedVersion: await version(ticketId), ...patch },
+          }),
+        );
+      };
+      const reply = async (ticketId: string, then: 'in_progress' | 'resolved') => {
+        const { cases } = await modules();
+        return db.transaction((tx) =>
+          cases.replyToCase(tx, {
+            ticketId,
+            staffUserId: STAFF,
+            clientMessageId: `done${Math.random().toString(36).slice(2, 14)}`,
+            body: 'Refunded the duplicate.',
+            then,
+          }),
+        );
+      };
+      const customerReads = async (conversationId: string) => {
+        const { conversation } = await modules();
+        const { toConversationView } = await import('@/lib/support/conversation/views');
+        const row = await conversation.getConversationById(db, conversationId);
+        return toConversationView(row!).case;
+      };
+      const threadOf = async (conversationId: string) =>
+        (await modules()).conversation.listConversationMessages(db, conversationId, {
+          after: 0,
+          limit: 200,
+        });
+
+      it.each(['resolved', 'closed'] as const)(
+        'writes no line when a person is assigned to a %s one, and has them when it opens again',
+        async (status) => {
+          const conversationId = await newConversation();
+          const { ticketId } = await openCase(conversationId);
+          await change(ticketId, { status });
+          const before = await threadOf(conversationId);
+
+          const { messages, after } = await change(ticketId, { assigneeUserId: OTHER_STAFF });
+          expect(messages).toEqual([]);
+          expect(after).toEqual({ assignee: OTHER_STAFF });
+          expect(await threadOf(conversationId)).toEqual(before);
+
+          await customerSays(conversationId, 'It is still there.');
+          expect(await caseState(ticketId)).toMatchObject({ status: 'in_progress', due: true });
+        },
+      );
+
+      it('writes only the new status when the same change assigns a person and finishes the case', async () => {
+        const { ticketId } = await openCase(await newConversation());
+        const { messages } = await change(ticketId, {
+          assigneeUserId: OTHER_STAFF,
+          status: 'closed',
+        });
+        expect(messages.map((message) => message.body)).toEqual(['Case status: closed.']);
+      });
+
+      it('still names the person when the same change opens it again', async () => {
+        const { ticketId } = await openCase(await newConversation());
+        await change(ticketId, { status: 'resolved' });
+        const { messages } = await change(ticketId, {
+          assigneeUserId: OTHER_STAFF,
+          status: 'in_progress',
+        });
+        expect(messages.map((message) => message.body)).toContain(
+          'Robin from the support team has your case.',
+        );
+      });
+
+      it('writes only the answer and the status when the first answer finishes the case', async () => {
+        const conversationId = await newConversation();
+        const { ticketId } = await openCase(conversationId);
+        const { messages } = await reply(ticketId, 'resolved');
+        expect(messages.map((message) => message.body)).toEqual([
+          'Refunded the duplicate.',
+          'Case status: resolved.',
+        ]);
+        expect(await caseState(ticketId)).toMatchObject({ status: 'resolved', handler: 'human' });
+        expect(await customerReads(conversationId)).toMatchObject({ assigneeDisplayName: 'Sam' });
+      });
+
+      it('does not name the person before as the one who has it once it opens again', async () => {
+        const conversationId = await newConversation();
+        const { ticketId } = await openCase(conversationId);
+        await reply(ticketId, 'in_progress');
+        expect(await customerReads(conversationId)).toMatchObject({ assigneeDisplayName: 'Sam' });
+        await change(ticketId, { status: 'resolved' });
+        await change(ticketId, { assigneeUserId: OTHER_STAFF });
+        await customerSays(conversationId, 'It is still there.');
+        expect(await customerReads(conversationId)).toMatchObject({
+          status: 'in_progress',
+          assigned: true,
+          assigneeDisplayName: null,
+        });
+      });
+
+      it.each(['resolved', 'closed'] as const)(
+        'refuses to give a %s one back to the assistant, and writes nothing',
+        async (status) => {
+          const { cases } = await modules();
+          const conversationId = await newConversation();
+          const { ticketId } = await openCase(conversationId);
+          await reply(ticketId, 'in_progress');
+          const giveBack = async () =>
+            db.transaction(async (tx) =>
+              cases.returnCaseToAssistant(tx, {
+                ticketId,
+                staffUserId: STAFF,
+                expectedVersion: await version(ticketId),
+              }),
+            );
+          await change(ticketId, { status });
+          const before = {
+            state: await caseState(ticketId),
+            thread: await threadOf(conversationId),
+          };
+
+          await expect(giveBack()).rejects.toBeInstanceOf(cases.FinishedCaseError);
+          expect({
+            state: await caseState(ticketId),
+            thread: await threadOf(conversationId),
+          }).toEqual(before);
+
+          await change(ticketId, { status: 'in_progress' });
+          await giveBack();
+          expect(await caseState(ticketId)).toMatchObject({ handler: 'ai', waiting_on: 'none' });
+        },
+      );
+    });
+
     it('stops telling the customer support waits on them once the assistant answers again', async () => {
       const { cases } = await modules();
       const conversationId = await newConversation();

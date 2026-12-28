@@ -12,6 +12,7 @@ import {
   AssigneeNotEligibleError,
   CaseNotFoundError,
   ConversationNotFoundError,
+  FinishedCaseError,
   InvalidCaseTransitionError,
   PersonOnlyCaseError,
   StaleCaseVersionError,
@@ -110,6 +111,14 @@ export function translateDeskError(error: unknown): never {
       ErrorCode.VALIDATION_ERROR,
       400,
       'Access recovery and appeals are answered by a person, so this case cannot go back to the assistant.',
+      { reason: 'invalid_transition' },
+    );
+  }
+  if (error instanceof FinishedCaseError) {
+    throw supportError(
+      ErrorCode.VALIDATION_ERROR,
+      400,
+      'This case is finished. Answer the customer or change its status to open it again.',
       { reason: 'invalid_transition' },
     );
   }

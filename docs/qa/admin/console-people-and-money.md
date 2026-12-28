@@ -45,14 +45,14 @@ First run: to confirm
 | 1 | Open `http://localhost:3000/admin` | "Founder console" on "Today" with "Key numbers", "Signups, last 30 days", "Reports" (ratings are not counted) and "Beta applications" | 30 s |
 | 2 | Click "Get help" | The staff help page | 20 s |
 | 3 | Go back | The console on "Today" | 20 s |
-| 4 | Click the tab "Accounts" | "Account email or id" with "Look up", "Clear usage for everyone" and a table of accounts with "Reset usage" and "Grant credit"; "Plan" of a member with a seat names the plan and "through" its workspace | 30 s |
+| 4 | Click the tab "Accounts" | "Account email or id" with "Look up", "Clear usage for everyone" and a table of accounts with "Reset usage" and "Grant credit", side by side or one under the other from the same edge; "Plan" of a member with a seat names the plan and "through" its workspace | 30 s |
 | 5 | Type the address of `lane-credits` in "Account email or id" | "Look up" is ready | 3 s |
 | 6 | Click "Look up" | "Looking up…", then a card with "Plan" (for a seat "Team, through" the workspace, as the desk and the member's own app say), "Usage this period", "Banked resets", "Joined" and "Upgrade access"; the address holds `?account=` and the id, never the email | 30 s |
 | 7 | Click "Copy account ID" | The button reads "Copied" | 3 s |
 | 8 | Click "Reset usage" in the card | "Reset usage for" the address "?" saying it cannot be undone | 5 s |
 | 9 | Click "Reset usage" in the question | A sign-in question, "Resetting…" on the table row when pressed there ("Granting…" for a grant, "Working…" for the reset of everyone), then "Cleared" an amount "of usage for" the address, or that there is no active credit period; the line stands under the pressed button, here and for every other button of this tab | 40 s |
 | 10 | Type `1` in "Credits" | The field shows 1 | 3 s |
-| 11 | Type `QA grant` in the "Reason" beside it | "Give credits" reacts | 3 s |
+| 11 | Type `QA grant` in the "Reason" beside it | "Give credits" reacts. At phone width the field has a line of its own or room for about twenty letters | 3 s |
 | 12 | Click "Give credits" | "Give" the amount "to" the address "?" saying they cannot be taken back | 5 s |
 | 13 | Click "Give credits" in the question | "Gave" the amount "to" the address, after the sign-in question | 40 s |
 | 14 | Click "Bank resets" | "Choose a reset promotion, a number of resets and a reason.", or "Banking resets needs an enabled reset promotion" where the button is absent | 5 s |
@@ -75,7 +75,7 @@ First run: to confirm
 | 31 | Type the reference `AGI-` of a case that `team-member` wrote signed in, as the support desk shows it, in "Ticket reference" | The whole reference shows | 5 s |
 | 32 | Type `QA: the member asked us to look` in "Reason, at least 20 characters" | The words show, and the line under the field says that the workspace's owners and admins read this and to name no other customer, no colleague and no member | 3 s |
 | 33 | Click "Request access" | "Request support access to" the workspace "?" naming the data in words and that no page of the console shows conversations yet; its button "Request access" is not red | 5 s |
-| 34 | Click "Request access" in the question | After the sign-in question, "Support access requested." under the button and a new line "Waiting for approval, customer consent, conversations" by "you", without "Approve" | 40 s |
+| 34 | Click "Request access" in the question | After the sign-in question, "Support access requested." under the button and a new line "Waiting for approval, customer consent, conversations" by "you", without "Approve". A ticket that does not count adds no line and says which it is: "No support case has this reference.", "Nothing in this support case counts as consent." (a visitor, words from before sign-in, a recovery request, an appeal) or "The person who wrote this support case is not an active member of this workspace with an open account now" | 40 s |
 | 35 | Click "Open the case" on the new line | The support desk with that case | 30 s |
 | 36 | Go back | The same account and the same request, not an empty field | 30 s |
 | 37 | Click "Deny" on it | "Deny this support access?" | 5 s |

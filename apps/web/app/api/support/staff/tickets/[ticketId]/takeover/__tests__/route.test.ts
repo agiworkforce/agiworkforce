@@ -47,6 +47,8 @@ vi.mock('@/lib/support/tickets/case-service', async (importOriginal) => ({
   takeOverCase: mocks.service,
 }));
 
+import { FinishedCaseError } from '@/lib/support/tickets/case-service';
+
 import { POST } from '../route';
 
 const URL =
@@ -79,6 +81,20 @@ describe('POST /api/support/staff/tickets/[ticketId]/takeover', () => {
   it('refuses a body that does not fit the contract', async () => {
     expect((await POST(post({ unexpected: true }), context)).status).toBe(400);
     expect(mocks.service).not.toHaveBeenCalled();
+  });
+
+  it('says how to open a finished case again instead of taking it over', async () => {
+    mocks.service.mockRejectedValue(new FinishedCaseError());
+    const response = await POST(post({ expectedVersion: 3 }), context);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: {
+        message:
+          'This case is finished. Answer the customer or change its status to open it again.',
+        details: { reason: 'invalid_transition' },
+      },
+    });
+    expect(mocks.audit).not.toHaveBeenCalled();
   });
 
   it('runs the change in one transaction with its audit record', async () => {

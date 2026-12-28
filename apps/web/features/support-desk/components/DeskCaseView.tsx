@@ -5,9 +5,11 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { useQueryClient } from '@tanstack/react-query';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 import {
+  FINISHED_TICKET_STATUSES,
   SUPPORT_CASE_CATEGORIES,
   SUPPORT_CASE_CATEGORY_LABEL,
   TICKET_PRIORITIES,
+  TICKET_PRIORITY_LABEL,
   TICKET_STATUSES,
   TICKET_STATUS_LABEL,
   canDeskTransition,
@@ -132,6 +134,7 @@ function LoadedCase({
   const deskCase = detail.case;
   const ticketId = deskCase.ticketId;
   const handler = detail.conversation.handler;
+  const finished = FINISHED_TICKET_STATUSES.includes(deskCase.status);
   const sla = slaState(deskCase, now);
   // Recovery and appeals stay with a person (the server refuses the hand-back too).
   const personOnly =
@@ -160,7 +163,7 @@ function LoadedCase({
   const patch = (change: Omit<SupportDeskCasePatch, 'expectedVersion'>, label: string) =>
     run(label, () => patchCase(ticketId, { expectedVersion: deskCase.version, ...change }));
 
-  // Each of these posts a line in the customer's conversation, and some send an email,
+  // Most of these post a line in the customer's conversation, and some send an email,
   // so a change is confirmed before it is made (a select can change on an arrow key).
   const askStatus = (to: TicketStatus) => {
     if (to === deskCase.status) return;
@@ -181,7 +184,9 @@ function LoadedCase({
         ? `Assign this case to ${person?.displayName ?? 'them'}?`
         : 'Unassign this case?',
       description: userId
-        ? 'The customer sees that a named specialist from the support team has their case.'
+        ? finished
+          ? 'They have the case if it opens again. The customer is not told.'
+          : 'The customer sees that a named specialist from the support team has their case.'
         : !owed
           ? 'No specialist has the case any more. The customer is not told.'
           : handler === 'ai'
@@ -221,7 +226,7 @@ function LoadedCase({
             <h2 className="truncate text-base font-semibold">{deskCase.title}</h2>
             <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
               <span className="font-mono">{deskCase.reference}</span>
-              <span>{HANDLER_LABEL[handler]}</span>
+              {finished ? null : <span>{HANDLER_LABEL[handler]}</span>}
               {sla.text ? (
                 <span
                   className={
@@ -237,7 +242,7 @@ function LoadedCase({
               ) : null}
             </p>
           </div>
-          {handler === 'human' && personOnly ? null : handler === 'human' ? (
+          {finished || (handler === 'human' && personOnly) ? null : handler === 'human' ? (
             <button
               type="button"
               className={BUTTON_CLASS}
@@ -291,7 +296,7 @@ function LoadedCase({
             >
               {TICKET_PRIORITIES.map((priority) => (
                 <option key={priority} value={priority}>
-                  {priority}
+                  {TICKET_PRIORITY_LABEL[priority]}
                 </option>
               ))}
             </select>

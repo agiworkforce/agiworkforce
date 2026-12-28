@@ -83,6 +83,7 @@ describe.skipIf(!connectionString)('all support conversations against PostgreSQL
   });
 
   afterAll(async () => {
+    await db.execute('delete from public.support_tickets where user_id = $1', [CUSTOMER]);
     await db.execute('delete from public.support_handoff_sessions where owner_user_id = $1', [
       CUSTOMER,
     ]);
@@ -97,5 +98,32 @@ describe.skipIf(!connectionString)('all support conversations against PostgreSQL
     const ids = await listMine(state);
     expect(ids).toHaveLength(expected);
     expect(new Set(ids).size).toBe(expected);
+  });
+
+  it('lists a conversation whose case is finished as finished, though the customer can still write', async () => {
+    const [row] = await db.query<{ id: string }>(
+      `select id from public.support_handoff_sessions
+        where owner_user_id = $1 and status <> 'closed' order by id limit 1`,
+      [CUSTOMER],
+    );
+    const id = row!.id;
+    const { openOrReopenCase } = await import('../case-service');
+    const { ticketId } = await db.transaction((tx) =>
+      openOrReopenCase(tx, {
+        conversationId: id,
+        escalationReason: 'user_requested',
+        actor: { kind: 'customer', userId: CUSTOMER },
+      }),
+    );
+    const setStatus = (status: string) =>
+      db.execute('update public.support_tickets set status = $2 where id = $1', [ticketId, status]);
+    expect(await listMine('active')).toContain(id);
+    for (const status of ['resolved', 'closed']) {
+      await setStatus(status);
+      expect(await listMine('active')).not.toContain(id);
+      expect(await listMine('finished')).toContain(id);
+    }
+    await setStatus('in_progress');
+    expect(await listMine('active')).toContain(id);
   });
 });

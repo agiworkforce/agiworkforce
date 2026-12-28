@@ -8282,7 +8282,7 @@ Used in: `features/support-desk/components/SupportDesk.tsx`.
 
 Shown on: `/admin/support`.
 
-Built from: `DeskCaseRow`, `DeskLoadError`, `FilterSelect`, `Spinner`; the hook `useNow`.
+Built from: `DeskCaseRow`, `DeskLoadError`, `FilterSelect`, `Spinner`; the hook `useNow`; the package `next/navigation`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -8294,6 +8294,7 @@ Built from: `DeskCaseRow`, `DeskLoadError`, `FilterSelect`, `Spinner`; the hook 
 | `onFilter` | `(changes: Record<string, string \| null>) => void` | required |
 | `onOpenCase` | `(ticketId: string) => void` | required |
 | `onPane` | `(pane: DeskPane) => void` | required |
+| `refundReviewHref` | `string \| null` | required |
 
 ### DeskLiveConversations
 
