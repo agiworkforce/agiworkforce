@@ -38,6 +38,7 @@ import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { RegionSelector } from './RegionSelector';
 import { ImageLightbox } from './ImageLightbox';
 import { addCsrfHeaders } from '@/lib/client/csrf';
+import { refusedRequestError } from '@/lib/refused-request-error';
 import { toUserMessage } from '@/lib/user-error-message';
 import { toast } from 'sonner';
 
@@ -121,7 +122,7 @@ async function downloadImage(url: string, filenameBase = 'image') {
   }
   try {
     const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) throw await refusedRequestError(res, `HTTP ${res.status}`);
     const blob = await res.blob();
     const objectUrl = URL.createObjectURL(blob);
     saveByLink(objectUrl, imageDownloadFilename(filenameBase, blob.type));

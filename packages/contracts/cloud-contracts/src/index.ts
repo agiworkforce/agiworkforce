@@ -35,6 +35,7 @@ export * from './message-metadata-projection';
 export * from './replayed-tool-trust';
 export * from './research-plan-decision';
 export * from './concurrent-turn-limit';
+export * from './plan-limit-refusal';
 export * from './message-thread';
 export * from './interactive-cards';
 export { googleMapsPlaceUrl, isGoogleMapsLinkUrl } from './map-urls';

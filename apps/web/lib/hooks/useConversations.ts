@@ -18,7 +18,11 @@ import { addCsrfHeaders } from '@/lib/client/csrf';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { resolveNewChatTemporary } from '@/lib/temporary-chat-policy';
 import { readPersistedAttachments } from '@/features/chat/lib/persisted-attachments';
-import { readPersistedRouteLane } from '@agiworkforce/cloud-contracts';
+import {
+  planLimitSentence,
+  readPersistedRouteLane,
+  readPlanLimitRefusal,
+} from '@agiworkforce/cloud-contracts';
 import { CONVERSATION_NOT_FOUND_MESSAGE } from '@/lib/conversation-load-error';
 import {
   noteServerRows,
@@ -714,6 +718,10 @@ export function useConversations(): UseConversationsReturn {
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
           authority?.assertCurrent();
+          const limit = response.status === 429 ? readPlanLimitRefusal(errorData) : null;
+          if (limit) {
+            throw Object.assign(new Error(planLimitSentence(limit)), { status: response.status });
+          }
           if (response.status === 429) {
             const retryAfterMs = parseRetryAfterMs(response.headers.get('retry-after'));
             const seconds =

@@ -42,6 +42,7 @@ import {
   ManagedCloudChatHttpError,
   MAX_CHAT_ATTACHMENT_BYTES,
   MAX_CHAT_ATTACHMENT_MESSAGE_BYTES,
+  planLimitSentence,
   resolveChatAttachmentMimeType,
   RESPONSE_RATING_REMOVE_FAILED,
   RESPONSE_RATING_SEND_FAILED,
@@ -52,6 +53,7 @@ import {
   type ManagedCloudAgentRunReference,
   type ManagedCloudChatAttachment,
   type ManagedCloudChatAttachmentUploadPhase,
+  type PlanLimitRefusal,
   type ResponseRating,
 } from '@agiworkforce/cloud-contracts';
 import type { AgentEvent, AgentEventEnvelope } from '@agiworkforce/types/protocol';
@@ -12927,12 +12929,19 @@ function dispatchTurn(userMsg: ChatMessage, payload: TurnPayload, quickMode: boo
     return;
   }
   if (_ctx.temporaryChat) {
+    let planLimit: PlanLimitRefusal | null = null;
     void ensureTemporaryConversation(owner)
-      .catch(() => null)
+      .catch((error: unknown) => {
+        planLimit = error instanceof ManagedCloudChatHttpError ? error.planLimit : null;
+        return null;
+      })
       .then((conversationId) => {
         if (!isCurrent()) return;
         if (!conversationId) {
-          handleStreamError(streamId, t('spTemporaryChatUnavailable'));
+          handleStreamError(
+            streamId,
+            planLimit ? planLimitSentence(planLimit) : t('spTemporaryChatUnavailable'),
+          );
           return;
         }
         continueTurn(userMsg, payload, streamId, owner, quickMode);

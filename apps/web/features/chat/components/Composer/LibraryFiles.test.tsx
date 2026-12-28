@@ -130,7 +130,7 @@ describe('library requests', () => {
       expect(failure).toBeInstanceOf(LibraryFileError);
       expect(failure).toMatchObject({
         status: 429,
-        limit: { reason, resetsAt: '2026-10-15T00:00:00.000Z' },
+        limit: { message: reason, resetsAt: '2026-10-15T00:00:00.000Z' },
       });
       expect((failure as Error).message).toBe(`${reason} Resets in 5 hours.`);
     } finally {

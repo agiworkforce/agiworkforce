@@ -1,3 +1,4 @@
+import { readPlanLimitRefusal } from '@agiworkforce/cloud-contracts';
 import { DenialErrorCode, ErrorCode } from '@agiworkforce/types';
 
 export type CloudRefusalKind =
@@ -21,6 +22,8 @@ export interface CloudRefusal {
   retryAfterSeconds?: number;
   limit?: number;
   resetAt?: string;
+  /** An allowance of the plan is used up, so waiting a moment does not help. */
+  planLimitReached?: true;
   upgradePath?: string;
 }
 
@@ -137,13 +140,18 @@ export function classifyCloudRefusal(
   }
   if (status === 429) {
     const limit = rateLimit?.['limit'];
-    const resetAt = text(error?.['reset_at'], 64) ?? text(rateLimit?.['reset_at'], 64);
+    const planLimit = readPlanLimitRefusal(body);
+    const resetAt =
+      text(error?.['reset_at'], 64) ??
+      text(rateLimit?.['reset_at'], 64) ??
+      text(planLimit?.resetsAt, 64);
     return {
       ...base,
       kind: 'rate_limited',
       ...(serverMessage ? { message: serverMessage } : {}),
       ...(typeof limit === 'number' && Number.isInteger(limit) && limit > 0 ? { limit } : {}),
       ...(resetAt && !Number.isNaN(Date.parse(resetAt)) ? { resetAt } : {}),
+      ...(planLimit ? { planLimitReached: true as const } : {}),
     };
   }
   if (status === 403) {
@@ -239,7 +247,9 @@ export function rateLimitSentence(refusal: CloudRefusal, unit: string): string {
   const resets =
     reset && !Number.isNaN(reset.getTime())
       ? ` It resets ${reset.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}.`
-      : ` ${retryAfterSentence(refusal.retryAfterSeconds)}`;
+      : refusal.planLimitReached
+        ? ''
+        : ` ${retryAfterSentence(refusal.retryAfterSeconds)}`;
   return `${lead}${limit}${resets}`;
 }
 
