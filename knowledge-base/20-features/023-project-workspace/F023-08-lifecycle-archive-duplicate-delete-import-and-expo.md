@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Delete confirmation on Web settings dialog: title 'Delete project?' naming the project, files and that chats move to 'All Chats'. (apps/web/features/projects/components/ProjectSettingsDialog.tsx:226)
+- Delete confirmation on Web settings dialog: title 'Delete project?' naming the project, files, that chats move to 'All Chats' and that scheduled tasks are paused. (apps/web/features/projects/components/ProjectSettingsDialog.tsx:226)
 - Project card Delete confirmation 'Delete "{name}"?' with 'This cannot be undone.' (packages/ui/unified-chat/src/components/ProjectCard.tsx:292)
 - Mobile Alert 'Delete project?' (Cloud: deleted from all devices, chats stay in the chat list; Local: deleted from this device). (apps/mobile/src/features/projects/useProjectActions.ts:145)
 - CLI prompt names the consequence and skips with --yes. (apps/cli/src/lib.rs:3591)

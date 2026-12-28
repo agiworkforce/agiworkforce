@@ -49,7 +49,7 @@ First run: to confirm
 | 10 | Click "Select" | A box on each row, "Select chats and tasks", "Move to project", "Archive" and "Delete" greyed out; "Select" now reads "Cancel" | 3 s |
 | 11 | Click the box of "Alpha" | "1 selected" and the three buttons are dark | 2 s |
 | 12 | Click the box of "Beta" | "2 selected" | 2 s |
-| 13 | Click "Delete" | "Delete 2 chats?", "These 2 chats and their messages move to Recently deleted in Settings, where you can restore them for 30 days. Their share links stop working and stay off if you restore them. Images and videos made in them stay in your library.", "Cancel", "Delete chats" | 3 s |
+| 13 | Click "Delete" | "Delete 2 chats?", "These 2 chats and their messages move to Recently deleted in Settings, where you can restore them for 30 days. Their share links stop working and stay off if you restore them. Scheduled tasks that answer in them are paused. Images and videos made in them stay in your library.", "Cancel", "Delete chats" | 3 s |
 | 14 | Press Escape | Both are still there and still ticked | 3 s |
 | 15 | Click "Move to project" | A list with "Gamma" | 3 s |
 | 16 | Click "Gamma" | A toast "Moved 2 conversations to Gamma" and selection is over | 15 s |

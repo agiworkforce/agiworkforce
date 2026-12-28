@@ -63,14 +63,21 @@ interface Seeded {
 
 async function seedProject(
   db: DatabaseAdapter,
-  options: { deletedDaysAgo?: number; organizationId?: string; space?: 'health' } = {},
+  options: {
+    deletedDaysAgo?: number;
+    organizationId?: string;
+    space?: 'health';
+    userId?: string;
+  } = {},
 ): Promise<Seeded> {
-  const userId = `deleted-project-${randomUUID()}`;
+  const userId = options.userId ?? `deleted-project-${randomUUID()}`;
   const organizationId = options.organizationId ?? null;
-  await db.execute(`insert into public.profiles (id, email) values ($1, $2)`, [
-    userId,
-    `${userId}@example.test`,
-  ]);
+  if (!options.userId) {
+    await db.execute(`insert into public.profiles (id, email) values ($1, $2)`, [
+      userId,
+      `${userId}@example.test`,
+    ]);
+  }
   const [project] = await db.query<{ id: string }>(
     `insert into public.user_projects
        (user_id, organization_id, name, description, instructions, metadata, icon_emoji,
@@ -90,6 +97,41 @@ async function addMemory(db: DatabaseAdapter, project: Seeded, userId = project.
     [userId, project.organizationId, project.id],
   );
 }
+
+interface TaskState {
+  status: 'active' | 'paused' | 'completed';
+  paused_reason?: 'approval_required' | 'credit_cap_reached' | null;
+}
+
+async function addTask(db: DatabaseAdapter, project: Seeded, state: TaskState): Promise<string> {
+  const [task] = await db.query<{ id: string }>(
+    `insert into public.scheduled_tasks
+       (user_id, organization_id, project_id, name, schedule_type, cron_expression, timezone,
+        action_type, prompt, status, paused_reason, is_enabled, next_execution_at)
+     values ($1, $2, $3, 'Brief', 'cron', '0 9 * * *', 'UTC', 'agent', 'Brief me', $4::text, $5,
+             $4 = 'active', case when $4 = 'active' then now() + interval '1 day' end)
+     returning id`,
+    [project.userId, project.organizationId, project.id, state.status, state.paused_reason ?? null],
+  );
+  return task!.id;
+}
+
+async function taskState(db: DatabaseAdapter, id: string) {
+  const [task] = await db.query<Record<string, unknown>>(
+    `select project_id, status, paused_reason, is_enabled, next_execution_at
+       from public.scheduled_tasks where id = $1`,
+    [id],
+  );
+  return task;
+}
+
+const PAUSED_WITHOUT_PROJECT = {
+  project_id: null,
+  status: 'paused',
+  paused_reason: null,
+  is_enabled: false,
+  next_execution_at: null,
+};
 
 async function memories(db: DatabaseAdapter, projectId: string) {
   return db.query<{ content: string; is_deleted: boolean }>(
@@ -214,6 +256,46 @@ describe.skipIf(!live)('what a deleted project leaves behind, live PostgreSQL', 
       });
     },
   );
+
+  it('pauses the tasks of a deleted project and takes the project off them, and no other task', async () => {
+    await inRolledBackTransaction(async (db) => {
+      const project = await seedProject(db);
+      const kept = await seedProject(db, { userId: project.userId });
+      const active = await addTask(db, project, { status: 'active' });
+      const waiting = await addTask(db, project, {
+        status: 'paused',
+        paused_reason: 'approval_required',
+      });
+      const capped = await addTask(db, project, {
+        status: 'paused',
+        paused_reason: 'credit_cap_reached',
+      });
+      const finished = await addTask(db, project, { status: 'completed' });
+      const elsewhere = await addTask(db, kept, { status: 'active' });
+
+      await retireOwnedProjectInTransaction(db, {
+        projectId: project.id,
+        userId: project.userId,
+        organizationId: null,
+      });
+
+      expect(await taskState(db, active)).toEqual(PAUSED_WITHOUT_PROJECT);
+      expect(await taskState(db, waiting)).toEqual(PAUSED_WITHOUT_PROJECT);
+      expect(await taskState(db, capped)).toEqual({
+        ...PAUSED_WITHOUT_PROJECT,
+        paused_reason: 'credit_cap_reached',
+      });
+      expect(await taskState(db, finished)).toEqual({
+        ...PAUSED_WITHOUT_PROJECT,
+        status: 'completed',
+      });
+      expect(await taskState(db, elsewhere)).toMatchObject({
+        project_id: kept.id,
+        status: 'active',
+        is_enabled: true,
+      });
+    });
+  });
 
   it('clears once what the Health dialog already said was gone, and no memory the customer still sees', async () => {
     await inRolledBackTransaction(async (db) => {

@@ -41,16 +41,16 @@ import {
   FOCUS_RING,
   HEADING_ACTION,
   ListSection,
-  PROJECT_CHATS_SHOW_LIMIT,
   ProjectRows,
   QUIET_ROW,
   chatsOfProject,
+  firstChatsOfProject,
   useSectionMoves,
 } from './SidebarSections';
 import { isMenuPanelOpen, Menu, MenuItem } from './Menu';
 import { RowLink } from './RowLink';
 import { SessionItem, type SessionItemHandlers } from './SessionItem';
-import { newestFirst } from './order';
+import { newestFirst, staysListed } from './order';
 import { isRenameWaiting, useWaitingRename } from './rename-draft';
 import { sectionOrderFrom, type SidebarSectionId } from './section-order';
 import { useShortViewport } from './useShortViewport';
@@ -359,9 +359,17 @@ export function Sidebar(props: SidebarProps) {
     [projects, projectListEnabled],
   );
 
-  const visibleUnpinnedProjects = showAllProjects
-    ? unpinnedProjects
-    : unpinnedProjects.slice(0, PROJECTS_SHOW_LIMIT);
+  const firstUnpinnedProjects = useMemo(() => {
+    const holdsListed = new Set(
+      sessions
+        .filter((s) => !s.archived && staysListed(s, activeSessionId))
+        .map((s) => s.projectId),
+    );
+    return unpinnedProjects.filter(
+      (project, index) => index < PROJECTS_SHOW_LIMIT || holdsListed.has(project.id),
+    );
+  }, [unpinnedProjects, sessions, activeSessionId]);
+  const visibleUnpinnedProjects = showAllProjects ? unpinnedProjects : firstUnpinnedProjects;
 
   const projectNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -398,15 +406,11 @@ export function Sidebar(props: SidebarProps) {
 
   const recent = useMemo(() => filtered.filter((s) => !s.pinned).sort(newestFirst), [filtered]);
 
-  // A chat that is open, at work or in need of the person stays listed however old it is.
   const listsAllElsewhere = Boolean(onOpenAllChats) && !showArchived;
   const shownRecent = useMemo(
     () =>
       listsAllElsewhere
-        ? recent.filter(
-            (s, index) =>
-              index < RECENTS_SHOWN || s.id === activeSessionId || s.needsYou || s.runState,
-          )
+        ? recent.filter((s, index) => index < RECENTS_SHOWN || staysListed(s, activeSessionId))
         : recent,
     [listsAllElsewhere, recent, activeSessionId],
   );
@@ -465,7 +469,9 @@ export function Sidebar(props: SidebarProps) {
     if (projectsSectionCollapsed) setProjectsToggled(false);
     if (!project.pinned && !visibleUnpinnedProjects.includes(project)) setShowAllProjects(true);
     setProjectOpen(project.id, true);
-    if (chatsOfProject(sessions, project.id).indexOf(chat) >= PROJECT_CHATS_SHOW_LIMIT) {
+    if (
+      !firstChatsOfProject(chatsOfProject(sessions, project.id), activeSessionId).includes(chat)
+    ) {
       setProjectShowAllChats((current) => new Set(current).add(project.id));
     }
   };
@@ -894,6 +900,7 @@ export function Sidebar(props: SidebarProps) {
       key={project.id}
       project={project}
       sessions={sessions}
+      activeSessionId={activeSessionId}
       open={projectOpenById[project.id] ?? project.id === activeProjectId}
       onOpenChange={setProjectOpen}
       showsAllChats={projectShowAllChats.has(project.id)}
@@ -1184,7 +1191,7 @@ export function Sidebar(props: SidebarProps) {
                   {!projectsSectionCollapsed && (
                     <>
                       {visibleUnpinnedProjects.map(renderProject)}
-                      {unpinnedProjects.length > PROJECTS_SHOW_LIMIT && (
+                      {unpinnedProjects.length > firstUnpinnedProjects.length && (
                         <button
                           type="button"
                           onClick={() => setShowAllProjects(!showAllProjects)}

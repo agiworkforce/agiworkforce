@@ -8,6 +8,7 @@ import {
 } from '@/lib/services/legal-hold-gate';
 import { serializeDestructionWithHolds } from '@/lib/services/legal-hold-placement';
 import type { ProjectWriteAccess } from '@/lib/services/org-sharing-service';
+import { releaseSchedulesOfDeletedProject } from '@/lib/services/schedule-project-release';
 import { READABLE_PROJECT_SCOPE_SQL } from '@/lib/server/project-read-access';
 import { sharedProjectContentHeld } from '@/lib/server/project-content-hold';
 
@@ -166,6 +167,7 @@ export async function releaseDeletedProjectContents(
         and deleted_at is null`,
     [scope.projectId, scope.userId, scope.organizationId],
   );
+  await releaseSchedulesOfDeletedProject(tx, scope);
   // Those chats leave the project with their files, and so do the files of its purged chats.
   await tx.execute(
     `update media_assets

@@ -622,12 +622,33 @@ export function configurePreviousVersions(keeper: PreviousVersionKeeper | null):
 
 const PREVIOUS_COMPARE_LIMIT = 1_048_576;
 
-function previousVersionName(absolute: string, now: Date): string {
-  const extension = path.extname(absolute);
+/** Below the 255 bytes a file system takes, so that the Trash can still number a second one. */
+const TRASH_NAME_BYTES = 240;
+const EXTENSION_BYTES = 32;
+
+function shortenedTo(bytes: number, text: string): string {
+  let short = '';
+  let room = bytes;
+  for (const character of text) {
+    room -= Buffer.byteLength(character);
+    if (room < 0) break;
+    short += character;
+  }
+  return short;
+}
+
+export function previousVersionName(
+  absolute: string,
+  now: Date,
+  replacedBy: 'edit' | 'command' = 'edit',
+): string {
+  const written = path.extname(absolute);
+  const extension = Buffer.byteLength(written) > EXTENSION_BYTES ? '' : written;
   const base = path.basename(absolute, extension);
   const two = (value: number) => String(value).padStart(2, '0');
   const stamp = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())} ${two(now.getHours())}.${two(now.getMinutes())}.${two(now.getSeconds())}`;
-  return `${base} (before ${PRODUCT_NAMES.desktop} edit ${stamp})${extension}`;
+  const rest = ` (before ${PRODUCT_NAMES.desktop} ${replacedBy} ${stamp})${extension}`;
+  return `${shortenedTo(TRASH_NAME_BYTES - Buffer.byteLength(rest), base)}${rest}`;
 }
 
 async function copyPreviousVersion(absolute: string, next: Buffer): Promise<string | null> {

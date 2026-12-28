@@ -2,6 +2,7 @@ import {
   Fragment,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -62,6 +63,7 @@ import {
   Spinner,
   useConfirmAction,
   useMenuKeyboard,
+  useTablistKeyboard,
   useUiTranslation,
   SearchInput,
   tabClass,
@@ -449,6 +451,14 @@ export function LibraryView({
   const inAppAssetsOnly = transport.inAppAssetsOnly === true;
   const requestedTab = initialTab ?? initialTabFor(initialSurface);
   const [tab, setTab] = useState<LibraryTab>(requestedTab);
+  const tabsId = useId();
+  const tabElementId = (index: number) => `${tabsId}-${TABS[index]!.id}`;
+  const { onKeyDown: onTabKeyDown, tabIndexFor } = useTablistKeyboard({
+    count: TABS.length,
+    active: TABS.findIndex((entry) => entry.id === tab),
+    onSelect: (index) => setTab(TABS[index]!.id),
+    tabId: tabElementId,
+  });
   const [sort, setSort] = useState<LibrarySort>(LIBRARY_DEFAULT_SORT);
   const [viewMode, setViewMode] = useState<LibraryViewMode>('grid');
   const [searchInput, setSearchInput] = useState(initialQuery);
@@ -1118,13 +1128,16 @@ export function LibraryView({
           <div
             role="tablist"
             aria-label="Filter the library"
+            onKeyDown={onTabKeyDown}
             className={cn(TAB_LIST_CLASS, 'max-w-full flex-wrap')}
           >
-            {TABS.map((entry) => (
+            {TABS.map((entry, index) => (
               <button
                 key={entry.id}
+                id={tabElementId(index)}
                 type="button"
                 role="tab"
+                tabIndex={tabIndexFor(index)}
                 aria-selected={tab === entry.id}
                 onClick={() => setTab(entry.id)}
                 className={tabClass(tab === entry.id)}

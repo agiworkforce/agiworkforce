@@ -258,6 +258,7 @@
   "project.deleteEverywhere": "\"{title}\" は、Web アプリ、CLI、モバイル、その他すべてのクライアントから削除されます。このプロジェクトのメモリも一緒に削除されます。",
   "project.deleteKnowledge_other": "このプロジェクトの {count} 個のナレッジ ファイルも一緒に削除され、復元できません。",
   "project.keepConversations_other": "このプロジェクトの {count} 件の会話は保持されますが、プロジェクトから外れ、プロジェクトの指示とナレッジは適用されなくなります。",
+  "project.pauseSchedules": "このプロジェクトのスケジュールタスクは一時停止されます。",
   "project.paused": "一時停止中",
   "project.pausedForAccounts": "\"{project}\" はチャットに適用されていません。このプロジェクトは {editor} のもので、チャットは {cli} として実行されます。",
   "project.pausedUntilConfirmed": "チャットを実行するアカウントが確認されるまで、「{project}」はチャットに適用されません。",

@@ -144,6 +144,26 @@ system's Trash (`configurePreviousVersions` in `filesystemService.ts`). When the
 Trash does not take a file that is to be deleted, the file stays and the
 command says so.
 
+A command is a program of its own, so the app cannot see its writes before they
+happen. What can be known beforehand is what the command names: its arguments,
+the words of a script handed to a shell, the folders among them and the folder a
+pattern starts in. A word is the file with that very name when there is one, so
+`app/[id]/page.tsx` is a file, and a pattern only when there is none; `~`,
+`$HOME` and `$PWD` are followed, and the question says when another variable is
+not. `commandVersions.ts` copies those files (a clone where the file system has
+them) into `earlier-versions` in the app's own data just before the command
+starts, leaving out `.git`, `node_modules` and whatever goes beyond 300 files or
+256 MB. When the last program of the command has ended, the copies of files that
+changed or went are handed to the Trash, several as one folder, and the rest are
+removed. A file that only got another name is not one of them. Copies the app
+could not settle because it ended, or that the Trash did not take, are settled
+at its next start. The app never removes one of those for good: it stays in
+`earlier-versions`, and a notification opens that folder.
+A file a program changes without the command naming it keeps no earlier version;
+the question about a command says which of the two holds, and
+`DESKTOP-COMMAND-UNNAMED-FILE-VERSION-01` keeps the rest. Claude Code tracks no
+file that only a command changed (its checkpointing page, read 2026-12-27).
+
 A read names the path twice in the same way, so it is held to the same look:
 the file or folder is opened without following a link in its last component,
 and nothing is returned until its folder still resolves to itself and the name

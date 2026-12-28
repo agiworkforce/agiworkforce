@@ -20,6 +20,11 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Fixed
 
+- A chat moves to the top of the list as soon as you send a message in it, and Last used shows the new time.
+- A chat of a project that is open, at work or needs you stays in the list, however many newer chats the project has.
+- Deleting a project pauses its scheduled tasks and takes the project off them, and the question says so; the question about deleting a chat names the task that answers in it, also on the phone. A task whose project is gone no longer runs, and a run of it that waits for your approval ends.
+- On a phone, a scheduled task a week or more away shows its date without the hour, so its name can be read.
+- The arrow keys, Home and End move between the tabs of a project page and of the Library.
 - Lists of connectors, plugins and apps no longer load logos from Google, Slack, Wikimedia or other companies, so nobody else learns that you opened them. An app without a picture of its own shows its first letters. Pictures of the sources of an answer come from our own server too.
 - Command B (Control B) folds the list while you write, and a double press on any chat in the list renames it, also when the page it opens moves the rows. Leaving the name without a change keeps the newest name, for example the one you gave it on your phone. The list also stays while the first chat loads.
 - Search in Settings finds every setting that stands on its pages, such as delete account, lockdown, passkeys, export data and shared links, by its name in your language and in English.
@@ -117,6 +122,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Changed
 
+- When a command of a chat changes or removes a file it names, the earlier version goes to the Trash. The question before a command says when none is kept, and when it cannot follow a name. If the Trash does not take an earlier version, the app tells you, keeps it and tries again at its next start.
 - Stop Agents, in the menu bar and with its keys, also stops chats, Work tasks and cloud coding turns, in every window and also when you left, reloaded or closed their page. It says what it stopped, and never ends a run that another window or your phone started.
 - Quitting, updating or clearing the cache asks first while computer use or a local command is running. The question comes to the front, and computer use waits for your answer.
 - A page in the browser pane can no longer save a file without asking you where to put it. The question says who asks and where the file comes from.

@@ -37,6 +37,11 @@ import {
   isAutoModeModelId,
   microusdFromCredits,
 } from '@agiworkforce/types';
+import {
+  isProjectDeleted,
+  releaseSchedulesOfDeletedProject,
+  SCHEDULE_PROJECT_DELETED_MESSAGE,
+} from '@/lib/services/schedule-project-release';
 import { scheduleSweepIntervalMs } from '@/lib/schedules/schedule-sweep-cadence';
 import type { AutoFallbackRoute } from '@agiworkforce/routing';
 import type { ManagedCloudPolicySnapshot } from '@/lib/server/managed-cloud-routing/admission';
@@ -2277,8 +2282,14 @@ async function awaitScheduleRunApproval(
   requestedAt: Date,
 ): Promise<ScheduleRun> {
   const { approval, ...result } = executed;
+  const { projectId, userId } = claim.task;
   const expiresAt = new Date(requestedAt.getTime() + APPROVAL_CHECKPOINT_TTL_HOURS * 3_600_000);
   const run = await db.transaction(async (tx) => {
+    if (projectId) {
+      // Waits for a deletion that is under way: it holds the same row.
+      await lockSchedule(tx, userId, claim.task.id);
+      if (await isProjectDeleted(tx, { projectId, userId })) return null;
+    }
     const [runRow] = await tx.query<RunRow>(
       `update scheduled_task_runs
           set status = 'awaiting_approval',
@@ -2317,6 +2328,7 @@ async function awaitScheduleRunApproval(
     );
     return { run: mapScheduleRun(runRow), parked: true };
   });
+  if (run === null) return endRunOfDeletedProject(db, claim, requestedAt, result);
   if (run.parked) await announceScheduleApproval(db, claim, approval);
   return run.run;
 }
@@ -2378,7 +2390,11 @@ export async function claimScheduleRunApproval(
     );
     if (!runRow) throw new ScheduleNotFoundError('Schedule run not found');
     if (runRow.status !== 'awaiting_approval') {
-      throw new ScheduleConflictError('This run is not waiting for approval');
+      throw new ScheduleConflictError(
+        runRow.error === SCHEDULE_PROJECT_DELETED_MESSAGE
+          ? SCHEDULE_PROJECT_DELETED_MESSAGE
+          : 'This run is not waiting for approval',
+      );
     }
     if (!runRow.approval_expires_at || new Date(runRow.approval_expires_at) <= now) {
       throw new ScheduleConflictError(APPROVAL_EXPIRED_MESSAGE);
@@ -2687,6 +2703,22 @@ async function finalizeClaimedRun(
   }
 }
 
+async function endRunOfDeletedProject(
+  db: DatabaseAdapter,
+  claim: ClaimedScheduleRun,
+  completedAt: Date,
+  result?: ScheduleRunOutcome['result'],
+): Promise<ScheduleRun> {
+  const ended = await finalizeClaimedRun(db, claim, {
+    status: 'cancelled',
+    ...(result ? { result } : {}),
+    error: SCHEDULE_PROJECT_DELETED_MESSAGE,
+    completedAt,
+  });
+  await announceScheduleRunNotices(db, claim, ended.notices);
+  return ended.run;
+}
+
 async function runClaimedSchedule(
   db: DatabaseAdapter,
   claim: ClaimedScheduleRun,
@@ -2726,6 +2758,12 @@ async function runClaimedSchedule(
     });
     if (claim.scope.userId !== claim.task.userId) {
       throw new Error('Scheduled claim owner does not match its task owner');
+    }
+    const { projectId, userId } = claim.task;
+    if (projectId && (await isProjectDeleted(db, { projectId, userId }))) {
+      await db.transaction((tx) => releaseSchedulesOfDeletedProject(tx, { projectId, userId }));
+      await releaseExecutionSlot(db, claim);
+      return await endRunOfDeletedProject(db, claim, now());
     }
     const capMicrousd = creditCapMicrousdOf(claim.task);
     if (capMicrousd !== null) {

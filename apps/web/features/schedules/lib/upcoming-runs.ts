@@ -61,24 +61,40 @@ function calendarDay(moment: Date, timeZone: string | undefined): Date {
   return new Date(Date.UTC(part('year'), part('month') - 1, part('day')));
 }
 
+function isWithinWeek(run: Date, timeZone: string | undefined, now: Date): boolean {
+  const daysAway =
+    (calendarDay(run, timeZone).getTime() - calendarDay(now, timeZone).getTime()) / DAY_MS;
+  return daysAway >= 0 && daysAway < DAYS_IN_WEEK;
+}
+
+/** The day, with the year when it is another one. */
+function dateParts(run: Date, timeZone: string | undefined, now: Date): Intl.DateTimeFormatOptions {
+  const isThisYear =
+    calendarDay(run, timeZone).getUTCFullYear() === calendarDay(now, timeZone).getUTCFullYear();
+  return { month: 'short', day: 'numeric', ...(isThisYear ? {} : { year: 'numeric' }) };
+}
+
 /** A weekday names one day only within the coming week; any other day is said as a date. */
 export function formatUpcomingRun(run: Date, timezone: string, now: Date = new Date()): string {
   const timeZone = zoneOrOwn(timezone);
-  const runDay = calendarDay(run, timeZone);
-  const today = calendarDay(now, timeZone);
-  const daysAway = (runDay.getTime() - today.getTime()) / DAY_MS;
-  const day: Intl.DateTimeFormatOptions =
-    daysAway >= 0 && daysAway < DAYS_IN_WEEK
-      ? { weekday: 'short' }
-      : {
-          month: 'short',
-          day: 'numeric',
-          ...(runDay.getUTCFullYear() === today.getUTCFullYear() ? {} : { year: 'numeric' }),
-        };
   return new Intl.DateTimeFormat(undefined, {
-    ...day,
+    ...(isWithinWeek(run, timeZone, now) ? { weekday: 'short' } : dateParts(run, timeZone, now)),
     hour: 'numeric',
     minute: '2-digit',
     timeZone,
   }).format(run);
+}
+
+/** The same where there is little room: a date goes without its hour, which nobody waits for yet. */
+export function formatUpcomingRunBriefly(
+  run: Date,
+  timezone: string,
+  now: Date = new Date(),
+): string {
+  const timeZone = zoneOrOwn(timezone);
+  return isWithinWeek(run, timeZone, now)
+    ? formatUpcomingRun(run, timezone, now)
+    : new Intl.DateTimeFormat(undefined, { ...dateParts(run, timeZone, now), timeZone }).format(
+        run,
+      );
 }

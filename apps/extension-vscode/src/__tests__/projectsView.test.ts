@@ -23,7 +23,10 @@ import { describeArtifactFailure } from '../features/artifacts/artifactPresentat
 import { describeCloudRunFailure } from '../features/cloud-tasks/cloudRunApproval';
 import { describeCloudTaskFailure } from '../features/cloud-tasks/cloudTasksTree';
 import { describeConnectorFailure } from '../features/connectors/connectorPresentation';
-import { describeProjectFailure } from '../features/projects/projectPresentation';
+import {
+  describeProjectFailure,
+  projectDeleteConsequence,
+} from '../features/projects/projectPresentation';
 import { describeScheduleFailure } from '../features/schedules/schedulePresentation';
 import {
   formatActiveProjectPrelude,
@@ -162,6 +165,10 @@ describe('projects shared with the caller', () => {
       expect(rowActions(project)).toEqual(['Use this project in the chat']);
     expect(detailActions(makeProject())).toContain('delete');
     expect(detailActions(shared('write'))).not.toContain('delete');
+  });
+
+  it('says before a deletion that it pauses the scheduled tasks of the project', () => {
+    expect(projectDeleteConsequence(makeProject())).toContain('Its scheduled tasks are paused.');
   });
 
   it('offers changes to an editor and not to a viewer', () => {

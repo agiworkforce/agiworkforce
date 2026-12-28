@@ -398,6 +398,7 @@
   "project.keepConversations_few": "سيتم الاحتفاظ بمحادثاته البالغ عددها {count}، لكنها ستخرج من المشروع وتفقد تعليماته ومعرفته.",
   "project.keepConversations_many": "سيتم الاحتفاظ بمحادثاته البالغ عددها {count}، لكنها ستخرج من المشروع وتفقد تعليماته ومعرفته.",
   "project.keepConversations_other": "سيتم الاحتفاظ بمحادثاته البالغ عددها {count}، لكنها ستخرج من المشروع وتفقد تعليماته ومعرفته.",
+  "project.pauseSchedules": "وستتوقف مهامه المجدولة مؤقتًا.",
   "project.paused": "متوقف مؤقتًا",
   "project.pausedForAccounts": "لا يُطبَّق \"{project}\" على المحادثات: فهو يخص {editor}، والمحادثات تعمل بحساب {cli}.",
   "project.pausedUntilConfirmed": "لن يُطبَّق \"{project}\" على المحادثات إلى أن يتأكد الحساب الذي يشغّلها.",

@@ -208,6 +208,22 @@ describe('ScheduleCard on one line', () => {
     expect(screen.queryByText(baseSchedule.prompt!)).toBeNull();
   });
 
+  it('says a far run by its date alone on a phone, and whole to a screen reader', () => {
+    const run = '2026-08-03T14:00:00.000Z';
+    renderCard({
+      ...baseSchedule,
+      scheduleType: 'once',
+      cronExpression: null,
+      executeAt: run,
+      nextExecutionAt: run,
+    });
+
+    const [whole, brief] = [/^Aug 3, 9:00/, /^Aug 3$/].map((text) => screen.getByText(text));
+    expect(whole).toHaveClass('max-sm:sr-only');
+    expect(brief).toHaveClass('sm:hidden');
+    expect(brief).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('opens the rest on a press of the name, and closes it again', () => {
     renderCard({ ...baseSchedule, cronExpression: '0 9 * * *' });
 

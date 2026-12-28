@@ -91,7 +91,7 @@ First run: to confirm
 | 31 | Tap "Archive" | A short message "Chat archived. Find it in Settings, Data controls, Archived chats." with "Undo" | 8 s |
 | 32 | Tap "Undo" | The chat is listed again | 8 s |
 | 33 | Long-press it | The menu | 3 s |
-| 34 | Tap "Delete" | "Delete chat?" saying the chat is removed from every device and can be restored from Recently deleted on the web, with "Cancel" and "Delete" | 3 s |
+| 34 | Tap "Delete" | "Delete chat?" saying the chat is removed from every device and can be restored from Recently deleted on the web, and that a scheduled task that answers in it is paused, with "Cancel" and "Delete" | 3 s |
 | 35 | Tap "Cancel" | The chat is still listed | 3 s |
 | 36 | Long-press it | The menu | 3 s |
 | 37 | Tap "Delete" | "Delete chat?" | 3 s |

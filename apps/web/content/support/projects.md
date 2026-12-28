@@ -4,7 +4,7 @@ title: Projects: group chats around shared context
 path: /chat/projects
 category: projects
 tags: project, projects, knowledge, sources, project instructions, project memory, knowledge files, indexing, google drive, duplicate project, delete project
-updated: 2026-11-16
+updated: 2026-12-27
 description: How to create a project, add sources, share, duplicate and delete it, and the limits that apply.
 scope: public
 ---
@@ -54,6 +54,7 @@ upload or delete controls.
 
 A project can be duplicated, which copies its setup into a new project.
 **Delete project** asks for confirmation before sending the deletion request.
+Its chats move to **All Chats**, and its scheduled tasks are paused.
 
 ## Limits
 
