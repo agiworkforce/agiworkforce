@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getAutoCapabilityEnvelope } from '../auto-capability-envelope';
+import { getAutoCapabilityEnvelope, listAutoModelKeys } from '../auto-capability-envelope';
 import { resolveAutoRoute } from '../auto';
 import type { RoutingTaskType } from '../types';
 
@@ -137,5 +137,34 @@ describe('getAutoCapabilityEnvelope', () => {
     });
     expect(envelope).not.toBeNull();
     expect(envelope!.reachableModelKeys.length).toBeGreaterThan(0);
+  });
+});
+
+describe('listAutoModelKeys', () => {
+  it('names the models selected for a chat and those a turn falls back to', () => {
+    for (const subscriptionTier of ['free', 'premium', 'max']) {
+      const request = { ...WEB, selection: 'auto', subscriptionTier };
+      const expected = new Set(
+        CHAT_TASK_TYPES.flatMap((taskType) => {
+          const decision = resolveAutoRoute({
+            ...request,
+            taskType,
+            currentModelKey: null,
+            enableTaskFamilyStage: false,
+          });
+          return decision.status === 'selected' && !decision.harnessId.endsWith('/media')
+            ? [decision, ...decision.fallbacks]
+                .filter(({ harnessId }) => !harnessId.endsWith('/media'))
+                .map(({ modelKey }) => modelKey)
+            : [];
+        }),
+      );
+      const listed = listAutoModelKeys(request);
+      expect(new Set(listed), subscriptionTier).toEqual(expected);
+      expect(listed).toHaveLength(expected.size);
+      expect(listed).toEqual(
+        expect.arrayContaining([...getAutoCapabilityEnvelope(request)!.reachableModelKeys]),
+      );
+    }
   });
 });

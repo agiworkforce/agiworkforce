@@ -8,7 +8,9 @@ import { GeneralSection } from './GeneralSection';
 import { useCloudSettingsSyncStatusStore } from '@/features/settings/lib/cloud-settings-sync-status';
 import { COMPOSER_FOLLOW_UP_INVERT_SHORTCUT, formatShortcutKeys } from '@agiworkforce/unified-chat';
 import { safePlatform } from '@shared/utils/browser-utils';
+import { listAutoModelKeys } from '@agiworkforce/routing';
 import {
+  EFFORT_LABEL,
   clampEffortToEntitlement,
   getDefaultModelFor,
   getEffortLadder,
@@ -16,6 +18,7 @@ import {
   getModels,
   isAlwaysOnReasoningModel,
   resolveThinkingSendPolicy,
+  type Effort,
 } from '@agiworkforce/types';
 import { getLastPick, resetLastPickedModelForTest } from '@features/chat/lib/last-picked-model';
 
@@ -29,6 +32,7 @@ const mocks = vi.hoisted(() => ({
     followUpBehavior: 'queue' as 'queue' | 'steer',
   },
   selectedModelId: 'auto',
+  setEffort: vi.fn(),
   thinking: { enabled: false, effort: 'medium' } as {
     enabled: boolean | null;
     effort: string | null;
@@ -95,7 +99,7 @@ vi.mock('@features/chat/lib/default-model-preference', async (importOriginal) =>
 
 vi.mock('@shared/stores/thinking-store', () => ({
   useThinkingStore: (selector: (state: unknown) => unknown) =>
-    selector({ ...mocks.thinking, setEnabled: vi.fn(), setEffort: vi.fn() }),
+    selector({ ...mocks.thinking, setEnabled: vi.fn(), setEffort: mocks.setEffort }),
 }));
 
 vi.mock('@shared/stores/web-settings-store', async (importOriginal) => {
@@ -460,6 +464,82 @@ describe('GeneralSection reasoning effort', () => {
     render(<GeneralSection />);
 
     expect(screen.getByRole('combobox', { name: 'Reasoning effort' })).toHaveValue(model.allowed);
+  });
+
+  describe('on Auto', () => {
+    const PICKS: Effort[] = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
+    const effortRow = () => screen.getByRole('combobox', { name: 'Reasoning effort' });
+    const levelsOf = (tier: string) =>
+      listAutoModelKeys({
+        selection: 'auto',
+        subscriptionTier: tier,
+        trustMode: 'managed_cloud',
+        runtimeProfileId: 'web/cloud-chat',
+      }).filter((id) => getEffortLadder(id, tier).levels.length > 0);
+    const sentTo = (tier: string, picked: Effort) =>
+      new Set(levelsOf(tier).map((id) => clampEffortToEntitlement(id, picked, tier)));
+
+    it('locks the levels that no model of the Free plan gets, and offers no other', () => {
+      mocks.subscription = { tier: 'free' };
+      render(<GeneralSection />);
+
+      const options = within(effortRow()).getAllByRole<HTMLOptionElement>('option');
+      for (const level of PICKS) {
+        const option = options.find(({ value }) => value === level);
+        if (sentTo('free', level).has(level)) expect(option).toBeEnabled();
+        else expect(option).toBeDisabled();
+      }
+      expect(options.filter(({ disabled }) => disabled).length).toBeGreaterThan(0);
+      expect(screen.getByRole('option', { name: 'max, not on your plan' })).toBeDisabled();
+    });
+
+    it.each(
+      ['free', 'premium', 'max', 'team'].flatMap((tier) =>
+        PICKS.map((pick) => [tier, pick] as const),
+      ),
+    )(
+      'on %s names only what is sent when %s was picked, and every other level a model runs at',
+      (tier, picked) => {
+        mocks.subscription = { tier };
+        mocks.thinking = { enabled: picked !== 'none', effort: picked };
+        render(<GeneralSection />);
+
+        const sent = sentTo(tier, picked);
+        const shown = (effortRow() as HTMLSelectElement).value as Effort;
+        expect(sent).toContain(shown);
+        if (sent.has(picked)) expect(shown).toBe(picked);
+        const note = screen.queryByText(/^On Auto, /)?.textContent ?? '';
+        for (const other of PICKS.filter((level) => level !== shown)) {
+          const named = new RegExp(`\\b${EFFORT_LABEL[other]}\\b`).test(
+            note.replace(/ no effort/, ''),
+          );
+          expect(named).toBe(sent.has(other));
+        }
+      },
+    );
+
+    it('names the level the models start at when nothing was picked, or that each has its own', () => {
+      for (const tier of ['free', 'premium']) {
+        mocks.subscription = { tier };
+        mocks.thinking = { enabled: null, effort: null };
+        const { unmount } = render(<GeneralSection />);
+        const starts = new Set(levelsOf(tier).map((id) => getModelReasoning(id).defaultEffort));
+        const shown = (effortRow() as HTMLSelectElement).selectedOptions[0]?.textContent;
+        expect(shown).toBe(
+          starts.size === 1 ? EFFORT_LABEL[[...starts][0]!] : "each model's own level",
+        );
+        unmount();
+      }
+    });
+
+    it('keeps a picked none as the level that is sent', async () => {
+      mocks.subscription = { tier: 'free' };
+      mocks.thinking = { enabled: true, effort: 'low' };
+      render(<GeneralSection />);
+
+      await userEvent.selectOptions(effortRow(), 'none');
+      expect(mocks.setEffort).toHaveBeenCalledWith('none');
+    });
   });
 });
 

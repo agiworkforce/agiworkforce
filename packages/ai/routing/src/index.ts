@@ -107,7 +107,7 @@ export type {
   RoutePreviewExcluded,
   RoutePreviewScoreFactors,
 } from './auto';
-export { getAutoCapabilityEnvelope } from './auto-capability-envelope';
+export { getAutoCapabilityEnvelope, listAutoModelKeys } from './auto-capability-envelope';
 export {
   resolveByokAvailability,
   resolveLocalAvailability,

@@ -52,6 +52,25 @@ describe('what is written before the new chat is there', () => {
     expect(takeTypedAhead()).toBe('');
   });
 
+  // The browser's own menu takes these presses over: the page gets no pointerup for them.
+  it.each([
+    ['a right click', { button: 2 }],
+    ['a click with Control on a Mac', { button: 0, ctrlKey: true }],
+  ])('does not come back with a new chat asked for after %s', async (_, press) => {
+    const newChat = document.createElement('button');
+    newChat.addEventListener('click', () => catchTypedAhead(LABEL));
+    document.body.append(newChat);
+    for (const askAgain of [() => userEvent.click(newChat), () => catchTypedAhead(LABEL)]) {
+      catchTypedAhead(LABEL);
+      await userEvent.keyboard('lost');
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { ...press, bubbles: true }));
+      document.body.dispatchEvent(new MouseEvent('contextmenu', { ...press, bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve));
+      await askAgain();
+      expect(takeTypedAhead()).toBe('');
+    }
+  });
+
   it('is let go when the person turns to something else', async () => {
     const other = document.createElement('button');
     document.body.append(other);

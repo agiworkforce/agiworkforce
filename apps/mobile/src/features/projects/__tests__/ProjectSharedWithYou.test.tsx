@@ -396,6 +396,46 @@ describe('projects shared with the member', () => {
     mockConversations = [];
   });
 
+  it.each([
+    ['no copy was kept', [], 'No new conversation was kept.'],
+    ['a partial copy is left', [{ id: 'copy-4' }], 'The partial copy is still in your chats'],
+  ])('says that the messages of the day are used up, and that %s', async (_, left, kept) => {
+    const said = 'Free accounts can save 1,000 messages a day. Save more after midnight UTC.';
+    (api.get as jest.Mock).mockImplementation(async (path: string) =>
+      path.startsWith('/api/share/')
+        ? { title: 'Launch retro', messages: [{ role: 'user', content: 'Hi' }] }
+        : overview(),
+    );
+    (api.post as jest.Mock).mockRejectedValue(
+      new ApiHttpError(said, 429, 'RATE_LIMIT_EXCEEDED', {
+        body: {
+          error: {
+            code: 'RATE_LIMIT_EXCEEDED',
+            message: said,
+            details: { code: 'free_daily_message_limit_reached', resetsAt: null },
+          },
+        },
+      }),
+    );
+    mockCreateConversation.mockResolvedValue('copy-4');
+    mockConversations = left;
+    const alert = jest.spyOn(Alert, 'alert');
+    render(<SharedWithYouScreen />);
+
+    fireEvent.press(await screen.findByLabelText('Launch retro, Shared by Dana'));
+    (alert.mock.calls.at(-1)?.[2] as Array<{ text: string; onPress?: () => void }>)
+      .find((button) => button.text === 'Continue in a new chat')
+      ?.onPress?.();
+
+    await waitFor(() =>
+      expect(alert).toHaveBeenLastCalledWith(
+        'Could not continue this chat',
+        expect.stringContaining(`${said} ${kept}`),
+      ),
+    );
+    mockConversations = [];
+  });
+
   it('says an expired shared chat has expired and creates nothing', async () => {
     (api.get as jest.Mock).mockImplementation(async (path: string) => {
       if (path.startsWith('/api/share/')) throw new ApiHttpError('Gone: share row 41 revoked', 410);

@@ -169,7 +169,14 @@ jest.mock('@/stores/chatStore', () => {
   };
   const useChatStore = (selector: (s: typeof state) => unknown) => selector(state);
   useChatStore.getState = () => state;
-  return { __esModule: true, useChatStore };
+  const useChatExecutionStore = {
+    getState: () => ({
+      error: state.error,
+      paywallError: null,
+      errorConversationId: 'voice-conv-1',
+    }),
+  };
+  return { __esModule: true, useChatStore, useChatExecutionStore };
 });
 
 jest.mock('lucide-react-native', () => {
@@ -689,6 +696,21 @@ describe('Voice conversation PTT + hands-free', () => {
     const recorded = render(<VoiceScreen />);
     await waitFor(() => expect(recorded.getByText(CHATS_USED_UP)).toBeTruthy());
     expect(recorded.getByText('Retry sending')).toBeTruthy();
+  });
+
+  it('says why a recording was not taken into a chat that is there, and can send it again', async () => {
+    mockAudioUri = 'file:///recording.m4a';
+    (VoiceInput.transcribeAudioFile as jest.Mock).mockResolvedValue({ text: 'recorded request' });
+    const state = chatState();
+    state.createConversation.mockResolvedValue('voice-conv-1');
+    state.sendMessage.mockImplementationOnce(async () => {
+      state.error = CHATS_USED_UP;
+      return false;
+    });
+    const screen = render(<VoiceScreen />);
+
+    await waitFor(() => expect(screen.getByText(CHATS_USED_UP)).toBeTruthy());
+    expect(screen.getByText('Retry sending')).toBeTruthy();
   });
 
   it('push-to-talk: press-in starts capture, release stops and sends the transcript', async () => {

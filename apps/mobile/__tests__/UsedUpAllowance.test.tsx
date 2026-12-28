@@ -25,6 +25,7 @@ jest.mock('../lib/egressGuard', () => ({
 jest.mock('../services/llmGate', () => ({
   ...jest.requireActual('../services/llmGate'),
   ensureCloudSendConsent: jest.fn(async () => undefined),
+  ensureLlmGateOpen: jest.fn(),
 }));
 jest.mock('@clerk/expo', () => ({ useUser: () => ({ user: null }) }));
 jest.mock('expo-router', () => ({
@@ -38,7 +39,7 @@ jest.mock('expo-router', () => ({
     canGoBack: () => true,
   }),
   useNavigation: () => ({}),
-  useLocalSearchParams: () => ({ imageUri: 'file:///scan.jpg' }),
+  useLocalSearchParams: () => ({ imageUri: 'file:///scan.jpg', audioUri: 'file:///recording.m4a' }),
 }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
@@ -53,6 +54,10 @@ jest.mock('@/src/features/share-preview/sharedAttachments', () => ({
 }));
 jest.mock('@/src/features/image/services/ocr', () => ({
   recognizeText: async () => ({ text: 'Read this', regions: [] }),
+}));
+jest.mock('@/src/features/voice/services/voiceInput', () => ({
+  ...jest.requireActual('@/src/features/voice/services/voiceInput'),
+  transcribeAudioFile: async () => ({ text: 'recorded request' }),
 }));
 jest.mock('@/src/features/voice/services/liveVoiceAvailability', () => ({
   ...jest.requireActual('@/src/features/voice/services/liveVoiceAvailability'),
@@ -103,6 +108,7 @@ jest.mock('../lib/mmkv', () => {
 
 import ChatTabScreen from '../app/(app)/(tabs)/chat';
 import ScanScreen from '../app/(app)/scan';
+import VoiceScreen from '../app/(app)/voice';
 import { startCloudWorkRun, startWorkFailureMessage } from '../src/features/tasks/startWork';
 import { cloudActionError } from '../src/shared/utils/cloudActionError';
 import { toUserMessage } from '../services/userMessage';
@@ -278,6 +284,32 @@ function seedChat(model: string): void {
     activeLeafMessageId: null,
   });
 }
+
+it('says so for a recording whose chat is there and whose message is refused', async () => {
+  mockFetch.mockImplementation(async (url, init) =>
+    String(url).endsWith('/api/chat/conversations') && init?.method === 'POST'
+      ? Response.json({
+          conversation: {
+            id: CHAT,
+            title: 'Voice session',
+            model: MODEL,
+            project_id: null,
+            pinned: false,
+            starred: false,
+            archived: false,
+            is_temporary: false,
+            created_at: '2026-06-01T00:00:00.000Z',
+            updated_at: '2026-06-01T00:00:00.000Z',
+          },
+        })
+      : usedUp(MESSAGES_USED_UP, 'free_daily_message_limit_reached'),
+  );
+  const screen = render(<VoiceScreen />);
+
+  expect(await screen.findByText(`${MESSAGES_USED_UP}.`, {}, { timeout: 5_000 })).toBeTruthy();
+  expect(screen.getByText('recorded request')).toBeTruthy();
+  expect(screen.queryByText('Retry sending')).toBeNull();
+});
 
 it('says on a retry that the messages of the day are used up, and keeps the answer', async () => {
   mockFetch.mockImplementation(async () =>

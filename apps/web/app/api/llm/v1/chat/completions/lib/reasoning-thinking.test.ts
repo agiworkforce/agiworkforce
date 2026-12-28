@@ -255,4 +255,21 @@ describe('resolveRequestEffort (entitlement clamp)', () => {
       ),
     ).toBe(TIER_CLAMP_DEFAULT_EFFORT);
   });
+
+  it('answers a picked none at the lowest level of a model that cannot stop reasoning', () => {
+    for (const provider of ['anthropic', 'openai', 'google']) {
+      const model = requireModel(
+        `${provider} model with levels but no none`,
+        ({ provider: owner, reasoning }) =>
+          owner === provider &&
+          Boolean(reasoning?.request?.effortPath || reasoning?.request?.responsesEffortPath) &&
+          (reasoning?.supportedEfforts?.length ?? 0) > 1 &&
+          !reasoning?.supportedEfforts?.includes('none'),
+      );
+      const lowest = EFFORT_LADDER.find((level) =>
+        model.reasoning!.supportedEfforts!.includes(level),
+      );
+      expect(resolveRequestEffort(provider, model.id, 'none', 'premium'), model.id).toBe(lowest);
+    }
+  });
 });

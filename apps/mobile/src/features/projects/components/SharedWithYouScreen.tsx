@@ -43,7 +43,7 @@ import {
   fetchSharedChat,
 } from '@/src/features/shared-links/continueSharedChat';
 import { useChatStore } from '@/stores/chatStore';
-import { toUserMessage } from '@/services/userMessage';
+import { planLimitMessage, toUserMessage } from '@/services/userMessage';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 
@@ -210,14 +210,17 @@ export function SharedWithYouScreen() {
       const partialCopyKept =
         createdId !== null &&
         useChatStore.getState().conversations.some((conversation) => conversation.id === createdId);
+      const planLimit = planLimitMessage(error);
       Alert.alert(
         'Could not continue this chat',
         error instanceof SharedChatUnavailableError
           ? SHARED_CHAT_UNAVAILABLE_COPY[error.reason]
           : partialCopyKept
-            ? 'The shared messages could not be fully copied. The partial copy is still in your chats; delete it there if you do not want it.'
+            ? `${planLimit ?? 'The shared messages could not be fully copied.'} The partial copy is still in your chats; delete it there if you do not want it.`
             : createdId
-              ? 'The shared messages could not be copied, so no new conversation was kept.'
+              ? planLimit
+                ? `${planLimit} No new conversation was kept.`
+                : 'The shared messages could not be copied, so no new conversation was kept.'
               : toUserMessage(error, 'This shared conversation could not be opened.'),
       );
     }

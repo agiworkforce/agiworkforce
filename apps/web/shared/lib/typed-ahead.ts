@@ -82,15 +82,17 @@ export function catchTypedAhead(label: string): void {
   const letGo = (): void => {
     letGoByPress = field.value;
     stop();
+    const press = new AbortController();
     const forget = (): void => {
-      window.removeEventListener('pointerup', forget, true);
-      window.removeEventListener('pointercancel', forget, true);
+      press.abort();
       setTimeout(() => {
         letGoByPress = '';
       });
     };
-    window.addEventListener('pointerup', forget, true);
-    window.addEventListener('pointercancel', forget, true);
+    // The menu of a right click takes the press over, and no pointerup follows.
+    for (const end of ['pointerup', 'pointercancel', 'contextmenu']) {
+      window.addEventListener(end, forget, { capture: true, signal: press.signal });
+    }
   };
   window.addEventListener('pointerdown', letGo, { capture: true, signal });
   document.body.append(field);
