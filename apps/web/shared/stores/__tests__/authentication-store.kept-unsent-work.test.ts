@@ -555,6 +555,21 @@ describe('a page that is gone before the clean-up has run', () => {
     expect(localStorage.getItem('agi-response-style')).toBe('theirs');
   });
 
+  it('takes what the account wrote to support, and nothing a visitor writes there since', async () => {
+    const page = await openPage();
+    const messenger = await import('@/features/support/lib/messenger-store');
+    const { readDraft, writeDraft } = await import('@/features/support/lib/written-here');
+    messenger.openSupportMessenger({ newConversation: true });
+    writeDraft('new', 'of the account');
+    await goneWhileLeaving(page);
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain('of the account');
+
+    messenger.forgetSupportMessengerAccount();
+    writeDraft('new', 'of a visitor');
+    window.dispatchEvent(new Event('pagehide'));
+    expect(readDraft('new')).toBe('of a visitor');
+  });
+
   it('waits no longer for the page to go once the clean-up is done', async () => {
     const page = await openPage();
     leaveWorkBehind(page);

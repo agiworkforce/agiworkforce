@@ -15,7 +15,7 @@ import {
   SESSION_OVER_LASTS_MS,
 } from '@shared/stores/session-over';
 import { currentAsker, isOf, type Asker } from './browser-account';
-import { forgetWhatWasWritten, keepDraftsOf } from './written-here';
+import { draftsOf, forgetWhatWasWritten, keepDraftsOf } from './written-here';
 
 export type MessengerView =
   | { kind: 'home' }
@@ -86,21 +86,26 @@ function isView(value: unknown): value is MessengerView {
   return false;
 }
 
-function readStored(): MessengerState {
+function storedOf(now: Asker): { open?: unknown; view?: unknown } | null {
   try {
     const raw = window.sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return INITIAL;
+    if (!raw) return null;
     const parsed = JSON.parse(raw) as { open?: unknown; view?: unknown; by?: Asker };
-    if (!parsed.by || !isOf(parsed.by, holder)) return INITIAL;
-    return {
-      open: parsed.open === true,
-      view: isView(parsed.view) ? parsed.view : HOME,
-      request: null,
-      sessionEnd: null,
-    };
+    return parsed.by && isOf(parsed.by, now) ? parsed : null;
   } catch {
-    return INITIAL;
+    return null;
   }
+}
+
+function readStored(): MessengerState {
+  const stored = storedOf(holder);
+  if (!stored) return INITIAL;
+  return {
+    open: stored.open === true,
+    view: isView(stored.view) ? stored.view : HOME,
+    request: null,
+    sessionEnd: null,
+  };
 }
 
 function persist(next: MessengerState): void {
@@ -283,15 +288,33 @@ function watchSession(): void {
   lookAtSession();
 }
 
+/** Whether all that the messenger holds is of whoever has the browser `now`. */
+function isHeldBy(now: Holder): boolean {
+  return holder.account === null ? now.account === null : isOf(holder, now);
+}
+
 /**
  * Forgets the conversation the messenger showed, and closes it unless it has to say that the session
- * is over. The account cleanup calls this when the signed-in account changes, so the next account
- * starts from the first view. Nothing of it is kept for the next page.
+ * is over. The account cleanup calls this for the account that left, which can be long after the
+ * messenger saw the change itself: what is here by then the present holder of the browser wrote.
  */
 export function forgetSupportMessengerAccount(): void {
-  const alreadyForgotten = ended && holder === NOBODY && currentHolder() === NOBODY;
-  // What is here now a visitor has written since.
-  if (!alreadyForgotten) startAgainWith(afterSessionEnd());
+  ensureHydrated();
+  const before = holder;
+  const now = currentHolder();
+  if (isHeldBy(now)) return;
+  holder = now;
+  if (now === NOBODY) ended = { ...before, at: Date.now() };
+  startAgainWith(afterSessionEnd());
+}
+
+/** What the account cleanup leaves in the tab's storage: the messenger's entries of the present holder. */
+export function supportEntriesOfHolder(): string[] {
+  if (typeof window === 'undefined') return [];
+  ensureHydrated();
+  const now = currentHolder();
+  if (!isHeldBy(now)) return [];
+  return storedOf(now) ? [STORAGE_KEY, ...draftsOf(now)] : draftsOf(now);
 }
 
 function getAccountEpoch(): number {

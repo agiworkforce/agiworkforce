@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useAuthStore } from '@shared/stores/authentication-store';
+import { cleanupAllStores, useAuthStore } from '@shared/stores/authentication-store';
 import { noteLoggedOut, noteLogOutBegins, SESSION_OVER_KEY } from '@shared/stores/session-over';
 import { SupportWidgetMount } from '../components/SupportWidgetMount';
 import {
-  forgetSupportMessengerAccount,
   getMessengerState,
   openSupportMessenger,
   resetMessengerStateForTests,
@@ -117,6 +116,24 @@ async function sessionEnds() {
   sessionStorage.setItem(LEFT_FOR_THE_CLEAN_UP, 'x');
   write(null);
   await lookAgain();
+}
+
+async function sessionPassesTo(next: string) {
+  sessionStorage.setItem(LEFT_FOR_THE_CLEAN_UP, 'x');
+  write(next);
+  await lookAgain();
+}
+
+const messageBox = () => screen.findByRole('textbox', { name: 'Message support' });
+
+/** The message box after a reload, which only has what the tab's storage kept. */
+async function onTheNextPage() {
+  const left = { ...sessionStorage };
+  cleanup();
+  resetMessengerStateForTests();
+  for (const [name, value] of Object.entries(left)) sessionStorage.setItem(name, value);
+  render(<SupportWidgetMount launcher />);
+  return messageBox();
 }
 
 /** The clean-up of the whole page, which comes later than the messenger's own. */
@@ -308,13 +325,44 @@ it('forgets as soon as another tab says that the session is over, before its coo
   expect(JSON.stringify({ ...sessionStorage })).not.toContain(HALF_WRITTEN);
 }, 60_000);
 
-it('leaves what a visitor writes afterwards alone when the clean-up comes late', async () => {
-  await openViewAt('/support', NEW_CONVERSATION);
-  await sessionEnds();
-  await cleanedUp();
+it.each<[string, () => Promise<void>]>([
+  ['a visitor', sessionEnds],
+  ['the next account', () => sessionPassesTo('user_next')],
+  [
+    'the same person, signed in again,',
+    async () => {
+      await sessionEnds();
+      await sessionPassesTo(OWNER);
+    },
+  ],
+])(
+  'leaves what %s writes alone when the clean-up for the account before comes late',
+  async (_who, leave) => {
+    await openViewAt('/support', NEW_CONVERSATION);
+    await userEvent.type(await messageBox(), 'of the account before');
+    await leave();
+    act(() => showMessengerView(NEW_CONVERSATION));
+    expect(await messageBox()).toHaveValue('');
+    await userEvent.type(await messageBox(), HALF_WRITTEN);
+    await act(() => cleanupAllStores());
+    expect(sessionStorage.getItem(LEFT_FOR_THE_CLEAN_UP)).toBeNull();
+    expect(await messageBox()).toHaveValue(HALF_WRITTEN);
+    expect(await onTheNextPage()).toHaveValue(HALF_WRITTEN);
+  },
+  60_000,
+);
+
+it('leaves what a visitor writes alone on a page that still has to clean up for an account', async () => {
+  window.history.pushState({}, '', '/support');
+  sessionStorage.setItem(LEFT_FOR_THE_CLEAN_UP, 'x');
+  localStorage.setItem('agi.cache-scope', `${OWNER}/personal`);
+  render(<SupportWidgetMount launcher />);
   act(() => showMessengerView(NEW_CONVERSATION));
-  const box = await screen.findByRole('textbox', { name: 'Message support' });
-  await userEvent.type(box, HALF_WRITTEN);
-  act(() => forgetSupportMessengerAccount());
-  expect(screen.getByRole('textbox', { name: 'Message support' })).toHaveValue(HALF_WRITTEN);
+  act(() => openSupportMessenger());
+  await userEvent.type(await messageBox(), HALF_WRITTEN);
+  await act(() => useAuthStore.getState().resyncSession());
+  await act(() => cleanupAllStores());
+  expect(sessionStorage.getItem(LEFT_FOR_THE_CLEAN_UP)).toBeNull();
+  expect(await messageBox()).toHaveValue(HALF_WRITTEN);
+  expect(await onTheNextPage()).toHaveValue(HALF_WRITTEN);
 }, 60_000);

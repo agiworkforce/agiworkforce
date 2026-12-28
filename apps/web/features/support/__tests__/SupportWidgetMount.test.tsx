@@ -27,6 +27,11 @@ vi.mock('@/features/desktop-host/lib/host', async (importOriginal) => ({
   isDesktopHost: () => false,
 }));
 
+/** The account that this browser's cookie names. */
+function holdBrowserAs(account: string): void {
+  document.cookie = `__session=h.${btoa(JSON.stringify({ sub: account }))}.s; path=/`;
+}
+
 const mockPathname = vi.fn(() => '/help');
 vi.mock('next/navigation', () => ({
   usePathname: () => mockPathname(),
@@ -232,10 +237,12 @@ describe('SupportWidgetMount', () => {
 
     conversations = [{ ...SUMMARY, id: 'conv-2', title: 'A question about an invoice' }];
     signedIn = true;
+    holdBrowserAs('user_b');
     act(() => {
       forgetSupportMessengerAccount();
     });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    document.cookie = '__session=; path=/; max-age=0';
 
     await user.click(screen.getByRole('button', { name: /open product support/i }));
     expect(
@@ -280,7 +287,7 @@ describe('SupportWidgetMount', () => {
     await screen.findByText(/opened from an email link/i);
     expect(readsOfTheConversation()[0]?.headers['x-support-access']).toBe('link-token-123');
 
-    document.cookie = `__session=h.${btoa(JSON.stringify({ sub: 'user_b' }))}.s; path=/`;
+    holdBrowserAs('user_b');
     act(() => {
       forgetSupportMessengerAccount();
     });
@@ -705,6 +712,7 @@ describe('SupportWidgetMount', () => {
     render(<SupportWidgetMount launcher />);
     screen.getByRole('button', { name: /open product support/i }).focus();
 
+    holdBrowserAs('user_b');
     act(() => {
       forgetSupportMessengerAccount();
     });
@@ -722,6 +730,7 @@ describe('SupportWidgetMount', () => {
     screen.getByRole('button', { name: 'Close support' }).focus();
     expect(dialog.contains(document.activeElement)).toBe(true);
 
+    holdBrowserAs('user_b');
     act(() => {
       forgetSupportMessengerAccount();
     });
@@ -746,6 +755,7 @@ describe('SupportWidgetMount', () => {
     screen.getByRole('button', { name: 'Close support' }).focus();
     expect(dialog.contains(document.activeElement)).toBe(true);
 
+    holdBrowserAs('user_b');
     act(() => {
       forgetSupportMessengerAccount();
     });
@@ -762,6 +772,7 @@ describe('SupportWidgetMount', () => {
     render(<SupportWidgetMount launcher />);
     elsewhere.focus();
 
+    holdBrowserAs('user_b');
     act(() => {
       forgetSupportMessengerAccount();
     });
@@ -779,6 +790,7 @@ describe('SupportWidgetMount', () => {
       throw new Error('a holder that fails');
     });
 
+    holdBrowserAs('user_b');
     act(() => {
       forgetSupportMessengerAccount();
     });

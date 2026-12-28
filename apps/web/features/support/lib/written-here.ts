@@ -43,6 +43,14 @@ function draftNames(): string[] {
   }
 }
 
+/** The entries that hold what whoever has the browser `now` left half written. */
+export function draftsOf(now: Asker): string[] {
+  return draftNames().filter((name) => {
+    const draft = storedDraft(name);
+    return draft !== null && isOf(draft.by, now);
+  });
+}
+
 /** What whoever has the browser left half written there. Nothing of anybody else's. */
 export function readDraft(key: string): string {
   const draft = storedDraft(DRAFT_PREFIX + key);
