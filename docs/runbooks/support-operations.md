@@ -633,8 +633,11 @@ shows the live counts. `/operator/support` (the retired live-wait queue) redirec
 - Your first public reply on a case takes the conversation from the assistant and, if nobody is
   assigned, assigns it to you. Take over does the same without a reply.
 - A resolved or closed case waits for nobody, so the desk names nobody who answers it and offers
-  neither Take over nor Return to assistant, and the server refuses to have it taken over. Answer
-  the customer or change its status to open it again. All conversations lists it under Finished.
+  neither Take over nor Return to assistant, and the server refuses both. Answer the customer or
+  change its status to open it again. All conversations lists it under Finished.
+- Assigning a person to a finished case tells the customer nothing, and the question says so; that
+  person has the case if it opens again. An answer that resolves the case at once adds only itself
+  and the new status to the conversation, not that a specialist has the case.
 - Return to assistant gives the conversation back: the assistant answers at once what the customer
   asked and nobody has answered, a question its own answer was cut off from when you took over
   included, and then their next messages. The case stays open with no response deadline until it is resolved or the customer
@@ -648,7 +651,7 @@ shows the live counts. `/operator/support` (the retired live-wait queue) redirec
   sends the reply and keeps the case with support.
 - Access recovery and account appeals never go back to the assistant: the requester may not be the
   account holder, and the assistant acts with the account's tools.
-- Status and assignee changes ask for confirmation, because each posts a line in the customer's
+- Status and assignee changes ask for confirmation, because most post a line in the customer's
   conversation and some send an email. On a case the assistant holds, assigning it to a person or
   setting it to Open, In progress or Awaiting customer also takes the conversation from the
   assistant, with a new deadline while support owes the reply.

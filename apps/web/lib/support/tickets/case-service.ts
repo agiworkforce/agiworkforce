@@ -127,10 +127,10 @@ export class PersonOnlyCaseError extends Error {
   }
 }
 
-/** Taking over tells the customer that a person has the case, which is untrue of a finished one. */
+/** Changing who answers tells the customer that somebody does, which is untrue of a finished case. */
 export class FinishedCaseError extends Error {
   constructor() {
-    super('A finished case cannot be taken over');
+    super('Nobody takes over or hands back a finished case');
     this.name = 'FinishedCaseError';
   }
 }
@@ -888,8 +888,15 @@ async function takeHandler(
   row: CaseLockRow,
   staffUserId: string,
   messages: SupportStaffMessageView[],
+  postEvent = true,
 ): Promise<void> {
-  const event = await moveHandler(tx, row, { kind: 'staff', userId: staffUserId }, 'human');
+  const event = await moveHandler(
+    tx,
+    row,
+    { kind: 'staff', userId: staffUserId },
+    'human',
+    postEvent,
+  );
   if (event) messages.push({ ...event, authorUserId: null });
 }
 
@@ -898,20 +905,23 @@ async function assignToSelfIfUnassigned(
   row: CaseLockRow,
   staffUserId: string,
   messages: SupportStaffMessageView[],
+  postEvent = true,
 ): Promise<boolean> {
   if (row.assigned_to_user_id) return false;
   await tx.query(
     `update public.support_tickets set assigned_to_user_id = $2, assigned_at = now() where id = $1`,
     [row.id, staffUserId],
   );
-  const name = await staffFirstName(tx, staffUserId);
-  const event = await appendConversationEvent(tx, {
-    conversationId: row.handoff_session_id,
-    eventType: 'case_assigned',
-    body: `${name} from the support team has your case.`,
-    payload: { assigneeDisplayName: name },
-  });
-  messages.push({ ...event, authorUserId: null });
+  if (postEvent) {
+    const name = await staffFirstName(tx, staffUserId);
+    const event = await appendConversationEvent(tx, {
+      conversationId: row.handoff_session_id,
+      eventType: 'case_assigned',
+      body: `${name} from the support team has your case.`,
+      payload: { assigneeDisplayName: name },
+    });
+    messages.push({ ...event, authorUserId: null });
+  }
   await recordCaseEvent(tx, row.id, { kind: 'staff', userId: staffUserId }, 'case_assigned', {
     from: null,
     to: staffUserId,
@@ -984,13 +994,14 @@ export async function replyToCase(
   const unseen =
     input.lastSeenSeq !== undefined && Number(row.last_customer_seq) > input.lastSeenSeq;
   if (unseen && input.then === 'resolved') throw new UnseenCustomerMessageError(row.version);
+  const to = unseen ? 'in_progress' : input.then;
+  const finishes = FINISHED_TICKET_STATUSES.includes(to);
   const messages: SupportStaffMessageView[] = [];
-  await takeHandler(tx, row, input.staffUserId, messages);
+  await takeHandler(tx, row, input.staffUserId, messages, !finishes);
   messages.unshift(appended.message);
-  const assigned = await assignToSelfIfUnassigned(tx, row, input.staffUserId, messages);
+  const assigned = await assignToSelfIfUnassigned(tx, row, input.staffUserId, messages, !finishes);
   const isAssigned = assigned || row.assigned_to_user_id !== null;
 
-  const to = unseen ? 'in_progress' : input.then;
   const waitingOn = waitingOnFor(to);
   let dueAt: string | null = null;
   if (waitingOn === 'support') {
@@ -1005,7 +1016,7 @@ export async function replyToCase(
       where id = $1`,
     [row.id, to, waitingOn, dueAt],
   );
-  if (FINISHED_TICKET_STATUSES.includes(to)) await endAccessLinks(tx, row.handoff_session_id);
+  if (finishes) await endAccessLinks(tx, row.handoff_session_id);
   if (to !== row.status && !(row.status === 'open' && to === 'in_progress')) {
     await postStatusChange(
       tx,
@@ -1098,9 +1109,12 @@ export async function updateCase(
     set('assigned_to_user_id', patch.assigneeUserId);
     sets.push(patch.assigneeUserId === null ? 'assigned_at = null' : 'assigned_at = now()');
     const name = patch.assigneeUserId ? await staffFirstName(tx, patch.assigneeUserId) : null;
-    // Without an assignee the case waits for a specialist only while support owes the reply, and
-    // the change of handler below says so where there is one.
-    if (name || (waitingOnFor(statusAfter) === 'support' && row.handler === 'human_requested')) {
+    // Nobody handles a finished case. Without an assignee the case waits for a specialist only
+    // while support owes the reply, and the change of handler below says so where there is one.
+    const tellsCustomer = name
+      ? !FINISHED_TICKET_STATUSES.includes(statusAfter)
+      : waitingOnFor(statusAfter) === 'support' && row.handler === 'human_requested';
+    if (tellsCustomer) {
       const event = await appendConversationEvent(tx, {
         conversationId: row.handoff_session_id,
         eventType: 'case_assigned',
@@ -1299,6 +1313,7 @@ export async function returnCaseToAssistant(
   if (row.escalation_reason && UNPROVEN_REQUESTER_REASONS.has(row.escalation_reason)) {
     throw new PersonOnlyCaseError();
   }
+  if (FINISHED_TICKET_STATUSES.includes(row.status)) throw new FinishedCaseError();
   if (row.handler === 'ai') return { ticketId: row.id, messages: [], replayed: true };
   const messages: SupportStaffMessageView[] = [];
   const changed = await setConversationHandler(tx, {
@@ -1313,8 +1328,7 @@ export async function returnCaseToAssistant(
   await tx.query(
     `update public.support_tickets
         set status = case when status = 'awaiting_customer' then 'in_progress' else status end,
-            waiting_on = case when status in ('resolved', 'closed') then waiting_on else 'none' end,
-            response_due_at = null, updated_at = now(), version = version + 1
+            waiting_on = 'none', response_due_at = null, updated_at = now(), version = version + 1
       where id = $1`,
     [row.id],
   );

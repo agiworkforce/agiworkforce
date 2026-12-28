@@ -163,7 +163,7 @@ function LoadedCase({
   const patch = (change: Omit<SupportDeskCasePatch, 'expectedVersion'>, label: string) =>
     run(label, () => patchCase(ticketId, { expectedVersion: deskCase.version, ...change }));
 
-  // Each of these posts a line in the customer's conversation, and some send an email,
+  // Most of these post a line in the customer's conversation, and some send an email,
   // so a change is confirmed before it is made (a select can change on an arrow key).
   const askStatus = (to: TicketStatus) => {
     if (to === deskCase.status) return;
@@ -184,7 +184,9 @@ function LoadedCase({
         ? `Assign this case to ${person?.displayName ?? 'them'}?`
         : 'Unassign this case?',
       description: userId
-        ? 'The customer sees that a named specialist from the support team has their case.'
+        ? finished
+          ? 'They have the case if it opens again. The customer is not told.'
+          : 'The customer sees that a named specialist from the support team has their case.'
         : !owed
           ? 'No specialist has the case any more. The customer is not told.'
           : handler === 'ai'

@@ -428,6 +428,31 @@ describe('SupportDesk', () => {
     },
   );
 
+  it.each([
+    ['open', 'The customer sees that a named specialist from the support team has their case.'],
+    ['resolved', 'They have the case if it opens again. The customer is not told.'],
+    ['closed', 'They have the case if it opens again. The customer is not told.'],
+  ])(
+    'says what the customer is told when a case that is %s gets a person',
+    async (status, said) => {
+      const served = fetchMock.getMockImplementation() as (
+        url: string,
+        init?: RequestInit,
+      ) => Promise<Response>;
+      fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+        url === `/api/support/staff/tickets/${TICKET}`
+          ? json({ ...DETAIL, case: { ...DETAIL.case, status } })
+          : served(url, init),
+      );
+      renderDesk();
+      fireEvent.change(await screen.findByLabelText('Assignee'), {
+        target: { value: 'user_support' },
+      });
+      const question = await screen.findByRole('alertdialog');
+      expect(within(question).getByText(said)).toBeInTheDocument();
+    },
+  );
+
   it.each(['resolved', 'closed'] as const)(
     'says of a case that is %s neither that it waits nor who answers, and offers no handover',
     async (status) => {

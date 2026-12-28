@@ -152,8 +152,8 @@ First run: to confirm
 | 2 | Click "Mark resolved" | The list reads "Resolved" and "History" has a new line. Beside the reference and on the row nothing says who answers or that it waits, and there is no "Take over" and no "Return to assistant" while the case is resolved or closed; "All conversations" says "finished" for it | 20 s |
 | 3 | Choose "Open" in "Status" | "Mark this case open?" | 5 s |
 | 4 | Click "Mark open" | The status list reads "Open", and who answers, "Take over" or "Return to assistant" is back | 20 s |
-| 5 | Choose yourself in "Assignee" | "Assign this case to" your name "?" | 5 s |
-| 6 | Click "Assign" | Your name shows | 20 s |
+| 5 | Choose yourself in "Assignee" | "Assign this case to" your name "?" with "The customer sees that a named specialist from the support team has their case."; on a case that is resolved or closed "They have the case if it opens again. The customer is not told." | 5 s |
+| 6 | Click "Assign" | Your name shows. The customer's conversation says that you have their case; on a case that is resolved or closed it gets no new line | 20 s |
 | 7 | Choose "Unassigned" in "Assignee" | "Unassign this case?" with "The customer sees that their case is waiting for a specialist again."; on a case the assistant answers it starts "The assistant stops answering", and on one that is resolved, closed or waiting for the customer it ends "The customer is not told." | 5 s |
 | 8 | Click "Unassign" | "Unassigned", "Waiting for a person" beside the reference and a deadline; the customer's conversation says once that it waits for a specialist, and the assistant does not answer there. On a case that is resolved or closed nothing stands beside the reference. On one that is resolved or waiting for the customer their conversation gets no new line, and after their next message the line under the status there says "Waiting for a person from the support team.", never that a person is handling it; a person who left support reads with "(no longer on support)" | 20 s |
 | 9 | Choose another line in "Priority" | It is saved with no question, and "History" has a new line | 20 s |
