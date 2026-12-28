@@ -129,7 +129,7 @@ export async function releaseSchedulesOfDeletedProject(
 
 /**
  * Reads the project behind a shared lock, so a deletion under way is waited for, and one that
- * starts later waits for the caller's transaction.
+ * starts later waits for the caller's transaction. A project whose row is gone was removed for good.
  */
 export async function isProjectDeleted(
   db: Pick<DatabaseAdapter, 'query'>,
@@ -141,7 +141,7 @@ export async function isProjectDeleted(
       for share`,
     [project.projectId, project.userId, project.organizationId],
   );
-  return row?.deleted === true;
+  return row?.deleted !== false;
 }
 
 /** Why a run ends that was at work while its project was deleted, by what its task is now. */

@@ -720,6 +720,19 @@ describe.skipIf(!live)('schedule statements in Postgres', () => {
     });
   });
 
+  it('tells a run that its project is gone when the project was removed for good', async () => {
+    await inRolledBackTransaction(async (db) => {
+      const userId = await insertAccount(db);
+      const { projectId } = await insertProject(db, userId);
+      const project = { projectId, userId, organizationId: null };
+      expect(await isProjectDeleted(db, project)).toBe(false);
+
+      await db.execute(`delete from public.user_projects where id = $1`, [projectId]);
+
+      expect(await isProjectDeleted(db, project)).toBe(true);
+    });
+  });
+
   it('waits for a deletion that is under way before a run is told its project is there', async () => {
     const userId = await insertAccount(database!);
     try {
