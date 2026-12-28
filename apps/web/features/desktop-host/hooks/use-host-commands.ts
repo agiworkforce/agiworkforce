@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import type { HostBridge, HostCommand } from '@agiworkforce/local-runtime-contract';
+import { endRename } from '@agiworkforce/ui';
 import { useUIStore } from '@shared/stores/layout-store';
 import { accountIsCovered } from '@shared/lib/account-cover';
 import { useChatStore } from '@shared/stores/web-chat-store';
@@ -38,6 +39,7 @@ export function useHostCommands(host: HostBridge | null): void {
 
     return host.onHostCommand((command: HostCommand) => {
       if (accountIsCovered()) return;
+      endRename();
       if (command === 'toggle-sidebar') {
         if (emitAppCommand('toggle-sidebar')) return;
         const { sidebarCollapsed, setSidebarCollapsed } = useUIStore.getState();

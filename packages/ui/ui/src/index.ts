@@ -269,6 +269,8 @@ export {
   TOGGLE_SIDEBAR_SHORTCUT,
   adjacentSidebarSessionId,
   sidebarSessionOrder,
+  endAnsweredRename,
+  endRename,
   FoldedListRow,
   SidebarTopRow,
   SidebarPageRow,

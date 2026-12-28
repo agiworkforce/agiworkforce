@@ -80,7 +80,7 @@ First run: to confirm
 | 39 | Click the word "Recents" | The chats under it hide | 3 s |
 | 40 | Click "Recents" again | They are back | 3 s |
 | 41 | Click "View all", the last row | The page of all chats and tasks | 10 s |
-| 42 | Click the word "AGI" at the top | A new chat page | 10 s |
+| 42 | Click the word "AGI" at the top | A new chat page; in a window as narrow as a phone the list closes too | 10 s |
 | 43 | Drag the right edge of the sidebar to the right | The sidebar grows with the pointer and stops at 400 wide | 3 s |
 | 44 | Double-click that edge | It is 272 wide again | 3 s |
 | 45 | Click the grey and white ring at the bottom right, read as the used percent of a plan window | The Settings window on Usage | 10 s |
@@ -261,7 +261,7 @@ First run: to confirm
 
 ### Pass
 
-Each change held after a reload, a failed one left the row as it was and said so, and deleting asked first.
+Each change held after a reload, a failed one left the row as it was and said so, and deleting asked first. Shift Command O pressed while a name is written saves the name and opens a new chat, and the letters typed right after it stand in the message box, also on Slow.
 
 ### Fail
 

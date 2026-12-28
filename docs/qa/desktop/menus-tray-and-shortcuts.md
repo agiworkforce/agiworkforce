@@ -199,7 +199,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Click "View" | "Toggle Sidebar" ⌘B, "Search" ⇧⌘F, "Show Terminal" greyed out, "Show Side Chat" ⌘; and then the lines for tabs from "New Tab" to "Eighth Tab", "Show Changes" and "Show Files" greyed out, "Actual Size" ⌘0, "Zoom In" ⌘+, "Zoom Out" ⌘-, full screen, Reload and "Toggle Developer Tools" | 3 s |
 | 2 | Press Escape | The menu closes | 2 s |
-| 3 | Choose "Toggle Sidebar" in the menu "View" | The sidebar is folded | 3 s |
+| 3 | Choose "Toggle Sidebar" in the menu "View" | The sidebar is folded; a chat name that was being written is saved | 3 s |
 | 4 | Press Command B | The sidebar is back | 3 s |
 | 5 | Choose "Search" in the menu "View" | The search window for chats | 5 s |
 | 6 | Press Escape | It closes | 2 s |

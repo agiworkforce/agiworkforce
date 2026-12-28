@@ -35,6 +35,30 @@ describe('ConversationTitleMenu', () => {
     expect(screen.getByText('A name can hold 500 characters.')).toBeInTheDocument();
   });
 
+  it.each([
+    ['saves the name being written when the chat goes with the field', 'Domains', ['Domains']],
+    ['saves nothing when the name was given up', null, []],
+  ])('%s', async (_what, typed, saved) => {
+    const user = userEvent.setup();
+    const onRename = vi.fn();
+    const view = render(
+      <ConversationTitleMenu
+        title="Domain strategy"
+        projects={projects}
+        onRename={onRename}
+        onDelete={vi.fn()}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: /conversation options/i }));
+    await user.click(await screen.findByRole('menuitem', { name: /rename/i }));
+    const field = screen.getByRole('textbox', { name: 'Rename conversation' });
+    fireEvent.change(field, { target: { value: typed ?? 'Given up' } });
+    if (typed === null) fireEvent.keyDown(field, { key: 'Escape' });
+    view.unmount();
+
+    expect(onRename.mock.calls.flat()).toEqual(saved);
+  });
+
   it('renders the title as a dropdown trigger', () => {
     render(
       <ConversationTitleMenu
