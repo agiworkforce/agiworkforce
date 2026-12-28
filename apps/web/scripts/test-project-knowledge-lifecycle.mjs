@@ -328,6 +328,12 @@ try {
     .match(/create table if not exists public\.web_conversations \([\s\S]*?\n\);/)[0];
   await db.query(chatDefinition);
   await db.query('alter table web_conversations add column organization_id uuid');
+  await db.query(
+    fs.readFileSync(
+      path.join(root, 'apps/web/db/neon/0511_chat_activity_for_retention.sql'),
+      'utf8',
+    ),
+  );
   await db.query(tableDefinition('0009_scheduling.sql', 'scheduled_tasks'));
   await db.query(
     fs
@@ -1617,7 +1623,7 @@ try {
     const expire = async (id) => {
       await expireRow(id);
       await db.query(
-        "update web_conversations set updated_at='2000-01-01T00:00:00Z' where project_id=$1::text",
+        "update web_conversations set updated_at='2000-01-01T00:00:00Z', last_activity_at=null where project_id=$1::text",
         [id],
       );
       await db.query(
