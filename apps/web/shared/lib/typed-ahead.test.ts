@@ -30,6 +30,28 @@ describe('what is written before the new chat is there', () => {
     expect(takeTypedAhead()).toBe('');
   });
 
+  it('goes on where it stood when a new chat is asked for once more', async () => {
+    const newChat = document.createElement('button');
+    newChat.addEventListener('click', () => catchTypedAhead(LABEL));
+    document.body.append(newChat);
+    catchTypedAhead(LABEL);
+    await userEvent.keyboard('first words ');
+    catchTypedAhead(LABEL);
+    await userEvent.keyboard('second ');
+    await userEvent.click(newChat);
+    await userEvent.keyboard('third');
+    expect(takeTypedAhead()).toBe('first words second third');
+  });
+
+  it('does not come back with a new chat asked for after a press elsewhere', async () => {
+    catchTypedAhead(LABEL);
+    await userEvent.keyboard('lost');
+    await userEvent.click(document.body);
+    await new Promise((resolve) => setTimeout(resolve));
+    catchTypedAhead(LABEL);
+    expect(takeTypedAhead()).toBe('');
+  });
+
   it('is let go when the person turns to something else', async () => {
     const other = document.createElement('button');
     document.body.append(other);

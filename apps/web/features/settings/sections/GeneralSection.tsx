@@ -46,8 +46,8 @@ import {
   MAX_AVATAR_BYTES,
   PLAN_LABEL,
   getMinimumRequiredTier,
+  clampEffortToEntitlement,
   getEffortLadder,
-  resolveEffortOnLadder,
   resolveRequestedThinking,
   resolveThinkingSendPolicy,
   isFreeBillingPlanTier,
@@ -509,8 +509,12 @@ function ReasoningEffortRow() {
     [billingReady, selectedModelId, tier],
   );
   const gatedEfforts = useMemo(() => new Set<string>(ladder.gated), [ladder]);
+  const takenEffort =
+    billingReady && tier !== null
+      ? clampEffortToEntitlement(selectedModelId, sentEffort, tier)
+      : sentEffort;
   const effort =
-    (ladder.levels.length > 0 ? resolveEffortOnLadder(ladder, sentEffort) : pickedEffort) ?? 'none';
+    (ladder.levels.length > 0 ? (takenEffort ?? ladder.defaultEffort) : pickedEffort) ?? 'none';
   const stops = useMemo(() => {
     const offered = ladder.levels.length > 0 ? ladder.levels : DEFAULT_EFFORT_STOPS;
     const withOff =

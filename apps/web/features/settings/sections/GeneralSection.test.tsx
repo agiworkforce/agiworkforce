@@ -9,6 +9,7 @@ import { useCloudSettingsSyncStatusStore } from '@/features/settings/lib/cloud-s
 import { COMPOSER_FOLLOW_UP_INVERT_SHORTCUT, formatShortcutKeys } from '@agiworkforce/unified-chat';
 import { safePlatform } from '@shared/utils/browser-utils';
 import {
+  clampEffortToEntitlement,
   getDefaultModelFor,
   getEffortLadder,
   getModelReasoning,
@@ -32,6 +33,7 @@ const mocks = vi.hoisted(() => ({
     enabled: boolean | null;
     effort: string | null;
   },
+  subscription: null as { tier: string } | null,
   availableModels: [] as Array<Record<string, unknown>>,
   saveDefault: vi.fn(async () => undefined),
   tts: {
@@ -48,6 +50,7 @@ vi.mock('@shared/stores/web-auth-store', () => ({
   useBillingStore: (selector: (state: unknown) => unknown) =>
     selector({
       initialized: true,
+      subscription: mocks.subscription,
       user: {
         email: 'demo@example.com',
         name: 'Demo User',
@@ -388,6 +391,7 @@ describe('GeneralSection reasoning effort', () => {
     mocks.fetchPreferences.mockResolvedValue({});
     mocks.selectedModelId = 'auto';
     mocks.thinking = { enabled: false, effort: 'medium' };
+    mocks.subscription = null;
   });
 
   function effortOptions(): string[] {
@@ -439,6 +443,23 @@ describe('GeneralSection reasoning effort', () => {
     expect(sent).toBeDefined();
     expect(screen.getByRole('combobox', { name: 'Reasoning effort' })).toHaveValue(sent);
     expect(effortOptions()).not.toContain('none');
+  });
+
+  it('names the most the plan allows for a level picked above it', () => {
+    const [model] = getModels().flatMap(({ id }) => {
+      const picked = getEffortLadder(id, 'free').gated[0];
+      const allowed = clampEffortToEntitlement(id, picked, 'free');
+      return picked && allowed !== getEffortLadder(id, 'free').defaultEffort
+        ? [{ id, picked, allowed }]
+        : [];
+    });
+    if (!model) throw new Error('the catalog has no model that starts below what Free allows');
+    mocks.selectedModelId = model.id;
+    mocks.thinking = { enabled: true, effort: model.picked };
+    mocks.subscription = { tier: 'free' };
+    render(<GeneralSection />);
+
+    expect(screen.getByRole('combobox', { name: 'Reasoning effort' })).toHaveValue(model.allowed);
   });
 });
 

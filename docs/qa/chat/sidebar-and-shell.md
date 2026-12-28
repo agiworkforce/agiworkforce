@@ -261,7 +261,7 @@ First run: to confirm
 
 ### Pass
 
-Each change held after a reload, a failed one left the row as it was and said so, and deleting asked first. Shift Command O pressed while a name is written saves the name and opens a new chat, and the letters typed right after it stand in the message box, also on Slow.
+Each change held after a reload, a failed one left the row as it was and said so, and deleting asked first. Shift Command O pressed while a name is written saves the name and opens a new chat, and the letters typed right after it stand in the message box, also on Slow and when New chat is chosen a second time before its page is there.
 
 ### Fail
 

@@ -16,6 +16,8 @@ interface TypedAhead {
 }
 
 let current: TypedAhead | null = null;
+/** What a press let go of, until it is over: a press on New chat asks for the box again. */
+let letGoByPress = '';
 
 function takesTheKeyboard(): boolean {
   return (
@@ -26,8 +28,10 @@ function takesTheKeyboard(): boolean {
 
 export function catchTypedAhead(label: string): void {
   if (typeof document === 'undefined' || !takesTheKeyboard()) return;
+  const before = current ? current.field.value : letGoByPress;
   current?.stop();
   const field = document.createElement('textarea');
+  field.value = before;
   field.setAttribute('aria-label', label);
   Object.assign(field.style, {
     position: 'fixed',
@@ -75,10 +79,24 @@ export function catchTypedAhead(label: string): void {
     },
     { signal },
   );
-  window.addEventListener('pointerdown', stop, { capture: true, signal });
+  const letGo = (): void => {
+    letGoByPress = field.value;
+    stop();
+    const forget = (): void => {
+      window.removeEventListener('pointerup', forget, true);
+      window.removeEventListener('pointercancel', forget, true);
+      setTimeout(() => {
+        letGoByPress = '';
+      });
+    };
+    window.addEventListener('pointerup', forget, true);
+    window.addEventListener('pointercancel', forget, true);
+  };
+  window.addEventListener('pointerdown', letGo, { capture: true, signal });
   document.body.append(field);
   current = { field, stop };
   field.focus({ preventScroll: true });
+  field.setSelectionRange(before.length, before.length);
 }
 
 /** What was written since, or null when nobody asked for a new chat from another page. */
