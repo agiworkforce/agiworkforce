@@ -33,7 +33,7 @@ two-face = { version = "=0.4.5", default-features = false, features = ["syntect-
 uuid = { version = "1", features = ["v4", "v5"] }
 url = "2"
 
-notify-rust = "=4.19.0"
+notify-rust = "=4.19.1"
 auto-launch = { version = "=0.6.1", optional = true }
 global-hotkey = "=0.8.0"
 
