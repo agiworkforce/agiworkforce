@@ -2980,6 +2980,16 @@ function announceUpdateReady(version: string): void {
   notification.show();
 }
 
+function announceKeptOutOfTrash(folder: string): void {
+  if (!Notification.isSupported()) return;
+  const notification = createNativeNotification({
+    title: 'An earlier version is not in the Trash',
+    body: `The Trash did not take it, so ${PRODUCT_NAMES.desktop} keeps it and tries again at its next start. Click to see it.`,
+  });
+  notification.on('click', () => void shell.openPath(folder));
+  notification.show();
+}
+
 async function checkForCloudUpdate(): Promise<void> {
   let prompt: DesktopUpdatePrompt;
   try {
@@ -3207,9 +3217,11 @@ if (!hasSingleInstanceLock) {
     });
     const toTrash = (copy: string) => shell.trashItem(copy);
     configurePreviousVersions(toTrash);
+    const earlierVersions = path.join(app.getPath('userData'), 'earlier-versions');
     void configureCommandVersions({
-      folder: path.join(app.getPath('userData'), 'earlier-versions'),
+      folder: earlierVersions,
       trash: toTrash,
+      notTaken: () => announceKeptOutOfTrash(earlierVersions),
     });
     configureBrowserPane({ emit: (state) => sendRuntimeEvent({ kind: 'browser-pane', state }) });
     configureAgiCode({

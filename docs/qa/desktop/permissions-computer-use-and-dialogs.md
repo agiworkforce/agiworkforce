@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 Every window in which the program itself asks before a page or an agent may read a folder, run a command, use the screen, listen, or act in Chrome, and the permissions of macOS behind them. The settings with the same names are in `desktop/desktop-settings.md`.
 
@@ -12,7 +12,7 @@ Every window in which the program itself asks before a page or an agent may read
 
 - `dialog:web/local-folder-attach`, `dialog:web/local-command`, `panel:web/local-access-section`, `native-dialog:desktop/dispatcher-pick-root`
 - `native-dialog:desktop/native-surface-native-message-text`, `native-dialog:desktop/dispatcher-shell-approval-dialog`, `native-dialog:desktop/dispatcher-write-shell-policy-with-consent`, `native-dialog:desktop/dispatcher-approve-shell-input`
-- `native-dialog:desktop/dispatcher-confirm-clear-refusal`, `native-dialog:desktop/workspace-drop-handle-workspace-drop`, `native-dialog:desktop/permission-manager-tell-answer-not-saved`
+- `native-dialog:desktop/dispatcher-confirm-clear-refusal`, `native-dialog:desktop/workspace-drop-handle-workspace-drop`, `native-dialog:desktop/permission-manager-tell-answer-not-saved`, `notification:desktop/main-announce-kept-out-of-trash`
 - `panel:web/computer-use-control-bar`, `native-dialog:desktop/dispatcher-confirm-computer-run`, `notification:desktop/computer-use-session-announce`, `native-dialog:desktop/computer-use-steps-review-screen-step`
 - `native-dialog:desktop/computer-use-steps-confirm-hand-back`, `native-dialog:desktop/quit-guard-revoke-computer-use-prompt`, `outside:macos/screen-recording-permission`, `outside:macos/accessibility-permission`
 - `native-dialog:desktop/screenshot-warn-if-screen-capture-blocked`, `notification:desktop/screenshot-notify`, `notification:desktop/voice-dictation-notify`, `notification:desktop/main-dictation-elsewhere`
@@ -35,7 +35,7 @@ A "question of the program" is drawn by macOS over the window. The first button 
 
 ## Flow DESK-PERM-01: Give a folder, attach from it and run a command
 
-Covers: `dialog:web/local-folder-attach`, `dialog:web/local-command`, `panel:web/local-access-section`, `native-dialog:desktop/dispatcher-pick-root`, `native-dialog:desktop/native-surface-native-message-text`, `native-dialog:desktop/dispatcher-shell-approval-dialog`, `native-dialog:desktop/dispatcher-write-shell-policy-with-consent`, `native-dialog:desktop/dispatcher-approve-shell-input`, `native-dialog:desktop/dispatcher-confirm-clear-refusal`, `native-dialog:desktop/workspace-drop-handle-workspace-drop`, `native-dialog:desktop/permission-manager-tell-answer-not-saved`
+Covers: `dialog:web/local-folder-attach`, `dialog:web/local-command`, `panel:web/local-access-section`, `native-dialog:desktop/dispatcher-pick-root`, `native-dialog:desktop/native-surface-native-message-text`, `native-dialog:desktop/dispatcher-shell-approval-dialog`, `native-dialog:desktop/dispatcher-write-shell-policy-with-consent`, `native-dialog:desktop/dispatcher-approve-shell-input`, `native-dialog:desktop/dispatcher-confirm-clear-refusal`, `native-dialog:desktop/workspace-drop-handle-workspace-drop`, `native-dialog:desktop/permission-manager-tell-answer-not-saved`, `notification:desktop/main-announce-kept-out-of-trash`
 
 First run: to confirm
 
@@ -71,7 +71,7 @@ First run: to confirm
 | 20 | Click "Run" | A question of the program "Allow AGI Desktop to run commands in" the folder, called a high-impact permission, with "Deny" and "Allow this session" only | 10 s |
 | 21 | Click "Allow this session" | A second question "Run ls in this folder?" that shows the folder and the command, says "AGI Desktop keeps no earlier version of a file this command changes or removes.", a box "Allow network access for this command" without a tick, "Cancel" and "Run once" | 10 s |
 | 22 | Click "Run once" | "Running…", then the names of the files and "Finished in" with a time | 15 s |
-| 23 | Type `sh -c "echo new > inner/deep.txt"` in "Command" in place of the old words | The words are there | 3 s |
+| 23 | Type `sh -c "echo new > $PWD/inner/deep.txt"` in "Command" in place of the old words | The words are there | 3 s |
 | 24 | Click "Run" | The question "Run sh in this folder?". It says that the earlier version of what the command names goes to the Trash, and that none is kept of anything else it changes | 10 s |
 | 25 | Click "Run once" | "Finished in" with a time | 15 s |
 | 26 | Click the Trash in the Dock | "deep (before AGI Desktop command" with the time and ".txt"; the old word "inner" is in it. Leave it there | 10 s |
@@ -88,7 +88,7 @@ First run: to confirm
 | 37 | Click "Cancel" | "inner" is not in the list "Folders" | 5 s |
 | 38 | Drag your home folder from Finder onto the window | The same question for your home folder | 5 s |
 | 39 | Click "Approve folder" | A second window says that this location cannot be approved, with "OK". The folder is not listed | 10 s |
-| 40 | Look for two more things | BLOCKED: typing into a program that runs asks "Let AGI type this into …?" with "Cancel" and "Type it", but no line of the test model starts one without the folder's own number. "Allow local models" shows only in an older program. On a PC without a sandbox a command asks "Run … in this folder with no sandbox?" with "Run without a sandbox" | 2 s |
+| 40 | Look for three more things | BLOCKED: typing into a program that runs asks "Let AGI type this into …?" with "Cancel" and "Type it", but no line of the test model starts one without the folder's own number. "Allow local models" shows only in an older program. On a PC without a sandbox a command asks "Run … in this folder with no sandbox?" with "Run without a sandbox". The notification "An earlier version is not in the Trash" with "The Trash did not take it, so AGI Desktop keeps it and tries again at its next start. Click to see it." shows only when the Trash of macOS refuses a file | 2 s |
 
 ### Edge cases
 

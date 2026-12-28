@@ -643,7 +643,7 @@ describe('dispatch, local command gating', () => {
             command: 'npm install',
             cwd: root.path,
             sandboxed,
-            named: { files: [], partly: false },
+            named: { files: [], partly: false, unfollowed: false },
           }),
       );
       return dispatch(window, 'shell_run', {
@@ -2648,7 +2648,7 @@ describe('the dialog a local command is approved in', () => {
     command,
     cwd: '/approved/project/src',
     sandboxed,
-    named: { files, partly: false },
+    named: { files, partly: false, unfollowed: false },
   });
   const MARKER = `Nothing below this line is ${PRODUCT_NAMES.desktop} speaking.`;
 

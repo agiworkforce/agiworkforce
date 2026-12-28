@@ -6528,6 +6528,42 @@
       ]
     },
     {
+      "id": "desktop-and-cli-command-earlier-versions-followed-names",
+      "doc": "desktop-and-cli",
+      "section": "Earlier versions of your files",
+      "kind": "prose",
+      "sentence": "A name the command only works out as it runs, such as one behind another variable, is not followed.",
+      "implementation": [
+        "apps/desktop/electron/runtime/commandVersions.ts#filesNamedByCommand",
+        "apps/desktop/electron/runtime/commandVersions.ts#earlierVersionsSentence"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/commandVersions.test.ts",
+          "name": "are followed through $PWD, $HOME and ~, and the rest behind a variable is said"
+        }
+      ]
+    },
+    {
+      "id": "desktop-and-cli-command-earlier-versions-kept-until-taken",
+      "doc": "desktop-and-cli",
+      "section": "Earlier versions of your files",
+      "kind": "prose",
+      "sentence": "If the Trash does not take an earlier version, AGI Desktop tells you, keeps it and tries again at its next start.",
+      "implementation": [
+        "apps/desktop/electron/runtime/commandVersions.ts#settleCommandVersions",
+        "apps/desktop/electron/runtime/commandVersions.ts#configureCommandVersions"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/commandVersions.test.ts",
+          "name": "go one by one when the Trash does not take them together, and what it refuses stays"
+        }
+      ]
+    },
+    {
       "id": "schedules-project-deletion-ends-waiting-run",
       "doc": "schedules-and-triggers",
       "section": "Editing and deleting",

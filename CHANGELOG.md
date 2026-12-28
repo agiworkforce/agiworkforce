@@ -122,7 +122,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Changed
 
-- When a command of a chat changes or removes a file it names, the earlier version goes to the Trash. The question before a command says when none is kept.
+- When a command of a chat changes or removes a file it names, the earlier version goes to the Trash. The question before a command says when none is kept, and when it cannot follow a name. If the Trash does not take an earlier version, the app tells you, keeps it and tries again at its next start.
 - Stop Agents, in the menu bar and with its keys, also stops chats, Work tasks and cloud coding turns, in every window and also when you left, reloaded or closed their page. It says what it stopped, and never ends a run that another window or your phone started.
 - Quitting, updating or clearing the cache asks first while computer use or a local command is running. The question comes to the front, and computer use waits for your answer.
 - A page in the browser pane can no longer save a file without asking you where to put it. The question says who asks and where the file comes from.

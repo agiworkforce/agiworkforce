@@ -1156,6 +1156,15 @@ describe('keeping what an overwrite replaced', () => {
     );
   });
 
+  it('writes to a file whose name leaves no room for the words after it', async () => {
+    const name = `${'l'.repeat(240)}.txt`;
+    await fs.writeFile(path.join(root.path, name), 'old\n');
+    await writeTextFile(root, name, 'new\n');
+    expect(await fs.readFile(path.join(root.path, name), 'utf8')).toBe('new\n');
+    expect(kept).toMatchObject([{ text: 'old\n' }]);
+    expect(kept[0]?.name).toMatch(/^l+ \(before .+ edit .+\)\.txt$/);
+  });
+
   it('keeps the previous text of an edit too', async () => {
     await fs.writeFile(path.join(root.path, 'edit.txt'), 'alpha beta\n');
     await editTextFile(root, 'edit.txt', 'beta', 'gamma', false);
