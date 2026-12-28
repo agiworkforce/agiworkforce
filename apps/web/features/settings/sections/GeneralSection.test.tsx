@@ -473,7 +473,6 @@ describe('GeneralSection reasoning effort', () => {
       listAutoModelKeys({
         selection: 'auto',
         subscriptionTier: tier,
-        trustMode: 'managed_cloud',
         runtimeProfileId: 'web/cloud-chat',
       }).filter((id) => getEffortLadder(id, tier).levels.length > 0);
     const sentTo = (tier: string, picked: Effort) =>

@@ -499,7 +499,6 @@ function autoEffortFor(
   const modelIds = listAutoModelKeys({
     selection,
     subscriptionTier: tier,
-    trustMode: 'managed_cloud',
     runtimeProfileId: 'web/cloud-chat',
   });
   const ladder = getEffortLadderAcross(modelIds, tier);

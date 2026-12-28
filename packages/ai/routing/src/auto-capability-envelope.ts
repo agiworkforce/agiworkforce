@@ -138,13 +138,16 @@ function chatDecisions(request: AutoCapabilityEnvelopeRequest): SelectedAutoRout
 }
 
 /**
- * Every model a chat on Auto may be answered by: the one selected for each task, and those a turn
- * moves to when that one does not answer. Empty when Auto resolves to nothing for this caller.
+ * Every model a chat on Auto may be answered by on Managed Cloud: the one selected for each task,
+ * and those a turn moves to when that one does not answer. Empty when Auto resolves to nothing for
+ * this caller. It describes Auto to a person; no model is called on it.
  */
-export function listAutoModelKeys(request: AutoCapabilityEnvelopeRequest): readonly string[] {
+export function listAutoModelKeys(
+  request: Omit<AutoCapabilityEnvelopeRequest, 'trustMode'>,
+): readonly string[] {
   return [
     ...new Set(
-      chatDecisions(request).flatMap((decision) => [
+      chatDecisions({ ...request, trustMode: 'managed_cloud' }).flatMap((decision) => [
         decision.modelKey,
         ...decision.fallbacks
           .filter((fallback) => !isMediaHarness(fallback.harnessId))
