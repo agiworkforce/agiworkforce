@@ -30,6 +30,8 @@ export interface UseVoiceConversationOptions {
   pttMode?: boolean;
   hapticsEnabled: boolean;
   sendMessage: (text: string) => Promise<string | null | undefined>;
+  /** Why the message that was sent last has no answer, when the server refused it. */
+  whyUnanswered?: () => Promise<string | null>;
   speechOwner: VoiceOutputOwner | null;
   speechOptions?: VoiceOutputOptions;
   onCaptureError?: (err: unknown) => void;
@@ -140,7 +142,9 @@ export function useVoiceConversation(options: UseVoiceConversationOptions) {
     if (turnInFlightRef.current === turn) turnInFlightRef.current = null;
     if (!current()) return true;
     if (!aiResponse?.trim()) {
-      setTranscriptPreview('Sent to chat.');
+      const refusal = await turnOptions.whyUnanswered?.();
+      if (!current()) return true;
+      setTranscriptPreview(refusal ?? 'Sent to chat.');
       setPhase('idle');
       setAudioLevel(0);
       return true;

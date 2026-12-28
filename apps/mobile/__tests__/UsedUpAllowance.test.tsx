@@ -285,7 +285,7 @@ function seedChat(model: string): void {
   });
 }
 
-it('says so for a recording whose chat is there and whose message is refused', async () => {
+function refuseEveryMessageOfANewChat(): void {
   mockFetch.mockImplementation(async (url, init) =>
     String(url).endsWith('/api/chat/conversations') && init?.method === 'POST'
       ? Response.json({
@@ -304,11 +304,33 @@ it('says so for a recording whose chat is there and whose message is refused', a
         })
       : usedUp(MESSAGES_USED_UP, 'free_daily_message_limit_reached'),
   );
+}
+
+it('says so for a recording whose chat is there and whose message is refused', async () => {
+  refuseEveryMessageOfANewChat();
   const screen = render(<VoiceScreen />);
 
   expect(await screen.findByText(`${MESSAGES_USED_UP}.`, {}, { timeout: 5_000 })).toBeTruthy();
   expect(screen.getByText('recorded request')).toBeTruthy();
   expect(screen.queryByText('Retry sending')).toBeNull();
+});
+
+it('says so for words sent on the voice page, not that they were sent', async () => {
+  refuseEveryMessageOfANewChat();
+  const screen = render(<VoiceScreen />);
+  await screen.findByText(`${MESSAGES_USED_UP}.`, {}, { timeout: 5_000 });
+
+  fireEvent.changeText(screen.getByLabelText('Type a message'), 'typed request');
+  fireEvent.press(screen.getByLabelText('Send typed message'));
+
+  await waitFor(
+    () =>
+      expect(screen.getByTestId('voice-transcript-preview').props.children).toBe(
+        `${MESSAGES_USED_UP}.`,
+      ),
+    { timeout: 5_000 },
+  );
+  expect(screen.queryByText('Sent to chat.')).toBeNull();
 });
 
 it('says on a retry that the messages of the day are used up, and keeps the answer', async () => {

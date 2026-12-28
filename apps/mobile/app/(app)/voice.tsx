@@ -296,22 +296,24 @@ function VoiceCompanion() {
     },
     [getConversationId, modelForSend, sendMessage],
   );
+  const refusalOfSession = useCallback(
+    async () => refusalOfChat((await conversationPromiseRef.current?.catch(() => null)) ?? null),
+    [],
+  );
   const sendRecording = useCallback(
     async (text: string, signal?: AbortSignal): Promise<FileSendFailure | null> => {
-      const refusal = async () =>
-        refusalOfChat((await conversationPromiseRef.current?.catch(() => null)) ?? null);
       try {
         if (await sendVoiceMessage(text, signal)) return null;
-        const reason = await refusal();
+        const reason = await refusalOfSession();
         return reason ? { reason, canResend: false } : null;
       } catch (error) {
         return {
-          reason: planLimitMessage(error) ?? (await refusal()) ?? FILE_NOT_SENT,
+          reason: planLimitMessage(error) ?? (await refusalOfSession()) ?? FILE_NOT_SENT,
           canResend: true,
         };
       }
     },
-    [sendVoiceMessage],
+    [refusalOfSession, sendVoiceMessage],
   );
   const latestSendRecording = useRef(sendRecording);
   useEffect(() => {
@@ -339,6 +341,7 @@ function VoiceCompanion() {
     pttMode,
     hapticsEnabled,
     sendMessage: sendVoiceMessage,
+    whyUnanswered: refusalOfSession,
     speechOwner,
     speechOptions: speechSettings(),
     onCaptureError: (err) => showVoiceCaptureFailureAlert(err, showCaptureNotice),
