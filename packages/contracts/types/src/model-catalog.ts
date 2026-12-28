@@ -2989,15 +2989,19 @@ export function splitEffortsByEntitlement(
   return { allowed, gated, cap };
 }
 
+/** The picked level, or the next one down the plan and the model allow, or the lowest there is. */
 export function clampEffortToEntitlement(
   modelId: string | null | undefined,
   requested: Effort | undefined,
   tier: string | null | undefined,
 ): Effort | undefined {
   if (!requested) return requested;
-  const { allowed, cap } = splitEffortsByEntitlement(getModelReasoning(modelId), tier);
+  const { allowed } = splitEffortsByEntitlement(getModelReasoning(modelId), tier);
   if (allowed.length === 0 || allowed.includes(requested)) return requested;
-  return cap ?? allowed[allowed.length - 1];
+  const levels = EFFORT_LADDER.filter((effort) => allowed.includes(effort));
+  const ceiling = EFFORT_LADDER.indexOf(requested);
+  const within = levels.filter((effort) => EFFORT_LADDER.indexOf(effort) <= ceiling);
+  return within[within.length - 1] ?? levels[0];
 }
 
 export interface ReasoningDepthIndicator {

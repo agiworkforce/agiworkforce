@@ -2,6 +2,7 @@ import {
   getModelMetadataById,
   getModelReasoning,
   getProviderOffering,
+  clampEffortToEntitlement,
   splitEffortsByEntitlement,
   type ModelReasoning,
 } from './model-catalog';
@@ -106,6 +107,48 @@ export function getEffortLadder(
   planTier: string | null | undefined,
 ): EffortLadder {
   return effortLadderFor(getModelReasoning(modelId), planTier);
+}
+
+/**
+ * The ladder of a choice that any of several models may answer, such as Auto: a stop is offered
+ * when the plan sends it to at least one of them, and locked when it keeps it from all of them.
+ */
+export function getEffortLadderAcross(
+  modelIds: readonly string[],
+  planTier: string | null | undefined,
+): EffortLadder {
+  const ladders = modelIds
+    .map((modelId) => getEffortLadder(modelId, planTier))
+    .filter((ladder) => ladder.levels.length > 0);
+  const levels = EFFORT_ORDER.filter((effort) =>
+    ladders.some((ladder) => ladder.levels.includes(effort)),
+  );
+  const gated = EFFORT_ORDER.filter(
+    (effort) => !levels.includes(effort) && ladders.some((ladder) => ladder.gated.includes(effort)),
+  );
+  const starts = new Set(ladders.map((ladder) => ladder.defaultEffort));
+  return { levels, gated, defaultEffort: starts.size === 1 ? [...starts][0] : undefined };
+}
+
+/**
+ * The levels those models run at for one picked stop, lowest first. With nothing picked no effort
+ * is sent, so each runs at the default of its provider.
+ */
+export function getEffortsSentAcross(
+  modelIds: readonly string[],
+  requested: Effort | undefined,
+  planTier: string | null | undefined,
+): readonly Effort[] {
+  const sent = new Set(
+    modelIds
+      .filter((modelId) => getEffortLadder(modelId, planTier).levels.length > 0)
+      .map((modelId) =>
+        requested
+          ? clampEffortToEntitlement(modelId, requested, planTier)
+          : getModelReasoning(modelId).defaultEffort,
+      ),
+  );
+  return EFFORT_ORDER.filter((effort) => sent.has(effort));
 }
 
 /** The picked stop when the ladder offers it, otherwise the ladder's default. */

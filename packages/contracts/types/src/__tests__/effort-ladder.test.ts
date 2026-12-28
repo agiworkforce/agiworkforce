@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { EFFORT_LABEL, isEffort } from '../design-system/effort';
-import { listCanonicalModels, splitEffortsByEntitlement } from '../model-catalog';
+import {
+  clampEffortToEntitlement,
+  listCanonicalModels,
+  splitEffortsByEntitlement,
+} from '../model-catalog';
 import {
   describeEffortStop,
   effortLadderFor,
   getEffortLadder,
+  getEffortLadderAcross,
+  getEffortsSentAcross,
   resolveEffortOnLadder,
 } from '../reasoning-settings';
 
@@ -77,5 +83,59 @@ describe('the shared effort ladder', () => {
     const full = { ...ladder, defaultEffort: 'low' as const };
     expect(describeEffortStop(full, 'medium')).toBe('medium, 2 of 3');
     expect(describeEffortStop(full, undefined)).toBe('');
+  });
+});
+
+describe('the level a plan sends for a picked one', () => {
+  it('is never above the picked one, unless the model has nothing lower', () => {
+    for (const model of models) {
+      for (const tier of ['free', 'premium']) {
+        const { levels } = getEffortLadder(model.id, tier);
+        if (levels.length === 0) continue;
+        for (const picked of order.filter(isEffort)) {
+          const sent = clampEffortToEntitlement(model.id, picked, tier)!;
+          expect(levels, `${model.id} ${picked}`).toContain(sent);
+          if (order.indexOf(sent) > order.indexOf(picked)) {
+            expect(sent, `${model.id} ${picked}`).toBe(levels[0]);
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('one ladder over the models that may answer', () => {
+  const withLevels = models.filter((model) => getEffortLadder(model.id, 'free').levels.length > 0);
+  const ids = withLevels.map((model) => model.id);
+
+  it('offers what one of them gets and locks what the plan keeps from all', () => {
+    const ladder = getEffortLadderAcross(ids, 'free');
+    const own = ids.map((id) => getEffortLadder(id, 'free'));
+    for (const effort of order.filter(isEffort)) {
+      const offered = own.some(({ levels }) => levels.includes(effort));
+      expect(ladder.levels.includes(effort), effort).toBe(offered);
+      expect(ladder.gated.includes(effort), effort).toBe(
+        !offered && own.some(({ gated }) => gated.includes(effort)),
+      );
+    }
+  });
+
+  it('is the ladder of the model when there is one, and empty without levels', () => {
+    expect(getEffortLadderAcross([ids[0]!], 'free')).toEqual(getEffortLadder(ids[0], 'free'));
+    expect(getEffortLadderAcross(['not-in-the-catalog'], 'free').levels).toEqual([]);
+    expect(getEffortsSentAcross(['not-in-the-catalog'], 'high', 'free')).toEqual([]);
+  });
+
+  it('names each level those models run at once, lowest first', () => {
+    for (const picked of [undefined, 'none', 'max'] as const) {
+      const expected = new Set(
+        withLevels.map(({ id, reasoning }) =>
+          picked ? clampEffortToEntitlement(id, picked, 'free') : reasoning?.defaultEffort,
+        ),
+      );
+      expect(getEffortsSentAcross(ids, picked, 'free')).toEqual(
+        order.filter((effort) => isEffort(effort) && expected.has(effort)),
+      );
+    }
   });
 });

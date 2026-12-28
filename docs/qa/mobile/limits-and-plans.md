@@ -92,7 +92,7 @@ First run: to confirm
 
 The warning and limit say the truth about the plan, and no screen offers to sell anything.
 
-A Free account that has started its 100 chats of the day reads "Free accounts can start 100 conversations a day, and today’s are used up. Start more after midnight UTC." with "Resets in " a time, on the start page, for a voice chat, a photo, a scan and a task. An answer asked for again when the 1,000 messages of the day are used up says so above the message box and stays on the screen. "You are going a little fast" or the word "upgrade" there is FAIL.
+A Free account that has started its 100 chats of the day reads "Free accounts can start 100 conversations a day, and today’s are used up. Start more after midnight UTC." with "Resets in " a time, on the start page, for a voice chat, a photo, a scan and a task. An answer asked for again when the 1,000 messages of the day are used up says so above the message box and stays on the screen. A recording handed over with "Transcribe with AGI" says so under its words, and "Continue in a new chat" on a chat shared with you says so with "No new conversation was kept." or "The partial copy is still in your chats". "You are going a little fast" or the word "upgrade" there is FAIL.
 
 ### Fail
 
