@@ -6550,7 +6550,7 @@
       "doc": "desktop-and-cli",
       "section": "Earlier versions of your files",
       "kind": "prose",
-      "sentence": "If the Trash does not take an earlier version, AGI Desktop tells you, keeps it and tries again at its next start.",
+      "sentence": "If the Trash does not take an earlier version, AGI Desktop tells you, keeps it and tries again when you open the app.",
       "implementation": [
         "apps/desktop/electron/runtime/commandVersions.ts#settleCommandVersions",
         "apps/desktop/electron/runtime/commandVersions.ts#configureCommandVersions"

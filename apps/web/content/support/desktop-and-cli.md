@@ -44,7 +44,7 @@ another variable, is not followed. Files in `.git` and `node_modules`, and more 
 
 The question before a command runs says whether an earlier version is kept. If the
 Trash does not take an earlier version, AGI Desktop tells you, keeps it and tries
-again at its next start. Until then it is in `earlier-versions`, in the data folder
+again when you open the app. Until then it is in `earlier-versions`, in the data folder
 that **Settings**, **Storage** shows. Keep important work in Git or a backup as well.
 
 ## Managed cloud from developer surfaces
