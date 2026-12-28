@@ -13,13 +13,12 @@ import {
   type KeysetCursor,
 } from '@/lib/identity/pagination';
 import {
+  FINISHED_TICKET_STATUSES,
   SUPPORT_DESK_PAGE_SIZE,
   SUPPORT_DESK_VIEWS,
-  supportConversationStatus,
   type SupportCaseEvent,
   type SupportCaseNote,
   type SupportConversationListState,
-  type SupportConversationStoredStatus,
   type SupportDeskCase,
   type SupportDeskCaseRow,
   type SupportDeskConversationView,
@@ -724,8 +723,12 @@ export async function listAssignableStaff(db: Db): Promise<SupportDeskPerson[]> 
 
 // --- Conversations -----------------------------------------------------------------
 
-/** What `supportConversationStatus` reads as active, so a list and its labels agree. */
-const OPEN_CONVERSATION_SQL = `s.status in ('active', 'waiting', 'connected')`;
+/**
+ * What `supportConversationStatus` reads as active, unless its case is finished: closing a case
+ * leaves the conversation open for the customer to write again, and nobody answers it until then.
+ */
+const OPEN_CONVERSATION_SQL = `(s.status in ('active', 'waiting', 'connected')
+  and coalesce(t.status, '') not in (${FINISHED_TICKET_STATUSES.map((status) => `'${status}'`).join(', ')}))`;
 
 const CONVERSATION_STATE_SQL: Record<SupportConversationListState, string> = {
   active: OPEN_CONVERSATION_SQL,
@@ -753,7 +756,7 @@ export async function listStaffConversations(
       reference_id: string;
       title: string | null;
       handler: SupportStaffLiveConversationEntry['handler'];
-      status: SupportConversationStoredStatus;
+      open: boolean;
       ticket_id: string | null;
       last_body: string | null;
       last_author: SupportStaffLiveConversationEntry['lastMessageAuthor'];
@@ -763,7 +766,8 @@ export async function listStaffConversations(
       message_seq: string | number;
     }
   >(
-    `select s.id, s.reference_id, s.title, s.handler, s.status, s.owner_user_id as user_id,
+    `select s.id, s.reference_id, s.title, s.handler, ${OPEN_CONVERSATION_SQL} as open,
+            s.owner_user_id as user_id,
             p.display_name as customer_display_name, coalesce(s.contact_email, p.email) as email,
             p.email as account_email,
             (s.owner_user_id is null or ${accountOpenedSql('t', 's.id')}) as is_sender,
@@ -793,7 +797,7 @@ export async function listStaffConversations(
     referenceId: row.reference_id,
     title: row.title,
     handler: row.handler,
-    status: supportConversationStatus(row.status),
+    status: row.open ? 'active' : 'closed',
     customer: toCustomer(row, input.canSeeEmail, plans),
     ticketId: row.ticket_id,
     lastMessagePreview: preview(row.last_body),

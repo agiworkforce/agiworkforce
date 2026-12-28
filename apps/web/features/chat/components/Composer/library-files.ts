@@ -14,11 +14,13 @@ import {
 import {
   LIBRARY_DEFAULT_SORT,
   isLibraryManagedItem,
+  planLimitOfResponse,
+  planLimitSentence,
   type LibraryItem,
   type LibraryListResponse,
+  type PlanLimitRefusal,
 } from '@agiworkforce/cloud-contracts';
-import { z } from 'zod';
-import { formatUsageResetIn, inAppPath, type GeneratedFileKind } from '@agiworkforce/types';
+import { inAppPath, type GeneratedFileKind } from '@agiworkforce/types';
 import { iconKindFor } from '@agiworkforce/unified-chat';
 import { httpStatusMessage } from '@/lib/user-error-message';
 import { rememberLibraryAsset } from '@features/chat/services/chat-attachment-upload';
@@ -82,27 +84,15 @@ export async function fetchRecentLibraryFiles(
   return body.items ?? [];
 }
 
-const LibraryFileLimitBodySchema = z.object({
-  error: z.object({
-    message: z.string().trim().min(1),
-    details: z.object({ resetsAt: z.string().datetime({ offset: true }) }),
-  }),
-});
-
-export interface LibraryFileLimit {
-  reason: string;
-  resetsAt: string;
-}
-
 export class LibraryFileError extends Error {
   readonly status: number;
   readonly retryAfterSeconds: number | null;
-  readonly limit: LibraryFileLimit | null;
+  readonly limit: PlanLimitRefusal | null;
 
   constructor(
     status: number,
     retryAfterSeconds: number | null,
-    limit: LibraryFileLimit | null = null,
+    limit: PlanLimitRefusal | null = null,
   ) {
     super(libraryFileErrorMessage(status, retryAfterSeconds, limit));
     this.name = 'LibraryFileError';
@@ -115,16 +105,13 @@ export class LibraryFileError extends Error {
 function libraryFileErrorMessage(
   status: number,
   retryAfterSeconds: number | null,
-  limit: LibraryFileLimit | null,
+  limit: PlanLimitRefusal | null,
 ): string {
   // The files route answers a plain fetch of a file above the inline limit with 413, and every
   // composer entry point (the plus menu, the @ mention) reads the bytes with one, so
   // the refusal says what to do instead of reading as a failure that a retry could fix.
   if (status === PAYLOAD_TOO_LARGE_STATUS) return LIBRARY_FILE_TOO_LARGE_MESSAGE;
-  if (limit) {
-    const reset = formatUsageResetIn(limit.resetsAt);
-    return reset ? `${limit.reason} ${reset}.` : limit.reason;
-  }
+  if (limit) return planLimitSentence(limit);
   if (status === 429 && retryAfterSeconds !== null) {
     const unit = retryAfterSeconds === 1 ? 'second' : 'seconds';
     return `You are going a little fast. Try again in ${retryAfterSeconds} ${unit}.`;
@@ -139,16 +126,6 @@ function parseRetryAfterSeconds(header: string | null): number | null {
   return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null;
 }
 
-async function readLibraryFileLimit(response: Response): Promise<LibraryFileLimit | null> {
-  try {
-    const parsed = LibraryFileLimitBodySchema.safeParse(await response.json());
-    if (!parsed.success) return null;
-    return { reason: parsed.data.error.message, resetsAt: parsed.data.error.details.resetsAt };
-  } catch {
-    return null;
-  }
-}
-
 export async function libraryItemToFile(item: LibraryItem): Promise<File> {
   const path = inAppPath(item.uri);
   if (!path) throw new Error(COMPOSER_FILES_ATTACH_FAILED_COPY);
@@ -157,7 +134,7 @@ export async function libraryItemToFile(item: LibraryItem): Promise<File> {
     throw new LibraryFileError(
       response.status,
       parseRetryAfterSeconds(response.headers.get('Retry-After')),
-      response.status === 429 ? await readLibraryFileLimit(response) : null,
+      await planLimitOfResponse(response),
     );
   }
   const blob = await response.blob();

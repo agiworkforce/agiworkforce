@@ -36,6 +36,7 @@ import {
   type BrowserAccount,
 } from '../lib/browser-account';
 import { markConversationSeen, markOwnRowsSeen } from '../lib/last-seen';
+import { clearPendingConversationId, pendingConversationId } from '../lib/written-here';
 import { useShownAccount } from './useShownAccount';
 
 export type OutgoingStatus = 'sending' | 'failed';
@@ -54,8 +55,8 @@ interface WrittenMessage extends OutgoingMessage {
 
 /**
  * What of the unsent messages stays when `now` has the browser. Another account's words go, and so
- * do words of which nobody can tell whose they are. A visitor who signs in takes theirs along, and
- * a session that ended leaves them for its return.
+ * do words of which nobody can tell whose they are. A visitor who signs in takes theirs along. With
+ * the end of a session the messenger forgets them all itself.
  */
 function unsentFor(now: Asker, items: WrittenMessage[]): WrittenMessage[] {
   if (now.account == null || items.every((item) => item.author.account === now.account)) {
@@ -143,8 +144,6 @@ export function nextPollDelay({
   return failures > 0 ? Math.min(MAX_FAILURE_BACKOFF_MS, base * 2 ** failures) : base;
 }
 
-const PENDING_CREATE_KEY = 'agi.support.pending-conversation.v1';
-
 function mergeMessages(
   current: readonly SupportMessageView[],
   incoming: readonly SupportMessageView[],
@@ -154,26 +153,6 @@ function mergeMessages(
   for (const message of current) bySeq.set(message.seq, message);
   for (const message of incoming) bySeq.set(message.seq, message);
   return [...bySeq.values()].sort((left, right) => left.seq - right.seq);
-}
-
-function pendingConversationId(): string {
-  try {
-    const existing = window.sessionStorage.getItem(PENDING_CREATE_KEY);
-    if (existing) return existing;
-    const created = newSupportClientId();
-    window.sessionStorage.setItem(PENDING_CREATE_KEY, created);
-    return created;
-  } catch {
-    return newSupportClientId();
-  }
-}
-
-function clearPendingConversationId(): void {
-  try {
-    window.sessionStorage.removeItem(PENDING_CREATE_KEY);
-  } catch {
-    // Storage blocked: the next start simply uses a new id.
-  }
 }
 
 export function useSupportThread({
@@ -394,7 +373,7 @@ export function useSupportThread({
       const pagePath = window.location.pathname;
       const created = await createSupportConversation(
         {
-          clientConversationId: pendingConversationId(),
+          clientConversationId: pendingConversationId(newSupportClientId),
           surface,
           productSurface: isDesktopHost() ? 'desktop' : 'web',
           ...(pagePath.length <= 500 ? { pagePath } : {}),

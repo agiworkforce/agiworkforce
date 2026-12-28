@@ -11,6 +11,7 @@ import type {
 
 /** As Next does: the hook follows the address, whoever changed it and however. */
 const ADDRESS_CHANGED = 'test:address-changed';
+const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock('next/navigation', async (importOriginal) => {
   const { useMemo, useSyncExternalStore } = await vi.importActual<ModuleReact>('react');
   const subscribe = (changed: () => void) => {
@@ -23,6 +24,7 @@ vi.mock('next/navigation', async (importOriginal) => {
   };
   return {
     ...(await importOriginal<ModuleNavigation>()),
+    useRouter: () => router,
     useSearchParams: () => {
       const search = useSyncExternalStore(subscribe, () => window.location.search);
       return useMemo(() => new URLSearchParams(search), [search]);
@@ -172,11 +174,11 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
 }
 
-function renderDesk() {
+function renderDesk(viewer = VIEWER) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <SupportDesk viewer={VIEWER} />
+      <SupportDesk viewer={viewer} />
     </QueryClientProvider>,
   );
 }
@@ -188,6 +190,7 @@ const openAt = (search: string) =>
 
 beforeEach(() => {
   window.sessionStorage.clear();
+  router.push.mockClear();
   for (const how of ['pushState', 'replaceState'] as const) {
     const original = window.history[how].bind(window.history);
     vi.spyOn(window.history, how).mockImplementation((...args) => {
@@ -424,6 +427,88 @@ describe('SupportDesk', () => {
       expect(within(question).getByText(said)).toBeInTheDocument();
     },
   );
+
+  it.each([
+    ['open', 'The customer sees that a named specialist from the support team has their case.'],
+    ['resolved', 'They have the case if it opens again. The customer is not told.'],
+    ['closed', 'They have the case if it opens again. The customer is not told.'],
+  ])(
+    'says what the customer is told when a case that is %s gets a person',
+    async (status, said) => {
+      const served = fetchMock.getMockImplementation() as (
+        url: string,
+        init?: RequestInit,
+      ) => Promise<Response>;
+      fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+        url === `/api/support/staff/tickets/${TICKET}`
+          ? json({ ...DETAIL, case: { ...DETAIL.case, status } })
+          : served(url, init),
+      );
+      renderDesk();
+      fireEvent.change(await screen.findByLabelText('Assignee'), {
+        target: { value: 'user_support' },
+      });
+      const question = await screen.findByRole('alertdialog');
+      expect(within(question).getByText(said)).toBeInTheDocument();
+    },
+  );
+
+  it.each(['resolved', 'closed'] as const)(
+    'says of a case that is %s neither that it waits nor who answers, and offers no handover',
+    async (status) => {
+      const served = fetchMock.getMockImplementation() as (
+        url: string,
+        init?: RequestInit,
+      ) => Promise<Response>;
+      let handler = 'human_requested';
+      fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+        if (url.startsWith('/api/support/staff/tickets?')) {
+          return json({ ...INBOX, cases: [{ ...ROW, status, handler }] });
+        }
+        return url === `/api/support/staff/tickets/${TICKET}`
+          ? json({
+              ...DETAIL,
+              case: { ...DETAIL.case, status, handler },
+              conversation: { ...DETAIL.conversation, handler },
+            })
+          : served(url, init);
+      });
+      const { unmount } = renderDesk();
+      expect(await screen.findByLabelText('Status')).toHaveValue(status);
+      await screen.findByRole('button', { name: /Casey/ });
+      expect(screen.queryByText('Waiting for a person')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Take over' })).toBeNull();
+      unmount();
+
+      handler = 'human';
+      renderDesk();
+      expect(await screen.findByLabelText('Status')).toHaveValue(status);
+      expect(screen.queryByText('Specialist answering')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Return to assistant' })).toBeNull();
+    },
+  );
+
+  it('says on an open case that it waits for a person, and offers to take it over', async () => {
+    renderDesk();
+    const row = await screen.findByRole('button', { name: /Casey/ });
+    expect(within(row).getByText('Waiting for a person')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Take over' })).toBeInTheDocument();
+    expect(screen.getAllByText('Waiting for a person')).toHaveLength(2);
+  });
+
+  it('spells a priority the same in the list, the case and the filter', async () => {
+    renderDesk();
+    const names = ['Low', 'Normal', 'High', 'Urgent'];
+    const optionsOf = (select: HTMLElement) =>
+      within(select)
+        .getAllByRole('option')
+        .map((option) => option.textContent);
+    const row = await screen.findByRole('button', { name: /Casey/ });
+    expect(within(row).getByText('Normal')).toBeInTheDocument();
+    expect(optionsOf(await screen.findByLabelText('Priority'))).toEqual(names);
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(optionsOf(screen.getAllByLabelText('Priority')[0]!)).toEqual(['Any', ...names]);
+  });
 
   it('marks a message that came through an emailed link', async () => {
     fetchMock.mockImplementation(async (url: string) => {
@@ -733,5 +818,27 @@ describe('SupportDesk', () => {
       expect(within(rail).getByRole('button', { name })).toBeTruthy();
       expect(within(select).getByRole('option', { name })).toBeTruthy();
     }
+  });
+
+  it('offers refund decisions in the rail and in the narrow-screen view list to who may read them', async () => {
+    openAt('');
+    const { unmount } = renderDesk({ ...VIEWER, isPlatformAdmin: true });
+    const rail = screen.getByRole('navigation', { name: 'Support views' });
+    const link = within(rail).getByRole('link', { name: 'Refund decisions' });
+    const select = await screen.findByLabelText('View');
+    const option = within(select).getByRole<HTMLOptionElement>('option', {
+      name: 'Refund decisions',
+    });
+    fireEvent.change(select, { target: { value: option.value } });
+    expect(router.push).toHaveBeenCalledWith(link.getAttribute('href'));
+    expect(window.location.search).toBe('');
+    unmount();
+
+    renderDesk();
+    expect(
+      within(await screen.findByLabelText('View')).queryByRole('option', {
+        name: 'Refund decisions',
+      }),
+    ).toBeNull();
   });
 });

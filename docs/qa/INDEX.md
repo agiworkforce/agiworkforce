@@ -8,7 +8,7 @@ Last updated: 2026-12-28
 
 Written by `node scripts/qa/write-index.mjs` from `scripts/qa/modules.json` and the code. Change those, not this file. How to run a file is in [README.md](README.md), how to write one in [TEMPLATE.md](TEMPLATE.md).
 
-167 files cover 3140 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
+167 files cover 3141 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
 
 ## Smoke path, 20 minutes
 
@@ -91,9 +91,9 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [schedules/schedules-list-and-form.md](schedules/schedules-list-and-form.md) | Scheduled tasks: create, edit, pause, run now, history | first | `premium` | needs sign-in | 7 | 106 | `apps/web/features/schedules/components`, `apps/web/app/chat/schedules` | 4 flows, 0 confirmed |
+| [schedules/schedules-list-and-form.md](schedules/schedules-list-and-form.md) | Scheduled tasks: create, edit, pause, run now, history | first | `premium` | needs sign-in | 7 | 105 | `apps/web/features/schedules/components`, `apps/web/app/chat/schedules` | 4 flows, 0 confirmed |
 | [settings/settings-window-and-search.md](settings/settings-window-and-search.md) | Settings window: open, move, search, save, links to a section | first | `free` | needs sign-in | 22 | 60 | `apps/web/features/settings/components`, `apps/web/app/settings/[section]` and 16 more | 3 flows, 0 confirmed |
-| [settings/general-appearance-keyboard.md](settings/general-appearance-keyboard.md) | General, Appearance, Keyboard, language | first | `free` | needs sign-in | 8 | 59 | `apps/web/features/settings/components`, `apps/web/features/settings/lib` and 1 more | 5 flows, 0 confirmed |
+| [settings/general-appearance-keyboard.md](settings/general-appearance-keyboard.md) | General, Appearance, Keyboard, language | first | `free` | needs sign-in | 8 | 60 | `apps/web/features/settings/components`, `apps/web/features/settings/lib` and 1 more | 5 flows, 0 confirmed |
 | [settings/personalization-and-memory.md](settings/personalization-and-memory.md) | Personalization, instructions, memory | first | `free`, `premium` | needs sign-in | 10 | 72 | `apps/web/features/settings/components`, `apps/web/features/settings/sections` and 4 more | 4 flows, 0 confirmed |
 | [settings/account-and-deletion.md](settings/account-and-deletion.md) | Account, email change, API keys, export, delete the account | first | `free`, `new`, `premium` | needs sign-in | 12 | 63 | `apps/web/features/settings/components`, `apps/web/app/settings/account` and 4 more | 5 flows, 0 confirmed |
 | [settings/security-and-second-factor.md](settings/security-and-second-factor.md) | Password, second factor, passkeys, sessions, advanced security | first | `free`, `new` | needs sign-in | 14 | 70 | `apps/web/features/account-security/components`, `apps/web/features/settings/components/Settings` and 5 more | 3 flows, 0 confirmed |
@@ -133,7 +133,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [public/trust-and-security.md](public/trust-and-security.md) | Trust, security, status of claims, accessibility, subprocessors, SLA | last | `none` | here | 7 | 104 | `apps/web/app/accessibility`, `apps/web/app/agent-permissions` and 5 more | 2 flows, 0 confirmed |
 | [public/legal.md](public/legal.md) | Terms, privacy, policies, archive, open source | last | `none` | here | 14 | 103 | `apps/web/app/legal/open-source`, `apps/web/app/acceptable-use` and 11 more | 2 flows, 0 confirmed |
 
-## Writer 5: 19 files, 321 parts, 1048 labels
+## Writer 5: 19 files, 321 parts, 1049 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -147,7 +147,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [messages/notifications.md](messages/notifications.md) | Notification bell, browser notifications, pushes | first | `premium` | needs sign-in | 42 | 26 | `apps/web/lib/services`, `apps/web/features/notifications/components` and 8 more | 4 flows, 0 confirmed |
 | [code/web-code-changes-and-share.md](code/web-code-changes-and-share.md) | AGI Code on the web: changes, pull request, terminal, share, scan | second | `premium` | needs sign-in | 13 | 62 | `apps/web/features/code/components`, `apps/web/app/code/[sessionId]/security` and 4 more | 3 flows, 0 confirmed |
 | [account/recovery-and-suspension.md](account/recovery-and-suspension.md) | Recover an account, change a password, suspended and refused accounts | second | `none`, `free` | here | 7 | 18 | `apps/web/features/auth`, `apps/web/app/auth/error` and 3 more | 3 flows, 0 confirmed |
-| [support/desk.md](support/desk.md) | Support desk for staff: inbox, case, replies, refunds, review | second | `staff` | needs sign-in | 18 | 62 | `apps/web/features/support-desk/components`, `apps/web/app/admin/support` and 2 more | 5 flows, 0 confirmed |
+| [support/desk.md](support/desk.md) | Support desk for staff: inbox, case, replies, refunds, review | second | `staff` | needs sign-in | 18 | 63 | `apps/web/features/support-desk/components`, `apps/web/app/admin/support` and 2 more | 5 flows, 0 confirmed |
 | [admin/console-costs-and-operations.md](admin/console-costs-and-operations.md) | Console: costs, economics, data rights, settings, jobs | second | `staff` | needs sign-in | 10 | 78 | `apps/web/features/admin/components` | 2 flows, 0 confirmed |
 | [admin/console-people-and-money.md](admin/console-people-and-money.md) | Console: accounts, staff, refunds, feedback, plans | second | `staff` | needs sign-in | 15 | 82 | `apps/web/features/admin/components`, `apps/web/app/admin/staff` and 4 more | 5 flows, 0 confirmed |
 | [admin/console-safety-ads-and-release.md](admin/console-safety-ads-and-release.md) | Console: safety queues, ads, plugins, releases, directory | second | `staff`, `enterprise` | needs sign-in | 16 | 84 | `apps/web/features/admin/components`, `apps/web/features/admin/pages` and 4 more | 4 flows, 0 confirmed |
@@ -157,11 +157,11 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [messages/emails.md](messages/emails.md) | Emails a person or the operator receives | second | `free`, `premium`, `team` | needs sign-in | 34 | 22 | `apps/web/lib/services`, `apps/web/lib/server/incident` and 7 more | 5 flows, 0 confirmed |
 | [messages/error-pages-and-dialogs.md](messages/error-pages-and-dialogs.md) | Error pages, confirm question, not found, shared building blocks | second | `none`, `free` | here | 8 | 14 | `packages/ui/ui/src/primitives`, `apps/web/shared/components` and 1 more | 5 flows, 0 confirmed |
 
-## Writer 6: 30 files, 894 parts, 1385 labels
+## Writer 6: 30 files, 895 parts, 1387 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [desktop/first-start-sign-in-and-updates.md](desktop/first-start-sign-in-and-updates.md) | Install, first start, sign in, updates, crash and offline screens | first | `lane-desktop` | Mac | 30 | 53 | `apps/desktop/electron`, `apps/web/features/desktop-host/components` and 1 more | 6 flows, 0 confirmed |
+| [desktop/first-start-sign-in-and-updates.md](desktop/first-start-sign-in-and-updates.md) | Install, first start, sign in, updates, crash and offline screens | first | `lane-desktop` | Mac | 31 | 55 | `apps/desktop/electron`, `apps/web/features/desktop-host/components` and 1 more | 6 flows, 0 confirmed |
 | [desktop/menu-bar-symbol-and-global-keys.md](desktop/menu-bar-symbol-and-global-keys.md) | AGI symbol in the menu bar, keys that work everywhere | first | `lane-desktop` | Mac | 17 | 20 | `apps/desktop/electron` | 1 flows, 0 confirmed |
 | [desktop/menus-tray-and-shortcuts.md](desktop/menus-tray-and-shortcuts.md) | Menu bar, Dock menu, menu shortcuts | first | `lane-desktop` | Mac | 28 | 119 | `packages/contracts/local-runtime/src`, `apps/desktop/electron` | 3 flows, 0 confirmed |
 | [desktop/windows-tabs-and-panes.md](desktop/windows-tabs-and-panes.md) | Windows, tabs, find, side chat, browser pane, preview, quick ask | first | `lane-desktop` | Mac | 20 | 50 | `apps/desktop/electron`, `apps/web/features/desktop-host/components` and 3 more | 5 flows, 0 confirmed |

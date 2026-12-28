@@ -623,7 +623,7 @@ export function OperatorDashboardPage() {
                 className="w-40 rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground"
               />
             </label>
-            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
+            <label className="flex min-w-44 flex-1 flex-col gap-1 text-sm text-muted-foreground">
               Reason, recorded on the grant
               <input
                 value={grantReason}
@@ -693,20 +693,22 @@ export function OperatorDashboardPage() {
                         {formatDateTime(user.createdAt)}
                       </td>
                       <td className="p-3">
-                        <button
-                          onClick={() => void resetUsage(user)}
-                          disabled={busyUserId === user.id}
-                          className="rounded-md border border-border px-3 py-1 text-sm transition-colors hover:border-input disabled:opacity-50"
-                        >
-                          {busyUserId === user.id ? 'Resetting…' : 'Reset usage'}
-                        </button>
-                        <button
-                          onClick={() => openGrant(user)}
-                          disabled={busyUserId === user.id}
-                          className="ms-2 rounded-md border border-border px-3 py-1 text-sm transition-colors hover:border-input disabled:opacity-50"
-                        >
-                          Grant credit
-                        </button>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            onClick={() => void resetUsage(user)}
+                            disabled={busyUserId === user.id}
+                            className="rounded-md border border-border px-3 py-1 text-sm transition-colors hover:border-input disabled:opacity-50"
+                          >
+                            {busyUserId === user.id ? 'Resetting…' : 'Reset usage'}
+                          </button>
+                          <button
+                            onClick={() => openGrant(user)}
+                            disabled={busyUserId === user.id}
+                            className="rounded-md border border-border px-3 py-1 text-sm transition-colors hover:border-input disabled:opacity-50"
+                          >
+                            Grant credit
+                          </button>
+                        </div>
                       </td>
                     </tr>
                     {busyUserId === user.id || answer?.place === user.id ? (

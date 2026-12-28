@@ -221,7 +221,7 @@ First run: to confirm
 | 80 | Refresh | Click the tab "Sources" | The same sources, no red box, the search box empty, "All" and "Newest" | 15 s |
 | 81 | Empty | Set up MAKE-PAGE-PROJECT | A second, new project "QA Page" opens | 15 s |
 | 82 | Empty | Click the tab "Sources" | "Give AGI more context" with "Add sources", and no drop line | 10 s |
-| 83 | Empty | Drag `items.csv` onto the middle of the page | While over the page: "Drop files here", "Release to attach to your message" and "Up to 20 files"; after release the file is on the message box, not in the sources | 15 s |
+| 83 | Empty | Drag `items.csv` onto the middle of the page | While over the page: "Drop files here", "Release to attach to your message" and "Up to 20 files"; after release the file is on the message box, with a ring until it is uploaded, not in the sources | 15 s |
 
 ### Pass
 

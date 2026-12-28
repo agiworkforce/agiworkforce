@@ -159,10 +159,11 @@ const STORAGE: StorageRow[] = [
     key: 'agi.support.draft, agi.support-desk.draft, agi:schedule-draft, agi.project.pendingHandoff.v1, agi:mcp-context-pending',
     store: 'Session storage',
     holds:
-      'Text on its way from one screen to the next: what you typed to support and have not sent, a message you turned into a schedule, the first message of a chat you started from a project, and the prompt or files you picked from a connector.',
-    clearedBy: 'Arriving at the next screen, closing the tab, signing out or clearing site data.',
+      'Text on its way from one screen to the next: what you typed to support and have not sent, a message you turned into a schedule, the first message of a chat you started from a project, and the prompt or files you picked from a connector. With what you typed to support it also holds the id of your account, if you are signed in, and when you signed in, so that nobody else is shown your words.',
+    clearedBy:
+      'Arriving at the next screen, closing the tab, signing out or clearing site data. What you typed to support also goes when your session ends or another account signs in.',
     source:
-      'features/support/components/MessengerComposer.tsx, features/schedules/components/schedule-from-turn.ts, features/projects/lib/project-chat-handoff.ts, features/connectors/lib/mcp-context-selection.ts',
+      'features/support/lib/written-here.ts, features/schedules/components/schedule-from-turn.ts, features/projects/lib/project-chat-handoff.ts, features/connectors/lib/mcp-context-selection.ts',
   },
   {
     key: 'agi.unsent-work-kept:v1',

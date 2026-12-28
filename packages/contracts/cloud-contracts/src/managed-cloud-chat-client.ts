@@ -33,6 +33,7 @@ import {
   type ManagedCloudUpdateConversationRequest,
 } from './conversations';
 import { projectPersistedMessageMetadata } from './message-metadata-projection';
+import { readPlanLimitRefusal, type PlanLimitRefusal } from './plan-limit-refusal';
 
 export type ManagedCloudChatHeaders = Record<string, string>;
 export type ManagedCloudChatFetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -124,15 +125,17 @@ const SERVER_ERROR_STATUS_FLOOR = 500;
 export class ManagedCloudChatHttpError extends Error {
   readonly code?: string;
   readonly reason?: string;
+  readonly planLimit: PlanLimitRefusal | null;
   constructor(
     message: string,
     readonly status: number,
-    details?: { code?: string; reason?: string },
+    details?: { code?: string; reason?: string; planLimit?: PlanLimitRefusal | null },
   ) {
     super(message);
     this.name = 'ManagedCloudChatHttpError';
     this.code = details?.code;
     this.reason = details?.reason;
+    this.planLimit = details?.planLimit ?? null;
   }
 }
 
@@ -174,6 +177,7 @@ async function responseError(response: Response): Promise<ManagedCloudChatHttpEr
   return new ManagedCloudChatHttpError(`HTTP ${response.status}: ${message}`, response.status, {
     ...(typeof errorBody?.['code'] === 'string' ? { code: errorBody['code'] } : {}),
     ...(reason ? { reason } : {}),
+    planLimit: response.status === RATE_LIMITED_STATUS ? readPlanLimitRefusal(body) : null,
   });
 }
 

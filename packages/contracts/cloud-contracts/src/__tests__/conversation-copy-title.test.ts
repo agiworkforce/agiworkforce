@@ -29,6 +29,15 @@ describe('the name of a copied chat', () => {
     expect(copyTitle('  ', 'branch', [])).toBe('Untitled (branch)');
   });
 
+  it.each([
+    ['blanks in the middle', `Trip${' \t'.repeat(100_000)}.`],
+    ['marks that are not at the end', `Trip ${'(copy 0)'.repeat(50_000)}.`],
+    ['nothing but marks', '(copy 2)'.repeat(50_000)],
+    ['open brackets', '(copy '.repeat(50_000)],
+  ])('names a title of %s without searching it over and over', (_what, title) => {
+    expect(copyTitle(title, 'copy', [])).toMatch(/ \(copy\)$/);
+  });
+
   it('counts a long name on without outgrowing the limit', () => {
     const long = 'x'.repeat(CONVERSATION_TITLE_MAX_LENGTH);
     const first = copyTitle(long, 'branch', []);

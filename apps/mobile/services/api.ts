@@ -620,7 +620,7 @@ async function uploadInParts(
   } catch (error) {
     if (!(error instanceof ManagedCloudResumableUploadError)) throw error;
     if (error.status === 401) throw new CloudCredentialUnavailableError();
-    throw new ApiHttpError(error.message, error.status);
+    throw new ApiHttpError(error.message, error.status, error.code);
   }
 }
 

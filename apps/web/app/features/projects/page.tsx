@@ -120,7 +120,7 @@ export default function ProjectsFeaturePage() {
               id: 'delete',
               label: 'Delete',
               value:
-                'Delete permanently removes the project and its knowledge files, including the uploaded file contents, and cannot be undone. Its conversations move to All Chats.',
+                'Delete permanently removes the project and its knowledge files, including the uploaded file contents, and cannot be undone. Its conversations move to All Chats, and its scheduled tasks are paused.',
             },
           ],
         }}

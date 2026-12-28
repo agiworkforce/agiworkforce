@@ -266,6 +266,19 @@ describe('ProjectCard, a menu that no container can cut off', () => {
     expect(handlers.onSelect).not.toHaveBeenCalled();
   });
 
+  it.each([undefined, 'health'] as const)(
+    'says that a deletion pauses the scheduled tasks of the project (space: %s)',
+    async (space) => {
+      render(<ProjectCard project={{ ...PROJECT, space }} onDelete={vi.fn()} />);
+      await openMenu();
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+
+      expect((await screen.findByRole('alertdialog')).textContent).toMatch(
+        /its scheduled tasks are paused\. This cannot be undone\./,
+      );
+    },
+  );
+
   it('returns focus to the three dots when a deletion is called off', async () => {
     const { handlers } = renderInScrollBox();
     await openMenu();

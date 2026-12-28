@@ -827,6 +827,7 @@ async function admitAndDispatchApproval(request: NextRequest): Promise<NextRespo
       userId: authResult.userId,
       planTier: authResult.subscription.plan_tier,
       turnKey: await resumedTurnKey(request),
+      signal: request.signal,
     },
     (slotHold) => handleToolApproval(request, authResult, slotHold),
   );

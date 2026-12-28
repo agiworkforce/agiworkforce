@@ -4,12 +4,22 @@ import conversationContract from './conversation-contract.json' with { type: 'js
 export const ConversationCopyKindSchema = z.enum(['copy', 'branch']);
 export type ConversationCopyKind = z.infer<typeof ConversationCopyKindSchema>;
 
-const COPY_MARKS = /(?:\s*\((?:copy|branch)(?: \d+)?\))+$/;
+const COPY_MARK = /^\((?:copy|branch)(?: \d+)?\)$/;
 const UNTITLED = 'Untitled';
 const LONGEST_MARK = ' (branch 9999)'.length;
 
+/** Mark by mark from the end: a title comes from a person, so no pattern may search it whole. */
+function withoutCopyMarks(title: string): string {
+  let base = title;
+  for (;;) {
+    const opened = base.lastIndexOf('(');
+    if (opened === -1 || !COPY_MARK.test(base.slice(opened))) return base;
+    base = base.slice(0, opened).trimEnd();
+  }
+}
+
 function copyTitleBase(title: string | null | undefined): string {
-  const base = (title ?? '').trim().replace(COPY_MARKS, '');
+  const base = withoutCopyMarks((title ?? '').trim());
   return base.slice(0, conversationContract.titleMaxLength - LONGEST_MARK).trimEnd() || UNTITLED;
 }
 

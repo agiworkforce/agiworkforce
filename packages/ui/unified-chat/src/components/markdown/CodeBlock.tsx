@@ -20,6 +20,7 @@ import { InlineChart } from './AnswerSurface';
 import { parseChartSurface } from './answerSurfaces';
 import { chartSpecFromFence } from './assistantFence';
 import { HighlightedCode } from './HighlightedCode';
+import { InlineCode } from './InlineCode';
 import { MermaidDiagram } from './MermaidDiagram';
 import { reactNodeText } from './reactNodeText';
 import { useIsStreamTail } from './streamTailContext';
@@ -325,11 +326,7 @@ export const CodeBlock = ({
   }
 
   if (!match) {
-    return (
-      <code className="rounded-md bg-[var(--chat-surface-hover)] wrap-anywhere px-1.5 py-0.5 font-mono text-[13px] text-[var(--chat-text-primary)]">
-        {children}
-      </code>
-    );
+    return <InlineCode>{children}</InlineCode>;
   }
 
   return (

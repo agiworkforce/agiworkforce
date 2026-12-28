@@ -226,7 +226,9 @@ export function ConversationTitleMenu({
     setIsRenaming(true);
   }, [pendingTitle, title]);
 
+  const saveOnLeaving = useRef<(() => void) | null>(null);
   const commitRename = useCallback(() => {
+    saveOnLeaving.current = null;
     const next = draft.trim();
     const current = pendingTitle ?? title;
     setIsRenaming(false);
@@ -237,6 +239,12 @@ export function ConversationTitleMenu({
       if (accepted === false) rollBack();
     }, rollBack);
   }, [draft, pendingTitle, title, onRename]);
+
+  // A shortcut that opens another chat takes the field away, and no blur comes from it then.
+  useLayoutEffect(() => {
+    saveOnLeaving.current = isRenaming ? commitRename : null;
+  }, [commitRename, isRenaming]);
+  useEffect(() => () => saveOnLeaving.current?.(), []);
 
   const displayedTitle = pendingTitle ?? title;
   const { t } = useUiTranslation('chat');

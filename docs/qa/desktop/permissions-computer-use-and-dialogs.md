@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 Every window in which the program itself asks before a page or an agent may read a folder, run a command, use the screen, listen, or act in Chrome, and the permissions of macOS behind them. The settings with the same names are in `desktop/desktop-settings.md`; dictating and writing into other apps is in `desktop/quick-write.md`.
 
@@ -12,7 +12,7 @@ Every window in which the program itself asks before a page or an agent may read
 
 - `dialog:web/local-folder-attach`, `dialog:web/local-command`, `panel:web/local-access-section`, `native-dialog:desktop/dispatcher-pick-root`
 - `native-dialog:desktop/native-surface-native-message-text`, `native-dialog:desktop/dispatcher-shell-approval-dialog`, `native-dialog:desktop/dispatcher-write-shell-policy-with-consent`, `native-dialog:desktop/dispatcher-approve-shell-input`
-- `native-dialog:desktop/dispatcher-confirm-clear-refusal`, `native-dialog:desktop/workspace-drop-handle-workspace-drop`, `native-dialog:desktop/permission-manager-tell-answer-not-saved`
+- `native-dialog:desktop/dispatcher-confirm-clear-refusal`, `native-dialog:desktop/workspace-drop-handle-workspace-drop`, `native-dialog:desktop/permission-manager-tell-answer-not-saved`, `notification:desktop/main-announce-kept-out-of-trash`
 - `panel:web/computer-use-control-bar`, `native-dialog:desktop/dispatcher-confirm-computer-run`, `notification:desktop/computer-use-session-announce`, `native-dialog:desktop/computer-use-steps-review-screen-step`
 - `native-dialog:desktop/computer-use-steps-confirm-hand-back`, `native-dialog:desktop/quit-guard-revoke-computer-use-prompt`, `outside:macos/screen-recording-permission`, `outside:macos/accessibility-permission`
 - `native-dialog:desktop/screenshot-warn-if-screen-capture-blocked`, `notification:desktop/screenshot-notify`, `notification:desktop/voice-dictation-notify`
@@ -35,7 +35,7 @@ A "question of the program" is drawn by macOS over the window. The first button 
 
 ## Flow DESK-PERM-01: Give a folder, attach from it and run a command
 
-Covers: `dialog:web/local-folder-attach`, `dialog:web/local-command`, `panel:web/local-access-section`, `native-dialog:desktop/dispatcher-pick-root`, `native-dialog:desktop/native-surface-native-message-text`, `native-dialog:desktop/dispatcher-shell-approval-dialog`, `native-dialog:desktop/dispatcher-write-shell-policy-with-consent`, `native-dialog:desktop/dispatcher-approve-shell-input`, `native-dialog:desktop/dispatcher-confirm-clear-refusal`, `native-dialog:desktop/workspace-drop-handle-workspace-drop`, `native-dialog:desktop/permission-manager-tell-answer-not-saved`
+Covers: `dialog:web/local-folder-attach`, `dialog:web/local-command`, `panel:web/local-access-section`, `native-dialog:desktop/dispatcher-pick-root`, `native-dialog:desktop/native-surface-native-message-text`, `native-dialog:desktop/dispatcher-shell-approval-dialog`, `native-dialog:desktop/dispatcher-write-shell-policy-with-consent`, `native-dialog:desktop/dispatcher-approve-shell-input`, `native-dialog:desktop/dispatcher-confirm-clear-refusal`, `native-dialog:desktop/workspace-drop-handle-workspace-drop`, `native-dialog:desktop/permission-manager-tell-answer-not-saved`, `notification:desktop/main-announce-kept-out-of-trash`
 
 First run: to confirm
 
@@ -69,82 +69,86 @@ First run: to confirm
 | 18 | Click "Run a local command" in the plus menu | "Run a local command" with "There is no shell, so pipes, redirects and variables are not available.", "desk", "Add a folder", "Folder inside desk, optional" (grey "apps/web") and "Command" (grey "git status --short"); "Run" is greyed out. Its buttons come in the order "Run Stop Add output to chat" | 5 s |
 | 19 | Type `ls -la` in "Command" | "Run" is dark | 2 s |
 | 20 | Click "Run" | A question of the program "Allow AGI Desktop to run commands in" the folder, called a high-impact permission, with "Deny" and "Allow this session" only | 10 s |
-| 21 | Click "Allow this session" | A second question "Run ls in this folder?" that shows the folder and the command, a box "Allow network access for this command" without a tick, "Cancel" and "Run once" | 10 s |
+| 21 | Click "Allow this session" | A second question "Run ls in this folder?" that shows the folder and the command, says "AGI Desktop keeps no earlier version of a file this command changes or removes.", a box "Allow network access for this command" without a tick, "Cancel" and "Run once" | 10 s |
 | 22 | Click "Run once" | "Running…", then the names of the files and "Finished in" with a time | 15 s |
-| 23 | Click "Add output to chat" | The dialog closes and a card that starts "command-output" is in the message box | 5 s |
-| 24 | Set up DESK-LINK `agiworkforce-cloud://settings/capabilities` | The part "Capabilities" with the heading "Local access" | 20 s |
-| 25 | Look at "Folders" | "desk" with its path, "Reveal" and "Remove", and "Add a folder" (it reads "Choosing…" while the Mac's window is open) | 3 s |
-| 26 | Type `ls` in "Program name" (grey "pnpm") | "Allow" and "Block" are dark | 2 s |
-| 27 | Click "Allow" | A question of the program "Let ls run without asking each time?" with "Cancel" and "Allow without asking". For several at once it reads "Let these 2 programs run without asking each time?" | 5 s |
-| 28 | Click "Allow without asking" | "ls" stands under "Runs without asking" with a small × (read aloud "Ask before running ls") | 5 s |
-| 29 | Type `mv` in "Program name" | The word is there | 2 s |
-| 30 | Click "Block" | "mv" stands under "Never runs" with an × ("Stop blocking mv"), without a question | 5 s |
-| 31 | Look at "Permissions" further down | "Read files" and "Run commands and coding sessions" with the folder and "Allowed until you quit AGI Desktop", each with "Withdraw" | 5 s |
-| 32 | Drag the folder `agi-qa-files/desk/inner` from Finder onto the window | A question of the program "Let AGI Desktop open this folder?" with its path, "Cancel" and "Approve folder" | 5 s |
-| 33 | Click "Cancel" | "inner" is not in the list "Folders" | 5 s |
-| 34 | Drag your home folder from Finder onto the window | The same question for your home folder | 5 s |
-| 35 | Click "Approve folder" | A second window says that this location cannot be approved, with "OK". The folder is not listed | 10 s |
-| 36 | Look for two more things | BLOCKED: typing into a program that runs asks "Let AGI type this into …?" with "Cancel" and "Type it", but no line of the test model starts one without the folder's own number. "Allow local models" shows only in an older program. On a PC without a sandbox a command asks "Run … in this folder with no sandbox?" with "Run without a sandbox" | 2 s |
+| 23 | Type `sh -c "echo new > $PWD/inner/deep.txt"` in "Command" in place of the old words | The words are there | 3 s |
+| 24 | Click "Run" | The question "Run sh in this folder?". It says that the earlier version of what the command names goes to the Trash, and that none is kept of anything else it changes | 10 s |
+| 25 | Click "Run once" | "Finished in" with a time | 15 s |
+| 26 | Click the Trash in the Dock | "deep (before AGI Desktop command" with the time and ".txt"; the old word "inner" is in it. Leave it there | 10 s |
+| 27 | Click "Add output to chat" | The dialog closes and a card that starts "command-output" is in the message box | 5 s |
+| 28 | Set up DESK-LINK `agiworkforce-cloud://settings/capabilities` | The part "Capabilities" with the heading "Local access" | 20 s |
+| 29 | Look at "Folders" | "desk" with its path, "Reveal" and "Remove", and "Add a folder" (it reads "Choosing…" while the Mac's window is open) | 3 s |
+| 30 | Type `ls` in "Program name" (grey "pnpm") | "Allow" and "Block" are dark | 2 s |
+| 31 | Click "Allow" | A question of the program "Let ls run without asking each time?" with "Cancel" and "Allow without asking". For several at once it reads "Let these 2 programs run without asking each time?" | 5 s |
+| 32 | Click "Allow without asking" | "ls" stands under "Runs without asking" with a small × (read aloud "Ask before running ls") | 5 s |
+| 33 | Type `mv` in "Program name" | The word is there | 2 s |
+| 34 | Click "Block" | "mv" stands under "Never runs" with an × ("Stop blocking mv"), without a question | 5 s |
+| 35 | Look at "Permissions" further down | "Read files" and "Run commands and coding sessions" with the folder and "Allowed until you quit AGI Desktop", each with "Withdraw" | 5 s |
+| 36 | Drag the folder `agi-qa-files/desk/inner` from Finder onto the window | A question of the program "Let AGI Desktop open this folder?" with its path, "Cancel" and "Approve folder" | 5 s |
+| 37 | Click "Cancel" | "inner" is not in the list "Folders" | 5 s |
+| 38 | Drag your home folder from Finder onto the window | The same question for your home folder | 5 s |
+| 39 | Click "Approve folder" | A second window says that this location cannot be approved, with "OK". The folder is not listed | 10 s |
+| 40 | Look for three more things | BLOCKED: typing into a program that runs asks "Let AGI type this into …?" with "Cancel" and "Type it", but no line of the test model starts one without the folder's own number. "Allow local models" shows only in an older program. On a PC without a sandbox a command asks "Run … in this folder with no sandbox?" with "Run without a sandbox". The notification "An earlier version is not in the Trash" with "The Trash did not take it, so AGI Desktop keeps it and tries again at its next start. Click to see it." shows only when the Trash of macOS refuses a file | 2 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 37 | Loading | Click "Run a local command" in the plus menu | A turning ring until the folders are known, never "No folders are approved yet." first when there is one | 5 s |
-| 38 | Repeated press | Type `ls` in "Command" | The word is there | 2 s |
-| 39 | Repeated press | Triple-click "Run" | The command runs once and no question comes, because "ls" is allowed now | 15 s |
-| 40 | Repeated press | Press Escape | The dialog closes | 2 s |
-| 41 | Session ends while idle | Set up SESSION-REVOKED | The page still shows, or "Sign in to AGI" | 75 s |
-| 42 | Session ends while idle | Click "Attach from local folder" in the plus menu | The list of the folder, from this Mac, or "Sign in to AGI" | 15 s |
-| 43 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
-| 44 | Session ends mid-action | Type `sleep 60` in "Command" of "Run a local command" | The words are there | 5 s |
-| 45 | Session ends mid-action | Click "Run" | The question "Run sleep in this folder?" | 10 s |
-| 46 | Session ends mid-action | Click "Run once" | "Running…" and "Stop" | 5 s |
-| 47 | Session ends mid-action | Click "Close" | The dialog closes | 5 s |
-| 48 | Session ends mid-action | Run `pgrep -fl 'sleep 60'` | No line: the command was stopped with its dialog | 5 s |
-| 49 | Session ends mid-action | Look at a chat on a real model that asked to run a command when you signed out, after you signed in again | The question closed with the sign-out, and the chat says that the command did not start. BLOCKED with the test model | 90 s |
-| 50 | Input limits | Type `ls \| wc` in "Command" of "Run a local command" | The words are there | 5 s |
-| 51 | Input limits | Click "Run" | In red "Local commands run without a shell, so "\|" cannot be used. Run one program at a time; pipes, redirects and variables are not available here." | 5 s |
-| 52 | Input limits | Type `mv notes.txt x.txt` in "Command" in place of the old words | The words are there | 2 s |
-| 53 | Input limits | Click "Run" | "mv is on your blocked list for local commands.", and the file still has its name | 5 s |
-| 54 | Empty | Look at an empty folder in "Attach from a local folder" | "Nothing here that can be attached." | 5 s |
-| 55 | Error | Type `ls nosuch` in "Command" of "Run a local command" | The words are there | 5 s |
-| 56 | Error | Click "Run" | "Exited with code 1." and the words of the program. A very long answer ends with "Output was cut off at the size limit." | 15 s |
-| 57 | Error | Click "Withdraw" beside "Read files" in Settings | The line is gone, without a question: taking away needs none | 5 s |
-| 58 | Error | Click "Attach from local folder" in the plus menu | The question "Allow AGI Desktop to read files in" the folder again | 10 s |
-| 59 | Error | Click "Deny" | A red line that starts "That folder could not be read." | 5 s |
-| 60 | Error | Look at "Read files" in Settings | "Refused until you quit AGI Desktop" | 5 s |
-| 61 | Error | Click "Withdraw" beside it | A question of the program "Let AGI Desktop ask again to …?" with "read files in" and the folder, "Cancel" and "Clear Refusal" | 5 s |
-| 62 | Error | Click "Clear Refusal" | The line is gone | 5 s |
-| 63 | Error | Run `chmod 500 ~/agi-qa-desktop` | Terminal is ready. The program cannot save an answer now | 2 s |
-| 64 | Error | Click "Attach from local folder" in the plus menu | The question "Allow AGI Desktop to read files in" the folder again | 10 s |
-| 65 | Error | Click "Always allow" | A message of the program "Your answer could not be saved on this computer." with "It holds until you quit AGI Desktop. After that you may be asked again." and "OK" | 5 s |
-| 66 | Error | Click "OK" | The message is gone and the dialog lists "inner" and "notes.txt" | 10 s |
-| 67 | Error | Look at "Permissions" in Settings, "Local access" | In red "Your latest changes to these answers could not be saved on this computer. They hold until you quit AGI Desktop, and then what was saved before applies again." above "Read files" | 5 s |
-| 68 | Error | Type `pwd` in "Program name" under "Commands" | "Block" is dark | 2 s |
-| 69 | Error | Click "Block" | In red, right under the buttons, "The command list was not saved." with the reason. `pwd` is not in a list and is still in the box | 5 s |
-| 70 | Error | Run `chmod 700 ~/agi-qa-desktop` | Terminal is ready | 2 s |
-| 71 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 72 | Offline | Click "Run a local command" in the plus menu | The dialog works: it needs no connection | 5 s |
-| 73 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 74 | Refresh | Quit AGI Desktop | The program is gone | 10 s |
-| 75 | Refresh | Set up DESK-START | "desk" is still in "Folders", "ls" and "mv" still in their lists, and the answers for a session are gone from "Permissions" | 40 s |
-| 76 | Refresh | Type `Run sleep 170 in desk` in a chat on a real model | The words are in the box. BLOCKED with the test model, which does not know the number of the folder | 5 s |
-| 77 | Refresh | Press Return | After your yes to its questions the chat works on "Run sleep 170 in desk" | 40 s |
-| 78 | Refresh | Run `pkill -KILL -x Electron` | The program is gone as in a crash | 5 s |
-| 79 | Refresh | Set up DESK-START | The program opens that chat again. No question about `sleep 170` comes again. The step has ended and names the command: the app closed unexpectedly while it was running, so it may still be running, and it was not started again | 60 s |
-| 80 | Refresh | Run `pgrep -fl 'sleep 170'` | One line or none, never two | 5 s |
-| 81 | Refresh | Set up DESK-SETTINGS "General" | "General desktop settings" | 5 s |
-| 82 | Refresh | Scroll to "Running on this Mac" | While step 80 gave a line: "sleep" with "Still running from before the app closed unexpectedly. The app can no longer read or stop it. You can end it in Activity Monitor.", without "Stop" and not in red | 5 s |
-| 83 | Refresh | Run `pkill -f 'sleep 170'` | With the page still open the line goes by itself: "Nothing is running in the background.", or what else runs | 15 s |
-| 84 | Refresh | Press Escape | Settings close and the same chat is there | 5 s |
-| 85 | Refresh | Type `Run sleep 175 in desk` in the same chat | The words are in the box. BLOCKED with the test model | 5 s |
-| 86 | Refresh | Press Return | The question "Run sleep in this folder?", after your yes to the folder when that is asked first. Leave it open | 40 s |
-| 87 | Refresh | Run `chmod 400 ~/agi-qa-desktop/device-work.json; chmod 500 ~/agi-qa-desktop` | Terminal is ready. The program cannot note now how far a step got | 2 s |
-| 88 | Refresh | Click "Run once" | The chat says that the command did not start: "The app could not save on this computer that this step starts, so it did not start. Check whether the disk is full, then ask for it again." `pgrep -fl 'sleep 175'` gives no line | 40 s |
-| 89 | Refresh | Run `chmod 700 ~/agi-qa-desktop; chmod 600 ~/agi-qa-desktop/device-work.json` | Terminal is ready | 2 s |
-| 90 | Refresh | Click "Remove" beside "desk" | "Remove access to desk?" that says nothing on disk changes, with "Remove access" and "Cancel" | 5 s |
-| 91 | Refresh | Click "Remove access" | "No folders approved yet. AGI reads an approved folder only when you ask." | 5 s |
+| 41 | Loading | Click "Run a local command" in the plus menu | A turning ring until the folders are known, never "No folders are approved yet." first when there is one | 5 s |
+| 42 | Repeated press | Type `ls` in "Command" | The word is there | 2 s |
+| 43 | Repeated press | Triple-click "Run" | The command runs once and no question comes, because "ls" is allowed now | 15 s |
+| 44 | Repeated press | Press Escape | The dialog closes | 2 s |
+| 45 | Session ends while idle | Set up SESSION-REVOKED | The page still shows, or "Sign in to AGI" | 75 s |
+| 46 | Session ends while idle | Click "Attach from local folder" in the plus menu | The list of the folder, from this Mac, or "Sign in to AGI" | 15 s |
+| 47 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
+| 48 | Session ends mid-action | Type `sleep 60` in "Command" of "Run a local command" | The words are there | 5 s |
+| 49 | Session ends mid-action | Click "Run" | The question "Run sleep in this folder?" | 10 s |
+| 50 | Session ends mid-action | Click "Run once" | "Running…" and "Stop" | 5 s |
+| 51 | Session ends mid-action | Click "Close" | The dialog closes | 5 s |
+| 52 | Session ends mid-action | Run `pgrep -fl 'sleep 60'` | No line: the command was stopped with its dialog | 5 s |
+| 53 | Session ends mid-action | Look at a chat on a real model that asked to run a command when you signed out, after you signed in again | The question closed with the sign-out, and the chat says that the command did not start. BLOCKED with the test model | 90 s |
+| 54 | Input limits | Type `ls \| wc` in "Command" of "Run a local command" | The words are there | 5 s |
+| 55 | Input limits | Click "Run" | In red "Local commands run without a shell, so "\|" cannot be used. Run one program at a time; pipes, redirects and variables are not available here." | 5 s |
+| 56 | Input limits | Type `mv notes.txt x.txt` in "Command" in place of the old words | The words are there | 2 s |
+| 57 | Input limits | Click "Run" | "mv is on your blocked list for local commands.", and the file still has its name | 5 s |
+| 58 | Empty | Look at an empty folder in "Attach from a local folder" | "Nothing here that can be attached." | 5 s |
+| 59 | Error | Type `ls nosuch` in "Command" of "Run a local command" | The words are there | 5 s |
+| 60 | Error | Click "Run" | "Exited with code 1." and the words of the program. A very long answer ends with "Output was cut off at the size limit." | 15 s |
+| 61 | Error | Click "Withdraw" beside "Read files" in Settings | The line is gone, without a question: taking away needs none | 5 s |
+| 62 | Error | Click "Attach from local folder" in the plus menu | The question "Allow AGI Desktop to read files in" the folder again | 10 s |
+| 63 | Error | Click "Deny" | A red line that starts "That folder could not be read." | 5 s |
+| 64 | Error | Look at "Read files" in Settings | "Refused until you quit AGI Desktop" | 5 s |
+| 65 | Error | Click "Withdraw" beside it | A question of the program "Let AGI Desktop ask again to …?" with "read files in" and the folder, "Cancel" and "Clear Refusal" | 5 s |
+| 66 | Error | Click "Clear Refusal" | The line is gone | 5 s |
+| 67 | Error | Run `chmod 500 ~/agi-qa-desktop` | Terminal is ready. The program cannot save an answer now | 2 s |
+| 68 | Error | Click "Attach from local folder" in the plus menu | The question "Allow AGI Desktop to read files in" the folder again | 10 s |
+| 69 | Error | Click "Always allow" | A message of the program "Your answer could not be saved on this computer." with "It holds until you quit AGI Desktop. After that you may be asked again." and "OK" | 5 s |
+| 70 | Error | Click "OK" | The message is gone and the dialog lists "inner" and "notes.txt" | 10 s |
+| 71 | Error | Look at "Permissions" in Settings, "Local access" | In red "Your latest changes to these answers could not be saved on this computer. They hold until you quit AGI Desktop, and then what was saved before applies again." above "Read files" | 5 s |
+| 72 | Error | Type `pwd` in "Program name" under "Commands" | "Block" is dark | 2 s |
+| 73 | Error | Click "Block" | In red, right under the buttons, "The command list was not saved." with the reason. `pwd` is not in a list and is still in the box | 5 s |
+| 74 | Error | Run `chmod 700 ~/agi-qa-desktop` | Terminal is ready | 2 s |
+| 75 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 76 | Offline | Click "Run a local command" in the plus menu | The dialog works: it needs no connection | 5 s |
+| 77 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 78 | Refresh | Quit AGI Desktop | The program is gone | 10 s |
+| 79 | Refresh | Set up DESK-START | "desk" is still in "Folders", "ls" and "mv" still in their lists, and the answers for a session are gone from "Permissions" | 40 s |
+| 80 | Refresh | Type `Run sleep 170 in desk` in a chat on a real model | The words are in the box. BLOCKED with the test model, which does not know the number of the folder | 5 s |
+| 81 | Refresh | Press Return | After your yes to its questions the chat works on "Run sleep 170 in desk" | 40 s |
+| 82 | Refresh | Run `pkill -KILL -x Electron` | The program is gone as in a crash | 5 s |
+| 83 | Refresh | Set up DESK-START | The program opens that chat again. No question about `sleep 170` comes again. The step has ended and names the command: the app closed unexpectedly while it was running, so it may still be running, and it was not started again | 60 s |
+| 84 | Refresh | Run `pgrep -fl 'sleep 170'` | One line or none, never two | 5 s |
+| 85 | Refresh | Set up DESK-SETTINGS "General" | "General desktop settings" | 5 s |
+| 86 | Refresh | Scroll to "Running on this Mac" | While step 84 gave a line: "sleep" with "Still running from before the app closed unexpectedly. The app can no longer read or stop it. You can end it in Activity Monitor.", without "Stop" and not in red | 5 s |
+| 87 | Refresh | Run `pkill -f 'sleep 170'` | With the page still open the line goes by itself: "Nothing is running in the background.", or what else runs | 15 s |
+| 88 | Refresh | Press Escape | Settings close and the same chat is there | 5 s |
+| 89 | Refresh | Type `Run sleep 175 in desk` in the same chat | The words are in the box. BLOCKED with the test model | 5 s |
+| 90 | Refresh | Press Return | The question "Run sleep in this folder?", after your yes to the folder when that is asked first. Leave it open | 40 s |
+| 91 | Refresh | Run `chmod 400 ~/agi-qa-desktop/device-work.json; chmod 500 ~/agi-qa-desktop` | Terminal is ready. The program cannot note now how far a step got | 2 s |
+| 92 | Refresh | Click "Run once" | The chat says that the command did not start: "The app could not save on this computer that this step starts, so it did not start. Check whether the disk is full, then ask for it again." `pgrep -fl 'sleep 175'` gives no line | 40 s |
+| 93 | Refresh | Run `chmod 700 ~/agi-qa-desktop; chmod 600 ~/agi-qa-desktop/device-work.json` | Terminal is ready | 2 s |
+| 94 | Refresh | Click "Remove" beside "desk" | "Remove access to desk?" that says nothing on disk changes, with "Remove access" and "Cancel" | 5 s |
+| 95 | Refresh | Click "Remove access" | "No folders approved yet. AGI reads an approved folder only when you ask." | 5 s |
 
 ### Pass
 

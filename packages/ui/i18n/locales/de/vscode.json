@@ -286,6 +286,7 @@
   "project.deleteKnowledge_other": "{count} Wissensdateien werden mit dem Projekt gelöscht und können nicht wiederhergestellt werden.",
   "project.keepConversations_one": "{count} Unterhaltung bleibt erhalten, verlässt aber das Projekt und verliert dessen Anweisungen und Wissen.",
   "project.keepConversations_other": "{count} Unterhaltungen bleiben erhalten, verlassen aber das Projekt und verlieren dessen Anweisungen und Wissen.",
+  "project.pauseSchedules": "Geplante Aufgaben des Projekts werden pausiert.",
   "project.paused": "Pausiert",
   "project.pausedForAccounts": "„{project}“ wird nicht auf Chats angewendet: Es gehört zu {editor}, und Chats laufen als {cli}.",
   "project.pausedUntilConfirmed": "\"{project}\" wird erst auf Chats angewendet, wenn bestätigt ist, welches Konto sie ausführt.",

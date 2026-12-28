@@ -2,6 +2,12 @@ import { CapabilityProvider } from '@agiworkforce/unified-chat/capabilities';
 import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import { startTransition, use, useEffect, useState, type ReactNode } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {
+  COMPOSER_AUTOFOCUS_MEDIA_QUERY,
+  catchTypedAhead,
+  takeTypedAhead,
+} from '@shared/lib/typed-ahead';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type AttachmentUploadModule = typeof import('../../services/chat-attachment-upload');
 type ScanModule0 = typeof import('react-i18next');
@@ -355,6 +361,7 @@ vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () =
 import {
   __resetComposerDraftStorageForTests,
   readPersistedDraft,
+  writePersistedDraft,
 } from '../../components/Composer/composer-draft-storage';
 import * as navigationModule from 'next/navigation';
 import { toast } from 'sonner';
@@ -554,6 +561,70 @@ describe('New chat from an open chat, then typing at once', () => {
     expect(readPersistedDraft(null)).toBe(TYPED);
     expect(readPersistedDraft(CONVERSATION_ID)).not.toBe(TYPED);
     probe.stop();
+  });
+
+  describe('with a mouse and a wide window, where the message box takes the keyboard', () => {
+    beforeEach(() => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === COMPOSER_AUTOFOCUS_MEDIA_QUERY,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+    });
+
+    afterEach(() => void takeTypedAhead());
+
+    it('gives it the keyboard when the shortcut comes out of a chat name', async () => {
+      const { Sidebar } = await vi.importActual<ScanModule5>('@agiworkforce/ui');
+      const onRename = vi.fn();
+      render(
+        <>
+          <NextAppRouter />
+          <Sidebar
+            sessions={[{ id: 'c-2', title: 'Harbor plan', updatedAt: '2026-11-28T00:00:00.000Z' }]}
+            onNewChat={vi.fn()}
+            onOpenSearch={vi.fn()}
+            onDelete={vi.fn()}
+            onSelect={vi.fn()}
+            onRename={onRename}
+          />
+        </>,
+        { wrapper: PublicComposer },
+      );
+      await waitFor(() => expect(document.querySelector('textarea')).not.toBeNull());
+      for (const detail of [1, 2]) fireEvent.click(screen.getByText('Harbor plan'), { detail });
+      const name = screen.getByDisplayValue('Harbor plan');
+      fireEvent.input(name, { target: { value: 'Harbor budget' } });
+      expect(document.activeElement).toBe(name);
+      window.addEventListener(
+        'keydown',
+        (event) => {
+          event.preventDefault();
+          mocks.useKeyboardShortcuts.mock.lastCall?.[0].onNewChat();
+        },
+        { once: true },
+      );
+      fireEvent.keyDown(name, { key: 'o', metaKey: true, shiftKey: true });
+
+      expect(document.activeElement).toBe(composer());
+      expect(onRename).toHaveBeenCalledExactlyOnceWith('c-2', 'Harbor budget');
+    });
+
+    it('goes on with what was written while the new chat was on its way, behind its draft', async () => {
+      writePersistedDraft(null, 'Dear team, ');
+      useChatStore.getState().setActiveConversation(null);
+      window.history.replaceState(null, '', '/chat');
+      nextRouter.committed = routeFor('/chat');
+      catchTypedAhead('Message input');
+      await userEvent.keyboard('the week looks fine');
+      render(<NextAppRouter />, { wrapper: PublicComposer });
+
+      await waitFor(() => expect(composer().value).toBe('Dear team, the week looks fine'));
+      expect(document.activeElement).toBe(composer());
+      await userEvent.keyboard(' so far');
+      expect(composer().value).toBe('Dear team, the week looks fine so far');
+    });
   });
 
   it('sends into a new chat and stays on it when the send takes its address first', async () => {

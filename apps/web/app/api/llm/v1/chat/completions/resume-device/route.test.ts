@@ -354,7 +354,7 @@ describe('POST /api/llm/v1/chat/completions/resume-device', () => {
 
     expect(response.status).toBe(200);
     expect(mocks.turnSlot).toHaveBeenCalledWith(
-      { userId: 'user-1', planTier: 'premium', turnKey: RUN_ID },
+      expect.objectContaining({ userId: 'user-1', planTier: 'premium', turnKey: RUN_ID }),
       expect.any(Function),
     );
     expect(mocks.claim).toHaveBeenCalledWith(db, {

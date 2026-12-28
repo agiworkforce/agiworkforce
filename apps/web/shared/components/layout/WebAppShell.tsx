@@ -28,7 +28,9 @@ import {
   SidebarUsage,
   SIDEBAR_WINDOW_MIN_WIDTH,
   MOBILE_NAV_DRAWER_WIDTH,
+  endAnsweredRename,
   keepOpenForMenuEscape,
+  translateUi,
   useConfirmAction,
   shortcutLabel,
   type SidebarSession,
@@ -46,6 +48,7 @@ import { useProjectSettingsWindow } from '@/features/projects/hooks/useProjectSe
 import { projectSourceAccess } from '@/features/projects/lib/project-source-access';
 import { unarchivedProjects } from '@/features/projects/lib/unarchived-projects';
 import { SidebarWordmark } from '@shared/components/agi/SidebarWordmark';
+import { catchTypedAhead } from '@shared/lib/typed-ahead';
 import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 import { buildAppNavItems } from '@shared/components/layout/app-nav-items';
 import { focusDrawerItself } from '@shared/components/layout/drawer-focus';
@@ -322,7 +325,11 @@ export function WebAppShell({
   );
 
   // ---- Session row handlers (navigation-focused) ----
-  const handleNewChat = useCallback(() => router.push('/chat'), [router]);
+  const handleNewChat = useCallback(() => {
+    router.push('/chat');
+    endAnsweredRename();
+    catchTypedAhead(translateUi('chat', 'composer.box.messageBox', 'Message input'));
+  }, [router]);
   // The desktop menu's New Temporary Chat. A temporary chat cannot sit in a
   // project, so the project this surface was on is set aside first; leaving it
   // would quietly start an ordinary chat.

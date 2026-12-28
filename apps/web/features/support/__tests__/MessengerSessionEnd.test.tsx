@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useAuthStore } from '@shared/stores/authentication-store';
-import { noteLoggedOut, noteLogOutBegins } from '@shared/stores/session-over';
+import { cleanupAllStores, useAuthStore } from '@shared/stores/authentication-store';
+import { noteLoggedOut, noteLogOutBegins, SESSION_OVER_KEY } from '@shared/stores/session-over';
 import { SupportWidgetMount } from '../components/SupportWidgetMount';
 import {
   getMessengerState,
@@ -28,15 +28,24 @@ const SIGN_IN = 'Sign in to see your conversations';
 const OWNER = 'user_owner';
 /** The clean-up first loads every part of the app that holds something of an account. */
 const CLEANED_UP = { timeout: 20_000 };
+const LEFT_FOR_THE_CLEAN_UP = 'agi.left-for-the-clean-up';
 
 let account: string | null = null;
+let signIns = 0;
+
+const sessionOf = (who: string) => `of-${who}-${String(signIns)}`;
+
+function writeCookies(): void {
+  document.cookie = `__client_uat=${account ? String(1_760_000_000 + signIns) : '0'}; path=/`;
+  document.cookie = account
+    ? `__session=h.${btoa(JSON.stringify({ sub: account, sid: sessionOf(account) }))}.s; path=/`
+    : '__session=; path=/; max-age=0';
+}
 
 function write(next: string | null): void {
   account = next;
-  document.cookie = `__client_uat=${next ? '1760000000' : '0'}; path=/`;
-  document.cookie = next
-    ? `__session=h.${btoa(JSON.stringify({ sub: next, sid: `of-${next}` }))}.s; path=/`
-    : '__session=; path=/; max-age=0';
+  if (next) signIns += 1;
+  writeCookies();
 }
 
 const lookAgain = () => act(async () => void window.dispatchEvent(new Event('focus')));
@@ -104,9 +113,32 @@ async function openAt(pathname: string) {
 }
 
 async function sessionEnds() {
+  sessionStorage.setItem(LEFT_FOR_THE_CLEAN_UP, 'x');
   write(null);
   await lookAgain();
 }
+
+async function sessionPassesTo(next: string) {
+  sessionStorage.setItem(LEFT_FOR_THE_CLEAN_UP, 'x');
+  write(next);
+  await lookAgain();
+}
+
+const messageBox = () => screen.findByRole('textbox', { name: 'Message support' });
+
+/** The message box after a reload, which only has what the tab's storage kept. */
+async function onTheNextPage() {
+  const left = { ...sessionStorage };
+  cleanup();
+  resetMessengerStateForTests();
+  for (const [name, value] of Object.entries(left)) sessionStorage.setItem(name, value);
+  render(<SupportWidgetMount launcher />);
+  return messageBox();
+}
+
+/** The clean-up of the whole page, which comes later than the messenger's own. */
+const cleanedUp = () =>
+  waitFor(() => expect(sessionStorage.getItem(LEFT_FOR_THE_CLEAN_UP)).toBeNull(), CLEANED_UP);
 
 beforeEach(() => {
   resetMessengerStateForTests();
@@ -118,7 +150,9 @@ beforeEach(() => {
   );
 });
 
-afterEach(() => {
+afterEach(async () => {
+  // Else it runs into the next case.
+  await cleanedUp();
   vi.unstubAllGlobals();
   write(null);
   window.history.pushState({}, '', '/');
@@ -128,17 +162,14 @@ it('says that the session is over, keeps no word, and leads back to the conversa
   await openAt('/support');
   await sessionEnds();
 
-  expect(await screen.findByText(ENDED, {}, CLEANED_UP)).toBeVisible();
+  expect(await screen.findByText(ENDED)).toBeVisible();
   expect(screen.getByRole('link', { name: SIGN_IN })).toHaveAttribute(
     'href',
     expect.stringMatching(/^\/login\?redirectTo=.*conv-1$/u),
   );
   expect(document.body).not.toHaveTextContent(WORDS);
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-  await waitFor(
-    () => expect(JSON.stringify({ ...sessionStorage })).not.toContain(HALF_WRITTEN),
-    CLEANED_UP,
-  );
+  expect(JSON.stringify({ ...sessionStorage })).not.toContain(HALF_WRITTEN);
   expect(sessionStorage.getItem('agi.support.messenger.v1')).toBeNull();
 
   await userEvent.click(screen.getByRole('button', { name: 'Go to support home' }));
@@ -149,7 +180,7 @@ it('says that the session is over, keeps no word, and leads back to the conversa
 it('starts from the first view once it was closed', async () => {
   await openAt('/support');
   await sessionEnds();
-  await screen.findByText(ENDED, {}, CLEANED_UP);
+  await screen.findByText(ENDED);
   await userEvent.click(screen.getByRole('button', { name: 'Close support' }));
   expect(getMessengerState()).toMatchObject({ open: false, view: { kind: 'home' } });
 }, 60_000);
@@ -157,7 +188,8 @@ it('starts from the first view once it was closed', async () => {
 it('asks for the conversation as whoever signs in next', async () => {
   await openAt('/support');
   await sessionEnds();
-  await screen.findByText(ENDED, {}, CLEANED_UP);
+  await screen.findByText(ENDED);
+  await cleanedUp();
   write('user_next');
   await lookAgain();
   expect(await screen.findByText(NOT_AVAILABLE, {}, CLEANED_UP)).toBeInTheDocument();
@@ -180,13 +212,14 @@ it('says so in place of the list, and shows the list of whoever signs in', async
   expect(await screen.findByRole('button', listed)).toBeInTheDocument();
   await sessionEnds();
 
-  expect(await screen.findByText(ENDED, {}, CLEANED_UP)).toBeVisible();
+  expect(await screen.findByText(ENDED)).toBeVisible();
   expect(document.body).not.toHaveTextContent(WORDS);
   expect(screen.getByRole('link', { name: SIGN_IN })).toHaveAttribute(
     'href',
     expect.stringMatching(/^\/login\?redirectTo=.*support-conversation%3Dlist$/u),
   );
 
+  await cleanedUp();
   write(OWNER);
   await lookAgain();
   expect(await screen.findByRole('button', listed)).toBeInTheDocument();
@@ -201,16 +234,14 @@ it('says so in place of a new conversation, whose words go', async () => {
   );
   await sessionEnds();
 
-  expect(await screen.findByText(ENDED, {}, CLEANED_UP)).toBeVisible();
+  expect(await screen.findByText(ENDED)).toBeVisible();
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: SIGN_IN })).toHaveAttribute(
     'href',
     expect.stringMatching(/^\/login\?redirectTo=.*support-conversation%3Dnew$/u),
   );
-  await waitFor(
-    () => expect(JSON.stringify({ ...sessionStorage })).not.toContain(HALF_WRITTEN),
-    CLEANED_UP,
-  );
+  expect(JSON.stringify({ ...sessionStorage })).not.toContain(HALF_WRITTEN);
+  await cleanedUp();
 
   write('user_next');
   await lookAgain();
@@ -221,8 +252,8 @@ it.each<[string, () => void]>([
   [
     'another tab',
     () => {
-      noteLogOutBegins(`of-${OWNER}`);
-      noteLoggedOut(`of-${OWNER}`);
+      noteLogOutBegins(sessionOf(OWNER));
+      noteLoggedOut(sessionOf(OWNER));
     },
   ],
   [
@@ -244,8 +275,94 @@ it.each<[string, () => void]>([
     await openAt('/support');
     logOut();
     await sessionEnds();
-    expect(await screen.findByText(LOGGED_OUT, {}, CLEANED_UP)).toBeVisible();
+    expect(await screen.findByText(LOGGED_OUT)).toBeVisible();
     expect(screen.queryByText(ENDED)).not.toBeInTheDocument();
   },
   60_000,
 );
+
+it.each<[string, MessengerView]>([
+  ['the list', LIST],
+  ['a conversation', { kind: 'conversation', conversationId: 'conv-1' }],
+])(
+  'stays said in place of %s while another tab writes the cookies of that session back',
+  async (_what, view) => {
+    await openViewAt('/support', view);
+    expect(await screen.findAllByText(new RegExp(WORDS, 'u'))).not.toHaveLength(0);
+    noteLogOutBegins(sessionOf(OWNER));
+    noteLoggedOut(sessionOf(OWNER));
+    await sessionEnds();
+    expect(await screen.findByText(LOGGED_OUT)).toBeVisible();
+    await cleanedUp();
+    vi.mocked(fetch).mockClear();
+
+    account = OWNER;
+    writeCookies();
+    await lookAgain();
+    expect(screen.getByText(LOGGED_OUT)).toBeVisible();
+    account = null;
+    writeCookies();
+    await lookAgain();
+    expect(screen.getByText(LOGGED_OUT)).toBeVisible();
+    expect(document.body).not.toHaveTextContent(WORDS);
+    expect(
+      vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('/conversations')),
+    ).toEqual([]);
+  },
+  60_000,
+);
+
+it('forgets as soon as another tab says that the session is over, before its cookies are gone', async () => {
+  await openAt('/support');
+  noteLoggedOut(sessionOf(OWNER));
+  act(() => {
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: SESSION_OVER_KEY, storageArea: localStorage }),
+    );
+  });
+  expect(screen.getByText(LOGGED_OUT)).toBeVisible();
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  expect(JSON.stringify({ ...sessionStorage })).not.toContain(HALF_WRITTEN);
+}, 60_000);
+
+it.each<[string, () => Promise<void>]>([
+  ['a visitor', sessionEnds],
+  ['the next account', () => sessionPassesTo('user_next')],
+  [
+    'the same person, signed in again,',
+    async () => {
+      await sessionEnds();
+      await sessionPassesTo(OWNER);
+    },
+  ],
+])(
+  'leaves what %s writes alone when the clean-up for the account before comes late',
+  async (_who, leave) => {
+    await openViewAt('/support', NEW_CONVERSATION);
+    await userEvent.type(await messageBox(), 'of the account before');
+    await leave();
+    act(() => showMessengerView(NEW_CONVERSATION));
+    expect(await messageBox()).toHaveValue('');
+    await userEvent.type(await messageBox(), HALF_WRITTEN);
+    await act(() => cleanupAllStores());
+    expect(sessionStorage.getItem(LEFT_FOR_THE_CLEAN_UP)).toBeNull();
+    expect(await messageBox()).toHaveValue(HALF_WRITTEN);
+    expect(await onTheNextPage()).toHaveValue(HALF_WRITTEN);
+  },
+  60_000,
+);
+
+it('leaves what a visitor writes alone on a page that still has to clean up for an account', async () => {
+  window.history.pushState({}, '', '/support');
+  sessionStorage.setItem(LEFT_FOR_THE_CLEAN_UP, 'x');
+  localStorage.setItem('agi.cache-scope', `${OWNER}/personal`);
+  render(<SupportWidgetMount launcher />);
+  act(() => showMessengerView(NEW_CONVERSATION));
+  act(() => openSupportMessenger());
+  await userEvent.type(await messageBox(), HALF_WRITTEN);
+  await act(() => useAuthStore.getState().resyncSession());
+  await act(() => cleanupAllStores());
+  expect(sessionStorage.getItem(LEFT_FOR_THE_CLEAN_UP)).toBeNull();
+  expect(await messageBox()).toHaveValue(HALF_WRITTEN);
+  expect(await onTheNextPage()).toHaveValue(HALF_WRITTEN);
+}, 60_000);

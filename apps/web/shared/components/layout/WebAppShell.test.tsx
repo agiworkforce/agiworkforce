@@ -1,5 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { emitAppCommand } from '@shared/lib/app-commands';
+import { COMPOSER_AUTOFOCUS_MEDIA_QUERY, takeTypedAhead } from '@shared/lib/typed-ahead';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useUIStore } from '@shared/stores/layout-store';
 import {
@@ -1481,6 +1483,23 @@ describe('WebAppShell bootstrap independence', () => {
     fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
 
     expect(routerState.push).toHaveBeenCalledWith('/chat');
+  });
+
+  it('keeps what is written after New chat for the message box that is on its way', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === COMPOSER_AUTOFOCUS_MEDIA_QUERY,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    try {
+      renderShell();
+      fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+      await userEvent.keyboard('Plan the week');
+      expect(takeTypedAhead()).toBe('Plan the week');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('keeps New chat working when the recents list failed outright', () => {

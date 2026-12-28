@@ -1074,6 +1074,15 @@ describe('SchedulesPage', () => {
     expect(screen.getByRole('heading', { name: schedule.name })).toBeInTheDocument();
   });
 
+  it('offers no filter for a project that is not there', async () => {
+    const left = { ...schedule, id: 'schedule-2', name: 'Launch brief', projectId: 'project-gone' };
+    const api = createApi({ listSchedules: vi.fn(async () => page([schedule, left])) });
+    render(<SchedulesPage api={api} projects={[]} onOpenChat={() => undefined} />);
+
+    expect(await screen.findByRole('heading', { name: 'Launch brief' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Filter tasks by project' })).toBeNull();
+  });
+
   it("keeps a project's name of one long word inside the page", async () => {
     const longName = 'a'.repeat(200);
     const scoped = { ...schedule, projectId: 'project-1' };

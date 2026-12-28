@@ -542,3 +542,34 @@ describe('when what the list needs comes late', () => {
     expect(onRename).not.toHaveBeenCalled();
   });
 });
+
+describe('a chat that moves to another group while its name is written', () => {
+  afterEach(endWithEscape);
+
+  it.each(['the menu', 'a double press on the open chat'])('goes on after %s', async (way) => {
+    const open = way !== 'the menu';
+    const list = (pinned: boolean) => (
+      <List sessions={[{ ...session, pinned }]} activeSessionId={open ? session.id : undefined} />
+    );
+    const { rerender } = render(list(false));
+    if (open) {
+      act(() => press(link()!, 1));
+      act(() => press(link()!, 2));
+    } else {
+      fireEvent.click(screen.getByRole('button', { name: /options/i }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+    }
+    act(() => type('Quar'));
+    const before = field();
+    expect(before?.value).toBe('Quar');
+    rerender(list(true));
+    await act(async () => {});
+    expect(field()).not.toBe(before);
+    expect(field()?.value).toBe('Quar');
+    expect(document.activeElement).toBe(field());
+    expect(onRename).not.toHaveBeenCalled();
+    act(() => type('terly'));
+    fireEvent.keyDown(field()!, { key: 'Enter' });
+    expect(onRename).toHaveBeenCalledExactlyOnceWith(session.id, 'Quarterly');
+  });
+});

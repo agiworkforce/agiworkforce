@@ -100,6 +100,23 @@ describe('deck task steps', () => {
     expect(screen.getAllByText(/^Ran code$/)).toHaveLength(1);
   });
 
+  it.each(['running', 'completed'] as const)(
+    'sets the code AGI names before a step as code while the run is %s',
+    (status) => {
+      const said = narration('1', "I'll run `sleep 2` in your granted folder now.");
+      const entries =
+        status === 'running'
+          ? [said]
+          : [said, tool('sleep', 'Ran a command'), narration('2', 'ok')];
+      const { container } = render(<AgentActivityTimeline activity={run(entries, status)} />);
+      if (status === 'completed') openRows();
+
+      expect(container.textContent).toContain("I'll run sleep 2 in your granted folder now.");
+      expect(container.innerHTML).not.toContain('`');
+      expect(screen.getAllByText('sleep 2')[0]!.tagName).toBe('CODE');
+    },
+  );
+
   it('shows narration as plain lines between steps', () => {
     render(<AgentActivityTimeline activity={run(DECK_STEPS)} />);
     openRows();

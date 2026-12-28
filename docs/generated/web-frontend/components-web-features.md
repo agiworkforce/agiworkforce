@@ -8378,7 +8378,7 @@ Used in: `features/support-desk/components/SupportDesk.tsx`.
 
 Shown on: `/admin/support`.
 
-Built from: `DeskCaseRow`, `DeskLoadError`, `FilterSelect`, `Spinner`; the hook `useNow`.
+Built from: `DeskCaseRow`, `DeskLoadError`, `FilterSelect`, `Spinner`; the hook `useNow`; the package `next/navigation`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -8390,6 +8390,7 @@ Built from: `DeskCaseRow`, `DeskLoadError`, `FilterSelect`, `Spinner`; the hook 
 | `onFilter` | `(changes: Record<string, string \| null>) => void` | required |
 | `onOpenCase` | `(ticketId: string) => void` | required |
 | `onPane` | `(pane: DeskPane) => void` | required |
+| `refundReviewHref` | `string \| null` | required |
 
 ### DeskLiveConversations
 
@@ -8866,7 +8867,7 @@ Used in: `features/support/components/SupportWidgetMount.tsx`.
 
 Shown on: every page.
 
-Built from: `AgiMark`, `MessengerConversation`, `MessengerConversationList`, `MessengerHome`, `MessengerSession`, `MessengerSessionEnded`; the hooks `useDialogKeyboard`, `useStepUp`, `useSupportConversations`, `useSupportThread`.
+Built from: `AgiMark`, `MessengerConversation`, `MessengerConversationList`, `MessengerHome`, `MessengerSession`, `MessengerSessionEnded`; the hooks `useDialogKeyboard`, `useMessengerAccountEpoch`, `useStepUp`, `useSupportConversations`, `useSupportThread`.
 
 | Prop | Type | Default |
 | --- | --- | --- |

@@ -21,6 +21,8 @@ import { Text } from '@/components/ui/Text';
 import { useThemeColors, type ColorScheme } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { useChatStore } from '@/stores/chatStore';
+import { planLimitMessage } from '@/services/userMessage';
+import { useUploadLifecycleStore } from '@/src/features/chat/upload/uploadLifecycle';
 import { useModelStore } from '@/src/features/model-picker/store';
 import { CapabilityUnavailable, useCapabilityDenialReason } from '@/src/lib/Capabilities';
 import { IMAGE_CAPTURE_QUALITY } from '@/src/features/media/image-normalization';
@@ -134,7 +136,11 @@ export default function CameraScreen() {
         [attachment],
       );
       if (!accepted) {
-        Alert.alert('Send failed', 'The image could not be sent. Check your model and try again.');
+        Alert.alert(
+          'Send failed',
+          useUploadLifecycleStore.getState().uploads[attachment.id]?.error ??
+            'The image could not be sent. Check your model and try again.',
+        );
         setIsSending(false);
         return;
       }
@@ -144,10 +150,11 @@ export default function CameraScreen() {
         return;
       }
       router.replace(`/(app)/chat/${conversationId}` as Parameters<typeof router.replace>[0]);
-    } catch {
+    } catch (error) {
       Alert.alert(
         'Send failed',
-        'The image could not be sent. Check your connection and try again.',
+        planLimitMessage(error) ??
+          'The image could not be sent. Check your connection and try again.',
       );
       setIsSending(false);
     }

@@ -268,6 +268,16 @@ describe('account actions in the founder console', () => {
     );
   });
 
+  it('keeps the reasons for credits and resets wide enough to read beside fields of a fixed width', async () => {
+    const card = await openAccount();
+    const reasons = within(card).getAllByLabelText('Reason');
+    expect(reasons).toHaveLength(2);
+    for (const reason of reasons) {
+      expect(reason.parentElement).toHaveClass('min-w-44', 'flex-1');
+      expect(reason.parentElement?.parentElement).toHaveClass('flex-wrap');
+    }
+  });
+
   it('gives exactly the credits typed, odd and half credits included, never rounded to a cent', async () => {
     const card = await openAccount();
     const creditsRow = within(card).getByRole('button', { name: 'Give credits' })

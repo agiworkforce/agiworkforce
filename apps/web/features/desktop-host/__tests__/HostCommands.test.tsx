@@ -1,10 +1,11 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DesktopRuntimeError,
   type HostBridge,
   type HostCommand,
 } from '@agiworkforce/local-runtime-contract';
+import { Sidebar } from '@agiworkforce/ui';
 import { useUIStore } from '@shared/stores/layout-store';
 import { onAppCommand } from '@shared/lib/app-commands';
 import { useChatStore } from '@shared/stores/web-chat-store';
@@ -72,6 +73,43 @@ describe('host commands', () => {
 
     deliver?.('toggle-sidebar');
     expect(useUIStore.getState().sidebarCollapsed).toBe(false);
+  });
+
+  it('saves the chat name being written and folds the list, as Command B does', async () => {
+    const onRename = vi.fn();
+    function List() {
+      const collapsed = useUIStore((state) => state.sidebarCollapsed);
+      const setCollapsed = useUIStore((state) => state.setSidebarCollapsed);
+      return (
+        <Sidebar
+          collapsed={collapsed}
+          onToggleCollapse={() => setCollapsed(!collapsed)}
+          sessions={[{ id: 'chat-1', title: 'Harbor plan', updatedAt: new Date().toISOString() }]}
+          onNewChat={vi.fn()}
+          onOpenSearch={vi.fn()}
+          onDelete={vi.fn()}
+          onSelect={vi.fn()}
+          onRename={onRename}
+        />
+      );
+    }
+    render(
+      <>
+        <Harness host={fakeHost()} />
+        <List />
+      </>,
+    );
+    fireEvent.click(screen.getByLabelText('More options for Harbor plan'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
+    fireEvent.input(screen.getByRole('textbox', { name: 'Chat name' }), {
+      target: { value: 'Harbor budget' },
+    });
+
+    await act(async () => deliver?.('toggle-sidebar'));
+
+    expect(onRename).toHaveBeenCalledExactlyOnceWith('chat-1', 'Harbor budget');
+    expect(useUIStore.getState().sidebarCollapsed).toBe(true);
+    expect(screen.queryByRole('textbox', { name: 'Chat name' })).toBeNull();
   });
 
   it('delegates the sidebar toggle to a surface that owns its sidebar', () => {

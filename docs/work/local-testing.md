@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 What the session on the founder's Mac tests, what it found and what is left. Defects live in
 `audit/registers/known-flaws.md`, results in `audit/ledger/verification-records.jsonl`; this page only
@@ -21,35 +21,42 @@ Agreed on 2026-12-26 between the sessions that work at the same time.
 
 ## The stacks on this Mac
 
-| Address          | What                                                                               | Models                                                                                               |
-| ---------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `localhost:3000` | Development server                                                                 | Claude, through the server's own keys                                                                |
-| `localhost:3100` | Built site of the commit under test; one network switch per tester on 3111 to 3118 | The test model of `docs/qa/README.md`, for answers that must be the same every time and for failures |
+| Address          | What                                                                                                         | Models                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `localhost:3000` | Development server                                                                                           | Claude, through the server's own keys                                                                |
+| `localhost:3101` | Built site of the commit under test; one network switch per tester on 3111 to 3118 (Normal, Slow and broken) | The test model of `docs/qa/README.md`, for answers that must be the same every time and for failures |
+| `localhost:3300` | The site the unpackaged Desktop app opens                                                                    | The same test model                                                                                  |
 
-Both use the same practice database, file storage in memory, Stripe's test mode and no mail key.
+All use the same practice database, a local file store, Stripe's test mode and no mail key.
 
-## Written test flows
+## Live runs of the joined web app and Desktop
 
-| Area                                       | Files              | Run                                                     | State                |
-| ------------------------------------------ | ------------------ | ------------------------------------------------------- | -------------------- |
-| Chat, projects, billing, sign-in, settings | 18 of 58 web files | 2026-12-26                                              | First wave running   |
-| VS Code                                    | 7                  | Journeys of 2026-12-25 and 2026-12-26, not file by file | Partly run           |
-| Chrome                                     | 4                  | Journeys of 2026-12-25, not file by file                | Partly run           |
-| CLI                                        | 9                  |                                                         | Not run file by file |
-| Desktop, local code                        | 7                  |                                                         | Not run              |
-| Mobile                                     | 31                 |                                                         | Not run              |
-| AGI Code                                   | 21                 | Needs its own repository on this Mac                    | Not run              |
+Five testers at a time (sign-in and sign-out, support and console, chat, lists and projects, Desktop),
+each with its own account. A fault is repaired with a test that failed before, checked by somebody else,
+and looked for again in the next run.
 
-## Found and fixed here
+| Run | Date       | Commit       | Earlier points gone or right | New faults                  |
+| --- | ---------- | ------------ | ---------------------------- | --------------------------- |
+| 2   | 2026-12-27 | `8939cc553a` | 26 of 31                     | 4 high, 8 medium and 13 low |
+| 3   | 2026-12-27 | `d22acedbe1` | 35 of 42                     | 1 high, 5 medium and 19 low |
+| 4   | 2026-12-27 | `8c2b84a565` | 33 of 48                     | 0 high, 6 medium and 23 low |
 
-| What                                                                                                       | Branch                             |
-| ---------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| Messages removed by a rewind stayed in the account                                                         | `fix/cli-account-copy-2026-12-26`  |
-| A coding chat lost its project after a change of account, a move, a deletion or an archive                 | `fix/cli-chat-project-2026-12-26`  |
-| Long agent tasks stopped at 25 steps without a word; no live to-do list, no `/workflow` in VS Code         | `fix/vscode-agent-runs-2026-12-26` |
-| A long task fills the model and fails; a local model's size is unknown; its errors read as an empty answer | `fix/local-models-2026-12-26`      |
-| The web app refused the test model, so no written web flow could run                                       | `qa/local-run-2026-12-26`          |
-| Four recovery tests of the server failed on macOS                                                          | `qa/local-run-2026-12-26`          |
+The rest of each count stood on "partly", "still there" or "not possible on this stack". The repairs of
+runs 2 and 3 and two of run 4 are in pull request 777, the other repairs of run 4 follow in the next one.
+The types and builds of the six apps passed on the joined commit `d5855add1e`, and so did their unit and
+component tests but for one phone test that timed out under load and passes alone. Of the signed-out browser
+tests of CI, 1,092 passed on `be6ceea946` and one ran out of time.
+
+## Not seen yet
+
+- What support staff can read under an open access: it needs a failed background job of the workspace.
+- The packaged Desktop app, the phone app on a simulator, the Chrome extension's sign-out and the VS Code
+  extension on the joined commit.
+- Answers of a real Claude model on the joined commit, but for one account of the chat tester: the runs
+  above used the test model.
+- The repair of a broken web page in an answer: the test model cannot write one.
+- CLI flows file by file (9 files), Desktop local code (7), Mobile (31) and AGI Code (21, which needs its
+  own repository on this Mac).
 
 ## Cannot be settled on this Mac without the founder
 

@@ -125,6 +125,7 @@ import {
   stopRemoteControl,
 } from './remote/remoteControlService';
 import { getRoot, listRoots } from './runtime/workspaceStore';
+import { configureCommandVersions } from './runtime/commandVersions';
 import { configurePreviousVersions } from './runtime/filesystemService';
 import { configureBrowserPane } from './browserPane';
 import {
@@ -279,6 +280,7 @@ import {
 } from './quickAsk';
 import { deliverBrowserHandoff } from './browserHandoff';
 import { focusComposerWhenReady } from './composerFocus';
+import { loadNewChatOver } from './pageLeaving';
 import { openSettingsOverPage, settingsAddress, settingsAreOverPage } from './pageSettings';
 import { captureToChat, captureWindowToChat } from './screenshot';
 import { frontWindowIdOutside } from './runtime/computerUseService';
@@ -1645,13 +1647,16 @@ function commandWindow(): BrowserWindow | null {
 }
 
 function openNewChat(): void {
-  void commandWindow()?.loadURL(windowUrlFor(null));
+  const win = commandWindow();
+  if (win) void loadNewChatOver(win, () => windowUrlFor(null));
 }
 
 function openNewChatInFront(): void {
   const win = commandWindow();
   if (!win) return;
-  void win.loadURL(windowUrlFor(newChatRouteFrom(shellWindows.get(win.id)?.route ?? null)));
+  void loadNewChatOver(win, () =>
+    windowUrlFor(newChatRouteFrom(shellWindows.get(win.id)?.route ?? null)),
+  );
 }
 
 const NEW_CHAT_COMPOSER_WAIT_MS = 5000;
@@ -1673,8 +1678,10 @@ async function showNewChat(): Promise<BrowserWindow | null> {
     !(await settingsAreOverPage(win));
   if (win.isDestroyed()) return null;
   if (!onNewChat) {
-    if (entry) entry.route = NEW_CHAT_ROUTE;
-    await win.loadURL(windowUrlFor(null)).catch(() => undefined);
+    await loadNewChatOver(win, () => {
+      if (entry) entry.route = NEW_CHAT_ROUTE;
+      return windowUrlFor(null);
+    });
   }
   if (win.isDestroyed()) return null;
   win.webContents.focus();
@@ -3079,6 +3086,16 @@ function announceUpdateReady(version: string): void {
   notification.show();
 }
 
+function announceKeptOutOfTrash(folder: string): void {
+  if (!Notification.isSupported()) return;
+  const notification = createNativeNotification({
+    title: 'An earlier version is not in the Trash',
+    body: `The Trash did not take it, so ${PRODUCT_NAMES.desktop} keeps it and tries again at its next start. Click to see it.`,
+  });
+  notification.on('click', () => void shell.openPath(folder));
+  notification.show();
+}
+
 async function checkForCloudUpdate(): Promise<void> {
   let prompt: DesktopUpdatePrompt;
   try {
@@ -3310,7 +3327,14 @@ if (!hasSingleInstanceLock) {
       mayReportRoot: (rootId) => agentAllowedIn(rootId),
       report: reportCodeSessionActivity,
     });
-    configurePreviousVersions((copy) => shell.trashItem(copy));
+    const toTrash = (copy: string) => shell.trashItem(copy);
+    configurePreviousVersions(toTrash);
+    const earlierVersions = path.join(app.getPath('userData'), 'earlier-versions');
+    void configureCommandVersions({
+      folder: earlierVersions,
+      trash: toTrash,
+      notTaken: () => announceKeptOutOfTrash(earlierVersions),
+    });
     configureBrowserPane({ emit: (state) => sendRuntimeEvent({ kind: 'browser-pane', state }) });
     configureAgiCode({
       enabled: () => getPreferences().agiCode,

@@ -7,6 +7,7 @@ import {
   managedCloudChatFileIntakePath,
   type ManagedCloudChatFileIntake,
 } from './chat-file-intake';
+import { readPlanLimitRefusal } from './plan-limit-refusal';
 import {
   CHAT_LARGE_FILE_UPLOAD_KIND,
   MANAGED_CLOUD_RESUMABLE_UPLOADS_PATH,
@@ -143,6 +144,7 @@ const RETRY_BASE_DELAY_MS = 500;
 const RETRY_MAX_DELAY_MS = 8_000;
 const RETRYABLE_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
 const EXPIRED_SIGNATURE_STATUS = 403;
+const RATE_LIMITED_STATUS = 429;
 const UNREADABLE_SOURCE_STATUS = 400;
 const UNREADABLE_INTAKE_STATUS = 502;
 const INTAKE_REJECTED_STATUS = 422;
@@ -281,7 +283,10 @@ async function responseError(
         : isRecord(payload) && typeof payload['message'] === 'string'
           ? payload['message']
           : fallback;
-  const code = isRecord(rawError) && typeof rawError['code'] === 'string' ? rawError['code'] : null;
+  const planLimit = response.status === RATE_LIMITED_STATUS ? readPlanLimitRefusal(payload) : null;
+  const code =
+    planLimit?.code ??
+    (isRecord(rawError) && typeof rawError['code'] === 'string' ? rawError['code'] : null);
   return new ManagedCloudResumableUploadError(message, response.status, code);
 }
 

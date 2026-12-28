@@ -606,6 +606,12 @@
       "why": "The chat and research links select the conversation's deleted_at and answer \"deleted\" on it, which they cannot do without reading the withdrawn row."
     },
     {
+      "file": "apps/web/lib/services/schedule-project-release.ts",
+      "table": "user_projects",
+      "class": "tombstone-check",
+      "why": "A scheduled run asks whether the project it started in was deleted, so it ends instead of waiting for approval. The read waits for a deletion under way, so it has to select the row whether or not it is withdrawn; only the answer is returned."
+    },
+    {
       "file": "apps/web/lib/services/retention-service.ts",
       "table": "web_conversations",
       "class": "retention-sweep",

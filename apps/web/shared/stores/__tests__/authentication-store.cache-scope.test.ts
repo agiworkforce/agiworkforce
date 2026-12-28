@@ -613,9 +613,12 @@ describe('account cleanup reaches every cache that holds account data', () => {
   });
 
   it('closes the support messenger on the conversation the previous account had open', async () => {
+    signInAs('user_a', 100);
+    await cleanupAllStores();
     openSupportMessenger({ conversationId: 'conversation-of-a' });
     expect(sessionStorage.getItem(MESSENGER_KEY)).toContain('conversation-of-a');
 
+    signOutCookies();
     await cleanupAllStores();
 
     expect(getMessengerState()).toEqual(MESSENGER_AT_REST);
@@ -820,5 +823,34 @@ describe('the shared storage across a switch seen by several tabs', () => {
 
     await eventually(() => expect(getMessengerState()).toEqual(MESSENGER_AT_REST));
     expect(sessionStorage.getItem(MESSENGER_KEY)).toBeNull();
+  });
+
+  it('keeps what the next account wrote to support in a tab that cleans up late', async () => {
+    const store = await loadSignedInAs('user_a');
+    const { openSupportMessenger, getMessengerState, forgetSupportMessengerAccount } =
+      await import('@/features/support/lib/messenger-store');
+    const { readDraft, writeDraft } = await import('@/features/support/lib/written-here');
+    openSupportMessenger({ conversationId: 'conversation-of-a' });
+    writeDraft('new', 'of account A');
+    localStorage.setItem(SCOPE_KEY, 'user_b/personal');
+
+    signInAs('user_b', 200);
+    forgetSupportMessengerAccount();
+    expect(readDraft('new')).toBe('');
+    openSupportMessenger({ newConversation: true });
+    writeDraft('new', 'of account B');
+
+    void store.getState().resyncSession();
+    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    answer(1, account('user_b'));
+    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+
+    expect(chatReset).toHaveBeenCalled();
+    expect(readDraft('new')).toBe('of account B');
+    expect(getMessengerState()).toMatchObject({
+      open: true,
+      view: { kind: 'conversation', conversationId: null },
+    });
+    expect(sessionStorage.getItem(MESSENGER_KEY)).toContain('user_b');
   });
 });

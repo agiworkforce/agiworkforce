@@ -145,6 +145,17 @@ export const HOST_OPEN_SETTINGS_EVENT = 'agi:open-settings';
  */
 export const HOST_SETTINGS_HASH = '#settings/general';
 
+/**
+ * The shell says this before it loads another address over the page, for the New Chat of its menu.
+ * The page saves the chat name that is being written and hands over what the shell waits for; a
+ * page that is older than the shell hands over nothing.
+ */
+export const HOST_PAGE_LEAVING_EVENT = 'agi:page-leaving';
+
+export interface HostPageLeaving {
+  waitUntil(work: Promise<unknown>): void;
+}
+
 /** The id of the part of the Settings window that shows a section. The shell looks for it. */
 export const HOST_SETTINGS_PANE_ID = 'settings-pane';
 

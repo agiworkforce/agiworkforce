@@ -72,7 +72,7 @@ jest.mock('../src/features/chat/upload/partedChatUpload', () => ({
 
 import { api, resetApiAccountState } from '../services/api';
 import { ApiHttpError } from '../services/apiErrors';
-import { DAILY_UPLOAD_LIMIT_CODE, dailyUploadLimitMessage } from '../services/failureCopy';
+import { DAILY_UPLOAD_LIMIT_CODE, uploadLimitMessage } from '../services/failureCopy';
 
 const ATTACHMENT = {
   id: '00000000-0000-4000-8000-000000000002',
@@ -157,7 +157,7 @@ describe.each(['presign', 'complete'] as const)('a refused upload at the %s step
 
     expect(refusal).toBeInstanceOf(ApiHttpError);
     expect(refusal).toMatchObject({ status: 429, body: DAILY_LIMIT_BODY });
-    const message = dailyUploadLimitMessage(refusal as ApiHttpError);
+    const message = uploadLimitMessage(refusal as ApiHttpError);
     expect(message).toEqual(expect.any(String));
     expect(message).toContain('midnight UTC');
     expect(message).not.toMatch(/upgrade/i);

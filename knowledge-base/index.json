@@ -3738,7 +3738,7 @@
    "type": "feature",
    "title": "Lifecycle: archive, duplicate, delete, import and export",
    "path": "20-features/023-project-workspace/F023-08-lifecycle-archive-duplicate-delete-import-and-expo.md",
-   "words": 3791,
+   "words": 3796,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13918,7 +13918,7 @@
    "type": "system",
    "title": "Authentication and identity",
    "path": "40-systems/authentication-and-identity.md",
-   "words": 5839,
+   "words": 5857,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

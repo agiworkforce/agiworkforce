@@ -4,7 +4,7 @@ title: Schedule a task, or run it on a trigger
 path: /chat/schedules
 category: work
 tags: schedule, scheduled task, cron, recurring, timezone, trigger, webhook, gmail, google calendar, github, run history, automation
-updated: 2026-11-16
+updated: 2026-12-27
 description: How to create a schedule or a trigger, what an unattended run means and the limits that apply.
 scope: public
 ---
@@ -48,6 +48,11 @@ of, not something to rely on silently.
 
 Editing a schedule warns before discarding unsaved changes. **Delete Schedule**
 asks first, and deleting a trigger is a separate confirmation.
+
+Deleting a project pauses its scheduled tasks and takes the project off them. A
+run that waits for your approval ends.
+Resume a task to run it without the project.
+A one-time task whose time has passed cannot be resumed until you edit it and give it a new time.
 
 ## Limits
 

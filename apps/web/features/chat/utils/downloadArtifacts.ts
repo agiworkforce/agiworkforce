@@ -1,5 +1,6 @@
 import { appendFilenameExtension } from '@agiworkforce/unified-chat/filename';
 import { spreadsheetSafeExport } from '@agiworkforce/unified-chat/tabular';
+import { refusedRequestError } from '@/lib/refused-request-error';
 
 export interface DownloadableArtifact {
   title?: string;
@@ -77,7 +78,10 @@ async function fetchGeneratedFile(uri: string, fileName: string): Promise<Respon
       signal: controller.signal,
     });
     if (!response.ok) {
-      throw new Error(`Could not download ${fileName} (HTTP ${response.status})`);
+      throw await refusedRequestError(
+        response,
+        `Could not download ${fileName} (HTTP ${response.status})`,
+      );
     }
     return response;
   } catch (error) {

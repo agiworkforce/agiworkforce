@@ -258,6 +258,7 @@
   "project.deleteEverywhere": "\"{title}\"이(가) 웹 앱, CLI, 모바일 및 기타 모든 클라이언트에서 사라집니다. 이 프로젝트의 메모리도 함께 삭제됩니다.",
   "project.deleteKnowledge_other": "이 프로젝트의 지식 파일 {count}개도 함께 삭제되며 복구할 수 없습니다.",
   "project.keepConversations_other": "이 프로젝트의 대화 {count}개는 유지되지만, 프로젝트에서 제외되어 프로젝트 지침과 지식이 더 이상 적용되지 않습니다.",
+  "project.pauseSchedules": "이 프로젝트의 예약 작업은 일시 중지됩니다.",
   "project.paused": "일시 중지됨",
   "project.pausedForAccounts": "\"{project}\"이(가) 채팅에 적용되지 않습니다. 이 프로젝트는 {editor}의 것이며 채팅은 {cli}(으)로 실행됩니다.",
   "project.pausedUntilConfirmed": "채팅을 실행하는 계정이 확인될 때까지 \"{project}\"은(는) 채팅에 적용되지 않습니다.",

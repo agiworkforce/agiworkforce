@@ -41,7 +41,7 @@ import {
   type ScheduleHistoryState,
 } from './ScheduleRunHistory';
 import { scheduleErrorMessage } from '../lib/schedule-error-message';
-import { formatUpcomingRun, upcomingRuns } from '../lib/upcoming-runs';
+import { formatUpcomingRun, formatUpcomingRunBriefly, upcomingRuns } from '../lib/upcoming-runs';
 
 export type ScheduleOperation = 'toggle' | 'run' | 'delete' | 'approval' | null;
 
@@ -143,10 +143,20 @@ function scheduleState(schedule: ScheduleTask, next: Date | undefined): ReactNod
     ? formatUpcomingRun(next, schedule.timezone)
     : schedule.nextExecutionAt && formatDateTime(schedule.nextExecutionAt, schedule.timezone);
   if (!when) return 'No next run';
+  const briefly = next ? formatUpcomingRunBriefly(next, schedule.timezone) : when;
   return (
     <span className="whitespace-nowrap">
       <span className="max-sm:sr-only">Next run </span>
-      {when}
+      {briefly === when ? (
+        when
+      ) : (
+        <>
+          <span className="max-sm:sr-only">{when}</span>
+          <span className="sm:hidden" aria-hidden="true">
+            {briefly}
+          </span>
+        </>
+      )}
     </span>
   );
 }

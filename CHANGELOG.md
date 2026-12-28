@@ -20,6 +20,11 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Fixed
 
+- A chat moves to the top of the list as soon as you send a message in it, and Last used shows the new time.
+- A chat of a project that is open, at work or needs you stays in the list, however many newer chats the project has.
+- Deleting a project pauses its scheduled tasks and takes the project off them, and the question says so; the question about deleting a chat names the task that answers in it, also on the phone. A task whose project is gone no longer runs, and a run of it that waits for your approval ends. For a one-time task the message says that it needs a new time first when its time has passed.
+- On a phone, a scheduled task a week or more away shows its date without the hour, so its name can be read.
+- The arrow keys, Home and End move between the tabs of a project page and of the Library.
 - Lists of connectors, plugins and apps no longer load logos from Google, Slack, Wikimedia or other companies, so nobody else learns that you opened them. An app without a picture of its own shows its first letters. Pictures of the sources of an answer come from our own server too.
 - Command B (Control B) folds the list while you write, and a double press on any chat in the list renames it, also when the page it opens moves the rows. Leaving the name without a change keeps the newest name, for example the one you gave it on your phone. The list also stays while the first chat loads.
 - Search in Settings finds every setting that stands on its pages, such as delete account, lockdown, passkeys, export data and shared links, by its name in your language and in English.
@@ -83,6 +88,16 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - In Code, a name given in another window shows in the open chat while it works, also after you renamed it here. A slow answer no longer brings an older name or state back.
 - After a rename with the keyboard, Tab and the arrow keys go on from the chat you renamed.
 - A chat you marked as unread is read again once you open it.
+- Research you stop yourself says "Research stopped" after a reload and in your other tabs too, with Resume, and no longer that it failed.
+- When a limit of your plan is used up, the web app, Chrome and the phone say which one, when it opens again and what helps, instead of asking you to wait a moment. This holds for new chats, downloads and temporary chats, and on the phone also for a new version of an answer, voice, the camera, scans, tasks, shared text, a recording you hand over, continuing a chat shared with you and the uploads of the week.
+- A file you attach on a project page is sent right away, so the message is there as soon as its chat opens. Leaving while a file is still on its way shows one notice, the one that leads back to your words.
+- What you type right after opening a new chat goes into its message box, also when you were writing a chat's name or the page takes a while to come, and a second New chat in between keeps it. The name you were writing is saved, in the list and at the top of the chat.
+- On a phone, the name AGI at the top of the list closes the list when it starts a new chat.
+- An answer that fell silent after you closed its page before it began now ends early too, so your next message is taken.
+- In AGI Desktop, Toggle Sidebar in the menu saves the chat name you are writing and folds the list, and New Chat saves it before the new chat opens.
+- What AGI says before a step shows commands as code.
+- Settings shows the reasoning effort that is sent, also when your plan allows less than the level you picked. On Auto it locks the levels that no model of your plan gets, and says so when some models run at another level. A model that always reasons no longer reads "none" there.
+- With reasoning set to none, Auto no longer runs a model that always reasons at its highest level, but at its lowest.
 - Duplicate names the new chat "(copy)" and counts further copies, instead of "(branch) (branch)".
 - Scheduled shows the date of a next run that is a week or more away, not only its weekday.
 
@@ -136,6 +151,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Changed
 
+- When a command of a chat changes or removes a file it names, the earlier version goes to the Trash. The question before a command says when none is kept, and when it cannot follow a name. If the Trash does not take an earlier version, the app tells you, keeps it and tries again at its next start.
 - Stop Agents, in the menu bar and with its keys, also stops chats, Work tasks and cloud coding turns, in every window and also when you left, reloaded or closed their page. It says what it stopped, and never ends a run that another window or your phone started.
 - Quitting, updating or clearing the cache asks first while computer use or a local command is running. The question comes to the front, and computer use waits for your answer.
 - A page in the browser pane can no longer save a file without asking you where to put it. The question says who asks and where the file comes from.
@@ -307,8 +323,8 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - When a log out takes long, "Logging you out" shows a second after you press it, also while the app checks for artifact changes that are not saved. That question now comes on a slow connection too, where the log out could go ahead without it.
 - "We could not log you out" goes away when you have logged out in another tab.
 - After you log out at the site's main address, the home page no longer says "Logging you out…" for a minute.
-- When you log out, or your session ends, your other open tabs hide your account at once, also on a slow connection, and stay covered until the next page is there instead of turning white. A tab that was still loading says the right thing and no longer waits ten seconds.
-- The account menu stays open when you press your name right after the page appears.
+- When you log out, or your session ends, your other open tabs hide your account at once, also on a slow connection, and stay covered until the next page is there instead of turning white. A tab that was still loading says the right thing and no longer waits ten seconds. That holds for a chat on a slow connection as well.
+- The account menu stays open when you press your name right after the page appears, in Code too, and right after you open another page from the list.
 - When the inactivity limit could not be saved, your choice stays selected and can be saved again.
 - "Add a passkey" says that no passkey was added when you close the question or the device cannot make one, instead of asking you to review your passkeys.
 
@@ -591,7 +607,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Assigning a case the assistant holds, taking its specialist away or opening it again really gives it to a person: the assistant stops answering and a reply is due, as the customer is told. Unassigning a case that is finished, or that waits for the customer, no longer tells them that it waits for a specialist, and when they write again they no longer read that a person is handling it while nobody has it.
 - An open support conversation stays on the help, support and contact pages for as long as you are signed in. After a minute or two it used to disappear and ask you to sign in.
 - Signing in from the support messenger leads back to the page and the conversation you came from.
-- When your session ends, or you log out in another tab, while your support conversations or one of them, also a new one, is open on the help, support or contact page, the messenger says which of the two it was and offers to sign in and go back, instead of closing without a word. Nothing you read or wrote there stays on the page.
+- When your session ends, or you log out in another tab, while your support conversations or one of them, also a new one, is open on the help, support or contact page, the messenger says which of the two it was and offers to sign in and go back, instead of closing without a word. Nothing you read or wrote there stays on the page. That happens at once, also on a slow connection and with many tabs open. Words you typed to support and did not send go with your session, and no other account is shown them. What you type to support after that stays, also while the app is still clearing away the account before. The top of the page offers to sign in again too.
 - A message to support that could not be sent stays with the account it was written for. It is gone when somebody else signs in in the same browser, and it is never sent for them. Conversations that load slowly while the account changes no longer show up for the next one.
 - When you sign in again in another tab, the support messenger in the first tab notices it. While your session cannot be confirmed, the messenger says that your conversations could not be loaded, instead of showing none.
 - The support desk offers a case only the statuses it can take, so Open is no longer listed for a case in progress and then refused.
@@ -614,6 +630,10 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Add to my account files a support conversation only under the account that was asked. When somebody else signs in while the question is open, it closes and nothing is added.
 - A support message written while the browser could not tell who was signed in is never passed on to the next account. It stays when nobody is signed in any more, and is sent only for the person who wrote it.
 - Searching the support desk by an account's e-mail address also finds a request to recover that account, and the number of pending refund requests in Metrics is that of the requests Refund review lists.
+- A resolved or closed case on the support desk no longer says that it waits for a person, and can no longer be taken over or handed to the assistant while it stays finished, so the customer never reads that somebody handles a closed case. Assigning a person to one tells the customer nothing, and the question before it says so. All conversations lists it under Finished.
+- Refund decisions can be reached from the support desk in a narrow window too, and a priority is spelled the same in the list, the case and the filter.
+- When a request for support access on a member's consent is refused, it says which it is: there is no such case, nothing in it counts as consent, or its writer is not an active member of the workspace.
+- On a phone, the reason for giving credits or resets in the staff console has room to be read while you type it. The two buttons of an account in the table start at the same edge.
 
 ## [Unreleased, new look in VS Code], 2026-12-26
 

@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useId, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { toUserMessage } from '@/lib/user-error-message';
 import { Spinner } from '@agiworkforce/ui';
 import {
   SUPPORT_CASE_CATEGORIES,
   SUPPORT_CASE_CATEGORY_LABEL,
   TICKET_PRIORITIES,
+  TICKET_PRIORITY_LABEL,
   TICKET_STATUSES,
   TICKET_STATUS_LABEL,
   type SupportDeskInboxQuery,
@@ -14,7 +16,12 @@ import {
 } from '@agiworkforce/cloud-contracts/support';
 
 import { DESK_VIEW_LABEL, DESK_VIEW_ORDER } from '../lib/desk-format';
-import { DESK_PANES, DESK_PANE_LABEL, type DeskPane } from '../lib/desk-panes';
+import {
+  DESK_PANES,
+  DESK_PANE_LABEL,
+  REFUND_DECISIONS_LABEL,
+  type DeskPane,
+} from '../lib/desk-panes';
 import { useNow } from '../lib/use-now';
 import type { DeskInbox as DeskInboxQuery } from '../lib/use-desk-queries';
 import { DeskCaseRow } from './DeskCaseRow';
@@ -34,6 +41,7 @@ export function DeskInbox({
   onFilter,
   onOpenCase,
   onPane,
+  refundReviewHref,
 }: {
   query: Partial<SupportDeskInboxQuery>;
   counts: Readonly<Record<SupportDeskView, number>> | null;
@@ -43,7 +51,10 @@ export function DeskInbox({
   onFilter: (changes: Record<string, string | null>) => void;
   onOpenCase: (ticketId: string) => void;
   onPane: (pane: DeskPane) => void;
+  /** Shown to a viewer who may read refund reviews, which live on their own page. */
+  refundReviewHref: string | null;
 }) {
+  const router = useRouter();
   const now = useNow();
   const ids = useId();
   const [search, setSearch] = useState(query.q ?? '');
@@ -80,9 +91,11 @@ export function DeskInbox({
           className={`${SELECT_CLASS} lg:hidden`}
           value={view}
           onChange={(event) => {
-            const pane = DESK_PANES.find((name) => name === event.target.value);
+            const chosen = event.target.value;
+            const pane = DESK_PANES.find((name) => name === chosen);
             if (pane) onPane(pane);
-            else onSelectView(event.target.value as SupportDeskView);
+            else if (chosen === refundReviewHref) router.push(chosen);
+            else onSelectView(chosen as SupportDeskView);
           }}
         >
           {DESK_VIEW_ORDER.map((name) => (
@@ -96,6 +109,9 @@ export function DeskInbox({
               {DESK_PANE_LABEL[pane]}
             </option>
           ))}
+          {refundReviewHref ? (
+            <option value={refundReviewHref}>{REFUND_DECISIONS_LABEL}</option>
+          ) : null}
         </select>
         <div className="flex items-center gap-2">
           <label className="sr-only" htmlFor={`${ids}-search`}>
@@ -130,7 +146,10 @@ export function DeskInbox({
             <FilterSelect
               label="Priority"
               value={query.priority}
-              options={TICKET_PRIORITIES.map((priority) => [priority, priority])}
+              options={TICKET_PRIORITIES.map((priority) => [
+                priority,
+                TICKET_PRIORITY_LABEL[priority],
+              ])}
               onChange={(value) => onFilter({ priority: value })}
             />
             <FilterSelect

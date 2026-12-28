@@ -89,6 +89,28 @@ describe('artifact downloads', () => {
     );
   });
 
+  it('says that the downloads of the plan are used up, and not to wait a moment', async () => {
+    const message =
+      'Free accounts can download 25 MB of files a day, and today’s allowance is used up. Download more after midnight UTC, or upgrade for a higher limit.';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json(
+          {
+            error: {
+              code: 'RATE_LIMIT_EXCEEDED',
+              message,
+              details: { code: 'free_daily_download_limit_reached' },
+            },
+          },
+          { status: 429 },
+        ),
+      ),
+    );
+
+    await expect(downloadGeneratedFile('/api/files/a', 'report.pdf')).rejects.toThrow(message);
+  });
+
   it('downloads a relative authenticated generated-file URI as bytes', async () => {
     const bytes = new Uint8Array([1, 2, 3, 4]);
     const fetchMock = vi.fn(async () => ({

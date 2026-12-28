@@ -623,6 +623,11 @@
   margin: 0;
 }
 
+/* Its words start at the edge of the lines around it; only its padding stands out. */
+.notice > .textButton {
+  margin-inline-start: -12px;
+}
+
 .centered {
   align-items: center;
   text-align: center;

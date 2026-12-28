@@ -3,7 +3,12 @@
 import type { SupportDeskView } from '@agiworkforce/cloud-contracts/support';
 
 import { DESK_VIEW_LABEL, DESK_VIEW_ORDER } from '../lib/desk-format';
-import { DESK_PANES, DESK_PANE_LABEL, type DeskPane } from '../lib/desk-panes';
+import {
+  DESK_PANES,
+  DESK_PANE_LABEL,
+  REFUND_DECISIONS_LABEL,
+  type DeskPane,
+} from '../lib/desk-panes';
 
 const ATTENTION: ReadonlySet<SupportDeskView> = new Set(['overdue', 'new', 'refund_review']);
 
@@ -80,7 +85,7 @@ export function DeskViewNav({
           href={refundReviewHref}
           className="flex min-h-9 items-center rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Refund decisions
+          {REFUND_DECISIONS_LABEL}
         </a>
       ) : null}
     </nav>

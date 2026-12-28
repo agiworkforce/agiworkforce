@@ -1,6 +1,7 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+type SessionSnapshotModule = typeof import('@/lib/identity/useSessionSnapshot');
 type ScanModule0 = typeof import('@/features/projects');
 type ArtifactIndexModule = typeof import('@/features/chat/hooks/use-artifact-index');
 
@@ -74,6 +75,16 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => ({
   }),
 }));
 
+vi.mock('@/lib/identity/useSessionSnapshot', async (importOriginal) => ({
+  ...(await importOriginal<SessionSnapshotModule>()),
+  useSessionSnapshot: () => () => ({
+    userId: 'user-1',
+    sessionId: 'session-1',
+    isCurrent: () => true,
+    getToken: async () => 'token',
+  }),
+}));
+
 vi.mock('@shared/lib/get-auth-token', () => ({ getAuthToken: async () => null }));
 
 vi.mock('@/features/chat/hooks/use-artifact-index', async (importOriginal) => ({
@@ -131,6 +142,10 @@ import { PENDING_CONVERSATION_KEY, useChatStore } from '@shared/stores/web-chat-
 import { useStyleStore } from '@features/chat/stores/style-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { tabClass } from '@agiworkforce/ui';
+import { useLocalModelSelection } from '@/features/desktop-host';
+import type { ResolveChatAttachmentStaging } from '@/features/chat/hooks/use-staged-chat-attachments';
+
+type LocalModelState = ReturnType<typeof useLocalModelSelection.getState>;
 
 beforeEach(() => {
   projectsSession.accountId = 'user-1';
@@ -338,6 +353,7 @@ describe('project detail composer upgrade entry', () => {
 
 describe('project detail composer mode (WEB-PROJECT-COMPOSER-MODE-CARRYOVER-01)', () => {
   type ScopedComposerProps = {
+    resolveAttachmentStaging?: ResolveChatAttachmentStaging;
     toggleScope?: string;
     onSend: (content: string, attachments?: File[], skillId?: string, meta?: unknown) => unknown;
   };
@@ -359,6 +375,23 @@ describe('project detail composer mode (WEB-PROJECT-COMPOSER-MODE-CARRYOVER-01)'
     const scope = latestComposer().toggleScope;
     expect(scope).toBeTruthy();
     expect(useChatStore.getState().getComposerToggles(scope).researchEnabled).toBe(false);
+  });
+
+  it('sends a file as soon as it is attached, as a chat does, and none for a local model', () => {
+    const select = (selected: LocalModelState['selected']) =>
+      act(() => useLocalModelSelection.setState({ selected }));
+    render(<ProjectDetailPage />);
+    expect(latestComposer().resolveAttachmentStaging?.()).toMatchObject({
+      context: { temporary: false },
+      authority: { session: { userId: 'user-1' } },
+    });
+
+    select({ id: 'local-model', name: 'Local model' } as LocalModelState['selected']);
+    try {
+      expect(latestComposer().resolveAttachmentStaging?.()).toBeNull();
+    } finally {
+      select(null);
+    }
   });
 
   it('leaves Council off in the new chat, because it was armed for this one send', () => {
@@ -521,6 +554,27 @@ describe('project detail page header', () => {
       ...tabClass(true).split(' '),
     );
     expect(chatsTab).toHaveClass(...tabClass(false).split(' '));
+  });
+
+  it('moves between the tabs with the arrow keys, Home and End, and is one stop for Tab', async () => {
+    const user = userEvent.setup();
+    render(<ProjectDetailPage />);
+    const tab = (id: string) => screen.getByTestId(`project-detail-tab-${id}`);
+    const stops = () => screen.getAllByRole('tab').filter((stop) => stop.tabIndex === 0);
+
+    tab('chats').focus();
+    for (const [key, opened] of [
+      ['{End}', 'scheduled'],
+      ['{ArrowRight}', 'chats'],
+      ['{ArrowLeft}', 'scheduled'],
+      ['{ArrowLeft}', 'sources'],
+      ['{Home}', 'chats'],
+    ] as const) {
+      await user.keyboard(key);
+      expect(tab(opened)).toHaveFocus();
+      expect(tab(opened)).toHaveAttribute('aria-selected', 'true');
+      expect(stops()).toEqual([tab(opened)]);
+    }
   });
 });
 

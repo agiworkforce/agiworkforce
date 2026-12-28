@@ -22,7 +22,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/Text';
 import { VoiceOrb } from '@/src/features/voice/components/VoiceOrb';
 import { VoiceStateGlow } from '@/src/features/voice/components/VoiceStateGlow';
-import { useChatStore } from '@/stores/chatStore';
+import { useChatExecutionStore, useChatStore } from '@/stores/chatStore';
+import { planLimitMessage } from '@/services/userMessage';
 import { useModelStore } from '@/src/features/model-picker/store';
 import { useModelInstallStore } from '@/src/features/model-picker/installStore';
 import { DEFAULT_LOCAL_MODEL_ID } from '@/src/features/model-picker/service';
@@ -62,6 +63,19 @@ const COMPOSER_SIDE_MARGIN = 20;
 
 const REPORT_THIS_RESPONSE = 'Report this response';
 const NEW_CHAT_ROUTE = '/(app)/(tabs)/chat';
+const FILE_NOT_SENT = 'The recording was transcribed, but could not be sent.';
+
+interface FileSendFailure {
+  reason: string;
+  /** False once the message stands in the chat: sending it again would put it there twice. */
+  canResend: boolean;
+}
+
+function refusalOfChat(conversationId: string | null): string | null {
+  const { error, paywallError, errorConversationId } = useChatExecutionStore.getState();
+  if (!conversationId || errorConversationId !== conversationId) return null;
+  return error ?? (paywallError?.reason.trim() || null);
+}
 
 const PHASE_LABEL: Record<Phase, string> = {
   idle: 'Tap to speak',
@@ -230,7 +244,7 @@ function VoiceCompanion() {
 
   const [lastResponseMs, setLastResponseMs] = useState<number | undefined>(undefined);
   const [fileTranscription, setFileTranscription] = useState<string | null>(null);
-  const [fileSendError, setFileSendError] = useState(false);
+  const [fileSendError, setFileSendError] = useState<FileSendFailure | null>(null);
   const [retryingFileSend, setRetryingFileSend] = useState(false);
   const [typedDraft, setTypedDraft] = useState('');
   const [sendingTyped, setSendingTyped] = useState(false);
@@ -257,7 +271,8 @@ function VoiceCompanion() {
         })
         .catch((error: unknown) => {
           conversationPromiseRef.current = null;
-          throw error;
+          const planLimit = planLimitMessage(error);
+          throw planLimit ? new Error(planLimit, { cause: error }) : error;
         });
     }
     return conversationPromiseRef.current;
@@ -281,10 +296,29 @@ function VoiceCompanion() {
     },
     [getConversationId, modelForSend, sendMessage],
   );
-  const latestSendVoiceMessage = useRef(sendVoiceMessage);
+  const refusalOfSession = useCallback(
+    async () => refusalOfChat((await conversationPromiseRef.current?.catch(() => null)) ?? null),
+    [],
+  );
+  const sendRecording = useCallback(
+    async (text: string, signal?: AbortSignal): Promise<FileSendFailure | null> => {
+      try {
+        if (await sendVoiceMessage(text, signal)) return null;
+        const reason = await refusalOfSession();
+        return reason ? { reason, canResend: false } : null;
+      } catch (error) {
+        return {
+          reason: planLimitMessage(error) ?? (await refusalOfSession()) ?? FILE_NOT_SENT,
+          canResend: true,
+        };
+      }
+    },
+    [refusalOfSession, sendVoiceMessage],
+  );
+  const latestSendRecording = useRef(sendRecording);
   useEffect(() => {
-    latestSendVoiceMessage.current = sendVoiceMessage;
-  }, [sendVoiceMessage]);
+    latestSendRecording.current = sendRecording;
+  }, [sendRecording]);
 
   const showCaptureNotice = useCallback((message: string) => {
     setCaptureNotice(message);
@@ -307,6 +341,7 @@ function VoiceCompanion() {
     pttMode,
     hapticsEnabled,
     sendMessage: sendVoiceMessage,
+    whyUnanswered: refusalOfSession,
     speechOwner,
     speechOptions: speechSettings(),
     onCaptureError: (err) => showVoiceCaptureFailureAlert(err, showCaptureNotice),
@@ -338,7 +373,7 @@ function VoiceCompanion() {
     const controller = new AbortController();
     importAbortRef.current = controller;
     const { signal } = controller;
-    setFileSendError(false);
+    setFileSendError(null);
     setFileTranscription('Transcribing the recording…');
     transcribeAudioFile(audioUri, { lang: activeSpeechLanguage(), signal })
       .then(async ({ text }) => {
@@ -349,14 +384,13 @@ function VoiceCompanion() {
           return;
         }
         setFileTranscription(trimmed);
-        await latestSendVoiceMessage.current(trimmed, signal).catch(() => {
-          if (!signal.aborted) setFileSendError(true);
-        });
+        const failure = await latestSendRecording.current(trimmed, signal);
+        if (!signal.aborted) setFileSendError(failure);
       })
       .catch((err: unknown) => {
         if (!signal.aborted) setFileTranscription(voiceCaptureErrorMessage(err));
       });
-  }, [params.audioUri, sendVoiceMessage, voiceAllowed]);
+  }, [params.audioUri, voiceAllowed]);
 
   useEffect(() => {
     if (!voiceAllowed) abortImport();
@@ -374,15 +408,9 @@ function VoiceCompanion() {
     if (!fileTranscription || retryingFileSend) return;
     if (importClosedRef.current) return;
     setRetryingFileSend(true);
-    try {
-      await sendVoiceMessage(fileTranscription, importAbortRef.current?.signal);
-      setFileSendError(false);
-    } catch {
-      setFileSendError(true);
-    } finally {
-      setRetryingFileSend(false);
-    }
-  }, [fileTranscription, retryingFileSend, sendVoiceMessage]);
+    setFileSendError(await sendRecording(fileTranscription, importAbortRef.current?.signal));
+    setRetryingFileSend(false);
+  }, [fileTranscription, retryingFileSend, sendRecording]);
 
   const handlePttToggle = useCallback(() => {
     if (hapticsEnabled) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -414,7 +442,7 @@ function VoiceCompanion() {
     if (importAbortRef.current) {
       abortImport();
       setFileTranscription(null);
-      setFileSendError(false);
+      setFileSendError(null);
     }
     void endConversation();
     if (params.returnTo === '/(app)/settings/voice') {
@@ -581,20 +609,20 @@ function VoiceCompanion() {
               </ScrollView>
               {fileSendError ? (
                 <>
-                  <Text style={styles.fileSendError}>
-                    The recording was transcribed, but could not be sent.
-                  </Text>
-                  <PressableBox
-                    onPress={() => void handleRetryFileSend()}
-                    disabled={retryingFileSend}
-                    accessibilityRole="button"
-                    accessibilityLabel="Retry sending transcription"
-                    style={styles.retryFileSend}
-                  >
-                    <Text style={styles.retryFileSendText}>
-                      {retryingFileSend ? 'Sending…' : 'Retry sending'}
-                    </Text>
-                  </PressableBox>
+                  <Text style={styles.fileSendError}>{fileSendError.reason}</Text>
+                  {fileSendError.canResend ? (
+                    <PressableBox
+                      onPress={() => void handleRetryFileSend()}
+                      disabled={retryingFileSend}
+                      accessibilityRole="button"
+                      accessibilityLabel="Retry sending transcription"
+                      style={styles.retryFileSend}
+                    >
+                      <Text style={styles.retryFileSendText}>
+                        {retryingFileSend ? 'Sending…' : 'Retry sending'}
+                      </Text>
+                    </PressableBox>
+                  ) : null}
                 </>
               ) : null}
             </Animated.View>

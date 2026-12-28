@@ -170,7 +170,7 @@ First run: to confirm
 | 22 | Click "Unarchive" | "No archived projects."; the button "Active projects" is still there | 10 s |
 | 23 | Click "Active projects" | Both cards, "QA Beta" first, because it changed last; no "Archived" button | 5 s |
 | 24 | Click the three dots on "QA Alpha" | The list with "Delete" | 3 s |
-| 25 | Click "Delete" | A dialog "Delete "QA Alpha"?" with "Its instructions and files are deleted, and anyone it is shared with loses access. Its chats move to “All Chats”. This cannot be undone.", "Cancel" and "Delete" | 3 s |
+| 25 | Click "Delete" | A dialog "Delete "QA Alpha"?" with "Its instructions and files are deleted, and anyone it is shared with loses access. Its chats move to “All Chats”, and its scheduled tasks are paused. This cannot be undone.", "Cancel" and "Delete" | 3 s |
 | 26 | Click "Cancel" | The dialog closes and the card stays | 3 s |
 | 27 | Click the three dots on "QA Alpha" | The list with "Delete" | 3 s |
 | 28 | Click "Delete" | The dialog "Delete "QA Alpha"?" | 3 s |
@@ -278,7 +278,7 @@ First run: to confirm
 | 32 | Click the three dots on "QA Edit renamed (copy)" | The list with "Edit details" | 3 s |
 | 33 | Click "Edit details" | The window of the copy | 5 s |
 | 34 | Look at the bottom left of the window | "Delete project"; "Delete Health" shows there only in the settings of the Health project | 3 s |
-| 35 | Click "Delete project" | A dialog "Delete project?" saying "QA Edit renamed (copy)" its knowledge files and its memories will be permanently deleted, including the uploaded file contents, that its chats will move to "All Chats" and that this can't be undone | 3 s |
+| 35 | Click "Delete project" | A dialog "Delete project?" saying "QA Edit renamed (copy)" its knowledge files and its memories will be permanently deleted, including the uploaded file contents, that its chats will move to "All Chats", that its scheduled tasks will be paused and that this can't be undone | 3 s |
 | 36 | Click "Delete" | A notice "Project deleted", the window closes and the copy is gone | 15 s |
 
 ### Edge cases

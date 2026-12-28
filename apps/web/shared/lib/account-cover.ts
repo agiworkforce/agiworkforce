@@ -85,10 +85,9 @@ const NEXT_PAGE_LIMIT_MS = 60_000;
 /**
  * For the moment the page of the account leaves the document with its cover. A refresh answered with
  * a redirect draws nothing until the page after it has come, which a slow server makes a long white
- * page. A copy of the cover stands until that page is drawn, and the document is loaded again if it
- * never is.
+ * page. A copy of the cover stands until that page is drawn, and `loadNextPage` runs if it never is.
  */
-export function keepCoverUntilNextPage(): void {
+export function keepCoverUntilNextPage(loadNextPage: () => void): void {
   const cover = document.querySelector(COVER);
   if (cover === null) return;
   const copy = cover.cloneNode(true) as Element;
@@ -104,7 +103,7 @@ export function keepCoverUntilNextPage(): void {
     // The title hidden meanwhile is that of the page that has come.
     if (document.querySelector(COVER) === null) uncoverAccount({ accountStays: true });
   });
-  const limit = setTimeout(() => window.location.reload(), NEXT_PAGE_LIMIT_MS);
+  const limit = setTimeout(loadNextPage, NEXT_PAGE_LIMIT_MS);
   watch.observe(document.body, { childList: true, subtree: true });
 }
 

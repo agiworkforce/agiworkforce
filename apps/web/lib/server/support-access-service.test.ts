@@ -230,6 +230,19 @@ function harness(
   const query = vi.fn(async (sql: string, params: unknown[] = []) => {
     if (sql.includes('from public.support_tickets as ticket')) {
       const ticket = params[0] === CONSENT_TICKET ? consentTicket : undefined;
+      if (sql.includes('as written_signed_in')) {
+        return (
+          ticket
+            ? [
+                {
+                  written_signed_in:
+                    ticket.sender === ticket.userId &&
+                    (ticket.ownerWroteSignedIn || !sql.includes(ownerWroteSignedInSql('ticket'))),
+                },
+              ]
+            : []
+        ) as never[];
+      }
       return consentRow(ticket, sql, params) as never[];
     }
     if (sql.includes('insert into public.support_access_grants')) {
@@ -1335,19 +1348,36 @@ describe('customer consent needs the customer’s ticket', () => {
     expect(h.grants).toHaveLength(0);
   });
 
-  const LOST: [string, Partial<ConsentTicket>][] = [
-    ['names an account that did not write it', { sender: null }],
-    ['holds no words the member wrote signed in', { ownerWroteSignedIn: false }],
-    ['is by a member who has since left', { membership: 'deprovisioned' }],
-    ['is by an account that is suspended now', { accountStatus: 'suspended' }],
+  const NOT_WRITTEN = /^Nothing in this support case counts as consent/;
+  const NOT_A_MEMBER = /is not an active member of this workspace with an open account now/;
+  const LOST: [string, Partial<ConsentTicket>, RegExp][] = [
+    ['names an account that did not write it', { sender: null }, NOT_WRITTEN],
+    ['holds no words the member wrote signed in', { ownerWroteSignedIn: false }, NOT_WRITTEN],
+    ['is by a member who has since left', { membership: 'deprovisioned' }, NOT_A_MEMBER],
+    ['is by an account that is suspended now', { accountStatus: 'suspended' }, NOT_A_MEMBER],
+    ['is by somebody of another workspace', { organizationId: OTHER_ORG }, NOT_A_MEMBER],
   ];
 
-  it.each(LOST)('refuses a ticket that %s when it is asked for', async (_what, facts) => {
+  it('says that no support case has the reference when none does', async () => {
+    const h = harness();
+    await expect(
+      requestSupportAccess({
+        db: h.db,
+        organizationId: ORG,
+        requestedByUserId: REQUESTER,
+        reason: REASON,
+        ticketRef: '44444444-4444-4444-8444-444444444444',
+        purpose: 'customer_consent',
+        scopes: ['background_jobs'],
+      }),
+    ).rejects.toThrow(/^No support case has this reference/);
+    expect(h.grants).toHaveLength(0);
+  });
+
+  it.each(LOST)('refuses a ticket that %s when it is asked for', async (_what, facts, why) => {
     const h = harness();
     Object.assign(h.consentTicket, facts);
-    await expect(approvedGrant(h, ['background_jobs'], 'customer_consent')).rejects.toThrow(
-      /gave that consent/,
-    );
+    await expect(approvedGrant(h, ['background_jobs'], 'customer_consent')).rejects.toThrow(why);
     expect(h.grants).toHaveLength(0);
   });
 

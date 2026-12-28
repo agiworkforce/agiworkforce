@@ -81,6 +81,27 @@ describe('uploadWithRetry when the day’s uploads are spent', () => {
     );
   });
 
+  it('says that the uploads of the week are used up instead of trying again', async () => {
+    const message =
+      'Free plans include 25 file uploads per week, and this week’s are used. More are available on Monday.';
+    mockUploadFile.mockRejectedValue(
+      new ApiHttpError(message, 429, null, {
+        body: {
+          error: {
+            code: 'RATE_LIMIT_EXCEEDED',
+            message,
+            details: { code: 'weekly_upload_limit_reached' },
+          },
+        },
+      }),
+    );
+
+    await uploadWithRetry(FILE, 'notes.txt', 'a-5');
+
+    expect(mockUploadFile).toHaveBeenCalledTimes(1);
+    expect(useUploadLifecycleStore.getState().uploads['a-5']?.error).toBe(message);
+  });
+
   it('still retries a 429 that is only a rate limit', async () => {
     mockUploadFile.mockRejectedValue(new ApiHttpError('Too many requests', 429));
 

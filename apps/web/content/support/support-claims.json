@@ -6486,6 +6486,119 @@
       ]
     },
     {
+      "id": "desktop-and-cli-command-earlier-versions-named-only",
+      "doc": "desktop-and-cli",
+      "section": "Earlier versions of your files",
+      "kind": "prose",
+      "sentence": "An earlier version goes to the Trash only when the command names the file, or a folder the file is in.",
+      "implementation": [
+        "apps/desktop/electron/runtime/commandVersions.ts#filesNamedByCommand",
+        "apps/desktop/electron/runtime/shellService.ts#runShellCommand"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/commandVersions.test.ts",
+          "name": "are those of a folder it names, or that a pattern may match"
+        },
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/commandVersions.test.ts",
+          "name": "promises them only for what the command names"
+        }
+      ]
+    },
+    {
+      "id": "desktop-and-cli-command-earlier-versions-left-out",
+      "doc": "desktop-and-cli",
+      "section": "Earlier versions of your files",
+      "kind": "prose",
+      "sentence": "Files in `.git` and `node_modules`, and more than 300 files or 256 MB at once, are not kept.",
+      "implementation": [
+        "apps/desktop/electron/runtime/commandVersions.ts#MAX_FILES",
+        "apps/desktop/electron/runtime/commandVersions.ts#MAX_BYTES",
+        "apps/desktop/electron/runtime/commandVersions.ts#LEFT_OUT"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/commandVersions.test.ts",
+          "name": "leave out .git, node_modules and a folder with too many files, and say so"
+        }
+      ]
+    },
+    {
+      "id": "desktop-and-cli-command-earlier-versions-followed-names",
+      "doc": "desktop-and-cli",
+      "section": "Earlier versions of your files",
+      "kind": "prose",
+      "sentence": "A name the command only works out as it runs, such as one behind another variable, is not followed.",
+      "implementation": [
+        "apps/desktop/electron/runtime/commandVersions.ts#filesNamedByCommand",
+        "apps/desktop/electron/runtime/commandVersions.ts#earlierVersionsSentence"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/commandVersions.test.ts",
+          "name": "are followed through $PWD, $HOME and ~, and the rest behind a variable is said"
+        }
+      ]
+    },
+    {
+      "id": "desktop-and-cli-command-earlier-versions-kept-until-taken",
+      "doc": "desktop-and-cli",
+      "section": "Earlier versions of your files",
+      "kind": "prose",
+      "sentence": "If the Trash does not take an earlier version, AGI Desktop tells you, keeps it and tries again when you open the app.",
+      "implementation": [
+        "apps/desktop/electron/runtime/commandVersions.ts#settleCommandVersions",
+        "apps/desktop/electron/runtime/commandVersions.ts#configureCommandVersions"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/commandVersions.test.ts",
+          "name": "go one by one when the Trash does not take them together, and what it refuses stays"
+        }
+      ]
+    },
+    {
+      "id": "schedules-project-deletion-ends-waiting-run",
+      "doc": "schedules-and-triggers",
+      "section": "Editing and deleting",
+      "kind": "prose",
+      "sentence": "A run that waits for your approval ends.",
+      "implementation": [
+        "apps/web/lib/services/schedule-project-release.ts#releaseSchedulesOfDeletedProject"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/schedule-service.live.test.ts",
+          "name": "ends a run that asks for approval when its project %s"
+        }
+      ]
+    },
+    {
+      "id": "schedules-one-time-task-needs-new-time",
+      "doc": "schedules-and-triggers",
+      "section": "Editing and deleting",
+      "kind": "prose",
+      "sentence": "A one-time task whose time has passed cannot be resumed until you edit it and give it a new time.",
+      "implementation": [
+        "apps/web/lib/services/schedule-service.ts#setScheduleEnabled",
+        "apps/web/lib/services/schedule-service.ts#updateSchedule"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/schedule-service.live.test.ts",
+          "name": "tells the owner of a one-time task what turns it back on once its time has passed"
+        }
+      ]
+    },
+    {
       "id": "cli-help-getting-started-desktop-boundary",
       "doc": "getting-started",
       "section": "Choose a model route",

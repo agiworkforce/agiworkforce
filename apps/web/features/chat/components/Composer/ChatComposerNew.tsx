@@ -224,10 +224,12 @@ import {
 import {
   NoticeCard,
   Spinner,
+  endAnsweredRename,
   useConfirmAction,
   useUiTranslation,
   wasLastInputKey,
 } from '@agiworkforce/ui';
+import { COMPOSER_AUTOFOCUS_MEDIA_QUERY, takeTypedAhead } from '@shared/lib/typed-ahead';
 import { CHAT_OUTPUT_FORMAT_LABEL, type ChatOutputFormat } from '@/lib/chat-output-format';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from '@agiworkforce/ui/i18n';
@@ -789,7 +791,6 @@ const COMPOSER_EXPANDABLE_HEIGHT_PX = 120;
 const COMPOSER_EDITOR_CONTENT_SELECTOR = '.ProseMirror';
 const KEY_ESCAPE = 'Escape';
 const COMPOSER_RESTING_HEIGHT_PX = 32;
-const COMPOSER_AUTOFOCUS_MEDIA_QUERY = '(min-width: 768px) and (pointer: fine)';
 const USAGE_RESET_TICK_MS = 60_000;
 const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
 /** Reset times this page saw while they were still ahead, until they lift. */
@@ -2492,6 +2493,7 @@ const ChatComposerNewComponent = ({
   const takeIdleFocus = useCallback(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     if (!window.matchMedia(COMPOSER_AUTOFOCUS_MEDIA_QUERY).matches) return;
+    endAnsweredRename();
     const active = document.activeElement;
     if (active && active !== document.body) {
       if (active.closest('[role="dialog"], [role="menu"], [role="complementary"]')) return;
@@ -4896,6 +4898,15 @@ const ChatComposerNewComponent = ({
     retireClipboardDraft,
     captureDraftIdentity,
   ]);
+
+  // After the draft of the new chat is back in the box, so what was written since goes on behind it.
+  useEffect(() => {
+    if (conversationId) return;
+    const typedAhead = takeTypedAhead();
+    if (typedAhead === null) return;
+    if (typedAhead) appendComposerMessage(typedAhead);
+    focusComposerEnd();
+  }, [appendComposerMessage, conversationId, focusComposerEnd]);
 
   // Handle prefillText prop · when the parent passes a new non-empty prefillText, copy it
   // into the local message and notify the parent it was consumed. This runs in an EFFECT,

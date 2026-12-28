@@ -377,7 +377,7 @@
     "scrollToLatestUnread": "Scroll to latest ({{count}} new)"
   },
   "projects": {
-    "deleteConsequence": "Its instructions and files are deleted, and anyone it is shared with loses access. Its chats move to “All Chats”. This cannot be undone.",
+    "deleteConsequence": "Its instructions and files are deleted, and anyone it is shared with loses access. Its chats move to “All Chats”, and its scheduled tasks are paused. This cannot be undone.",
     "none": "No projects found",
     "searchPlaceholder": "Search projects..."
   },

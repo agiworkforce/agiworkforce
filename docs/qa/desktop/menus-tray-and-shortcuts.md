@@ -80,7 +80,7 @@ First run: to confirm
 | 10 | Press Escape | The same chat again | 5 s |
 | 11 | Click "File" | "New Chat" ⌘N, "New Temporary Chat", "New Project", "Open Folder" ⌘O, "Close Window" or "Close" ⌘W, "Close All", "Quick Ask" ⌥⇧Space, "Screenshot to Chat" ⌘⇧2, "Stop Computer Use" esc, "Take Over Screen Control" and "Hand Back Screen Control", the last three greyed out | 3 s |
 | 12 | Press Escape | The menu closes | 2 s |
-| 13 | Press Command N | A new chat with an empty message box | 15 s |
+| 13 | Press Command N | A new chat with an empty message box; a chat name that was being written is saved | 15 s |
 | 14 | Choose "New Temporary Chat" in the menu "File" | A new chat with the word "Temporary" at the top | 10 s |
 | 15 | Choose "New Project" in the menu "File" | A dialog that makes a project, with "Project name" | 10 s |
 | 16 | Press Escape | The dialog closes and no project was made | 3 s |
@@ -186,7 +186,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Click "View" | "Toggle Sidebar" ⌘B, "Search" ⇧⌘F, "Show Terminal" greyed out, "Show Side Chat" ⌘; and then the lines for tabs from "New Tab" to "Eighth Tab", "Show Changes" and "Show Files" greyed out, "Actual Size" ⌘0, "Zoom In" ⌘+, "Zoom Out" ⌘-, full screen, Reload and "Toggle Developer Tools" | 3 s |
 | 2 | Press Escape | The menu closes | 2 s |
-| 3 | Choose "Toggle Sidebar" in the menu "View" | The sidebar is folded | 3 s |
+| 3 | Choose "Toggle Sidebar" in the menu "View" | The sidebar is folded; a chat name that was being written is saved | 3 s |
 | 4 | Press Command B | The sidebar is back | 3 s |
 | 5 | Choose "Search" in the menu "View" | The search window for chats | 5 s |
 | 6 | Press Escape | It closes | 2 s |

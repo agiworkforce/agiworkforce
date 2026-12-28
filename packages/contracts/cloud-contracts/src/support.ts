@@ -304,6 +304,13 @@ export const TICKET_STATUS_LABEL: Readonly<Record<TicketStatus, string>> = {
   closed: 'Closed',
 };
 
+export const TICKET_PRIORITY_LABEL: Readonly<Record<TicketPriority, string>> = {
+  low: 'Low',
+  normal: 'Normal',
+  high: 'High',
+  urgent: 'Urgent',
+};
+
 export const TICKET_STATUS_MEANING: Readonly<Record<TicketStatus, string>> = {
   open: 'Raised. Nobody on the support team has replied yet.',
   in_progress: 'The support team has picked this up.',

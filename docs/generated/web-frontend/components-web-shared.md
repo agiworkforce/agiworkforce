@@ -506,7 +506,9 @@ Shown on: 35 pages (10 account, 25 chat).
 
 Built from: the hook `useTranslation`.
 
-No props.
+| Prop | Type | Default |
+| --- | --- | --- |
+| `onPress` | `() => void` |  |
 
 ## `apps/web/shared/components/layout`
 
@@ -656,7 +658,7 @@ Built from: the hook `useEmbeddedPage`.
 
 ### Header
 
-Reachable from both server and client module graphs, so it cannot call next/headers; sign-in state is read from document.cookie after mount with the same check proxy.ts uses.
+Reachable from both server and client module graphs, so it cannot call next/headers: the sign-in state is read from document.cookie after mount, and followed while the page is open.
 
 File: [`Header.tsx`](../../../apps/web/shared/components/layout/Header.tsx). Imported by 3 files of the web app. Tested in `Header.test.tsx`.
 

@@ -44,7 +44,7 @@
 
 import { getModelMetadataById, type RoutingTaskType } from '@agiworkforce/types';
 
-import { resolveAutoRoute, type RoutingTrustMode } from './auto';
+import { resolveAutoRoute, type RoutingTrustMode, type SelectedAutoRoute } from './auto';
 
 /**
  * Every task type the classifier can produce, and therefore every branch an
@@ -116,19 +116,9 @@ function isMediaHarness(harnessId: string): boolean {
   return harnessId.endsWith('/media');
 }
 
-/**
- * Resolve what an Auto selection can guarantee for this caller.
- *
- * Returns `null` when Auto cannot resolve to anything at all for the given
- * tier and runtime, an unroutable Auto has no capabilities to advertise, and a
- * caller must render that as unavailable rather than as a capability-less model.
- */
-export function getAutoCapabilityEnvelope(
-  request: AutoCapabilityEnvelopeRequest,
-): AutoCapabilityEnvelope | null {
-  const reachable: string[] = [];
-
-  for (const taskType of AUTO_REACHABLE_TASK_TYPES) {
+/** What the canonical resolver selects for each task a chat may turn out to be. */
+function chatDecisions(request: AutoCapabilityEnvelopeRequest): SelectedAutoRoute[] {
+  return AUTO_REACHABLE_TASK_TYPES.flatMap((taskType) => {
     const decision = resolveAutoRoute({
       selection: request.selection,
       taskType,
@@ -143,10 +133,41 @@ export function getAutoCapabilityEnvelope(
       // the envelope does not depend on an operator flag.
       enableTaskFamilyStage: false,
     });
-    if (decision.status !== 'selected') continue;
-    if (isMediaHarness(decision.harnessId)) continue;
-    if (!reachable.includes(decision.modelKey)) reachable.push(decision.modelKey);
-  }
+    return decision.status === 'selected' && !isMediaHarness(decision.harnessId) ? [decision] : [];
+  });
+}
+
+/**
+ * Every model a chat on Auto may be answered by on Managed Cloud: the one selected for each task,
+ * and those a turn moves to when that one does not answer. Empty when Auto resolves to nothing for
+ * this caller. It describes Auto to a person; no model is called on it.
+ */
+export function listAutoModelKeys(
+  request: Omit<AutoCapabilityEnvelopeRequest, 'trustMode'>,
+): readonly string[] {
+  return [
+    ...new Set(
+      chatDecisions({ ...request, trustMode: 'managed_cloud' }).flatMap((decision) => [
+        decision.modelKey,
+        ...decision.fallbacks
+          .filter((fallback) => !isMediaHarness(fallback.harnessId))
+          .map((fallback) => fallback.modelKey),
+      ]),
+    ),
+  ];
+}
+
+/**
+ * Resolve what an Auto selection can guarantee for this caller.
+ *
+ * Returns `null` when Auto cannot resolve to anything at all for the given
+ * tier and runtime, an unroutable Auto has no capabilities to advertise, and a
+ * caller must render that as unavailable rather than as a capability-less model.
+ */
+export function getAutoCapabilityEnvelope(
+  request: AutoCapabilityEnvelopeRequest,
+): AutoCapabilityEnvelope | null {
+  const reachable = [...new Set(chatDecisions(request).map((decision) => decision.modelKey))];
 
   if (reachable.length === 0) return null;
 

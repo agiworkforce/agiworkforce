@@ -12,8 +12,8 @@ export interface ShownAccount {
 }
 
 /**
- * Whose support conversations are on the screen. The public pages with the messenger run no account
- * cleanup, so the messenger watches the session cookie itself and `onChanged` takes them away.
+ * Whose support conversations are on the screen. `onChanged` takes them away when somebody else has
+ * the browser, such as a visitor who signs in.
  */
 export function useShownAccount(active: boolean, onChanged: () => void): ShownAccount {
   const shownRef = useRef<{ account: BrowserAccount } | null>(null);

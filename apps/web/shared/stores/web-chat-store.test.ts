@@ -53,6 +53,57 @@ describe('chatStore, paginated conversation identity', () => {
   });
 });
 
+describe('chatStore, last use of a chat', () => {
+  const usedAt = (id: string) =>
+    useChatStore.getState().conversations.find((conversation) => conversation.id === id)?.updatedAt;
+  const send = (createdAt: string, conversationId: string) =>
+    useChatStore
+      .getState()
+      .addMessage(
+        { id: `sent-${createdAt}`, role: 'user', content: 'Hi', createdAt },
+        conversationId,
+      );
+
+  beforeEach(() => {
+    useChatStore.getState().reset();
+    useChatStore
+      .getState()
+      .setConversations([conversationFixture('open'), conversationFixture('other')]);
+    useChatStore.getState().setActiveConversation('open');
+  });
+
+  it('is the time of the message that was just sent, in that chat only', () => {
+    send('2026-08-12T09:00:00.000Z', 'other');
+
+    expect(usedAt('other')).toBe('2026-08-12T09:00:00.000Z');
+    expect(usedAt('open')).toBe('2026-08-11T00:00:00.000Z');
+  });
+
+  it('is never set back by an older row, and gives way to the time the server says', () => {
+    send('2026-08-10T09:00:00.000Z', 'open');
+    expect(usedAt('open')).toBe('2026-08-11T00:00:00.000Z');
+
+    send('2026-08-12T09:00:00.000Z', 'open');
+    useChatStore
+      .getState()
+      .setConversations([
+        { ...conversationFixture('open'), updatedAt: '2026-08-12T09:00:02.000Z' },
+      ]);
+    expect(usedAt('open')).toBe('2026-08-12T09:00:02.000Z');
+  });
+
+  it('is left alone when a chat is only read', () => {
+    useChatStore
+      .getState()
+      .setMessages(
+        [{ id: 'old', role: 'user', content: 'Hi', createdAt: '2026-08-12T09:00:00.000Z' }],
+        'open',
+      );
+
+    expect(usedAt('open')).toBe('2026-08-11T00:00:00.000Z');
+  });
+});
+
 describe('chatStore, ambient managed search', () => {
   beforeEach(() => {
     useChatStore.getState().reset();

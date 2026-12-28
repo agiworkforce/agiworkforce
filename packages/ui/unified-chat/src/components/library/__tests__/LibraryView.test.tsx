@@ -484,6 +484,24 @@ describe('shared LibraryView', () => {
       );
       expect(screen.getByRole('tab', { name: 'All' }).getAttribute('aria-selected')).toBe('false');
     });
+
+    it('moves between the tabs with the arrow keys, Home and End', async () => {
+      render(<LibraryView transport={makeTransport()} />);
+      await screen.findByText('quarterly-report.pdf');
+
+      screen.getByRole('tab', { name: 'All' }).focus();
+      for (const [key, name] of [
+        ['ArrowRight', 'Images'],
+        ['End', 'Generated files'],
+        ['Home', 'All'],
+      ] as const) {
+        fireEvent.keyDown(document.activeElement!, { key });
+        const opened = screen.getByRole('tab', { name });
+        expect(document.activeElement).toBe(opened);
+        expect(opened.getAttribute('aria-selected')).toBe('true');
+        expect(screen.getAllByRole('tab').filter((tab) => tab.tabIndex === 0)).toEqual([opened]);
+      }
+    });
   });
 
   describe('sort control', () => {

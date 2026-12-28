@@ -28,6 +28,7 @@ import { useThinkingStore, type EffortLevel } from '@shared/stores/thinking-stor
 import { APP_NAV_DESTINATIONS } from '@shared/components/layout/app-nav-items';
 import { useTranslation } from '@agiworkforce/ui/i18n';
 import { isModelAllowedForTier } from '@shared/config/llm';
+import { listAutoModelKeys } from '@agiworkforce/routing';
 import { useSettingsStore, type FollowUpBehavior } from '@shared/stores/web-settings-store';
 import { CustomCommandsSettings } from '@/features/settings/components/CustomCommandsSettings';
 import { MediaModelPreferenceRow } from '@/features/settings/components/MediaModelPreferenceRow';
@@ -46,9 +47,15 @@ import {
   MAX_AVATAR_BYTES,
   PLAN_LABEL,
   getMinimumRequiredTier,
+  clampEffortToEntitlement,
   getEffortLadder,
+  getEffortLadderAcross,
+  getEffortsSentAcross,
+  isAutoModeModelId,
   resolveRequestedThinking,
+  resolveThinkingSendPolicy,
   isFreeBillingPlanTier,
+  type EffortLadder,
 } from '@agiworkforce/types';
 import { toUserMessage } from '@/lib/user-error-message';
 import { SignInAgain } from '@/features/settings/components/SignInAgain';
@@ -461,7 +468,7 @@ function DefaultModelRow() {
   );
 }
 
-/** The stops offered when the picked model has no ladder of its own, such as Auto. */
+/** The stops offered when the picked model has no ladder of its own, and on Auto. */
 const DEFAULT_EFFORT_STOPS: readonly EffortLevel[] = [
   'none',
   'low',
@@ -471,12 +478,53 @@ const DEFAULT_EFFORT_STOPS: readonly EffortLevel[] = [
   'max',
 ];
 
+const MODELS_OWN_LEVEL = '';
+
+const OR_LIST = new Intl.ListFormat('en', { type: 'disjunction' });
+
+interface AutoEffort {
+  ladder: EffortLadder;
+  /** The level the row names, or null when nothing is picked and Auto's models start apart. */
+  effort: EffortLevel | null;
+  note: string | null;
+}
+
+/** What a level picked on Auto comes to on the models the plan's Auto may route to. */
+function autoEffortFor(
+  selection: string | null,
+  picked: EffortLevel | undefined,
+  tier: string,
+): AutoEffort | null {
+  if (!isAutoModeModelId(selection)) return null;
+  const modelIds = listAutoModelKeys({
+    selection,
+    subscriptionTier: tier,
+    runtimeProfileId: 'web/cloud-chat',
+  });
+  const ladder = getEffortLadderAcross(modelIds, tier);
+  const sent = getEffortsSentAcross(modelIds, picked, tier);
+  if (sent.length === 0) return null;
+  if (!picked && sent.length > 1) return { ladder, effort: null, note: null };
+  const effort = picked && sent.includes(picked) ? picked : sent[sent.length - 1]!;
+  const others = sent.filter((level) => level !== effort).map((level) => EFFORT_LABEL[level]);
+  const someWithoutLevels = modelIds.some((id) => getEffortLadder(id, tier).levels.length === 0);
+  const apart = [
+    ...(others.length > 0 ? [`some models run at ${OR_LIST.format(others)} instead`] : []),
+    ...(someWithoutLevels ? ['some models have no effort levels'] : []),
+  ];
+  return {
+    ladder,
+    effort,
+    note: apart.length > 0 ? `On Auto, ${apart.join(' and ')}.` : null,
+  };
+}
+
 /**
  * The stops are the picked model's effort ladder, the one the composer's effort
- * control draws (getEffortLadder), with the API's own words for them. The
- * server clamps anything above the plan's cap in resolveRequestEffort, so an
- * ungated "Max" would silently produce the default while Settings kept
- * displaying Max.
+ * control draws (getEffortLadder), with the API's own words for them. On Auto
+ * they are those of the models the plan's Auto may route to. The server clamps
+ * anything above the plan's cap in resolveRequestEffort, so an ungated "Max"
+ * would silently produce the default while Settings kept displaying Max.
  *
  * Gated levels stay VISIBLE and disabled rather than being hidden: a level that
  * vanishes reads as unsupported by the product, which is a different and wrong
@@ -485,29 +533,50 @@ const DEFAULT_EFFORT_STOPS: readonly EffortLevel[] = [
 function ReasoningEffortRow() {
   const pickedThinking = useThinkingStore((state) => state.enabled);
   const pickedEffort = useThinkingStore((state) => state.effort);
-  const setEnabled = useThinkingStore((state) => state.setEnabled);
   const setEffort = useThinkingStore((state) => state.setEffort);
   const tier = useBillingStore((state) => state.subscription?.tier ?? null);
   const billingReady = useBillingStore((state) => state.initialized);
   const selectedModelId = useModelStore((state) => state.selectedModelId);
-  const enabled = resolveRequestedThinking(selectedModelId, pickedThinking, pickedEffort);
+  // What a message would send. A model that always reasons ignores an Off, so none is offered there.
+  const requested = resolveRequestedThinking(selectedModelId, pickedThinking, pickedEffort);
+  const { alwaysOn, effort: sentEffort } = resolveThinkingSendPolicy({
+    modelId: selectedModelId,
+    requestedThinking: requested,
+    requestedEffort: pickedEffort ?? undefined,
+  });
 
   // Until billing has loaded we do not know the tier, and guessing would either
   // gate a paying customer or promise a level the server will clamp. Offer
   // everything and let the composer's own gate speak once it knows.
-  const ladder = useMemo(
-    () => getEffortLadder(selectedModelId, billingReady ? tier : null),
-    [billingReady, selectedModelId, tier],
+  const planTier = billingReady ? tier : null;
+  const auto = useMemo(
+    () => (planTier === null ? null : autoEffortFor(selectedModelId, sentEffort, planTier)),
+    [planTier, selectedModelId, sentEffort],
   );
+  const ownLadder = useMemo(
+    () => getEffortLadder(selectedModelId, planTier),
+    [planTier, selectedModelId],
+  );
+  const ladder = auto?.ladder ?? ownLadder;
   const gatedEfforts = useMemo(() => new Set<string>(ladder.gated), [ladder]);
-  const effort = pickedEffort ?? ladder.defaultEffort ?? 'none';
+  const takenEffort =
+    planTier === null
+      ? sentEffort
+      : clampEffortToEntitlement(selectedModelId, sentEffort, planTier);
+  const ownEffort =
+    (ladder.levels.length > 0 ? (takenEffort ?? ladder.defaultEffort) : pickedEffort) ?? 'none';
+  const shown = auto ? auto.effort : alwaysOn || requested ? ownEffort : 'none';
   const stops = useMemo(() => {
+    if (auto) {
+      return ladder.levels.filter(
+        (level) => DEFAULT_EFFORT_STOPS.includes(level) || level === shown,
+      );
+    }
     const offered = ladder.levels.length > 0 ? ladder.levels : DEFAULT_EFFORT_STOPS;
-    const withOff = offered.includes('none') ? offered : (['none', ...offered] as const);
-    return enabled && !withOff.includes(effort) && !gatedEfforts.has(effort)
-      ? [...withOff, effort]
-      : withOff;
-  }, [enabled, effort, gatedEfforts, ladder.levels]);
+    const withOff =
+      alwaysOn || offered.includes('none') ? offered : (['none', ...offered] as const);
+    return shown !== null && !withOff.includes(shown) ? [...withOff, shown] : withOff;
+  }, [alwaysOn, auto, ladder.levels, shown]);
   const freePlan = isFreeBillingPlanTier(tier);
 
   return (
@@ -529,15 +598,19 @@ function ReasoningEffortRow() {
     >
       <div className="flex flex-col items-stretch gap-1 sm:items-end">
         <select
-          value={enabled ? effort : 'none'}
+          value={shown ?? MODELS_OWN_LEVEL}
           onChange={(event) => {
             const next = event.target.value as EffortLevel;
-            if (next === 'none') setEnabled(false);
-            else if (!gatedEfforts.has(next)) setEffort(next);
+            if (!gatedEfforts.has(next)) setEffort(next);
           }}
           aria-label={settingsRowName('reasoningEffort')}
           className={SETTINGS_SELECT_CLASS}
         >
+          {shown === null ? (
+            <option value={MODELS_OWN_LEVEL} disabled>
+              {"each model's own level"}
+            </option>
+          ) : null}
           {[...stops, ...ladder.gated].map((level) => {
             const gated = gatedEfforts.has(level);
             return (
@@ -547,6 +620,7 @@ function ReasoningEffortRow() {
             );
           })}
         </select>
+        {auto?.note ? <p className="text-xs text-muted-foreground">{auto.note}</p> : null}
         <p className="text-xs text-muted-foreground">Each chat can change this in the composer.</p>
         <HelpArticleLink docId="models-and-reasoning" label="Choosing a model and effort" />
       </div>

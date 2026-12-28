@@ -48,6 +48,9 @@ describe('FreeProgramPanel read-only', () => {
 
     await screen.findByRole('button', { name: 'Save' });
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    expect(screen.getByLabelText(/^Providers Free may not use/).parentElement).toHaveClass(
+      'min-w-44',
+    );
     expect(screen.queryByText('You can read this. Changing it needs the CEO.')).toBeNull();
   });
 });

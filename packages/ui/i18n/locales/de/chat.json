@@ -377,7 +377,7 @@
     "scrollToLatestUnread": "Zum neuesten scrollen ({{count}} neu)"
   },
   "projects": {
-    "deleteConsequence": "Anweisungen und Dateien werden gelöscht, und alle, mit denen es geteilt ist, verlieren den Zugriff. Die Chats wechseln zu „Alle Chats“. Das lässt sich nicht rückgängig machen.",
+    "deleteConsequence": "Anweisungen und Dateien werden gelöscht, und alle, mit denen es geteilt ist, verlieren den Zugriff. Die Chats wechseln zu „Alle Chats“, und geplante Aufgaben werden pausiert. Das lässt sich nicht rückgängig machen.",
     "none": "Keine Projekte gefunden",
     "searchPlaceholder": "Projekte durchsuchen..."
   },

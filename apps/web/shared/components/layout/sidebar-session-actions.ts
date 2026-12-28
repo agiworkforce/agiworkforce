@@ -104,27 +104,28 @@ function quoted(label: string | null | undefined, fallback: string): string {
  *   so the copy says they stay off.
  * - It also deletes the rows of pages published from the chat
  *   (unpublishArtifactsForConversations), which a restore cannot bring back.
- * - Schedules are deliberately NOT named: `scheduled_tasks` has no conversation
- *   column, so no schedule can be bound to a conversation in the first place.
+ * - A trigger on the conversation (0428) pauses the scheduled task that answers
+ *   in it, and a restore does not resume it.
  */
 export function conversationDeleteConfirm(title: string | null | undefined) {
   return {
     title: 'Delete chat?',
-    description: `${quoted(title, 'This chat')} and its messages move to Recently deleted in Settings, where you can restore them for 30 days. Its share links stop working and stay off if you restore it. Pages published from it are deleted for good. Images and videos made here stay in your library.`,
+    description: `${quoted(title, 'This chat')} and its messages move to Recently deleted in Settings, where you can restore them for 30 days. Its share links stop working and stay off if you restore it. Pages published from it are deleted for good. A scheduled task that answers in it is paused. Images and videos made here stay in your library.`,
     confirmLabel: 'Delete chat',
   } satisfies DestructiveConfirmCopy;
 }
 
 /**
  * DELETE /api/projects/[id] stamps `deleted_at` on the project, moves
- * its conversations out, and soft-deletes its knowledge files while erasing the
- * stored source bytes, so the sources genuinely go. The project's own text goes
- * 30 days later and its emptied row stays, so nothing here promises a purge.
+ * its conversations out, pauses its scheduled tasks, and soft-deletes its
+ * knowledge files while erasing the stored source bytes, so the sources
+ * genuinely go. The project's own text goes 30 days later and its emptied row
+ * stays, so nothing here promises a purge.
  */
 export function projectDeleteConfirm(name: string | null | undefined) {
   return {
     title: 'Delete project?',
-    description: `${quoted(name, 'This project')}, its instructions and its memories will be removed from your workspace, and the files you added as project sources will be deleted. Chats in this project will move to “All Chats”. This can’t be undone.`,
+    description: `${quoted(name, 'This project')}, its instructions and its memories will be removed from your workspace, and the files you added as project sources will be deleted. Chats in this project will move to “All Chats”, and its scheduled tasks will be paused. This can’t be undone.`,
     confirmLabel: 'Delete project',
   } satisfies DestructiveConfirmCopy;
 }

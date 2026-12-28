@@ -116,6 +116,7 @@ export async function admitToolResultResume(
       userId: authResult.userId,
       planTier: authResult.subscription.plan_tier,
       turnKey: await resumedTurnKey(request),
+      signal: request.signal,
     },
     async () => {
       const { userId, subscription } = authResult;

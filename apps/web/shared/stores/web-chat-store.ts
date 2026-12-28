@@ -977,6 +977,7 @@ interface ChatState {
    * A row that names no parent continues a chat with versions from where the
    * reader is and becomes the end of what they see, as the server's
    * `resolveParentId` places it. One that names its parent leaves the reader alone.
+   * The chat was used when the row was written, so the lists order it anew at once.
    */
   addMessage: (message: Message, conversationId?: string) => void;
   updateMessage: (id: string, updates: Partial<Message>, conversationId?: string) => void;
@@ -1347,6 +1348,20 @@ function writeThread(
   };
 }
 
+function withLastUse(
+  conversations: Conversation[],
+  id: string,
+  usedAt: string,
+): Pick<ChatState, 'conversations'> | undefined {
+  const used = conversations.find((conversation) => conversation.id === id);
+  if (!used || !(Date.parse(usedAt) > Date.parse(used.updatedAt))) return undefined;
+  return {
+    conversations: conversations.map((conversation) =>
+      conversation === used ? { ...used, updatedAt: usedAt } : conversation,
+    ),
+  };
+}
+
 /** Says on the question a deleted answer leaves behind that the answer was deleted. */
 function withAnswerDeleted(
   rows: Message[],
@@ -1699,11 +1714,14 @@ export const useChatStore = create<ChatState>()(
               const key = conversationKey(conversationId ?? state.activeConversationId);
               const rows = readConversationMessages(state, key);
               const leafId = state.activeLeafByConversation[key] ?? null;
-              if (message.parentId !== undefined) {
-                return writeThread(state, key, [...rows, message], leafId);
-              }
-              const next = appendToThread(rows, leafId, [message]);
-              return writeThread(state, key, next.rows, next.activeLeafId);
+              const next =
+                message.parentId === undefined
+                  ? appendToThread(rows, leafId, [message])
+                  : { rows: [...rows, message], activeLeafId: leafId };
+              return {
+                ...writeThread(state, key, next.rows, next.activeLeafId),
+                ...withLastUse(state.conversations, key, message.createdAt),
+              };
             },
             undefined,
             'chat/addMessage',

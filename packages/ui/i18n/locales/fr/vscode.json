@@ -314,6 +314,7 @@
   "project.keepConversations_one": "{count} conversation est conservée, mais elle quitte le projet, dont elle perd les instructions et les connaissances.",
   "project.keepConversations_many": "{count} de conversations sont conservées, mais elles quittent le projet, dont elles perdent les instructions et les connaissances.",
   "project.keepConversations_other": "{count} conversations sont conservées, mais elles quittent le projet, dont elles perdent les instructions et les connaissances.",
+  "project.pauseSchedules": "Ses tâches planifiées sont mises en pause.",
   "project.paused": "En pause",
   "project.pausedForAccounts": "« {project} » n'est pas appliqué aux chats : il appartient à {editor}, et les chats s'exécutent en tant que {cli}.",
   "project.pausedUntilConfirmed": "« {project} » ne s'applique pas aux discussions tant que le compte qui les exécute n'est pas confirmé.",

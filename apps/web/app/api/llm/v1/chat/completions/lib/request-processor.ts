@@ -2723,13 +2723,15 @@ export function resolveRequestEffort(
 ): Effort | undefined {
   const normalized = normalizeEffort(effort);
   if (!normalized || !modelSupportsEffort(provider, model)) return undefined;
+  const allowed = clampEffortToEntitlement(model, normalized, planTier);
   if (
+    allowed &&
     provider === 'openai' &&
-    !supportsOpenAIReasoningEffort({ provider: 'openai', id: model }, normalized)
+    !supportsOpenAIReasoningEffort({ provider: 'openai', id: model }, allowed)
   ) {
     return undefined;
   }
-  return clampEffortToEntitlement(model, normalized, planTier);
+  return allowed;
 }
 
 export function anthropicUsesAdaptiveThinking(model: string): boolean {

@@ -85,6 +85,7 @@ describe('conversationDeleteConfirm (WEB-84)', () => {
     const { description } = conversationDeleteConfirm('Trip plan');
 
     expect(description).toContain('“Trip plan”');
+    expect(description).toContain('A scheduled task that answers in it is paused.');
     expect(description).toContain('Images and videos made here stay in your library');
   });
 
@@ -134,7 +135,7 @@ describe('both chat shells read their destructive copy from one definition (WEB-
 
   it('keeps the project dialog naming the conversations that are moved, not deleted', () => {
     expect(projectDeleteConfirm('Launch').description).toContain(
-      'Chats in this project will move to “All Chats”',
+      'Chats in this project will move to “All Chats”, and its scheduled tasks will be paused.',
     );
   });
 });

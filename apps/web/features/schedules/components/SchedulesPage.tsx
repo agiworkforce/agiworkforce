@@ -955,9 +955,10 @@ export function SchedulesPage({
     const filters: Array<{ id: string; label: string }> = [];
     for (const schedule of sortedSchedules) {
       const projectId = schedule.projectId;
-      if (!projectId || seen.has(projectId)) continue;
+      const label = projectId && projectNameById.get(projectId);
+      if (!projectId || !label || seen.has(projectId)) continue;
       seen.add(projectId);
-      filters.push({ id: projectId, label: projectNameById.get(projectId) ?? 'Unknown project' });
+      filters.push({ id: projectId, label });
     }
     return filters;
   }, [sortedSchedules, scope, projectNameById]);

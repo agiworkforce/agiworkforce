@@ -142,14 +142,28 @@ First run: to confirm
 | 94 | Session ends mid-action | Click "Back to support home" if a conversation is open | The first view | 5 s |
 | 95 | Session ends mid-action | Click "Send us a message" | An empty conversation | 10 s |
 | 96 | Session ends mid-action | Type `QA never sent` | The words are in the box | 2 s |
-| 97 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 40 s |
-| 98 | Session ends mid-action | Look at the first tab | The panel is still open. The words are gone, with "You are logged out. Sign in again to see your conversations.", "Sign in to see your conversations" and "Go to support home" | 40 s |
-| 99 | Session ends mid-action | Click "Sign in to see your conversations" | The sign-in page | 20 s |
-| 100 | Session ends mid-action | Set up SIGN-IN free | The Support page again, with the panel open on an empty conversation | 60 s |
-| 101 | Session ends mid-action | Click "Back to support home" | The first view | 5 s |
-| 102 | Session ends mid-action | Click "See all conversations" | "Your conversations". The button needs more than three conversations; with fewer, mark this and the next two steps BLOCKED | 10 s |
-| 103 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows its page | 60 s |
-| 104 | Session ends while idle | Wait 90 seconds | The list is gone, with "Your session has ended. Sign in again to see your conversations." and "Sign in to see your conversations", which leads back to the list | 95 s |
+| 97 | Session ends mid-action | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
+| 98 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 40 s |
+| 99 | Session ends mid-action | Look at the first tab as soon as the second one says "Logging you out" or is signed out | The panel is still open. Within 5 seconds of the log out the words are gone, on Slow too, with "You are logged out. Sign in again to see your conversations.", "Sign in to see your conversations" and "Go to support home", all three starting at the same edge. It never goes back to "No conversations yet" | 60 s |
+| 100 | Session ends mid-action | Look at the top of the page | "Sign in" and "Try chat", no "Open chat" | 5 s |
+| 101 | Session ends mid-action | Click "Go to support home" in the panel, then "Send us a message" | An empty conversation with an empty message box | 10 s |
+| 102 | Session ends mid-action | Type `QA after the log out` | The words are in the box | 2 s |
+| 103 | Session ends mid-action | Wait 60 seconds | The panel is still open on that conversation with `QA after the log out` in the box | 65 s |
+| 104 | Session ends mid-action | Clear the message box | The box is empty | 2 s |
+| 105 | Session ends mid-action | Click "Back to support home" | The first view | 5 s |
+| 106 | Session ends mid-action | Click "Close support" | The panel is closed | 5 s |
+| 107 | Session ends mid-action | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 108 | Session ends mid-action | Set up SIGN-IN premium in the first tab | The chat page | 60 s |
+| 109 | Session ends mid-action | Open `http://localhost:3000/support` in the first tab | The Support page with the panel closed | 20 s |
+| 110 | Session ends mid-action | Click the headset button, then "Send us a message" | An empty conversation with an empty message box; `QA never sent` is nowhere | 10 s |
+| 111 | Session ends mid-action | Type `QA second` | The words are in the box | 2 s |
+| 112 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 40 s |
+| 113 | Session ends mid-action | Click "Sign in to see your conversations" | The sign-in page | 20 s |
+| 114 | Session ends mid-action | Set up SIGN-IN free | The Support page again, with the panel open on an empty conversation | 60 s |
+| 115 | Session ends mid-action | Click "Back to support home" | The first view | 5 s |
+| 116 | Session ends mid-action | Click "See all conversations" | "Your conversations". The button needs more than three conversations; with fewer, mark this and the next two steps BLOCKED | 10 s |
+| 117 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows its page | 60 s |
+| 118 | Session ends while idle | Wait 90 seconds | The list is gone, with "Your session has ended. Sign in again to see your conversations." and "Sign in to see your conversations", which leads back to the list | 95 s |
 
 ### Pass
 

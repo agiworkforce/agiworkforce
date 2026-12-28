@@ -1,4 +1,5 @@
 import { COUNCIL_LIMITS } from '@agiworkforce/cloud-contracts';
+import { TICKET_PRIORITY_LABEL, type TicketPriority } from '@agiworkforce/cloud-contracts/support';
 import { BILLING_PLAN_CAPABILITY_TIERS } from '@agiworkforce/types';
 
 import {
@@ -329,13 +330,6 @@ function supportHoursSetting<const K extends string>(
   };
 }
 
-const SUPPORT_PRIORITY_LABEL = {
-  urgent: 'Urgent',
-  high: 'High',
-  normal: 'Normal',
-  low: 'Low',
-} as const;
-
 /**
  * Defaults are the SLA policy's own (DEFAULT_RESPONSE_TARGETS), which keep the
  * published response targets at /sla, so the declared default and the engine's
@@ -345,8 +339,8 @@ const SUPPORT_PRIORITY_LABEL = {
 const BUSINESS_TIME_NOTE =
   'Business hours count the whole local business day unless the support day is narrowed (open and close minutes), so 24 to 48 means one to two business days; a narrower day makes the same numbers working hours.';
 
-function supportResponseSettings<const P extends keyof typeof SUPPORT_PRIORITY_LABEL>(priority: P) {
-  const label = SUPPORT_PRIORITY_LABEL[priority];
+function supportResponseSettings<const P extends TicketPriority>(priority: P) {
+  const label = TICKET_PRIORITY_LABEL[priority];
   const defaults = DEFAULT_RESPONSE_TARGETS[priority];
   // withCategoryFloor in lib/support/handoff/priority.ts puts every accessibility case here.
   const accessibility =

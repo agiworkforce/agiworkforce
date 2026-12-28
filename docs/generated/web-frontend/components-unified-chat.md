@@ -36,7 +36,7 @@ Used in: `features/chat/components/Voice/VoiceActivityPanel.tsx`, `features/chat
 
 Shown on: 30 pages (3 account, 25 chat, 2 public).
 
-Built from: `ComputerUseStepCard`, `ConnectorConnectCard`, `LiveReasoning`, `ProgressRow`, `ReasoningRow`, `RunningRing`, `SourceFaviconStack`, `StaticRow` and 2 more; the hooks `useGenericStartWindowExpiry`, `useHeldRunningSummary`.
+Built from: `ComputerUseStepCard`, `ConnectorConnectCard`, `LiveReasoning`, `ProgressRow`, `ReasoningRow`, `RunningRing`, `SourceFaviconStack`, `StaticRow` and 3 more; the hooks `useGenericStartWindowExpiry`, `useHeldRunningSummary`.
 
 Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
 
@@ -1862,7 +1862,7 @@ Used in: `features/library/components/LibraryView.tsx`, `apps/desktop/src/featur
 
 Shown on: `/chat/library`.
 
-Built from: `AddToProjectDialog`, `Button`, `EmptyState`, `FileViewerOverlay`, `IconToggle`, `LibraryGrid`, `LibraryList`, `MediaJobsSection` and 6 more; the hooks `useConfirmAction`, `useTierStore`, `useUiTranslation`.
+Built from: `AddToProjectDialog`, `Button`, `EmptyState`, `FileViewerOverlay`, `IconToggle`, `LibraryGrid`, `LibraryList`, `MediaJobsSection` and 6 more; the hooks `useConfirmAction`, `useTablistKeyboard`, `useTierStore`, `useUiTranslation`.
 
 Described in: [pages-chat-other-views.md](../../../docs/architecture/web-frontend/pages-chat-other-views.md).
 
@@ -2027,7 +2027,7 @@ Used in: `packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx`.
 
 Shown on: 41 pages (12 account, 27 chat, 2 public).
 
-Built from: `ChartArtifact`, `FencedCodeBlock`, `InlineChart`, `MermaidDiagram`; the hook `useIsStreamTail`.
+Built from: `ChartArtifact`, `FencedCodeBlock`, `InlineChart`, `InlineCode`, `MermaidDiagram`; the hook `useIsStreamTail`.
 
 Described in: [components.md](../../../docs/architecture/web-frontend/components.md).
 
@@ -2113,6 +2113,34 @@ Built from: `Button`, `Spinner`; the hook `useUiTranslation`.
 | `src` | `string` | required |
 | `alt` | `string` | required |
 | `className` | `string` |  |
+
+### InlineCode
+
+File: [`InlineCode.tsx`](../../../packages/ui/unified-chat/src/components/markdown/InlineCode.tsx). Imported by 0 files of the web app and 1 file elsewhere. No test imports it.
+
+Used in: `packages/ui/unified-chat/src/components/markdown/CodeBlock.tsx`.
+
+Shown on: 103 pages (67 account, 29 chat, 7 public).
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `children` | `ReactNode` | required |
+
+### TextWithCode
+
+A line of prose that is not a whole Markdown document, with its code set as the answer sets it.
+
+File: [`InlineCode.tsx`](../../../packages/ui/unified-chat/src/components/markdown/InlineCode.tsx). Imported by 0 files of the web app and 1 file elsewhere. No test imports it.
+
+Used in: `packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx`.
+
+Shown on: 101 pages (66 account, 28 chat, 7 public).
+
+Built from: `InlineCode`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `text` | `string` | required |
 
 ### MarkdownContent
 

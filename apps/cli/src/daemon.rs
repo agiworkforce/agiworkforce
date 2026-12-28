@@ -2086,7 +2086,15 @@ mod tests {
         let refused = acquire_daemon_lock(&path).expect_err("second daemon");
         assert!(refused.to_string().contains("already running"), "{refused}");
         drop(first);
-        acquire_daemon_lock(&path).expect("free again once the first daemon exits");
+        // A program another test starts at this moment holds a copy of the lock until it runs.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while acquire_daemon_lock(&path).is_err() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "free again once the first daemon exits"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
     }
 
     #[tokio::test]

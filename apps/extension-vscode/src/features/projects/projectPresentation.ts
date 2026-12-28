@@ -83,6 +83,7 @@ export function projectDeleteConsequence(project: ManagedCloudProject): string {
     t('project.deleteEverywhere', { title: projectTitle(project) }),
     tPlural('project.deleteKnowledge', project.knowledgeFileCount ?? 0),
     tPlural('project.keepConversations', project.conversationCount ?? 0),
+    t('project.pauseSchedules'),
   ].join('\n');
 }
 

@@ -2658,7 +2658,7 @@ Built from: `RunningRing`; the hook `useUiTranslation`.
 
 ### SessionItem
 
-File: [`SessionItem.tsx`](../../../packages/ui/ui/src/sidebar/SessionItem.tsx). Imported by 0 files of the web app and 1 file elsewhere. Tested in `__tests__/SessionItem.doublePress.test.tsx`, `__tests__/SessionItem.renameAcrossPages.test.tsx`, `__tests__/SessionItem.renameEscape.test.tsx`, `__tests__/SessionItem.renameWhileOpening.test.tsx`, `__tests__/SessionItem.rowMenu.test.tsx`, `__tests__/SessionItem.rowState.test.tsx`.
+File: [`SessionItem.tsx`](../../../packages/ui/ui/src/sidebar/SessionItem.tsx). Imported by 0 files of the web app and 1 file elsewhere. Tested in `__tests__/SessionItem.doublePress.test.tsx`, `__tests__/SessionItem.renameAcrossPages.test.tsx`, `__tests__/SessionItem.renameEnd.test.tsx`, `__tests__/SessionItem.renameEscape.test.tsx`, `__tests__/SessionItem.renameWhileOpening.test.tsx`, `__tests__/SessionItem.rowMenu.test.tsx`, `__tests__/SessionItem.rowState.test.tsx`.
 
 Used in: `packages/ui/ui/src/sidebar/Sidebar.tsx`.
 
@@ -2829,7 +2829,7 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 
 What stays of a folded list: the same button in the same place, then New chat.
 
-File: [`SidebarHead.tsx`](../../../packages/ui/ui/src/sidebar/SidebarHead.tsx). Imported by 3 files of the web app and 1 file elsewhere. Tested in `__tests__/SessionItem.doublePress.test.tsx`.
+File: [`SidebarHead.tsx`](../../../packages/ui/ui/src/sidebar/SidebarHead.tsx). Imported by 3 files of the web app and 1 file elsewhere. Tested in `__tests__/SessionItem.doublePress.test.tsx`, `__tests__/SessionItem.renameEnd.test.tsx`.
 
 Used in: `features/code/CloudCodePage.tsx`, `features/code/components/CodeLoadingFrame.tsx`, `shared/components/layout/ServedListRow.tsx`, `packages/ui/ui/src/sidebar/Sidebar.tsx`.
 
@@ -2918,6 +2918,7 @@ Built from: `HiddenChatsState`, `Menu`, `MenuItem`, `MenuSeparator`, `Tooltip`, 
 | --- | --- | --- |
 | `project` | `SidebarProject` | required |
 | `sessions` | `SidebarSession[]` | required |
+| `activeSessionId` | `string \| null` |  |
 | `open` | `boolean` | required |
 | `onOpenChange` | `(projectId: string, open: boolean) => void` | required |
 | `showsAllChats` | `boolean` | required |

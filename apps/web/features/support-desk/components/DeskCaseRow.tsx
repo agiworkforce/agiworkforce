@@ -2,7 +2,9 @@
 
 import { memo } from 'react';
 import {
+  FINISHED_TICKET_STATUSES,
   SUPPORT_CASE_CATEGORY_LABEL,
+  TICKET_PRIORITY_LABEL,
   TICKET_STATUS_LABEL,
   type SupportDeskCaseRow,
 } from '@agiworkforce/cloud-contracts/support';
@@ -97,14 +99,14 @@ export const DeskCaseRow = memo(function DeskCaseRow({
       <span className="flex flex-wrap items-center gap-1 pt-0.5">
         <span className={`${CHIP} font-mono`}>{row.reference}</span>
         <span className={CHIP}>{TICKET_STATUS_LABEL[row.status]}</span>
-        <span className={`${CHIP} capitalize ${urgent ? 'border-border text-warning-text' : ''}`}>
-          {row.priority}
+        <span className={`${CHIP} ${urgent ? 'border-border text-warning-text' : ''}`}>
+          {TICKET_PRIORITY_LABEL[row.priority]}
         </span>
         <span className={CHIP}>{SUPPORT_CASE_CATEGORY_LABEL[row.category]}</span>
         {row.customer.plan ? <span className={CHIP}>{row.customer.plan}</span> : null}
         {row.productSurface ? <span className={CHIP}>{row.productSurface}</span> : null}
         <span className={CHIP}>{row.assignee ? row.assignee.displayName : 'Unassigned'}</span>
-        {row.handler !== 'human' ? (
+        {row.handler !== 'human' && !FINISHED_TICKET_STATUSES.includes(row.status) ? (
           <span className={`${CHIP} border-border text-foreground`}>
             {HANDLER_LABEL[row.handler]}
           </span>
