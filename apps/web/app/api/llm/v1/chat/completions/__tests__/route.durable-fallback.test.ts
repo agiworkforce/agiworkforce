@@ -1193,10 +1193,20 @@ describe('a turn that replaces an earlier one', () => {
     const page = new AbortController();
     writeTheTask(() => page.abort());
 
-    const response = await replacing(await savedTask('replace-task-left'), page.signal);
+    await replacing(await savedTask('replace-task-left'), page.signal);
 
     expect(durable.order).toEqual(['handover', 'asked', 'replaced']);
-    expect(await response.text()).toContain('A new answer.');
+    // The response is given up with its reader, so only the run and its bill can tell.
+    await vi.waitFor(() => expect(managedUsageMocks.finalize).toHaveBeenCalled());
+    expect(managedUsageMocks.finalize).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ outcome: 'completed' }),
+    );
+    await vi.waitFor(() =>
+      expect(transitionCloudAgentRun).toHaveBeenCalledExactlyOnceWith(
+        expect.anything(),
+        expect.objectContaining({ runId: 'run-durable-1', state: 'ready_for_review' }),
+      ),
+    );
   });
 
   it.each([
