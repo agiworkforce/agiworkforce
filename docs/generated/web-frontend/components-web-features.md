@@ -8770,7 +8770,7 @@ Used in: `features/support/components/SupportWidgetMount.tsx`.
 
 Shown on: every page.
 
-Built from: `AgiMark`, `MessengerConversation`, `MessengerConversationList`, `MessengerHome`, `MessengerSession`, `MessengerSessionEnded`; the hooks `useDialogKeyboard`, `useStepUp`, `useSupportConversations`, `useSupportThread`.
+Built from: `AgiMark`, `MessengerConversation`, `MessengerConversationList`, `MessengerHome`, `MessengerSession`, `MessengerSessionEnded`; the hooks `useDialogKeyboard`, `useMessengerAccountEpoch`, `useStepUp`, `useSupportConversations`, `useSupportThread`.
 
 | Prop | Type | Default |
 | --- | --- | --- |

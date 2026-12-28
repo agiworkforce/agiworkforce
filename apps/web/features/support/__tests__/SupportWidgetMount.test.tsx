@@ -911,6 +911,13 @@ describe('support launcher clearance', () => {
     expect(declarations(widgetCss, null, '.panel').get('pointer-events')).toBe('auto');
   });
 
+  it('starts the words of a link in a notice at the edge of the lines around it', () => {
+    const link = declarations(widgetCss, null, '.textButton');
+    const inNotice = declarations(widgetCss, null, '.notice > .textButton');
+    const [, sides] = (link.get('padding') ?? '').split(' ');
+    expect(inNotice.get('margin-inline-start')).toBe(`-${String(sides)}`);
+  });
+
   it('drops the label while the documentation is one column, so the pill cannot reach the article', () => {
     const label = declarations(widgetCss, ICON_ONLY_BELOW, '.launcherLabel');
     expect(label.get('position')).toBe('absolute');

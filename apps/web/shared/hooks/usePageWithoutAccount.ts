@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   clerkSessionEnded,
@@ -14,6 +14,8 @@ import { heldSessionIsOver, onSessionOver } from '@shared/stores/session-over';
 import { sessionStanding } from '@shared/stores/session-standing';
 
 const MOVE_LIMIT_MS = 10 * 1000;
+/** A slow server can take this long to say what comes next, and a page load would ask it anew. */
+const SLOW_MOVE_LIMIT_MS = 40 * 1000;
 
 /** What comes after a page whose session is over. */
 export type PageAfterSession = 'sign-in' | 'page-for-visitors';
@@ -25,6 +27,16 @@ const staysAtAddress = () => standsForVisitorsPage() && sessionEndIsExplained();
 function pageAfterSession(): PageAfterSession | null {
   if (!sessionIsOver()) return null;
   return staysAtAddress() ? 'page-for-visitors' : 'sign-in';
+}
+
+/**
+ * Loads what comes after a page whose session is over. The address itself is loaded only where a
+ * visitor has a page: elsewhere the server answers it with an empty document, and says in there that
+ * it leads to sign-in. Until the sign-in page answers, the browser keeps the page that is open.
+ */
+export function loadPageAfterSession(): void {
+  if (staysAtAddress() || !pageNeedsAccount()) window.location.reload();
+  else window.location.replace(signInFromHereUrl());
 }
 
 const noPageOnServer = () => null;
@@ -56,6 +68,11 @@ export function usePageWithoutAccount({ leaving }: { leaving: boolean }): PageAf
   const isSignedOut = useAuthStore((state) => sessionStanding(state) === 'signed-out');
   const hasNoAccount = (isOver || isSignedOut) && !leaving;
   const router = useRouter();
+  const [isMoving, startMove] = useTransition();
+  const isMovingRef = useRef(isMoving);
+  useEffect(() => {
+    isMovingRef.current = isMoving;
+  }, [isMoving]);
 
   const canMove = isOver && cookiesAreGone && !leaving;
   useEffect(() => {
@@ -63,24 +80,26 @@ export function usePageWithoutAccount({ leaving }: { leaving: boolean }): PageAf
     // Also when no lookup had said yet whose page this is, which the account store goes by.
     noteSessionEndedWhileShown();
     // Without a page load: what is left of the account is still being cleared here.
-    if (standsForVisitorsPage() && !staysAtAddress()) router.replace(signInFromHereUrl());
-    else router.refresh();
+    startMove(() => {
+      if (standsForVisitorsPage() && !staysAtAddress()) router.replace(signInFromHereUrl());
+      else router.refresh();
+    });
   }, [canMove, router]);
 
   useEffect(() => {
     if (!hasNoAccount) return;
     let timer: ReturnType<typeof setTimeout>;
+    let waited = 0;
     const move = () => {
+      waited += MOVE_LIMIT_MS;
       if (!pageNeedsAccount()) return;
       if (!hasClerkSessionCookie()) {
-        noteSessionEndedWhileShown();
-        if (standsForVisitorsPage() && !staysAtAddress()) {
-          window.location.replace(signInFromHereUrl());
+        if (isMovingRef.current && waited < SLOW_MOVE_LIMIT_MS) {
+          wait();
           return;
         }
-        // The server sends this address to sign-in, and brings the person back to it, or has a
-        // page for visitors here.
-        window.location.reload();
+        noteSessionEndedWhileShown();
+        loadPageAfterSession();
       } else if (document.visibilityState === 'hidden') {
         // The SDK renews the session of a tab only once it is looked at: it may well be alive.
         wait();

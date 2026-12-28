@@ -699,6 +699,11 @@
           "date": "2026-12-25",
           "digest": "2211c3dfdf20b3aa",
           "note": "Substantive, one new row of the Device storage table, recorded 2026-12-27. The row agi.notice.session-over names a new local-storage entry: when a session ends in this browser, or the person asks to log out, the tab writes whether the person did it, when, and a short code worked out from the session, so that the other tabs hide the account at once and give the right reason. It names neither the session nor the account and goes by itself after two minutes (apps/web/shared/stores/session-over.ts). The 2026-12-25 version has not been published yet (publications), so this change belongs to it. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "3f217c1cad491331",
+          "note": "Substantive, two cells of the row for text on its way in the Device storage table, recorded 2026-12-27. What a person typed to support and did not send is now kept with the id of their account, when they are signed in, and the time of that sign-in, so that the next person at the browser is not shown it, and it goes as soon as the session ends or another account signs in (apps/web/features/support/lib/written-here.ts, apps/web/features/support/lib/messenger-store.ts). The 2026-12-25 version has not been published yet (publications), so this change belongs to it. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
     },

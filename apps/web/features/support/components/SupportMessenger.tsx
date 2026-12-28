@@ -9,13 +9,13 @@ import type {
   SupportCaseCategory,
   SupportConversationView,
 } from '@agiworkforce/cloud-contracts/support';
-import { clerkSessionEnded, subscribeToClerkSessionChange } from '@/lib/clerk-session';
 import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { useSupportConversations } from '../hooks/useSupportConversations';
 import { useSupportThread } from '../hooks/useSupportThread';
 import {
   clearMessengerRequest,
   showMessengerView,
+  useMessengerAccountEpoch,
   type MessengerSessionEnd,
   type MessengerView,
 } from '../lib/messenger-store';
@@ -93,6 +93,15 @@ export function SupportMessenger({
     if (requestCategory && view.kind === 'conversation') clearMessengerRequest();
   }, [requestCategory, view.kind]);
 
+  // The widget starts again with each account, so this is the one it was opened for.
+  const [account] = useState(useMessengerAccountEpoch());
+  const openConversation = useCallback(
+    (id: string) => {
+      showMessengerView({ kind: 'conversation', conversationId: id }, account);
+    },
+    [account],
+  );
+
   const conversationId = view.kind === 'conversation' ? view.conversationId : null;
   const inConversation = view.kind === 'conversation';
 
@@ -101,21 +110,9 @@ export function SupportMessenger({
     active: inConversation && !sessionEnd,
     surface,
     accessToken,
-    onConversationCreated: useCallback((id: string) => {
-      showMessengerView({ kind: 'conversation', conversationId: id });
-    }, []),
+    onConversationCreated: openConversation,
   });
   const list = useSupportConversations(!inConversation && !sessionEnd);
-
-  // Somebody signed in, perhaps in another tab: the view is asked for as theirs.
-  useEffect(() => {
-    if (!sessionEnd) return;
-    const look = () => {
-      if (!clerkSessionEnded()) showMessengerView(view);
-    };
-    look();
-    return subscribeToClerkSessionChange(look);
-  }, [view, sessionEnd]);
 
   const missing = thread.load === 'missing';
   useEffect(() => {
@@ -174,10 +171,6 @@ export function SupportMessenger({
     },
     [],
   );
-
-  const openConversation = useCallback((id: string) => {
-    showMessengerView({ kind: 'conversation', conversationId: id });
-  }, []);
 
   const takeFirstMessage = useCallback(() => {
     setPendingFirstMessage(null);

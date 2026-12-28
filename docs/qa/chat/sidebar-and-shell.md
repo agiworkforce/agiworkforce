@@ -343,19 +343,32 @@ First run: to confirm
 | 50 | Refresh | Reload | The same account and workspace | 20 s |
 | 51 | Refresh | Click the account button the moment your name shows after the reload | The menu opens and stays open | 20 s |
 | 52 | Refresh | Press Escape | The menu is closed | 3 s |
-| 53 | Input limits | Resize the window to 390 by 844 | The sidebar is gone; its button ("Open list") and "New chat" stand at the top left | 5 s |
-| 54 | Input limits | Click "Open list" | The sidebar slides in | 3 s |
-| 55 | Input limits | Click the account button | The menu is inside the window; a long address is cut | 3 s |
-| 56 | Empty | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 57 | Empty | Click the account button | The menu | 3 s |
-| 58 | Empty | Hover "Workspace" | "Personal" ("Only You") with a tick and "Manage workspaces"; no "Enterprise" | 10 s |
-| 59 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the page | 10 s |
-| 60 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
-| 61 | Session ends while idle | Click "Settings" in the menu | A sign-in page, or settings that say they cannot load. Write which | 20 s |
-| 62 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 63 | Session ends mid-action | Click the account button | The menu | 3 s |
-| 64 | Session ends mid-action | Click "Log out" | The home page of the website. Another tab of the account goes to the sign-in page | 20 s |
-| 65 | Session ends mid-action | Go back | The sign-in page; no chat of the account shows | 15 s |
+| 53 | Refresh | Open `http://localhost:3000/agi-code` | The Code page with its own list | 20 s |
+| 54 | Refresh | Click the account button the moment your name shows | The menu opens and stays open | 5 s |
+| 55 | Refresh | Press Escape | The menu is closed | 3 s |
+| 56 | Refresh | Open `http://localhost:3000/chat` | The chat page | 20 s |
+| 57 | Refresh | Click "Projects" | The Projects page begins to load | 1 s |
+| 58 | Refresh | Click the account button at once, while the page is still coming | The menu opens and stays open while the page comes in behind it | 5 s |
+| 59 | Refresh | Press Escape | The menu is closed | 3 s |
+| 60 | Refresh | Click "Scheduled" | The page of scheduled tasks begins to load | 1 s |
+| 61 | Refresh | Click the account button at once, while the page is still coming | The menu opens and stays open while the page comes in behind it | 5 s |
+| 62 | Refresh | Press Escape | The menu is closed | 3 s |
+| 63 | Refresh | Click "Library" | The Library page begins to load | 1 s |
+| 64 | Refresh | Click the account button at once, while the page is still coming | The menu opens and stays open while the page comes in behind it | 5 s |
+| 65 | Refresh | Press Escape | The menu is closed | 3 s |
+| 66 | Input limits | Resize the window to 390 by 844 | The sidebar is gone; its button ("Open list") and "New chat" stand at the top left | 5 s |
+| 67 | Input limits | Click "Open list" | The sidebar slides in | 3 s |
+| 68 | Input limits | Click the account button | The menu is inside the window; a long address is cut | 3 s |
+| 69 | Empty | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 70 | Empty | Click the account button | The menu | 3 s |
+| 71 | Empty | Hover "Workspace" | "Personal" ("Only You") with a tick and "Manage workspaces"; no "Enterprise" | 10 s |
+| 72 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the page | 10 s |
+| 73 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
+| 74 | Session ends while idle | Click "Settings" in the menu | A sign-in page, or settings that say they cannot load. Write which | 20 s |
+| 75 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 76 | Session ends mid-action | Click the account button | The menu | 3 s |
+| 77 | Session ends mid-action | Click "Log out" | The home page of the website. Another tab of the account goes to the sign-in page | 20 s |
+| 78 | Session ends mid-action | Go back | The sign-in page; no chat of the account shows | 15 s |
 
 While the list loads it says "Loading workspaces…". A list that cannot be read offers "Try loading workspaces again", and a refused switch "Try switching again"; this stack gives no way to force either without breaking the sign-in.
 

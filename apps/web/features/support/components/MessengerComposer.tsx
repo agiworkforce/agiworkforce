@@ -15,6 +15,7 @@ import {
 import { ArrowUp } from 'lucide-react';
 import { SUPPORT_CUSTOMER_MESSAGE_MAX_CHARS } from '@agiworkforce/cloud-contracts/support';
 import { isImeComposingKey } from '@agiworkforce/ui/ime-composition';
+import { readDraft, writeDraft } from '../lib/written-here';
 import styles from './Messenger.module.css';
 
 /** Characters left at which the composer starts showing the count. */
@@ -118,22 +119,3 @@ export const MessengerComposer = forwardRef<
     </form>
   );
 });
-
-const DRAFT_PREFIX = 'agi.support.draft.';
-
-function readDraft(key: string): string {
-  try {
-    return window.sessionStorage.getItem(DRAFT_PREFIX + key) ?? '';
-  } catch {
-    return '';
-  }
-}
-
-function writeDraft(key: string, value: string): void {
-  try {
-    if (value) window.sessionStorage.setItem(DRAFT_PREFIX + key, value);
-    else window.sessionStorage.removeItem(DRAFT_PREFIX + key);
-  } catch {
-    // An unsaved draft is lost on reload; sending still works.
-  }
-}

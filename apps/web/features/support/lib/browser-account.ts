@@ -31,3 +31,14 @@ export function namedAsker(asker: Asker, now: Asker): Asker {
     asker.signIn === now.signIn;
   return nowKnown ? now : asker;
 }
+
+/**
+ * Whether what `asker` left is of whoever has the browser `now`. What a visitor left goes along with
+ * the account they sign in to; what nobody can name is of the same sign-in or of nobody.
+ */
+export function isOf(asker: Asker, now: Asker): boolean {
+  if (asker.account === null) return true;
+  if (asker.account !== undefined && now.account !== undefined)
+    return asker.account === now.account;
+  return asker.signIn !== null && asker.signIn === now.signIn;
+}

@@ -288,8 +288,8 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - When a log out takes long, "Logging you out" shows a second after you press it, also while the app checks for artifact changes that are not saved. That question now comes on a slow connection too, where the log out could go ahead without it.
 - "We could not log you out" goes away when you have logged out in another tab.
 - After you log out at the site's main address, the home page no longer says "Logging you out…" for a minute.
-- When you log out, or your session ends, your other open tabs hide your account at once, also on a slow connection, and stay covered until the next page is there instead of turning white. A tab that was still loading says the right thing and no longer waits ten seconds.
-- The account menu stays open when you press your name right after the page appears.
+- When you log out, or your session ends, your other open tabs hide your account at once, also on a slow connection, and stay covered until the next page is there instead of turning white. A tab that was still loading says the right thing and no longer waits ten seconds. That holds for a chat on a slow connection as well.
+- The account menu stays open when you press your name right after the page appears, in Code too, and right after you open another page from the list.
 - When the inactivity limit could not be saved, your choice stays selected and can be saved again.
 - "Add a passkey" says that no passkey was added when you close the question or the device cannot make one, instead of asking you to review your passkeys.
 
@@ -572,7 +572,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Assigning a case the assistant holds, taking its specialist away or opening it again really gives it to a person: the assistant stops answering and a reply is due, as the customer is told. Unassigning a case that is finished, or that waits for the customer, no longer tells them that it waits for a specialist, and when they write again they no longer read that a person is handling it while nobody has it.
 - An open support conversation stays on the help, support and contact pages for as long as you are signed in. After a minute or two it used to disappear and ask you to sign in.
 - Signing in from the support messenger leads back to the page and the conversation you came from.
-- When your session ends, or you log out in another tab, while your support conversations or one of them, also a new one, is open on the help, support or contact page, the messenger says which of the two it was and offers to sign in and go back, instead of closing without a word. Nothing you read or wrote there stays on the page.
+- When your session ends, or you log out in another tab, while your support conversations or one of them, also a new one, is open on the help, support or contact page, the messenger says which of the two it was and offers to sign in and go back, instead of closing without a word. Nothing you read or wrote there stays on the page. That happens at once, also on a slow connection and with many tabs open. Words you typed to support and did not send go with your session, and no other account is shown them. The top of the page offers to sign in again too.
 - A message to support that could not be sent stays with the account it was written for. It is gone when somebody else signs in in the same browser, and it is never sent for them. Conversations that load slowly while the account changes no longer show up for the next one.
 - When you sign in again in another tab, the support messenger in the first tab notices it. While your session cannot be confirmed, the messenger says that your conversations could not be loaded, instead of showing none.
 - The support desk offers a case only the statuses it can take, so Open is no longer listed for a case in progress and then refused.
