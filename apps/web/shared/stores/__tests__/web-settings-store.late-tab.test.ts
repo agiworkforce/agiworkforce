@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { eventually } from './eventually';
 import type { AuthResponse, AuthUser } from '@shared/services/authentication-manager';
 
 type ClerkSessionModule = typeof import('@/lib/clerk-session');
@@ -55,9 +56,9 @@ function account(id: string): AuthUser {
 async function loadSignedInAs(subject: string) {
   signInAs(subject, 100);
   const { useAuthStore } = await import('../authentication-store');
-  await vi.waitFor(() => expect(pendingLookups).toHaveLength(1));
+  await eventually(() => expect(pendingLookups).toHaveLength(1));
   pendingLookups[0]?.({ user: account(subject), error: null });
-  await vi.waitFor(() => expect(useAuthStore.getState().user?.id).toBe(subject));
+  await eventually(() => expect(useAuthStore.getState().user?.id).toBe(subject));
   return useAuthStore;
 }
 
@@ -127,9 +128,9 @@ describe('the settings store in a tab that sees the account change after another
 
     signInAs('user_b', 200);
     void store.getState().resyncSession();
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
     pendingLookups[1]?.({ user: account('user_b'), error: null });
-    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+    await eventually(() => expect(store.getState().user?.id).toBe('user_b'));
 
     expect(storedSettings()).toEqual({
       accentColor: 'rose',

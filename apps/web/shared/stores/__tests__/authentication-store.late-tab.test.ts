@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { eventually } from './eventually';
 import { MutationObserver, QueryObserver } from '@tanstack/react-query';
 import type { AuthResponse, AuthUser } from '@shared/services/authentication-manager';
 
@@ -93,9 +94,9 @@ function deferred<T>() {
 async function loadSignedInAs(subject: string) {
   signInAs(subject, 100);
   const { useAuthStore } = await import('../authentication-store');
-  await vi.waitFor(() => expect(pendingLookups).toHaveLength(1));
+  await eventually(() => expect(pendingLookups).toHaveLength(1));
   pendingLookups[0]?.({ user: account(subject), error: null });
-  await vi.waitFor(() => expect(useAuthStore.getState().user?.id).toBe(subject));
+  await eventually(() => expect(useAuthStore.getState().user?.id).toBe(subject));
   return useAuthStore;
 }
 
@@ -151,9 +152,9 @@ describe('a tab that sees the account switch after another tab did', () => {
 
     signInAs('user_b', 200);
     void store.getState().resyncSession();
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
     pendingLookups[1]?.({ user: account('user_b'), error: null });
-    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+    await eventually(() => expect(store.getState().user?.id).toBe('user_b'));
 
     expect(storedParkedSends()).toEqual({ 'fp-b': 'queued text of B' });
     expect(useChatStore.getState().parkedSendsByFingerprint).toEqual({
@@ -176,7 +177,7 @@ describe('a sign-out with a mutation of the account in flight', () => {
       onSuccess,
     });
     const settled = observer.mutate().catch(() => undefined);
-    await vi.waitFor(() => expect(observer.getCurrentResult().isPending).toBe(true));
+    await eventually(() => expect(observer.getCurrentResult().isPending).toBe(true));
 
     await store.getState().logout();
     answer.resolve({ owner: 'account a' });
@@ -198,7 +199,7 @@ describe('a sign-out with a mutation of the account in flight', () => {
       onSuccess,
     });
     const settled = observer.mutate().catch(() => undefined);
-    await vi.waitFor(() => expect(observer.getCurrentResult().isPending).toBe(true));
+    await eventually(() => expect(observer.getCurrentResult().isPending).toBe(true));
 
     signOutCookies();
     await store.getState().resyncSession();
@@ -238,7 +239,7 @@ describe('the query cache when the account leaves', () => {
       const store = await loadSignedInAs('user_a');
       const queryFn = vi.fn(async () => 'data of account a');
       const { queryClient, observer, unsubscribe } = await watchAccountData(queryFn);
-      await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe('data of account a'));
+      await eventually(() => expect(observer.getCurrentResult().data).toBe('data of account a'));
       queryClient.setQueryData(['inactive-account-data', 'user_a'], 'kept from a');
 
       if (how === 'logout') {
@@ -248,7 +249,7 @@ describe('the query cache when the account leaves', () => {
         signOutCookies();
         await store.getState().resyncSession();
       }
-      await vi.waitFor(() => expect(queryClient.getQueryData(ACCOUNT_DATA_KEY)).toBeUndefined());
+      await eventually(() => expect(queryClient.getQueryData(ACCOUNT_DATA_KEY)).toBeUndefined());
       await settle();
 
       expect(observer.getCurrentResult().data).toBeUndefined();
@@ -262,7 +263,7 @@ describe('the query cache when the account leaves', () => {
     const store = await loadSignedInAs('user_a');
     const answer = deferred<string>();
     const { queryClient, observer, unsubscribe } = await watchAccountData(() => answer.promise);
-    await vi.waitFor(() => expect(observer.getCurrentResult().fetchStatus).toBe('fetching'));
+    await eventually(() => expect(observer.getCurrentResult().fetchStatus).toBe('fetching'));
 
     await store.getState().logout();
     answer.resolve('late data of account a');
@@ -279,7 +280,7 @@ describe('the query cache when the account leaves', () => {
     const { useChatStore } = await import('../web-chat-store');
     useChatStore.getState().parkBlockedSend('fp-a', 'secret text of A');
     const { queryClient, observer, unsubscribe } = await watchAccountData(async () => 'data of a');
-    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe('data of a'));
+    await eventually(() => expect(observer.getCurrentResult().data).toBe('data of a'));
 
     await expect(store.getState().logout()).rejects.toThrow();
     expect(localStorage.getItem('agi.logging-out')).toBeNull();
@@ -343,7 +344,7 @@ describe('a tab whose session ends outside it', () => {
     signInAs('user_a', 100);
     const { useAuthStore } = await import('../authentication-store');
     const { useChatStore } = await import('../web-chat-store');
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(1));
+    await eventually(() => expect(pendingLookups).toHaveLength(1));
     expect(useAuthStore.getState().user).toBeNull();
 
     signOutCookies();
@@ -360,7 +361,7 @@ describe('a tab whose session ends outside it', () => {
     localStorage.setItem(VISITOR_DRAFT_KEY, 'a visitor draft');
     sessionStorage.setItem('agi.tab-state', 'a visitor tab');
     const { useAuthStore } = await import('../authentication-store');
-    await vi.waitFor(() => expect(useAuthStore.getState().initialized).toBe(true));
+    await eventually(() => expect(useAuthStore.getState().initialized).toBe(true));
     // The boot pass is not awaited here; this one is, sweep included.
     useAuthStore.getState().reset();
     await useAuthStore.getState().resyncSession();
@@ -430,21 +431,21 @@ describe('a session that comes back after the query cache was emptied', () => {
     let owner = 'user_a';
     const queryFn = vi.fn(async () => `data of ${owner}`);
     const { observer, unsubscribe } = await watchAccountData(queryFn);
-    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe('data of user_a'));
+    await eventually(() => expect(observer.getCurrentResult().data).toBe('data of user_a'));
 
     signOutCookies();
     await store.getState().resyncSession();
-    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBeUndefined());
+    await eventually(() => expect(observer.getCurrentResult().data).toBeUndefined());
     expect(queryFn).toHaveBeenCalledTimes(1);
 
     owner = next;
     signInAs(next, 300);
     void store.getState().resyncSession();
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
     pendingLookups[1]?.({ user: account(next), error: null });
-    await vi.waitFor(() => expect(store.getState().user?.id).toBe(next));
+    await eventually(() => expect(store.getState().user?.id).toBe(next));
 
-    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe(`data of ${next}`));
+    await eventually(() => expect(observer.getCurrentResult().data).toBe(`data of ${next}`));
     expect(queryFn).toHaveBeenCalledTimes(2);
     unsubscribe();
   });
@@ -464,7 +465,7 @@ describe('a session that comes back after the query cache was emptied', () => {
     signInAs('user_b', 300);
     const resolution = store.getState().resyncSession();
     await sweep;
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
     pendingLookups[1]?.({ user: account('user_b'), error: null });
     await resolution;
 
@@ -503,7 +504,7 @@ describe('a session whose cookies are not yet the ones of a sign-out', () => {
     signOutCookies();
     const check = store.getState().resyncSession();
     // A live client cookie is a session: it is looked up, not shown as signed out.
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
     pendingLookups[1]?.({ user: account('user_a'), error: null });
     await check;
     await vi.dynamicImportSettled();
@@ -538,9 +539,9 @@ describe('a session whose cookies are not yet the ones of a sign-out', () => {
 
     signInAs('user_a', 400);
     void store.getState().resyncSession();
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
     pendingLookups[1]?.({ user: account('user_a'), error: null });
-    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_a'));
+    await eventually(() => expect(store.getState().user?.id).toBe('user_a'));
     await settle();
 
     expect(useChatStore.getState().parkedSendsByFingerprint).toEqual({
@@ -572,7 +573,7 @@ describe('a session whose cookies are not yet the ones of a sign-out', () => {
     dropClientCookieOnly();
     localStorage.setItem(VISITOR_DRAFT_KEY, 'a visitor draft');
     const { useAuthStore } = await import('../authentication-store');
-    await vi.waitFor(() => expect(useAuthStore.getState().initialized).toBe(true));
+    await eventually(() => expect(useAuthStore.getState().initialized).toBe(true));
 
     signOutCookies();
     await useAuthStore.getState().resyncSession();
@@ -596,7 +597,7 @@ describe('a session whose cookies are not yet the ones of a sign-out', () => {
     );
     const { useAuthStore } = await import('../authentication-store');
     const { useChatStore } = await import('../web-chat-store');
-    await vi.waitFor(() => expect(localStorage.getItem(SCOPE_KEY)).toBeNull());
+    await eventually(() => expect(localStorage.getItem(SCOPE_KEY)).toBeNull());
     await vi.dynamicImportSettled();
     await settle();
 
@@ -721,7 +722,7 @@ describe('a switch whose next session ends while the previous account is still b
     let owner = 'user_a';
     const queryFn = vi.fn(async () => `data of ${owner}`);
     const { observer, unsubscribe } = await watchAccountData(queryFn);
-    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe('data of user_a'));
+    await eventually(() => expect(observer.getCurrentResult().data).toBe('data of user_a'));
 
     owner = 'user_b';
     signInAs('user_b', 200);
@@ -736,11 +737,11 @@ describe('a switch whose next session ends while the previous account is still b
 
     signInAs('user_b', 300);
     void store.getState().resyncSession();
-    await vi.waitFor(() => expect(pendingLookups.length).toBeGreaterThanOrEqual(2));
+    await eventually(() => expect(pendingLookups.length).toBeGreaterThanOrEqual(2));
     pendingLookups.at(-1)?.({ user: account('user_b'), error: null });
-    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+    await eventually(() => expect(store.getState().user?.id).toBe('user_b'));
 
-    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe('data of user_b'));
+    await eventually(() => expect(observer.getCurrentResult().data).toBe('data of user_b'));
     expect(queryFn).toHaveBeenCalledTimes(2);
     unsubscribe();
   });
@@ -749,7 +750,7 @@ describe('a switch whose next session ends while the previous account is still b
     const store = await loadSignedInAs('user_a');
     const queryFn = vi.fn(async () => 'data of the account');
     const { observer, unsubscribe } = await watchAccountData(queryFn);
-    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe('data of the account'));
+    await eventually(() => expect(observer.getCurrentResult().data).toBe('data of the account'));
 
     // Another tab switched to B first, and B parked a message there.
     writeFromOtherTab(SCOPE_KEY, 'user_b/personal');
@@ -777,10 +778,10 @@ describe('a switch whose next session ends while the previous account is still b
 
     signInAs('user_b', 300);
     void store.getState().resyncSession();
-    await vi.waitFor(() => expect(pendingLookups.length).toBeGreaterThanOrEqual(2));
+    await eventually(() => expect(pendingLookups.length).toBeGreaterThanOrEqual(2));
     pendingLookups.at(-1)?.({ user: account('user_b'), error: null });
-    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
-    await vi.waitFor(() => expect(queryFn).toHaveBeenCalledTimes(2));
+    await eventually(() => expect(store.getState().user?.id).toBe('user_b'));
+    await eventually(() => expect(queryFn).toHaveBeenCalledTimes(2));
     unsubscribe();
   });
 });
