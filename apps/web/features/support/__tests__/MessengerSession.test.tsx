@@ -319,21 +319,25 @@ describe('the session behind an open support conversation', () => {
       },
     );
 
-    it('is not sent for a visitor, and is still there when its author signs in again', async () => {
+    it.each([
+      ['sees', lookAgain],
+      ['saw', () => Promise.resolve()],
+    ])('is not sent for a visitor, and goes once the messenger %s the end', async (_when, look) => {
       signIn('user_a');
       await failToSend('a new');
+      const retry = screen.getByRole('button', { name: 'Retry' });
       endSession();
-      await lookAgain();
-      await user().click(screen.getByRole('button', { name: 'Retry' }));
-      expect(await screen.findByText(/Your session has ended/u)).toBeInTheDocument();
+      await look();
+      if (retry.isConnected) await user().click(retry);
       expect(written).toEqual([]);
 
+      await lookAgain();
+      expect(await screen.findByText(/Your session has ended/u)).toBeInTheDocument();
+      expect(screen.queryByText(UNSENT)).not.toBeInTheDocument();
       signIn('user_a');
       await lookAgain();
-      await user().click(screen.getByRole('button', { name: 'Retry' }));
-      await waitFor(() => expect(writtenAs('user_a')).toHaveLength(2));
-      expect(writtenAs('user_a')[1]?.body).toMatchObject({ body: UNSENT });
-      expect(written).toHaveLength(2);
+      expect(await screen.findByRole('textbox', { name: 'Message support' })).toHaveValue('');
+      expect(written).toEqual([]);
     });
 
     it('is not sent by a press that comes before the messenger saw the other account', async () => {
@@ -377,6 +381,113 @@ describe('the session behind an open support conversation', () => {
       signIn('user_b');
       await lookAgain();
       expect(screen.queryByText(UNSENT)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('words that were never sent, on a page without the clean-up of the account', () => {
+    const HALF_WRITTEN = 'On my other card';
+    const user = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const box = () => screen.findByRole('textbox', { name: 'Message support' });
+    const stored = () => JSON.stringify({ ...window.sessionStorage });
+
+    async function write(conversationId: string | null) {
+      act(() =>
+        openSupportMessenger(conversationId ? { conversationId } : { newConversation: true }),
+      );
+      const { unmount } = render(<SupportWidgetMount launcher />);
+      if (conversationId) await screen.findByText(WORDS);
+      await user().type(await box(), HALF_WRITTEN);
+      expect(stored()).toContain(HALF_WRITTEN);
+      return unmount;
+    }
+
+    /** The next page of this tab, as the tab's storage was left. */
+    async function openNextPage() {
+      const left = { ...window.sessionStorage };
+      resetMessengerStateForTests();
+      for (const [name, value] of Object.entries(left)) window.sessionStorage.setItem(name, value);
+      render(<SupportWidgetMount launcher />);
+      return waitFor(() => screen.getByRole('button', { name: /product support$/u }));
+    }
+
+    it.each([['a new conversation', null] as const, ['an existing one', 'conv-1'] as const])(
+      'go at once with the session, and the next account finds none, in %s',
+      async (_where, conversationId) => {
+        signIn('user_a');
+        await write(conversationId);
+        endSession();
+        await lookAgain();
+        expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+        expect(screen.getByText(/^Your session has ended/u)).toBeInTheDocument();
+        expect(stored()).not.toContain(HALF_WRITTEN);
+
+        signIn('user_b');
+        await lookAgain();
+        act(() => openSupportMessenger({ newConversation: true }));
+        expect(await box()).toHaveValue('');
+      },
+    );
+
+    it('go when another account takes the place of theirs at once, details for a person too', async () => {
+      signIn('user_a');
+      await write(null);
+      await user().click(screen.getByRole('button', { name: 'Talk to a person' }));
+      const details = /^Anything the specialist should know/u;
+      await user().type(screen.getByRole('textbox', { name: details }), 'My tax number');
+      signIn('user_b');
+      await lookAgain();
+      expect(screen.queryByRole('textbox', { name: details })).not.toBeInTheDocument();
+      expect(await box()).toHaveValue('');
+      expect(stored()).not.toContain(HALF_WRITTEN);
+    });
+
+    it('are still there on the next page of the same account', async () => {
+      signIn('user_a');
+      const leave = await write(null);
+      leave();
+      expireToken();
+      await openNextPage();
+      expect(await box()).toHaveValue(HALF_WRITTEN);
+    });
+
+    it.each([
+      ['a visitor', null],
+      ['another account', 'user_b'],
+    ])('are gone on the next page when it is opened by %s', async (_who, next) => {
+      signIn('user_a');
+      const leave = await write(null);
+      leave();
+      endSession();
+      if (next) signIn(next);
+      expect(await openNextPage()).toHaveAccessibleName('Open product support');
+      act(() => openSupportMessenger({ newConversation: true }));
+      expect(await box()).toHaveValue('');
+      expect(stored()).not.toContain(HALF_WRITTEN);
+    });
+
+    it('go along with a visitor who signs in, and are that account’s from then on', async () => {
+      const leave = await write(null);
+      signIn('user_a');
+      await lookAgain();
+      expect(await box()).toHaveValue(HALF_WRITTEN);
+      leave();
+      signIn('user_b');
+      await openNextPage();
+      act(() => openSupportMessenger({ newConversation: true }));
+      expect(await box()).toHaveValue('');
+    });
+
+    it('are kept back while nobody can say whose they are', async () => {
+      signIn('user_a');
+      const leave = await write(null);
+      leave();
+      signInUnread('user_b');
+      await openNextPage();
+      act(() => openSupportMessenger({ newConversation: true }));
+      expect(await box()).toHaveValue('');
+      readToken();
+      await lookAgain();
+      expect(stored()).not.toContain(HALF_WRITTEN);
     });
   });
 
@@ -428,14 +539,14 @@ describe('the session behind an open support conversation', () => {
       expect(written).toEqual([]);
     });
 
-    it('stays when nobody is signed in any more, and is not sent for a visitor', async () => {
+    it('is not sent when nobody is signed in any more, and goes', async () => {
       await failToSend();
       endSession();
-      await lookAgain();
-      expect(screen.getByText(UNSENT)).toBeInTheDocument();
       await retry();
-      expect(await screen.findByText(/Your session has ended/u)).toBeInTheDocument();
       expect(written).toEqual([]);
+      await lookAgain();
+      expect(await screen.findByText(/Your session has ended/u)).toBeInTheDocument();
+      expect(screen.queryByText(UNSENT)).not.toBeInTheDocument();
     });
 
     it('is sent for its author once the token of that sign-in can be read', async () => {
@@ -495,11 +606,47 @@ describe('the session behind an open support conversation', () => {
         ).toBe(true),
       );
       signIn('user_b');
-      await lookAgain();
       serverDown = true;
+      await lookAgain();
       await thread.open();
       expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
       expect(screen.queryByText(WORDS)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['nobody', endSession],
+      ['another account', () => signIn('user_b')],
+      [
+        'nobody, while another tab writes the old cookies back,',
+        async () => {
+          const old = { ...session };
+          endSession();
+          await lookAgain();
+          Object.assign(session, old);
+          writeCookies();
+        },
+      ],
+    ])('does not lead %s to the conversation its first message started', async (_who, change) => {
+      signIn('user_a');
+      const created = gate();
+      const server = vi.mocked(fetch).getMockImplementation();
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const answer = await server?.(input, init);
+        if (init?.method === 'POST' && String(input) === '/api/support/conversations')
+          await created.closed;
+        return answer ?? json({}, 500);
+      });
+      act(() => openSupportMessenger({ newConversation: true }));
+      render(<SupportWidgetMount launcher />);
+      await userEvent
+        .setup({ advanceTimers: vi.advanceTimersByTime })
+        .type(await screen.findByRole('textbox', { name: 'Message support' }), 'Hello{Enter}');
+      await waitFor(() => expect(written).toHaveLength(1));
+      await change();
+      await lookAgain();
+      await created.open();
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(getMessengerState().view).toEqual({ kind: 'conversation', conversationId: null });
     });
 
     it('does not add the older conversations of one account to the list of the next', async () => {

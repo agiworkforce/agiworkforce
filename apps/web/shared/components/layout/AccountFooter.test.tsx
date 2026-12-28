@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Suspense, use } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DropdownMenuItem } from '@agiworkforce/ui';
 import { NotificationsMenuItem } from '@/features/notifications/components/NotificationBell';
@@ -78,6 +79,59 @@ describe('AccountFooter', () => {
     expect(trigger).toBeInTheDocument();
     expect(row).toBeInTheDocument();
     expect(screen.getByRole('menu')).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  describe('on a page that takes the place of the one it was opened on', () => {
+    const page = (name: string, account: Partial<typeof baseProps> = {}) => (
+      <main key={name}>
+        <AccountFooter {...baseProps} {...account} />
+        <input aria-label={`Search ${name}`} />
+      </main>
+    );
+    const menuButton = () => screen.getByRole('button', { name: /^Account menu/, hidden: true });
+
+    it('stays open, holds the focus the page asks for, and closes like any other', async () => {
+      const user = userEvent.setup();
+      let arrive = () => {};
+      const arrived = new Promise<string>((resolve) => (arrive = () => resolve('projects')));
+      const Projects = () => page(use(arrived));
+      const { rerender } = render(
+        <Suspense fallback={page('while it loads')}>
+          <Projects />
+        </Suspense>,
+      );
+      const before = menuButton();
+      await user.click(before);
+      expect(await screen.findByRole('menuitem', { name: 'Settings' })).toBeInTheDocument();
+
+      await act(async () => arrive());
+      act(() => screen.getByLabelText('Search projects').focus());
+      expect(before).not.toBeInTheDocument();
+      const menu = screen.getByRole('menu');
+      expect(menu).toContainElement(document.activeElement as HTMLElement);
+      expect(menuButton()).toHaveAttribute('aria-expanded', 'true');
+
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+      expect(menuButton()).toHaveFocus();
+      rerender(page('library'));
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
+
+    it('is closed there for another person, and on a page that comes later', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(page('while it loads'));
+      await user.click(menuButton());
+      rerender(page('projects', { displayName: 'Grace Hopper' }));
+      expect(screen.queryByRole('menu')).toBeNull();
+
+      await user.click(menuButton());
+      expect(await screen.findByRole('menu')).toBeInTheDocument();
+      rerender(<main />);
+      await act(async () => undefined);
+      rerender(page('library', { displayName: 'Grace Hopper' }));
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
   });
 
   it('says that something is new with a dot on the picture and in the name of the button', () => {

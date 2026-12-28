@@ -1,6 +1,13 @@
 'use client';
 
-import { createContext, useContext, useRef, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +30,33 @@ export interface AccountFooterProps {
   onFreePlanUpgrade: () => void;
 }
 
+/** Whose menu was open on the page that is being taken out. */
+let openMenuOf: string | null = null;
+
+/**
+ * Every page draws a list of its own, and so does the one that stands in while a page loads. When one
+ * takes the place of the other, an open menu goes with its button. The button that comes in the same
+ * moment opens it again, as it was.
+ */
+function useMenuThatOutlivesThePage(displayName: string) {
+  const [menu, setMenu] = useState({ open: false, takenOver: false });
+  const openHereRef = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    openHereRef.current = menu.open ? displayName : null;
+  }, [displayName, menu.open]);
+  const nameRef = useRef(displayName);
+  useLayoutEffect(() => {
+    if (openMenuOf === nameRef.current) setMenu({ open: true, takenOver: true });
+    return () => {
+      openMenuOf = openHereRef.current;
+      queueMicrotask(() => {
+        openMenuOf = null;
+      });
+    };
+  }, []);
+  return { ...menu, onOpenChange: (open: boolean) => setMenu({ open, takenOver: false }) };
+}
+
 function AccountMenu({
   displayName,
   initial,
@@ -37,8 +71,9 @@ function AccountMenu({
   const unread = notifications?.unreadCount ?? 0;
   const nameAndPlan = tierLabel ? `${displayName}, ${tierLabel}` : displayName;
   const label = t('navAccountMenuFor', 'Account menu for {{name}}', { name: nameAndPlan });
+  const { open, takenOver, onOpenChange } = useMenuThatOutlivesThePage(displayName);
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
         <button
           ref={triggerRef}
@@ -74,6 +109,8 @@ function AccountMenu({
         side="top"
         align="start"
         className="mb-1 w-60"
+        // It was drawn already, so it does not come in a second time.
+        style={takenOver ? { animation: 'none' } : undefined}
         onCloseAutoFocus={(event) => {
           if (notifications?.openIfAsked()) event.preventDefault();
         }}

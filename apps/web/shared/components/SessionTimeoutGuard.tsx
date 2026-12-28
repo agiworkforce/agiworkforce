@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { AccountCover, IdleAccountCover } from '@shared/components/IdleAccountCover';
 import { pageIsShown, useSignedOutNotice } from '@shared/components/SignedOutNotice';
 import { useNextPage } from '@shared/hooks/useNextPage';
-import { usePageWithoutAccount } from '@shared/hooks/usePageWithoutAccount';
+import { loadPageAfterSession, usePageWithoutAccount } from '@shared/hooks/usePageWithoutAccount';
 import { useSessionTimeout } from '@shared/hooks/useSessionTimeout';
 import { coverAccount, keepCoverUntilNextPage, uncoverAccount } from '@shared/lib/account-cover';
 import { authService } from '@shared/services/authentication-manager';
@@ -77,7 +77,7 @@ export function SessionTimeoutGuard() {
   }, [isCovered]);
   useLayoutEffect(
     () => () => {
-      if (isLeavingRef.current) keepCoverUntilNextPage();
+      if (isLeavingRef.current) keepCoverUntilNextPage(loadPageAfterSession);
     },
     [],
   );

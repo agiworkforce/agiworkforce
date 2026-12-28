@@ -31,6 +31,11 @@ function listOf(id: string, title: string): Response {
   return jsonResponse({ conversations: [summaryOf(id, title)], nextCursor: null });
 }
 
+/** The account that this browser's cookie names. */
+function holdBrowserAs(account: string): void {
+  document.cookie = `__session=h.${btoa(JSON.stringify({ sub: account }))}.s; path=/`;
+}
+
 function answerEveryList(): void {
   vi.stubGlobal(
     'fetch',
@@ -48,10 +53,12 @@ describe('SupportConversationsPanel', () => {
   beforeEach(() => {
     resetMessengerStateForTests();
     window.localStorage.clear();
+    holdBrowserAs('user_a');
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    document.cookie = '__session=; path=/; max-age=0';
   });
 
   it("drops the previous account's conversations as soon as the account changes, before the next list answers", async () => {
@@ -79,6 +86,7 @@ describe('SupportConversationsPanel', () => {
     ).toBeVisible();
     expect(listReads()).toHaveLength(1);
 
+    holdBrowserAs('user_b');
     act(() => {
       forgetSupportMessengerAccount();
     });
@@ -108,6 +116,7 @@ describe('SupportConversationsPanel', () => {
     await screen.findByRole('button', { name: /refund for a duplicate charge/i });
     screen.getByRole('button', { name: 'Report an accessibility barrier' }).focus();
 
+    holdBrowserAs('user_b');
     act(() => {
       forgetSupportMessengerAccount();
     });
@@ -122,6 +131,7 @@ describe('SupportConversationsPanel', () => {
     render(<SupportConversationsPanel />);
     (await screen.findByRole('button', { name: /refund for a duplicate charge/i })).focus();
 
+    holdBrowserAs('user_b');
     act(() => {
       forgetSupportMessengerAccount();
     });
@@ -138,6 +148,7 @@ describe('SupportConversationsPanel', () => {
     await screen.findByRole('button', { name: /refund for a duplicate charge/i });
     elsewhere.focus();
 
+    holdBrowserAs('user_b');
     act(() => {
       forgetSupportMessengerAccount();
     });

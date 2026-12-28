@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { Suspense, use, useState, type ReactNode } from 'react';
 
 // The real hook and the real activity tracker run under fake timers: a guard that is only given a
 // mocked "is the person active" answer cannot show that it speaks to someone who has gone idle.
@@ -618,13 +619,15 @@ describe('SessionTimeoutGuard once a session is over that did not end by itself'
   const TOKEN = `h.${btoa(JSON.stringify({ sub: 'u1', sid: 'session-1' }))}.s`;
   const replace = vi.fn();
   const reload = vi.fn();
+  const SIGN_IN_FROM_CHAT = '/login?redirectTo=%2Fchat%2F1%3Fm%3D1';
   const nameOnCover = () => screen.queryByRole('alertdialog')?.getAttribute('aria-labelledby');
   const isCovered = () => document.documentElement.hasAttribute('data-account-covered');
 
-  function openAt(pathname: string) {
+  function openAt(pathname: string, beside: ReactNode = null) {
     vi.stubGlobal('location', { pathname, search: '?m=1', replace, reload });
     return render(
       <>
+        {beside}
         <p>a private chat</p>
         <textarea aria-label="Message" defaultValue="words not sent" />
         <SessionTimeoutGuard />
@@ -709,15 +712,16 @@ describe('SessionTimeoutGuard once a session is over that did not end by itself'
   });
 
   describe('because it was ended elsewhere', () => {
-    it('covers the account, and loads the page again when nothing else moves it', async () => {
+    it('covers the account, and loads the sign-in page itself when nothing else moves it', async () => {
       openAt('/chat/1');
       cookiesChange('0', '');
       expect(screen.getByRole('alertdialog', { name: 'You are logged out' })).toBeInTheDocument();
       expect(isCovered()).toBe(true);
       await advance(9_000);
-      expect(reload).not.toHaveBeenCalled();
+      expect(replace).not.toHaveBeenCalled();
       await advance(2_000);
-      expect(reload).toHaveBeenCalledOnce();
+      expect(replace).toHaveBeenCalledExactlyOnceWith(SIGN_IN_FROM_CHAT);
+      expect(reload).not.toHaveBeenCalled();
       expect(takeSessionEndedWhileShown()).toBe(true);
     });
 
@@ -726,8 +730,51 @@ describe('SessionTimeoutGuard once a session is over that did not end by itself'
       noteLoggedOutByPerson('u1', 'session-1');
       cookiesChange('0', '');
       await advance(11_000);
-      expect(reload).toHaveBeenCalledOnce();
+      expect(replace).toHaveBeenCalledExactlyOnceWith(SIGN_IN_FROM_CHAT);
       expect(takeSessionEndedWhileShown()).toBe(false);
+    });
+
+    describe('while a slow server has yet to answer the refresh', () => {
+      let answer = () => {};
+
+      /** The router draws an answer in the transition that asked for it. */
+      function openWithRouter() {
+        let ask: (page: Promise<string>) => void = () => undefined;
+        function Router() {
+          const [page, setPage] = useState<Promise<string> | null>(null);
+          ask = setPage;
+          return <p>{page && use(page)}</p>;
+        }
+        mocks.router.refresh.mockImplementationOnce(() => {
+          ask(new Promise((resolve) => (answer = () => resolve('next page'))));
+        });
+        openAt(
+          '/chat/1',
+          <Suspense fallback={null}>
+            <Router />
+          </Suspense>,
+        );
+      }
+
+      it('lets the refresh finish, and does not ask anew', async () => {
+        openWithRouter();
+        await act(async () => cookiesChange('0', ''));
+        await advance(35_000);
+        expect(mocks.router.refresh).toHaveBeenCalledOnce();
+        expect(replace).not.toHaveBeenCalled();
+        expect(reload).not.toHaveBeenCalled();
+        await act(async () => answer());
+        await advance(0);
+        expect(screen.getByText('next page')).toBeInTheDocument();
+      });
+
+      it('goes to sign-in when no answer comes at all', async () => {
+        openWithRouter();
+        await act(async () => cookiesChange('0', ''));
+        await advance(41_000);
+        expect(replace).toHaveBeenCalledExactlyOnceWith(SIGN_IN_FROM_CHAT);
+        await act(async () => answer());
+      });
     });
 
     it('leaves the page alone when it was moved in time', async () => {
@@ -737,6 +784,7 @@ describe('SessionTimeoutGuard once a session is over that did not end by itself'
       openNextPage();
       await advance(60_000);
       expect(isCovered()).toBe(false);
+      expect(replace).not.toHaveBeenCalled();
       expect(reload).not.toHaveBeenCalled();
     });
 
@@ -748,6 +796,7 @@ describe('SessionTimeoutGuard once a session is over that did not end by itself'
       await advance(60_000);
       expect(nameOnCover()).toBeUndefined();
       expect(isCovered()).toBe(false);
+      expect(replace).not.toHaveBeenCalled();
       expect(reload).not.toHaveBeenCalled();
     });
 
@@ -865,12 +914,13 @@ describe('SessionTimeoutGuard once a session is over that did not end by itself'
         expect(document.title).toBe('Log in');
       });
 
-      it('is loaded again when that page never comes', async () => {
+      it('is loaded when it never comes', async () => {
         const view = openAt('/chat/1');
         cookiesChange('0', '');
         view.unmount();
         await advance(60_000);
-        expect(reload).toHaveBeenCalledOnce();
+        expect(replace).toHaveBeenCalledExactlyOnceWith(SIGN_IN_FROM_CHAT);
+        expect(reload).not.toHaveBeenCalled();
         openNextPage();
         await advance(0);
       });

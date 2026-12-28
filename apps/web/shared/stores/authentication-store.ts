@@ -1,4 +1,5 @@
 import { beginPublicationCleanup } from '@features/sites/stores/published-sites-store';
+import { supportEntriesOfHolder } from '@features/support/lib/messenger-store';
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
@@ -318,6 +319,11 @@ function purgeAppOwnedStorage(
   return removed;
 }
 
+/** A cleanup can come long after its account left: what the next one wrote to support since stays. */
+function purgeSessionEntries(spared: string | null): number {
+  return purgeAppOwnedStorage(window.sessionStorage, spared, ...supportEntriesOfHolder());
+}
+
 function purgeStorageKeys(area: Storage | undefined, patterns: readonly RegExp[]): number {
   if (!area) return 0;
   const doomed: string[] = [];
@@ -422,7 +428,7 @@ export async function cleanupAllStores(
         ? KEPT_UNSENT_WORK_KEY
         : null;
       purgeAppOwnedStorage(window.localStorage, spared);
-      purgeAppOwnedStorage(window.sessionStorage, spared && DRAFT_DOCUMENT_OWNER_KEY);
+      purgeSessionEntries(spared && DRAFT_DOCUMENT_OWNER_KEY);
       // What other tabs wrote before this purge is gone; nothing may put it back.
       forgetOtherTabWrites();
       for (const forget of afterStorage) forget();
@@ -684,10 +690,7 @@ async function resetAccountStoreModulesInMemory(reset: InMemoryReset): Promise<v
   _moduleCachesForgotten = true;
   if (typeof window !== 'undefined') {
     // What is typed on after a session ended names its account, and is found by this key.
-    purgeAppOwnedStorage(
-      window.sessionStorage,
-      reset.loadNextAccount ? null : DRAFT_DOCUMENT_OWNER_KEY,
-    );
+    purgeSessionEntries(reset.loadNextAccount ? null : DRAFT_DOCUMENT_OWNER_KEY);
   }
   const storeLoads: Array<(since: number) => Promise<void>> = [];
   const rawLoads: Array<() => void> = [];
@@ -1439,15 +1442,15 @@ async function applyResolution(
  * that goes with the page. Returns what ends the wait for the page to go, for when the cleanup is done.
  */
 function purgeStoredAccountAtOnce(keptFor: string | null, isCurrent: () => boolean): () => void {
-  const purge = (...spared: string[]) => {
-    const kept = keepsUnsentWorkOf(keptFor) ? KEPT_UNSENT_WORK_KEY : null;
-    purgeAppOwnedStorage(window.localStorage, kept, ...spared);
-    purgeAppOwnedStorage(window.sessionStorage, kept && DRAFT_DOCUMENT_OWNER_KEY);
-  };
+  const kept = () => (keepsUnsentWorkOf(keptFor) ? KEPT_UNSENT_WORK_KEY : null);
   // The other tabs still have to read that this is a log out, and the cleanup whose entries these were.
-  purge(LOGGING_OUT_KEY, CACHE_SCOPE_STORAGE_KEY);
+  purgeAppOwnedStorage(window.localStorage, kept(), LOGGING_OUT_KEY, CACHE_SCOPE_STORAGE_KEY);
+  // Nobody can have written anything since the account left, so nothing is spared as somebody else's.
+  purgeAppOwnedStorage(window.sessionStorage, kept() && DRAFT_DOCUMENT_OWNER_KEY);
   const purgeWithPage = () => {
-    if (isCurrent()) purge();
+    if (!isCurrent()) return;
+    purgeAppOwnedStorage(window.localStorage, kept());
+    purgeSessionEntries(kept() && DRAFT_DOCUMENT_OWNER_KEY);
   };
   window.addEventListener('pagehide', purgeWithPage);
   return () => window.removeEventListener('pagehide', purgeWithPage);

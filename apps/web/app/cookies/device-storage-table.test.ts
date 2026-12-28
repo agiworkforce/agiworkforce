@@ -166,7 +166,7 @@ describe('the device-storage table on /cookies', () => {
     const declared = declaredKeys();
     const typed: Readonly<Record<string, string>> = {
       'agi-composer-draft': 'features/chat/components/Composer/composer-draft-storage.ts',
-      'agi.support.draft': 'features/support/components/MessengerComposer.tsx',
+      'agi.support.draft': 'features/support/lib/written-here.ts',
       'agi.support-desk.draft': 'features/support-desk/lib/use-desk-draft.ts',
       'agi:schedule-draft': 'features/schedules/components/schedule-from-turn.ts',
       'agi.project.pendingHandoff.v1': 'features/projects/lib/project-chat-handoff.ts',
