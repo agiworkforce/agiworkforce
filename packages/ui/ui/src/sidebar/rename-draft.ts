@@ -16,7 +16,11 @@ interface Rename {
   field: HTMLInputElement;
   /** Until the person writes, the field shows the title as it is, and leaving it saves nothing. */
   typed: boolean;
+  /** The press that opened the field opens the page of the chat too, so the name waits for that page. */
+  outlivesPage: boolean;
   save: (name: string) => void;
+  /** The row is off the page, and its field only holds the name until another row takes it. */
+  left?: boolean;
   end?: () => void;
 }
 
@@ -37,6 +41,7 @@ export interface WaitingRename {
 export interface CarriedRename {
   value: string;
   typed: boolean;
+  outlivesPage: boolean;
   start: number;
   end: number;
 }
@@ -73,23 +78,24 @@ function release(): void {
   end?.();
 }
 
-function written({ field, typed }: Rename): CarriedRename {
+function written({ field, typed, outlivesPage }: Rename): CarriedRename {
   const { value, selectionStart, selectionEnd } = field;
-  return { value, typed, start: selectionStart ?? value.length, end: selectionEnd ?? value.length };
+  return {
+    value,
+    typed,
+    outlivesPage,
+    start: selectionStart ?? value.length,
+    end: selectionEnd ?? value.length,
+  };
 }
 
 export function carriedRename(sessionId: string): CarriedRename | null {
   return current?.sessionId === sessionId ? written(current) : null;
 }
 
-export function holdRename(
-  sessionId: string,
-  field: HTMLInputElement,
-  typed: boolean,
-  save: (name: string) => void,
-): void {
+export function holdRename(rename: Rename): void {
   release();
-  current = { sessionId, field, typed, save };
+  current = rename;
 }
 
 export function noteTyped(field: HTMLInputElement): void {
@@ -103,7 +109,7 @@ export function focusFoldedList(): void {
 }
 
 export function holdsRename(field: HTMLInputElement): boolean {
-  return current?.field === field;
+  return current?.field === field && !current.left;
 }
 
 export function dropRename(sessionId: string): void {
@@ -112,7 +118,7 @@ export function dropRename(sessionId: string): void {
 
 function waitForRow(
   { sessionId, label, maxLength, save }: Omit<RenameStart, 'title'>,
-  { value, typed, start, end }: CarriedRename,
+  { value, typed, start, end }: Omit<CarriedRename, 'outlivesPage'>,
 ): void {
   release();
   const field = document.createElement('input');
@@ -131,7 +137,7 @@ function waitForRow(
     pointerEvents: 'none',
   });
 
-  const rename: Rename = { sessionId, field, typed, save };
+  const rename: Rename = { sessionId, field, typed, outlivesPage: true, save };
   const leave = () => {
     const name = field.value;
     release();
@@ -197,7 +203,19 @@ function waitForRow(
 /** The row is taken off the page with the name still being written. */
 export function leaveRename(field: HTMLInputElement): void {
   if (!current || !holdsRename(field)) return;
-  const { sessionId, save } = current;
+  const rename = current;
+  const { sessionId, save } = rename;
+  if (!rename.outlivesPage) {
+    rename.left = true;
+    // A row that takes the place of this one, as when the chat is pinned, has the name by then.
+    queueMicrotask(() => {
+      if (current !== rename) return;
+      release();
+      if (rename.typed) save(field.value);
+      focusFoldedList();
+    });
+    return;
+  }
   if (field.closest(DRAWER_SELECTOR)) {
     // A drawer closes over the chat it opened: the keyboard belongs to that chat.
     const timer = setTimeout(release, WAIT_MS);

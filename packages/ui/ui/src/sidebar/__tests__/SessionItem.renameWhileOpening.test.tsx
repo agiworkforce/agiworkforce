@@ -123,11 +123,12 @@ describe('a double-click on a chat that is not open', () => {
     expect(field()).toBeNull();
   });
 
-  it('does not carry the name of a chat that was already open', () => {
+  it('does not carry the name of a chat that was already open', async () => {
     const before = page(true);
     doubleClick(row());
     expect(field()).not.toBeNull();
     before.unmount();
+    await Promise.resolve();
     page(true);
     expect(field()).toBeNull();
   });

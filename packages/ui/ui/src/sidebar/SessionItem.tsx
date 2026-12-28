@@ -28,7 +28,6 @@ import {
   carriedRename,
   dropRename,
   expectSecondPress,
-  focusFoldedList,
   holdRename,
   holdsRename,
   leaveRename,
@@ -121,9 +120,7 @@ function SessionItemBase({
   // Until the person types, the field follows a title that another device or the server changes.
   const shownName = typedName ?? session.title;
   const [menuOpen, setMenuOpen] = useState(false);
-  const outlivesPageRef = useRef(carried !== null);
-  const typedRef = useRef(typedName);
-  const fieldOpenRef = useRef(carried !== null);
+  const outlivesPageRef = useRef(carried?.outlivesPage ?? false);
   const inputRef = useRef<HTMLInputElement>(null);
   const agoId = useId();
   // The row this instance renders for is tied to session.id, not to its index
@@ -140,14 +137,8 @@ function SessionItemBase({
     if (name && name !== session.title) onRename(session.id, name);
   };
 
-  const noteName = (typed: string | null) => {
-    typedRef.current = typed;
-    setTypedName(typed);
-  };
-
   const startRename = () => {
-    noteName(null);
-    fieldOpenRef.current = true;
+    setTypedName(null);
     setIsRenaming(true);
   };
 
@@ -158,13 +149,12 @@ function SessionItemBase({
 
   const endRename = () => {
     outlivesPageRef.current = false;
-    fieldOpenRef.current = false;
     dropRename(session.id);
     setIsRenaming(false);
   };
 
   const submitRename = () => {
-    if (typedRef.current !== null) saveName(typedRef.current);
+    if (typedName !== null) saveName(typedName);
     endRename();
   };
 
@@ -181,15 +171,18 @@ function SessionItemBase({
   // Before the browser takes the next key: letters may have come since this row was rendered.
   useLayoutEffect(() => {
     const field = inputRef.current;
-    if (!isRenaming || !field || !outlivesPageRef.current) return undefined;
+    if (!isRenaming || !field) return undefined;
     const waiting = carriedRename(session.id);
-    holdRename(session.id, field, waiting?.typed ?? false, (name) =>
-      latestRef.current.saveName(name),
-    );
+    holdRename({
+      sessionId: session.id,
+      field,
+      typed: waiting?.typed ?? false,
+      outlivesPage: outlivesPageRef.current,
+      save: (name) => latestRef.current.saveName(name),
+    });
     if (waiting) {
       if (waiting.typed) {
         field.value = waiting.value;
-        typedRef.current = waiting.value;
         setTypedName(waiting.value);
       }
       field.focus();
@@ -198,17 +191,6 @@ function SessionItemBase({
     }
     return () => leaveRename(field);
   }, [isRenaming, session.id]);
-
-  // A list that goes away is one more way of leaving the field of a chat that is open already.
-  useLayoutEffect(() => {
-    if (!isRenaming || outlivesPageRef.current) return undefined;
-    return () => {
-      if (!fieldOpenRef.current) return;
-      fieldOpenRef.current = false;
-      if (typedRef.current !== null) latestRef.current.saveName(typedRef.current);
-      queueMicrotask(focusFoldedList);
-    };
-  }, [isRenaming]);
 
   useEffect(() => {
     const input = inputRef.current;
@@ -324,12 +306,12 @@ function SessionItemBase({
           value={shownName}
           maxLength={titleLimit}
           onChange={(e) => {
-            noteName(e.target.value);
+            setTypedName(e.target.value);
             noteTyped(e.currentTarget);
           }}
           onBlur={(e) => {
-            // The name has gone on to the field that waits for the next page.
-            if (outlivesPageRef.current && !holdsRename(e.currentTarget)) return;
+            // The name has gone on to another field.
+            if (!holdsRename(e.currentTarget)) return;
             submitRename();
           }}
           onKeyDown={(e) => {

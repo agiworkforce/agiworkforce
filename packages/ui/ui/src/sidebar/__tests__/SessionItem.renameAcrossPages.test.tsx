@@ -115,6 +115,35 @@ describe('a double press on a chat that is not open', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open list' }));
   });
 
+  it.each(['the menu', 'a double press on the open chat'])(
+    'goes on in the row that takes its place when the chat is pinned, after %s',
+    async (way) => {
+      const handlers = { onSelect: vi.fn(), onRename: vi.fn() };
+      const active = way !== 'the menu';
+      const { rerender } = render(<Page page="chat" active={active} {...handlers} />);
+      if (active) fireEvent.doubleClick(row());
+      else {
+        fireEvent.click(screen.getByRole('button', { name: /options/i }));
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
+      }
+      fireEvent.change(field()!, { target: { value: 'Quar' } });
+      const before = field();
+
+      const pinned = [{ ...session, pinned: true }];
+      await act(async () =>
+        rerender(<Page page="chat" active={active} sessions={pinned} {...handlers} />),
+      );
+
+      expect(field()).not.toBe(before);
+      expect(field()!.value).toBe('Quar');
+      expect(document.activeElement).toBe(field());
+      expect(handlers.onRename).not.toHaveBeenCalled();
+      fireEvent.change(field()!, { target: { value: 'Quarterly' } });
+      fireEvent.keyDown(field()!, { key: 'Enter' });
+      expect(handlers.onRename).toHaveBeenCalledExactlyOnceWith('s2', 'Quarterly');
+    },
+  );
+
   it('leaves the keyboard at the button of the list when the list is folded', async () => {
     const handlers = { onSelect: vi.fn(), onRename: vi.fn() };
     const { rerender } = doublePress(handlers);
