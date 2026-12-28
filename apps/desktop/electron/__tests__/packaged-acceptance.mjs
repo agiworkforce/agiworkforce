@@ -211,6 +211,7 @@ try {
     asar: hash(path.join(app, 'Contents/Resources/app.asar')),
     cli: hash(cli),
     input: hash(path.join(app, 'Contents/Resources/agi-input')),
+    quickWrite: hash(path.join(app, 'Contents/Resources/agi-quick-write')),
   };
   check('protocolHandshake', process.execPath, [
     path.join(repo, 'scripts/release/verify-cli-protocol-handshake.mjs'),

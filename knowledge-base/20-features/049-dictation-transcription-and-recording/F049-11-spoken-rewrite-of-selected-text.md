@@ -2,21 +2,22 @@
 id: "F049-11"
 type: "feature"
 title: "Spoken rewrite of selected text"
-aliases: ["Spoken rewrite", "Voice rewrite of selected text", "Speak an instruction to rewrite selected text", "S49.29"]
+aliases: ["Spoken rewrite", "Voice rewrite of selected text", "Speak an instruction to rewrite selected text", "S49.29", "Quick Write"]
 area: "49 Dictation, transcription, and recording"
-available_on: []
-implementation: {web: "missing", desktop: "missing", mobile: "missing", cli: "missing", vscode: "missing", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+available_on: ["desktop"]
+implementation: {web: "missing", desktop: "built", mobile: "missing", cli: "missing", vscode: "missing", chrome: "missing"}
+verification: {web: "n/a", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S49.29"]
-depends_on: ["SYS-voice-and-media", "SYS-chat-turn-pipeline", "SYS-model-catalog-and-routing", "SYS-subscriptions-entitlements-and-usage", "SYS-local-inference", "F049-09", "api:POST /api/voice/transcribe", "surface:web"]
+depends_on: ["F049-10", "surface:desktop", "SYS-voice-and-media", "SYS-chat-turn-pipeline", "SYS-model-catalog-and-routing", "SYS-subscriptions-entitlements-and-usage", "SYS-local-inference", "F049-09", "api:POST /api/voice/transcribe", "surface:web"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F049-11 Spoken rewrite of selected text
 
-Would let a person select text, then speak an instruction such as 'make this shorter' to rewrite it. It is not built in any app. Nearby pieces exist but are different: dictation cleanup of spoken text, voice-command detection, and a typed rewrite of selected page text in the Chrome extension.
+Select text and speak an instruction such as 'make this shorter' to have it rewritten. AGI Desktop on the Mac has it in Quick Write, in any app. No other app has it. Nearby pieces are different: clean-up of dictated text, voice-command detection, and a typed rewrite of selected page text in the Chrome extension.
 
 Area: [49. Dictation, transcription, and recording](README.md). Requirement items: [S49.29](../../10-requirements/capabilities/049-dictation-transcription-and-recording.md#s4929).
 
@@ -27,7 +28,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
 | Web | not built | not built | n/a |
-| Desktop | not built | not built | n/a |
+| Desktop | built | built | not seen by a person |
 | Mobile | not built | not built | n/a |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
@@ -37,47 +38,50 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Would take selected text plus a spoken instruction and replace the selection with a rewritten version.
+**What it does.** Takes selected text plus a spoken instruction and replaces the selection with a rewritten version.
 
 **Why it exists.** S49.29 lists it as required so voice can edit text, not only create it.
 
-**Who uses it.** People editing drafts who prefer speaking to typing. [proposed]
+**Who uses it.** Mac desktop users who prefer speaking to typing.
 
 **Problems it solves**
 
-- Editing a draft without typing the instruction [proposed]
+- Editing a draft without typing the instruction
 
 **Use cases**
 
-- Select a paragraph in the composer and say 'make this friendlier' [proposed]
-- Select an email draft in the desktop and say 'shorten it' [proposed]
+- Select an email draft in any Mac app, hold the Speak key and say 'shorten it'
+- Select a paragraph in the web composer and say 'make this friendlier' [proposed]
 
 ## 2. User experience
 
 **Where to find it**
 
-- Not available in any app. (area brief S49.29)
+- Desktop on macOS: Quick Write, the Speak key, held over selected text in any app except AGI Desktop itself (F049-10). Not available in the other apps.
 - Not to be confused with: the Chrome extension's typed rewrite of selected page text (apps/extension/src/features/side-panel/editableRewrite.ts), which has no voice code in the lines searched.
 
 **Before you start**
 
-- None; not built.
+- Quick Write turned on, with macOS Accessibility and Microphone allowed (F049-10).
 
 **Screens and controls**
 
-- None.
+- The Quick Write panel, with 'Say what to write' while listening and a card for a long result (apps/web/features/desktop-host/components/QuickWritePanel.tsx).
 
 **Journey**
 
-1. Not applicable.
+1. Select text in any app.
+2. Hold the Speak key (Right Command and Right Option by default) and say the change.
+3. Let go. The result replaces the selection, or is shown first when it is long.
 
 **What the person sees and gets**
 
-- None.
+- The changed text in place, as plain text.
+- When the selection changed meanwhile the result stays in the panel: 'The selected text has changed. Insert puts this at the cursor.'
 
 **Settings**
 
-- None.
+- The Speak key and the model, in Settings, Desktop app, Quick Write.
 
 ## 3. Current implementation
 
@@ -85,13 +89,14 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Nothing for this feature.
+- Desktop on macOS: the shell reads the selection, the server rewrites it, and the shell puts the result over it if it is still the same (apps/desktop/electron/quickWrite/session.ts, readSelection and insert; apps/web/features/desktop-host/hooks/use-quick-write.ts, write). Implemented and tested, not seen running.
 - Adjacent: desktop dictation cleanup removes fillers and fixes punctuation after speech, using a model slot named voice_rewrite, with a basic non-model mode and a skip in Local mode when no local model exists (apps/desktop/src/stores/settings/voice.ts:224-256, 470-500). This rewrites the spoken text, not selected text.
 - Adjacent: detectVoiceCommand marks a transcript as a command (apps/desktop/src/stores/settings/voice.ts:25, 480); it is not an edit-selection command.
 
 **Incomplete**
 
-- None.
+- Bold, links and other formatting of the replaced words are lost (doc: docs/specs/desktop-global-voice/spec.md).
+- Only the first part of a long selection is read, and the card says so.
 
 **Present but disconnected or switched off**
 
@@ -99,7 +104,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Spoken rewrite of selected text on web, desktop, phone, CLI, VS Code and Chrome. (area brief S49.29; searches for rewrite across web chat, phone, CLI and extension source found no spoken-edit code)
+- Spoken rewrite of selected text on web, phone, CLI, VS Code and Chrome, and on Desktop outside macOS.
 
 ## 4. Required behaviour
 
@@ -123,13 +128,18 @@ From reading the code. Not a test result.
 
 **Proposed improvements** (suggestions, not requirements)
 
-- Reuse the Chrome extension's apply and undo selection flow for the replace step. [proposed]
+- Reuse the Chrome extension's apply and undo selection flow for a web version. [proposed]
 - Add a voice control to the composer selection toolbar. [proposed]
 
 ## 5. Implementation map
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
+| service | createGestures | `apps/desktop/electron/quickWrite/gestures.ts` | Turns held keys into one press: 180 ms for speech, 300 ms for typing; another key ends the hold. |
+| service | createQuickWriteSession | `apps/desktop/electron/quickWrite/session.ts` | One press, from the key going down to the text landing; decides whether text is typed, copied or held back. |
+| service | native helper | `apps/desktop/electron/native/macos/agi-quick-write.swift` | Watches the keys, reads the focused field, types or pastes, recognises speech, mutes other audio, draws the question about a window. |
+| hook | useQuickWrite | `apps/web/features/desktop-host/hooks/use-quick-write.ts` | Records, asks the server and hands text back to the shell. |
+| endpoint | POST /api/quick-write | `apps/web/app/api/quick-write/route.ts` | Clean-up and writing, with the checks a chat message passes. |
 | hook | useDictation | `apps/web/features/chat/hooks/use-dictation.ts` | Would build on: records and transcribes speech on web. Does not implement rewrite. |
 | store | voice-input-store | `apps/web/features/chat/stores/voice-input-store.ts` | Would build on: upload to /api/voice/transcribe. Does not implement rewrite. |
 | endpoint | POST /api/voice/transcribe | `apps/web/app/api/voice/transcribe/route.ts` | Would build on: gives the spoken instruction as text. |
@@ -145,34 +155,38 @@ From reading the code. Not a test result.
 
 | Step | Runs on | Source |
 |---|---|---|
-| No spoken-rewrite flow exists. The adjacent dictation flow records, transcribes on the server, and inserts text into the composer. | device and our servers | apps/web/features/chat/stores/voice-input-store.ts:16, 231 |
+| The shell reads the selection of the app in front; the spoken instruction becomes text on the Mac or on the server. | device or our servers | apps/desktop/electron/quickWrite/session.ts, readSelection |
+| The instruction and the selection go to POST /api/quick-write, where a model rewrites the text. | our servers and an outside service | apps/web/app/api/quick-write/route.ts |
+| The shell puts the result over the selection. | device | apps/desktop/electron/quickWrite/session.ts, insert |
 
 **Data**
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| No data for this feature. | nowhere | not applicable | not applicable |
+| Instruction, selected text and result | the encrypted Quick Write list on the Mac, when it is on | no | see F049-10 |
 
-**Models and providers.** Not applicable. The adjacent desktop cleanup uses a catalog slot named voice_rewrite and refuses hosted models in Local mode (apps/desktop/src/stores/__tests__/dictationCleanupRoute.test.ts:36-46).
+**Models and providers.** The voice_rewrite slot or the model the person chose for Quick Write (apps/web/lib/services/quick-write-service.ts). The retained Tauri clean-up uses the same slot and refuses hosted models in Local mode (apps/desktop/src/stores/__tests__/dictationCleanupRoute.test.ts:36-46).
 
 ## 7. Access and usage rules
 
 | Rule | What the code does |
 |---|---|
-| Account | Not applicable. |
-| Permissions | Not applicable. A future version would need microphone permission. [inferred] |
-| Subscription | None found in the code for this feature. |
-| Limits and metering | None found in the code for this feature. |
-| Feature flags | None found in the code for this feature. |
-| Model compatibility | Not applicable. |
+| Account | Signed in. |
+| Permissions | macOS Accessibility and Microphone. |
+| Subscription | Counts toward the plan limits, as F049-10. |
+| Limits and metering | As F049-10. |
+| Feature flags | Server switch quick_write. |
+| Model compatibility | As F049-10. |
 | Provider restrictions | None found in the code for this feature. |
-| Local mode | Not applicable. For the adjacent cleanup, Local mode skips hosted models and inserts the dictation as spoken (apps/desktop/src/stores/settings/voice.ts:224-225). |
+| Local mode | Not available: rewriting uses AGI Cloud. For the retained Tauri clean-up, Local mode skips hosted models (apps/desktop/src/stores/settings/voice.ts:224-225). |
 
 ## 8. States and edge cases
 
 | State | Behaviour | Source |
 |---|---|---|
-| Person looks for the feature | Not present in any app; not handled in the code. | S49.29 (area brief) |
+| The selection changed before the result was ready | The result stays in the panel with Insert and Copy. | apps/desktop/electron/quickWrite/session.ts, insert |
+| An app that says nothing about its focus | It is asked to copy its selection. | apps/desktop/electron/quickWrite/session.ts, readSelection |
+| Any app other than AGI Desktop on macOS | Not present. | S49.29 |
 
 ## 9. Verification
 
@@ -180,11 +194,18 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
+- `apps/desktop/electron/__tests__/quickWriteSession.test.ts`: Replacing a selection, and a selection that changed.
+- `apps/web/features/desktop-host/__tests__/QuickWritePanel.test.tsx`: The selection goes with the request.
 - `apps/desktop/src/stores/__tests__/dictationCleanupRoute.test.ts`: Adjacent: dictation cleanup stays inside the trust boundary in Local mode.
 - `apps/extension/__tests__/voice-input.test.ts`: Adjacent: Chrome dictation input.
 
 **Test scenarios**
 
+- **Rewrite in another app**
+  1. Turn on Quick Write
+  2. Select a paragraph in a text editor
+  3. Hold the Speak key and say 'make this shorter'
+  - Expected: The paragraph is replaced by a shorter one.
 - **Absence on web**
   1. Type text in the composer
   2. Select it
@@ -204,20 +225,22 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Where to look when it fails**
 
-- Nothing to check; feature is absent.
+- Server log events quick_write_completed and quick_write_failed.
 
 **Hands-on test plans**
 
-- none: not built on any app
+- Desktop: [70-qa/test-plans/desktop/049-dictation-transcription-and-recording.md](../../70-qa/test-plans/desktop/049-dictation-transcription-and-recording.md)
 
 ## 10. Gaps and dependencies
 
-- **No spoken rewrite of selected text** Affects: All six apps. Evidence: S49.29 missing in every app (area brief). Work needed: Design selection capture, voice instruction, rewrite turn, replace and undo.
+- **Spoken rewrite of selected text only in AGI Desktop on macOS** Affects: Web, phone, CLI, VS Code, Chrome. Evidence: S49.29. Work needed: Design selection capture, voice instruction, replace and undo for each app that should have it.
 - **Brief has no code reference for adjacent typed rewrite in Chrome** Affects: Planning. Evidence: apps/extension/src/features/side-panel/editableRewrite.ts exists. Work needed: Decide whether to reuse it.
-- Not built on: Web, Desktop, Mobile, CLI, VS Code, Chrome (from the capability ledger).
+- Not built on: Web, Mobile, CLI, VS Code, Chrome (from the capability ledger).
 
 **Depends on**
 
+- F049-10
+- surface:desktop
 - SYS-voice-and-media
 - SYS-chat-turn-pipeline
 - SYS-model-catalog-and-routing
@@ -229,6 +252,5 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- Whether any design or spec for spoken rewrite exists in docs or audit; not searched in depth.
 - Whether the retained Tauri dictation cleanup runs in the public desktop.
 - Whether the Chrome typed rewrite has any voice entry I missed; only the first lines of the file were read.

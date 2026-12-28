@@ -73,6 +73,7 @@ import {
   STORAGE_CLEAN_COMMAND,
   STORAGE_READ_COMMAND,
   type StorageCleanup,
+  type StorageCleanupResult,
   type StorageUsage,
   type BrowserPaneBounds,
   type BrowserPaneState,
@@ -979,8 +980,8 @@ export function readStorageUsage(): Promise<StorageUsage> {
   return invoke<StorageUsage>(STORAGE_READ_COMMAND, {});
 }
 
-export function cleanStorage(cleanup: StorageCleanup): Promise<StorageUsage> {
-  return invoke<StorageUsage>(STORAGE_CLEAN_COMMAND, { cleanup });
+export function cleanStorage(cleanup: StorageCleanup): Promise<StorageCleanupResult> {
+  return invoke<StorageCleanupResult>(STORAGE_CLEAN_COMMAND, { cleanup });
 }
 
 export function openBrowserPane(

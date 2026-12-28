@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { eventually } from './eventually';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FREE_MODEL_PROMOTION_PATH } from '@agiworkforce/cloud-contracts';
 import type { AuthResponse, AuthUser } from '@shared/services/authentication-manager';
@@ -105,9 +106,9 @@ function account(id: string): AuthUser {
 async function loadSignedInAs(subject: string) {
   signInAs(subject, 100);
   const { useAuthStore } = await import('../authentication-store');
-  await vi.waitFor(() => expect(pendingLookups).toHaveLength(1));
+  await eventually(() => expect(pendingLookups).toHaveLength(1));
   pendingLookups[0]?.({ user: account(subject), error: null });
-  await vi.waitFor(() => expect(useAuthStore.getState().user?.id).toBe(subject));
+  await eventually(() => expect(useAuthStore.getState().user?.id).toBe(subject));
   return useAuthStore;
 }
 
@@ -119,9 +120,9 @@ async function resolveNextAs(
   const lookupsBefore = pendingLookups.length;
   signInAs(subject, updatedAt);
   void store.getState().resyncSession();
-  await vi.waitFor(() => expect(pendingLookups.length).toBeGreaterThan(lookupsBefore));
+  await eventually(() => expect(pendingLookups.length).toBeGreaterThan(lookupsBefore));
   await act(async () => pendingLookups.at(-1)?.({ user: account(subject), error: null }));
-  await vi.waitFor(() => expect(store.getState().user?.id).toBe(subject));
+  await eventually(() => expect(store.getState().user?.id).toBe(subject));
 }
 
 async function settle(): Promise<void> {
@@ -175,7 +176,7 @@ describe('the free model promotion across a session end', () => {
     const { useAuthStore } = await import('../authentication-store');
     signInAs('user_a', 100);
     void useAuthStore.getState().resyncSession();
-    await vi.waitFor(() => expect(pendingLookups.length).toBeGreaterThan(0));
+    await eventually(() => expect(pendingLookups.length).toBeGreaterThan(0));
     await act(async () => pendingLookups.at(-1)?.({ user: account('user_a'), error: null }));
     await waitFor(() => expect(readsOf(FREE_MODEL_PROMOTION_PATH)).toHaveLength(2));
     await act(async () => answerRead(FREE_MODEL_PROMOTION_PATH, 1, OFFER));

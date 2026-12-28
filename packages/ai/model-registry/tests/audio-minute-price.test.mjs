@@ -50,6 +50,27 @@ test('a language field is one of the two names a speech-to-text request takes', 
   );
 });
 
+test('a keywords field is one of the two names a speech-to-text request takes', () => {
+  for (const transcriptionKeywordsField of ['prompt', 'keywords']) {
+    assert.equal(
+      normalizeAudioPerMinuteCost(
+        'm',
+        row({ audioPerMinuteCost: 0.01, transcriptionKeywordsField }),
+      ),
+      0.01,
+    );
+  }
+  assert.throws(
+    () => normalizeAudioPerMinuteCost('m', row({ transcriptionKeywordsField: 'words' })),
+    /must be one of prompt, keywords/u,
+  );
+  assert.throws(
+    () =>
+      normalizeAudioPerMinuteCost('m', { modelType: 'chat', transcriptionKeywordsField: 'prompt' }),
+    /belongs to a speech-to-text model/u,
+  );
+});
+
 test('the registry names the audio minute as the unit of every row that prices one', () => {
   for (const [modelKey, pricing] of Object.entries(registry.pricing)) {
     assert.equal(

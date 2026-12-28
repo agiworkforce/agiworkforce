@@ -129,7 +129,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Desktop system-wide dictation is gated off; in-window dictation works (doc: docs/product/experience-contract.md:641,669-674).
+- System-wide dictation is refused in the retained Tauri desktop build; the public desktop app has it on macOS, off by default (doc: docs/product/experience-contract.md).
 
 **Not available**
 

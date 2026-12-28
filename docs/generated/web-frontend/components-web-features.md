@@ -4656,6 +4656,21 @@ Built from: the hook `useChatStore`; the package `next/navigation`.
 
 No props.
 
+### DesktopDownloadRows
+
+File: [`DesktopDownloadRows.tsx`](../../../apps/web/features/desktop-host/components/DesktopDownloadRows.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/desktop-host/__tests__/DesktopDownloadRows.test.tsx`.
+
+Used in: `features/desktop-host/components/DesktopSettingsSection.tsx`.
+
+Shown on: 98 pages (66 account, 27 chat, 5 public).
+
+Built from: `DesktopSettingsRow`, `Switch`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `preferences` | `Partial<HostPreferences>` | required |
+| `write` | `(patch: Partial<HostPreferences>) => void` | required |
+
 ### DesktopHistoryControls
 
 Back and forward in the window's first row, after the fold button wherever there is a list.
@@ -4764,9 +4779,9 @@ Built from: the hook `useDesktopHost`.
 
 ### DesktopSettingsEmpty
 
-File: [`DesktopSettingsRow.tsx`](../../../apps/web/features/desktop-host/components/DesktopSettingsRow.tsx). Imported by 4 files of the web app. No test imports it.
+File: [`DesktopSettingsRow.tsx`](../../../apps/web/features/desktop-host/components/DesktopSettingsRow.tsx). Imported by 6 files of the web app. No test imports it.
 
-Used in: `features/desktop-host/components/BrowserPaneSettings.tsx`, `features/desktop-host/components/ComputerUseSettings.tsx`, `features/desktop-host/components/DesktopPermissionsSection.tsx`, `features/desktop-host/components/LocalMcpSettings.tsx`.
+Used in: `features/desktop-host/components/BrowserPaneSettings.tsx`, `features/desktop-host/components/ComputerUseSettings.tsx`, `features/desktop-host/components/DesktopPermissionsSection.tsx`, `features/desktop-host/components/LocalMcpSettings.tsx` and 2 more.
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
@@ -4776,9 +4791,9 @@ Shown on: 98 pages (66 account, 27 chat, 5 public).
 
 ### DesktopSettingsGroup
 
-File: [`DesktopSettingsRow.tsx`](../../../apps/web/features/desktop-host/components/DesktopSettingsRow.tsx). Imported by 7 files of the web app. No test imports it.
+File: [`DesktopSettingsRow.tsx`](../../../apps/web/features/desktop-host/components/DesktopSettingsRow.tsx). Imported by 9 files of the web app. No test imports it.
 
-Used in: `features/desktop-host/components/BrowserPaneSettings.tsx`, `features/desktop-host/components/ComputerUseSettings.tsx`, `features/desktop-host/components/DesktopPermissionsSection.tsx`, `features/desktop-host/components/DesktopSettingsSection.tsx` and 3 more.
+Used in: `features/desktop-host/components/BrowserPaneSettings.tsx`, `features/desktop-host/components/ComputerUseSettings.tsx`, `features/desktop-host/components/DesktopPermissionsSection.tsx`, `features/desktop-host/components/DesktopSettingsSection.tsx` and 5 more.
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
@@ -4791,9 +4806,9 @@ Shown on: 98 pages (66 account, 27 chat, 5 public).
 
 ### DesktopSettingsHeading
 
-File: [`DesktopSettingsRow.tsx`](../../../apps/web/features/desktop-host/components/DesktopSettingsRow.tsx). Imported by 7 files of the web app. No test imports it.
+File: [`DesktopSettingsRow.tsx`](../../../apps/web/features/desktop-host/components/DesktopSettingsRow.tsx). Imported by 8 files of the web app. No test imports it.
 
-Used in: `features/desktop-host/components/BackgroundActivitySection.tsx`, `features/desktop-host/components/BrowserPaneSettings.tsx`, `features/desktop-host/components/ComputerUseSettings.tsx`, `features/desktop-host/components/DesktopPermissionsSection.tsx` and 3 more.
+Used in: `features/desktop-host/components/BackgroundActivitySection.tsx`, `features/desktop-host/components/BrowserPaneSettings.tsx`, `features/desktop-host/components/ComputerUseSettings.tsx`, `features/desktop-host/components/DesktopPermissionsSection.tsx` and 4 more.
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
@@ -4804,9 +4819,9 @@ Shown on: 98 pages (66 account, 27 chat, 5 public).
 
 ### DesktopSettingsRow
 
-File: [`DesktopSettingsRow.tsx`](../../../apps/web/features/desktop-host/components/DesktopSettingsRow.tsx). Imported by 7 files of the web app. No test imports it.
+File: [`DesktopSettingsRow.tsx`](../../../apps/web/features/desktop-host/components/DesktopSettingsRow.tsx). Imported by 12 files of the web app. No test imports it.
 
-Used in: `features/desktop-host/components/BackgroundActivitySection.tsx`, `features/desktop-host/components/BrowserPaneSettings.tsx`, `features/desktop-host/components/ComputerUseSettings.tsx`, `features/desktop-host/components/DesktopPermissionsSection.tsx` and 3 more.
+Used in: `features/desktop-host/components/BackgroundActivitySection.tsx`, `features/desktop-host/components/BrowserPaneSettings.tsx`, `features/desktop-host/components/ComputerUseSettings.tsx`, `features/desktop-host/components/DesktopDownloadRows.tsx` and 8 more.
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
@@ -4814,19 +4829,19 @@ Shown on: 98 pages (66 account, 27 chat, 5 public).
 | --- | --- | --- |
 | `label` | `string` | required |
 | `hint` | `ReactNode` | required |
-| `note` | `string` |  |
+| `note` | `ReactNode` |  |
 | `noteIsFailure` | `boolean` | `true` |
 | `children` | `ReactNode` |  |
 
 ### DesktopSettingsSection
 
-File: [`DesktopSettingsSection.tsx`](../../../apps/web/features/desktop-host/components/DesktopSettingsSection.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx`.
+File: [`DesktopSettingsSection.tsx`](../../../apps/web/features/desktop-host/components/DesktopSettingsSection.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx`, `apps/web/features/desktop-host/__tests__/QuickWriteSettings.test.tsx`.
 
 Used in: `features/settings/components/WebSettingsModal.tsx`.
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
-Built from: `AgentNotificationRows`, `AgiCodeGroup`, `BackgroundActivitySection`, `CliPathField`, `DesktopPermissionsSection`, `DesktopSettingsHeading`, `DesktopSettingsRow`, `DesktopUpdateRow` and 2 more; the hook `useDesktopHost`.
+Built from: `AgentNotificationRows`, `AgiCodeGroup`, `BackgroundActivitySection`, `CliPathField`, `DesktopDownloadRows`, `DesktopPermissionsSection`, `DesktopSettingsHeading`, `DesktopSettingsRow` and 4 more; the hook `useDesktopHost`.
 
 No props.
 
@@ -4881,20 +4896,6 @@ Used in: `features/desktop-host/components/DesktopSettingsSection.tsx`.
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
 Built from: the hook `useDesktopHost`.
-
-No props.
-
-### DictationBar
-
-The bar the desktop shell opens over another app.
-
-File: [`DictationBar.tsx`](../../../apps/web/features/desktop-host/components/DictationBar.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/desktop-host/__tests__/DictationBar.test.tsx`.
-
-Used in: `app/quick-ask/dictate/page.tsx`.
-
-Shown on: `/quick-ask/dictate`.
-
-Built from: `DictationStrip`; the hooks `useDesktopHost`, `useDesktopVoiceHotkey`, `useDictation`, `useSettingsStore`.
 
 No props.
 
@@ -4954,7 +4955,7 @@ Used in: `features/settings/components/WebSettingsModal.tsx`.
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
-Built from: `AddServerDialog`, `DesktopSettingsEmpty`, `DesktopSettingsGroup`, `DesktopSettingsHeading`, `Spinner`, `Switch`, `TerminalSettings`; the hooks `useConfirmAction`, `useElectronHost`.
+Built from: `AddServerDialog`, `DesktopSettingsEmpty`, `DesktopSettingsGroup`, `DesktopSettingsHeading`, `DesktopSettingsRow`, `Spinner`, `Switch`, `TerminalSettings`; the hooks `useConfirmAction`, `useElectronHost`.
 
 No props.
 
@@ -5001,11 +5002,104 @@ Built from: `PortalContainerProvider`; the hook `usePanelWindow`.
 | `panel` | `DetachablePanel` | required |
 | `children` | `ReactNode` | required |
 
+### QuickWriteAnswersDialog
+
+File: [`QuickWriteAnswersDialog.tsx`](../../../apps/web/features/desktop-host/components/QuickWriteAnswersDialog.tsx). Imported by 1 file of the web app. No test imports it.
+
+Used in: `features/desktop-host/components/QuickWriteSettings.tsx`.
+
+Shown on: 98 pages (66 account, 27 chat, 5 public).
+
+Built from: `DesktopSettingsEmpty`, `DesktopSettingsRow`, `Dialog`, `DialogContent`, `DialogDescription`, `DialogHeader`, `DialogTitle`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `preferences` | `QuickWritePreferences` | required |
+| `failure` | `string \| null` | required |
+| `onEdit` | `(change: (current: QuickWritePreferences) => QuickWritePreferences) => Promise<boolean>` | required |
+
+### QuickWriteListDialog
+
+What Quick Write wrote, as the shell keeps it.
+
+File: [`QuickWriteListDialog.tsx`](../../../apps/web/features/desktop-host/components/QuickWriteListDialog.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/desktop-host/__tests__/QuickWriteListDialog.test.tsx`.
+
+Used in: `features/desktop-host/components/QuickWriteSettings.tsx`.
+
+Shown on: 98 pages (66 account, 27 chat, 5 public).
+
+Built from: `Dialog`, `DialogContent`, `DialogDescription`, `DialogHeader`, `DialogTitle`, `SavedList`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `quickWrite` | `HostQuickWriteSettings` | required |
+
+### QuickWriteModelRow
+
+Mounted only while it can be seen, because mounting it asks for the catalogue.
+
+File: [`QuickWriteModelRow.tsx`](../../../apps/web/features/desktop-host/components/QuickWriteModelRow.tsx). Imported by 1 file of the web app. No test imports it.
+
+Used in: `features/desktop-host/components/QuickWriteSettings.tsx`.
+
+Shown on: 98 pages (66 account, 27 chat, 5 public).
+
+Built from: `DesktopSettingsRow`; the hook `useModelCatalogue`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `model` | `string` | required |
+| `onChange` | `(model: string) => void` | required |
+
+### QuickWritePanel
+
+The panel the desktop shell opens over the app a person is writing in.
+
+File: [`QuickWritePanel.tsx`](../../../apps/web/features/desktop-host/components/QuickWritePanel.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/desktop-host/__tests__/QuickWritePanel.test.tsx`, `apps/web/features/desktop-host/__tests__/useQuickWrite.test.tsx`.
+
+Used in: `app/quick-ask/write/page.tsx`.
+
+Shown on: `/quick-ask/write`.
+
+Built from: `Bars`, `CloseButton`, `DraftCard`, `InstructionField`, `Spinner`; the hook `useQuickWrite`.
+
+No props.
+
+### QuickWriteSettings
+
+File: [`QuickWriteSettings.tsx`](../../../apps/web/features/desktop-host/components/QuickWriteSettings.tsx). Imported by 1 file of the web app. No test imports it.
+
+Used in: `features/desktop-host/components/DesktopSettingsSection.tsx`.
+
+Shown on: 98 pages (66 account, 27 chat, 5 public).
+
+Built from: `Collapsible`, `CollapsibleContent`, `CollapsibleTrigger`, `DesktopSettingsGroup`, `DesktopSettingsHeading`, `DesktopSettingsRow`, `ExcludedApps`, `KeyRow` and 8 more; the hooks `useDesktopHost`, `useQuickWriteStatus`, `useSpeechDownload`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `preferences` | `HostPreferences \| undefined` | required |
+| `onEdit` | `EditHostPreferences` | required |
+
+### QuickWriteWords
+
+File: [`QuickWriteWords.tsx`](../../../apps/web/features/desktop-host/components/QuickWriteWords.tsx). Imported by 1 file of the web app. No test imports it.
+
+Used in: `features/desktop-host/components/QuickWriteSettings.tsx`.
+
+Shown on: 98 pages (66 account, 27 chat, 5 public).
+
+Built from: `DesktopSettingsGroup`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `words` | `readonly string[]` | required |
+| `onEdit` | `(change: (current: QuickWritePreferences) => QuickWritePreferences) => Promise<boolean>` | required |
+
 ### RefuseAppPicker
 
-File: [`RefuseAppPicker.tsx`](../../../apps/web/features/desktop-host/components/RefuseAppPicker.tsx). Imported by 1 file of the web app. No test imports it.
+File: [`RefuseAppPicker.tsx`](../../../apps/web/features/desktop-host/components/RefuseAppPicker.tsx). Imported by 2 files of the web app. No test imports it.
 
-Used in: `features/desktop-host/components/ComputerUseSettings.tsx`.
+Used in: `features/desktop-host/components/ComputerUseSettings.tsx`, `features/desktop-host/components/QuickWriteSettings.tsx`.
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
@@ -5016,6 +5110,8 @@ Built from: `Popover`, `PopoverContent`, `PopoverTrigger`, `Spinner`; the hook `
 | `refused` | `ReadonlySet<string>` | required |
 | `disabled` | `boolean` | required |
 | `onPick` | `(app: RefusableApplication) => void` | required |
+| `load` | `() => Promise<RefusableApplication[]>` | `readRefusableApplications` |
+| `emptyText` | `string` | `NO_APPS` |
 
 ### RemoteControlSection
 
@@ -7221,9 +7317,9 @@ Props: `ComponentProps<typeof Link>`.
 
 ### SettingsSectionLink
 
-File: [`SettingsSectionLink.tsx`](../../../apps/web/features/settings/components/SettingsSectionLink.tsx). Imported by 12 files of the web app. Tested in `WebSettingsModal.test.tsx`.
+File: [`SettingsSectionLink.tsx`](../../../apps/web/features/settings/components/SettingsSectionLink.tsx). Imported by 13 files of the web app. Tested in `WebSettingsModal.test.tsx`.
 
-Used in: `features/desktop-host/components/ComputerUseSettings.tsx`, `features/desktop-host/components/DesktopSettingsSection.tsx`, `features/settings/sections/AccountSection.tsx`, `features/settings/sections/ArchivedChatsSection.tsx` and 8 more.
+Used in: `features/desktop-host/components/ComputerUseSettings.tsx`, `features/desktop-host/components/DesktopSettingsSection.tsx`, `features/desktop-host/components/QuickWriteSettings.tsx`, `features/settings/sections/AccountSection.tsx` and 9 more.
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
@@ -7239,7 +7335,7 @@ Built from: `PageLink`.
 
 ### SettingsSectionNavigationProvider
 
-File: [`SettingsSectionLink.tsx`](../../../apps/web/features/settings/components/SettingsSectionLink.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx`, `apps/web/features/settings/sections/ReflectSection.test.tsx`, `apps/web/features/settings/sections/TeamSection.test.tsx` and more.
+File: [`SettingsSectionLink.tsx`](../../../apps/web/features/settings/components/SettingsSectionLink.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx`, `apps/web/features/desktop-host/__tests__/QuickWriteSettings.test.tsx`, `apps/web/features/settings/sections/ReflectSection.test.tsx` and more.
 
 Used in: `features/settings/components/WebSettingsModal.tsx`.
 

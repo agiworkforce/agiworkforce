@@ -37136,7 +37136,7 @@
                 "kind": "screen",
                 "name": "Quick Ask conversation and dictate routes",
                 "path": "apps/web/app/quick-ask/[sessionId]/page.tsx",
-                "role": "Shows an existing conversation in the compact window; a dictate route sits beside it (apps/web/app/quick-ask/dictate/page.tsx)."
+                "role": "Shows an existing conversation in the compact window; the Quick Write panel sits beside it (apps/web/app/quick-ask/write/page.tsx)."
               },
               {
                 "kind": "config",
@@ -37470,10 +37470,10 @@
                 "work_needed": "Add unit tests for these three."
               },
               {
-                "gap": "docs/decisions/wire-or-cut.md:706 says Quick Ask has no preload but the code gives it one.",
-                "affects": "Maintainers reading the doc",
+                "gap": "Not confirmed that the sender trust check limits what Quick Ask can call now that it has the preload.",
+                "affects": "Desktop",
                 "evidence": "quickAsk.ts:17-23, 72; main.ts:2702-2708",
-                "work_needed": "Update the document, and confirm that the sender trust check still limits what Quick Ask can call."
+                "work_needed": "Confirm that the sender trust check still limits what Quick Ask can call."
               },
               {
                 "gap": "Quick Ask behaviour in Local mode, own key and per plan is unknown.",
@@ -37574,7 +37574,8 @@
               "Whether the retained Tauri desktop has any Quick Ask.",
               "How Quick Ask conversations are listed, kept or deleted.",
               "Whether detached windows behave the same on Windows and Linux."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F007-08",
@@ -61882,10 +61883,11 @@
             "unknowns": [
               "Exact voice quota per plan.",
               "Whether captions keep updating during a reconnect.",
-              "Whether desktop's Electron window adds any caption behaviour beyond the hosted web app (only dictation bar code was seen).",
+              "Whether desktop's Electron window adds any caption behaviour beyond the hosted web app (only the Quick Write panel, which shows words while a person dictates, was seen).",
               "Whether CLI session history stores the transcribed text with a voice marker (it is sent as an ordinary user message).",
               "Which managed provider serves live voice in production (set by catalog)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F011-08",
@@ -73395,7 +73397,7 @@
                 "Chrome voice conversation not found."
               ],
               "disconnected_or_disabled": [
-                "Desktop system-wide dictation is gated off; in-window dictation works (doc: docs/product/experience-contract.md:641,669-674)."
+                "System-wide dictation is refused in the retained Tauri desktop build; the public desktop app has it on macOS, off by default (doc: docs/product/experience-contract.md)."
               ],
               "not_available": [
                 "Voice conversation on VS Code and Chrome.",

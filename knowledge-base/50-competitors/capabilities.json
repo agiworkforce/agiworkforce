@@ -18139,7 +18139,7 @@
    "requirement_basis": "inferred",
    "agi_status": "partly built",
    "agi_status_now": "partly built",
-   "agi_as_of": "2026-11-24",
+   "agi_as_of": "2026-12-26",
    "agi_size": null,
    "agi_missing_now": "",
    "ledger_ids": [
@@ -18151,7 +18151,7 @@
     "MP17",
     "WP49"
    ],
-   "gap": "Web and desktop show no text until the recording stops; mobile caps at 60 seconds.",
+   "gap": "The message box on web and desktop shows no text until the recording stops, by decision D-2026-12-26-04; mobile caps at 60 seconds.",
    "verification": "code inspected only",
    "urls": [
     "https://code.claude.com/docs/en/voice-dictation.md",
@@ -18252,9 +18252,9 @@
    "build_now": false,
    "study_added": false,
    "requirement_basis": "proposed",
-   "agi_status": "not built",
+   "agi_status": "partly built",
    "agi_status_now": "partly built",
-   "agi_as_of": "2026-12-07",
+   "agi_as_of": "2026-12-26",
    "agi_size": null,
    "agi_missing_now": "",
    "ledger_ids": [
@@ -18263,7 +18263,7 @@
    "comparison_ids": [
     "D158"
    ],
-   "gap": "No custom dictionary or cleanup setting is shown to users.",
+   "gap": "Only in Quick Write. Saved words do not steer speech recognised on the Mac (CAP-111 in audit/registers/capability-gaps.csv), and the message box uses neither.",
    "verification": "not verified",
    "urls": [
     "https://learn.chatgpt.com/docs/whats-new.md"
@@ -18288,7 +18288,7 @@
    "requirement_basis": "requirement",
    "agi_status": "partly built",
    "agi_status_now": "partly built",
-   "agi_as_of": "2026-12-07",
+   "agi_as_of": "2026-12-26",
    "agi_size": null,
    "agi_missing_now": "",
    "ledger_ids": [
@@ -18297,10 +18297,11 @@
    "comparison_ids": [
     "DP133"
    ],
-   "gap": "Sources disagree: the comparison says built, the contract and known-flaws row say unwired. Code wins per AGENTS.md rank 2, but no person has run it. Caps Lock not offered; Windows behaviour unknown.",
-   "verification": "not verified",
+   "gap": "macOS only, off by default. Caps Lock is not offered. What else is open is CAP-111 in audit/registers/capability-gaps.csv.",
+   "verification": "code inspected only",
    "urls": [
     "https://support.claude.com/en/articles/12626668-use-quick-entry-with-claude-desktop-on-mac",
+    "https://support.claude.com/en/articles/18981055",
     "https://learn.chatgpt.com/docs/features/voice.md"
    ],
    "gemini_urls": [

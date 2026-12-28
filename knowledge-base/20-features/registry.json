@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-27",
- "built_at_commit": "2cba0a4d10",
+ "built_at_commit": "3088c54dd3",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -39471,9 +39471,9 @@
     "Phone disclosure: 'Your voice is transcribed on this device and never recorded.' for on-device, or a streaming disclosure for live calls (apps/mobile/src/features/voice/components/VoiceOnboardingSheet.tsx:8-11). It is shown once per install (apps/mobile/stores/settingsStore.ts:56, 134).",
     "Command line: the agreement names the destination (managed account, provider API with a key, or a local program), and is remembered in a file per destination (apps/cli/src/voice.rs:379-407).",
     "Chrome extension: remembered in browser local storage under agi.notice.microphone (apps/extension/src/features/side-panel/voice.ts:25, 76-131).",
-    "Web: no consent step found in the dictation path. Desktop 'dictate into other apps' asks for confirmation when turned on (apps/desktop/electron/main.ts:2078, 2251-2256)."
+    "Web: no consent step found in the dictation path. Quick Write on the desktop asks for confirmation when turned on (apps/desktop/electron/main.ts, confirmQuickWrite)."
    ],
-   "on_each_app": "Web: unverified; no notice found in the code I opened. Desktop: unverified for in-app dictation; confirmation exists for dictate-into-apps. Phone: done (a Continue button, not a tick-box agreement). Command line: done. Chrome extension: done. VS Code: missing per brief.",
+   "on_each_app": "Web: unverified; no notice found in the code I opened. Desktop: unverified for in-app dictation; confirmation exists for Quick Write. Phone: done (a Continue button, not a tick-box agreement). Command line: done. Chrome extension: done. VS Code: missing per brief.",
    "implementation": {
     "web": "missing",
     "desktop": "partial",
@@ -39536,16 +39536,18 @@
    "items": [
     "S49.28"
    ],
-   "use": "A global keyboard shortcut dictates text into whatever app is in front, not just the product window.",
+   "use": "Hold a key in any app on the Mac to dictate there, or to have text written or changed there. The feature is called Quick Write.",
    "how_people_use_it": [
-    "Turn on 'Dictate into the app you are using' in desktop settings (apps/web/features/desktop-host/components/DesktopSettingsSection.tsx:57, 380-384), grant accessibility access, then press the dictation shortcut while typing in another app. A small floating bar appears; press again to stop."
+    "Turn on 'Write anywhere' under Quick Write in Settings, Desktop app, confirm, and allow Accessibility and Microphone (apps/web/features/desktop-host/components/QuickWriteSettings.tsx).",
+    "Hold the Dictate key (Right Command by default), speak and let go. Alt+Shift+V starts and stops without holding.",
+    "Hold the Speak key to say what to write, or the Type key to type it. Selected text is changed in place."
    ],
    "how_it_should_work": [
-    "The shortcut checks the preference. If the app in front is readable, a bar window opens there (apps/desktop/electron/main.ts:1919-1939; apps/desktop/electron/dictationBar.ts:56); otherwise it dictates into the desktop app.",
-    "Text is cleaned: line breaks become spaces and invisible characters are removed (apps/desktop/electron/dictationElsewhere.ts:~50-75). Sessions stop after 10 minutes (dictationElsewhere.ts:45). Password and keychain windows are never typed into (dictationElsewhere.ts:17-27).",
-    "If typing fails, the text is copied to the clipboard and the person is notified (dictationElsewhere.ts deps copyText and notify)."
+    "The shell reads the app in front once per press and decides where the text goes (apps/desktop/electron/quickWrite/session.ts).",
+    "Text goes in once, into the same app. If another app came to the front, nothing takes text, or the app is a terminal or excluded, it is copied and the panel says why. A password manager or a macOS sign-in prompt records nothing (apps/desktop/electron/quickWrite/apps.ts).",
+    "A press records for five minutes at most and then finishes by itself."
    ],
-   "on_each_app": "Desktop: the brief says missing, but the code exists and is behind a setting; needs QA. Web, phone, Chrome extension: not applicable. Command line: not applicable.",
+   "on_each_app": "Desktop: built, macOS only, off until turned on; one run seen on 2026-12-26 (hold to dictate into TextEdit). Web, phone, Chrome extension and command line: not applicable.",
    "implementation": {
     "web": "n/a",
     "desktop": "built",
@@ -39590,7 +39592,7 @@
     "desktop"
    ],
    "status_quotes": {
-    "desktop": "macOS only: other platforms never get the setting and typing needs the macOS helper",
+    "desktop": "macOS only; no organization switch; saved words do not steer speech recognised on the Mac",
     "mobile": "Web, phone, CLI, VS Code and Chrome: not applicable.",
     "chrome": "Web, phone, CLI, VS Code and Chrome: not applicable."
    },
@@ -39606,17 +39608,17 @@
    "items": [
     "S49.29"
    ],
-   "use": "Would let a person select text and speak an instruction to rewrite it.",
+   "use": "Select text and speak an instruction to rewrite it.",
    "how_people_use_it": [
-    "Not built."
+    "On the Mac, with Quick Write on: select text in any app, hold the Speak key, say the change and let go."
    ],
    "how_it_should_work": [
-    "Not built in any app I opened."
+    "The result replaces the selection as plain text. A long result, or one whose selection changed, is shown first (apps/desktop/electron/quickWrite/session.ts; apps/web/features/desktop-host/lib/quick-write-view.ts)."
    ],
-   "on_each_app": "Missing in all six apps per the brief.",
+   "on_each_app": "Desktop: built on macOS as part of Quick Write, not seen running. Missing in the other five apps.",
    "implementation": {
     "web": "missing",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -39628,16 +39630,18 @@
    },
    "verification": {
     "web": "n/a",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "available_on": [],
+   "available_on": [
+    "desktop"
+   ],
    "implementation_ledger": {
     "web": "missing",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -39645,7 +39649,7 @@
    },
    "implementation_page": {
     "web": "missing",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -56587,16 +56591,16 @@
     "S70.20",
     "S70.23"
    ],
-   "use": "Items the brief marks not applicable (local agent daemon, cross-app dictation, local model management) or missing (local MCP servers, active-app context).",
+   "use": "Items the brief marked not applicable (local agent daemon, cross-app dictation, local model management) or missing (local MCP servers, active-app context). Three of them have been built since, in part or in full.",
    "how_people_use_it": [
-    "Not available to users in the desktop app as far as the code shows.",
-    "MCP and approval-review files exist for developer tools; see things_that_look_wrong."
+    "Local MCP servers: Settings, Developer, for coding sessions on this computer.",
+    "Dictation into other apps, and writing from the selection or the window in front: Quick Write, macOS only (F049-10)."
    ],
    "how_it_should_work": [
-    "Not-applicable items should not appear in the UI.",
-    "Missing items (local MCP servers, reading the active app) need new work before they can be tested."
+    "The local agent daemon and local model management should not appear in the desktop app.",
+    "Local MCP tools and the app in front do not reach the chat assistant."
    ],
-   "on_each_app": "Brief: local agent daemon, cross-app dictation, local model management are n/a on all apps. Local MCP servers and active-app context are missing on desktop.",
+   "on_each_app": "Desktop only. Cross-app dictation: built on macOS. Local MCP servers and active-app context: partly built. Local agent daemon and local model management: n/a.",
    "implementation": {
     "web": "n/a",
     "desktop": "partial",
@@ -56611,7 +56615,7 @@
    },
    "verification": {
     "web": "n/a",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -56622,7 +56626,7 @@
    ],
    "implementation_ledger": {
     "web": "n/a",
-    "desktop": "missing",
+    "desktop": "partial",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -56636,9 +56640,7 @@
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "status_differs": [
-    "desktop"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "desktop": "Local MCP servers (S70.17): list, add, remove, enable, test, tools, logs, open config and approval review are runtime commands",
@@ -84669,7 +84671,7 @@
    ],
    "how_it_should_work": [
     "The press goes to Quick Ask when it is visible, otherwise to a visible main window, otherwise Quick Ask is raised (apps/desktop/electron/voiceDictation.ts:34-45).",
-    "A press also tries the 'dictate into focused app' path first when it is turned on or already listening (apps/desktop/electron/main.ts:1921-1930).",
+    "With Quick Write on and another app in front, the press starts or ends a dictation into that app instead (apps/desktop/electron/main.ts, dictateFromShortcut).",
     "The desktop sends a toggle message to the page, which does the capture (voiceDictation.ts:47-49).",
     "Failures are recorded as telemetry events (voice_shortcut, refused or failed)."
    ],
@@ -84721,7 +84723,7 @@
    ],
    "status_quotes": {
     "web": "Chrome: none (brief: missing)",
-    "desktop": "no local transcription path was found on this route",
+    "desktop": "Holding a key to talk works on macOS only.",
     "mobile": "Mobile has no system-level dictation start; only a widget or shortcut opens the voice screen",
     "cli": "Chrome: none (brief: missing)",
     "vscode": "Chrome: none (brief: missing)"
@@ -85241,18 +85243,19 @@
     "S109.16",
     "S109.17"
    ],
-   "use": "Planned ways to reach AGI from outside the main apps.",
+   "use": "Ways to reach AGI from outside the main apps, most of them not built. Selected-text rewrite is built on the Mac.",
    "how_people_use_it": [
-    "Not reachable from any app except messaging (see the next note)."
+    "Selected text in any Mac app: Quick Write, the Speak or Type key (F049-10).",
+    "The rest is not reachable from any app except messaging (see the next note)."
    ],
    "how_it_should_work": [
-    "Lock-screen widget, selected-text rewrite, wearable voice, telephone access and spatial interface: no code found (desktop, mobile or web).",
+    "Lock-screen widget, wearable voice, telephone access and spatial interface: no code found (desktop, mobile or web).",
     "Messaging: a Slack events route exists (apps/web/app/api/webhooks/slack/route.ts) and calls the trigger ingest path, but the brief says the owner still has to create the Slack app, set secrets and apply migration 0333 before it works. The GitHub webhook route at apps/web/app/api/github/webhook/route.ts:253 handles review requests, not chat."
    ],
-   "on_each_app": "Web: 16 partial, 15 missing; mobile: 02, 12, 17 missing; desktop: 08 missing.",
+   "on_each_app": "Web: 16 partial, 15 missing; mobile: 02, 12, 17 missing; desktop: 08 built on macOS.",
    "implementation": {
     "web": "partial",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
@@ -85264,18 +85267,19 @@
    },
    "verification": {
     "web": "not seen by a person",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
    "available_on": [
-    "web"
+    "web",
+    "desktop"
    ],
    "implementation_ledger": {
     "web": "partial",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
@@ -85283,14 +85287,16 @@
    },
    "implementation_page": {
     "web": "partial",
-    "desktop": "missing",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
    "status_differs": [],
-   "status_unfinished_noted": [],
+   "status_unfinished_noted": [
+    "desktop"
+   ],
    "status_quotes": {
     "cli": "Mobile, desktop, CLI, VS Code, Chrome: no Slack screen found.",
     "vscode": "Mobile, desktop, CLI, VS Code, Chrome: no Slack screen found.",

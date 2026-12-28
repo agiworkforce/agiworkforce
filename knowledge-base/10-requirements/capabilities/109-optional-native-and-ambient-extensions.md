@@ -68,7 +68,7 @@ revision: "f51d16e747"
 
 **Selected-text rewrite shortcut.** Text selected in any app can be rewritten by AGI with a shortcut and the result put back in place.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Desktop missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Desktop done
 - Feature: [F109-12 Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial)](../../20-features/109-optional-native-and-ambient-extensions/F109-12-channels-not-built-yet-lock-screen-selected-text-r.md)
 
 ## S109.09

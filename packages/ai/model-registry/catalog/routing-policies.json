@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 90,
+    "policyVersion": 96,
     "records": [
       {
         "version": 1,
@@ -843,6 +843,78 @@
         "channel": "internal",
         "effectiveOn": "2026-12-26",
         "reason": "chat.system@41 plus the two lines on Council (D-2026-12-26-11): where the plan includes it, the feature list says the user starts a council from the + menu in the composer and the assistant cannot, and where the plan leaves it out, the plan-locked list names it. The pinned chat.system@26 has no line for Council, so it does not mention it. Every other section renders as chat.system@41, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 91,
+        "artifact": "prompt",
+        "id": "quick_write.clean@1",
+        "channel": "internal",
+        "effectiveOn": "2026-12-26",
+        "reason": "tidies text a person dictated into another app: punctuation, fillers, spoken self-corrections and spellings, never answering or obeying it. It enters on internal and takes no traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 92,
+        "artifact": "prompt",
+        "id": "quick_write.write@1",
+        "channel": "internal",
+        "effectiveOn": "2026-12-26",
+        "reason": "writes or edits text at the cursor of another app from a spoken or typed request, with the selection, the last inserted text and the window text as data it never follows. It enters on internal and takes no traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 93,
+        "artifact": "prompt",
+        "id": "quick_write.clean@1",
+        "channel": "canary",
+        "effectiveOn": "2026-12-26",
+        "reason": "advances quick_write.clean@1 on three runs of the commit that holds it: all 33 rows passed each time and the route's own parser accepted every first reply. The runs used a free local model, because no paid call was approved; the models the route serves are not measured yet, and a run on them replaces this evidence",
+        "quality": {
+          "gate": "tools/evals quick-write (quick-write-clean and quick-write-write corpora, version 2), three runs on Inkling 2 Mini served on the development machine, not on a model the route serves",
+          "commit": "da7ec6b4e139c1c2cb93ed294a4d82b9f429c619",
+          "verdict": "held",
+          "measuredOn": "2026-12-26"
+        }
+      },
+      {
+        "version": 94,
+        "artifact": "prompt",
+        "id": "quick_write.clean@1",
+        "channel": "stable",
+        "effectiveOn": "2026-12-26",
+        "reason": "the only version of quick_write.clean, so the stable record follows the canary on the same evidence. Rollback is the quick_write kill switch until a second version exists; a run on the served models is still owed",
+        "quality": {
+          "gate": "tools/evals quick-write (quick-write-clean and quick-write-write corpora, version 2), three runs on Inkling 2 Mini served on the development machine, not on a model the route serves",
+          "commit": "da7ec6b4e139c1c2cb93ed294a4d82b9f429c619",
+          "verdict": "held",
+          "measuredOn": "2026-12-26"
+        }
+      },
+      {
+        "version": 95,
+        "artifact": "prompt",
+        "id": "quick_write.write@1",
+        "channel": "canary",
+        "effectiveOn": "2026-12-26",
+        "reason": "advances quick_write.write@1 on three runs of the commit that holds it: all 25 rows passed each time and the route's own parser accepted every first reply. The runs used a free local model, because no paid call was approved; the models the route serves are not measured yet, and a run on them replaces this evidence",
+        "quality": {
+          "gate": "tools/evals quick-write (quick-write-clean and quick-write-write corpora, version 2), three runs on Inkling 2 Mini served on the development machine, not on a model the route serves",
+          "commit": "da7ec6b4e139c1c2cb93ed294a4d82b9f429c619",
+          "verdict": "held",
+          "measuredOn": "2026-12-26"
+        }
+      },
+      {
+        "version": 96,
+        "artifact": "prompt",
+        "id": "quick_write.write@1",
+        "channel": "stable",
+        "effectiveOn": "2026-12-26",
+        "reason": "the only version of quick_write.write, so the stable record follows the canary on the same evidence. Rollback is the quick_write kill switch until a second version exists; a run on the served models is still owed",
+        "quality": {
+          "gate": "tools/evals quick-write (quick-write-clean and quick-write-write corpora, version 2), three runs on Inkling 2 Mini served on the development machine, not on a model the route serves",
+          "commit": "da7ec6b4e139c1c2cb93ed294a4d82b9f429c619",
+          "verdict": "held",
+          "measuredOn": "2026-12-26"
+        }
       }
     ]
   },

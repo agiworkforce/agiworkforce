@@ -106,6 +106,7 @@ import {
 } from '@features/chat/hooks/use-dictation';
 import {
   DesktopRuntimeError,
+  DICTATION_ACTIVE_ATTRIBUTE,
   LOCAL_ATTACHMENT_REFUSAL,
   type WorkspaceRoot,
 } from '@agiworkforce/local-runtime-contract';
@@ -6854,7 +6855,10 @@ const ChatComposerNewComponent = ({
             />
           )}
 
-          <div className={cn(messageBoxRowClass(boxShape), dictation.isActive ? 'hidden' : 'flex')}>
+          <div
+            {...(dictation.isActive ? { [DICTATION_ACTIVE_ATTRIBUTE]: '' } : {})}
+            className={cn(messageBoxRowClass(boxShape), dictation.isActive ? 'hidden' : 'flex')}
+          >
             {/* Textbox, grows to a cap then scrolls internally; the card
                 itself never changes width while it grows. */}
             <div

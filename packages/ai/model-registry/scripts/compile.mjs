@@ -153,6 +153,7 @@ const CANONICAL_ORDER = [
   'sessionPerMinuteCost',
   'audioPerMinuteCost',
   'transcriptionLanguageField',
+  'transcriptionKeywordsField',
   'imageApi',
   'imageOutputMimeType',
   'imageAspectRatios',
@@ -2393,6 +2394,7 @@ export function normalizeContextWindowUnpublished(modelKey, model) {
 }
 
 const TRANSCRIPTION_LANGUAGE_FIELDS = ['language', 'languages'];
+const TRANSCRIPTION_KEYWORDS_FIELDS = ['prompt', 'keywords'];
 
 /** A recording is billed by its length or by its tokens, never by both. */
 export function normalizeAudioPerMinuteCost(modelKey, model) {
@@ -2401,6 +2403,13 @@ export function normalizeAudioPerMinuteCost(modelKey, model) {
       model.modelType === 'stt' &&
         TRANSCRIPTION_LANGUAGE_FIELDS.includes(model.transcriptionLanguageField),
       `${modelKey} transcriptionLanguageField belongs to a speech-to-text model and must be one of ${TRANSCRIPTION_LANGUAGE_FIELDS.join(', ')}`,
+    );
+  }
+  if (model.transcriptionKeywordsField !== undefined) {
+    assert.ok(
+      model.modelType === 'stt' &&
+        TRANSCRIPTION_KEYWORDS_FIELDS.includes(model.transcriptionKeywordsField),
+      `${modelKey} transcriptionKeywordsField belongs to a speech-to-text model and must be one of ${TRANSCRIPTION_KEYWORDS_FIELDS.join(', ')}`,
     );
   }
   const cost = model.audioPerMinuteCost;

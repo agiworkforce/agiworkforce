@@ -33,10 +33,8 @@ test.describe('app deep links keep their destination through sign in', () => {
     await expect(page.getByText('Live support handoff')).toHaveCount(0);
   });
 
-  test('/quick-ask/dictate asks for an account before the dictation bar opens', async ({
-    page,
-  }) => {
-    await expectSentToSignIn(page, '/quick-ask/dictate');
+  test('/quick-ask/write asks for an account before Quick Write opens', async ({ page }) => {
+    await expectSentToSignIn(page, '/quick-ask/write');
   });
 });
 

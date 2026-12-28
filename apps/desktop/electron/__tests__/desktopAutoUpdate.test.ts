@@ -53,6 +53,33 @@ describe('native updater state', () => {
     expect(update.autoUpdateState()).toBe('idle');
   });
 
+  it('holds an automatic download while the network is one to spare, and tries again later', async () => {
+    const mustWait = vi.fn(async () => true);
+    update.startAutoUpdate('arm64', onReady, onError, mustWait);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled();
+    expect(update.autoUpdateWaiting()).toBe(true);
+    expect(update.autoUpdateState()).toBe('idle');
+
+    mustWait.mockResolvedValue(false);
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+
+    expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(1);
+    expect(update.autoUpdateWaiting()).toBe(false);
+  });
+
+  it('asks once for two checks at the same moment, and downloads when asking fails', async () => {
+    const mustWait = vi.fn(async (): Promise<boolean> => {
+      throw new Error('no helper');
+    });
+    update.startAutoUpdate('arm64', onReady, onError, mustWait);
+    await update.checkForAutoUpdate();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(1);
+  });
+
   it('records synchronous check failures and allows retry', () => {
     vi.mocked(autoUpdater.checkForUpdates).mockImplementationOnce(() => {
       throw new Error('offline');

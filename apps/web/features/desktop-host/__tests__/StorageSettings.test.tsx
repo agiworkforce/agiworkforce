@@ -77,6 +77,46 @@ describe('the storage page', () => {
     );
   });
 
+  async function deleteArchived(archivedSessions: unknown) {
+    const user = userEvent.setup();
+    installHost(() => ({ ok: true, value: { ...USAGE, archivedSessions } }));
+    render(<StorageSettings />);
+    await screen.findByText('Coding sessions');
+    const row = screen.getByText('Old archived sessions').closest('div') as HTMLElement;
+    await user.click(within(row).getByRole('button', { name: 'Delete' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }),
+    );
+  }
+
+  it('says how many archived sessions were deleted, how many were not, and which folders were left out', async () => {
+    await deleteArchived({
+      deleted: 2,
+      failed: 1,
+      withheldFolders: ['api', 'web'],
+      unreadFolders: ['docs'],
+    });
+    const report = await screen.findByRole('alert');
+    expect(report).toHaveTextContent('Deleted 2 sessions.');
+    expect(report).toHaveTextContent('1 session could not be deleted.');
+    expect(report).toHaveTextContent(
+      'Not checked, because commands are not allowed there: api, web.',
+    );
+    expect(report).toHaveTextContent('Could not be read: docs.');
+  });
+
+  it('does not say a deletion happened when no checked folder held an old session', async () => {
+    await deleteArchived({
+      deleted: 0,
+      failed: 0,
+      withheldFolders: ['api'],
+      unreadFolders: [],
+    });
+    const report = await screen.findByText(/Not checked, because commands/);
+    expect(report).toHaveTextContent('No session archived more than 30 days ago was found');
+    expect(report).not.toHaveTextContent('Deleted');
+  });
+
   it('says why a cleanup was refused', async () => {
     const user = userEvent.setup();
     installHost(() => ({

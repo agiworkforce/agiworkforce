@@ -252,20 +252,87 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
     value: (
       <>
         <strong>Examples:</strong> microphone audio, captured only while you are dictating into the
-        composer or holding a Voice Mode conversation, and the text that comes back from it.
+        composer or holding a Voice Mode conversation, or while Quick Write is recording, which the
+        next row describes, and the text that comes back from it.
         <br />
         <strong>Why, and how it is protected:</strong> turning speech into text, and holding a
-        spoken conversation. Nothing is captured until you start one of the two. Dictation sends the
-        recording to OpenAI&rsquo;s transcription endpoint; Voice Mode opens a realtime session with
-        OpenAI and your microphone audio streams from your browser to that session for as long as it
-        runs. <strong>We do not store the audio.</strong> The dictation route passes the bytes on
-        and keeps none, and a voice session record holds that session&rsquo;s settings and a pointer
-        into the transcript, with no audio in it. The text transcript is kept as ordinary
-        conversation content and follows the conversation rows above. There is no voiceprint,
+        spoken conversation. Nothing is captured until you start one of them. Dictation into the
+        composer sends the recording to OpenAI&rsquo;s transcription endpoint; Voice Mode opens a
+        realtime session with OpenAI and your microphone audio streams from your browser to that
+        session for as long as it runs. <strong>We do not store the audio.</strong> The dictation
+        route passes the bytes on and keeps none, and a voice session record holds that
+        session&rsquo;s settings and a pointer into the transcript, with no audio in it. The text
+        transcript is kept as ordinary conversation content and follows the conversation rows above,
+        except what you say to Quick Write, which our server does not keep. There is no voiceprint,
         speaker identification or other biometric identifier anywhere in this product, and nothing
         here infers who is speaking. What OpenAI does with audio it receives is its own published
         practice, named on <PageLink href="/subprocessors">/subprocessors</PageLink>, not a promise
         we can make for it.
+      </>
+    ),
+  },
+  {
+    label: 'Quick Write in AGI Desktop on a Mac',
+    value: (
+      <>
+        <strong>What it is:</strong> where AGI Desktop offers it, Quick Write lets you hold a key in
+        any app and speak, and types your words there, or drafts and edits text there when you ask.
+        It is part of Cloud. It is off until you turn it on and confirm in a dialog the desktop app
+        shows.
+        <br />
+        <strong>What it notices on your Mac:</strong> while it is on, a helper program on your Mac
+        sees key presses and mouse clicks so that it can tell when you hold the keys you chose. It
+        tells the rest of the app that those keys are held, that some other key or a mouse button
+        was pressed during the hold, and that you pressed Escape while Quick Write was open. It does
+        not say or keep which other keys you press.
+        <br />
+        <strong>Speech:</strong> the microphone records while you hold the key and for a moment
+        after you let go. If you tap the key twice, or use the shortcut that starts and stops it, it
+        records until you end it. It records for about five minutes at most each time. It can pick
+        up people near you. Unless you choose otherwise, your Mac turns the speech into text itself
+        when it can, which needs macOS 26 or later and speech for your language installed, and that
+        audio is not sent to us or to OpenAI. When your Mac cannot, or when you chose Cloud, the
+        recording goes through our server to OpenAI&rsquo;s transcription endpoint, and the words
+        you asked Quick Write to recognize can go with it. If you choose to use this Mac only, the
+        audio is never sent to us or to OpenAI.
+        <br />
+        <strong>Clean-up and writing:</strong> cleaning up a dictation is on until you turn it off.
+        It sends our server the text of what you said, the words you asked it to recognize, your
+        language, the kind of app you are in, such as mail or a code editor, and the model you chose
+        if you chose one. It does not send the name of the app. A request to write or edit sends the
+        same details with what you asked for and the text you selected or, if you selected nothing,
+        the text Quick Write last put into that app. For these requests our server adds the personal
+        instructions saved in your account, such as your name, your work and how you like replies
+        written. The server passes what the model needs to the provider that answers: the provider
+        of the model you chose for Quick Write or, if you chose none, of one AGI chooses. If
+        clean-up is off and your Mac turns the speech into text, a dictation sends us none of your
+        words.
+        <br />
+        <strong>Reading the window:</strong> when you selected nothing and your request points at
+        something on the screen, Quick Write can ask to read the text of the window in front. It
+        reads nothing until you allow it, once or always for that app or site, and you can refuse
+        once or for good. Your saved answers stay on your Mac, where you can change them. If you
+        allow it, up to 8,000 characters are sent. They can include other people&rsquo;s messages,
+        what is typed in form fields and text you have scrolled past. Quick Write is built to leave
+        out password fields, and not to read private browser windows it recognizes, the AGI website,
+        terminals or apps you excluded. That limit is for window text: text you select in such a
+        window or app can still be sent when you ask for writing. Quick Write takes no screenshots.
+        <br />
+        <strong>Where it types:</strong> it is built not to type into password fields, password
+        managers, terminals, apps that show another computer&rsquo;s screen, or apps you excluded.
+        It looks at the one character on each side of your cursor, so that words do not run
+        together, and that stays on your Mac. Text it cannot type is copied to your clipboard or
+        stays in its panel. It also uses the clipboard for a moment to put in longer text, or to
+        read a selection in an app that does not report one, and then puts back what was there.
+        <br />
+        <strong>What we keep:</strong> our server does not keep the audio, your words, the selected
+        text, the window text or the answer. It keeps the usage record any model request has, which
+        holds none of that text. The text passes the same automatic filter as a chat message. If the
+        filter refuses or flags it, our server logs hold the rule that matched and a one-way
+        fingerprint of the text, not the text, and they are not kept longer for that reason. We do
+        not use this content to train AGI-owned models. How long the provider that answers keeps
+        what it receives is its own published practice. Section 05 describes the list of requests
+        kept on your Mac.
       </>
     ),
   },
@@ -533,7 +600,8 @@ const BASIS_LEDGER: readonly LedgerRow[] = [
     label: 'Running the assistant (Cloud)',
     value: (
       <>
-        <strong>Data used:</strong> conversations, files, projects, memories, schedules.
+        <strong>Data used:</strong> conversations, files, projects, memories, schedules, and what
+        you say, ask, select or let it read when you use Quick Write.
         <br />
         <strong>Basis:</strong> <strong>performance of a contract.</strong> This is the service
         itself. Local and BYOK do not produce this data for us at all.
@@ -776,6 +844,26 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
         <strong>Enforced by:</strong> a daily scheduled job hard-deletes temporary conversations
         past the window; messages go with them. A workspace legal hold that covers a conversation
         keeps it until the hold is released.
+      </>
+    ),
+  },
+  {
+    label: 'Quick Write requests',
+    value: (
+      <>
+        <strong>Retention:</strong> on our server, the content is not kept once a request is
+        answered. The usage record follows the billing row above, and a log entry about a refused or
+        flagged request follows the server logs row below. On your Mac, AGI Desktop keeps a list of
+        what you dictated and asked for, with any selected text it replaced and the result, until
+        you delete it. The list holds the latest 500.
+        <br />
+        <strong>Enforced by:</strong> the route that answers saves none of the text. The list is
+        encrypted with a key held in your Mac&rsquo;s keychain and is not sent to us, so it is not
+        in your account export. You can delete one entry or all of them, export the list to a file,
+        which is not encrypted, or stop keeping it, which leaves earlier entries until you delete
+        them. Each AGI account has a list of its own on that Mac, which the app opens only while
+        that account is signed in. Signing out or deleting your AGI account does not remove it, so
+        delete the list first if you want it gone.
       </>
     ),
   },
@@ -1174,7 +1262,8 @@ export default function PrivacyPage() {
             companies in other countries. Cloud sends nothing to DeepSeek&rsquo;s or
             Moonshot&rsquo;s own services, because their operators are in a country on our exclusion
             list. MiniMax models receive nothing from Cloud and are reachable only with your own
-            key. Which one depends on the model you select, with one exception.{' '}
+            key. Which one depends on the model you select, with two exceptions. In Quick Write, AGI
+            chooses the model unless you choose one.{' '}
             <strong>On the Free plan, a chat on the default model goes to OpenAI</strong>. A Free
             account may also pick a model from Anthropic or Qwen. A chat on the Anthropic model goes
             to Anthropic, and a chat on the Qwen model goes through OpenRouter to Alibaba Cloud,
@@ -1196,19 +1285,20 @@ export default function PrivacyPage() {
             <h3>If you never opened an account and your data is in here anyway</h3>
             <p className="s-small">
               The rest of this notice is written to the person holding the account. This part is
-              written to everyone else. Text typed or pasted into a chat, files uploaded to it, and
-              whatever a connector fetches when an account holder points the agent at a mailbox,
-              calendar, drive or CRM routinely carries personal data about people who never signed
-              up: a colleague on the thread, a guest on the invite, a name in the spreadsheet. So do
-              the identities an employer&rsquo;s directory provisions for people who may never sign
-              in. We do not ask those people for anything and we do not contact them; nothing in the
-              product does.
+              written to everyone else. Text typed or pasted into a chat, files uploaded to it, text
+              Quick Write is given from another app, and whatever a connector fetches when an
+              account holder points the agent at a mailbox, calendar, drive or CRM routinely carries
+              personal data about people who never signed up: a colleague on the thread, a guest on
+              the invite, a name in the spreadsheet. So do the identities an employer&rsquo;s
+              directory provisions for people who may never sign in. We do not ask those people for
+              anything and we do not contact them; nothing in the product does.
             </p>
             <p className="s-small">
               <strong>What happens to it.</strong> It is kept as part of the record it arrived in
               and gets that record&rsquo;s treatment: the storage described in the table above and
-              the clock in section 05, nothing separate. In Local it never reaches us. In BYOK it
-              goes from the account holder&rsquo;s client to their provider, not to us.
+              the clock in section 05, nothing separate. What reaches us through Quick Write is not
+              kept by our server once the request is answered. In Local it never reaches us. In BYOK
+              it goes from the account holder&rsquo;s client to their provider, not to us.
             </p>
             <p className="s-small">
               <strong>On what basis.</strong> In Cloud we hold it as the account holder&rsquo;s
@@ -1495,11 +1585,12 @@ export default function PrivacyPage() {
             ethnic origin, religion, sexual orientation, immigration status, precise location,
             government identity numbers and the contents of your private messages. It reaches us
             only if you put it in a chat, a file or a profile field, connect an account that holds
-            it, or let the Chrome extension read or act on a page that shows it, such as an email
-            you attach or a chat you ask it to work in. When it does, we use it only to provide what
-            you asked for, which includes memory if you turned memory on. We do not use it for
-            advertising or to build a profile of you for any other purpose, and we do not sell or
-            share it. Voice audio is not stored and no voiceprint is made, as section 01 says.
+            it, let the Chrome extension read or act on a page that shows it, such as an email you
+            attach or a chat you ask it to work in, or use Quick Write on text or in a window that
+            holds it. When it does, we use it only to provide what you asked for, which includes
+            memory if you turned memory on. We do not use it for advertising or to build a profile
+            of you for any other purpose, and we do not sell or share it. Voice audio is not stored
+            and no voiceprint is made, as section 01 says.
           </p>
           <p className="s-small">
             <strong>Health information.</strong> AGI is not a medical service. It is not offered for

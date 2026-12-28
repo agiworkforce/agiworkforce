@@ -5,6 +5,7 @@ import type {
   Event,
   WebContents,
 } from 'electron';
+import { askWhereToSave } from './appDownloads';
 import { shell } from 'electron';
 import {
   DESKTOP_SIGN_IN_PATH,
@@ -107,7 +108,10 @@ export function attachAppContextMenu(win: BrowserWindow, onSaveImage = () => und
     window: win,
     linkAddress: externalAddress,
     openLink: openExternally,
-    onSaveImage,
+    onSaveImage: (url) => {
+      askWhereToSave(url);
+      onSaveImage();
+    },
   });
 }
 

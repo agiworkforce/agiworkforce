@@ -8,19 +8,40 @@ import {
 import { recordDesktopEvent } from './runtime/desktopTelemetryService';
 
 const AUTO_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60_000;
+const WAITING_RETRY_MS = 30 * 60_000;
 
 let started = false;
 let feedConfigured = false;
 let downloadedVersion: string | null = null;
 let phase: NonNullable<HostUpdateAvailability['nativeUpdateState']> = 'idle';
+let mustWait: (() => Promise<boolean>) | null = null;
+let waiting = false;
+let waitingRetry: ReturnType<typeof setTimeout> | null = null;
 
 export function autoUpdateSupported(): boolean {
   return app.isPackaged && process.platform === 'darwin';
 }
 
-export function checkForAutoUpdate(): void {
-  if (!feedConfigured || phase === 'ready' || phase === 'checking' || phase === 'downloading')
-    return;
+function mayCheck(): boolean {
+  return feedConfigured && phase !== 'ready' && phase !== 'checking' && phase !== 'downloading';
+}
+
+/** Whether a download is held now, in which case it is asked again in a while. */
+async function holdDownload(ask: () => Promise<boolean>): Promise<boolean> {
+  waiting = await ask().catch(() => false);
+  if (waitingRetry !== null) clearTimeout(waitingRetry);
+  waitingRetry = null;
+  if (waiting) {
+    waitingRetry = setTimeout(() => void checkForAutoUpdate(), WAITING_RETRY_MS);
+    waitingRetry.unref?.();
+  }
+  return waiting;
+}
+
+/** Electron downloads whatever its check finds, so a download that must wait is a check not made. */
+export async function checkForAutoUpdate(): Promise<void> {
+  if (!mayCheck()) return;
+  if (mustWait !== null && ((await holdDownload(mustWait)) || !mayCheck())) return;
   phase = 'checking';
   try {
     autoUpdater.checkForUpdates();
@@ -34,9 +55,11 @@ export function startAutoUpdate(
   architecture: DesktopCloudMacArchitecture,
   onReady: (version: string) => void,
   onError: () => void,
+  waitForNetwork: (() => Promise<boolean>) | null = null,
 ): void {
   if (started || !autoUpdateSupported()) return;
   started = true;
+  mustWait = waitForNetwork;
   autoUpdater.on('checking-for-update', () => {
     if (phase !== 'ready' && phase !== 'downloading') phase = 'checking';
   });
@@ -70,13 +93,18 @@ export function startAutoUpdate(
   try {
     autoUpdater.setFeedURL({ url: desktopCloudUpdateFeedUrl(architecture, app.getVersion()) });
     feedConfigured = true;
-    checkForAutoUpdate();
+    void checkForAutoUpdate();
   } catch (error) {
     phase = 'failed';
     console.warn('[auto-update] the update feed could not be configured:', error);
     return;
   }
-  setInterval(checkForAutoUpdate, AUTO_UPDATE_CHECK_INTERVAL_MS).unref();
+  setInterval(() => void checkForAutoUpdate(), AUTO_UPDATE_CHECK_INTERVAL_MS).unref();
+}
+
+/** The last check was held back to spare the network. */
+export function autoUpdateWaiting(): boolean {
+  return waiting && phase !== 'ready';
 }
 
 /** The last attempt to download an update failed, so the installer is the way to update. */

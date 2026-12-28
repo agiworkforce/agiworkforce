@@ -410,7 +410,7 @@ The commands come from `docs/agent-context/commands.json` (last updated 2026-11-
 | Scheduled tasks | `apps/web/features/schedules`, `apps/web/app/api/schedules` |
 | The Desktop window, menus, tray, updates | `apps/desktop/electron/main.ts`, `tray.ts`, `desktopAutoUpdate.ts` |
 | What the Desktop may do on the device | `apps/desktop/electron/runtime/dispatcher.ts`, `permissionManager.ts`, `pathGuard.ts`, `apps/desktop/electron/preload.ts` |
-| Desktop dictation | `apps/desktop/electron/voiceDictation.ts`, `dictationBar.ts` |
+| Desktop dictation and Quick Write | `apps/desktop/electron/voiceDictation.ts`, `apps/desktop/electron/quickWrite/` |
 | Phone controlling a desktop coding session | `docs/architecture/remote-control.md` (it lists every file), `apps/web/app/api/pair/initiate/route.ts`, `services/signaling-server` |
 | CLI commands and terminal screen | `apps/cli/src/main.rs`, `cli_options.rs`, `interactive.rs` |
 | What the CLI may run | `crates/agiworkforce-execpolicy`, `crates/agiworkforce-sandbox-policy` |

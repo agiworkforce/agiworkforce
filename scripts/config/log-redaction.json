@@ -8,12 +8,6 @@
       "fix": "replace { signature } with { signaturePresent: Boolean(signature), deliveryId } so the line separates a missing header from a wrong one"
     },
     {
-      "file": "apps/web/app/api/llm/v1/audio/transcriptions/route.ts",
-      "field": "body",
-      "reason": "the provider's error body can carry the transcript it refused, so redaction is right and the field is dead weight",
-      "fix": "replace { body: responseText } with { bodyBytes: responseText.length, providerErrorCode } read from the parsed provider error"
-    },
-    {
       "file": "apps/web/lib/connectors/oauth-registry.ts",
       "field": "describedButUncredentialed",
       "reason": "the name contains \"credential\" so the count of connectors described without credentials is redacted at startup, which is the one number that line exists to report",

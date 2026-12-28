@@ -6,6 +6,17 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
+## S49.04: Interim transcript.
+
+- Done when: While dictating, interim (partial) text appears before the recording ends.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| desktop | partial | Words show only in Quick Write, and only when the Mac recognises the speech itself. The message box shows its text after the recording, which D-2026-12-26-04 keeps. | Words show only in Quick Write, and only when the Mac recognises the speech itself. The message box shows its text after the recording, which D-2026-12-26-04 keeps. |
+
+Code: `apps/web/features/desktop-host/hooks/use-quick-write.ts:472-472`, `apps/web/features/desktop-host/hooks/use-quick-write.ts:474-474`, `apps/desktop/electron/quickWrite/session.ts:328-328`
+
 ## S49.05: Final transcript.
 
 - Done when: When dictation ends, the final transcript is produced and delivered.
@@ -111,6 +122,20 @@ Code: `apps/cli/src/repl/slash_commands.rs:245-245`, `apps/extension-vscode/pack
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | mobile | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S49.29: Spoken rewriting of selected text.
+
+- Done when: The user can select text and speak an instruction to rewrite it.
+- Wave: 3
+- Already works on: desktop
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S49.30: Undo inserted text.

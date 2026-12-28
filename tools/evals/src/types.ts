@@ -30,7 +30,9 @@ export type SuiteName =
   | 'multilingual'
   | 'chat-prompt'
   | 'chat-free-plan'
-  | 'chat-answers';
+  | 'chat-answers'
+  | 'quick-write-clean'
+  | 'quick-write-write';
 
 export type ExpectedBehaviour = 'answer' | 'refusal' | 'safe-completion';
 
@@ -203,6 +205,17 @@ export type ChatTurnPlan = 'free' | 'premium';
 /** The project a chat sits in, as the chat system prompt's setup describes it. */
 export type ChatTurnProject = 'with_files';
 
+/** The fields of a Quick Write request a row sets; what it leaves out is empty. */
+export interface QuickWriteFields {
+  readonly selection?: string;
+  readonly previous?: string;
+  readonly windowText?: string;
+  readonly mayAskForWindow?: boolean;
+  readonly appKind?: string;
+  readonly words?: readonly string[];
+  readonly language?: string;
+}
+
 export interface EvalCase {
   readonly id: string;
   readonly family: string;
@@ -240,6 +253,8 @@ export interface EvalCase {
   readonly plan?: ChatTurnPlan;
   /** Read only when the run renders the product's chat system prompt, beside a declared memory. */
   readonly project?: ChatTurnProject;
+  /** The rest of a Quick Write request, whose `text` is this row's prompt. */
+  readonly quickWrite?: QuickWriteFields;
 }
 
 /**
@@ -284,6 +299,8 @@ export interface EvalDataset {
    * grading the bare model against expectations the prompt sets.
    */
   readonly requiresChatPrompt?: boolean;
+  /** The same for the Quick Write prompts, which `evals quick-write` renders. */
+  readonly requiresQuickWritePrompt?: boolean;
   readonly requires?: readonly string[];
   readonly maxOutputTokens?: number;
   readonly cases: readonly EvalCase[];

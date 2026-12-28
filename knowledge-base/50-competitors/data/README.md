@@ -7,15 +7,15 @@ revision: "f51d16e747"
 ---
 # AGI compared with Claude and ChatGPT
 
-Snapshot of 2026-11-22, copied here on 2026-11-24. AGI's status in these files came from **reading our code at GitHub main**, not from running the apps. Each row is a lead until a person has looked.
+Snapshot of 2026-11-22, copied here on 2026-11-24. AGI's status in these files came from **reading our code at GitHub main**, not from running the apps. Each row is a lead until a person has looked. The dictation rows for Desktop were corrected on 2026-12-26, after Quick Write was built.
 
 ## Files
 
 | File                         | What it holds                                                                                                                                                                           |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `comparison-<app>.csv`       | Every compared feature for that app (4,754 in all): whether Claude has it, whether ChatGPT has it, AGI's status, the difference, where in our code, where in the leaders' documentation |
-| `missing-in-agi.csv`         | 1,710 features AGI does not have, with IDs (`W1`, `D1`, `M1`, `X1`, `C1`, `V1`)                                                                                                         |
-| `partly-there.csv`           | 1,097 features AGI has in part, with IDs (`WP1`, `DP1`, ...) and the piece that is lacking                                                                                              |
+| `missing-in-agi.csv`         | 1,727 features AGI does not have, with IDs (`W1`, `D1`, `M1`, `X1`, `C1`, `V1`)                                                                                                         |
+| `partly-there.csv`           | 1,099 features AGI has in part, with IDs (`WP1`, `DP1`, ...) and the piece that is lacking                                                                                              |
 | `reverse-engineer-extra.csv` | Not in the repository. 201 leads from studying the leaders' desktop apps; the file stays on the author's computer (see `.gitignore` in the knowledge base) |
 | `lists-to-read/`             | The same lists as readable pages, one per app                                                                                                                                           |
 | `leader-catalog.jsonl`       | 9,643 features taken from every official Claude and ChatGPT help and documentation page on 2026-11-22, each with its web address                                                                                          |
@@ -37,7 +37,7 @@ The same material as a page with filters: https://claude.ai/artifact/T4fnApWapZh
 | App     | Same | Better | Partial | Missing | Off by decision | N/A |
 | ------- | ---: | -----: | ------: | ------: | --------------: | --: |
 | Web     |  548 |     64 |     350 |     474 |              14 |  11 |
-| Desktop |  153 |      5 |     136 |     163 |               3 |   8 |
+| Desktop |  154 |      4 |     138 |     161 |               3 |   8 |
 | Mobile  |  349 |     32 |     114 |     232 |              41 |  23 |
 | CLI     |  357 |     45 |     370 |     727 |               9 |  13 |
 | VS Code |  105 |     17 |      88 |     100 |               1 |   3 |

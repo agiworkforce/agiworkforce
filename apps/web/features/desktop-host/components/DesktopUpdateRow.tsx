@@ -16,6 +16,8 @@ const RESTART_LABEL = 'Relaunch to update';
 const UP_TO_DATE = 'This is the latest version.';
 const NO_PUBLISHED_INSTALLER = 'No installer is published for this update channel.';
 const NO_NEWER_VERSION = 'No newer version is available.';
+const WAITS_FOR_NETWORK =
+  'It waits for another network, because this one is in Low Data Mode or is a personal hotspot.';
 const CHECK_FAILED = 'The update check did not complete.';
 
 const rowStyle: CSSProperties = {
@@ -161,7 +163,7 @@ export function DesktopUpdateRow() {
           </p>
         ) : updateAvailable ? (
           <p role="status" style={hintStyle}>
-            {`Version ${result.version} is available.`}
+            {`Version ${result.version} is available.${result.waitingForNetwork ? ` ${WAITS_FOR_NETWORK}` : ''}`}
           </p>
         ) : result ? (
           <p role="status" style={hintStyle}>

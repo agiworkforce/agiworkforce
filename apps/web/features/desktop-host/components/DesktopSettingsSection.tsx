@@ -41,6 +41,7 @@ import { useDesktopHost } from '../lib/host';
 import { readDeveloperRuntimeStatus } from '../lib/runtime-client';
 import { BackgroundActivitySection } from './BackgroundActivitySection';
 import { DesktopPermissionsSection } from './DesktopPermissionsSection';
+import { DesktopDownloadRows } from './DesktopDownloadRows';
 import {
   DESKTOP_SETTINGS_BUTTON_CLASS,
   DesktopSettingsGroup,
@@ -48,6 +49,7 @@ import {
   DesktopSettingsRow as Row,
 } from './DesktopSettingsRow';
 import { DesktopUpdateRow } from './DesktopUpdateRow';
+import { QuickWriteSettings, type EditHostPreferences } from './QuickWriteSettings';
 import { settingsRowName, type SettingsRowId } from '@/features/settings/lib/settings-rows';
 
 const HEADING = 'General desktop settings';
@@ -62,8 +64,8 @@ const STORAGE_LABEL = 'Storage';
 const STORAGE_HINT =
   'Coding sessions, worktrees, logs and caches on this computer. Your chats are in your account.';
 const STORAGE_MANAGE = 'Manage storage';
-const DICTATE_ELSEWHERE_HINT =
-  'With another app in front, the dictation shortcut opens a small bar there and types what you said into that app when you press it again.';
+const VOICE_WITH_QUICK_WRITE_HINT =
+  'Press it to start speaking and again to stop. With Quick Write on, it also works over other apps.';
 const KEEP_AWAKE_HINT =
   'Stops idle sleep while an agent runs; the display can still turn off and closing the lid still sleeps.';
 const COMPLETION_ALERTS_HINT =
@@ -111,7 +113,15 @@ const SHORTCUT_ROWS: Record<HostShortcutKey, { row: SettingsRowId; hint: string 
   },
   voice: {
     row: 'voiceShortcut',
-    hint: 'Speak to AGI from anywhere on your desktop.',
+    hint: 'Press it to start speaking to AGI from anywhere on your desktop, and again to stop.',
+  },
+  voiceNewChat: {
+    row: 'voiceNewChatShortcut',
+    hint: 'Open a new chat and speak your message, from anywhere on your desktop.',
+  },
+  pasteLast: {
+    row: 'pasteLastShortcut',
+    hint: 'Put the last text you dictated or asked for in again, wherever the cursor is.',
   },
   stop: {
     row: 'stopAgentsShortcut',
@@ -250,30 +260,38 @@ export function DesktopSettingsSection() {
     [host],
   );
 
-  const notificationWrites = useRef<Promise<void>>(Promise.resolve());
-  const editNotifications = useCallback(
-    (
-      edit: (current: HostAgentNotificationPreferences) => HostAgentNotificationPreferences,
-    ): Promise<void> => {
-      if (!host) return Promise.resolve();
-      const run = notificationWrites.current.then(async () => {
-        setError(null);
+  const edits = useRef<Promise<unknown>>(Promise.resolve());
+  const editPreferences = useCallback<EditHostPreferences>(
+    (change) => {
+      if (!host) return Promise.resolve({ preferences: null, failure: null });
+      const run = edits.current.then(async () => {
         writes.current += 1;
         try {
           const fresh = await host.readPreferences();
-          const next = await host.writePreferences(
-            agentNotificationsWrite(edit(effectiveAgentNotifications(fresh.preferences))),
-          );
+          const next = await host.writePreferences(change(fresh.preferences));
           setState(next);
-          setError(next.refusal ?? null);
+          return { preferences: next.preferences, failure: next.refusal ?? null };
         } catch (cause) {
-          setError(toUserMessage(cause, SAVE_FAILED));
+          return { preferences: null, failure: toUserMessage(cause, SAVE_FAILED) };
         }
       });
-      notificationWrites.current = run;
+      edits.current = run;
       return run;
     },
     [host],
+  );
+
+  const editNotifications = useCallback(
+    async (
+      edit: (current: HostAgentNotificationPreferences) => HostAgentNotificationPreferences,
+    ): Promise<void> => {
+      setError(null);
+      const { failure } = await editPreferences((saved) =>
+        agentNotificationsWrite(edit(effectiveAgentNotifications(saved))),
+      );
+      setError(failure);
+    },
+    [editPreferences],
   );
 
   if (!host) return null;
@@ -314,7 +332,11 @@ export function DesktopSettingsSection() {
               <Row
                 key={key}
                 label={settingsRowName(SHORTCUT_ROWS[key].row)}
-                hint={SHORTCUT_ROWS[key].hint}
+                hint={
+                  key === 'voice' && host.quickWrite
+                    ? VOICE_WITH_QUICK_WRITE_HINT
+                    : SHORTCUT_ROWS[key].hint
+                }
                 note={note}
               >
                 <select
@@ -377,16 +399,6 @@ export function DesktopSettingsSection() {
             </Row>
           )}
 
-          {preferences?.dictateIntoFocusedApp !== undefined && (
-            <Row label={settingsRowName('dictateElsewhere')} hint={DICTATE_ELSEWHERE_HINT}>
-              <Switch
-                checked={preferences.dictateIntoFocusedApp}
-                onCheckedChange={(checked) => write({ dictateIntoFocusedApp: checked })}
-                aria-label={settingsRowName('dictateElsewhere')}
-              />
-            </Row>
-          )}
-
           {preferences?.preventSleepWhileRunning !== undefined && (
             <Row label={settingsRowName('keepAwake')} hint={KEEP_AWAKE_HINT}>
               <Switch
@@ -437,6 +449,8 @@ export function DesktopSettingsSection() {
             />
           )}
 
+          {preferences && <DesktopDownloadRows preferences={preferences} write={write} />}
+
           <DesktopUpdateRow />
         </div>
 
@@ -454,6 +468,7 @@ export function DesktopSettingsSection() {
         )}
       </section>
 
+      <QuickWriteSettings preferences={preferences} onEdit={editPreferences} />
       <BackgroundActivitySection />
       <DesktopPermissionsSection />
     </div>

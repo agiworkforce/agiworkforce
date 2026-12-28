@@ -32,6 +32,7 @@ const cloudModules = [
   'managed-cloud-settings-client',
   'projects',
   'project-memory-edit',
+  'quick-write',
   'managed-cloud-projects-client',
   'conversations',
   'conversation-title',

@@ -29,25 +29,32 @@ export function RefuseAppPicker({
   refused,
   disabled,
   onPick,
+  load = readRefusableApplications,
+  emptyText = NO_APPS,
 }: {
   refused: ReadonlySet<string>;
   disabled: boolean;
   onPick: (app: RefusableApplication) => void;
+  load?: () => Promise<RefusableApplication[]>;
+  emptyText?: string;
 }) {
   const listboxId = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [listing, setListing] = useState<Listing>(null);
 
-  const onOpenChange = useCallback((next: boolean) => {
-    setOpen(next);
-    if (!next) return;
-    setQuery('');
-    setListing(null);
-    readRefusableApplications()
-      .then((apps) => setListing({ apps }))
-      .catch((cause: unknown) => setListing({ failed: toUserMessage(cause, LOAD_FAILED) }));
-  }, []);
+  const onOpenChange = useCallback(
+    (next: boolean) => {
+      setOpen(next);
+      if (!next) return;
+      setQuery('');
+      setListing(null);
+      load()
+        .then((apps) => setListing({ apps }))
+        .catch((cause: unknown) => setListing({ failed: toUserMessage(cause, LOAD_FAILED) }));
+    },
+    [load],
+  );
 
   const candidates = useMemo(
     () =>
@@ -110,7 +117,7 @@ export function RefuseAppPicker({
           </p>
         ) : matches.length === 0 ? (
           <p className="px-2.5 py-2 text-sm text-muted-foreground">
-            {candidates.length === 0 ? NO_APPS : NO_MATCH}
+            {candidates.length === 0 ? emptyText : NO_MATCH}
           </p>
         ) : (
           <ul

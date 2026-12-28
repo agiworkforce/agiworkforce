@@ -458,35 +458,6 @@ async function captureDisplay(display: Electron.Display): Promise<Electron.Nativ
 }
 
 /**
- * Typing the user's own dictation needs only Accessibility: nothing is read
- * from the screen, so Screen Recording is not asked for.
- */
-function requireInputAccess(): void {
-  const support = computerUseSupport();
-  if (!support.supported) throw new ComputerUseRefused('unsupported', support.reason);
-  if (!systemPreferences.isTrustedAccessibilityClient(false)) {
-    throw new ComputerUseRefused(
-      'permission',
-      'Accessibility is off for this app, so it cannot type into other apps. Turn it on in System Settings > Privacy & Security > Accessibility.',
-    );
-  }
-}
-
-export async function applicationTakingInput(): Promise<
-  (ScreenApplication & { secureInput: boolean }) | null
-> {
-  requireInputAccess();
-  const raw = (await sendToHelper({ action: 'front' }))['front'];
-  const app = readScreenApplication(raw);
-  if (!app) return null;
-  const secureInput =
-    typeof raw === 'object' &&
-    raw !== null &&
-    (raw as Record<string, unknown>)['secureInput'] === true;
-  return { ...app, secureInput };
-}
-
-/**
  * Whether the app in front holds macOS secure input, read for screen recording
  * alone: the helper's `front` answer needs no Accessibility, so this asks for
  * none. A reply that names no front app cannot vouch for anything and throws,
@@ -504,11 +475,6 @@ export async function secureInputActive(): Promise<boolean> {
     throw new ComputerUseRefused('failed', 'The input helper could not read the app in front.');
   }
   return (raw as Record<string, unknown>)['secureInput'] === true;
-}
-
-export async function typeForUser(text: string): Promise<void> {
-  requireInputAccess();
-  await sendToHelper({ action: 'type', text });
 }
 
 export async function readFrontWindow(): Promise<FrontWindowReading> {

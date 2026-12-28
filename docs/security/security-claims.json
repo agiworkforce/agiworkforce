@@ -5055,6 +5055,93 @@
           "name": "opens a search-result link only at its exact address, never the rest of its site (S-F62)"
         }
       ]
+    },
+    {
+      "id": "quick-write-page-cannot-turn-it-on-alone",
+      "section": "1.6d Quick Write in AGI Desktop on macOS",
+      "kind": "prose",
+      "sentence": "**Turning it on.** The hosted page cannot turn Quick Write on alone: the shell asks in a native dialog, with Cancel as the default.",
+      "implementation": ["apps/desktop/electron/main.ts#confirmQuickWrite"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/hostPreferences.test.ts",
+          "name": "does not turn Quick Write on for a page alone"
+        }
+      ]
+    },
+    {
+      "id": "quick-write-excluded-app-is-never-typed-into",
+      "section": "1.6d Quick Write in AGI Desktop on macOS",
+      "kind": "prose",
+      "sentence": "An app the person excluded is never typed into, and what was said there is copied instead.",
+      "implementation": ["apps/desktop/electron/quickWrite/session.ts#createQuickWriteSession"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/quickWriteSession.test.ts",
+          "name": "never types into an app the person added"
+        }
+      ]
+    },
+    {
+      "id": "quick-write-list-encrypted-one-file-per-account",
+      "section": "1.6d Quick Write in AGI Desktop on macOS",
+      "kind": "prose",
+      "sentence": "**Storage.** The list of dictations and requests is encrypted with Electron's `safeStorage`, whose key is in the macOS keychain, in one file for each account that signs in; the app opens only the signed-in account's.",
+      "implementation": ["apps/desktop/electron/quickWrite/service.ts#createQuickWriteService"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/quickWriteService.test.ts",
+          "name": "opens only for the account it belongs to"
+        }
+      ]
+    },
+    {
+      "id": "quick-write-app-opens-only-signed-in-list",
+      "section": "1.6d Quick Write in AGI Desktop on macOS",
+      "kind": "prose",
+      "sentence": "The app opens only the signed-in account's list, but whoever controls the macOS account controls the files.",
+      "implementation": ["apps/desktop/electron/quickWrite/service.ts#createQuickWriteService"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/quickWriteService.test.ts",
+          "name": "opens only for the account it belongs to"
+        }
+      ]
+    },
+    {
+      "id": "quick-write-loosening-is-asked-natively",
+      "section": "1.6d Quick Write in AGI Desktop on macOS",
+      "kind": "prose",
+      "sentence": "The page can add protection by itself; taking an app off the list, or letting saved Always answers count again, is asked the same way.",
+      "implementation": [
+        "apps/desktop/electron/main.ts#confirmLooserQuickWrite",
+        "apps/desktop/electron/quickWrite/service.ts#quickWriteLoosening"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/hostPreferences.test.ts",
+          "name": "asks here before an app may be typed into again, naming it, and keeps it on Cancel"
+        }
+      ]
+    },
+    {
+      "id": "quick-write-private-window-known-by-title",
+      "section": "1.6d Quick Write in AGI Desktop on macOS",
+      "kind": "prose",
+      "sentence": "**Recognition is by signs.** A private window is known by its title, in the words Chrome, Edge and Firefox use in each language; Safari's own words are known only in English.",
+      "implementation": ["apps/desktop/electron/quickWrite/privateWindows.ts#saysPrivate"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/quickWriteApps.test.ts",
+          "name": "is only ever a browser, one nobody listed included, and one that hides its title counts"
+        }
+      ]
     }
   ],
   "unproven": [

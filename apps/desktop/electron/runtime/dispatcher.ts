@@ -88,6 +88,7 @@ import {
   STORAGE_READ_COMMAND,
   OLD_ARCHIVE_AGE_DAYS,
   isStorageCleanup,
+  type ArchivedSessionCleanup,
   AGI_CODE_COMMANDS,
   BROWSER_PANE_COMMANDS,
   type BrowserPaneBounds,
@@ -1597,15 +1598,28 @@ async function paneCall<T>(work: () => T | Promise<T>): Promise<T> {
   }
 }
 
-async function deleteOldArchivedSessions(window: BrowserWindow | null): Promise<void> {
+async function deleteOldArchivedSessions(
+  window: BrowserWindow | null,
+): Promise<ArchivedSessionCleanup> {
   const cutoff = Date.now() - OLD_ARCHIVE_AGE_DAYS * 86_400_000;
-  const listed = await listSessionsWithinGrants({ includeArchived: true });
+  const listed = await listSessionsWithinGrants({ includeArchived: true, allPages: true });
+  const outcome: ArchivedSessionCleanup = {
+    deleted: 0,
+    failed: 0,
+    withheldFolders: listed.groups
+      .filter((group) => group.sessionsWithheld)
+      .map((group) => group.name),
+    unreadFolders: listed.groups
+      .filter((group) => group.unavailable || group.worktreesUnavailable)
+      .map((group) => group.name),
+  };
   const due = listed.groups.flatMap((group) =>
     group.sessions.filter(
       (session) => session.archivedAt !== undefined && session.archivedAt < cutoff,
     ),
   );
   if (due.length === 0) {
+    if (outcome.withheldFolders.length + outcome.unreadFolders.length > 0) return outcome;
     throw new StorageCleanupRefused(
       `No session was archived more than ${OLD_ARCHIVE_AGE_DAYS} days ago.`,
     );
@@ -1630,10 +1644,14 @@ async function deleteOldArchivedSessions(window: BrowserWindow | null): Promise<
   );
   if (!allowed) throw new StorageCleanupRefused('Nothing was deleted.');
   for (const session of due) {
-    await deleteDeveloperThread({ rootId: session.rootId, threadId: session.id }).catch(
-      () => undefined,
-    );
+    try {
+      await deleteDeveloperThread({ rootId: session.rootId, threadId: session.id });
+      outcome.deleted += 1;
+    } catch {
+      outcome.failed += 1;
+    }
   }
+  return outcome;
 }
 
 function storageEnvironment(): StorageEnvironment {
@@ -2668,8 +2686,8 @@ async function execute(
       }
       try {
         if (cleanup === 'archived-sessions') {
-          await deleteOldArchivedSessions(window);
-          return await readStorageUsage(storageEnvironment());
+          const archivedSessions = await deleteOldArchivedSessions(window);
+          return { ...(await readStorageUsage(storageEnvironment())), archivedSessions };
         }
         return await cleanStorage(storageEnvironment(), cleanup);
       } catch (error) {

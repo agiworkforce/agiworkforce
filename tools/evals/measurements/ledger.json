@@ -19220,6 +19220,32 @@
       }
     },
     {
+      "path": "prompt-evals/runs/local-endpoint__thinkingmachines__inkling-2-mini.quick_write.clean__1.quick_write.write__1.out-16384.json",
+      "digest": "0767b9103acb631d41c2d8f8aac047ea661474b0b123af293af269e39fce7768",
+      "runId": "87f8e9d4-b61e-4fe6-b688-dab1d2a10b3d",
+      "modelKey": "local-endpoint/thinkingmachines/inkling-2-mini",
+      "routeId": "local-endpoint/thinkingmachines/inkling-2-mini",
+      "measuredAt": "2026-12-27T00:45:06.333Z",
+      "suites": {
+        "quick-write-clean": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-12-27T00:43:56.137Z"
+        },
+        "quick-write-write": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-12-27T00:45:06.333Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/open_router__glm-5.3-flash.chat.system__26.effort-max.cached.lc.s1.json",
       "digest": "71751ac398c813a79e4e8fa867532c240ea403ff9674a36204097ef3c6041f9f",
       "runId": "fe5f7a55-65de-47b5-b414-2d2a26085d35",

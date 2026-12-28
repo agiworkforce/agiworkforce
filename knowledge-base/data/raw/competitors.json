@@ -40391,7 +40391,7 @@
               },
               "current": {
                 "status": "partly built",
-                "by_app": "Mobile built (stops after 60 seconds). Web and Desktop record then transcribe (desktop bar ends at 10 minutes). CLI, Chrome: no streaming.",
+                "by_app": "Mobile built (stops after 60 seconds). Desktop on macOS: Quick Write shows words while a person dictates into another app, when the Mac recognises the speech itself, for up to five minutes. The message box on web and Desktop records, then transcribes. CLI, Chrome: no streaming.",
                 "ledger_ids": [
                   "S49.04",
                   "S49.10"
@@ -40404,11 +40404,11 @@
                 ],
                 "evidence": [
                   "apps/web/features/chat/hooks/use-dictation.ts:30-37,204",
-                  "apps/desktop/electron/dictationElsewhere.ts:45",
+                  "apps/web/features/desktop-host/hooks/use-quick-write.ts",
                   "apps/mobile/src/features/voice/services/voiceInput.ts:68,436"
                 ]
               },
-              "gap": "Web and desktop show no text until the recording stops; mobile caps at 60 seconds.",
+              "gap": "The message box on web and desktop shows no text until the recording stops, by decision D-2026-12-26-04; mobile caps at 60 seconds.",
               "acceptance_criteria": [
                 "On web, speak a sentence; words appear before stopping.",
                 "Dictate for longer than the stated cap; the cap and what happens are stated."
@@ -40431,8 +40431,8 @@
               },
               "agi": {
                 "status": "partly built",
-                "as_of": "2026-11-24",
-                "basis": "record of 2026-11-24 (code inspected only)"
+                "as_of": "2026-12-26",
+                "basis": "desktop read in code 2026-12-26; the other apps from the record of 2026-11-24"
               },
               "leaders_all_three": false
             },
@@ -40624,8 +40624,8 @@
                 "fit_with_models_providers_subscription": "Cleanup uses a rewrite step (a voice_rewrite slot exists in the catalog); in Local mode it must use a local model."
               },
               "current": {
-                "status": "not built",
-                "by_app": "Desktop D158 missing; the catalog has a voice_rewrite slot and the desktop has a dictation cleanup route test, so partial plumbing may exist and was not checked end to end.",
+                "status": "partly built",
+                "by_app": "Desktop on macOS: Quick Write cleans up what a person dictates into another app, with a switch, and keeps a list of words to recognize. The message box on web and desktop, and the other apps, have neither.",
                 "ledger_ids": [
                   "S49.29"
                 ],
@@ -40634,10 +40634,11 @@
                 ],
                 "evidence": [
                   "packages/contracts/types/src/model-catalog.ts (voice_rewrite slot)",
-                  "apps/desktop/src/stores/__tests__/dictationCleanupRoute.test.ts"
+                  "apps/web/features/desktop-host/components/QuickWriteWords.tsx",
+                  "apps/web/app/api/quick-write/route.ts"
                 ]
               },
-              "gap": "No custom dictionary or cleanup setting is shown to users.",
+              "gap": "Only in Quick Write. Saved words do not steer speech recognised on the Mac (CAP-111 in audit/registers/capability-gaps.csv), and the message box uses neither.",
               "acceptance_criteria": [
                 "If chosen: add a word to the dictionary; dictation spells it as entered."
               ],
@@ -40659,8 +40660,8 @@
               },
               "agi": {
                 "status": "partly built",
-                "as_of": "2026-12-07",
-                "basis": "deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main",
+                "as_of": "2026-12-26",
+                "basis": "read in code 2026-12-26",
                 "web_status": "not built"
               },
               "leaders_all_three": false
@@ -40676,6 +40677,12 @@
                     "url": "https://support.claude.com/en/articles/12626668-use-quick-entry-with-claude-desktop-on-mac",
                     "says": "ch02:133 Quick Entry dictation via Caps Lock, off by default; macOS 14+ and Speech recognition permission; Mac only. cc05:284 not on Linux.",
                     "plans": "Free to Enterprise",
+                    "surfaces": "desktop"
+                  },
+                  {
+                    "url": "https://support.claude.com/en/articles/18981055",
+                    "says": "Quick write (beta; read 2026-12-26): hold a key to dictate into almost any app, with clean-up, or to have text written or edited there.",
+                    "plans": "not recorded",
                     "surfaces": "desktop"
                   }
                 ]
@@ -40696,11 +40703,11 @@
                 "statement": "System-wide dictation is a separate native subsystem on Desktop, not a composer-only microphone.",
                 "basis": "requirement",
                 "source": "docs/product/experience-contract.md (system-wide dictation is a separate native subsystem; item DESKTOP-SYSTEM-DICTATION-UNWIRED-01)",
-                "fit_with_models_providers_subscription": "Desktop dictation into other apps sends audio to transcription; in Local mode it must run locally or ask first. It asks for Accessibility and refuses password fields."
+                "fit_with_models_providers_subscription": "Quick Write recognises speech on the Mac when macOS can and by AGI Cloud otherwise; clean-up and writing use a model and count toward the plan. It asks for Accessibility and never types into password fields or terminals."
               },
               "current": {
                 "status": "partly built",
-                "by_app": "Desktop (Mac): global shortcut and a bar that types into the other app are in code; Option+Shift+V default. The contract and the ledger (S49.28) still say it is unbuilt or gated off.",
+                "by_app": "Desktop (Mac): Quick Write. Hold a key, or press Option+Shift+V, to dictate into the app in front; the same feature writes and edits text there on request. Windows and Linux: no.",
                 "ledger_ids": [
                   "S49.28"
                 ],
@@ -40709,20 +40716,20 @@
                   "desktop: Dictation types into the app you are using"
                 ],
                 "evidence": [
-                  "apps/desktop/electron/dictationElsewhere.ts:1-45",
-                  "apps/desktop/electron/voiceDictation.ts:52-78",
-                  "apps/desktop/electron/main.ts:1899-1910"
+                  "apps/desktop/electron/quickWrite/session.ts",
+                  "apps/desktop/electron/quickWrite/gestures.ts",
+                  "apps/desktop/electron/main.ts"
                 ]
               },
-              "gap": "Sources disagree: the comparison says built, the contract and known-flaws row say unwired. Code wins per AGENTS.md rank 2, but no person has run it. Caps Lock not offered; Windows behaviour unknown.",
+              "gap": "macOS only, off by default. Caps Lock is not offered. What else is open is CAP-111 in audit/registers/capability-gaps.csv.",
               "acceptance_criteria": [
-                "With the setting on, press the shortcut in a text editor, speak; text is typed there.",
-                "In a password field it refuses.",
-                "Without Accessibility permission, the app asks and explains."
+                "With Quick Write on, hold the Dictate key in a text editor and speak; the words are typed there on release.",
+                "In a password field or a terminal nothing is typed.",
+                "Without Accessibility permission, Settings says so and opens System Settings."
               ],
               "verification": {
-                "status": "not verified",
-                "evidence": "Conflicting sources; no run."
+                "status": "code inspected only",
+                "evidence": "No evidence record. One live run was reported on macOS on 2026-12-26: hold Right Control, words typed into TextEdit. Other journeys not seen running."
               },
               "gemini": {
                 "has": "yes",
@@ -40744,8 +40751,8 @@
               },
               "agi": {
                 "status": "partly built",
-                "as_of": "2026-12-07",
-                "basis": "deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main",
+                "as_of": "2026-12-26",
+                "basis": "read in code 2026-12-26",
                 "web_status": "n/a"
               },
               "leaders_all_three": false
@@ -41384,7 +41391,7 @@
             "Whether VS Code gets dictation (the product matrix says a VS Code webview has no microphone) or stays absent.",
             "Whether web and desktop get push-to-talk in live voice.",
             "Whether to add workspace admin switches for voice and dictation.",
-            "Whether system-wide dictation on Desktop is a shipped feature (code says built, contract and known-flaws say unwired) and whether to add Windows and a Caps Lock key.",
+            "Whether system-wide dictation on Desktop, built on macOS and off by default, gets Windows and a Caps Lock key.",
             "Whether voice limits are shown to paid users as meters or minutes, and what the mobile voice limit is when subscription sales resume."
           ],
           "could_not_establish": [
@@ -41392,7 +41399,7 @@
             "Claude voice limits by plan, screen or camera sharing, background voice, translation, files in voice: not in the catalogue.",
             "Whether the spoken path of web live voice and dictation works: the test microphone produced silence (W-10), so no person has seen a spoken turn work.",
             "Whether web and desktop dictation and read aloud work in Local mode without sending audio or text to AGI Cloud: not established; only the CLI Local gate and mobile Local fallbacks were read.",
-            "Whether desktop system-wide dictation actually runs: sources conflict and no run exists.",
+            "Whether desktop system-wide dictation actually runs: no run is recorded.",
             "Whether the ledger rows for CLI voice conversation (S48.x CLI done) describe a spoken conversation or only dictation.",
             "Any behaviour on Windows desktop, Android, VS Code and Chrome beyond code reading; no person-run results for those apps.",
             "Whether the live voice provider can be changed by catalog slot alone (voice_live slot exists; only managed providers are accepted)."

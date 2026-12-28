@@ -1611,21 +1611,6 @@
    ]
   },
   {
-   "feature": "F070-12",
-   "name": "Planned or not applicable items",
-   "app": "desktop",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Local MCP servers (S70.17): list, add, remove, enable, test, tools, logs, open config and approval review are runtime commands",
-   "items": [
-    "S70.16",
-    "S70.17",
-    "S70.18",
-    "S70.20",
-    "S70.23"
-   ]
-  },
-  {
    "feature": "F084-12",
    "name": "Experimental features and restore defaults",
    "app": "web",
@@ -8594,6 +8579,13 @@
    "page_says": "built"
   },
   {
+   "feature": "F109-12",
+   "name": "Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial)",
+   "app": "desktop",
+   "ledger_says": "built",
+   "page_says": "partial"
+  },
+  {
    "feature": "F110-05",
    "name": "Voice requests that start work or make documents",
    "app": "cli",
@@ -10635,15 +10627,6 @@
    "ledger_says": "",
    "page_says": "Brief cites this line for opening a generated document. The line is output trimming for voice tool results.",
    "quote": "apps/web/lib/voice/live-voice-tool-runner.ts:120-132 (brief cites line 128)",
-   "items": []
-  },
-  {
-   "feature": "AREA-049",
-   "name": "Dictation, transcription, and recording",
-   "app": "",
-   "ledger_says": "",
-   "page_says": "Brief says desktop 'dictate into other apps' is missing; code exists and is behind a preference.",
-   "quote": "apps/desktop/electron/main.ts:1896-1939; apps/desktop/electron/dictationElsewhere.ts:89; apps/web/features/desktop-host/components/DesktopSettingsSection.tsx:380-384",
    "items": []
   },
   {

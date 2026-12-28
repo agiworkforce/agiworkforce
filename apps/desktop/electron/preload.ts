@@ -17,7 +17,6 @@ import {
   type DesktopRuntimeResponse,
   type HostBridge,
   type HostCommand,
-  type HostDictationOutcome,
   type HostFullScreen,
   type HostNavigation,
   type HostNavigationDirection,
@@ -27,13 +26,16 @@ import {
   type HostRunningTurns,
   type HostPreferences,
   type HostPreferencesState,
+  type HostQuickWritePanel,
+  type HostQuickWriteSettings,
   type HostRestartOutcome,
   type HostZoom,
+  type QuickWritePanelRequest,
 } from '@agiworkforce/local-runtime-contract';
 import {
-  DICTATION_BAR_ARGUMENT,
   ELECTRON_HOST_SHELL,
   ELECTRON_IPC_CHANNELS,
+  QUICK_WRITE_PANEL_ARGUMENT,
   type ElectronNotifyRequest,
 } from '../src/lib/tauri-electron/bridgeContract';
 
@@ -101,6 +103,61 @@ const zoom: HostZoom = {
   },
 };
 
+function askQuickWrite<T>(method: string, argument?: unknown): Promise<T> {
+  return ipcRenderer.invoke(
+    ELECTRON_IPC_CHANNELS.quickWriteSettings,
+    method,
+    argument,
+  ) as Promise<T>;
+}
+
+const quickWrite: HostQuickWriteSettings = {
+  status: (language) => askQuickWrite('status', language),
+  applications: () => askQuickWrite('applications'),
+  builtInExclusions: () => askQuickWrite('builtInExclusions'),
+  history: () => askQuickWrite('history'),
+  deleteRecord: (id) => askQuickWrite('deleteRecord', id),
+  clearHistory: () => askQuickWrite('clearHistory'),
+  exportHistory: () => askQuickWrite('exportHistory'),
+  installDeviceSpeech: (language) => askQuickWrite('installDeviceSpeech', language),
+};
+
+function askPanel<T>(method: string, id: number, argument?: unknown): Promise<T> {
+  return ipcRenderer.invoke(
+    ELECTRON_IPC_CHANNELS.quickWritePanel,
+    method,
+    id,
+    argument,
+  ) as Promise<T>;
+}
+
+function signalPanel(signal: string, id?: number, argument?: unknown): void {
+  ipcRenderer.send(ELECTRON_IPC_CHANNELS.quickWriteSignal, signal, id, argument);
+}
+
+const quickWritePanel: HostQuickWritePanel = {
+  onRequest(callback: (request: QuickWritePanelRequest) => void): () => void {
+    const listener = (_event: unknown, request: unknown) =>
+      callback(request as QuickWritePanelRequest);
+    ipcRenderer.on(ELECTRON_IPC_CHANNELS.quickWriteRequest, listener);
+    return () => {
+      ipcRenderer.removeListener(ELECTRON_IPC_CHANNELS.quickWriteRequest, listener);
+    };
+  },
+  ready: () => signalPanel('ready'),
+  setLayout: (id, layout) => signalPanel('layout', id, layout),
+  setPhase: (id, phase) => signalPanel('phase', id, phase),
+  close: (id) => signalPanel('close', id),
+  sendAudio: (id, samples) => signalPanel('audio', id, samples),
+  deviceSpeech: (language) => askPanel('deviceSpeech', 0, language),
+  startSpeech: (id, language) => askPanel('startSpeech', id, language),
+  finishSpeech: (id) => askPanel('finishSpeech', id),
+  context: (id) => askPanel('context', id),
+  readWindow: (id) => askPanel('readWindow', id),
+  insert: (id, result) => askPanel('insert', id, result),
+  copy: (id, result) => askPanel('copy', id, result),
+};
+
 const fullScreen: HostFullScreen = {
   async read(): Promise<boolean> {
     return (await ipcRenderer.invoke(HOST_FULL_SCREEN_CHANNELS.read)) === true;
@@ -144,7 +201,10 @@ const hostBridge: HostBridge = {
   },
 
   onVoiceHotkey(callback: () => void): () => void {
-    const listener = () => callback();
+    const listener = () => {
+      ipcRenderer.send(ELECTRON_IPC_CHANNELS.voiceHeard);
+      callback();
+    };
     ipcRenderer.on(ELECTRON_IPC_CHANNELS.voiceHotkey, listener);
     return () => {
       ipcRenderer.removeListener(ELECTRON_IPC_CHANNELS.voiceHotkey, listener);
@@ -232,19 +292,8 @@ const hostBridge: HostBridge = {
     return (await ipcRenderer.invoke(ELECTRON_IPC_CHANNELS.restartToUpdate)) as HostRestartOutcome;
   },
 
-  ...(process.argv.includes(DICTATION_BAR_ARGUMENT)
-    ? {
-        async finishDictation(text: string): Promise<HostDictationOutcome> {
-          return (await ipcRenderer.invoke(
-            ELECTRON_IPC_CHANNELS.dictationFinish,
-            text,
-          )) as HostDictationOutcome;
-        },
-        async cancelDictation(): Promise<void> {
-          await ipcRenderer.invoke(ELECTRON_IPC_CHANNELS.dictationCancel);
-        },
-      }
-    : {}),
+  ...(process.platform === 'darwin' ? { quickWrite } : {}),
+  ...(process.argv.includes(QUICK_WRITE_PANEL_ARGUMENT) ? { quickWritePanel } : {}),
 };
 
 /**

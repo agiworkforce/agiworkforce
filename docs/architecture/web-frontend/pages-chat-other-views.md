@@ -144,8 +144,9 @@ panel. AGI Desktop opens them in a small window by a keyboard shortcut. Before t
 message box stands in the middle. In a chat a first row of 40 px has **Open full chat** and "New chat". Seen in
 a browser tab; the desktop window is Unverified here.
 
-`/quick-ask/dictate` is the bar AGI Desktop lays over another app while a person dictates into it. In a
-browser it only says so. Seen.
+`/quick-ask/write` is the Quick Write panel AGI Desktop on a Mac lays over another app while a person holds a key
+to dictate there or asks for text. In a browser it only says so. Read; what it does over other apps is in
+[its spec](../../specs/desktop-global-voice/spec.md).
 
 ## All chats and tasks
 

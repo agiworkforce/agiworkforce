@@ -132979,62 +132979,60 @@
               "Global dictation",
               "Dictation shortcut",
               "Voice shortcut",
-              "Dictate into the app you are using",
-              "Dictation bar",
               "S109.07",
-              "onVoiceHotkey"
+              "onVoiceHotkey",
+              "Quick Write"
             ],
-            "summary": "On AGI Desktop, a global key starts and stops dictation from any app: it speaks into Quick Ask or the main window composer, or, if switched on, into the app in front. On mobile the only established route is a widget or shortcut that opens the in-app voice screen. Chrome has none.",
+            "summary": "On AGI Desktop a global key starts and stops dictation from any app: into Quick Ask or the main window composer, or, with Quick Write on (macOS), into the app in front, where a key can also be held to talk. On mobile the only established route is a widget or shortcut that opens the in-app voice screen. Chrome has none.",
             "purpose": {
-              "what_it_does": "Desktop routes the key press to Quick Ask if visible, else a visible main window, else raises Quick Ask, and sends a toggle message to the page, which records and transcribes (apps/desktop/electron/voiceDictation.ts:34-49,58-78). With the setting on, a press over another app opens a small bar and types the transcript into that app (apps/desktop/electron/main.ts:1921-1930; apps/desktop/electron/dictationElsewhere.ts:89-170).",
+              "what_it_does": "Desktop routes the key press to Quick Ask if visible, else a visible main window, else raises Quick Ask, and sends a toggle message to the page, which records and transcribes (apps/desktop/electron/voiceDictation.ts:34-49,58-78). With Quick Write on, a press over another app dictates into that app (apps/desktop/electron/main.ts, dictateFromShortcut; F049-10).",
               "why_it_exists": "Dictation should start from anywhere on the device without first opening the app (doc: knowledge-base/data/area-briefs/109-optional-native-and-ambient-extensions.md S109.07). The spec describes it as an OS-global dictation shortcut (doc: docs/specs/desktop-global-voice/spec.md).",
               "who_uses_it": "Desktop users who prefer speaking to typing; phone users reaching voice mode from the home screen.",
               "problems_solved": [
                 "Opening AGI and clicking the microphone before speaking.",
-                "Typing the spoken text into another app by hand (macOS, when the setting is on)."
+                "Typing the spoken text into another app by hand (macOS, with Quick Write on)."
               ],
               "use_cases": [
                 "Press the key over a browser, say a question, press again, and the text lands in the Quick Ask composer.",
-                "With 'Dictate into the app you are using' on, dictate an email sentence straight into the mail app.",
+                "With Quick Write on, dictate an email sentence straight into the mail app.",
                 "On the phone, tap Voice on the home-screen widget to start voice mode.",
                 "Press the key while the main window is hidden: Quick Ask opens and starts listening."
               ]
             },
             "user_experience": {
               "where_to_find_it": [
-                "Desktop: key default 'Alt+Shift+V' (packages/contracts/local-runtime/src/host-bridge.ts:166); tray item 'Dictation' (F109-01); settings row 'Voice shortcut': 'Speak to AGI from anywhere on your desktop.' and row 'Dictate into the app you are using' with its hint (apps/web/features/desktop-host/components/DesktopSettingsSection.tsx:57-59,114-117).",
-                "Dictation bar page: /quick-ask/dictate (apps/web/app/quick-ask/dictate/page.tsx).",
+                "Desktop: key default 'Alt+Shift+V' (packages/contracts/local-runtime/src/host-bridge.ts); tray item 'Dictation' (F109-01); settings row 'Voice shortcut': 'Speak to AGI from anywhere on your desktop.'; Quick Write has its own group in Settings, Desktop app (F049-10).",
                 "Mobile: widget button 'Voice', Android launcher shortcut 'voice', or link agiworkforce://intent/voice (see F109-05); Settings, Quick Access (apps/mobile/src/features/settings/index.tsx:715).",
                 "Chrome: none (brief: missing)."
               ],
               "prerequisites": [
-                "Dictation must be on in settings: 'Dictation is off. Turn it on in Settings > Voice, then press the shortcut again.' (apps/web/features/desktop-host/components/DictationBar.tsx).",
+                "Dictation into the composer needs the Dictation switch in the Voice settings.",
                 "Microphone permission for the page [inferred].",
-                "Dictate-into-other-apps: the user confirms a prompt and macOS Accessibility is requested (apps/desktop/electron/main.ts:2251-2257); the app-in-front lookup uses the macOS helper [inferred from computerUseService.ts:226-235,340]."
+                "Into other apps: Quick Write turned on, with macOS Accessibility and Microphone (F049-10)."
               ],
               "screens_and_controls": [
                 "Composer microphone state (shared with the button).",
-                "Dictation bar: waveform strip with Cancel, Stop, Send, Retry (DictationBar.tsx:98-110).",
+                "The Quick Write panel over another app (apps/web/features/desktop-host/components/QuickWritePanel.tsx).",
                 "Mobile voice screen (apps/mobile/app/(app)/voice.tsx)."
               ],
               "journey": [
                 "Press the key.",
-                "If another app is in front and the setting is on, a bar opens over that app and starts recording (dictationElsewhere.ts:140-172).",
+                "If another app is in front and Quick Write is on, its panel opens and records.",
                 "Otherwise the composer of Quick Ask or the main window is focused and capture toggles (voiceDictation.ts:70-77).",
                 "Press again to stop; the page transcribes and the text lands in the composer, or is typed into the app in front once.",
-                "Text is typed only if that app is still in front and not asking for a password; otherwise it is copied with a notice (dictationElsewhere.ts:174-196)."
+                "Over another app the text goes in only if that app is still in front and may be typed into; otherwise it is copied and the panel says why (apps/desktop/electron/quickWrite/session.ts, insert)."
               ],
               "feedback_and_outputs": [
                 "Composer shows recording, transcribing and transcript states.",
-                "Notification 'Dictation copied' with the reason when text is copied instead of typed (dictationElsewhere.ts:119-123).",
+                "The Quick Write panel says 'Copied.' and the reason when text is not typed (apps/web/features/desktop-host/lib/quick-write-view.ts).",
                 "Notification 'Opening Desktop': 'Press the dictation shortcut again once the window is open.' only when no live window can be raised (voiceDictation.ts:10-11,62-68).",
                 "Allowance message when voice minutes are used up (usageLimited from use-dictation.ts:303-306)."
               ],
               "settings": [
                 "voiceShortcut (default Alt+Shift+V).",
-                "dictateIntoFocusedApp preference.",
+                "dictateIntoFocusedApp, the Quick Write switch.",
                 "dictationEnabled in web settings, 'Settings > Voice'.",
-                "Session limit 10 minutes for the bar (dictationElsewhere.ts:51)."
+                "Quick Write records for five minutes at most in one press (packages/contracts/local-runtime/src/quick-write.ts)."
               ]
             },
             "current_implementation": {
@@ -133044,12 +133042,12 @@
                 "Composer receives it through useDesktopVoiceHotkey (apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts:12-20; ChatComposerNew.tsx:2103-2106).",
                 "A hidden Quick Ask interrupts capture (ChatComposerNew.tsx:2107-2110).",
                 "Telemetry events for ok, refused and failed (voiceDictation.ts:65,73,77).",
-                "Dictate-elsewhere: typed once, into the same app, never into a secure field or password agent, line breaks become spaces (dictationElsewhere.ts:14-18,54-71,174-196).",
+                "Quick Write: typed once, into the same app, never into a secure field, a password manager or a terminal (apps/desktop/electron/quickWrite/session.ts). One live run was seen, on macOS on 2026-12-26: hold Right Control, speech recognised on the Mac, words typed into TextEdit in under a second, clipboard unchanged. Every other journey is implemented and tested, not seen running.",
                 "Mobile: link 'voice' opens /(app)/voice when on-device recognition is guaranteed, else the chat tab (apps/mobile/app/_layout.tsx:219-224; apps/mobile/src/features/voice/services/voiceInput.ts:291-293)."
               ],
               "incomplete": [
-                "The Desktop transcription path calls a server endpoint, so it needs network and account; no local transcription path was found on this route (apps/web/features/chat/stores/voice-input-store.ts:16,231).",
-                "Hold-to-talk is not available; the press toggles (doc: docs/specs/desktop-global-voice/spec.md)."
+                "Dictation into the composer calls a server endpoint, so it needs network and account (apps/web/features/chat/stores/voice-input-store.ts). Quick Write can recognise speech on the Mac (F049-10).",
+                "Holding a key to talk works on macOS only."
               ],
               "disconnected_or_disabled": [
                 "Tauri system dictation is a compile-time false on every OS (doc: docs/specs/desktop-global-voice/spec.md 'Release gates'); flaw row DESKTOP-SYSTEM-DICTATION-UNWIRED-01 (doc: audit/registers/known-flaws.md:235)."
@@ -133083,17 +133081,16 @@
                 "Press the key with the main window visible: the composer focuses and recording starts; press again and a transcript appears.",
                 "Press the key with Quick Ask open: capture happens in the panel and the panel stays open.",
                 "Press the key with the main window hidden: Quick Ask is raised and recording starts.",
-                "With the dictate-elsewhere setting on and another app in front, a bar opens and the text is typed once into that app.",
-                "In a password prompt the text is copied and a notice explains it.",
-                "With dictation off in settings the bar or composer says it is off.",
+                "With Quick Write on and another app in front, its panel opens and the text is put into that app once.",
+                "Over a macOS sign-in prompt nothing is recorded and a notification explains it.",
+                "With dictation off in settings the composer says it is off.",
                 "On a phone, tapping the widget Voice button opens the voice screen (chat tab on Android below API 33)."
               ],
               "inferred": [
-                "The doc table's 'No window at all' row is practically unreachable because surfaceQuickAsk always returns a window [inferred from voiceDictation.ts:44]."
+                "With no window at all a press raises Quick Ask, because surfaceQuickAsk always returns a window [inferred from voiceDictation.ts:44]."
               ],
               "proposed": [
-                "[proposed] Update docs/specs/desktop-global-voice/spec.md and docs/decisions/wire-or-cut.md:706, which still say the panel has no preload.",
-                "[proposed] Offer a Local-mode transcription path or state plainly that it needs the cloud."
+                "[proposed] Offer speech recognised on the computer in the composer too, as Quick Write has."
               ]
             },
             "implementation_map": [
@@ -133107,19 +133104,13 @@
                 "kind": "service",
                 "name": "dictateFromShortcut",
                 "path": "apps/desktop/electron/main.ts",
-                "role": "Tries dictate-elsewhere first when on or listening (lines 1921-1930)."
+                "role": "Tries Quick Write first, then this app."
               },
               {
                 "kind": "service",
-                "name": "createDictationElsewhere",
-                "path": "apps/desktop/electron/dictationElsewhere.ts",
-                "role": "Guards and types text into the app in front."
-              },
-              {
-                "kind": "service",
-                "name": "openDictationBar",
-                "path": "apps/desktop/electron/dictationBar.ts",
-                "role": "The small bar window."
+                "name": "Quick Write",
+                "path": "apps/desktop/electron/quickWrite/service.ts",
+                "role": "toggle: starts or ends a dictation in the app in front; the whole map is in F049-10."
               },
               {
                 "kind": "service",
@@ -133138,12 +133129,6 @@
                 "name": "useDesktopVoiceHotkey",
                 "path": "apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts",
                 "role": "Page hook receiving the toggle."
-              },
-              {
-                "kind": "component",
-                "name": "DictationBar",
-                "path": "apps/web/features/desktop-host/components/DictationBar.tsx",
-                "role": "The bar's page UI."
               },
               {
                 "kind": "hook",
@@ -133176,12 +133161,6 @@
                 "role": "Calls the hook (lines 2103-2110)."
               },
               {
-                "kind": "screen",
-                "name": "/quick-ask/dictate",
-                "path": "apps/web/app/quick-ask/dictate/page.tsx",
-                "role": "Hosts the dictation bar."
-              },
-              {
                 "kind": "service",
                 "name": "openIntentLink voice case",
                 "path": "apps/mobile/app/_layout.tsx",
@@ -133207,15 +133186,9 @@
               },
               {
                 "kind": "test",
-                "name": "dictationElsewhere tests",
-                "path": "apps/desktop/electron/__tests__/dictationElsewhere.test.ts",
-                "role": "Typing guards."
-              },
-              {
-                "kind": "test",
-                "name": "DictationBar tests",
-                "path": "apps/web/features/desktop-host/__tests__/DictationBar.test.tsx",
-                "role": "Bar page behaviour."
+                "name": "Quick Write session tests",
+                "path": "apps/desktop/electron/__tests__/quickWriteSession.test.ts",
+                "role": "Where text may go."
               }
             ],
             "execution_and_data_flow": {
@@ -133246,9 +133219,9 @@
                   "evidence": "apps/web/app/api/voice/transcribe/route.ts:19-27; apps/web/app/api/llm/v1/audio/transcriptions/route.ts:294-295,398-416,495-509,574-601"
                 },
                 {
-                  "what_happens": "Text returns to the composer, or to the shell, which types it into the app in front once.",
+                  "what_happens": "Text returns to the composer, or to the shell, which puts it into the app in front once.",
                   "runs_on": "device",
-                  "evidence": "apps/desktop/electron/dictationElsewhere.ts:174-196"
+                  "evidence": "apps/desktop/electron/quickWrite/session.ts, insert"
                 }
               ],
               "data": [
@@ -133277,11 +133250,11 @@
               "account": "Desktop: signed-in account needed for the hosted page and for transcription. Mobile: voice screen is in the (app) area; sign-in need for Local mode was not traced.",
               "permissions": "Microphone; macOS Accessibility for typing into other apps (main.ts:2256); the app-in-front lookup depends on the macOS helper [inferred].",
               "subscription": "Voice minutes are metered per plan with a free allowance (apps/web/app/api/llm/v1/audio/transcriptions/route.ts:594-601). Exact per-plan numbers: unknown (not read).",
-              "limits_and_metering": "Rate limit 'audio-transcription' (route.ts:294); 25 MB per file (route.ts:398); 10-minute bar session (dictationElsewhere.ts:51); voice_minutes allowance.",
+              "limits_and_metering": "Rate limit 'audio-transcription' (route.ts:294); 25 MB per file (route.ts:398); five minutes a press in Quick Write; voice_minutes allowance.",
               "flags": "DICTATION_CAPABILITY kill switch (apps/web/app/api/voice/transcribe/route.ts:19-26); dictationEnabled setting; dictateIntoFocusedApp preference.",
               "model_compatibility": "Speech-to-text model only; the slot must be an OpenAI STT model.",
               "provider_restrictions": "The user's privacy setting can refuse the provider: 'Voice transcription uses a provider that may train on what you send...' (transcriptions/route.ts:506-515).",
-              "local_mode": "Desktop: this path posts to the server, so it needs the cloud; no local alternative found on this route (unknown for other desktop paths). Mobile: recognition is on the device, with a refusal rather than a quiet switch to server recognition (voiceInput.ts:306-311)."
+              "local_mode": "Desktop: dictation into the composer posts to the server. Quick Write recognises speech on the Mac when macOS can. Mobile: recognition is on the device, with a refusal rather than a quiet switch to server recognition (voiceInput.ts:306-311)."
             },
             "states_and_edge_cases": [
               {
@@ -133301,8 +133274,8 @@
               },
               {
                 "state": "Dictation switched off in settings",
-                "behaviour": "Bar shows the off message",
-                "evidence": "DictationBar.tsx"
+                "behaviour": "The composer does not record",
+                "evidence": "use-dictation.ts"
               },
               {
                 "state": "Voice allowance exhausted",
@@ -133311,13 +133284,13 @@
               },
               {
                 "state": "App in front changed before typing",
-                "behaviour": "Copied to clipboard with a notice",
-                "evidence": "dictationElsewhere.ts:174-196"
+                "behaviour": "Copied, and the panel says so",
+                "evidence": "apps/desktop/electron/quickWrite/session.ts, insert"
               },
               {
-                "state": "Bar runs over 10 minutes",
-                "behaviour": "Closed or text copied",
-                "evidence": "dictationElsewhere.ts:51,140-144,176-179"
+                "state": "Quick Write dictation reaches five minutes",
+                "behaviour": "It ends by itself and its words are kept",
+                "evidence": "apps/desktop/electron/quickWrite/session.ts, finishRecording"
               },
               {
                 "state": "Android below API 33 on voice link",
@@ -133342,12 +133315,12 @@
                   "covers": "Routing to main window, Quick Ask, hidden or minimised window, destroyed windows."
                 },
                 {
-                  "path": "apps/desktop/electron/__tests__/dictationElsewhere.test.ts",
-                  "covers": "Typing guards and outcomes."
+                  "path": "apps/desktop/electron/__tests__/quickWriteSession.test.ts",
+                  "covers": "Where Quick Write text goes."
                 },
                 {
-                  "path": "apps/web/features/desktop-host/__tests__/DictationBar.test.tsx",
-                  "covers": "Dictation bar page."
+                  "path": "apps/web/features/desktop-host/__tests__/QuickWritePanel.test.tsx",
+                  "covers": "The Quick Write panel."
                 },
                 {
                   "path": "apps/web/features/desktop-host/__tests__/DesktopWindowHidden.test.tsx",
@@ -133391,16 +133364,16 @@
                 {
                   "name": "Dictate into another app",
                   "steps": [
-                    "Turn on 'Dictate into the app you are using', focus a text editor, press, speak, press."
+                    "Turn on Quick Write, focus a text editor, press, speak, press."
                   ],
-                  "expected": "Text typed once into the editor."
+                  "expected": "Text put into the editor once."
                 },
                 {
                   "name": "Password prompt",
                   "steps": [
-                    "Bring a password prompt in front and repeat."
+                    "Bring a macOS password prompt in front and press."
                   ],
-                  "expected": "Text copied with a notice, nothing typed."
+                  "expected": "Nothing is recorded; a notification says Quick Write is off here."
                 },
                 {
                   "name": "Phone widget voice",
@@ -133412,17 +133385,11 @@
               ],
               "diagnostics": [
                 "Telemetry domain voice_shortcut with outcomes ok, refused, failed (voiceDictation.ts:65,73,77).",
-                "Console '[dictation] the app in front could not be read' (main.ts:1925).",
+                "Console warnings that begin with '[quick-write]'.",
                 "Route errors from /api/voice/transcribe including quota and rate limit."
               ]
             },
             "gaps": [
-              {
-                "gap": "Docs say the Quick Ask panel has no preload and that no window means a tray-open notice; code now attaches the preload and surfaces Quick Ask",
-                "affects": "Engineers and testers reading docs",
-                "evidence": "docs/specs/desktop-global-voice/spec.md; docs/decisions/wire-or-cut.md:706 versus apps/desktop/electron/voiceDictation.ts:51-57",
-                "work_needed": "Correct both documents."
-              },
               {
                 "gap": "Mobile has no system-level dictation start; only a widget or shortcut opens the voice screen",
                 "affects": "Mobile users",
@@ -133430,10 +133397,10 @@
                 "work_needed": "Product decision on a Siri or hardware path."
               },
               {
-                "gap": "Desktop dictation needs cloud transcription; no Local path found",
-                "affects": "Local-mode desktop users",
-                "evidence": "apps/web/features/chat/stores/voice-input-store.ts:231",
-                "work_needed": "Establish and document Local behaviour."
+                "gap": "Dictation into the desktop message box needs cloud transcription; only Quick Write can recognise speech on the Mac",
+                "affects": "Desktop users offline",
+                "evidence": "apps/web/features/chat/stores/voice-input-store.ts",
+                "work_needed": "Offer the same choice for the message box."
               },
               {
                 "gap": "Chrome has no global dictation",
@@ -133470,8 +133437,8 @@
               },
               {
                 "rel": "implemented_by",
-                "to": "file:apps/desktop/electron/dictationElsewhere.ts",
-                "evidence": "dictationElsewhere.ts:89-170"
+                "to": "file:apps/desktop/electron/quickWrite/service.ts",
+                "evidence": "toggle"
               },
               {
                 "rel": "exposes_api",
@@ -133515,13 +133482,13 @@
               },
               {
                 "rel": "tested_by",
-                "to": "test:apps/desktop/electron/__tests__/dictationElsewhere.test.ts",
+                "to": "test:apps/desktop/electron/__tests__/quickWriteSession.test.ts",
                 "evidence": "file exists"
               },
               {
-                "rel": "blocked_by",
-                "to": "mode:local",
-                "evidence": "no local transcription path found on the desktop route"
+                "rel": "depends_on",
+                "to": "F049-10",
+                "evidence": "Quick Write takes the press when it is on"
               },
               {
                 "rel": "configured_by",
@@ -133531,11 +133498,10 @@
             ],
             "unknowns": [
               "Per-plan voice-minute allowances.",
-              "Whether the Electron desktop has any local transcription route.",
-              "Whether the dictate-elsewhere path works off macOS (helper is macOS only).",
               "Whether telemetry events sync to a server.",
               "Sign-in needs of the mobile voice screen in Local mode."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F109-05",
@@ -137205,9 +137171,9 @@
               "Spatial/XR interface",
               "Chat in Slack"
             ],
-            "summary": "A group of ways to reach AGI from outside the main apps. Slack is built in code: a signed event receiver and an assistant that answers direct messages and mentions, but it needs owner setup. Lock-screen widget, selected-text rewrite, phone calls, other messengers, wearables and spatial interfaces were not found in code.",
+            "summary": "A group of ways to reach AGI from outside the main apps. Rewriting selected text in any app is built in AGI Desktop on macOS, as part of Quick Write. Slack is built in code: a signed event receiver and an assistant that answers direct messages and mentions, but it needs owner setup. Lock-screen widget, phone calls, other messengers, wearables and spatial interfaces were not found in code.",
             "purpose": {
-              "what_it_does": "Slack: after a workspace installs the AGI app and a person links their account, AGI answers direct messages and channel mentions in Slack on that person's plan (apps/web/lib/slack/slack-assistant.ts:420-449; apps/web/db/neon/0330_slack_app.sql header). The other channels do nothing today.",
+              "what_it_does": "Slack: after a workspace installs the AGI app and a person links their account, AGI answers direct messages and channel mentions in Slack on that person's plan (apps/web/lib/slack/slack-assistant.ts:420-449; apps/web/db/neon/0330_slack_app.sql header). Selected text in any Mac app can be changed with Quick Write (F049-10). The other channels do nothing today.",
               "why_it_exists": "People want AGI where they already work or with hands free, as the leading assistants offer. The brief lists these as ambient extensions (doc: knowledge-base/data/area-briefs/109-optional-native-and-ambient-extensions.md, S109.02, S109.08, S109.12, S109.15, S109.16, S109.17).",
               "who_uses_it": "Slack: team members on plans that include 'Chat in Slack' (pro, max, max_15x, team, team_premium, enterprise). Others: nobody yet.",
               "problems_solved": [
@@ -137225,7 +137191,8 @@
                 "Web: Settings, section 'Slack' (apps/web/features/settings/sections/SlackSection.tsx; apps/web/features/settings/lib/web-settings-sections.ts:39). The owner installs from there; each person then links their Slack account through /slack/link (apps/web/lib/slack/slack-config.ts:30-31).",
                 "Slack itself: direct message the AGI app or mention it in a channel.",
                 "Mobile, desktop, CLI, VS Code, Chrome: no Slack screen found.",
-                "Lock screen: an iOS 18 control named 'Open AGI Mobile' says in its description that it can be placed on the Lock Screen, Control Center or Action Button (apps/mobile/native/ios/AGIWidgets/AGIWidgets.swift:90-99). It opens the app; whether it works on a locked phone is unknown."
+                "Lock screen: an iOS 18 control named 'Open AGI Mobile' says in its description that it can be placed on the Lock Screen, Control Center or Action Button (apps/mobile/native/ios/AGIWidgets/AGIWidgets.swift:90-99). It opens the app; whether it works on a locked phone is unknown.",
+                "Desktop on macOS: Quick Write, the Speak or Type key held over selected text (F049-10)."
               ],
               "prerequisites": [
                 "Slack: Slack app created and configured by the owner; signing secret, client id and client secret set; NEXT_PUBLIC_APP_URL set to a secure origin; connector token storage available (apps/web/lib/slack/slack-config.ts:62-70).",
@@ -137259,7 +137226,8 @@
                 "Install, OAuth callback, account link, runs approval and channel policy routes exist under apps/web/app/api/slack.",
                 "Answers run through managed cloud routing with plan and compute checks (apps/web/lib/slack/slack-assistant-turn.ts:334-437).",
                 "Tables slack_installations, slack_link_requests, slack_account_links, slack_assistant_runs, slack_channel_policies (apps/web/db/neon/0330_slack_app.sql:31-140; 0374_slack_channel_policy_and_agent_credit_cap.sql:28).",
-                "Nine test files in apps/web/lib/slack plus route tests exist."
+                "Nine test files in apps/web/lib/slack plus route tests exist.",
+                "Selected-text rewrite (S109.08): Quick Write replaces the selection of the app in front with the result (apps/desktop/electron/quickWrite/session.ts, readSelection and insert). Implemented and tested, not seen running."
               ],
               "incomplete": [
                 "Setup depends on the owner: Slack app creation, secrets and applying migrations (brief; docs/runbooks/connector-oauth-apps.md:296-320).",
@@ -137273,7 +137241,6 @@
               ],
               "not_available": [
                 "Lock-screen widget (S109.02): no code found beyond the iOS control noted above.",
-                "Selected-text rewrite shortcut (S109.08): none found in Desktop; the 'selected_text' matches in desktop code belong to agentic event handling in the Tauri build, not a rewrite shortcut (apps/desktop/src/hooks/useAgenticEvents.ts:396).",
                 "Wearable voice (S109.12), telephone access (S109.15), spatial or XR (S109.17): no code found in desktop, mobile or web.",
                 "Other messaging platforms (Teams, WhatsApp, Telegram): not found."
               ]
@@ -137447,6 +137414,12 @@
                 "name": "Slack route tests",
                 "path": "apps/web/app/api/slack/__tests__/route.test.ts",
                 "role": "Slack API route (by name; also install, link, callback, installations tests)."
+              },
+              {
+                "kind": "service",
+                "name": "Quick Write session",
+                "path": "apps/desktop/electron/quickWrite/session.ts",
+                "role": "Selected-text rewrite in any app; the whole map is in F049-10."
               }
             ],
             "execution_and_data_flow": {
@@ -137610,6 +137583,10 @@
                 {
                   "path": "apps/web/features/settings/sections/SlackSection.lifetime.test.tsx",
                   "covers": "Settings section (by name)."
+                },
+                {
+                  "path": "apps/desktop/electron/__tests__/quickWriteSession.test.ts",
+                  "covers": "Quick Write replaces a selection."
                 }
               ],
               "scenarios": [
@@ -137654,7 +137631,7 @@
                 {
                   "name": "Absence check",
                   "steps": [
-                    "Search the apps for lock-screen widget, selected-text shortcut, wearable, phone number and XR entries."
+                    "Search the apps for lock-screen widget, wearable, phone number and XR entries."
                   ],
                   "expected": "None reachable."
                 }
@@ -137684,9 +137661,9 @@
                 "work_needed": "Product decision and build."
               },
               {
-                "gap": "No lock-screen widget, selected-text rewrite, wearable voice, telephone or spatial interface.",
+                "gap": "No lock-screen widget, wearable voice, telephone or spatial interface.",
                 "affects": "Mobile and Desktop users.",
-                "evidence": "area brief S109.02, S109.08, S109.12, S109.15, S109.17",
+                "evidence": "S109.02, S109.12, S109.15, S109.17",
                 "work_needed": "Product decision and build; the iOS 18 control is a starting point for the lock screen."
               },
               {
@@ -137784,6 +137761,11 @@
                 "rel": "depends_on",
                 "to": "SYS-model-catalog-and-routing",
                 "evidence": "Managed route admission in slack-assistant-turn.ts:334"
+              },
+              {
+                "rel": "depends_on",
+                "to": "F049-10",
+                "evidence": "Selected-text rewrite is Quick Write."
               }
             ],
             "unknowns": [
@@ -137791,9 +137773,9 @@
               "Whether migrations 0330 to 0385 are applied in production.",
               "Whether the iOS 18 control works from a locked phone.",
               "Whether the Slack answer path honours the person's chosen model or only the plan default.",
-              "Contents of the Slack test files were not opened.",
-              "Whether Desktop has any hidden selected-text rewrite code in the internal Tauri build beyond the agentic event matches."
-            ]
+              "Contents of the Slack test files were not opened."
+            ],
+            "corrected_on": "2026-12-26"
           }
         ]
       },

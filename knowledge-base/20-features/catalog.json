@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-27",
- "built_at_commit": "2cba0a4d10",
+ "built_at_commit": "3088c54dd3",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -36672,16 +36672,18 @@
    "id": "F049-10",
    "name": "Desktop dictation into other apps",
    "aliases": [
-    "Dictate into the app you are using",
+    "Quick Write",
+    "AGI Quick Write",
+    "Write anywhere",
+    "Hold to dictate",
+    "Dictate into other apps",
     "System-wide dictation",
     "Global dictation",
-    "Dictation bar",
     "dictateIntoFocusedApp",
-    "Dictate into other apps",
     "S49.28",
     "DESKTOP-SYSTEM-DICTATION-UNWIRED-01"
    ],
-   "description": "On the Mac desktop app, when switched on, the dictation shortcut opens a small floating bar over the app in front. You speak, press the shortcut again, and the text is typed into that app. It never types into password prompts, and falls back to the clipboard with a notice. Off by default; macOS only.",
+   "description": "Quick Write in AGI Desktop on the Mac: hold a key in any app, speak and let go, and the words are typed there, cleaned up when that is on. The same feature writes or edits text on request. It is off until the person turns it on, works on macOS only, and never types into password fields, password managers or terminals.",
    "area": "49",
    "area_title": "Dictation, transcription, and recording",
    "implementation": {
@@ -36737,14 +36739,15 @@
     "Spoken rewrite",
     "Voice rewrite of selected text",
     "Speak an instruction to rewrite selected text",
-    "S49.29"
+    "S49.29",
+    "Quick Write"
    ],
-   "description": "Would let a person select text, then speak an instruction such as 'make this shorter' to rewrite it. It is not built in any app. Nearby pieces exist but are different: dictation cleanup of spoken text, voice-command detection, and a typed rewrite of selected page text in the Chrome extension.",
+   "description": "Select text and speak an instruction such as 'make this shorter' to have it rewritten. AGI Desktop on the Mac has it in Quick Write, in any app. No other app has it. Nearby pieces are different: clean-up of dictated text, voice-command detection, and a typed rewrite of selected page text in the Chrome extension.",
    "area": "49",
    "area_title": "Dictation, transcription, and recording",
    "implementation": {
     "web": "missing",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -36753,7 +36756,7 @@
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
     "web": "missing",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -36763,7 +36766,7 @@
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "missing",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -36771,13 +36774,15 @@
    },
    "verification": {
     "web": "n/a",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "available_on": [],
+   "available_on": [
+    "desktop"
+   ],
    "requirement_items": [
     "S49.29"
    ],
@@ -52476,7 +52481,7 @@
     "Developer settings",
     "Native application context",
     "Cross-application dictation",
-    "Dictate into the app you are using",
+    "Quick Write",
     "Local model management",
     "S70.16",
     "S70.17",
@@ -52484,7 +52489,7 @@
     "S70.20",
     "S70.23"
    ],
-   "description": "Five brief items that the brief says are not applicable or missing on desktop. The code differs for three: local MCP servers and cross-app dictation exist and are connected on macOS, and active-app reading exists only inside computer use and dictation. Local model management exists in the web page but the desktop shell refuses it. No local agent daemon was found.",
+   "description": "Five items that the brief says are not applicable or missing on desktop. The code differs for four: local MCP servers run for coding sessions, Quick Write dictates and writes into other apps on macOS, and it reads the selection or, when allowed, the window in front for its own requests. Local model management exists in the web page but the desktop shell refuses it. No local agent daemon was found.",
    "area": "70",
    "area_title": "Desktop application",
    "implementation": {
@@ -52498,24 +52503,13 @@
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
     "web": "n/a",
-    "desktop": "missing",
+    "desktop": "partial",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "existence_disagrees_with_ledger_on": [
-    "desktop"
-   ],
-   "existence_resolution": {
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "n/a",
@@ -52527,7 +52521,7 @@
    },
    "verification": {
     "web": "n/a",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -76613,12 +76607,11 @@
     "Global dictation",
     "Dictation shortcut",
     "Voice shortcut",
-    "Dictate into the app you are using",
-    "Dictation bar",
     "S109.07",
-    "onVoiceHotkey"
+    "onVoiceHotkey",
+    "Quick Write"
    ],
-   "description": "On AGI Desktop, a global key starts and stops dictation from any app: it speaks into Quick Ask or the main window composer, or, if switched on, into the app in front. On mobile the only established route is a widget or shortcut that opens the in-app voice screen. Chrome has none.",
+   "description": "On AGI Desktop a global key starts and stops dictation from any app: into Quick Ask or the main window composer, or, with Quick Write on (macOS), into the app in front, where a key can also be held to talk. On mobile the only established route is a widget or shortcut that opens the in-app voice screen. Chrome has none.",
    "area": "109",
    "area_title": "Optional native and ambient extensions",
    "implementation": {
@@ -77119,12 +77112,12 @@
     "Spatial/XR interface",
     "Chat in Slack"
    ],
-   "description": "A group of ways to reach AGI from outside the main apps. Slack is built in code: a signed event receiver and an assistant that answers direct messages and mentions, but it needs owner setup. Lock-screen widget, selected-text rewrite, phone calls, other messengers, wearables and spatial interfaces were not found in code.",
+   "description": "A group of ways to reach AGI from outside the main apps. Rewriting selected text in any app is built in AGI Desktop on macOS, as part of Quick Write. Slack is built in code: a signed event receiver and an assistant that answers direct messages and mentions, but it needs owner setup. Lock-screen widget, phone calls, other messengers, wearables and spatial interfaces were not found in code.",
    "area": "109",
    "area_title": "Optional native and ambient extensions",
    "implementation": {
     "web": "partial",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
@@ -77133,17 +77126,19 @@
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
     "web": "partial",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
    "existence_disagrees_with_ledger_on": [],
-   "page_lists_unfinished_parts_on": [],
+   "page_lists_unfinished_parts_on": [
+    "desktop"
+   ],
    "implementation_page_reading": {
     "web": "partial",
-    "desktop": "missing",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
@@ -77151,14 +77146,15 @@
    },
    "verification": {
     "web": "not seen by a person",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
    "available_on": [
-    "web"
+    "web",
+    "desktop"
    ],
    "requirement_items": [
     "S109.02",
@@ -78101,9 +78097,9 @@
  ],
  "existence_review": {
   "reviewed_on": "2026-12-05",
-  "ledger_cases_before": 266,
+  "ledger_cases_before": 265,
   "closed": 60,
-  "open": 206,
+  "open": 205,
   "by_class": {
    "spot-check-page-right": 14,
    "spot-check-ledger-right": 5,
@@ -78116,7 +78112,7 @@
    "ledger-states-no-reason": 1,
    "unresolved-evidence-partly-found": 28,
    "ledger-strings-present-unread": 39,
-   "page-cites-existing-code": 134
+   "page-cites-existing-code": 133
   },
   "ledger_unverified_cells": {
    "total": 87,

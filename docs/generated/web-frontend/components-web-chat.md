@@ -898,11 +898,11 @@ Built from: `OfficialConnectorLogo`.
 
 ### DictationStrip
 
-File: [`DictationStrip.tsx`](../../../apps/web/features/chat/components/Composer/DictationStrip.tsx). Imported by 4 files of the web app. Tested in `DictationStrip.test.tsx`.
+File: [`DictationStrip.tsx`](../../../apps/web/features/chat/components/Composer/DictationStrip.tsx). Imported by 3 files of the web app. Tested in `DictationStrip.test.tsx`.
 
-Used in: `features/chat/components/Composer/ChatComposerNew.tsx`, `features/code/components/CodeComposer.tsx`, `features/desktop-host/components/DictationBar.tsx`, `features/remote-dispatch/components/RemoteComputerPage.tsx`.
+Used in: `features/chat/components/Composer/ChatComposerNew.tsx`, `features/code/components/CodeComposer.tsx`, `features/remote-dispatch/components/RemoteComputerPage.tsx`.
 
-Shown on: 29 pages (3 account, 26 chat).
+Shown on: 28 pages (3 account, 25 chat).
 
 Built from: `SendButton`, `Spinner`.
 
@@ -1145,7 +1145,7 @@ File: [`SendButton.tsx`](../../../apps/web/features/chat/components/Composer/Sen
 
 Used in: `features/chat/components/Composer/ChatComposerNew.tsx`, `features/chat/components/Composer/DictationStrip.tsx`, `features/chat/components/Voice/VoiceComposer.tsx`, `features/chat/guest/GuestChat.tsx` and 3 more.
 
-Shown on: 30 pages (4 account, 26 chat).
+Shown on: 29 pages (4 account, 25 chat).
 
 Built from: `Spinner`; the hook `useUiTranslation`.
 

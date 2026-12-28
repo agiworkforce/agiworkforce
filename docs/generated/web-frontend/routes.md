@@ -172,7 +172,7 @@ Entries: [routes-chat.md](routes-chat.md).
 | [`/chat/study`](routes-chat.md#page-chat-study) | Study | Yes | Seen |
 | [`/quick-ask`](routes-chat.md#page-quick-ask) | Quick ask | Yes | Seen |
 | [`/quick-ask/[sessionId]`](routes-chat.md#page-quick-ask-sessionId) | Quick ask, a chat | Yes | Seen |
-| [`/quick-ask/dictate`](routes-chat.md#page-quick-ask-dictate) | Dictation bar | Yes | Seen |
+| [`/quick-ask/write`](routes-chat.md#page-quick-ask-write) | Quick Write panel | Yes | Read |
 | [`/share/[token]`](routes-chat.md#page-share-token) | Shared chat | No | Read |
 | [`/share/schedules/[token]`](routes-chat.md#page-share-schedules-token) | Shared schedule | No | Read |
 | [`/shared-artifact/[token]`](routes-chat.md#page-shared-artifact-token) | Published artifact | To finish | Read |

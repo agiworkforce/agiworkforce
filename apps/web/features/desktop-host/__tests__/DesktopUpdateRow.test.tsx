@@ -54,6 +54,25 @@ describe('DesktopUpdateRow', () => {
     expect(screen.getByRole('status')).not.toHaveTextContent('downloading');
   });
 
+  it('says why a newer version is not downloading on a low-data network', async () => {
+    installHost({
+      checkForUpdate: async () => ({
+        available: true,
+        currentVersion: '1.2.0',
+        version: '1.3.0',
+        downloadUrl: '',
+        waitingForNetwork: true,
+      }),
+    });
+    render(<DesktopUpdateRow />);
+    await userEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent('Version 1.3.0 is available.');
+    expect(status).toHaveTextContent('waits for another network');
+    expect(screen.getByRole('button', { name: 'Download installer' })).toBeEnabled();
+  });
+
   it('shows why a check did not complete, and nothing about a version', async () => {
     const failure = `${PRODUCT_NAMES.desktop} could not reach the update service in time.`;
     installHost({

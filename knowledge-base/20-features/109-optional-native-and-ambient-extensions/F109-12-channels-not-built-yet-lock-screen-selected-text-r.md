@@ -4,19 +4,20 @@ type: "feature"
 title: "Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial)"
 aliases: ["Ambient channels not built", "Lock-screen widget", "Selected-text rewrite", "Telephone access", "AGI in Slack", "Messaging-platform access", "Wearable voice", "Spatial/XR interface", "Chat in Slack"]
 area: "109 Optional native and ambient extensions"
-available_on: ["web"]
-implementation: {web: "partial", desktop: "missing", mobile: "missing", cli: "n/a", vscode: "n/a", chrome: "n/a"}
-verification: {web: "not seen by a person", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+available_on: ["web", "desktop"]
+implementation: {web: "partial", desktop: "built", mobile: "missing", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S109.02", "S109.08", "S109.12", "S109.15", "S109.16", "S109.17"]
 depends_on: ["surface:web", "surface:mobile", "surface:desktop", "mode:cloud", "plan:pro", "plan:max", "plan:team", "plan:enterprise", "api:POST /api/webhooks/slack", "table:slack_installations", "table:slack_account_links", "table:slack_assistant_runs", "table:slack_channel_policies", "SYS-connectors-plugins-and-skills", "SYS-subscriptions-entitlements-and-usage", "SYS-authentication-and-identity", "SYS-data-model-and-migrations", "SYS-agents-tools-and-automation", "SYS-model-catalog-and-routing", "SYS-security-and-privacy", "SYS-voice-and-media"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F109-12 Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial)
 
-A group of ways to reach AGI from outside the main apps. Slack is built in code: a signed event receiver and an assistant that answers direct messages and mentions, but it needs owner setup. Lock-screen widget, selected-text rewrite, phone calls, other messengers, wearables and spatial interfaces were not found in code.
+A group of ways to reach AGI from outside the main apps. Rewriting selected text in any app is built in AGI Desktop on macOS, as part of Quick Write. Slack is built in code: a signed event receiver and an assistant that answers direct messages and mentions, but it needs owner setup. Lock-screen widget, phone calls, other messengers, wearables and spatial interfaces were not found in code.
 
 Area: [109. Optional native and ambient extensions](README.md). Requirement items: [S109.02](../../10-requirements/capabilities/109-optional-native-and-ambient-extensions.md#s10902), [S109.08](../../10-requirements/capabilities/109-optional-native-and-ambient-extensions.md#s10908), [S109.12](../../10-requirements/capabilities/109-optional-native-and-ambient-extensions.md#s10912), [S109.15](../../10-requirements/capabilities/109-optional-native-and-ambient-extensions.md#s10915), [S109.16](../../10-requirements/capabilities/109-optional-native-and-ambient-extensions.md#s10916), [S109.17](../../10-requirements/capabilities/109-optional-native-and-ambient-extensions.md#s10917).
 
@@ -27,7 +28,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
 | Web | partly built | partly built | not seen by a person |
-| Desktop | not built | not built | n/a |
+| Desktop | partly built (this page lists unfinished parts) | built | not seen by a person |
 | Mobile | not built | not built | n/a |
 | CLI | does not apply | does not apply | n/a |
 | VS Code | does not apply | does not apply | n/a |
@@ -37,7 +38,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Slack: after a workspace installs the AGI app and a person links their account, AGI answers direct messages and channel mentions in Slack on that person's plan (apps/web/lib/slack/slack-assistant.ts:420-449; apps/web/db/neon/0330_slack_app.sql header). The other channels do nothing today.
+**What it does.** Slack: after a workspace installs the AGI app and a person links their account, AGI answers direct messages and channel mentions in Slack on that person's plan (apps/web/lib/slack/slack-assistant.ts:420-449; apps/web/db/neon/0330_slack_app.sql header). Selected text in any Mac app can be changed with Quick Write (F049-10). The other channels do nothing today.
 
 **Why it exists.** People want AGI where they already work or with hands free, as the leading assistants offer. The brief lists these as ambient extensions (doc: knowledge-base/data/area-briefs/109-optional-native-and-ambient-extensions.md, S109.02, S109.08, S109.12, S109.15, S109.16, S109.17).
 
@@ -62,6 +63,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Slack itself: direct message the AGI app or mention it in a channel.
 - Mobile, desktop, CLI, VS Code, Chrome: no Slack screen found.
 - Lock screen: an iOS 18 control named 'Open AGI Mobile' says in its description that it can be placed on the Lock Screen, Control Center or Action Button (apps/mobile/native/ios/AGIWidgets/AGIWidgets.swift:90-99). It opens the app; whether it works on a locked phone is unknown.
+- Desktop on macOS: Quick Write, the Speak or Type key held over selected text (F049-10).
 
 **Before you start**
 
@@ -104,6 +106,7 @@ From reading the code. Not a test result.
 - Answers run through managed cloud routing with plan and compute checks (apps/web/lib/slack/slack-assistant-turn.ts:334-437).
 - Tables slack_installations, slack_link_requests, slack_account_links, slack_assistant_runs, slack_channel_policies (apps/web/db/neon/0330_slack_app.sql:31-140; 0374_slack_channel_policy_and_agent_credit_cap.sql:28).
 - Nine test files in apps/web/lib/slack plus route tests exist.
+- Selected-text rewrite (S109.08): Quick Write replaces the selection of the app in front with the result (apps/desktop/electron/quickWrite/session.ts, readSelection and insert). Implemented and tested, not seen running.
 
 **Incomplete**
 
@@ -120,7 +123,6 @@ From reading the code. Not a test result.
 **Not available**
 
 - Lock-screen widget (S109.02): no code found beyond the iOS control noted above.
-- Selected-text rewrite shortcut (S109.08): none found in Desktop; the 'selected_text' matches in desktop code belong to agentic event handling in the Tauri build, not a rewrite shortcut (apps/desktop/src/hooks/useAgenticEvents.ts:396).
 - Wearable voice (S109.12), telephone access (S109.15), spatial or XR (S109.17): no code found in desktop, mobile or web.
 - Other messaging platforms (Teams, WhatsApp, Telegram): not found.
 
@@ -180,6 +182,7 @@ From reading the code. Not a test result.
 | other | Operator runbook | `docs/runbooks/connector-oauth-apps.md` | Slack app setup steps (lines 275-320). |
 | test | Slack library tests | `apps/web/lib/slack/slack-assistant.approval.test.ts` | Approval flow (also slack-channel-policies, slack-interactions, slack-runs, slack-tasks tests, by name). |
 | test | Slack route tests | `apps/web/app/api/slack/__tests__/route.test.ts` | Slack API route (by name; also install, link, callback, installations tests). |
+| service | Quick Write session | `apps/desktop/electron/quickWrite/session.ts` | Selected-text rewrite in any app; the whole map is in F049-10. |
 
 ## 6. Execution and data flow
 
@@ -247,6 +250,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/api/slack/oauth/callback/__tests__/route.test.ts`: OAuth callback (by name).
 - `apps/web/app/api/slack/link/__tests__/route.test.ts`: Link route (by name).
 - `apps/web/features/settings/sections/SlackSection.lifetime.test.tsx`: Settings section (by name).
+- `apps/desktop/electron/__tests__/quickWriteSession.test.ts`: Quick Write replaces a selection.
 
 **Test scenarios**
 
@@ -269,7 +273,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Disconnect the Slack account in Settings, Slack.
   - Expected: Run records deleted; next message asks to link again.
 - **Absence check**
-  1. Search the apps for lock-screen widget, selected-text shortcut, wearable, phone number and XR entries.
+  1. Search the apps for lock-screen widget, wearable, phone number and XR entries.
   - Expected: None reachable.
 
 **Where to look when it fails**
@@ -280,15 +284,16 @@ What has actually been seen by a person is in the Status table above. This secti
 **Hands-on test plans**
 
 - Web: [70-qa/test-plans/web/109-optional-native-and-ambient-extensions.md](../../70-qa/test-plans/web/109-optional-native-and-ambient-extensions.md)
+- Desktop: [70-qa/test-plans/desktop/109-optional-native-and-ambient-extensions.md](../../70-qa/test-plans/desktop/109-optional-native-and-ambient-extensions.md)
 
 ## 10. Gaps and dependencies
 
 - **Slack is built in code but not usable until the owner creates the Slack app, sets secrets and applies migrations.** Affects: All web users; Slack teams.. Evidence: area brief S109.16; docs/runbooks/connector-oauth-apps.md:296-320; slack-config.ts:62-70. Work needed: Owner setup, then a live run.
 - **Brief evidence for S109.16 points to the GitHub review webhook, not Slack.** Affects: Accuracy of the brief.. Evidence: apps/web/app/api/github/webhook/route.ts:253. Work needed: Correct the brief to cite the Slack route and lib.
 - **No Teams, WhatsApp or Telegram access.** Affects: Web users on those platforms.. Evidence: no route found. Work needed: Product decision and build.
-- **No lock-screen widget, selected-text rewrite, wearable voice, telephone or spatial interface.** Affects: Mobile and Desktop users.. Evidence: area brief S109.02, S109.08, S109.12, S109.15, S109.17. Work needed: Product decision and build; the iOS 18 control is a starting point for the lock screen.
+- **No lock-screen widget, wearable voice, telephone or spatial interface.** Affects: Mobile and Desktop users.. Evidence: S109.02, S109.12, S109.15, S109.17. Work needed: Product decision and build; the iOS 18 control is a starting point for the lock screen.
 - **Brief says home-screen widgets are missing on mobile (S109.01) while the iOS widget code exists; the brief rates it differently from code.** Affects: Accuracy of the brief (outside this feature's item list).. Evidence: apps/mobile/native/ios/AGIWidgets/AGIWidgets.swift:77-87. Work needed: Recheck S109.01 status.
-- Not built on: Desktop, Mobile (from the capability ledger).
+- Not built on: Mobile (from the capability ledger).
 
 **Depends on**
 
@@ -321,4 +326,3 @@ What has actually been seen by a person is in the Status table above. This secti
 - Whether the iOS 18 control works from a locked phone.
 - Whether the Slack answer path honours the person's chosen model or only the plan default.
 - Contents of the Slack test files were not opened.
-- Whether Desktop has any hidden selected-text rewrite code in the internal Tauri build beyond the agentic event matches.

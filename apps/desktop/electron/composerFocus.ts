@@ -1,17 +1,20 @@
 import type { BrowserWindow } from 'electron';
 
-const FOCUS_COMPOSER_SCRIPT = `(() => {
-  const candidates = Array.from(
-    document.querySelectorAll('textarea, [contenteditable="true"]'),
-  ).filter((el) => {
-    const rect = el.getBoundingClientRect();
+/** Runs inside the page, so it can use nothing else from this file. */
+export function focusMessageBox(): boolean {
+  const boxes = Array.from(
+    document.querySelectorAll<HTMLElement>('[data-composer-textarea]'),
+  ).filter((element) => {
+    const rect = element.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0;
   });
-  const composer = candidates[candidates.length - 1];
-  if (!composer) return false;
-  composer.focus();
-  return document.activeElement === composer;
-})()`;
+  const box = boxes[boxes.length - 1];
+  if (!box) return false;
+  box.focus();
+  return document.activeElement === box;
+}
+
+const FOCUS_COMPOSER_SCRIPT = `(${focusMessageBox.toString()})()`;
 
 export async function focusPageComposer(win: BrowserWindow): Promise<boolean> {
   if (win.isDestroyed()) return false;

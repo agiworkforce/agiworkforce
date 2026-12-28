@@ -448,7 +448,7 @@
         {
           "date": "2026-12-25",
           "digest": "eddfed3a68a5a3a9",
-          "summary": "Our database, app and logs moved from outside hosts to a server we run ourselves in the United States. Backups are now ours: an encrypted copy every night, kept for up to 35 days, so deleted data can stay in one for that long. Server logs are limited by size, not by days. A new row says that one person, the founder, runs the server and could open the database directly. Cloudflare carries all traffic. We say plainly when the Chrome extension sends the page you are on: with each message you send on a site you have allowed, unless you take the page off or turn this off. We also say what stays after an account is deleted: its internal number, without a name, an email address or content, and for up to about 60 days a scrambled code of it beside the backups. When our staff ask to open a workspace with a member's consent, the log of that access also keeps the internal number of that member's account, without an end date, even after the account or the workspace is deleted.",
+          "summary": "Our database, app and logs moved from outside hosts to a server we run ourselves in the United States. Backups are now ours: an encrypted copy every night, kept for up to 35 days, so deleted data can stay in one for that long. Server logs are limited by size, not by days. A new row says that one person, the founder, runs the server and could open the database directly. Cloudflare carries all traffic. We say plainly when the Chrome extension sends the page you are on: with each message you send on a site you have allowed, unless you take the page off or turn this off. We also say what stays after an account is deleted: its internal number, without a name, an email address or content, and for up to about 60 days a scrambled code of it beside the backups. When our staff ask to open a workspace with a member's consent, the log of that access also keeps the internal number of that member's account, without an end date, even after the account or the workspace is deleted. New rows describe Quick Write in AGI Desktop on a Mac: what it notices while a key is held, when speech stays on the Mac and when it goes to OpenAI, what is sent when you ask it to clean up or write, that our server keeps none of that text, and that the list of your requests is kept only on your Mac.",
           "note": "Substantive, sections 01, 05 and 08 and Who at AGI can see your content, recorded 2026-12-25. The live site printed the 2026-12-21 version on 2026-12-24 (publications), so this is a version of its own; the date moves to the day it ships. True only from the day the service runs on our own server, so it must not ship before. Nightly encrypted backup and its restore check: backup() in infrastructure/self-host/host.sh. Replay of erased accounts after a restore: recover() there and docs/runbooks/database-backup-restore.md. Log size: the logging block of infrastructure/self-host/compose.yaml. The 35 days rest on a lifecycle rule the founder must add to the backup bucket, because infrastructure/self-host/backup-store.mjs forgets a copy whose deletion the bucket lock refuses; see docs/compliance/server-operator-checklist.md, row 9. Neon keeps the copy from the day of the move until the founder deletes the project. Leader comparison, read 2026-12-25: 37signals, which runs its own hardware, gives day counts for deleted content and backups (privacy policy updated 2026-12-19). Not legal advice; no counsel is retained (D-2026-12-02-24)."
         },
         {
@@ -465,6 +465,11 @@
           "date": "2026-12-25",
           "digest": "98543aeaade8e915",
           "note": "Substantive, section 05 (What survives deletion, and why), recorded 2026-12-27. A new row says that the log of staff access to a workspace keeps the account id of the member whose consent a request relied on. The id is detail.consentFrom, written by requestSupportAccess in apps/web/lib/server/support-access-service.ts only when the purpose is customer_consent, beside the ticket id and the reason the operator wrote. It stays after the account and the workspace are deleted: support_access_events has no foreign key and a trigger refuses an update or a delete (apps/web/db/neon/0229_support_access_grants.sql), no job ages it out, and UNDELETED_USER_TABLES in apps/web/lib/server/account-erasure.ts and apps/web/lib/server/organization-erasure.ts say why. No recipient is added. The last publications record, of 2026-12-25, shows production printing the 2026-12-21 version, so the 2026-12-25 version has not been published by that record; this change belongs to it, the date stays, and it moves to the day the version ships. It must ship together with the code that writes the id. Leader comparison, read 2026-12-27 through page extracts: OpenAI's privacy policy (updated 2026-02-06 as shown) says some data is kept longer after deletion for security and legal reasons, and that the audit record of an erasure request is kept; Google's retention page (no date shown) gives security, legal and record-keeping reasons for keeping data longer, and the Gemini Apps Privacy Notice (updated 2026-11-16 as shown) keeps chats that people reviewed for up to three years after deletion; Anthropic's privacy policy (effective 2026-12-10 as shown) keeps data as long as reasonably necessary. The extracts showed no statement about a log of staff access, so this row says more than they do. Not legal advice; no counsel is retained (D-2026-12-02-24). Its public summary stands on the first entry for this date, the one /changelog lists, revised the same day to name this change."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "8620be1513b4a357",
+          "note": "Same version, recorded 2026-12-26, before it was published. Adds Quick Write in AGI Desktop: a row in section 01 on what it notices, records, sends and types, a row in section 05 on what is kept, and the sentences those make necessary elsewhere. Evidence: apps/desktop/electron/quickWrite, apps/desktop/electron/native/macos/agi-quick-write.swift, apps/web/app/api/quick-write, docs/security/security.md section 1.6d. Written from the published pages of Claude, ChatGPT and Gemini read that day. No recipient is added. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
     },
@@ -1000,7 +1005,7 @@
         {
           "date": "2026-12-25",
           "digest": "47df14edd48006bc",
-          "summary": "Upstash and Fly.io are removed, because the request-limit store and the signaling server run on our own server. The Neon, Vercel and Cloudflare entries say what each does after the move, and a new section says what runs on our own server. No company is added. The list now also says who receives a request for an image or a video, OpenAI or Google, and that Runway receives nothing today.",
+          "summary": "Upstash and Fly.io are removed, because the request-limit store and the signaling server run on our own server. The Neon, Vercel and Cloudflare entries say what each does after the move, and a new section says what runs on our own server. No company is added. The list now also says who receives a request for an image or a video, OpenAI or Google, and that Runway receives nothing today. The entries for the model providers and for OpenAI's dictation say that Quick Write in AGI Desktop uses them.",
           "note": "Substantive, recorded 2026-12-25. The live site printed the 2026-12-21 version on 2026-12-24 (publications), so this is a version of its own; the date moves to the day it ships. True only from the day the service runs on our own server, so it must not ship before. Evidence: infrastructure/self-host/compose.yaml (app, database, cache, relay), Caddyfile (the gateway behind Cloudflare and the location headers it passes on) and backup-store.mjs (encrypted copies in R2). Neon stays listed because docs/runbooks/self-host.md keeps the project as the way back. Vercel stays for the vercel_gateway routes the registry admits. The artifact address is Cloudflare's only once docs/runbooks/artifact-sandbox-cloudflare.md is done, step 5 of docs/MAC_STUDIO_SETUP.md; if it is not, the Vercel row must say Vercel still serves it. The outside alarm (apps/web/lib/observability/uptime-heartbeat.ts) sends no body, so it is not a subprocessor. The file storage wording follows apps/web/lib/server/media-storage.ts. Not legal advice; no counsel is retained (D-2026-12-02-24). Image and video generation were missing from the model providers row: the image adapters are OpenAI's and Google's (apps/web/lib/services/media-model-availability-service.ts), and a Gemini video model can be picked since the catalog gained it. Runway is withheld by apps/web/lib/server/video-provider-release-policy.ts, with or without a key.",
           "subprocessorNames": [
             "Cheaper Inference (operated by Keak)",
@@ -1031,6 +1036,35 @@
           "date": "2026-12-25",
           "digest": "10e67848b0090bed",
           "note": "Substantive, Model providers (Cloud) row, recorded 2026-12-26. The row names a new use of a listed recipient: Anthropic reads feedback and fault reports for the improvement engine (apps/web/lib/improvement/platform-model-call.ts, the Anthropic slots of analyst.ts). No recipient is added. Off until the founder switches it on. The 2026-12-25 version has not been published yet (publications), so this change belongs to it and the date moves to the day it ships. Not legal advice; no counsel is retained (D-2026-12-02-24).",
+          "subprocessorNames": [
+            "Cheaper Inference (operated by Keak)",
+            "Clerk",
+            "Cloudflare",
+            "E2B",
+            "Experiential Labs (operated by Resolute Labs AI, Inc.)",
+            "Expo",
+            "GitHub",
+            "Google (Places API)",
+            "Google (Play Android Publisher)",
+            "Google Analytics",
+            "Model providers (Cloud)",
+            "Neon",
+            "OpenAI (dictation and Voice Mode)",
+            "OpenRouter",
+            "OpenStreetMap Foundation (Nominatim)",
+            "Perplexity",
+            "Qwen (Alibaba) and Zhipu",
+            "Resend",
+            "Runway",
+            "Sentry",
+            "Stripe",
+            "Vercel"
+          ]
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "bef490aff021f644",
+          "note": "Same version, recorded 2026-12-26, before it was published. The model providers' and OpenAI's dictation entries name Quick Write in AGI Desktop. No company is added. Not legal advice; no counsel is retained (D-2026-12-02-24).",
           "subprocessorNames": [
             "Cheaper Inference (operated by Keak)",
             "Clerk",
@@ -1932,8 +1966,13 @@
         {
           "date": "2026-12-25",
           "digest": "4ec9bd140ed80c00",
-          "summary": "The answers on where your data is and on who can read your chats say that we run the database ourselves, on one server in the United States that is not in a commercial data centre, that Cloudflare carries all traffic and stores your files and our encrypted backups, and that the founder runs the server and could open the database directly.",
+          "summary": "The answers on where your data is and on who can read your chats say that we run the database ourselves, on one server in the United States that is not in a commercial data centre, that Cloudflare carries all traffic and stores your files and our encrypted backups, and that the founder runs the server and could open the database directly. A new answer says what Quick Write in AGI Desktop sends and what is kept.",
           "note": "Substantive, two answers, recorded 2026-12-25. The live site printed the 2026-12-21 version on 2026-12-24 (publications), so this is a version of its own; the date moves to the day it ships. True only from the day the service runs on our own server, so it must not ship before. The privacy policy's entry of the same day names the evidence. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "ddf095abc844f0b6",
+          "note": "Same version, recorded 2026-12-26, before it was published. Adds one answer on what Quick Write sends and what is kept. The privacy policy's entry of the same day names the evidence. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
     },

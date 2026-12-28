@@ -450,7 +450,7 @@ this document.
 ### Voice
 
 - **web**: present. `apps/web/features/chat/components/Composer/VoiceEntryButton.tsx`, reached by `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` (import). Ledger: 71 mapped (36 done, 1 partial, 25 missing, 6 n/a, 3 unverified). Verified: partial on 2026-11-30 at 5647ad7d17.
-- **desktop**: present. `apps/desktop/electron/voiceDictation.ts`, reached by `apps/desktop/electron/main.ts` (import). Ledger: 71 mapped (37 done, 1 partial, 25 missing, 5 n/a, 3 unverified). Verified: no record.
+- **desktop**: present. `apps/desktop/electron/voiceDictation.ts`, reached by `apps/desktop/electron/main.ts` (import). Ledger: 71 mapped (38 done, 2 partial, 24 missing, 4 n/a, 3 unverified). Verified: pass on 2026-12-27 at f9985d4cdf.
 - **mobile**: present. `apps/mobile/app/(app)/voice.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 71 mapped (34 done, 1 partial, 23 missing, 11 n/a, 2 unverified). Verified: no record.
 - **cli**: present. `apps/cli/src/voice.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 71 mapped (25 done, 1 partial, 18 missing, 27 n/a). Verified: no record.
 - **vscode**: present. `apps/extension-vscode/src/features/sidebar-webview/dictationCapturePage.ts`, reached by `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` (import). Ledger: 71 mapped (5 done, 2 partial, 22 missing, 42 n/a). Verified: no record.
@@ -520,7 +520,7 @@ this document.
 ### MCP
 
 - **web**: present. `apps/web/lib/mcp-tool-executor.ts`, reached by `apps/web/lib/user-connector-tools.ts` (import). Ledger: 28 mapped (18 done, 1 partial, 4 missing, 5 n/a). Verified: no record.
-- **desktop**: present. `apps/desktop/electron/runtime/developerSessionService.ts`, reached by `apps/desktop/electron/main.ts` (import). Ledger: 28 mapped (19 done, 4 missing, 5 n/a). Verified: no record.
+- **desktop**: present. `apps/desktop/electron/runtime/developerSessionService.ts`, reached by `apps/desktop/electron/main.ts` (import). Ledger: 28 mapped (19 done, 1 partial, 4 missing, 4 n/a). Verified: no record.
 - **mobile**: partial. `apps/mobile/src/features/settings/cloud-connectors/AddCustomConnectorModal.tsx`, reached by `apps/mobile/src/features/settings/cloud-connectors/index.tsx` (import). Missing: a server on the phone. A person adds a remote server as a custom connector, and our server dials it; the phone never does. Ledger: 28 mapped (5 done, 16 missing, 7 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/mcp/registry.rs`, reached by `apps/cli/src/mcp/mod.rs` (module). Ledger: 28 mapped (15 done, 4 missing, 9 n/a). Verified: no record.
 - **vscode**: present. `apps/extension-vscode/src/features/surfaces/capabilityManagement.ts`, reached by `apps/extension-vscode/src/features/surfaces/index.ts` (import). Ledger: 28 mapped (9 done, 3 partial, 11 missing, 5 n/a). Verified: pass on 2026-12-25 at eb02a8b25d.

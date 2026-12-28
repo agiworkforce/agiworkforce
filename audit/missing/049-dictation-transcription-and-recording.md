@@ -83,9 +83,3 @@ nothing is left.
 - Done when: The user can download the original recording audio.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S49.29: Spoken rewriting of selected text.
-
-- Done when: The user can select text and speak an instruction to rewrite it.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F070-03 Global shortcuts
 
@@ -92,7 +93,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Settings**
 
 - Six shortcut preferences, saved durably (shortcuts.ts:156).
-- Dictation into other apps: macOS only preference dictateIntoFocusedApp, default off (main.ts:1984, garnishCore.ts:572).
+- Quick Write has its own held keys, macOS only, off by default (apps/web/features/desktop-host/components/QuickWriteSettings.tsx; F049-10).
 
 ## 3. Current implementation
 
@@ -106,7 +107,7 @@ From reading the code. Not a test result.
 - The page may only choose presets, keep the current chord, or turn off a key that may be off (garnishCore.ts:192-199, main.ts:2163-2172).
 - Quick Ask panel is warmed up 5 seconds after launch and reloaded if the first load failed (main.ts:402, :2701, quickAsk.ts:91-96, :152-156).
 - Hand-off of non-Quick-Ask routes to the main window (quickAsk.ts:97-114, main.ts:2692).
-- Voice key dictates into the app, or into another app on macOS when enabled (main.ts:1921-1930).
+- The voice shortcut dictates into the app, or starts and stops a Quick Write dictation in another app on macOS when Quick Write is on (apps/desktop/electron/main.ts, dictateFromShortcut).
 
 **Incomplete**
 
@@ -115,7 +116,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Brief S70.20 says cross-application dictation is not applicable anywhere, but code for it exists (dictationElsewhere.ts, main.ts:1893-1930). Whether it is shipped is unknown; it is off by default.
+- Quick Write (S70.20) is macOS only and off until the person turns it on (apps/desktop/electron/main.ts, startQuickWrite and confirmQuickWrite).
 
 **Not available**
 
@@ -163,7 +164,7 @@ From reading the code. Not a test result.
 | screen | Quick Ask page | `apps/web/app/quick-ask/page.tsx` | Renders the compact chat root shown in the panel (page.tsx:6-8). |
 | service | main garnish wiring | `apps/desktop/electron/main.ts` | Handlers, applyGarnishShortcuts, writeHostPreferences (main.ts:1932-1966, :2159-2180). |
 | service | stopAgentsFromShortcut | `apps/desktop/electron/main.ts` | Stops running turns and shows the result notification (main.ts:1804-1820). |
-| service | dictation entry | `apps/desktop/electron/dictationElsewhere.ts` | Voice key behaviour over other apps (main.ts:1893-1930). |
+| service | Quick Write service | `apps/desktop/electron/quickWrite/service.ts` | toggle: what the voice shortcut does over other apps. |
 | component | DesktopSettingsSection | `apps/web/features/desktop-host/components/DesktopSettingsSection.tsx` | Shortcut select boxes and status notes (DesktopSettingsSection.tsx:150-166, :286-325). |
 | service | tray shortcut submenu | `apps/desktop/electron/tray.ts` | Shortcuts radio list and refusal notification (tray.ts:73-119). |
 | store | settingsStore | `apps/desktop/electron/settingsStore.ts` | Persists shortcut preferences durably (shortcuts.ts:156). |
@@ -268,7 +269,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Brief says custom shortcuts can be set; the page may only pick presets or off.** Affects: Desktop users wanting other chords. Evidence: garnishCore.ts:192-199, main.ts:2163-2172. Work needed: Decide whether a native capture-a-chord control is wanted.
 - **Quick Ask model and mode behaviour is not established.** Affects: Testers and billing review. Evidence: quick-ask page renders WebChatRoot only. Work needed: Read WebChatRoot compact mode and chat hooks.
-- **Brief S70.20 says cross-app dictation is not applicable, but code exists.** Affects: Docs accuracy. Evidence: main.ts:1893-1930. Work needed: Reconcile brief with code and ship state.
 
 **Depends on**
 
@@ -285,6 +285,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - Which model and mode Quick Ask uses by default.
 - What an unsigned-in user sees in the panel.
-- Whether cross-app dictation is shipped (S70.20 conflict).
+- How the voice shortcut behaves over another app with Quick Write on; the one run seen held a key instead.
 - Behaviour of chords on Linux Wayland sessions.
 - Whether the Quick Ask chat history appears in the main window list [inferred yes, not verified].

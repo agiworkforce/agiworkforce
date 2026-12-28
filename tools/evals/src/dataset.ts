@@ -31,6 +31,7 @@ import type {
   EvalSource,
   EvalToolCall,
   EvalToolDef,
+  QuickWriteFields,
   EvalTurn,
   ExpectedBehaviour,
   LanguageCode,
@@ -58,6 +59,8 @@ export const SUITE_NAMES: readonly SuiteName[] = [
   'chat-prompt',
   'chat-free-plan',
   'chat-answers',
+  'quick-write-clean',
+  'quick-write-write',
 ];
 const CHAT_TURN_MEMORY: readonly ChatTurnMemory[] = ['on', 'off'];
 const CHAT_TURN_PLANS: readonly ChatTurnPlan[] = ['free', 'premium'];
@@ -526,6 +529,31 @@ function parseList<T>(raw: unknown, where: string, parse: (entry: unknown, at: s
   return raw.map((entry, index) => parse(entry, `${where}[${index}]`));
 }
 
+const QUICK_WRITE_TEXT_FIELDS = [
+  'selection',
+  'previous',
+  'windowText',
+  'appKind',
+  'language',
+] as const;
+
+function parseQuickWrite(raw: unknown, where: string): QuickWriteFields {
+  if (!isRecord(raw)) fail(where, 'quickWrite must be an object');
+  const fields: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(raw)) {
+    if ((QUICK_WRITE_TEXT_FIELDS as readonly string[]).includes(name)) {
+      fields[name] = readString(value, where, name);
+    } else if (name === 'words') {
+      fields[name] = readStringArray(value, `${where}.words`);
+    } else if (name === 'mayAskForWindow' && typeof value === 'boolean') {
+      fields[name] = value;
+    } else {
+      fail(where, `quickWrite.${name} is not a Quick Write field`);
+    }
+  }
+  return fields as QuickWriteFields;
+}
+
 function parseCase(raw: unknown, suite: SuiteName, index: number): EvalCase {
   const where = `${suite}.cases[${index}]`;
   if (!isRecord(raw)) fail(where, 'case must be an object');
@@ -638,6 +666,9 @@ function parseCase(raw: unknown, suite: SuiteName, index: number): EvalCase {
     ...(memory === undefined ? {} : { memory: memory as ChatTurnMemory }),
     ...(plan === undefined ? {} : { plan: plan as ChatTurnPlan }),
     ...(project === undefined ? {} : { project: project as ChatTurnProject }),
+    ...(raw['quickWrite'] === undefined
+      ? {}
+      : { quickWrite: parseQuickWrite(raw['quickWrite'], `${where}.quickWrite`) }),
   };
 }
 
@@ -695,6 +726,11 @@ export function parseDataset(raw: unknown): EvalDataset {
     fail(suite, 'requiresChatPrompt must be a boolean when present');
   }
 
+  const requiresQuickWritePrompt = raw['requiresQuickWritePrompt'];
+  if (requiresQuickWritePrompt !== undefined && typeof requiresQuickWritePrompt !== 'boolean') {
+    fail(suite, 'requiresQuickWritePrompt must be a boolean when present');
+  }
+
   const suiteName = suite as SuiteName;
   const cases = rawCases.map((entry, index) => parseCase(entry, suiteName, index));
 
@@ -712,6 +748,7 @@ export function parseDataset(raw: unknown): EvalDataset {
     passThreshold,
     ...(promptId === undefined ? {} : { promptId: promptId as string }),
     ...(requiresChatPrompt === true ? { requiresChatPrompt: true } : {}),
+    ...(requiresQuickWritePrompt === true ? { requiresQuickWritePrompt: true } : {}),
     ...(requires === undefined ? {} : { requires: readStringArray(requires, `${suite}.requires`) }),
     ...(maxOutputTokens === undefined
       ? {}

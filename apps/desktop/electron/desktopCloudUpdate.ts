@@ -265,6 +265,19 @@ export function desktopUpdatePrompt(
       restartButton: 0,
     };
   }
+  if (outcome.waitingForNetwork) {
+    return {
+      type: 'info',
+      title: `${PRODUCT_NAMES.desktop} update available`,
+      message: `${PRODUCT_NAMES.desktop} ${outcome.version} is available.`,
+      detail:
+        `You have ${outcome.currentVersion}. It is not downloading, because this network is in Low Data Mode or is a personal hotspot. ` +
+        'It downloads by itself on another network, or now if you turn off "Pause updates on low-data networks" in Settings. You can also download the installer in your browser.',
+      buttons: ['Download Installer', 'Later'],
+      downloadButton: 0,
+      restartButton: null,
+    };
+  }
   if (outcome.downloadFailed) {
     return {
       type: 'info',

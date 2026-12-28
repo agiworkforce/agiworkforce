@@ -73,7 +73,7 @@ describe('in-app tab titles', () => {
       'app/billing/layout.tsx',
       'app/billing/invoices/page.tsx',
       'app/settings/ads/page.tsx',
-      'app/quick-ask/dictate/page.tsx',
+      'app/quick-ask/write/page.tsx',
     ];
     for (const file of signedInPages) {
       expect(readFileSync(path.join(process.cwd(), file), 'utf8'), file).toMatch(

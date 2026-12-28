@@ -8,7 +8,14 @@ import {
 } from '@agiworkforce/local-runtime-contract';
 import { COMPANY_SITE_NAME, PRODUCT_NAMES } from '@agiworkforce/types';
 
+const notifications = vi.hoisted((): { title: string }[] => []);
 vi.mock('electron', () => ({
+  Notification: Object.assign(
+    function Notification(options: { title: string }) {
+      return { show: () => notifications.push(options) };
+    },
+    { isSupported: () => true },
+  ),
   Menu: { buildFromTemplate: vi.fn((template: unknown) => template), setApplicationMenu: vi.fn() },
   app: { name: 'AGI Desktop', isPackaged: true },
 }));
@@ -1220,6 +1227,7 @@ describe.each(MENU_PLATFORMS)('the application menu on %s', (platform) => {
 
     expect(launchAtLogin.setLaunchAtLogin).toHaveBeenCalledWith(true);
     expect(clicked.checked).toBe(false);
+    expect(notifications.at(-1)?.title).toBe('Launch at Login not changed');
   });
 
   it(`${isMac ? 'has' : 'has no'} application menu`, () => {

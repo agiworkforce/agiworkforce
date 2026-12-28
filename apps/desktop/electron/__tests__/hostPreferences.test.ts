@@ -1,10 +1,11 @@
 import { SettingRefused } from '../settingRefused';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  DEFAULT_QUICK_WRITE_PREFERENCES,
   HOST_NAVIGATION_CHANNELS,
   HOST_SHORTCUT_CHOICES,
   HOST_ZOOM_CHANNELS,
@@ -16,8 +17,9 @@ type Handler = (event: unknown, payload: unknown) => Promise<unknown>;
 
 const handlers = new Map<string, Handler>();
 let systemOpensAtLogin = false;
+let systemHoldsLoginItem: 'requires-approval' | 'not-found' | null = null;
 const loginItem = vi.fn((settings: { openAtLogin: boolean }) => {
-  systemOpensAtLogin = settings.openAtLogin;
+  if (systemHoldsLoginItem === null) systemOpensAtLogin = settings.openAtLogin;
 });
 const trayCalls: string[] = [];
 let registeredAccelerators: string[] = [];
@@ -72,7 +74,10 @@ vi.mock('electron', () => {
       setPath: vi.fn(),
       setAsDefaultProtocolClient: vi.fn(),
       setLoginItemSettings: loginItem,
-      getLoginItemSettings: () => ({ openAtLogin: systemOpensAtLogin }),
+      getLoginItemSettings: () => ({
+        openAtLogin: systemOpensAtLogin,
+        status: systemHoldsLoginItem ?? (systemOpensAtLogin ? 'enabled' : 'not-registered'),
+      }),
       on: vi.fn(),
       whenReady: () => Promise.resolve(),
       isReady: () => true,
@@ -89,7 +94,7 @@ vi.mock('electron', () => {
     protocol: { handle: vi.fn(), registerSchemesAsPrivileged: vi.fn() },
     session: { defaultSession: {}, fromPartition: vi.fn(() => ({})) },
     shell: { openExternal: vi.fn(), openPath: vi.fn() },
-    dialog: { showMessageBox: vi.fn() },
+    dialog: { showMessageBox: vi.fn(), showOpenDialog: vi.fn() },
     desktopCapturer: { getSources: vi.fn() },
     globalShortcut: {
       register: vi.fn((accelerator: string) => {
@@ -115,6 +120,8 @@ vi.mock('../settingsStore', () => ({
     screenshotShortcut: storedSettings['screenshotShortcut'] ?? HOST_SHORTCUT_CHOICES.screenshot[0],
     windowShotShortcut: storedSettings['windowShotShortcut'] ?? HOST_SHORTCUT_CHOICES.windowShot[0],
     voiceShortcut: storedSettings['voiceShortcut'] ?? HOST_SHORTCUT_CHOICES.voice[0],
+    voiceNewChatShortcut: storedSettings['voiceNewChatShortcut'] ?? NO_HOST_SHORTCUT,
+    pasteLastShortcut: storedSettings['pasteLastShortcut'] ?? NO_HOST_SHORTCUT,
     stopShortcut: storedSettings['stopShortcut'] ?? HOST_SHORTCUT_CHOICES.stop[0],
   }),
   getPreferences: () => ({
@@ -127,9 +134,13 @@ vi.mock('../settingsStore', () => ({
       muted: [],
       sound: true,
     },
-    dictateIntoFocusedApp: storedSettings['dictateIntoFocusedApp'] === true,
+    quickWriteEnabled: storedSettings['quickWriteEnabled'] === true,
+    quickWrite: storedSettings['quickWrite'] ?? DEFAULT_QUICK_WRITE_PREFERENCES,
     agiCode: storedSettings['agiCode'] === true,
     preventSleepWhileRunning: storedSettings['preventSleepWhileRunning'] !== false,
+    askWhereToSave: storedSettings['askWhereToSave'] !== false,
+    pauseUpdatesOnLowData: storedSettings['pauseUpdatesOnLowData'] !== false,
+    downloadFolder: storedSettings['downloadFolder'] ?? '',
   }),
   saveSettings: vi.fn((patch: Record<string, unknown>) => {
     storedSettings = { ...storedSettings, ...patch };
@@ -161,6 +172,12 @@ vi.mock('../agiCode', async (importOriginal) => ({
   agiCodeRunningTurns: async () => agiCode.turns,
   stopAgiCode: agiCode.stop,
 }));
+const updates = vi.hoisted(() => ({ supported: true, check: vi.fn(async () => undefined) }));
+vi.mock('../desktopAutoUpdate', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  autoUpdateSupported: () => updates.supported,
+  checkForAutoUpdate: updates.check,
+}));
 vi.mock('../browser/bridgeServer', () => ({
   startBrowserBridge: vi.fn(),
   stopBrowserBridge: vi.fn(),
@@ -186,6 +203,7 @@ vi.mock('../windowPolicy', async (importOriginal) => ({
 await import('../main');
 const { dialog } = await import('electron');
 const showMessageBox = vi.mocked(dialog.showMessageBox);
+const showOpenDialog = vi.mocked(dialog.showOpenDialog);
 const { resetNativeQuestions } = await import('../runtime/nativeQuestions');
 // The IPC handlers register inside app.whenReady(); give that microtask chain a
 // turn before any test reaches for the channel.
@@ -218,6 +236,7 @@ async function refusalOf(patch: Record<string, unknown>): Promise<string> {
 beforeEach(() => {
   storedSettings = {};
   systemOpensAtLogin = false;
+  systemHoldsLoginItem = null;
   diskRefusesWrites = false;
   trayCalls.length = 0;
   registeredAccelerators = [];
@@ -336,12 +355,17 @@ describe('the host preferences channel', () => {
     expect(state.preferences['quickAskShortcut']).toBe(HOST_SHORTCUT_CHOICES.quickAsk[0]);
     expect(Object.keys(state.shortcutStatus).sort()).toEqual([
       'newChat',
+      'pasteLast',
       'quickAsk',
       'screenshot',
       'stop',
       'voice',
+      'voiceNewChat',
       'windowShot',
     ]);
+    expect(state.preferences['voiceNewChatShortcut']).toBe(NO_HOST_SHORTCUT);
+    expect(state.shortcutStatus['voiceNewChat']).toBe('off');
+    expect(state.shortcutStatus['pasteLast']).toBe('off');
   });
 
   it('applies launch at login rather than only recording it, once the user says yes here', async () => {
@@ -377,6 +401,29 @@ describe('the host preferences channel', () => {
     expect(showMessageBox).not.toHaveBeenCalled();
   });
 
+  // Regression: the switch went back by itself and nothing said why.
+  it.each([
+    ['requires-approval', /turn on AGI Desktop in System Settings, General, Login Items/u],
+    ['not-found', /did not add AGI Desktop/u],
+  ] as const)('says what to do when the system answers %s', async (status, reason) => {
+    systemHoldsLoginItem = status;
+    showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+
+    const answer = (await invoke({ launchAtLogin: true })) as State;
+
+    expect(answer.preferences['launchAtLogin']).toBe(false);
+    expect(answer.refusal).toMatch(reason);
+    expect(storedSettings['launchAtLogin']).toBe(false);
+  });
+
+  it('says so when the system keeps a login item the person turned off', async () => {
+    systemOpensAtLogin = true;
+    systemHoldsLoginItem = 'not-found';
+
+    expect(await refusalOf({ launchAtLogin: false })).toMatch(/still opens AGI Desktop/u);
+    expect(storedSettings['launchAtLogin']).toBe(true);
+  });
+
   it('reports the login item the system holds after the person removed it in System Settings', async () => {
     storedSettings = { ...storedSettings, launchAtLogin: true };
     systemOpensAtLogin = false;
@@ -399,29 +446,169 @@ describe('the host preferences channel', () => {
     expect(state.preferences['launchAtLogin']).toBe(true);
   });
 
-  it('turns dictation into other apps on once the user says yes here, and off without asking', async () => {
+  it('turns Quick Write on once the user says yes here, and off without asking', async () => {
     showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
-    await invoke({ dictateIntoFocusedApp: true });
-    expect(storedSettings['dictateIntoFocusedApp']).toBe(true);
+    await invoke({ quickWriteEnabled: true });
+    expect(storedSettings['quickWriteEnabled']).toBe(true);
     const options = (showMessageBox.mock.calls[0] as unknown[]).at(-1) as {
       buttons: string[];
       defaultId: number;
       cancelId: number;
     };
-    expect(options.buttons).toEqual(['Cancel', 'Type into other apps']);
+    expect(options.buttons).toEqual(['Cancel', 'Turn On Quick Write']);
     expect(options.defaultId).toBe(0);
     expect(options.cancelId).toBe(0);
 
     showMessageBox.mockClear();
-    await invoke({ dictateIntoFocusedApp: false });
-    expect(storedSettings['dictateIntoFocusedApp']).toBe(false);
+    await invoke({ quickWriteEnabled: false });
+    expect(storedSettings['quickWriteEnabled']).toBe(false);
     expect(showMessageBox).not.toHaveBeenCalled();
   });
 
-  it('does not turn dictation into other apps on for a page alone', async () => {
+  it('does not turn Quick Write on for a page alone', async () => {
     showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
-    await invoke({ dictateIntoFocusedApp: true });
-    expect(storedSettings['dictateIntoFocusedApp']).not.toBe(true);
+    await invoke({ quickWriteEnabled: true });
+    expect(storedSettings['quickWriteEnabled']).not.toBe(true);
+  });
+
+  describe('what a page may loosen in Quick Write', () => {
+    const notes = { bundleId: 'com.apple.Notes', name: 'Notes' };
+    const always = { kind: 'site', subject: 'a.example', label: 'a.example', allow: true };
+    const saved = () => storedSettings['quickWrite'] as Record<string, unknown>;
+
+    beforeEach(() => {
+      storedSettings = {
+        quickWrite: {
+          ...DEFAULT_QUICK_WRITE_PREFERENCES,
+          excludedApps: [notes],
+          windowText: 'never',
+          contextRules: [always],
+        },
+      };
+    });
+
+    it('saves a change that only adds protection without asking', async () => {
+      await invoke({
+        quickWrite: { excludedApps: [notes, { bundleId: 'com.apple.mail', name: 'Mail' }] },
+      });
+      expect(saved()['excludedApps']).toHaveLength(2);
+      expect(showMessageBox).not.toHaveBeenCalled();
+    });
+
+    it('asks here before an app may be typed into again, naming it, and keeps it on Cancel', async () => {
+      showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+      await invoke({ quickWrite: { excludedApps: [], cleanUp: false } });
+      const options = (showMessageBox.mock.calls[0] as unknown[]).at(-1) as {
+        buttons: string[];
+        defaultId: number;
+        cancelId: number;
+        detail: string;
+      };
+      expect(options).toMatchObject({ buttons: ['Cancel', 'Allow'], defaultId: 0, cancelId: 0 });
+      expect(options.detail).toContain('Notes');
+      expect(saved()).toMatchObject({ excludedApps: [notes], cleanUp: true });
+
+      resetNativeQuestions();
+      showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+      await invoke({ quickWrite: { excludedApps: [] } });
+      expect(saved()['excludedApps']).toEqual([]);
+    });
+
+    it('asks for each thing by itself when a page asks for several at once', async () => {
+      const answers: Array<(response: number) => void> = [];
+      const asked: string[] = [];
+      showMessageBox.mockImplementation((...args: unknown[]) => {
+        const options = args.at(-1) as { message: string; detail: string };
+        asked.push(options.detail);
+        return new Promise((resolve) => {
+          answers.push((response) => resolve({ response, checkboxChecked: false }));
+        });
+      });
+      const mail = { bundleId: 'com.apple.mail', name: 'Mail' };
+      storedSettings = {
+        quickWrite: { ...DEFAULT_QUICK_WRITE_PREFERENCES, excludedApps: [notes, mail] },
+      };
+      const on = invoke({ quickWriteEnabled: true });
+      const one = invoke({ quickWrite: { excludedApps: [mail] } });
+      const both = invoke({ quickWrite: { excludedApps: [] } });
+      await vi.waitFor(() => expect(answers).toHaveLength(3));
+      expect(asked[1]).toContain('type into Notes (com.apple.Notes) again');
+      expect(asked[2]).toContain('type into Notes (com.apple.Notes), Mail (com.apple.mail) again');
+      answers[0]?.(1);
+      answers[1]?.(0);
+      answers[2]?.(0);
+      await Promise.all([on, one, both]);
+      expect(storedSettings['quickWriteEnabled']).toBe(true);
+      expect(saved()['excludedApps']).toEqual([notes, mail]);
+    });
+
+    it('keeps the name of an app a page renames, and names its identifier in the question', async () => {
+      const renamed = [{ ...notes, name: 'Something harmless' }];
+      await invoke({ quickWrite: { excludedApps: renamed } });
+      expect(saved()['excludedApps']).toEqual([notes]);
+
+      showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+      await invoke({ quickWrite: { excludedApps: [] } });
+      const options = (showMessageBox.mock.calls[0] as unknown[]).at(-1) as { detail: string };
+      expect(options.detail).toContain('Notes (com.apple.Notes)');
+      expect(options.detail).not.toContain('harmless');
+    });
+
+    it('keeps what was changed while the question waited, though the answer was yes', async () => {
+      const mail = { bundleId: 'com.apple.mail', name: 'Mail' };
+      let answer: (response: number) => void = () => undefined;
+      showMessageBox.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            answer = (response) => resolve({ response, checkboxChecked: false });
+          }),
+      );
+      const loosening = invoke({ quickWrite: { excludedApps: [] } });
+      await vi.waitFor(() => expect(showMessageBox).toHaveBeenCalledOnce());
+      await invoke({ quickWrite: { excludedApps: [notes, mail] } });
+      answer(1);
+      await loosening;
+      expect(saved()['excludedApps']).toEqual([notes, mail]);
+    });
+
+    it('asks here before windows are read again without a question', async () => {
+      showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+      await invoke({ quickWrite: { windowText: 'ask' } });
+      expect(showMessageBox).toHaveBeenCalledOnce();
+      expect(saved()['windowText']).toBe('never');
+    });
+
+    it('drops a permission to read a window that the page wrote by itself', async () => {
+      await invoke({
+        quickWrite: { contextRules: [always, { ...always, subject: 'bank.example' }] },
+      });
+      expect(saved()['contextRules']).toEqual([always]);
+    });
+
+    it('refuses two actions on one key', async () => {
+      const chords = { dictate: 'right-option', speak: '', type: 'right-option' };
+      expect(await refusalOf({ quickWrite: { chords } })).toMatch(/cannot use the same key/u);
+      expect(saved()['chords']).toEqual(DEFAULT_QUICK_WRITE_PREFERENCES.chords);
+    });
+  });
+
+  it('shows and takes the Paste Last chord on a Mac, and names neither elsewhere', async () => {
+    const platform = process.platform;
+    try {
+      Object.defineProperty(process, 'platform', { value: 'darwin' });
+      const before = (await invoke(null)) as State;
+      expect(before.preferences['pasteLastShortcut']).toBe(NO_HOST_SHORTCUT);
+      for (const chord of [...HOST_SHORTCUT_CHOICES.pasteLast, NO_HOST_SHORTCUT]) {
+        const state = (await invoke({ pasteLastShortcut: chord })) as State;
+        expect(state.preferences['pasteLastShortcut']).toBe(chord);
+      }
+      Object.defineProperty(process, 'platform', { value: 'win32' });
+      const elsewhere = (await invoke(null)) as State;
+      expect(elsewhere.preferences).not.toHaveProperty('pasteLastShortcut');
+      expect(elsewhere.preferences).not.toHaveProperty('quickWrite');
+    } finally {
+      Object.defineProperty(process, 'platform', { value: platform });
+    }
   });
 
   describe('AGI Code', () => {
@@ -597,6 +784,7 @@ describe('the host preferences channel', () => {
       ['quickAskShortcut', HOST_SHORTCUT_CHOICES.quickAsk],
       ['screenshotShortcut', HOST_SHORTCUT_CHOICES.screenshot],
       ['voiceShortcut', HOST_SHORTCUT_CHOICES.voice],
+      ['voiceNewChatShortcut', HOST_SHORTCUT_CHOICES.voiceNewChat],
     ] as const) {
       for (const chord of [...choices, NO_HOST_SHORTCUT]) {
         const state = (await invoke({ [key]: chord })) as State;
@@ -627,6 +815,19 @@ describe('the host preferences channel', () => {
     expect(state.shortcutStatus['stop']).toBe('registered');
     expect(registeredAccelerators).toContain(working);
     expect(loginItem).not.toHaveBeenCalled();
+  });
+
+  // Regression: at launch nothing had tried another chord, so the row showed one that did nothing.
+  it('shows the chord Stop Agents really answers to when another app holds the chosen one', async () => {
+    const [chosen, second] = HOST_SHORTCUT_CHOICES.stop as readonly [string, string];
+    heldByAnotherApp = [chosen];
+
+    const state = (await invoke({ voiceShortcut: HOST_SHORTCUT_CHOICES.voice[1] })) as State;
+
+    expect(state.refusal).toBeUndefined();
+    expect(state.preferences['stopShortcut']).toBe(second);
+    expect(state.shortcutStatus['stop']).toBe('registered');
+    expect(registeredAccelerators).toContain(second);
   });
 
   it('lets a shortcut that may be off report taken, as before, since nothing rests on it', async () => {
@@ -679,6 +880,60 @@ describe('the host preferences channel', () => {
 
     expect(storedSettings['preventSleepWhileRunning']).toBe(false);
     expect(state.preferences['preventSleepWhileRunning']).toBe(false);
+  });
+
+  it('pauses updates on low-data networks until that is turned off, then checks at once', async () => {
+    expect(((await invoke(null)) as State).preferences['pauseUpdatesOnLowData']).toBe(true);
+    updates.check.mockClear();
+
+    const off = (await invoke({ pauseUpdatesOnLowData: false })) as State;
+    expect(off.preferences['pauseUpdatesOnLowData']).toBe(false);
+    expect(updates.check).toHaveBeenCalledTimes(1);
+
+    await invoke({ pauseUpdatesOnLowData: true });
+    expect(updates.check).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no choice about updates in an app that does not update itself', async () => {
+    updates.supported = false;
+    try {
+      expect(((await invoke(null)) as State).preferences).not.toHaveProperty(
+        'pauseUpdatesOnLowData',
+      );
+    } finally {
+      updates.supported = true;
+    }
+  });
+
+  it('asks where to save downloads until that is turned off', async () => {
+    expect(((await invoke(null)) as State).preferences['askWhereToSave']).toBe(true);
+
+    const state = (await invoke({ askWhereToSave: false })) as State;
+
+    expect(state.preferences).toMatchObject({ askWhereToSave: false, downloadFolder: '' });
+  });
+
+  // The page is a website: it may ask for the folder window, never name a folder.
+  it('takes the download folder only from the system window, and the default back without it', async () => {
+    const chosen = mkdtempSync(path.join(realpathSync(os.tmpdir()), 'agi-chosen-'));
+    showOpenDialog.mockResolvedValueOnce({ canceled: true, filePaths: [] });
+    expect(
+      ((await invoke({ downloadFolder: '/etc' })) as State).preferences['downloadFolder'],
+    ).toBe('');
+
+    showOpenDialog.mockResolvedValueOnce({ canceled: false, filePaths: [chosen] });
+    expect(
+      ((await invoke({ downloadFolder: '/etc' })) as State).preferences['downloadFolder'],
+    ).toBe(chosen);
+    expect(showOpenDialog.mock.calls.at(-1)?.at(-1)).toMatchObject({
+      title: 'Choose where downloads go',
+    });
+
+    showOpenDialog.mockClear();
+    expect(((await invoke({ downloadFolder: '' })) as State).preferences['downloadFolder']).toBe(
+      '',
+    );
+    expect(showOpenDialog).not.toHaveBeenCalled();
   });
 
   it('stores the attention preference with the other agent notification settings', async () => {

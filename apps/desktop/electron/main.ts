@@ -25,6 +25,7 @@ import {
 } from 'electron';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import {
   LOCAL_CODE_SESSION_ACTIVITY_PATH,
   type LocalCodeSessionActivity,
@@ -43,6 +44,7 @@ import {
   autoUpdateDownloadFailed,
   autoUpdateState,
   autoUpdateSupported,
+  autoUpdateWaiting,
   checkForAutoUpdate,
   downloadedUpdate,
   installDownloadedUpdate,
@@ -79,6 +81,8 @@ import {
   MAX_WORKTREE_BRANCH_PREFIX_LENGTH,
   isAutoArchiveIdleDays,
   normalizeTerminalPreferences,
+  clashingQuickWriteModes,
+  normalizeQuickWritePreferences,
   isWorktreeBranchPrefix,
 } from '@agiworkforce/local-runtime-contract';
 import {
@@ -193,6 +197,7 @@ import {
   type GuardPrompt,
   type LiveWork,
 } from './quitGuard';
+import { followDownloadChoice } from './appDownloads';
 import { HOSTED_STOP_WAIT_MS, createHostedTurns } from './hostedTurns';
 import { stopReport, type StopOutcome } from './stopReport';
 import { installAppMenu, installDockMenu } from './appMenu';
@@ -229,6 +234,7 @@ import { applicationsFolderStore, offerMoveToApplications } from './applications
 import { guardFirstLoad } from './firstLoadGuard';
 import { showLoadingOverlay } from './loadingOverlay';
 import { createScreenRetry } from './screenRetry';
+import { networkIsLowData } from './networkCost';
 import { hideWindow, shouldHideOnClose } from './windowLifecycle';
 import { isLaunchAtLoginEnabled, setLaunchAtLogin, syncLaunchAtLogin } from './launchAtLogin';
 import { CLOUD_APP_ORIGIN, DEEP_LINK_SCHEME, REMOTE_SESSION_PARTITION } from './config';
@@ -275,27 +281,30 @@ import {
 import { deliverBrowserHandoff } from './browserHandoff';
 import { focusComposerWhenReady } from './composerFocus';
 import { loadNewChatOver } from './pageLeaving';
-import { openSettingsOverPage, settingsAddress } from './pageSettings';
+import { openSettingsOverPage, settingsAddress, settingsAreOverPage } from './pageSettings';
 import { captureToChat, captureWindowToChat } from './screenshot';
+import { frontWindowIdOutside } from './runtime/computerUseService';
+import { registerQuickWriteIpc } from './quickWrite/ipc';
 import {
-  applicationTakingInput,
-  frontWindowIdOutside,
-  typeForUser,
-} from './runtime/computerUseService';
-import { configureDictationBarBridge, openDictationBar } from './dictationBar';
-import { createDictationElsewhere } from './dictationElsewhere';
+  createQuickWriteService,
+  pageMayWriteQuickWrite,
+  quickWriteLoosening,
+  type QuickWriteService,
+} from './quickWrite/service';
 import { closeLocalPreview } from './previewWindow';
 import { configureSimulator, shutDownSimulator } from './runtime/simulatorService';
 import { getPreferences, getShortcuts, saveSettings, saveSettingsDurably } from './settingsStore';
 import {
   changeGarnishShortcuts,
   registerGarnishShortcuts,
+  retryTakenShortcuts,
   shortcutRegistrations,
+  shortcutsInForce,
   unregisterGarnishShortcuts,
   type GarnishShortcutHandlers,
 } from './shortcuts';
 import { createTray, destroyTray, hasTray, refreshTrayMenu, type TrayActivity } from './tray';
-import { toggleGlobalDictation } from './voiceDictation';
+import { dictateNewChat, toggleGlobalDictation } from './voiceDictation';
 import {
   NO_PUBLIC_PAGE_BOUNCE,
   applyRemoteWindowPolicy,
@@ -652,15 +661,7 @@ function registerIpcHandlers(): void {
     notification.show();
   });
 
-  ipcMain.handle(ELECTRON_IPC_CHANNELS.dictationFinish, async (event, text) => {
-    if (!isTrustedSender(event)) throw new Error('Untrusted bridge caller.');
-    return dictationElsewhere.finish(event.sender.id, text);
-  });
-
-  ipcMain.handle(ELECTRON_IPC_CHANNELS.dictationCancel, async (event) => {
-    if (!isTrustedSender(event)) throw new Error('Untrusted bridge caller.');
-    dictationElsewhere.cancel(event.sender.id);
-  });
+  registerQuickWriteIpc(ipcMain, () => quickWrite, isTrustedSender);
 
   ipcMain.handle(ELECTRON_IPC_CHANNELS.workspaceDrop, async (event, paths) => {
     if (!isTrustedSender(event)) throw new Error('Untrusted bridge caller.');
@@ -1016,6 +1017,11 @@ function configureSession(targetSession: Electron.Session): void {
     },
     { useSystemPicker: true },
   );
+
+  followDownloadChoice(targetSession, () => {
+    const { askWhereToSave, downloadFolder } = getPreferences();
+    return { ask: askWhereToSave, folder: downloadFolder };
+  });
 }
 
 /**
@@ -1656,28 +1662,36 @@ function openNewChatInFront(): void {
 const NEW_CHAT_COMPOSER_WAIT_MS = 5000;
 
 /**
- * The global New Chat Window shortcut: the main window, in front, on a new
- * chat with the cursor in the composer. A window already on an untouched new
- * chat is only raised, so a draft typed there survives a second press.
+ * The main window, in front, on a new chat. A window already on an untouched
+ * new chat is only raised, so a draft typed there survives a second press. With
+ * Settings over that chat it is loaded again, which closes Settings.
  */
-async function newChatFromShortcut(): Promise<void> {
+async function showNewChat(): Promise<BrowserWindow | null> {
   showMainWindow();
   const win = mainWindow;
-  if (!win || win.isDestroyed()) return;
+  if (!win || win.isDestroyed()) return null;
   const entry = shellWindows.get(win.id);
   const onNewChat =
     entry?.route === NEW_CHAT_ROUTE &&
     showsTrustedPage(win.webContents) &&
-    !win.webContents.isLoading();
+    !win.webContents.isLoading() &&
+    !(await settingsAreOverPage(win));
+  if (win.isDestroyed()) return null;
   if (!onNewChat) {
     await loadNewChatOver(win, () => {
       if (entry) entry.route = NEW_CHAT_ROUTE;
       return windowUrlFor(null);
     });
   }
-  if (win.isDestroyed()) return;
+  if (win.isDestroyed()) return null;
   win.webContents.focus();
-  await focusComposerWhenReady(win, NEW_CHAT_COMPOSER_WAIT_MS);
+  return win;
+}
+
+/** The global New Chat Window shortcut: a new chat with the cursor in the composer. */
+async function newChatFromShortcut(): Promise<void> {
+  const win = await showNewChat();
+  if (win) await focusComposerWhenReady(win, NEW_CHAT_COMPOSER_WAIT_MS);
 }
 
 function closeAllShellWindows(): void {
@@ -2149,6 +2163,8 @@ function stayOpen(closing: Closing): void {
   closing.giveUp();
   appQuitting = false;
   if (liveWindows().length === 0) showMainWindow();
+  // Its hidden panel closed with the other windows, and loading it at a key press loses the first words.
+  void quickWrite?.apply();
 }
 
 /** Electron tells of an install that failed only after it was asked for, with no window left. */
@@ -2330,39 +2346,39 @@ function takeOverScreen(): void {
   refreshTrayMenu(garnishHandlers);
 }
 
-const dictationElsewhere = createDictationElsewhere({
-  frontApp: async () => {
-    const front = await applicationTakingInput();
-    return front && front.pid !== null
-      ? {
-          name: front.name,
-          pid: front.pid,
-          bundleId: front.bundleId,
-          secureInput: front.secureInput,
-        }
-      : null;
-  },
-  openBar: () => openDictationBar((contentsId) => dictationElsewhere.cancel(contentsId)),
-  typeText: typeForUser,
-  copyText: (text) => clipboard.writeText(text),
-  notify: (title, body) => createNativeNotification({ title, body }).show(),
-  ownPid: process.pid,
-  now: Date.now,
-});
+/** Null where the shell has no Quick Write, which today is everywhere but macOS. */
+let quickWrite: QuickWriteService | null = null;
+
+function startQuickWrite(): void {
+  if (process.platform !== 'darwin') return;
+  quickWrite = createQuickWriteService({
+    bridge: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      additionalArguments: [
+        `--agi-app-version=${app.getVersion()}`,
+        `--agi-app-origin=${CLOUD_APP_ORIGIN}`,
+      ],
+    },
+    enabled: () => getPreferences().quickWriteEnabled,
+    preferences: () => getPreferences().quickWrite,
+    savePreferences: (next) => saveSettingsDurably({ quickWrite: next }),
+    notify: (title, body) => createNativeNotification({ title, body }).show(),
+    ownWindowInFront: () => {
+      const focused = BrowserWindow.getFocusedWindow();
+      return focused !== null && focused.webContents.id !== quickWrite?.panel.contentsId();
+    },
+    dictateInOwnApp: () => toggleGlobalDictation(mainWindow, showMainWindow),
+    neverRead: (host) => host === new URL(CLOUD_APP_ORIGIN).hostname,
+  });
+  void quickWrite.apply();
+}
 
 /**
- * With dictation into other apps on, a press over another app opens the bar
- * there; over AGI Desktop, or when the app in front cannot be read, it dictates
- * into this app as it always has.
+ * With Quick Write on, a press over another app starts a dictation there and
+ * the next press ends it; over AGI Desktop it dictates into this app.
  */
 async function dictateFromShortcut(): Promise<void> {
-  if (dictationElsewhere.isListening() || getPreferences().dictateIntoFocusedApp) {
-    const taken = await dictationElsewhere.handlePress().catch((error: unknown) => {
-      console.warn('[dictation] the app in front could not be read:', error);
-      return false;
-    });
-    if (taken) return;
-  }
+  if (quickWrite?.toggle()) return;
   await toggleGlobalDictation(mainWindow, showMainWindow);
 }
 
@@ -2378,6 +2394,9 @@ const garnishHandlers = {
   onWindowShot: () =>
     void captureWindowToChat(windowInUse(), () => frontWindowIdOutside(process.pid)),
   onVoice: () => void dictateFromShortcut(),
+  onVoiceNewChat: () => void dictateNewChat(mainWindow, showNewChat),
+  onPasteLast: () => void quickWrite?.pasteLast(),
+  quickWriteOn: () => quickWrite !== null && getPreferences().quickWriteEnabled,
   onStopAgents: () => void stopAgentsFromShortcut(),
   onStopAll: () => void confirmStopAll(),
   onHandBackScreen: handBackScreen,
@@ -2394,12 +2413,18 @@ const garnishShortcutHandlers: GarnishShortcutHandlers = {
   onScreenshot: garnishHandlers.onScreenshot,
   onWindowShot: garnishHandlers.onWindowShot,
   onVoice: garnishHandlers.onVoice,
+  onVoiceNewChat: garnishHandlers.onVoiceNewChat,
+  onPasteLast: garnishHandlers.onPasteLast,
   onStop: garnishHandlers.onStopAgents,
 };
 
 function applyGarnishShortcuts(): void {
   unregisterGarnishShortcuts();
   registerGarnishShortcuts(garnishShortcutHandlers);
+}
+
+function retryHeldShortcuts(): void {
+  if (retryTakenShortcuts()) refreshTrayMenu(garnishHandlers);
 }
 
 /**
@@ -2411,7 +2436,7 @@ function applyGarnishShortcuts(): void {
  */
 function hostPreferencesState(): HostPreferencesState {
   const preferences = getPreferences();
-  const shortcuts = getShortcuts();
+  const shortcuts = shortcutsInForce();
   const registrations = shortcutRegistrations();
 
   return {
@@ -2426,14 +2451,24 @@ function hostPreferencesState(): HostPreferencesState {
       screenshotShortcut: shortcuts.screenshotShortcut,
       windowShotShortcut: shortcuts.windowShotShortcut,
       voiceShortcut: shortcuts.voiceShortcut,
+      voiceNewChatShortcut: shortcuts.voiceNewChatShortcut,
       stopShortcut: shortcuts.stopShortcut,
       agentNotifications: preferences.agentNotifications,
       ...(process.platform === 'darwin'
-        ? { dictateIntoFocusedApp: preferences.dictateIntoFocusedApp }
+        ? {
+            quickWriteEnabled: preferences.quickWriteEnabled,
+            quickWrite: preferences.quickWrite,
+            pasteLastShortcut: shortcuts.pasteLastShortcut,
+          }
         : {}),
       preventSleepWhileRunning: preferences.preventSleepWhileRunning,
       worktreeBranchPrefix: preferences.worktreeBranchPrefix,
       worktreeLocation: preferences.worktreeLocation,
+      askWhereToSave: preferences.askWhereToSave,
+      downloadFolder: preferences.downloadFolder,
+      ...(autoUpdateSupported()
+        ? { pauseUpdatesOnLowData: preferences.pauseUpdatesOnLowData }
+        : {}),
       autoArchiveIdleDays: preferences.autoArchiveIdleDays,
       terminal: preferences.terminal,
       ...(agiCodeAvailable() ? { agiCode: preferences.agiCode } : {}),
@@ -2515,18 +2550,39 @@ async function confirmLaunchAtLogin(window: BrowserWindow | null): Promise<boole
 }
 
 /**
- * Turning this on lets a press of the dictation shortcut type into whatever
- * app is in front, so it is asked here, where a page cannot answer.
+ * Turning this on lets a held key write into whatever app is in front, so it
+ * is asked here, where a page cannot answer.
  */
-async function confirmDictateIntoApps(window: BrowserWindow | null): Promise<boolean> {
-  return confirmPreference(window, 'dictate-into-apps', {
+async function confirmQuickWrite(window: BrowserWindow | null): Promise<boolean> {
+  return confirmPreference(window, 'quick-write', {
     type: 'question',
-    buttons: ['Cancel', 'Type into other apps'],
+    buttons: ['Cancel', 'Turn On Quick Write'],
     defaultId: 0,
     cancelId: 0,
-    title: 'Dictate into other apps?',
-    message: 'Type what you dictate into the app you are using?',
-    detail: `When another app is in front, the dictation shortcut opens a small bar there and types what you said into that app when you press it again. Line breaks become spaces and nothing is typed into a password field. macOS asks you to allow Accessibility for ${PRODUCT_NAMES.desktop}.`,
+    title: 'Turn on Quick Write?',
+    message: 'Write into other apps with a held key?',
+    detail: [
+      `While Quick Write is on, ${PRODUCT_NAMES.desktop} notices when you hold its keys. It does not keep what you type.`,
+      'When you ask it to clean up or write, your words, the text you selected and the kind of app are sent to AGI and the model that answers. It asks before it reads a window. It never types into password fields, password managers or terminals.',
+      `macOS asks you to allow Accessibility and Microphone for ${PRODUCT_NAMES.desktop}.`,
+    ].join('\n\n'),
+    noLink: true,
+  });
+}
+
+/** A page may add protection by itself; taking some away is the person's to say. */
+async function confirmLooserQuickWrite(
+  window: BrowserWindow | null,
+  opens: string,
+): Promise<boolean> {
+  return confirmPreference(window, `quick-write: ${opens}`, {
+    type: 'question',
+    buttons: ['Cancel', 'Allow'],
+    defaultId: 0,
+    cancelId: 0,
+    title: 'Change what Quick Write may do?',
+    message: 'Allow this again?',
+    detail: opens,
     noLink: true,
   });
 }
@@ -2601,12 +2657,13 @@ async function confirmCliPath(
   return (await confirmPreference(window, `cli-path ${resolved}`, options)) ? resolved : null;
 }
 
-async function chooseWorktreeLocation(
+async function chooseFolder(
   window: BrowserWindow | null,
+  title: string,
   current: string,
 ): Promise<string | null> {
   const options = {
-    title: 'Choose where new worktrees go',
+    title,
     buttonLabel: 'Use This Folder',
     properties: ['openDirectory' as const, 'createDirectory' as const],
     ...(current === '' ? {} : { defaultPath: current }),
@@ -2702,10 +2759,31 @@ async function writeHostPreferences(
   if (typeof patch.worktreeLocation === 'string') {
     if (patch.worktreeLocation === '') saveSettingsDurably({ worktreeLocation: '' });
     else {
-      const chosen = await chooseWorktreeLocation(window, before.worktreeLocation);
+      const chosen = await chooseFolder(
+        window,
+        'Choose where new worktrees go',
+        before.worktreeLocation,
+      );
       if (chosen !== null) saveSettingsDurably({ worktreeLocation: chosen });
     }
     if (getPreferences().worktreeLocation !== before.worktreeLocation) applyWorktreesRootChange();
+  }
+
+  if (typeof patch.askWhereToSave === 'boolean') {
+    saveSettingsDurably({ askWhereToSave: patch.askWhereToSave });
+  }
+
+  if (typeof patch.downloadFolder === 'string') {
+    const chosen =
+      patch.downloadFolder === ''
+        ? ''
+        : await chooseFolder(window, 'Choose where downloads go', before.downloadFolder);
+    if (chosen !== null) saveSettingsDurably({ downloadFolder: chosen });
+  }
+
+  if (typeof patch.pauseUpdatesOnLowData === 'boolean') {
+    saveSettingsDurably({ pauseUpdatesOnLowData: patch.pauseUpdatesOnLowData });
+    if (!patch.pauseUpdatesOnLowData) void checkForAutoUpdate();
   }
 
   if (isAutoArchiveIdleDays(patch.autoArchiveIdleDays)) {
@@ -2724,13 +2802,32 @@ async function writeHostPreferences(
   }
 
   if (
-    typeof patch.dictateIntoFocusedApp === 'boolean' &&
-    patch.dictateIntoFocusedApp !== before.dictateIntoFocusedApp &&
-    (!patch.dictateIntoFocusedApp || (await confirmDictateIntoApps(window)))
+    typeof patch.quickWriteEnabled === 'boolean' &&
+    patch.quickWriteEnabled !== before.quickWriteEnabled &&
+    (!patch.quickWriteEnabled || (await confirmQuickWrite(window)))
   ) {
-    saveSettingsDurably({ dictateIntoFocusedApp: patch.dictateIntoFocusedApp });
-    if (patch.dictateIntoFocusedApp) systemPreferences.isTrustedAccessibilityClient(true);
-    else dictationElsewhere.closeAll();
+    saveSettingsDurably({ quickWriteEnabled: patch.quickWriteEnabled });
+    if (patch.quickWriteEnabled) systemPreferences.isTrustedAccessibilityClient(true);
+    await quickWrite?.apply();
+    if (hasTray()) refreshTrayMenu(garnishHandlers);
+  }
+
+  if (typeof patch.quickWrite === 'object' && patch.quickWrite !== null) {
+    const current = getPreferences().quickWrite;
+    const requested = normalizeQuickWritePreferences(patch.quickWrite, current);
+    if (clashingQuickWriteModes(requested.chords).length > 0) {
+      throw new SettingRefused('Two Quick Write actions cannot use the same key.');
+    }
+    const next = pageMayWriteQuickWrite(requested, current);
+    const opens = quickWriteLoosening(next, current);
+    if (opens !== null) {
+      if (!(await confirmLooserQuickWrite(window, opens))) return hostPreferencesState();
+      // The answer was about what was saved then. A protection added while the
+      // question waited stays.
+      if (!isDeepStrictEqual(getPreferences().quickWrite, current)) return hostPreferencesState();
+    }
+    saveSettingsDurably({ quickWrite: next });
+    await quickWrite?.apply();
   }
 
   if (
@@ -2936,7 +3033,7 @@ async function cloudUpdateAvailability(): Promise<DesktopCloudUpdateAvailability
     };
   }
   const staged = downloadedUpdate();
-  if (update.available && staged === null) checkForAutoUpdate();
+  if (update.available && staged === null) await checkForAutoUpdate();
   const nativeUpdateState = autoUpdateState();
   const readyVersion = downloadedUpdate();
   return {
@@ -2948,6 +3045,9 @@ async function cloudUpdateAvailability(): Promise<DesktopCloudUpdateAvailability
     installsAutomatically: nativeUpdateState === 'downloading' || readyVersion !== null,
     downloading: nativeUpdateState === 'downloading',
     readyToInstall: readyVersion !== null,
+    ...(update.available && readyVersion === null && autoUpdateWaiting()
+      ? { waitingForNetwork: true }
+      : {}),
     checkedAt: new Date().toISOString(),
   };
 }
@@ -3144,6 +3244,7 @@ if (!hasSingleInstanceLock) {
     onShellIdentityReported((identity) =>
       followSignedInState(identity.signedIn, accountFingerprint(identity)),
     );
+    onShellIdentityReported((identity) => quickWrite?.accountIs(accountFingerprint(identity)));
     installAboutPanel();
     nativeTheme.themeSource = getPreferences().appearance;
     nativeTheme.on('updated', paintWindowsForTheme);
@@ -3170,10 +3271,15 @@ if (!hasSingleInstanceLock) {
     });
     // The Window menu says whether the front window is on a conversation, so it
     // is rebuilt when the front window changes rather than once at launch.
-    app.on('browser-window-focus', installMenu);
+    app.on('browser-window-focus', () => {
+      installMenu();
+      retryHeldShortcuts();
+    });
     app.on('browser-window-blur', installMenu);
     syncLaunchAtLogin();
     applyGarnishShortcuts();
+    powerMonitor.on('resume', retryHeldShortcuts);
+    powerMonitor.on('unlock-screen', retryHeldShortcuts);
 
     configureSimulator({
       onChange: (status) => sendRuntimeEvent({ kind: 'simulator-changed', status }),
@@ -3283,16 +3389,16 @@ if (!hasSingleInstanceLock) {
       ],
     });
     configureQuickAskHandoff(openRouteFromQuickAsk);
-    configureDictationBarBridge({
-      preload: path.join(__dirname, 'preload.cjs'),
-      additionalArguments: [
-        `--agi-app-version=${app.getVersion()}`,
-        `--agi-app-origin=${CLOUD_APP_ORIGIN}`,
-      ],
-    });
+    startQuickWrite();
     setTimeout(warmUpQuickAsk, QUICK_ASK_WARMUP_MS).unref?.();
-    if (autoUpdateSupported())
-      startAutoUpdate(installedMacArchitecture(), announceUpdateReady, stayOpenAfterFailedInstall);
+    if (autoUpdateSupported()) {
+      startAutoUpdate(
+        installedMacArchitecture(),
+        announceUpdateReady,
+        stayOpenAfterFailedInstall,
+        async () => getPreferences().pauseUpdatesOnLowData && (await networkIsLowData()),
+      );
+    }
     void startPairingBridge();
     recordDesktopEvent({ domain: 'launch', outcome: 'ok' });
 
@@ -3344,7 +3450,7 @@ if (!hasSingleInstanceLock) {
     if (restartAfterQuit) app.relaunch();
     closeLocalPreview();
     shutDownSimulator();
-    dictationElsewhere.closeAll();
+    quickWrite?.stop();
     agiCodeWork.release();
     workKeeper.release();
     stopLocalRoutines();

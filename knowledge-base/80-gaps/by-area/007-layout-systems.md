@@ -439,11 +439,11 @@ revision: "f51d16e747"
 
 ## GAP-F007-07-05
 
-**docs/decisions/wire-or-cut.md:706 says Quick Ask has no preload but the code gives it one.**
+**Not confirmed that the sender trust check limits what Quick Ask can call now that it has the preload.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F007-07](../../20-features/007-layout-systems/F007-07-detachable-panels-and-floating-quick-ask.md)
-- Detail: Affects: Maintainers reading the doc. Work needed: Update the document, and confirm that the sender trust check still limits what Quick Ask can call.
+- Detail: Affects: Desktop. Work needed: Confirm that the sender trust check still limits what Quick Ask can call.
 - Evidence: quickAsk.ts:17-23, 72; main.ts:2702-2708
 
 ## GAP-F007-07-06

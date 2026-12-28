@@ -1471,19 +1471,28 @@
       ]
     },
     {
-      "file": "desktop/menus-tray-and-shortcuts.md",
-      "title": "Menu bar, tray, Dock menu, global and menu shortcuts",
+      "file": "desktop/menu-bar-symbol-and-global-keys.md",
+      "title": "AGI symbol in the menu bar, keys that work everywhere",
       "slot": 6,
       "risk": 1,
       "accounts": ["lane-desktop"],
       "run": "mac",
       "parts": [
-        "app-menu:desktop/*",
         "tray:desktop/*",
-        "shortcut:desktop/*",
+        "shortcut:desktop/global-*",
         "notification:desktop/tray*",
-        "notification:desktop/shortcuts*"
+        "notification:desktop/shortcuts*",
+        "notification:desktop/main-stop-agents-from-shortcut"
       ]
+    },
+    {
+      "file": "desktop/menus-tray-and-shortcuts.md",
+      "title": "Menu bar, Dock menu, menu shortcuts",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-desktop"],
+      "run": "mac",
+      "parts": ["app-menu:desktop/*", "shortcut:desktop/*"]
     },
     {
       "file": "desktop/windows-tabs-and-panes.md",
@@ -1515,6 +1524,7 @@
         "settings:web/local-mcp",
         "settings:web/storage",
         "file:apps/web/features/desktop-host/components/DesktopSettings*",
+        "file:apps/web/features/desktop-host/components/DesktopDownload*",
         "file:apps/web/features/desktop-host/components/ComputerUseSettings*",
         "file:apps/web/features/desktop-host/components/Storage*",
         "file:apps/web/features/desktop-host/components/BrowserPaneSettings*",
@@ -1534,7 +1544,6 @@
       "parts": [
         "native-dialog:desktop/*",
         "notification:desktop/*",
-        "window:desktop/dictation*",
         "window:desktop/pairing*",
         "window:desktop/recorder*",
         "file:apps/web/features/desktop-host/components/ComputerUseControl*",
@@ -1544,6 +1553,46 @@
         "file:apps/web/features/desktop-host/components/RemoteControl*",
         "file:apps/web/features/desktop-host/components/BrowserPairing*",
         "outside:macos/*"
+      ]
+    },
+    {
+      "file": "desktop/quick-write.md",
+      "title": "Quick Write: turn on, dictate, write and change text in any app",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-desktop"],
+      "run": "mac",
+      "parts": [
+        "file:apps/web/features/desktop-host/components/QuickWrite*",
+        "web:/quick-ask/write",
+        "window:desktop/panel-create",
+        "native-dialog:desktop/main-confirm-quick-write",
+        "notification:desktop/main-start-quick-write"
+      ]
+    },
+    {
+      "file": "desktop/quick-write-answers-windows-apps-and-keys.md",
+      "title": "Quick Write: answers, reading windows, refused apps and keys",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-desktop"],
+      "run": "mac",
+      "parts": [
+        "dialog:web/quick-write-answers",
+        "native-dialog:desktop/main-confirm-looser-quick-write"
+      ]
+    },
+    {
+      "file": "desktop/quick-write-list-and-paste-last.md",
+      "title": "Quick Write: the saved list, and pasting the last text again",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-desktop"],
+      "run": "mac",
+      "parts": [
+        "dialog:web/quick-write-list",
+        "native-dialog:desktop/service-export-history",
+        "shortcut:desktop/global-paste-last"
       ]
     },
     {

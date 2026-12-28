@@ -27,6 +27,7 @@ export * from './sync';
 export * from './managed-cloud-settings-client';
 export * from './projects';
 export * from './project-memory-edit';
+export * from './quick-write';
 export * from './managed-cloud-projects-client';
 export * from './conversations';
 export * from './conversation-title';

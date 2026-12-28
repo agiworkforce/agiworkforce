@@ -101,6 +101,7 @@ vi.mock('electron', () => {
     setPermissionRequestHandler: vi.fn(),
     setPermissionCheckHandler: vi.fn(),
     setDisplayMediaRequestHandler: vi.fn(),
+    on: vi.fn(),
     clearCache: vi.fn(async () => undefined),
     clearCodeCaches: vi.fn(async () => undefined),
     clearStorageData: vi.fn(async () => undefined),
@@ -128,7 +129,15 @@ vi.mock('electron', () => {
       setLoginItemSettings: vi.fn(),
       setBadgeCount: vi.fn(),
       relaunch: vi.fn(),
-      on: vi.fn((event: string, listener: Listener) => appHandlers.set(event, listener)),
+      // Quick Write listens for a focused window too, so one event has several listeners.
+      on: vi.fn((event: string, listener: Listener) => {
+        const earlier = appHandlers.get(event);
+        appHandlers.set(event, (...args) => {
+          earlier?.(...args);
+          listener(...args);
+        });
+      }),
+      removeListener: vi.fn(),
       whenReady: () => Promise.resolve(),
       isReady: () => true,
       getVersion: () => '1.2.0',
@@ -168,6 +177,7 @@ vi.mock('electron', () => {
 let preferences = { showInMenuBar: true };
 
 let downloadedVersion: string | null = null;
+let updateWaits = false;
 let updaterFails: () => void = () => undefined;
 const installDownloadedUpdate = vi.fn(() => downloadedVersion !== null);
 vi.mock('../desktopAutoUpdate', async (importOriginal) => ({
@@ -175,10 +185,24 @@ vi.mock('../desktopAutoUpdate', async (importOriginal) => ({
   downloadedUpdate: () => downloadedVersion,
   autoUpdateState: () => (downloadedVersion !== null ? 'ready' : 'idle'),
   installDownloadedUpdate,
+  autoUpdateWaiting: () => updateWaits,
   startAutoUpdate: (_architecture: string, _onReady: () => void, onError: () => void) => {
     updaterFails = onError;
   },
 }));
+
+const applyQuickWrite = vi.fn(async () => undefined);
+type QuickWriteServiceModule = typeof import('../quickWrite/service');
+vi.mock('../quickWrite/service', async (importOriginal) => {
+  const actual = await importOriginal<QuickWriteServiceModule>();
+  return {
+    ...actual,
+    createQuickWriteService: (deps: Parameters<typeof actual.createQuickWriteService>[0]) => ({
+      ...actual.createQuickWriteService(deps),
+      apply: applyQuickWrite,
+    }),
+  };
+});
 
 const showLoadingOverlay = vi.fn(() => vi.fn());
 vi.mock('../loadingOverlay', () => ({ showLoadingOverlay }));
@@ -231,6 +255,8 @@ vi.mock('../tray', async (importOriginal) => ({
 }));
 
 let shortcutHandlers: Record<string, () => void> | null = null;
+let aShortcutCameBack = false;
+const retryTakenShortcuts = vi.fn(() => aShortcutCameBack);
 vi.mock('../shortcuts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   registerGarnishShortcuts: vi.fn((handlers: Record<string, () => void>) => {
@@ -239,6 +265,7 @@ vi.mock('../shortcuts', async (importOriginal) => ({
   }),
   unregisterGarnishShortcuts: vi.fn(),
   shortcutRegistrations: () => [],
+  retryTakenShortcuts: () => retryTakenShortcuts(),
 }));
 
 let emitSessionEvent: ((rootId: string, event: DeveloperSessionEvent) => void) | null = null;
@@ -354,9 +381,11 @@ vi.mock('../screenshot', async (importOriginal) => ({
   captureToChat: vi.fn(),
   captureWindowToChat: vi.fn(),
 }));
+const dictateNewChat = vi.fn(async (_main: unknown, _open: () => Promise<unknown>) => undefined);
 vi.mock('../voiceDictation', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   toggleGlobalDictation: vi.fn(),
+  dictateNewChat: (main: unknown, open: () => Promise<unknown>) => dictateNewChat(main, open),
 }));
 vi.mock('../windowPolicy', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -379,6 +408,9 @@ await import('../main');
 await new Promise((resolve) => setTimeout(resolve, 0));
 const electron = await import('electron');
 const startupAboutCalls = [...vi.mocked(electron.app.setAboutPanelOptions).mock.calls];
+const startupPowerCalls = [...vi.mocked(electron.powerMonitor.on).mock.calls] as unknown as Array<
+  [string, Listener]
+>;
 const startupMessageBoxCalls = [...vi.mocked(electron.dialog.showMessageBox).mock.calls];
 const startupMoveCalls = [...vi.mocked(electron.app.moveToApplicationsFolder).mock.calls];
 const showMessageBox = vi.mocked(electron.dialog.showMessageBox);
@@ -1060,6 +1092,71 @@ describe('closing the last window', () => {
   });
 });
 
+describe('shortcuts another app held', () => {
+  const monitored = (event: string): Listener | undefined =>
+    startupPowerCalls.find(([name]) => name === event)?.[1];
+
+  it.each([
+    ['the computer wakes', () => monitored('resume')],
+    ['the screen is unlocked', () => monitored('unlock-screen')],
+    ['a window of the app is focused', () => appHandlers.get('browser-window-focus')],
+  ])('are asked for again when %s, and the tray follows only a change', (_moment, listener) => {
+    retryTakenShortcuts.mockClear();
+    refreshTrayMenu.mockClear();
+    aShortcutCameBack = false;
+    const run = listener();
+    expect(run).toBeDefined();
+
+    run?.();
+    expect(retryTakenShortcuts).toHaveBeenCalledTimes(1);
+    expect(refreshTrayMenu).not.toHaveBeenCalled();
+
+    aShortcutCameBack = true;
+    run?.();
+    expect(refreshTrayMenu).toHaveBeenCalledTimes(1);
+    aShortcutCameBack = false;
+  });
+});
+
+describe('the shortcut that dictates a new chat', () => {
+  it('starts in the main window on a new chat', async () => {
+    shortcutHandlers?.['onVoiceNewChat']?.();
+
+    expect(dictateNewChat).toHaveBeenCalledTimes(1);
+    const [, openNewChat] = dictateNewChat.mock.calls[0] ?? [];
+    loadedUrls.length = 0;
+    pageUrl = 'https://agiworkforce.com/chat/held-1';
+    try {
+      expect(await openNewChat?.()).toBe(createdWindows[0]);
+    } finally {
+      pageUrl = 'https://agiworkforce.com/chat';
+    }
+    expect(createdWindows[0]?.show).toHaveBeenCalled();
+  });
+
+  it('keeps an untouched new chat as it is, unless Settings lies over it', async () => {
+    shortcutHandlers?.['onVoiceNewChat']?.();
+    const openNewChat = dictateNewChat.mock.calls.at(-1)?.[1];
+    const page = createdWindows[0] as unknown as {
+      webContents: { executeJavaScript: ReturnType<typeof vi.fn> };
+    };
+    const before = loading;
+    loading = false;
+    try {
+      await openNewChat?.();
+      loadedUrls.length = 0;
+      await openNewChat?.();
+      expect(loadedUrls).toEqual([]);
+
+      page.webContents.executeJavaScript.mockResolvedValueOnce(true);
+      await openNewChat?.();
+      expect(loadedUrls).toEqual(['https://agiworkforce.com/chat']);
+    } finally {
+      loading = before;
+    }
+  });
+});
+
 describe('stopping agents', () => {
   beforeEach(() => {
     showMessageBox.mockReset();
@@ -1547,6 +1644,35 @@ describe('the update buttons', () => {
         nativeUpdateState: 'ready',
       });
     } finally {
+      downloadedVersion = null;
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('says that a newer version waits for another network, and not once it is downloaded', async () => {
+    const check = ipcHandlers.get(ELECTRON_IPC_CHANNELS.checkUpdate);
+    if (!check) throw new Error('the update channel was never registered');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          version: '1.4.0',
+          platforms: { mac: true },
+          architectures: { arm64: true, x64: true },
+        }),
+      ),
+    );
+    updateWaits = true;
+    try {
+      await expect(check(trustedCaller())).resolves.toMatchObject({
+        available: true,
+        downloading: false,
+        waitingForNetwork: true,
+      });
+      downloadedVersion = '1.4.0';
+      expect(await check(trustedCaller())).not.toHaveProperty('waitingForNetwork');
+    } finally {
+      updateWaits = false;
       downloadedVersion = null;
       vi.unstubAllGlobals();
     }
@@ -2204,9 +2330,11 @@ describe('an update that is not installed once the windows have closed', () => {
       });
       await expect(restart()).resolves.toBe('restarting');
       expect(createdWindows).toHaveLength(before);
+      applyQuickWrite.mockClear();
       updaterFails();
       expect(createdWindows).toHaveLength(before + 1);
       expect(screenClosed).toBe(false);
+      expect(applyQuickWrite).toHaveBeenCalledOnce();
 
       closeAll();
       updaterFails();

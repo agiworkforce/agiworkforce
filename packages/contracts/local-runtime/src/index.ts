@@ -305,10 +305,12 @@ export type {
 } from './inference';
 
 export {
+  ACCOUNT_COVERED_ATTRIBUTE,
   CODE_HOME_DEEP_LINK_ID,
   DEFAULT_SESSION_COMPLETION_ALERTS,
   DESKTOP_DEEP_LINK_SCHEME,
   DESKTOP_DEEP_LINK_TARGETS,
+  DICTATION_ACTIVE_ATTRIBUTE,
   HOST_COMMANDS,
   HOST_MENU_SHORTCUTS,
   HOST_OPEN_SETTINGS_EVENT,
@@ -320,6 +322,7 @@ export {
   HOST_SHORTCUT_PREFERENCE_KEYS,
   HOST_SHORTCUT_STATUSES,
   NO_HOST_SHORTCUT,
+  OFF_BY_DEFAULT_HOST_SHORTCUTS,
   SESSION_COMPLETION_ALERT_LABELS,
   SESSION_COMPLETION_ALERTS,
   defaultHostShortcut,
@@ -338,7 +341,6 @@ export {
   HOST_AGENT_NOTIFICATION_KINDS,
   HOST_AGENT_NOTIFICATION_MODES,
   HOST_IN_WINDOW_SIGN_IN_HOSTS,
-  MAX_DICTATION_TEXT_LENGTH,
   WINDOW_LAYOUT_COMMANDS,
   hostKeepsSignInInWindow,
   hostShortcutMayBeOff,
@@ -362,6 +364,54 @@ export {
   normalizeTerminalPreferences,
 } from './host-bridge';
 export { agentNotificationsWrite, effectiveAgentNotifications } from './agent-notifications';
+export {
+  DEFAULT_QUICK_WRITE_PREFERENCES,
+  MAX_QUICK_WRITE_CONTEXT_RULES,
+  MAX_QUICK_WRITE_EXCLUDED_APPS,
+  MAX_QUICK_WRITE_TEXT_LENGTH,
+  MAX_QUICK_WRITE_WORDS,
+  MAX_QUICK_WRITE_WORDS_SENT,
+  MAX_QUICK_WRITE_WORD_LENGTH,
+  QUICK_WRITE_APP_KINDS,
+  QUICK_WRITE_CHORD_CHOICES,
+  QUICK_WRITE_ENGINES,
+  QUICK_WRITE_KEYS,
+  QUICK_WRITE_LIMIT_WARNING_MS,
+  QUICK_WRITE_MODES,
+  QUICK_WRITE_OFF,
+  QUICK_WRITE_PHASES,
+  QUICK_WRITE_REASONS,
+  QUICK_WRITE_RECORDING_LIMIT_MS,
+  clashingQuickWriteModes,
+  describeQuickWriteChord,
+  isQuickWriteChord,
+  normalizeQuickWritePreferences,
+  normalizeQuickWriteWords,
+  quickWriteChordKeys,
+} from './quick-write';
+export type {
+  HostQuickWritePanel,
+  HostQuickWriteSettings,
+  QuickWriteApp,
+  QuickWriteAppKind,
+  QuickWriteChord,
+  QuickWriteContext,
+  QuickWriteContextRule,
+  QuickWriteDeviceSpeech,
+  QuickWriteEngine,
+  QuickWriteKey,
+  QuickWriteLayout,
+  QuickWriteMode,
+  QuickWriteOutcome,
+  QuickWritePanelRequest,
+  QuickWritePhase,
+  QuickWritePreferences,
+  QuickWriteReason,
+  QuickWriteRecord,
+  QuickWriteResult,
+  QuickWriteStatus,
+  QuickWriteWindowReading,
+} from './quick-write';
 export type {
   DesktopDeepLink,
   DesktopDeepLinkTarget,
@@ -371,7 +421,6 @@ export type {
   HostPane,
   HostPaneState,
   HostRunningTurns,
-  HostDictationOutcome,
   HostMenuShortcut,
   HostNotifyRequest,
   HostPreferences,
@@ -585,9 +634,11 @@ export {
   isStorageCleanup,
 } from './storage';
 export type {
+  ArchivedSessionCleanup,
   StorageCategory,
   StorageCategoryUsage,
   StorageCleanup,
+  StorageCleanupResult,
   StorageUsage,
 } from './storage';
 export {
