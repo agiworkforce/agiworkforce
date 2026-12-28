@@ -2,7 +2,7 @@
   "version": 1,
   "generatedBy": "scripts/build-support-corpus.mjs",
   "documentCount": 54,
-  "chunkCount": 346,
+  "chunkCount": 347,
   "documents": [
     {
       "id": "account-security",
@@ -1093,7 +1093,7 @@
       ],
       "platforms": ["cli", "desktop", "linux", "macos", "windows"],
       "description": "How to check availability before installing, and how the desktop app and the CLI reach managed cloud.",
-      "updated": "2026-11-16",
+      "updated": "2026-12-27",
       "source": "content/support/desktop-and-cli.md",
       "onPhone": true,
       "chunks": [
@@ -1121,6 +1121,13 @@
         {
           "id": "desktop-and-cli#3",
           "ordinal": 3,
+          "heading": "Earlier versions of your files",
+          "headingPath": "Desktop app and CLI › Earlier versions of your files",
+          "text": "When AGI Desktop changes or deletes a file in a folder you approved, the earlier\nversion goes to the Trash first. A command is different, because a program can\nchange any file in that folder. An earlier version goes to the Trash only when the\ncommand names the file, or a folder the file is in. Files in `.git` and\n`node_modules`, and more than 300 files or 256 MB at once, are not kept.\n\nThe question before a command runs says whether an earlier version is kept. Keep\nimportant work in Git or a backup as well."
+        },
+        {
+          "id": "desktop-and-cli#4",
+          "ordinal": 4,
           "heading": "Managed cloud from developer surfaces",
           "headingPath": "Desktop app and CLI › Managed cloud from developer surfaces",
           "text": "For managed-cloud setup, use the guide for the client you are installing. Keep\naccount sign-in separate from provider-key setup.\n\nReview the current [plan details](https://agiworkforce.com/pricing).",
@@ -2486,7 +2493,7 @@
         "delete project"
       ],
       "description": "How to create a project, add sources, share, duplicate and delete it, and the limits that apply.",
-      "updated": "2026-11-16",
+      "updated": "2026-12-27",
       "source": "content/support/projects.md",
       "onPhone": true,
       "chunks": [
@@ -2523,7 +2530,7 @@
           "ordinal": 4,
           "heading": "Duplicate and delete",
           "headingPath": "Projects: group chats around shared context › Duplicate and delete",
-          "text": "A project can be duplicated, which copies its setup into a new project.\n**Delete project** asks for confirmation before sending the deletion request."
+          "text": "A project can be duplicated, which copies its setup into a new project.\n**Delete project** asks for confirmation before sending the deletion request.\nIts chats move to **All Chats**, and its scheduled tasks are paused."
         },
         {
           "id": "projects#5",
@@ -2681,7 +2688,7 @@
         "automation"
       ],
       "description": "How to create a schedule or a trigger, what an unattended run means and the limits that apply.",
-      "updated": "2026-11-16",
+      "updated": "2026-12-27",
       "source": "content/support/schedules-and-triggers.md",
       "onPhone": true,
       "chunks": [
@@ -2711,7 +2718,7 @@
           "ordinal": 3,
           "heading": "Editing and deleting",
           "headingPath": "Schedule a task, or run it on a trigger › Editing and deleting",
-          "text": "Editing a schedule warns before discarding unsaved changes. **Delete Schedule**\nasks first, and deleting a trigger is a separate confirmation."
+          "text": "Editing a schedule warns before discarding unsaved changes. **Delete Schedule**\nasks first, and deleting a trigger is a separate confirmation.\n\nDeleting a project pauses its scheduled tasks and takes the project off them.\nResume a task to run it without the project."
         },
         {
           "id": "schedules-and-triggers#4",

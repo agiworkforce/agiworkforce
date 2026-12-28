@@ -244,6 +244,7 @@ import {
 import { AgentActivityTracker } from '../agentNotifications';
 import { withdrawFolderPrompt } from '../quitGuard';
 import { detectShellSandbox, type ShellSandbox } from './shellSandbox';
+import { EARLIER_VERSIONS_RULE, earlierVersionsSentence } from './commandVersions';
 import { readShellPolicy, writeShellPolicy } from './shellPolicyStore';
 import { SettingRefused } from '../settingRefused';
 import { StoreWriteError } from './atomicStoreFile';
@@ -1402,7 +1403,7 @@ async function writeShellPolicyWithConsent(
           : `Let these ${added.length} programs run without asking each time?`,
       detail: `${added.join('\n')}\n\nCommands that start ${
         added.length === 1 ? 'this program' : 'these programs'
-      } in an approved folder will run in the sandbox without a prompt. Where this computer has no sandbox you are still asked every time. You can take ${
+      } in an approved folder will run in the sandbox without a prompt. ${EARLIER_VERSIONS_RULE} Where this computer has no sandbox you are still asked every time. You can take ${
         added.length === 1 ? 'it' : 'them'
       } off the allowed list in Settings.`,
       noLink: true,
@@ -2109,6 +2110,7 @@ export function shellApprovalDialog({
   command,
   cwd,
   sandboxed,
+  named,
 }: ShellApprovalRequest): Electron.MessageBoxOptions {
   const program = shownValue(verdict.program, SHELL_PROGRAM_SHOWN);
   const asked = [
@@ -2124,7 +2126,7 @@ export function shellApprovalDialog({
         cancelId: 0,
         title: 'Run a local command?',
         message: `Run ${program} in this folder?`,
-        detail: `This starts a real program with your account, inside a sandbox that lets it change files only in this folder. The sandbox also blocks the network unless you allow it below; with it allowed, the command can send anything it can read to a server elsewhere. Add ${program} to the allowed list in Settings if you want it to run without asking.\n\n${asked}`,
+        detail: `This starts a real program with your account, inside a sandbox that lets it change files only in this folder. ${earlierVersionsSentence(named)} The sandbox also blocks the network unless you allow it below; with it allowed, the command can send anything it can read to a server elsewhere. Add ${program} to the allowed list in Settings if you want it to run without asking.\n\n${asked}`,
         checkboxLabel: ALLOW_NETWORK_LABEL,
         checkboxChecked: false,
         noLink: true,
@@ -2136,7 +2138,7 @@ export function shellApprovalDialog({
         cancelId: 0,
         title: 'Run without a sandbox?',
         message: `Run ${program} in this folder with no sandbox?`,
-        detail: `This computer has no sandbox for local commands, so ${program} would run with your full account. It can read, change or delete any file you can reach, including files outside this folder, and send data over the network. What it changes cannot be undone from here. You are asked every time, even for allowed programs.\n\n${asked}`,
+        detail: `This computer has no sandbox for local commands, so ${program} would run with your full account. It can read, change or delete any file you can reach, including files outside this folder, and send data over the network. ${earlierVersionsSentence(named)} You are asked every time, even for allowed programs.\n\n${asked}`,
         noLink: true,
       };
 }

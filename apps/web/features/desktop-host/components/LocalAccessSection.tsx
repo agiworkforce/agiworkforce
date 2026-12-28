@@ -40,7 +40,7 @@ import { LocalWorktreePreferences } from '@/features/code/components/LocalWorktr
 const HEADING = 'Local access';
 const FOLDERS_HEADING = 'Folders';
 const COMMANDS_HEADING = 'Commands';
-const COMMANDS_INTRO = `Programs ${PRODUCT_NAMES.desktop} may start inside an approved folder. Anything not listed asks you every time it runs, quoting the exact command first.`;
+const COMMANDS_INTRO = `Programs ${PRODUCT_NAMES.desktop} may start inside an approved folder. Anything not listed asks you every time it runs, quoting the exact command first. A command can change or remove files without an earlier version in the Trash.`;
 const COMMANDS_FOOTNOTE = `${ALWAYS_REFUSED_PROGRAMS.join(', ')} are never available here, whatever this list says: changing which account a command runs as is not something approving a folder can cover.`;
 const POLICY_LOAD_FAILED = 'The command list could not be read.';
 const POLICY_SAVE_FAILED = 'The command list was not saved.';

@@ -26,6 +26,13 @@ import {
   type WorkspaceRoot,
 } from '@agiworkforce/local-runtime-contract';
 import { PathRefused, resolveWithinRoot } from './pathGuard';
+import {
+  NOTHING_NAMED,
+  filesNamedByCommand,
+  keepBeforeCommand,
+  settleCommandVersions,
+  type NamedFiles,
+} from './commandVersions';
 import { AccountLeft } from './deviceStepRuns';
 import { commandRecord, isLeftCommand, traceCommand } from './leftCommands';
 import { forgetWork, noteWork, type CommandTrace } from './workRecord';
@@ -69,6 +76,8 @@ export interface ShellApprovalRequest {
   command: string;
   cwd: string;
   sandboxed: boolean;
+  /** What of the files it may change is copied first, for the question to say. */
+  named: NamedFiles;
 }
 
 /**
@@ -133,6 +142,8 @@ interface StartedCommand extends ProgramOwner {
   exited: boolean;
   exitCode: number | null;
   scratchDirectory: string | null;
+  /** Where the earlier versions of the files it names are held until it has ended. */
+  earlierVersions: string | null;
   previewTail: string;
   previewUrl: string | null;
   stopping: boolean;
@@ -603,6 +614,7 @@ interface PreparedCommand {
   spawnArgs: string[];
   scratchDirectory: string | null;
   scratch: ScratchRecord | null;
+  earlierVersions: string | null;
   sandboxed: boolean;
   trace: CommandTrace;
 }
@@ -655,6 +667,7 @@ function trackCommand(
     exited: false,
     exitCode: null,
     scratchDirectory: prepared.scratchDirectory,
+    earlierVersions: prepared.earlierVersions,
     scratch: prepared.scratch,
     previewTail: '',
     previewUrl: null,
@@ -680,6 +693,7 @@ function forgetCommand(run: StartedCommand): void {
   run.exited = true;
   started.delete(run);
   removeScratch(run.scratchDirectory, run.scratch);
+  void settleCommandVersions(run.earlierVersions);
   forgetWork(run.recordedAs);
   run.markEnded();
   announceRuns();
@@ -772,6 +786,7 @@ async function prepareShellCommand(
   const project = sandboxed ? await pinnedRootPath(input.root) : null;
   const cwd = await resolveWorkingDirectory(input.root, input.relativePath);
   const [program, ...args] = argv as [string, ...string[]];
+  const named = await filesNamedByCommand(args, cwd.absolute, project ?? input.root.path);
   const programOnPath =
     sandboxed && verdict.reason === 'allowed-name-by-path'
       ? await allowedProgramOnPath(verdict.program, program, cwd.absolute)
@@ -782,7 +797,13 @@ async function prepareShellCommand(
     !sandboxed ||
     input.review !== undefined
   ) {
-    const answer = await input.approve({ verdict, command, cwd: cwd.absolute, sandboxed });
+    const answer = await input.approve({
+      verdict,
+      command,
+      cwd: cwd.absolute,
+      sandboxed,
+      named: named ?? NOTHING_NAMED,
+    });
     if (answer.approved && answer.allowNetwork) network = 'allow';
     if (!answer.approved) {
       throw sandboxed
@@ -852,8 +873,18 @@ async function prepareShellCommand(
     }
   }
   const trace = await traceCommand(scratch);
+  let earlierVersions: string | null = null;
+  try {
+    earlierVersions = await keepBeforeCommand(named);
+  } catch {
+    removeScratch(scratchDirectory, scratch);
+    throw new Error(
+      `${verdict.program} did not run, because the files it names could not be copied first.`,
+    );
+  }
   if (claim.cancelled) {
     removeScratch(scratchDirectory, scratch);
+    void settleCommandVersions(earlierVersions);
     throw cancelledBeforeStart(claim);
   }
   return {
@@ -866,6 +897,7 @@ async function prepareShellCommand(
     spawnArgs,
     scratchDirectory,
     scratch,
+    earlierVersions,
     sandboxed,
     trace,
   };
@@ -914,6 +946,7 @@ async function runClaimedCommand(
     } catch (error) {
       forgetWork(commandRecord(runId));
       removeScratch(scratchDirectory, prepared.scratch);
+      void settleCommandVersions(prepared.earlierVersions);
       reject(error);
       return;
     }
@@ -1210,6 +1243,7 @@ async function startClaimedBackgroundCommand(
   } catch (error) {
     forgetWork(commandRecord(input.runId));
     removeScratch(prepared.scratchDirectory, prepared.scratch);
+    void settleCommandVersions(prepared.earlierVersions);
     throw error;
   }
   child.stdin.on('error', () => undefined);

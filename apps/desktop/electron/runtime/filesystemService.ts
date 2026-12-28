@@ -622,12 +622,16 @@ export function configurePreviousVersions(keeper: PreviousVersionKeeper | null):
 
 const PREVIOUS_COMPARE_LIMIT = 1_048_576;
 
-function previousVersionName(absolute: string, now: Date): string {
+export function previousVersionName(
+  absolute: string,
+  now: Date,
+  replacedBy: 'edit' | 'command' = 'edit',
+): string {
   const extension = path.extname(absolute);
   const base = path.basename(absolute, extension);
   const two = (value: number) => String(value).padStart(2, '0');
   const stamp = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())} ${two(now.getHours())}.${two(now.getMinutes())}.${two(now.getSeconds())}`;
-  return `${base} (before ${PRODUCT_NAMES.desktop} edit ${stamp})${extension}`;
+  return `${base} (before ${PRODUCT_NAMES.desktop} ${replacedBy} ${stamp})${extension}`;
 }
 
 async function copyPreviousVersion(absolute: string, next: Buffer): Promise<string | null> {

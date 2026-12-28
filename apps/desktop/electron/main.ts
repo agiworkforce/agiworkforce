@@ -121,6 +121,7 @@ import {
   stopRemoteControl,
 } from './remote/remoteControlService';
 import { getRoot, listRoots } from './runtime/workspaceStore';
+import { configureCommandVersions } from './runtime/commandVersions';
 import { configurePreviousVersions } from './runtime/filesystemService';
 import { configureBrowserPane } from './browserPane';
 import {
@@ -3204,7 +3205,12 @@ if (!hasSingleInstanceLock) {
       mayReportRoot: (rootId) => agentAllowedIn(rootId),
       report: reportCodeSessionActivity,
     });
-    configurePreviousVersions((copy) => shell.trashItem(copy));
+    const toTrash = (copy: string) => shell.trashItem(copy);
+    configurePreviousVersions(toTrash);
+    void configureCommandVersions({
+      folder: path.join(app.getPath('userData'), 'earlier-versions'),
+      trash: toTrash,
+    });
     configureBrowserPane({ emit: (state) => sendRuntimeEvent({ kind: 'browser-pane', state }) });
     configureAgiCode({
       enabled: () => getPreferences().agiCode,

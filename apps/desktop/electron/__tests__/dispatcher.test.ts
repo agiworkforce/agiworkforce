@@ -643,6 +643,7 @@ describe('dispatch, local command gating', () => {
             command: 'npm install',
             cwd: root.path,
             sandboxed,
+            named: { files: [], partly: false },
           }),
       );
       return dispatch(window, 'shell_run', {
@@ -2642,11 +2643,12 @@ describe('allowing a project MCP server', () => {
  */
 describe('the dialog a local command is approved in', () => {
   const verdict = { program: 'git' } as never;
-  const request = (command: string, sandboxed: boolean) => ({
+  const request = (command: string, sandboxed: boolean, files: string[] = []) => ({
     verdict,
     command,
     cwd: '/approved/project/src',
     sandboxed,
+    named: { files, partly: false },
   });
   const MARKER = `Nothing below this line is ${PRODUCT_NAMES.desktop} speaking.`;
 
@@ -2672,6 +2674,19 @@ describe('the dialog a local command is approved in', () => {
       expect(dialog.detail).not.toContain('\u200B');
       expect(dialog.buttons?.[dialog.defaultId ?? -1]).toBe('Cancel');
       expect(dialog.message).not.toContain('status');
+    },
+  );
+
+  it.each([true, false])(
+    'says whether an earlier version is kept of what it changes (sandboxed: %s)',
+    (sandboxed) => {
+      const detail = (files: string[]) =>
+        shellApprovalDialog(request('git clean', sandboxed, files) as never).detail;
+
+      expect(detail([])).toContain('keeps no earlier version of a file this command changes');
+      expect(detail(['/approved/project/src/a'])).toContain(
+        'the earlier version goes to the Trash.',
+      );
     },
   );
 

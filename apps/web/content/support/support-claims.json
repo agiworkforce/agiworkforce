@@ -6486,6 +6486,48 @@
       ]
     },
     {
+      "id": "desktop-and-cli-command-earlier-versions-named-only",
+      "doc": "desktop-and-cli",
+      "section": "Earlier versions of your files",
+      "kind": "prose",
+      "sentence": "An earlier version goes to the Trash only when the command names the file, or a folder the file is in.",
+      "implementation": [
+        "apps/desktop/electron/runtime/commandVersions.ts#filesNamedByCommand",
+        "apps/desktop/electron/runtime/shellService.ts#runShellCommand"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/commandVersions.test.ts",
+          "name": "are those of a folder it names, or that a pattern may match"
+        },
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/commandVersions.test.ts",
+          "name": "promises them only for what the command names"
+        }
+      ]
+    },
+    {
+      "id": "desktop-and-cli-command-earlier-versions-left-out",
+      "doc": "desktop-and-cli",
+      "section": "Earlier versions of your files",
+      "kind": "prose",
+      "sentence": "Files in `.git` and `node_modules`, and more than 300 files or 256 MB at once, are not kept.",
+      "implementation": [
+        "apps/desktop/electron/runtime/commandVersions.ts#MAX_FILES",
+        "apps/desktop/electron/runtime/commandVersions.ts#MAX_BYTES",
+        "apps/desktop/electron/runtime/commandVersions.ts#LEFT_OUT"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/commandVersions.test.ts",
+          "name": "leave out .git, node_modules and a folder with too many files, and say so"
+        }
+      ]
+    },
+    {
       "id": "cli-help-getting-started-desktop-boundary",
       "doc": "getting-started",
       "section": "Choose a model route",
