@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { eventually } from './eventually';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FREE_MODEL_PROMOTION_PATH } from '@agiworkforce/cloud-contracts';
 import type { AuthResponse, AuthUser } from '@shared/services/authentication-manager';
@@ -86,9 +87,9 @@ function account(id: string): AuthUser {
 async function loadSignedInAs(subject: string) {
   signInAs(subject, 100);
   const { useAuthStore } = await import('../authentication-store');
-  await vi.waitFor(() => expect(pendingLookups).toHaveLength(1));
+  await eventually(() => expect(pendingLookups).toHaveLength(1));
   pendingLookups[0]?.({ user: account(subject), error: null });
-  await vi.waitFor(() => expect(useAuthStore.getState().user?.id).toBe(subject));
+  await eventually(() => expect(useAuthStore.getState().user?.id).toBe(subject));
   return useAuthStore;
 }
 
@@ -132,7 +133,7 @@ function promotionReads(): number {
 describe('free model promotion reads', () => {
   it('asks once for a signed-out visitor however many readers mount, and once more after sign-in', async () => {
     const { useAuthStore } = await import('../authentication-store');
-    await vi.waitFor(() => expect(useAuthStore.getState().initialized).toBe(true));
+    await eventually(() => expect(useAuthStore.getState().initialized).toBe(true));
     const { useFreeModelPromotion } =
       await import('@/features/chat/hooks/use-free-model-promotion');
     const readers = [1, 2, 3].map(() => renderHook(() => useFreeModelPromotion(true)));
@@ -151,9 +152,9 @@ describe('free model promotion reads', () => {
     // The visitor signs in in this tab: no account was cleaned up before.
     signInAs('user_a', 100);
     void useAuthStore.getState().resyncSession();
-    await vi.waitFor(() => expect(pendingLookups.length).toBeGreaterThan(0));
+    await eventually(() => expect(pendingLookups.length).toBeGreaterThan(0));
     await act(async () => pendingLookups.at(-1)?.({ user: account('user_a'), error: null }));
-    await vi.waitFor(() => expect(useAuthStore.getState().user?.id).toBe('user_a'));
+    await eventually(() => expect(useAuthStore.getState().user?.id).toBe('user_a'));
     await settle();
 
     expect(promotionReads()).toBe(2);
@@ -165,7 +166,7 @@ describe('free model promotion reads', () => {
 
   it('reads again for an account that resolves while the visitor read is still in flight', async () => {
     const { useAuthStore } = await import('../authentication-store');
-    await vi.waitFor(() => expect(useAuthStore.getState().initialized).toBe(true));
+    await eventually(() => expect(useAuthStore.getState().initialized).toBe(true));
     const { useFreeModelPromotion } =
       await import('@/features/chat/hooks/use-free-model-promotion');
     const { result } = renderHook(() => useFreeModelPromotion(true));
@@ -173,9 +174,9 @@ describe('free model promotion reads', () => {
 
     signInAs('user_a', 100);
     void useAuthStore.getState().resyncSession();
-    await vi.waitFor(() => expect(pendingLookups.length).toBeGreaterThan(0));
+    await eventually(() => expect(pendingLookups.length).toBeGreaterThan(0));
     await act(async () => pendingLookups.at(-1)?.({ user: account('user_a'), error: null }));
-    await vi.waitFor(() => expect(useAuthStore.getState().user?.id).toBe('user_a'));
+    await eventually(() => expect(useAuthStore.getState().user?.id).toBe('user_a'));
     await settle();
 
     expect(promotionReads()).toBe(2);
@@ -302,7 +303,7 @@ describe('free model promotion reads', () => {
     // The session is renewed and the account resolves again: the refusal is not its answer.
     signInAs('user_a', 150);
     void store.getState().resyncSession();
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
     await act(async () => pendingLookups[1]?.({ user: account('user_a'), error: null }));
     await settle();
 
@@ -319,9 +320,9 @@ describe('free model promotion reads', () => {
     const { result } = renderHook(() => useFreeModelPromotion(true));
     await waitFor(() => expect(promotionReads()).toBe(1));
 
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(1));
+    await eventually(() => expect(pendingLookups).toHaveLength(1));
     await act(async () => pendingLookups[0]?.({ user: account('user_a'), error: null }));
-    await vi.waitFor(() => expect(useAuthStore.getState().user?.id).toBe('user_a'));
+    await eventually(() => expect(useAuthStore.getState().user?.id).toBe('user_a'));
     await settle();
 
     expect(promotionReads()).toBe(1);

@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { eventually } from './eventually';
 import { resolveModelFamilySlot } from '@agiworkforce/types';
 import { MANAGED_CLOUD_SETTINGS_PREFERENCES_PATH } from '@agiworkforce/cloud-contracts';
 import type { AuthResponse, AuthUser } from '@shared/services/authentication-manager';
@@ -242,9 +243,9 @@ async function settle(): Promise<void> {
 async function loadSignedInAs(subject: string): Promise<AuthStore> {
   signInAs(subject, 100);
   const { useAuthStore } = await import('../authentication-store');
-  await vi.waitFor(() => expect(pendingLookups).toHaveLength(1));
+  await eventually(() => expect(pendingLookups).toHaveLength(1));
   answer(0, account(subject));
-  await vi.waitFor(() => expect(useAuthStore.getState().user?.id).toBe(subject));
+  await eventually(() => expect(useAuthStore.getState().user?.id).toBe(subject));
   return useAuthStore;
 }
 
@@ -511,7 +512,7 @@ describe('account cleanup reaches every cache that holds account data', () => {
   let getMessengerState: SupportMessengerModule['getMessengerState'];
 
   async function answerNext(memory: boolean): Promise<void> {
-    await vi.waitFor(() => expect(preferences.answers.length).toBeGreaterThan(0));
+    await eventually(() => expect(preferences.answers.length).toBeGreaterThan(0));
     preferences.answers.shift()?.(memory);
   }
 
@@ -555,7 +556,7 @@ describe('account cleanup reaches every cache that holds account data', () => {
       void isMemoryCapabilityEnabled().then((enabled) => seen.push(enabled));
     });
     const forA = isMemoryCapabilityEnabled();
-    await vi.waitFor(() => expect(preferences.answers).toHaveLength(1));
+    await eventually(() => expect(preferences.answers).toHaveLength(1));
 
     await cleanupAllStores();
     await answerNext(true);
@@ -565,7 +566,7 @@ describe('account cleanup reaches every cache that holds account data', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
     while (preferences.answers.length > 0) await answerNext(false);
-    await vi.waitFor(() => expect(seen.length).toBeGreaterThan(0));
+    await eventually(() => expect(seen.length).toBeGreaterThan(0));
     unsubscribe();
 
     expect(seen.at(-1)).toBe(false);
@@ -624,7 +625,7 @@ describe('auth store across a direct account switch', () => {
 
     // A refetch for account A is still waiting on the server when B takes over.
     void store.getState().fetchUser();
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
 
     const seen: Array<AuthUser | null> = [];
     const unsubscribe = store.subscribe((state) => seen.push(state.user));
@@ -636,20 +637,20 @@ describe('auth store across a direct account switch', () => {
     expect(store.getState().isLoading).toBe(true);
     expect(store.getState().initialized).toBe(false);
 
-    await vi.waitFor(() => expect(chatReset).toHaveBeenCalledTimes(1));
+    await eventually(() => expect(chatReset).toHaveBeenCalledTimes(1));
     expect(stopStreaming).toHaveBeenCalled();
-    await vi.waitFor(() => expect(mocks.resetQueries).toHaveBeenCalledTimes(1));
+    await eventually(() => expect(mocks.resetQueries).toHaveBeenCalledTimes(1));
     expect(mocks.cancelQueries).toHaveBeenCalled();
     expect(mocks.retireAccountMutations).toHaveBeenCalled();
 
     // B asks for its own account while A's refetch is still unanswered.
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(3));
+    await eventually(() => expect(pendingLookups).toHaveLength(3));
     answer(1, account('user_a'));
     await settle();
     expect(store.getState().user).toBeNull();
 
     answer(2, account('user_b'));
-    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+    await eventually(() => expect(store.getState().user?.id).toBe('user_b'));
     unsubscribe();
 
     expect(store.getState().isAuthenticated).toBe(true);
@@ -662,7 +663,7 @@ describe('auth store across a direct account switch', () => {
   it('does not let a lookup in flight at sign-out restore the signed-out account', async () => {
     const store = await loadSignedInAs('user_a');
     void store.getState().fetchUser();
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
 
     await store.getState().logout();
     expect(store.getState().user).toBeNull();
@@ -687,14 +688,14 @@ describe('auth store across a direct account switch', () => {
   it('does not wait on a lookup of the previous account that never answers', async () => {
     const store = await loadSignedInAs('user_a');
     void store.getState().fetchUser();
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
 
     signInAs('user_b', 200);
     void store.getState().resyncSession();
 
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(3));
+    await eventually(() => expect(pendingLookups).toHaveLength(3));
     answer(2, account('user_b'));
-    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+    await eventually(() => expect(store.getState().user?.id).toBe('user_b'));
     expect(store.getState().initialized).toBe(true);
     expect(store.getState().isLoading).toBe(false);
   });
@@ -704,7 +705,7 @@ describe('auth store when the session ends outside it', () => {
   it('does not let a refetch in flight sign the account back in', async () => {
     const store = await loadSignedInAs('user_a');
     void store.getState().fetchUser();
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
 
     signOutCookies();
     await store.getState().resyncSession();
@@ -721,7 +722,7 @@ describe('auth store when the session ends outside it', () => {
     // The session is renewed for the same account, so it is resolved again.
     signInAs('user_a', 150);
     void store.getState().resyncSession();
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
 
     signOutCookies();
     await store.getState().resyncSession();
@@ -745,9 +746,9 @@ describe('the shared storage across a switch seen by several tabs', () => {
 
     signInAs('user_b', 200);
     void store.getState().resyncSession();
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
     answer(1, account('user_b'));
-    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+    await eventually(() => expect(store.getState().user?.id).toBe('user_b'));
 
     expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
     expect(storedTheme()).toBeUndefined();
@@ -782,10 +783,10 @@ describe('the shared storage across a switch seen by several tabs', () => {
     signInAs('user_b', 200);
     void store.getState().resyncSession();
     expect(store.getState().user).toBeNull();
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
     answer(1, account('user_b'));
-    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
-    await vi.waitFor(() => expect(chatReset).toHaveBeenCalledTimes(1));
+    await eventually(() => expect(store.getState().user?.id).toBe('user_b'));
+    await eventually(() => expect(chatReset).toHaveBeenCalledTimes(1));
 
     expect(localStorage.getItem(DRAFT_KEY)).toBe('a draft of account B');
     expect(storedTheme()).toBe('light');
@@ -808,11 +809,11 @@ describe('the shared storage across a switch seen by several tabs', () => {
 
     signInAs('user_b', 200);
     void store.getState().resyncSession();
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
     answer(1, account('user_b'));
-    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+    await eventually(() => expect(store.getState().user?.id).toBe('user_b'));
 
-    await vi.waitFor(() => expect(getMessengerState()).toEqual(MESSENGER_AT_REST));
+    await eventually(() => expect(getMessengerState()).toEqual(MESSENGER_AT_REST));
     expect(sessionStorage.getItem(MESSENGER_KEY)).toBeNull();
   });
 });

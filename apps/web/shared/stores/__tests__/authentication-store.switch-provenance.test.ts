@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { eventually } from './eventually';
 import type { AuthResponse, AuthUser } from '@shared/services/authentication-manager';
 
 type ClerkSessionModule = typeof import('@/lib/clerk-session');
@@ -77,11 +78,6 @@ function otherTabSweeps(): void {
 function account(id: string): AuthUser {
   return { id, email: `${id}@example.com`, name: `Account ${id}`, plan: 'max' };
 }
-
-/** A step of the switch loads modules, which a busy machine does not do within the usual second. */
-const eventually = (check: () => void) => vi.waitFor(check, { timeout: 30_000 });
-
-vi.setConfig({ testTimeout: 60_000 });
 
 async function loadSignedInAs(subject: string) {
   signInAs(subject, 100);
