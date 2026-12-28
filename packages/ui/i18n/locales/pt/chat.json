@@ -377,7 +377,7 @@
     "scrollToLatestUnread": "Rolar até a mais recente ({{count}} novas)"
   },
   "projects": {
-    "deleteConsequence": "As instruções e os arquivos são excluídos, e quem tem acesso compartilhado perde o acesso. Os chats vão para “Todos os chats”. Isso não pode ser desfeito.",
+    "deleteConsequence": "As instruções e os arquivos são excluídos, e quem tem acesso compartilhado perde o acesso. Os chats vão para “Todos os chats”, e as tarefas agendadas são pausadas. Isso não pode ser desfeito.",
     "none": "Nenhum projeto encontrado",
     "searchPlaceholder": "Buscar projetos..."
   },

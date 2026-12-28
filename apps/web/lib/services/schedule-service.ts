@@ -37,6 +37,11 @@ import {
   isAutoModeModelId,
   microusdFromCredits,
 } from '@agiworkforce/types';
+import {
+  isProjectDeleted,
+  releaseSchedulesOfDeletedProject,
+  SCHEDULE_PROJECT_DELETED_MESSAGE,
+} from '@/lib/services/schedule-project-release';
 import { scheduleSweepIntervalMs } from '@/lib/schedules/schedule-sweep-cadence';
 import type { AutoFallbackRoute } from '@agiworkforce/routing';
 import type { ManagedCloudPolicySnapshot } from '@/lib/server/managed-cloud-routing/admission';
@@ -2726,6 +2731,18 @@ async function runClaimedSchedule(
     });
     if (claim.scope.userId !== claim.task.userId) {
       throw new Error('Scheduled claim owner does not match its task owner');
+    }
+    const { projectId, userId } = claim.task;
+    if (projectId && (await isProjectDeleted(db, { projectId, userId }))) {
+      await releaseSchedulesOfDeletedProject(db, { projectId, userId });
+      await releaseExecutionSlot(db, claim);
+      const paused = await finalizeClaimedRun(db, claim, {
+        status: 'cancelled',
+        error: SCHEDULE_PROJECT_DELETED_MESSAGE,
+        completedAt: now(),
+      });
+      await announceScheduleRunNotices(db, claim, paused.notices);
+      return paused.run;
     }
     const capMicrousd = creditCapMicrousdOf(claim.task);
     if (capMicrousd !== null) {

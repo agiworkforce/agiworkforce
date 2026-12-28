@@ -377,7 +377,7 @@
     "scrollToLatestUnread": "Desplazarse a lo más reciente ({{count}} nuevos)"
   },
   "projects": {
-    "deleteConsequence": "Se eliminan sus instrucciones y archivos, y las personas con quienes lo compartiste pierden el acceso. Sus chats pasan a «Todos los chats». Esta acción no se puede deshacer.",
+    "deleteConsequence": "Se eliminan sus instrucciones y archivos, y las personas con quienes lo compartiste pierden el acceso. Sus chats pasan a «Todos los chats» y sus tareas programadas quedan en pausa. Esta acción no se puede deshacer.",
     "none": "No se encontraron proyectos",
     "searchPlaceholder": "Buscar proyectos..."
   },

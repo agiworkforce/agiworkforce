@@ -223,8 +223,8 @@ function ProjectSettingsSession({
     confirm({
       title: isHealthSpace ? 'Delete Health?' : 'Delete project?',
       description: isHealthSpace
-        ? 'Health, its chats, its files and its memories will be permanently deleted, including the uploaded file contents. Connected health records stay connected until you disconnect them. This can’t be undone.'
-        : `“${project.name}”, its knowledge files and its memories will be permanently deleted, including the uploaded file contents. Chats in this project will move to “All Chats”. This can’t be undone.`,
+        ? 'Health, its chats, its files and its memories will be permanently deleted, including the uploaded file contents. Its scheduled tasks will be paused. Connected health records stay connected until you disconnect them. This can’t be undone.'
+        : `“${project.name}”, its knowledge files and its memories will be permanently deleted, including the uploaded file contents. Chats in this project will move to “All Chats”, and its scheduled tasks will be paused. This can’t be undone.`,
       confirmLabel: 'Delete',
       onConfirm: handleDelete,
     });

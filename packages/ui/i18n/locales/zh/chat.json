@@ -374,7 +374,7 @@
     "scrollToLatestUnread": "滚动到最新（{{count}} 条新消息）"
   },
   "projects": {
-    "deleteConsequence": "其说明和文件将被删除，与之共享的人将失去访问权限。其中的聊天会移至“所有聊天”。此操作无法撤销。",
+    "deleteConsequence": "其说明和文件将被删除，与之共享的人将失去访问权限。其中的聊天会移至“所有聊天”，定时任务会暂停。此操作无法撤销。",
     "none": "未找到项目",
     "searchPlaceholder": "搜索项目..."
   },

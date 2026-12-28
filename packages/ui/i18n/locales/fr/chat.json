@@ -377,7 +377,7 @@
     "scrollToLatestUnread": "Défiler jusqu'aux derniers messages ({{count}} nouveaux)"
   },
   "projects": {
-    "deleteConsequence": "Ses instructions et ses fichiers sont supprimés, et les personnes avec qui il est partagé perdent l’accès. Ses chats passent dans « Tous les chats ». Cette action est irréversible.",
+    "deleteConsequence": "Ses instructions et ses fichiers sont supprimés, et les personnes avec qui il est partagé perdent l’accès. Ses chats passent dans « Tous les chats » et ses tâches planifiées sont mises en pause. Cette action est irréversible.",
     "none": "Aucun projet trouvé",
     "searchPlaceholder": "Rechercher des projets..."
   },

@@ -11,6 +11,7 @@ import {
   createManualScheduleRun,
   processClaimedScheduleRun,
 } from './schedule-service';
+import { SCHEDULE_PROJECT_DELETED_MESSAGE } from './schedule-project-release';
 import { loadSchedulePreferences } from './schedule-notification-service';
 
 // The claim, run-now and event statements, executed by Postgres over real rows.
@@ -80,6 +81,7 @@ async function insertSchedule(
     scheduleType?: 'cron' | 'event';
     status?: 'active' | 'paused';
     pausedReason?: string | null;
+    projectId?: string;
   } = {},
 ): Promise<string> {
   const id = overrides.id ?? randomUUID();
@@ -88,8 +90,8 @@ async function insertSchedule(
   await db.execute(
     `insert into public.scheduled_tasks
        (id, user_id, name, schedule_type, cron_expression, timezone, action_type, prompt, status,
-        paused_reason, is_enabled, next_execution_at)
-     values ($1, $2, 'live', $3, $4, 'UTC', 'agent', 'Brief me', $5, $6, $7, $8)`,
+        paused_reason, is_enabled, next_execution_at, project_id)
+     values ($1, $2, 'live', $3, $4, 'UTC', 'agent', 'Brief me', $5, $6, $7, $8, $9)`,
     [
       id,
       userId,
@@ -99,6 +101,7 @@ async function insertSchedule(
       overrides.pausedReason ?? null,
       status === 'active',
       event || status !== 'active' ? null : DUE_AT,
+      overrides.projectId ?? null,
     ],
   );
   return id;
@@ -327,6 +330,38 @@ describe.skipIf(!live)('schedule statements in Postgres', () => {
       await expect(
         db.query(`select id from public.background_jobs where user_id = $1`, [userId]),
       ).resolves.toHaveLength(1);
+    });
+  });
+
+  it('ends the run of a task whose project was deleted before it calls a model, and pauses the task', async () => {
+    await inRolledBackTransaction(async (db) => {
+      const userId = await insertAccount(db);
+      const [project] = await db.query<{ id: string }>(
+        `insert into public.user_projects (user_id, name, deleted_at)
+         values ($1, 'live', now()) returning id`,
+        [userId],
+      );
+      const taskId = await insertSchedule(db, userId, { projectId: project!.id });
+      const claims = await claimDueScheduleRuns(db, { limit: 10 });
+      const claim = claims.find(({ task }) => task.id === taskId)!;
+      const execute = vi.fn();
+
+      const run = await processClaimedScheduleRun(db, claim, execute, { timeoutMs: 5_000 });
+
+      expect(execute).not.toHaveBeenCalled();
+      expect(run).toMatchObject({ status: 'cancelled', error: SCHEDULE_PROJECT_DELETED_MESSAGE });
+      const [task] = await db.query(
+        `select project_id, status, is_enabled, next_execution_at, execution_count
+           from public.scheduled_tasks where id = $1`,
+        [taskId],
+      );
+      expect(task).toEqual({
+        project_id: null,
+        status: 'paused',
+        is_enabled: false,
+        next_execution_at: null,
+        execution_count: 0,
+      });
     });
   });
 });

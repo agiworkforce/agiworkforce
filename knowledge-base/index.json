@@ -3738,7 +3738,7 @@
    "type": "feature",
    "title": "Lifecycle: archive, duplicate, delete, import and export",
    "path": "20-features/023-project-workspace/F023-08-lifecycle-archive-duplicate-delete-import-and-expo.md",
-   "words": 3791,
+   "words": 3796,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9128,7 +9128,7 @@
    "type": "feature",
    "title": "Your machines",
    "path": "20-features/068-session-continuity-and-remote-session-product/F068-08-your-machines.md",
-   "words": 3343,
+   "words": 3346,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13938,7 +13938,7 @@
    "type": "system",
    "title": "Chat turn pipeline",
    "path": "40-systems/chat-turn-pipeline.md",
-   "words": 6322,
+   "words": 6333,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13968,7 +13968,7 @@
    "type": "system",
    "title": "Execution boundaries: Local, own key, Cloud",
    "path": "40-systems/execution-boundaries.md",
-   "words": 9406,
+   "words": 9410,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13998,7 +13998,7 @@
    "type": "system",
    "title": "Local inference",
    "path": "40-systems/local-inference.md",
-   "words": 6699,
+   "words": 6703,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

@@ -377,7 +377,7 @@
     "scrollToLatestUnread": "Scorri fino agli ultimi ({{count}} nuovi)"
   },
   "projects": {
-    "deleteConsequence": "Le istruzioni e i file vengono eliminati e le persone con cui è condiviso perdono l’accesso. Le chat passano a “Tutte le chat”. L’operazione non può essere annullata.",
+    "deleteConsequence": "Le istruzioni e i file vengono eliminati e le persone con cui è condiviso perdono l’accesso. Le chat passano a “Tutte le chat” e le attività pianificate vengono messe in pausa. L’operazione non può essere annullata.",
     "none": "Nessun progetto trovato",
     "searchPlaceholder": "Cerca progetti..."
   },

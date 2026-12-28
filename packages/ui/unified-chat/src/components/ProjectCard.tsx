@@ -273,10 +273,10 @@ export function ProjectCard({
                           title: `Delete "${project.name}"?`,
                           description:
                             project.space === 'health'
-                              ? 'Its chats, files and memories are deleted with it. This cannot be undone.'
+                              ? 'Its chats, files and memories are deleted with it, and its scheduled tasks are paused. This cannot be undone.'
                               : t(
                                   'projects.deleteConsequence',
-                                  'Its instructions and files are deleted, and anyone it is shared with loses access. Its chats move to “All Chats”. This cannot be undone.',
+                                  'Its instructions and files are deleted, and anyone it is shared with loses access. Its chats move to “All Chats”, and its scheduled tasks are paused. This cannot be undone.',
                                 ),
                           confirmLabel: 'Delete',
                           destructive: true,

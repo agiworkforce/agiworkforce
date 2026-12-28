@@ -314,6 +314,7 @@
   "project.keepConversations_one": "{count} conversación se conserva, pero sale del proyecto y pierde las instrucciones y los conocimientos de este.",
   "project.keepConversations_many": "{count} de conversaciones se conservan, pero salen del proyecto y pierden las instrucciones y los conocimientos de este.",
   "project.keepConversations_other": "{count} conversaciones se conservan, pero salen del proyecto y pierden las instrucciones y los conocimientos de este.",
+  "project.pauseSchedules": "Sus tareas programadas quedan en pausa.",
   "project.paused": "En pausa",
   "project.pausedForAccounts": "\"{project}\" no se aplica a los chats: pertenece a {editor} y los chats se ejecutan como {cli}.",
   "project.pausedUntilConfirmed": "\"{project}\" no se aplica a los chats hasta que se confirme qué cuenta los ejecuta.",
