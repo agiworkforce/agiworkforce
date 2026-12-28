@@ -4,6 +4,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { uuidv7 } from '@agiworkforce/utils/uuidv7';
 import { api, apiFetch } from '@/services/api';
+import { planLimitMessage } from '@/services/userMessage';
 import { useChatMessageStore } from '@/stores/chat/chatMessageStore';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { executionModeForConversation } from '@/src/features/chat/utils/conversationMode';
@@ -159,10 +160,13 @@ export async function syncLocalConversationsToCloud(
         }
       }
       result.conversationsSynced += 1;
-    } catch {
+    } catch (error) {
       assertCurrent();
-      result.outcomeUnknown = true;
-      result.errors.push(`Could not confirm how much of "${conversation.title}" was copied.`);
+      const planLimit = planLimitMessage(error);
+      result.outcomeUnknown = planLimit === null;
+      result.errors.push(
+        planLimit ?? `Could not confirm how much of "${conversation.title}" was copied.`,
+      );
       break;
     }
   }

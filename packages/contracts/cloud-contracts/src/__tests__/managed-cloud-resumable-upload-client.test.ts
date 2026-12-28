@@ -198,6 +198,17 @@ describe('resumable upload completion recovery', () => {
     expect(f.uploadFetchImpl).toHaveBeenCalledOnce();
   });
 
+  it('names the allowance that is used up when an upload is refused for it', async () => {
+    const f = fixture();
+    const message = 'This week’s uploads are used.';
+    const details = { code: 'weekly_upload_limit_reached' };
+    f.fetchImpl.mockResolvedValue(
+      Response.json({ error: { code: 'RATE_LIMIT_EXCEEDED', message, details } }, { status: 429 }),
+    );
+
+    await expect(f.upload()).rejects.toMatchObject({ status: 429, message, code: details.code });
+  });
+
   it.each([401, 403, 409, 429, 500, 503])(
     'preserves the cached session when the completion probe returns %s',
     async (status) => {

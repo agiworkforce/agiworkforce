@@ -1,4 +1,5 @@
 import { createSharePreviewAdmission } from '../src/features/share-preview/sharePreviewAdmission';
+import { CHATS_USED_UP, usedUpChatsError } from '../test-utils/usedUpChats';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -171,5 +172,15 @@ describe('Share Preview admission', () => {
     admission.invalidate();
     admission.checkChat();
     expect(dependencies.navigate).not.toHaveBeenCalled();
+  });
+
+  it('says that the new chats are used up, and can send again later', async () => {
+    const { dependencies, admission } = setup();
+    dependencies.createConversation.mockRejectedValueOnce(usedUpChatsError());
+    await admission.send('title', 'shared text', 'selected-model');
+    expect(dependencies.onChange).toHaveBeenLastCalledWith('refused', CHATS_USED_UP);
+    dependencies.sendMessage.mockResolvedValue(true);
+    await admission.send('title', 'shared text', 'selected-model');
+    expect(dependencies.onChange).toHaveBeenLastCalledWith('accepted');
   });
 });

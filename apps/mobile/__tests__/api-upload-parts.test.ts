@@ -204,6 +204,14 @@ describe('api.uploadFile chooses the parted upload by size', () => {
     await expect(api.uploadFile(pdf)).rejects.toMatchObject({ status: 413, message: 'Too large.' });
 
     mockUploadInParts.mockRejectedValueOnce(
+      new ManagedCloudResumableUploadError('Used up.', 429, 'weekly_upload_limit_reached'),
+    );
+    await expect(api.uploadFile(pdf)).rejects.toMatchObject({
+      status: 429,
+      code: 'weekly_upload_limit_reached',
+    });
+
+    mockUploadInParts.mockRejectedValueOnce(
       new ManagedCloudResumableUploadError('Signed out.', 401),
     );
     await expect(api.uploadFile(pdf)).rejects.toBeInstanceOf(CloudCredentialUnavailableError);

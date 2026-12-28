@@ -21,6 +21,8 @@ import { Text } from '@/components/ui/Text';
 import { useThemeColors, type ColorScheme } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { useChatMessageStore } from '@/stores/chatStore';
+import { planLimitMessage } from '@/services/userMessage';
+import { useUploadLifecycleStore } from '@/src/features/chat/upload/uploadLifecycle';
 import { useModelStore } from '@/src/features/model-picker/store';
 import { recognizeText, type OcrRegion } from '@/src/features/image/services/ocr';
 import { useChatExecutionStore } from '@/stores/chatStore';
@@ -214,16 +216,21 @@ export default function ScanScreen() {
       );
       if (!isCurrentScan()) return;
       if (!accepted) {
-        Alert.alert('Send failed', 'The scan could not be sent. Check your model and try again.');
+        Alert.alert(
+          'Send failed',
+          useUploadLifecycleStore.getState().uploads[attachment.id]?.error ??
+            'The scan could not be sent. Check your model and try again.',
+        );
         setIsSending(false);
         return;
       }
       router.replace(`/(app)/chat/${conversationId}` as Parameters<typeof router.replace>[0]);
-    } catch {
+    } catch (error) {
       if (!isCurrentScan()) return;
       Alert.alert(
         'Send failed',
-        'The scan could not be sent. Check your connection and try again.',
+        planLimitMessage(error) ??
+          'The scan could not be sent. Check your connection and try again.',
       );
       setIsSending(false);
     }

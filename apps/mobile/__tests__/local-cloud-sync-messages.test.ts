@@ -4,6 +4,7 @@ jest.mock('../services/api', () => ({
 }));
 
 import { SYNTHETIC_LOCAL_MODEL_ID } from '../test-utils/modelFixtures';
+import { CHATS_USED_UP } from '../test-utils/usedUpChats';
 import { api, apiFetch } from '../services/api';
 import { useChatMessageStore } from '../stores/chat/chatMessageStore';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
@@ -211,4 +212,23 @@ it('stops on an unexpected create destination without uploading or retrying', as
   expect(result.conversationsSynced).toBe(0);
   expect(mockPost).not.toHaveBeenCalled();
   expect(mockFetch).toHaveBeenCalledTimes(1);
+});
+
+it('says that the new chats are used up when the server refuses the copy for that', async () => {
+  mockFetch.mockResolvedValueOnce(
+    Response.json(
+      {
+        error: {
+          code: 'RATE_LIMIT_EXCEEDED',
+          message: `${CHATS_USED_UP.slice(0, -1)}, or upgrade for a higher limit.`,
+          details: { code: 'free_daily_conversation_limit_reached' },
+        },
+      },
+      { status: 429 },
+    ),
+  );
+  const result = await run();
+  expect(result.errors).toEqual([CHATS_USED_UP]);
+  expect(result.outcomeUnknown).toBe(false);
+  expect(mockPost).not.toHaveBeenCalled();
 });

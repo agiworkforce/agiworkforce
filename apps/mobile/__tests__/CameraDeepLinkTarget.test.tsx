@@ -85,6 +85,8 @@ jest.mock('../lib/mmkv', () => ({
 
 import CameraScreen from '../app/(app)/camera';
 import { requireMobileCloudModel } from '../test-utils/modelFixtures';
+import { CHATS_USED_UP, usedUpChatsError } from '../test-utils/usedUpChats';
+import { useUploadLifecycleStore } from '../src/features/chat/upload/uploadLifecycle';
 
 function twoCloudModelIds(): [string, string] {
   const first = requireMobileCloudModel().id;
@@ -198,6 +200,30 @@ describe('deep-link camera target conversation', () => {
       expect(mockReplace).not.toHaveBeenCalled();
       expect(mockBack).not.toHaveBeenCalled();
       expect(screen.getByLabelText('Send to AI')).toBeTruthy();
+    } finally {
+      alert.mockRestore();
+    }
+  });
+
+  it('says which allowance is used up, for new chats and for uploads', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    try {
+      mockCreateConversation.mockRejectedValueOnce(usedUpChatsError());
+      const screen = render(<CameraScreen />);
+      await captureAndSend(screen);
+      expect(alert).toHaveBeenLastCalledWith('Send failed', CHATS_USED_UP);
+
+      const uploadsUsedUp =
+        'Free plans include 25 file uploads per week, and this week’s are used.';
+      mockSendMessage.mockImplementationOnce(async (_chat, _text, _model, [{ id }]) => {
+        useUploadLifecycleStore.getState().begin(id);
+        useUploadLifecycleStore.getState().settle(id, 'failed', uploadsUsedUp);
+        return false;
+      });
+      await act(async () => {
+        fireEvent.press(screen.getByLabelText('Send to AI'));
+      });
+      expect(alert).toHaveBeenLastCalledWith('Send failed', uploadsUsedUp);
     } finally {
       alert.mockRestore();
     }
