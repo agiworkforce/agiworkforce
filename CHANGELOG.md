@@ -83,6 +83,15 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - In Code, a name given in another window shows in the open chat while it works, also after you renamed it here. A slow answer no longer brings an older name or state back.
 - After a rename with the keyboard, Tab and the arrow keys go on from the chat you renamed.
 - A chat you marked as unread is read again once you open it.
+- Research you stop yourself says "Research stopped" after a reload and in your other tabs too, with Resume, and no longer that it failed.
+- When a limit of your plan is used up, the web app, Chrome and the phone say which one, when it opens again and what helps, instead of asking you to wait a moment. This holds for new chats, downloads and temporary chats.
+- A file you attach on a project page is sent right away, so the message is there as soon as its chat opens. Leaving while a file is still on its way shows one notice, the one that leads back to your words.
+- What you type right after opening a new chat goes into its message box, also when you were writing a chat's name or the page takes a while to come. The name you were writing is saved, in the list and at the top of the chat.
+- On a phone, the name AGI at the top of the list closes the list when it starts a new chat.
+- An answer that fell silent after you closed its page before it began now ends early too, so your next message is taken.
+- In AGI Desktop, Toggle Sidebar in the menu saves the chat name you are writing and folds the list.
+- What AGI says before a step shows commands as code.
+- Settings shows the reasoning effort that is sent. A model that always reasons no longer reads "none" there.
 - Duplicate names the new chat "(copy)" and counts further copies, instead of "(branch) (branch)".
 - Scheduled shows the date of a next run that is a week or more away, not only its weekday.
 

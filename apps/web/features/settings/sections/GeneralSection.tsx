@@ -47,7 +47,9 @@ import {
   PLAN_LABEL,
   getMinimumRequiredTier,
   getEffortLadder,
+  resolveEffortOnLadder,
   resolveRequestedThinking,
+  resolveThinkingSendPolicy,
   isFreeBillingPlanTier,
 } from '@agiworkforce/types';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -490,7 +492,14 @@ function ReasoningEffortRow() {
   const tier = useBillingStore((state) => state.subscription?.tier ?? null);
   const billingReady = useBillingStore((state) => state.initialized);
   const selectedModelId = useModelStore((state) => state.selectedModelId);
-  const enabled = resolveRequestedThinking(selectedModelId, pickedThinking, pickedEffort);
+  // What a message would send. A model that always reasons ignores an Off, so none is offered there.
+  const requested = resolveRequestedThinking(selectedModelId, pickedThinking, pickedEffort);
+  const { alwaysOn, effort: sentEffort } = resolveThinkingSendPolicy({
+    modelId: selectedModelId,
+    requestedThinking: requested,
+    requestedEffort: pickedEffort ?? undefined,
+  });
+  const enabled = alwaysOn || requested;
 
   // Until billing has loaded we do not know the tier, and guessing would either
   // gate a paying customer or promise a level the server will clamp. Offer
@@ -500,14 +509,14 @@ function ReasoningEffortRow() {
     [billingReady, selectedModelId, tier],
   );
   const gatedEfforts = useMemo(() => new Set<string>(ladder.gated), [ladder]);
-  const effort = pickedEffort ?? ladder.defaultEffort ?? 'none';
+  const effort =
+    (ladder.levels.length > 0 ? resolveEffortOnLadder(ladder, sentEffort) : pickedEffort) ?? 'none';
   const stops = useMemo(() => {
     const offered = ladder.levels.length > 0 ? ladder.levels : DEFAULT_EFFORT_STOPS;
-    const withOff = offered.includes('none') ? offered : (['none', ...offered] as const);
-    return enabled && !withOff.includes(effort) && !gatedEfforts.has(effort)
-      ? [...withOff, effort]
-      : withOff;
-  }, [enabled, effort, gatedEfforts, ladder.levels]);
+    const withOff =
+      alwaysOn || offered.includes('none') ? offered : (['none', ...offered] as const);
+    return enabled && !withOff.includes(effort) ? [...withOff, effort] : withOff;
+  }, [alwaysOn, enabled, effort, ladder.levels]);
   const freePlan = isFreeBillingPlanTier(tier);
 
   return (

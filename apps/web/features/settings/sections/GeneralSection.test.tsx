@@ -8,7 +8,14 @@ import { GeneralSection } from './GeneralSection';
 import { useCloudSettingsSyncStatusStore } from '@/features/settings/lib/cloud-settings-sync-status';
 import { COMPOSER_FOLLOW_UP_INVERT_SHORTCUT, formatShortcutKeys } from '@agiworkforce/unified-chat';
 import { safePlatform } from '@shared/utils/browser-utils';
-import { getDefaultModelFor, getEffortLadder, getModels } from '@agiworkforce/types';
+import {
+  getDefaultModelFor,
+  getEffortLadder,
+  getModelReasoning,
+  getModels,
+  isAlwaysOnReasoningModel,
+  resolveThinkingSendPolicy,
+} from '@agiworkforce/types';
 import { getLastPick, resetLastPickedModelForTest } from '@features/chat/lib/last-picked-model';
 
 type DefaultModelPreferenceModule = typeof import('@features/chat/lib/default-model-preference');
@@ -21,6 +28,10 @@ const mocks = vi.hoisted(() => ({
     followUpBehavior: 'queue' as 'queue' | 'steer',
   },
   selectedModelId: 'auto',
+  thinking: { enabled: false, effort: 'medium' } as {
+    enabled: boolean | null;
+    effort: string | null;
+  },
   availableModels: [] as Array<Record<string, unknown>>,
   saveDefault: vi.fn(async () => undefined),
   tts: {
@@ -81,7 +92,7 @@ vi.mock('@features/chat/lib/default-model-preference', async (importOriginal) =>
 
 vi.mock('@shared/stores/thinking-store', () => ({
   useThinkingStore: (selector: (state: unknown) => unknown) =>
-    selector({ enabled: false, effort: 'medium', setEnabled: vi.fn(), setEffort: vi.fn() }),
+    selector({ ...mocks.thinking, setEnabled: vi.fn(), setEffort: vi.fn() }),
 }));
 
 vi.mock('@shared/stores/web-settings-store', async (importOriginal) => {
@@ -376,6 +387,7 @@ describe('GeneralSection reasoning effort', () => {
     mocks.fetchPreferences.mockReset();
     mocks.fetchPreferences.mockResolvedValue({});
     mocks.selectedModelId = 'auto';
+    mocks.thinking = { enabled: false, effort: 'medium' };
   });
 
   function effortOptions(): string[] {
@@ -395,7 +407,11 @@ describe('GeneralSection reasoning effort', () => {
     const defaults = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
     const model = getModels().find((candidate) => {
       const levels = getEffortLadder(candidate.id, null).levels;
-      return levels.length > 0 && levels.join() !== defaults.join();
+      return (
+        levels.length > 0 &&
+        levels.join() !== defaults.join() &&
+        !isAlwaysOnReasoningModel(getModelReasoning(candidate.id))
+      );
     });
     if (!model) throw new Error('the catalog has no model whose ladder differs from the default');
     mocks.selectedModelId = model.id;
@@ -403,6 +419,26 @@ describe('GeneralSection reasoning effort', () => {
 
     const levels = getEffortLadder(model.id, null).levels;
     expect(effortOptions()).toEqual(levels.includes('none') ? [...levels] : ['none', ...levels]);
+  });
+
+  it.each([
+    ['nothing was picked', { enabled: null, effort: null }],
+    ['reasoning was turned off for another model', { enabled: false, effort: null }],
+  ])('names the effort sent to a model that always reasons when %s', (_when, thinking) => {
+    const model = getModels().find(
+      ({ id }) =>
+        isAlwaysOnReasoningModel(getModelReasoning(id)) &&
+        getEffortLadder(id, null).levels.length > 0,
+    );
+    if (!model) throw new Error('the catalog has no model that always reasons with an effort');
+    mocks.selectedModelId = model.id;
+    mocks.thinking = thinking;
+    render(<GeneralSection />);
+
+    const sent = resolveThinkingSendPolicy({ modelId: model.id, requestedThinking: false }).effort;
+    expect(sent).toBeDefined();
+    expect(screen.getByRole('combobox', { name: 'Reasoning effort' })).toHaveValue(sent);
+    expect(effortOptions()).not.toContain('none');
   });
 });
 
