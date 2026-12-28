@@ -49,7 +49,8 @@ of, not something to rely on silently.
 Editing a schedule warns before discarding unsaved changes. **Delete Schedule**
 asks first, and deleting a trigger is a separate confirmation.
 
-Deleting a project pauses its scheduled tasks and takes the project off them.
+Deleting a project pauses its scheduled tasks and takes the project off them. A
+run that waits for your approval ends.
 Resume a task to run it without the project.
 
 ## Limits

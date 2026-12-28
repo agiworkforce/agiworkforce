@@ -6528,6 +6528,23 @@
       ]
     },
     {
+      "id": "schedules-project-deletion-ends-waiting-run",
+      "doc": "schedules-and-triggers",
+      "section": "Editing and deleting",
+      "kind": "prose",
+      "sentence": "A run that waits for your approval ends.",
+      "implementation": [
+        "apps/web/lib/services/schedule-project-release.ts#releaseSchedulesOfDeletedProject"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/schedule-service.live.test.ts",
+          "name": "ends a run that asks for approval when its project %s"
+        }
+      ]
+    },
+    {
       "id": "cli-help-getting-started-desktop-boundary",
       "doc": "getting-started",
       "section": "Choose a model route",

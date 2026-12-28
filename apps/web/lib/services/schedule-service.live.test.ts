@@ -2,14 +2,23 @@ import { randomUUID } from 'node:crypto';
 import { PostgresDatabaseAdapter, type DatabaseAdapter } from '@agiworkforce/data-layer';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
-vi.mock('server-only', () => ({}));
+type SecurityAuditModule = typeof import('@/lib/security-audit');
 
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<SecurityAuditModule>()),
+  recordAuditEvent: vi.fn(async () => undefined),
+}));
+
+import { retireOwnedProjectInTransaction } from '@/lib/server/project-deletion';
 import {
   ScheduleConflictError,
   claimDueScheduleRuns,
+  claimScheduleRunApproval,
   createEventTriggeredScheduleRun,
   createManualScheduleRun,
   processClaimedScheduleRun,
+  type ScheduledTaskExecutor,
 } from './schedule-service';
 import { SCHEDULE_PROJECT_DELETED_MESSAGE } from './schedule-project-release';
 import { loadSchedulePreferences } from './schedule-notification-service';
@@ -128,6 +137,33 @@ async function insertRun(
 }
 
 // llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres; every case runs in a transaction it rolls back.
+const APPROVAL = {
+  checkpoint: {
+    sessionId: 'session-1',
+    turnId: 'turn-1',
+    nextEventSequence: 3,
+    completedSteps: 1,
+    messages: [{ role: 'system', content: 'Never mention Sam' }],
+    pendingToolCalls: [{ id: 'call-1', qualifiedName: 'send_email', args: {}, approvalScopes: [] }],
+    route: { provider: 'p', providerModelId: 'm', modelKey: 'k', routeId: 'r' },
+    sensitiveContextPresent: false,
+  },
+  toolCalls: [{ id: 'call-1', name: 'send_email', summary: 'Write to Sam', input: null }],
+} as unknown as NonNullable<Awaited<ReturnType<ScheduledTaskExecutor>>['approval']>;
+
+async function insertProject(db: DatabaseAdapter, userId: string) {
+  const [project] = await db.query<{ id: string }>(
+    `insert into public.user_projects (user_id, name) values ($1, 'live') returning id`,
+    [userId],
+  );
+  const projectId = project!.id;
+  return {
+    projectId,
+    remove: () => retireOwnedProjectInTransaction(db, { projectId, userId, organizationId: null }),
+  };
+}
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
 describe.skipIf(!live)('schedule statements in Postgres', () => {
   it('gives every person a turn before one person takes the rest of the sweep', async () => {
     await inRolledBackTransaction(async (db) => {
@@ -362,6 +398,93 @@ describe.skipIf(!live)('schedule statements in Postgres', () => {
         next_execution_at: null,
         execution_count: 0,
       });
+    });
+  });
+
+  it.each([
+    ['is deleted while the run waits', false],
+    ['was deleted before the run began to wait', true],
+  ])('ends a run that asks for approval when its project %s', async (_case, before) => {
+    await inRolledBackTransaction(async (db) => {
+      const userId = await insertAccount(db);
+      const project = await insertProject(db, userId);
+      const taskId = await insertSchedule(db, userId, { projectId: project.projectId });
+      const claims = await claimDueScheduleRuns(db, { limit: 10 });
+      const claim = claims.find(({ task }) => task.id === taskId)!;
+
+      await processClaimedScheduleRun(
+        db,
+        claim,
+        async () => {
+          if (before) await project.remove();
+          return { text: 'Shall I?', model: 'auto-balanced', approval: APPROVAL };
+        },
+        { timeoutMs: 5_000 },
+      );
+      if (!before) await project.remove();
+
+      const [run] = await db.query(
+        `select status, error, completed_at is not null as ended, approval_checkpoint,
+                approval_request, approval_requested_at, approval_expires_at, lease_expires_at
+           from public.scheduled_task_runs where id = $1`,
+        [claim.runId],
+      );
+      expect(run).toEqual({
+        status: 'cancelled',
+        error: SCHEDULE_PROJECT_DELETED_MESSAGE,
+        ended: true,
+        approval_checkpoint: null,
+        approval_request: null,
+        approval_requested_at: null,
+        approval_expires_at: null,
+        lease_expires_at: null,
+      });
+      const [task] = await db.query(
+        `select project_id, status, paused_reason, is_enabled, next_execution_at
+           from public.scheduled_tasks where id = $1`,
+        [taskId],
+      );
+      expect(task).toEqual({
+        project_id: null,
+        status: 'paused',
+        paused_reason: null,
+        is_enabled: false,
+        next_execution_at: null,
+      });
+      await expect(
+        claimScheduleRunApproval(db, {
+          userId,
+          taskId,
+          runId: claim.runId,
+          approval: { decision: 'approved', toolCallIds: ['call-1'] },
+        }),
+      ).rejects.toThrow(new ScheduleConflictError(SCHEDULE_PROJECT_DELETED_MESSAGE));
+    });
+  });
+
+  it('leaves a run waiting when another project of the account is deleted', async () => {
+    await inRolledBackTransaction(async (db) => {
+      const userId = await insertAccount(db);
+      const [kept, deleted] = [await insertProject(db, userId), await insertProject(db, userId)];
+      const taskId = await insertSchedule(db, userId, { projectId: kept.projectId });
+      const claims = await claimDueScheduleRuns(db, { limit: 10 });
+      const claim = claims.find(({ task }) => task.id === taskId)!;
+      await processClaimedScheduleRun(
+        db,
+        claim,
+        async () => ({ text: 'Shall I?', model: 'auto-balanced', approval: APPROVAL }),
+        { timeoutMs: 5_000 },
+      );
+      await deleted.remove();
+
+      await expect(
+        claimScheduleRunApproval(db, {
+          userId,
+          taskId,
+          runId: claim.runId,
+          approval: { decision: 'approved', toolCallIds: ['call-1'] },
+        }),
+      ).resolves.toMatchObject({ claim: { task: { projectId: kept.projectId } } });
     });
   });
 });
