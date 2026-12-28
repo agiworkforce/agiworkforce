@@ -49063,7 +49063,7 @@
               ],
               "prerequisites": [
                 "Chrome: the person is signed in to AGI (Managed Cloud); in-page and side panel prompts refuse with 'Sign in to use AGI Managed Cloud.' when signed out (apps/extension/src/background.ts:9135-9137). The site must be readable under the extension's site rules (apps/extension/src/side_panel.ts:6486-6510).",
-                "Desktop, CLI and VS Code: Chrome with the AGI extension paired to Desktop. If not paired the dialog says 'No browser is paired yet. Open Settings, Capabilities to pair the Extension with this Mac.' (BrowserToolsDialog.tsx:33-34). Pairing is done from the menu of the extension's side panel, 'Desktop connection', then 'Pair with Desktop', with a code Desktop shows (apps/web/features/desktop-host/components/BrowserPairingSection.tsx:14-18).",
+                "Desktop, CLI and VS Code: Chrome with the AGI extension paired to Desktop. If not paired the dialog says 'No browser is paired yet. Open Settings, Capabilities to pair the Extension with this Mac.' (BrowserToolsDialog.tsx:33-34). Pairing is done from the menu of the extension's side panel, 'Extension settings', then 'Account', with 'Pair with Desktop' under 'Desktop app' and a code Desktop shows (apps/web/features/desktop-host/components/BrowserPairingSection.tsx:14-18).",
                 "CLI and VS Code also need the Desktop shell running; otherwise the browser tools are not offered (apps/cli/src/browser_bridge.rs:1-3, 67; apps/cli/src/platform/runtime/tool_catalog.rs:1343-1349).",
                 "Mobile: a link or text shared from another app."
               ],
@@ -82923,7 +82923,7 @@
               ],
               "settings": [
                 "Six shortcut preferences, saved durably (shortcuts.ts:156).",
-                "Dictation into other apps: macOS only preference dictateIntoFocusedApp, default off (main.ts:1984, garnishCore.ts:572)."
+                "Quick Write has its own held keys, macOS only, off by default (apps/web/features/desktop-host/components/QuickWriteSettings.tsx; F049-10)."
               ]
             },
             "current_implementation": {
@@ -82934,14 +82934,14 @@
                 "The page may only choose presets, keep the current chord, or turn off a key that may be off (garnishCore.ts:192-199, main.ts:2163-2172).",
                 "Quick Ask panel is warmed up 5 seconds after launch and reloaded if the first load failed (main.ts:402, :2701, quickAsk.ts:91-96, :152-156).",
                 "Hand-off of non-Quick-Ask routes to the main window (quickAsk.ts:97-114, main.ts:2692).",
-                "Voice key dictates into the app, or into another app on macOS when enabled (main.ts:1921-1930)."
+                "The voice shortcut dictates into the app, or starts and stops a Quick Write dictation in another app on macOS when Quick Write is on (apps/desktop/electron/main.ts, dictateFromShortcut)."
               ],
               "incomplete": [
                 "The notification shows only once per pass; later conflicts in the same session are logged only (shortcuts.ts:52-57). This matches the brief's 'warning once'.",
                 "Whether Quick Ask needs a signed-in session or shows sign-in inside the panel is not established; the panel hands sign-in URLs to the main window via the policy (quickAsk.ts:79)."
               ],
               "disconnected_or_disabled": [
-                "Brief S70.20 says cross-application dictation is not applicable anywhere, but code for it exists (dictationElsewhere.ts, main.ts:1893-1930). Whether it is shipped is unknown; it is off by default."
+                "Quick Write (S70.20) is macOS only and off until the person turns it on (apps/desktop/electron/main.ts, startQuickWrite and confirmQuickWrite)."
               ],
               "not_available": [
                 "Custom chords outside presets from the settings page are refused (main.ts:2163-2172).",
@@ -83037,9 +83037,9 @@
               },
               {
                 "kind": "service",
-                "name": "dictation entry",
-                "path": "apps/desktop/electron/dictationElsewhere.ts",
-                "role": "Voice key behaviour over other apps (main.ts:1893-1930)."
+                "name": "Quick Write service",
+                "path": "apps/desktop/electron/quickWrite/service.ts",
+                "role": "toggle: what the voice shortcut does over other apps."
               },
               {
                 "kind": "component",
@@ -83277,12 +83277,6 @@
                 "affects": "Testers and billing review",
                 "evidence": "quick-ask page renders WebChatRoot only",
                 "work_needed": "Read WebChatRoot compact mode and chat hooks."
-              },
-              {
-                "gap": "Brief S70.20 says cross-app dictation is not applicable, but code exists.",
-                "affects": "Docs accuracy",
-                "evidence": "main.ts:1893-1930",
-                "work_needed": "Reconcile brief with code and ship state."
               }
             ],
             "depends_on": [
@@ -83355,10 +83349,11 @@
             "unknowns": [
               "Which model and mode Quick Ask uses by default.",
               "What an unsigned-in user sees in the panel.",
-              "Whether cross-app dictation is shipped (S70.20 conflict).",
+              "How the voice shortcut behaves over another app with Quick Write on; the one run seen held a key instead.",
               "Behaviour of chords on Linux Wayland sessions.",
               "Whether the Quick Ask chat history appears in the main window list [inferred yes, not verified]."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F070-04",
@@ -87644,7 +87639,7 @@
               "Developer settings",
               "Native application context",
               "Cross-application dictation",
-              "Dictate into the app you are using",
+              "Quick Write",
               "Local model management",
               "S70.16",
               "S70.17",
@@ -87652,7 +87647,7 @@
               "S70.20",
               "S70.23"
             ],
-            "summary": "Five brief items that the brief says are not applicable or missing on desktop. The code differs for three: local MCP servers and cross-app dictation exist and are connected on macOS, and active-app reading exists only inside computer use and dictation. Local model management exists in the web page but the desktop shell refuses it. No local agent daemon was found.",
+            "summary": "Five items that the brief says are not applicable or missing on desktop. The code differs for four: local MCP servers run for coding sessions, Quick Write dictates and writes into other apps on macOS, and it reads the selection or, when allowed, the window in front for its own requests. Local model management exists in the web page but the desktop shell refuses it. No local agent daemon was found.",
             "purpose": {
               "what_it_does": "Records the status of five desktop capabilities: a background agent service, MCP servers on the computer, reading the active app, dictating into other apps, and managing local models.",
               "why_it_exists": "The brief lists them with statuses; testers and engineers need to know what really exists.",
@@ -87663,36 +87658,36 @@
               ],
               "use_cases": [
                 "Add an MCP server for coding sessions",
-                "Dictate into another app with the global shortcut",
+                "Dictate or write into another app by holding a key",
                 "Confirm that local models are not offered on desktop"
               ]
             },
             "user_experience": {
               "where_to_find_it": [
                 "Local MCP servers: Settings > Developer > 'Local MCP servers' (apps/web/features/desktop-host/components/LocalMcpSettings.tsx:34-37; mounted at WebSettingsModal.tsx:253).",
-                "Dictation: Settings > General > 'Dictate into the app you are using' (macOS only; DesktopSettingsSection.tsx:57; main.ts:1992-1994).",
+                "Quick Write: Settings, Desktop app, Quick Write, 'Write anywhere' (macOS only; apps/web/features/desktop-host/components/QuickWriteSettings.tsx).",
                 "Local models panel text 'Local models' with 'Allow local models' exists in Local access (LocalAccessSection.tsx:117-121) but renders only for a Tauri host (host.ts:45-48; host-bridge.ts:690).",
-                "Local agent daemon and active-app context: no screen."
+                "Local agent daemon: no screen."
               ],
               "prerequisites": [
                 "MCP: an approved folder for coding sessions (LocalMcpSettings.tsx:39-40).",
-                "Dictation: macOS, the switch on after a confirmation, and Accessibility permission (main.ts:2078-2090, :2251-2257)."
+                "Quick Write: macOS, the switch on after a confirmation, and Accessibility and Microphone permission (apps/desktop/electron/main.ts, confirmQuickWrite)."
               ],
               "screens_and_controls": [
                 "MCP: 'Add server', 'Edit config', per-server 'Test', 'Tools', 'Remove', an enable switch, status 'Ready', 'Signed in', 'Needs sign-in', 'Blocked by policy', 'Needs approval' (LocalMcpSettings.tsx:37-61).",
-                "Dictation: switch; a small bar appears over the other app; pressing the shortcut again types the text (DesktopSettingsSection.tsx:58-59).",
-                "Native question 'Dictate into other apps?' (main.ts:2084-2090)."
+                "Quick Write: the switch, its keys and settings, and a small panel over the other app (F049-10).",
+                "Native question 'Write into other apps with a held key?' (apps/desktop/electron/main.ts, confirmQuickWrite)."
               ],
               "journey": [
                 "MCP: open Developer, press Add server, enter the command, test it, start a coding session; the AGI CLI starts the server for that session.",
-                "Dictation: switch on and confirm; grant Accessibility; with another app in front press the dictation shortcut, speak, press again; the text is typed into that app."
+                "Quick Write: switch on and confirm; grant Accessibility and Microphone; hold the Dictate key over another app, speak and let go; the text goes in there."
               ],
               "feedback_and_outputs": [
                 "MCP: test result text and tool list.",
-                "Dictation: text typed into the front app; a notification or clipboard copy when typing is not possible (dictationElsewhere.ts deps typeText, copyText, notify)."
+                "Quick Write: text in the front app, or copied with the reason in the panel (apps/web/features/desktop-host/lib/quick-write-view.ts)."
               ],
               "settings": [
-                "dictateIntoFocusedApp preference (macOS only).",
+                "dictateIntoFocusedApp (the Quick Write switch) and the quickWrite preferences (macOS only).",
                 "Config file for MCP servers; path ~/.agiworkforce/mcp.json per doc: docs/decisions/wire-or-cut.md:1065."
               ]
             },
@@ -87700,11 +87695,11 @@
               "working": [
                 "Local MCP servers (S70.17): list, add, remove, enable, test, tools, logs, open config and approval review are runtime commands (dispatcher.ts:2862-2925) and a settings pane (LocalMcpSettings.tsx). They run through the AGI CLI for coding sessions, not for the chat assistant: 'MCP servers on this computer, started by the AGI CLI for your coding sessions.' (LocalMcpSettings.tsx:35-36). doc: docs/decisions/wire-or-cut.md:1065 records the decision to wire it.",
                 "Project MCP servers need a native approval review before running (dispatcher.ts:2913; docs/decisions/wire-or-cut.md:724).",
-                "Cross-app dictation (S70.20): front app read, secure-input and password apps skipped, line breaks become spaces, text typed through the input helper, 10 minute session limit, off by default until confirmed (dictationElsewhere.ts:11-45; main.ts:1896-1930, :2251-2257).",
-                "Active app (S70.18): the helper returns the front app name, process id, bundle id, window title and secure-input flag; used by dictation and computer use only (computerUseService.ts:340-395; packages/contracts/local-runtime/src/computer-use.ts:26-45)."
+                "Cross-app dictation (S70.20): Quick Write, described in F049-10. One live run was seen, on macOS on 2026-12-26: hold Right Control, speech recognised on the Mac, words typed into TextEdit in under a second, clipboard unchanged. Every other journey is implemented and tested, not seen running.",
+                "Active app (S70.18): Quick Write reads the app in front, its focused field and the selection for its own requests, and the window text when a request needs it and the person allows it (apps/desktop/electron/quickWrite/session.ts, readSelection and readWindow). Computer use reads the front window through its own helper (computerUseService.ts)."
               ],
               "incomplete": [
-                "Active-app context is never given to the chat assistant as context; no selected-text or content reading was found in the files read."
+                "The chat assistant is never given the app in front, its selection or its window text."
               ],
               "disconnected_or_disabled": [
                 "Local model management (S70.23): the page client calls local_model_servers, local_model_list and settings commands (runtime-client.ts:582-592) but the Electron dispatcher refuses every one with 'answers every conversation in the cloud. Models running on this Mac are not one of its runtimes.' (dispatcher.ts:3242-3245, :3366-3368). The panel renders only when the host shell is Tauri (host-bridge.ts:690-692).",
@@ -87713,7 +87708,7 @@
               "not_available": [
                 "Local agent daemon (S70.16): no persistent agent service found in apps/desktop/electron; the AGI CLI runtime is started per folder and shown as 'CLI in <folder>' (backgroundActivity.ts:23-40).",
                 "Local model management on Electron; local inference on Desktop altogether (dispatcher.ts:3242).",
-                "Dictation on non-macOS (preference exposed on darwin only, main.ts:1992-1994)."
+                "Quick Write outside macOS (apps/desktop/electron/main.ts, startQuickWrite)."
               ]
             },
             "required_behaviour": {
@@ -87723,16 +87718,16 @@
                   "source": "S70.16 in knowledge-base/data/area-briefs/070-desktop-application.md"
                 },
                 {
-                  "statement": "The desktop app can run MCP servers on the local machine and give their tools to the assistant (brief: desktop missing).",
-                  "source": "S70.17 in the same brief"
+                  "statement": "The desktop app can run MCP servers on the local machine and give their tools to the assistant.",
+                  "source": "S70.17"
                 },
                 {
-                  "statement": "The assistant can read context from the app the user is working in (brief: desktop missing).",
-                  "source": "S70.18 in the same brief"
+                  "statement": "The assistant can read context from the app the user is working in.",
+                  "source": "S70.18"
                 },
                 {
-                  "statement": "Dictation by global shortcut inserts text into the app in use (brief: not applicable anywhere).",
-                  "source": "S70.20 in the same brief"
+                  "statement": "Dictation by global shortcut inserts text into the app in use.",
+                  "source": "S70.20"
                 },
                 {
                   "statement": "Where local models are offered, the desktop app lets the user list, choose and configure them (brief: not applicable).",
@@ -87751,16 +87746,14 @@
                 "Not-applicable items do not appear in the UI: no daemon control exists.",
                 "Developer shows 'No MCP servers yet...' when empty and 'Approve a folder for coding sessions first...' with no folder.",
                 "A project-defined MCP server shows 'Needs approval' until reviewed.",
-                "Turning on dictation asks 'Dictate into other apps?' and Cancel leaves it off.",
-                "Dictation never types into password prompts and turns line breaks into spaces.",
+                "Turning on Quick Write asks 'Write into other apps with a held key?' and Cancel leaves it off.",
+                "Quick Write never types into password fields, password managers or terminals.",
                 "The Local models panel is not shown in the desktop app.",
                 "Reading the active app by the assistant, if built, must ask for permission first."
               ],
-              "inferred": [
-                "[inferred] The brief statuses for S70.17 and S70.20 predate the code and should read 'partial' (MCP for coding sessions only) and 'built' (macOS)."
-              ],
+              "inferred": [],
               "proposed": [
-                "[proposed] Update the brief rows S70.17, S70.20, S70.23.",
+                "[proposed] Update the brief row S70.23.",
                 "[proposed] Remove the unreachable local-model panel text from the Electron build or document it as Tauri-only."
               ]
             },
@@ -87791,15 +87784,9 @@
               },
               {
                 "kind": "service",
-                "name": "dictationElsewhere",
-                "path": "apps/desktop/electron/dictationElsewhere.ts",
-                "role": "Dictation into the front app with guards."
-              },
-              {
-                "kind": "component",
-                "name": "dictationBar",
-                "path": "apps/desktop/electron/dictationBar.ts",
-                "role": "Small bar window."
+                "name": "Quick Write",
+                "path": "apps/desktop/electron/quickWrite/session.ts",
+                "role": "Dictation and writing into the front app, with its rules; the whole map is in F049-10."
               },
               {
                 "kind": "service",
@@ -87809,9 +87796,9 @@
               },
               {
                 "kind": "service",
-                "name": "main dictation wiring",
+                "name": "main Quick Write wiring",
                 "path": "apps/desktop/electron/main.ts",
-                "role": "dictateFromShortcut, confirmDictateIntoApps, preference handling."
+                "role": "startQuickWrite, confirmQuickWrite, dictateFromShortcut, preference handling."
               },
               {
                 "kind": "service",
@@ -87869,14 +87856,14 @@
                   "evidence": "dispatcher.ts:MCP_SERVERS_REASON line 646-647 (reads files and reaches the network)"
                 },
                 {
-                  "what_happens": "Dictation: the shortcut reads the front app, opens the bar, the speech is captured and text is typed into the app.",
+                  "what_happens": "Quick Write: a held key starts a press, the speech becomes text, and the shell types or copies it.",
                   "runs_on": "device",
-                  "evidence": "main.ts:1896-1930; dictationElsewhere.ts"
+                  "evidence": "apps/desktop/electron/quickWrite/session.ts"
                 },
                 {
-                  "what_happens": "How the speech is turned into text for the bar is not shown in the files read.",
-                  "runs_on": "outside service",
-                  "evidence": "unknown; see unknowns"
+                  "what_happens": "Speech is recognised on the Mac when macOS can, otherwise by the transcription route; clean-up and writing go to POST /api/quick-write.",
+                  "runs_on": "device or our servers",
+                  "evidence": "apps/web/features/desktop-host/hooks/use-quick-write.ts"
                 },
                 {
                   "what_happens": "Local model commands are answered with a refusal.",
@@ -87892,10 +87879,10 @@
                   "retained_or_deleted": "Until removed in the pane"
                 },
                 {
-                  "what": "Dictation text",
-                  "where_stored": "Typed into the other app; clipboard fallback",
+                  "what": "Quick Write text",
+                  "where_stored": "Put into the other app or on the clipboard; requests and cleaned dictations also in an encrypted list on the Mac",
                   "synced": "No",
-                  "retained_or_deleted": "Not kept by the shell as far as the files read show"
+                  "retained_or_deleted": "Until the person deletes them; the newest 500"
                 },
                 {
                   "what": "dictateIntoFocusedApp preference",
@@ -87904,17 +87891,17 @@
                   "retained_or_deleted": "Until changed"
                 }
               ],
-              "models_and_providers": "MCP tools are offered to the AGI CLI's coding agent, which uses the session's model. Dictation transcription provider: unknown. Local model management: no desktop path; public Desktop chat is Cloud only (dispatcher.ts:3242)."
+              "models_and_providers": "MCP tools are offered to the AGI CLI's coding agent, which uses the session's model. Quick Write models: F049-10. Local model management: no desktop path; public Desktop chat is Cloud only (dispatcher.ts:3242)."
             },
             "access_and_usage": {
               "account": "The panes live in the signed-in hosted app. MCP servers run under the user's own account on the machine.",
-              "permissions": "MCP: approved folder plus per-project server approval. Dictation: macOS Accessibility; microphone for speech; native confirmation to enable.",
+              "permissions": "MCP: approved folder plus per-project server approval. Quick Write: macOS Accessibility and Microphone; native confirmation to enable.",
               "subscription": "doc: docs/product/definition.md:474-481 says connectors, custom MCP servers included, come with every cloud plan, Free included, with Free's own lower counts; no plan check was found in LocalMcpSettings.tsx or the dispatcher MCP cases read, so enforcement for local MCP is unknown.",
-              "limits_and_metering": "Dictation session limit 10 minutes (dictationElsewhere.ts:45). Others: none found in the code.",
-              "flags": "none found in the code",
+              "limits_and_metering": "Quick Write: five minutes a press; clean-up and writing count toward the plan limits. Others: none found in the code.",
+              "flags": "quick_write on the server; none found for the others.",
               "model_compatibility": "Not model dependent.",
               "provider_restrictions": "none found in the code",
-              "local_mode": "MCP servers and dictation-typing run on the device. The desktop app has no local inference, so 'local models' is not available in Desktop; local-model panel is Tauri-only (host-bridge.ts:690)."
+              "local_mode": "MCP servers run on the device, and so does Quick Write speech when macOS can recognise the language. The desktop app has no local inference, so 'local models' is not available in Desktop; local-model panel is Tauri-only (host-bridge.ts:690)."
             },
             "states_and_edge_cases": [
               {
@@ -87938,24 +87925,24 @@
                 "evidence": "LocalMcpSettings.tsx:46"
               },
               {
-                "state": "Secure input or password app",
-                "behaviour": "Dictation refuses to type",
-                "evidence": "dictationElsewhere.ts:11-23"
+                "state": "Password manager or macOS sign-in prompt",
+                "behaviour": "Quick Write records nothing",
+                "evidence": "apps/desktop/electron/quickWrite/session.ts"
               },
               {
                 "state": "Front app unreadable",
-                "behaviour": "Falls back to dictating inside the app",
-                "evidence": "main.ts:1921-1929"
+                "behaviour": "A notification says Quick Write could not start",
+                "evidence": "apps/desktop/electron/quickWrite/session.ts, start"
               },
               {
                 "state": "Dictation too long",
-                "behaviour": "Session ends at 10 minutes",
-                "evidence": "dictationElsewhere.ts:45"
+                "behaviour": "The recording ends by itself after five minutes and its words are kept",
+                "evidence": "apps/desktop/electron/quickWrite/session.ts, finishRecording"
               },
               {
                 "state": "Non-macOS",
-                "behaviour": "Dictation preference not exposed",
-                "evidence": "main.ts:1992-1994"
+                "behaviour": "Quick Write is not offered",
+                "evidence": "apps/desktop/electron/main.ts, startQuickWrite"
               },
               {
                 "state": "Local model request",
@@ -87978,16 +87965,16 @@
                   "covers": "Approval review dialogs"
                 },
                 {
-                  "path": "apps/desktop/electron/__tests__/dictationElsewhere.test.ts",
-                  "covers": "Dictation into other apps"
+                  "path": "apps/desktop/electron/__tests__/quickWriteSession.test.ts",
+                  "covers": "Quick Write: where text goes"
                 },
                 {
                   "path": "apps/desktop/electron/__tests__/voiceDictation.test.ts",
                   "covers": "Global dictation toggle"
                 },
                 {
-                  "path": "apps/web/features/desktop-host/__tests__/DictationBar.test.tsx",
-                  "covers": "Dictation bar page"
+                  "path": "apps/web/features/desktop-host/__tests__/QuickWritePanel.test.tsx",
+                  "covers": "Quick Write panel"
                 },
                 {
                   "path": "apps/web/features/desktop-host/__tests__/LocalModelsPanel.test.tsx",
@@ -88017,29 +88004,29 @@
                   "expected": "'Needs approval' and a native review before running"
                 },
                 {
-                  "name": "Enable dictation",
+                  "name": "Enable Quick Write",
                   "steps": [
-                    "Switch on 'Dictate into the app you are using'",
+                    "Switch on 'Write anywhere'",
                     "Cancel the question"
                   ],
-                  "expected": "Preference stays off"
+                  "expected": "The switch stays off"
                 },
                 {
                   "name": "Dictate",
                   "steps": [
                     "Enable and grant Accessibility",
                     "Focus a text editor",
-                    "Press the dictation shortcut, speak, press again"
+                    "Hold the Dictate key, speak, let go"
                   ],
-                  "expected": "Text typed into the editor with no line breaks"
+                  "expected": "The words appear in the editor"
                 },
                 {
-                  "name": "Password field",
+                  "name": "Password manager",
                   "steps": [
-                    "Focus a macOS password prompt",
-                    "Press the shortcut"
+                    "Bring a password manager to the front",
+                    "Hold the Dictate key"
                   ],
-                  "expected": "Nothing typed"
+                  "expected": "Nothing is recorded or typed"
                 },
                 {
                   "name": "Local models",
@@ -88051,17 +88038,17 @@
               ],
               "diagnostics": [
                 "DesktopRuntimeError code unsupported-platform for local model commands",
-                "Dictation console warning '[dictation] the app in front could not be read'",
+                "Console warnings that begin with '[quick-write]'",
                 "MCP test output in the Developer pane",
                 "Telemetry domain 'local_daemon' means the Chrome bridge"
               ]
             },
             "gaps": [
               {
-                "gap": "Brief statuses for S70.17, S70.20 and S70.23 disagree with the code",
+                "gap": "The brief of 2026-11-24 still lists S70.17, S70.18, S70.20 and S70.23 as they were then",
                 "affects": "Documentation and test planning",
-                "evidence": "dispatcher.ts:2862, main.ts:1896, dispatcher.ts:3242",
-                "work_needed": "Update the brief; add these to the test plan"
+                "evidence": "dispatcher.ts, main.ts",
+                "work_needed": "Read the capability ledger for the status"
               },
               {
                 "gap": "MCP tools reach only the coding agent, not the chat assistant",
@@ -88070,10 +88057,10 @@
                 "work_needed": "Decide whether chat should get local MCP tools"
               },
               {
-                "gap": "No active-app context for the assistant (title, selection, contents)",
+                "gap": "The chat assistant gets no context from the app in front; only Quick Write does",
                 "affects": "surface:desktop",
-                "evidence": "front-app reads only in computerUseService.ts and dictation",
-                "work_needed": "Design a permissioned context reader"
+                "evidence": "apps/desktop/electron/quickWrite/session.ts, readWindow",
+                "work_needed": "Design a permissioned context reader for chat"
               },
               {
                 "gap": "Local model panel code ships in the web app but is unreachable on Electron",
@@ -88095,7 +88082,8 @@
               "SYS-local-inference",
               "SYS-agents-tools-and-automation",
               "SYS-subscriptions-entitlements-and-usage",
-              "F070-07"
+              "F070-07",
+              "F049-10"
             ],
             "relationships": [
               {
@@ -88105,8 +88093,8 @@
               },
               {
                 "rel": "implemented_by",
-                "to": "file:apps/desktop/electron/dictationElsewhere.ts",
-                "evidence": "dictationElsewhere.ts:45"
+                "to": "file:apps/desktop/electron/quickWrite/session.ts",
+                "evidence": "createQuickWriteSession"
               },
               {
                 "rel": "blocked_by",
@@ -88116,7 +88104,7 @@
               {
                 "rel": "available_on",
                 "to": "surface:desktop",
-                "evidence": "main.ts:1992 dictation macOS; dispatcher.ts:2862 MCP"
+                "evidence": "main.ts, startQuickWrite (macOS); dispatcher.ts (MCP)"
               },
               {
                 "rel": "depends_on",
@@ -88131,16 +88119,16 @@
               {
                 "rel": "depends_on",
                 "to": "SYS-voice-and-media",
-                "evidence": "Dictation bar and shortcut"
+                "evidence": "Quick Write speech"
               },
               {
                 "rel": "configured_by",
-                "to": "file:apps/web/features/desktop-host/components/DesktopSettingsSection.tsx",
-                "evidence": "DesktopSettingsSection.tsx:57-59"
+                "to": "file:apps/web/features/desktop-host/components/QuickWriteSettings.tsx",
+                "evidence": "The Quick Write group in Settings"
               },
               {
                 "rel": "tested_by",
-                "to": "test:apps/desktop/electron/__tests__/dictationElsewhere.test.ts",
+                "to": "test:apps/desktop/electron/__tests__/quickWriteSession.test.ts",
                 "evidence": "File exists"
               },
               {
@@ -88150,12 +88138,10 @@
               }
             ],
             "unknowns": [
-              "Which service transcribes dictation speech",
               "Whether local MCP is plan-gated anywhere",
-              "Whether any file other than computerUseService reads the active window for the assistant",
-              "Whether the dictation preference defaults to off (confirmation required to enable)",
-              "Why the brief lists S70.20 and S70.23 as not applicable anywhere"
-            ]
+              "Why the brief lists S70.23 as not applicable anywhere"
+            ],
+            "corrected_on": "2026-12-26"
           }
         ]
       },
@@ -111174,7 +111160,7 @@
               ],
               "journey": [
                 "In the desktop app or web block, nothing needs doing yet.",
-                "In Chrome open the menu of the side panel and choose 'Desktop connection', or open the Options page, Account, 'Desktop app'; press 'Pair with Desktop'.",
+                "In Chrome open the menu of the side panel, choose 'Extension settings', then 'Account', and press 'Pair with Desktop' under 'Desktop app'.",
                 "The extension posts to the desktop bridge /pair/request; the desktop app shows the pairing code in a dialog and the status reads 'Enter the code shown in Desktop' (valid for 2 minutes, packages/contracts/types/src/browser-bridge.ts:121).",
                 "Type the code and press 'Confirm Code'; the extension posts /pair/confirm and stores the issued token; the desktop host manifest is installed and the extension asks the worker to reconnect.",
                 "Status reads 'Paired'; desktop web block reads 'Paired and answering'.",
@@ -111207,7 +111193,7 @@
                 "Unpair: the worker tells Desktop while the pairing still authorises the message. If Desktop is unreachable the unpair is recorded as owed, the pairing is released here, and the notice above shows; it is retried at most every 5 minutes. Only when the debt cannot be stored is the pairing kept, with 'Desktop could not be reached, so the pairing was kept. Try again.' (background.ts:1553-1580, 5115-5122; pairing.ts:455-495). The first draft described only the kept case.",
                 "Desktop side: bridge routes for pair request, pair confirm and a legacy token-authorised pair; unpair removes the host registration and pairing; dispatcher commands browser_pairing_state, browser_pairing_install_host, browser_pairing_unpair (bridgeServer.ts:905-958; apps/desktop/electron/runtime/dispatcher.ts:3127-3133).",
                 "CLI reads the desktop bridge file and POSTs /client/state with a local token, once per session, and offers browser tools only if paired (apps/cli/src/agent/mod.rs:1097-1103; browser_bridge.rs:209-251).",
-                "Desktop tells the person the words the extension shows ('Desktop connection', 'Pair with Desktop'): both read one list, and a test in the extension holds its messages to it (packages/contracts/types/src/browser-bridge.ts BROWSER_PAIRING_LABELS; apps/web/features/desktop-host/components/BrowserPairingSection.tsx)."
+                "Desktop tells the person the words the extension shows ('Extension settings', 'Account', 'Desktop app', 'Pair with Desktop'): both read one list, and tests in the extension hold the menu of its side panel and its settings to it (packages/contracts/types/src/browser-bridge.ts BROWSER_PAIRING_LABELS; apps/web/features/desktop-host/components/BrowserPairingSection.tsx)."
               ],
               "incomplete": [
                 "The operator path with a pasted bridge token exists in code (requestPairing, storeBridgeSecret, header X-Bridge-Token) but no screen or message handler calls storeBridgeSecret; only tests do (grep of apps/extension/src). The error text still tells the person to paste the token 'here' (pairing.ts:411-417).",
@@ -114156,7 +114142,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web: microphone button labelled 'Start voice input' (VoiceInputButton.tsx:11); 'Start voice mode' button (VoiceEntryButton.tsx:9); on a reply the action 'Read message aloud' / 'Stop reading message' (MessageBubble.tsx:3990).",
-                "Desktop: the hosted web app (doc: AGENTS.md section 5); the desktop also has a dictation bar page at /quick-ask/dictate (apps/desktop/electron/dictationBar.ts:9) that types text into another app (dictationElsewhere.ts); its transcription route was not read.",
+                "Desktop: the hosted web app (doc: AGENTS.md section 5). Quick Write on macOS (F049-10) uses the same transcription route when the Mac does not recognise the speech itself (apps/web/features/desktop-host/hooks/use-quick-write.ts).",
                 "Mobile: voice input button and LiveVoiceComposer (apps/mobile/src/features/voice/components); read aloud on a message (MessageBubble.tsx:2020).",
                 "CLI: voice mode and dictate (apps/cli/src/voice.rs:75, 310).",
                 "API: POST /api/llm/v1/audio/transcriptions (transcriptions/route.ts)."
@@ -114204,8 +114190,7 @@
               ],
               "incomplete": [
                 "Audio understanding by a chat model (S76.07) is a flag and a chip; no code was found that sends an audio part to a chat model in the chat completions path (grep for input_audio found only the live voice route).",
-                "Mobile has no audio-input chip or filter (modelFilters.ts:14-35).",
-                "Desktop dictation bar transcription backend not read."
+                "Mobile has no audio-input chip or filter (modelFilters.ts:14-35)."
               ],
               "disconnected_or_disabled": [
                 "Dictation can be switched off by a kill switch with a reason (use-dictation.ts:39-52).",
@@ -114379,9 +114364,9 @@
               },
               {
                 "kind": "component",
-                "name": "desktop dictation bar",
-                "path": "apps/desktop/electron/dictationBar.ts",
-                "role": "Floating dictation window for typing into other apps."
+                "name": "Quick Write panel hook",
+                "path": "apps/web/features/desktop-host/hooks/use-quick-write.ts",
+                "role": "Records and sends to the transcription route when the Mac cannot recognise the speech"
               },
               {
                 "kind": "endpoint",
@@ -114718,13 +114703,13 @@
               }
             ],
             "unknowns": [
-              "Desktop dictation bar transcription route and plan rules.",
               "Read aloud plan rules beyond the managed compute gate.",
               "Server retention of audio.",
               "Whether Web dictation works with a local model selected.",
               "Voice test assertions (not read).",
               "Chrome extension voice behaviour (brief lists missing; code not searched)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F076-04",

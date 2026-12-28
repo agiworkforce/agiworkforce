@@ -81,6 +81,7 @@ import {
   type ManagedChatPurpose,
 } from '@agiworkforce/utils/managed-chat-idempotency';
 import {
+  cancelRunOfStoppedSend,
   createManagedCloudAgentRunClient,
   parseToolStatusDelta,
   parseToolResultDelta,
@@ -465,8 +466,9 @@ class StreamEndedEarlyError extends Error {
 
 export function createMobileCloudAgentRunClient(
   account: CloudAccountEpoch | null = captureCloudAccountEpoch(),
-  control: { withdrawalControl?: boolean } = {},
+  control: { withdrawalControl?: boolean } & WorkspaceBoundRequest = {},
 ): ManagedCloudAgentRunClient {
+  const workspace = workspaceHeaders(workspaceScopeOf(control.organizationId));
   const assertCurrent = () => assertCloudAccountEpochCurrent(account);
   const complete = async <T>(operation: () => Promise<T>): Promise<T> => {
     assertCurrent();
@@ -493,8 +495,9 @@ export function createMobileCloudAgentRunClient(
         ...platformRequestHeaders(),
       };
     },
-    fetchImpl: async (input, init) => {
+    fetchImpl: async (input, request) => {
       assertCurrent();
+      const init = { ...request, headers: { ...request?.headers, ...workspace } };
       const response = isDetachedResume(input)
         ? await guardedFetch(input, init, { stream: true })
         : control.withdrawalControl
@@ -589,11 +592,22 @@ function isTermsRefusal(text: string): boolean {
   return String(body?.error?.code ?? '').toLowerCase() === 'terms_acceptance_required';
 }
 
-export async function cancelMobileCloudAgentRun(runId: string) {
-  return createMobileCloudAgentRunClient().cancelRun(runId);
+export async function cancelMobileCloudAgentRun(runId: string, chat: WorkspaceBoundRequest = {}) {
+  return createMobileCloudAgentRunClient(undefined, chat).cancelRun(runId);
 }
 
-interface WorkspaceBoundRequest {
+/** Stops the run of a send that was stopped before the server had named it. */
+export async function cancelMobileCloudSend({
+  organizationId,
+  ...send
+}: WorkspaceBoundRequest & { operationId: string; purpose: CompletionPurpose }): Promise<void> {
+  await cancelRunOfStoppedSend(
+    createMobileCloudAgentRunClient(undefined, { organizationId }),
+    createManagedChatIdempotencyKey({ surface: 'mobile', ...send }),
+  );
+}
+
+export interface WorkspaceBoundRequest {
   /** The chat's workspace, sent as a header; absent when the server has not said which it is. */
   organizationId?: string | null;
 }
@@ -610,6 +624,8 @@ interface InitialStreamRequest extends WorkspaceBoundRequest {
     id: string;
     metadata?: Record<string, unknown>;
     parent_id?: string | null;
+    /** `parent_id` is the last message this phone shows, not the place of an edit. */
+    continues?: true;
   };
   /** False is a switch nobody touched; a picked off on a model that starts on is the object. */
   thinking?: boolean | { type: 'disabled' };
@@ -624,6 +640,8 @@ interface InitialStreamRequest extends WorkspaceBoundRequest {
     deliverable?: ResearchDeliverableSpec;
     guidance?: string;
     run_id?: string;
+    plan_message_id?: string;
+    retries_run?: true;
   };
   research_sources?: {
     files?: true;
@@ -649,20 +667,20 @@ interface InitialStreamRequest extends WorkspaceBoundRequest {
   client_timezone?: string;
 }
 
-interface ApprovalResumeRequest {
+interface ApprovalResumeRequest extends WorkspaceBoundRequest {
   run_id: string;
   operationId: string;
   tool_approvals: Array<{ tool_call_id: string; decision: ToolApprovalDecisionValue }>;
   guidance?: string;
 }
 
-interface ToolInputResumeRequest {
+interface ToolInputResumeRequest extends WorkspaceBoundRequest {
   run_id: string;
   operationId: string;
   tool_inputs: Array<{ tool_call_id: string; input_responses: Record<string, unknown> }>;
 }
 
-interface DeviceStepResumeRequest {
+interface DeviceStepResumeRequest extends WorkspaceBoundRequest {
   run_id: string;
   operationId: string;
   device_id: string;
@@ -678,6 +696,8 @@ export interface FreeQuotaStreamRequest extends WorkspaceBoundRequest {
     id: string;
     metadata?: Record<string, unknown>;
     parent_id?: string | null;
+    /** `parent_id` is the last message this phone shows, not the place of an edit. */
+    continues?: true;
   };
   messages: Array<{
     role: 'system' | 'user' | 'assistant';
@@ -1046,7 +1066,7 @@ function createDurableRunFollower(
   signal: AbortSignal | undefined,
   rearmStallWatchdog: () => void,
   followWindow: FollowWindow,
-  afterSequence = -1,
+  { organizationId, afterSequence = -1 }: WorkspaceBoundRequest & CheckpointResumeOptions,
 ): DurableRunFollower {
   let currentRunReference: ManagedCloudAgentRunReference | undefined;
   const dedupe = createChatStreamDedupe();
@@ -1086,7 +1106,7 @@ function createDurableRunFollower(
 
   const follow = async (followSignal: AbortSignal): Promise<void> => {
     if (!currentRunReference) throw new Error('Managed Cloud run handle is unavailable');
-    const client = createMobileCloudAgentRunClient(account);
+    const client = createMobileCloudAgentRunClient(account, { organizationId });
     const followed = await client.followRun(currentRunReference.runId, {
       afterSequence: currentRunReference.lastSequence,
       signal: followSignal,
@@ -1191,18 +1211,25 @@ export async function streamChat(
     clearTimeout(timeoutId);
     timeoutId = setTimeout(() => timeoutController.abort(), TIMEOUTS.STREAM_STALL);
   };
-  const run = createDurableRunFollower(account, callbacks, signal, rearmStallWatchdog, {
-    restartForFollow: () => {
-      clearTimeout(timeoutId);
-      timeoutController = new AbortController();
-      timeoutId = setTimeout(() => timeoutController.abort(), TIMEOUTS.STREAM_STALL);
-      combinedSignal = signal
-        ? combineAbortSignals([signal, timeoutController.signal])
-        : timeoutController.signal;
-      return combinedSignal;
+  const run = createDurableRunFollower(
+    account,
+    callbacks,
+    signal,
+    rearmStallWatchdog,
+    {
+      restartForFollow: () => {
+        clearTimeout(timeoutId);
+        timeoutController = new AbortController();
+        timeoutId = setTimeout(() => timeoutController.abort(), TIMEOUTS.STREAM_STALL);
+        combinedSignal = signal
+          ? combineAbortSignals([signal, timeoutController.signal])
+          : timeoutController.signal;
+        return combinedSignal;
+      },
+      clear: () => clearTimeout(timeoutId),
     },
-    clear: () => clearTimeout(timeoutId),
-  });
+    { organizationId: body.organizationId },
+  );
   let answerStarted = false;
   const timedCallbacks: StreamCallbacks = {
     ...run.callbacks,
@@ -1413,7 +1440,7 @@ async function streamCheckpointResume(
       },
       clear: () => clearTimeout(timeoutId),
     },
-    options.afterSequence,
+    { organizationId: body.organizationId, afterSequence: options.afterSequence },
   );
 
   try {

@@ -97,10 +97,19 @@ interface AccountNotificationsProviderProps {
   returnFocus: () => void;
 }
 
+/**
+ * `children` hold the button of the person's menu, which can be open before the sign-in client has
+ * said who is here. They keep their place in the tree through that, or the menu would close. Only
+ * another account starts it all again.
+ */
 export function AccountNotificationsProvider(props: AccountNotificationsProviderProps) {
   const { isLoaded, isSignedIn, userId } = useSession();
-  if (!isLoaded || !isSignedIn) return props.children;
-  return <AccountNotificationList key={userId ?? ''} {...props} />;
+  const accountId = isLoaded && isSignedIn ? userId : null;
+  const [list, setList] = useState({ of: accountId, number: 0 });
+  if (accountId !== null && accountId !== list.of) {
+    setList({ of: accountId, number: list.of === null ? list.number : list.number + 1 });
+  }
+  return <AccountNotificationList key={list.number} signedIn={accountId !== null} {...props} />;
 }
 
 /** The row of the person's menu that opens the list, with how many are new. */
@@ -130,11 +139,15 @@ export function NotificationsMenuItem() {
   );
 }
 
-function AccountNotificationList({ children, returnFocus }: AccountNotificationsProviderProps) {
+function AccountNotificationList({
+  signedIn,
+  children,
+  returnFocus,
+}: AccountNotificationsProviderProps & { signedIn: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [markAllError, setMarkAllError] = useState(false);
-  const feed = useNotificationFeed(true);
+  const feed = useNotificationFeed(signedIn);
 
   const openItem = (item: NotificationFeedItem) => {
     feed.markRead(item.id);
@@ -169,10 +182,10 @@ function AccountNotificationList({ children, returnFocus }: AccountNotifications
   );
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open && signedIn} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
         <div className="flex min-w-0 flex-1">
-          <AccountNotificationsContext.Provider value={notifications}>
+          <AccountNotificationsContext.Provider value={signedIn ? notifications : null}>
             {children}
           </AccountNotificationsContext.Provider>
         </div>

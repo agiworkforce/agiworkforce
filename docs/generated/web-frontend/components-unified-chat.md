@@ -758,6 +758,7 @@ Built from: `BadgeIcon`, `MarkSlot`, `StatusIndicator`.
 | `labelStatesFailure` | `boolean` | `false` |
 | `argSummary` | `string` |  |
 | `status` | `InlineToolCallStatus` | required |
+| `statusLabel` | `string` |  |
 | `kind` | `InlineToolKind` | `'auto'` |
 | `body` | `ReactNode` |  |
 | `errorMessage` | `string` |  |
@@ -1021,7 +1022,7 @@ Used in: `app/chat/projects/page.tsx`.
 
 Shown on: `/chat/projects`.
 
-Built from: `Button`, `EmptyState`, `ProjectCard`, `SearchInput`; the hook `useProjectStore`.
+Built from: `Button`, `EmptyState`, `ProjectCard`, `SearchInput`; the hooks `useProjectCardFocus`, `useProjectStore`.
 
 Described in: [pages-account-work.md](../../../docs/architecture/web-frontend/pages-account-work.md).
 
@@ -1381,6 +1382,7 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 | `onReject` | `(id: string) => void` |  |
 | `onCancel` | `(id: string) => void` |  |
 | `expired` | `boolean` | `false` |
+| `expiryToldOutside` | `boolean` | `false` |
 | `onResend` | `(id: string) => void` |  |
 | `showCopyAction` | `boolean` | `true` |
 | `completionLabel` | `string` |  |
@@ -2114,9 +2116,9 @@ Built from: `Button`, `Spinner`; the hook `useUiTranslation`.
 
 ### MarkdownContent
 
-File: [`MarkdownContent.tsx`](../../../packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx). Imported by 17 files of the web app and 6 files elsewhere. Tested in `MarkdownContent.finishedAnswer.test.tsx`, `MarkdownContent.render.test.tsx`, `MarkdownContent.test.tsx`.
+File: [`MarkdownContent.tsx`](../../../packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx). Imported by 14 files of the web app and 6 files elsewhere. Tested in `MarkdownContent.finishedAnswer.test.tsx`, `MarkdownContent.render.test.tsx`, `MarkdownContent.test.tsx`.
 
-Used in: `app/dev/rich-blocks-probe/page.tsx`, `app/shared-artifact/[token]/PublishedArtifactView.tsx`, `features/chat/components/ThinkingBlock.tsx`, `features/chat/components/artifacts/ArtifactPreview.tsx` and 19 more.
+Used in: `app/dev/rich-blocks-probe/page.tsx`, `app/shared-artifact/[token]/PublishedArtifactView.tsx`, `features/chat/components/artifacts/ArtifactPreview.tsx`, `features/chat/components/artifacts/study/StudyDocument.tsx` and 16 more.
 
 Shown on: 41 pages (12 account, 27 chat, 2 public).
 
@@ -2264,9 +2266,9 @@ Described in: [design-system.md](../../../docs/architecture/web-frontend/design-
 
 ### StreamingMarkdownContent
 
-File: [`StreamingMarkdownContent.tsx`](../../../packages/ui/unified-chat/src/components/markdown/StreamingMarkdownContent.tsx). Imported by 4 files of the web app and 1 file elsewhere. Tested in `__tests__/StreamingMarkdownContent.test.tsx`.
+File: [`StreamingMarkdownContent.tsx`](../../../packages/ui/unified-chat/src/components/markdown/StreamingMarkdownContent.tsx). Imported by 2 files of the web app and 1 file elsewhere. Tested in `__tests__/StreamingMarkdownContent.test.tsx`.
 
-Used in: `features/chat/components/ThinkingBlock.tsx`, `features/chat/components/messages/MessageBubble.tsx`, `features/chat/guest/GuestChat.tsx`, `features/models/components/CompareAnswersPage.tsx` and 1 more.
+Used in: `features/chat/guest/GuestChat.tsx`, `features/models/components/CompareAnswersPage.tsx`, `packages/ui/unified-chat/src/components/MessageBubble.tsx`.
 
 Shown on: 31 pages (4 account, 25 chat, 2 public).
 

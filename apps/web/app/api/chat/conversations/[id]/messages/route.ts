@@ -128,6 +128,7 @@ async function handleSendMessage(request: NextRequest, context: RouteContext) {
     role,
     skipLlm,
     parentId,
+    continues,
   } = validationResult.data;
 
   if (!skipLlm) {
@@ -144,6 +145,7 @@ async function handleSendMessage(request: NextRequest, context: RouteContext) {
       model,
       role,
       ...(parentId !== undefined ? { parentId } : {}),
+      ...(continues ? { continues } : {}),
     },
   });
 

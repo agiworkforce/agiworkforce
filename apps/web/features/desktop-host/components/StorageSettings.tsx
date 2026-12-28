@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   OLD_ARCHIVE_AGE_DAYS,
   OLD_LOG_AGE_DAYS,
+  type ArchivedSessionCleanup,
   type StorageCategory,
   type StorageCleanup,
   type StorageUsage,
@@ -89,6 +90,25 @@ const CLEANUPS: Record<StorageCleanup, CleanupCopy> = {
   },
 };
 
+function sessionCount(count: number): string {
+  return count === 1 ? '1 session' : `${count} sessions`;
+}
+
+function archivedCleanupReport(outcome: ArchivedSessionCleanup): string {
+  const { deleted, failed, withheldFolders, unreadFolders } = outcome;
+  return [
+    deleted > 0 && `Deleted ${sessionCount(deleted)}.`,
+    failed > 0 && `${sessionCount(failed)} could not be deleted.`,
+    deleted + failed === 0 &&
+      `No session archived more than ${OLD_ARCHIVE_AGE_DAYS} days ago was found in the folders that were checked.`,
+    withheldFolders.length > 0 &&
+      `Not checked, because commands are not allowed there: ${withheldFolders.join(', ')}. Allow running commands for them in Code, then try again.`,
+    unreadFolders.length > 0 && `Could not be read: ${unreadFolders.join(', ')}.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 type UsageState =
   | { status: 'loading' }
   | { status: 'ready'; usage: StorageUsage }
@@ -100,6 +120,7 @@ export function StorageSettings() {
   const [state, setState] = useState<UsageState>({ status: 'loading' });
   const [busy, setBusy] = useState<StorageCleanup | 'refresh' | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [cleaned, setCleaned] = useState<ArchivedSessionCleanup | null>(null);
 
   const measure = useCallback(async () => {
     setBusy('refresh');
@@ -130,8 +151,11 @@ export function StorageSettings() {
       onConfirm: async () => {
         setBusy(cleanup);
         setFailure(null);
+        setCleaned(null);
         try {
-          setState({ status: 'ready', usage: await cleanStorage(cleanup) });
+          const { archivedSessions, ...measured } = await cleanStorage(cleanup);
+          setState({ status: 'ready', usage: measured });
+          setCleaned(archivedSessions ?? null);
         } catch (cause: unknown) {
           setFailure(toUserMessage(cause, CLEAN_FAILED));
         } finally {
@@ -235,6 +259,18 @@ export function StorageSettings() {
           </DesktopSettingsRow>
         ))}
       </DesktopSettingsGroup>
+      {cleaned !== null && (
+        <p
+          className={
+            cleaned.failed > 0
+              ? 'text-sm text-[var(--settings-destructive-text)]'
+              : 'text-sm text-[var(--text-3)]'
+          }
+          role={cleaned.failed > 0 ? 'alert' : 'status'}
+        >
+          {archivedCleanupReport(cleaned)}
+        </p>
+      )}
       {failure !== null && (
         <p className="text-sm text-[var(--settings-destructive-text)]" role="alert">
           {failure}

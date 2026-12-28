@@ -435,3 +435,11 @@ Founder business decision, found when the pages were read again on 2026-12-26:
     `audit/registers/contradictions.md`)? Options: retire it, or keep it for work after the launch.
     Until it is answered, `PLAN.md` holds the current work, and the old order is no reason to refuse
     work on another app.
+
+Legal or compliance review, found with the consent rule for staff access on 2026-12-27:
+
+88. **How long the staff access log names a member.** When a request rests on a member's consent, the
+    log keeps that member's account id for good: a trigger refuses to change or delete a row
+    (`apps/web/db/neon/0229_support_access_grants.sql`), and `/privacy` and `/privacy/india` say so.
+    Should it end? Options: keep it, or give the log a maximum age, which needs a design that keeps
+    its hash chain provable. Recommended: a maximum age, designed before the first real grant.

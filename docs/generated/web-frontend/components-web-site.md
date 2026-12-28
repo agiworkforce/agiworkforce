@@ -294,7 +294,7 @@ No props.
 
 ### MarketingLanding
 
-File: [`MarketingLanding.tsx`](../../../apps/web/features/marketing/components/MarketingLanding.tsx). Imported by 1 file of the web app. No test imports it.
+File: [`MarketingLanding.tsx`](../../../apps/web/features/marketing/components/MarketingLanding.tsx). Imported by 1 file of the web app. Tested in `apps/web/app/__tests__/SignedOutNoticePages.test.tsx`.
 
 Used in: `app/page.tsx`.
 

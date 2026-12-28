@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web: open a research report (ResearchReportView, used from the research panel and the reports gallery); the notice sits in the Sources section under the report body (apps/web/features/chat/components/research/ResearchReportView.tsx:618-640; callers apps/web/features/chat/components/research/ResearchPanel.tsx and ResearchReportsGallery.tsx).
-- Desktop (Electron): the public desktop shows the hosted web app, so the web report view applies (doc: AGENTS.md section 5; apps/desktop/electron/dictationBar.ts:93 loads CLOUD_APP_ORIGIN pages). [inferred] The retained Tauri build has its own ResearchReport.tsx (apps/desktop/src/features/research/ResearchReport.tsx) which has no uncaptured-source notice (no match found in the file).
+- Desktop (Electron): the public desktop shows the hosted web app, so the web report view applies (doc: AGENTS.md section 5; apps/desktop/electron/quickAsk.ts:124 loads CLOUD_APP_ORIGIN pages). [inferred] The retained Tauri build has its own ResearchReport.tsx (apps/desktop/src/features/research/ResearchReport.tsx) which has no uncaptured-source notice (no match found in the file).
 - Mobile: Research reports screen (ReportsScreen.tsx) Sources appendix, shown as 'Sources · N' with chips (3 or fewer) or cards (more than 3) (apps/mobile/src/features/chat/components/research/ResearchSourcesAppendix.tsx:12-40).
 - CLI, VS Code, Chrome: not available (brief S36.19 missing).
 

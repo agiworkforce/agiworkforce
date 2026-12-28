@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SearchInput, Button, EmptyState } from '@agiworkforce/ui';
 import { cn } from '../lib/utils';
+import { useProjectCardFocus } from '../hooks/useProjectCardFocus';
 import { useProjectStore } from '../stores/projectStore';
 import { ProjectCard } from './ProjectCard';
 import type { Project } from '../lib/types';
@@ -77,6 +78,15 @@ export function ProjectGallery({
     [setActiveProject, onSelect],
   );
 
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const cardLeaves = useProjectCardFocus(visibleProjects, listRef, () => searchInputRef.current);
+  const leaving = (act?: (project: Project) => void) =>
+    act &&
+    ((project: Project) => {
+      cardLeaves(project.id);
+      act(project);
+    });
+
   return (
     <div className={cn('flex h-full flex-col gap-4', className)}>
       <SearchInput
@@ -87,7 +97,7 @@ export function ProjectGallery({
         placeholder="Search projects"
       />
 
-      <div className="-m-1 flex-1 overflow-y-auto p-1">
+      <div ref={listRef} className="-m-1 flex-1 overflow-y-auto p-1">
         {visibleProjects.length > 0 ? (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {visibleProjects.map((project) => (
@@ -99,9 +109,9 @@ export function ProjectGallery({
                 onSelect={handleSelect}
                 onShare={project.space === 'health' ? undefined : onShareProject}
                 onEdit={onEditProject}
-                onArchive={onArchiveProject}
-                onUnarchive={onUnarchiveProject}
-                onDelete={onDeleteProject}
+                onArchive={leaving(onArchiveProject)}
+                onUnarchive={leaving(onUnarchiveProject)}
+                onDelete={leaving(onDeleteProject)}
                 onStarChange={onStarProject}
               />
             ))}

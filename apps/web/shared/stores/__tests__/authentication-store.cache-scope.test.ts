@@ -157,7 +157,12 @@ const SCOPE_KEY = 'agi.cache-scope';
 const DRAFT_KEY = 'agi-composer-draft:v1:owner:new';
 const SETTINGS_KEY = 'agi-fixture-settings';
 const MESSENGER_KEY = 'agi.support.messenger.v1';
-const MESSENGER_AT_REST = { open: false, view: { kind: 'home' }, request: null };
+const MESSENGER_AT_REST = {
+  open: false,
+  view: { kind: 'home' },
+  request: null,
+  sessionEnd: null,
+};
 const mediaOwner = {
   userId: 'media-user',
   sessionId: 'media-session',

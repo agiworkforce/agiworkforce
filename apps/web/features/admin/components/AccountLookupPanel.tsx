@@ -1,18 +1,21 @@
 'use client';
 
 import {
+  DEFAULT_SUPPORT_ACCESS_TTL_MS,
+  MAX_SUPPORT_ACCESS_TTL_MS,
   MIN_SUPPORT_ACCESS_REASON_LENGTH,
   OPERATOR_SUPPORT_ACCESS_PATH,
   SUPPORT_ACCESS_PURPOSES,
   SUPPORT_ACCESS_SCOPES,
 } from '@agiworkforce/cloud-contracts';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from '@/lib/identity/client';
 import { formatCredits, isPerSeatBillingPlan } from '@agiworkforce/types';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 
 import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@/features/settings/hooks/useStepUp';
+import { useNow } from '@/features/support-desk/lib/use-now';
 import { BILLING_UPGRADES_OPEN_FLAG_KEY } from '@/lib/feature-flags/billing-upgrades';
 import type { Capability } from '../lib/staff-capabilities';
 import type { ResetPromotionOption } from '../services/founder-accounts';
@@ -31,19 +34,50 @@ import { sendWithStepUp } from './staff-admin-request';
 import { adminWrite } from '../services/founder-console-client';
 import { performAdminAccountAction } from '../services/admin-security-client';
 import {
+  describeAccountPlan,
   formatCreditAmount,
   formatDateTime,
-  formatPlanLabel,
   NOT_RECORDED,
 } from '../lib/operator-format';
 import { grantMicrousdForCredits } from '../lib/operator-actions';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
+import { accountHref, CONSOLE_ACCOUNTS_PAGE } from '../lib/account-links';
+import { supportCaseHref } from '../lib/support-case-links';
+import {
+  ACCESS_WINDOW_HOURS,
+  accessEnd,
+  accessLasts,
+  mayHaveEnded,
+  plainCode,
+  scopeList,
+  supportAccessStatus,
+  whatAccessOpens,
+} from '../lib/support-access-words';
+import { ActionAnswer, useActionAnswer } from './ActionAnswer';
 import { toUserMessage } from '@/lib/user-error-message';
+import { isUuid } from '@/lib/uuid';
 
 const UPGRADE_OVERRIDE_PATH = '/api/admin/feature-flags/billing.upgrades_open/overrides';
 const SUPPORT_ACCESS_PATH = OPERATOR_SUPPORT_ACCESS_PATH;
 const MIN_ACCESS_REASON = MIN_SUPPORT_ACCESS_REASON_LENGTH;
 const ACCOUNT_QUERY_PARAM = 'account';
+const WORKSPACE_QUERY_PARAM = 'workspace';
+const TICKET_HINT_ID = 'support-access-ticket-hint';
+const REASON_HINT_ID = 'support-access-reason-hint';
+
+function readAddress(param: string): string | null {
+  return new URLSearchParams(window.location.search).get(param);
+}
+
+/** Going back to this page finds the account again. The address holds ids, never an email. */
+function writeAddress(params: Record<string, string | null>): void {
+  const url = new URL(window.location.href);
+  for (const [name, value] of Object.entries(params)) {
+    if (value === null) url.searchParams.delete(name);
+    else url.searchParams.set(name, value);
+  }
+  window.history.replaceState(null, '', url);
+}
 
 /** The role is `platform_admin` for the CEO; the server sends the capabilities it would accept. */
 interface Viewer {
@@ -62,15 +96,32 @@ const CEO_ROLE = 'platform_admin';
 interface SupportGrant {
   id: string;
   organization_id: string;
+  requested_by: string;
+  requested_by_name: string | null;
+  requested_by_viewer: boolean;
+  requested_at: string;
+  ticket_ref: string;
   status: string;
   purpose: string;
   scopes: string[];
   reason: string;
   expires_at: string | null;
+  revoked_at: string | null;
 }
 
 const FIELD_CLASS =
   'rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground';
+
+const LINK_CLASS = 'underline underline-offset-2';
+
+/** What is left of the hours a request has, approved or not. */
+function accessTimeLeft(grant: SupportGrant, now: number): number {
+  return Date.parse(grant.requested_at) + MAX_SUPPORT_ACCESS_TTL_MS - now;
+}
+
+function needsAnotherOperator(grant: SupportGrant, now: number): boolean {
+  return grant.status === 'pending' && grant.requested_by_viewer && accessTimeLeft(grant, now) > 0;
+}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -86,8 +137,7 @@ export default function AccountLookupPanel() {
   const [query, setQuery] = useState('');
   const [data, setData] = useState<LookupResponse | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const { answer, say, clear } = useActionAnswer();
   const [grantCredits, setGrantCredits] = useState('');
   const [grantReason, setGrantReason] = useState('');
   const [resetPromotion, setResetPromotion] = useState('');
@@ -100,8 +150,10 @@ export default function AccountLookupPanel() {
   const [accessReason, setAccessReason] = useState('');
   const [accessTicket, setAccessTicket] = useState('');
   const [grants, setGrants] = useState<SupportGrant[]>([]);
+  const [grantsError, setGrantsError] = useState<string | null>(null);
   const { confirm, dialog } = useConfirmAction();
   const { withStepUp, dialog: stepUpDialog } = useStepUp();
+  const now = useNow();
 
   const account = data?.account ?? null;
   const label = account ? (account.email ?? account.id) : '';
@@ -112,6 +164,15 @@ export default function AccountLookupPanel() {
     viewer?.capabilities.includes(capability) ?? false;
   const isCeo = viewer?.role === CEO_ROLE;
   const workspaces = account?.workspaces ?? [];
+  const offersUsage = can('usage.reset_one') || can('credits.grant');
+  const offersUpgrade = can('flags.manage') || can('billing.refund');
+  const offersAccess = isCeo && workspaces.length > 0;
+  const answerPlaces = [
+    ...(offersUsage ? ['usage', 'credits', 'resets'] : []),
+    ...(offersUpgrade ? ['upgrade'] : []),
+    ...(isCeo ? ['status'] : []),
+    ...(offersAccess ? ['access', ...grants.map((grant) => grant.id)] : []),
+  ];
 
   // A console write that asks for a fresh proof, bound to the account it changes.
   function operatorWrite<T>(body: Record<string, unknown>, target: string): Promise<T> {
@@ -125,64 +186,144 @@ export default function AccountLookupPanel() {
     );
   }
 
-  // A refresh after an action keeps the action's notice; a new lookup clears it.
-  const lookUp = useCallback(async (search: string, refresh = false) => {
-    const needle = search.trim();
-    if (!needle) return;
-    setBusy(true);
-    setError(null);
-    if (!refresh) setNotice(null);
-    try {
-      const result = await operatorRead<LookupResponse>({ view: 'account', q: needle });
-      setData(result);
-      setResetPromotion(result.resetPromotions[0]?.id ?? '');
-      setAccessWorkspace(result.account.workspaces?.[0]?.id ?? '');
-    } catch (e) {
-      setData(null);
-      setError(toUserMessage(e, 'No account matches that email or id.'));
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+  const lookUps = useRef(0);
+
+  // False when the account could not be read. After an action the card then stays as it was,
+  // with the workspace that was chosen and the answer to that action.
+  const lookUp = useCallback(
+    async (search: string, refresh = false): Promise<boolean> => {
+      const needle = search.trim();
+      if (!needle) return false;
+      lookUps.current += 1;
+      const turn = lookUps.current;
+      if (!refresh) {
+        setBusy(true);
+        clear();
+      }
+      try {
+        const result = await operatorRead<LookupResponse>({ view: 'account', q: needle });
+        if (turn !== lookUps.current) return false;
+        const promotions = result.resetPromotions.map((option) => option.id);
+        const workspaceIds = (result.account.workspaces ?? []).map((entry) => entry.id);
+        const kept = (current: string | null, options: string[]): string =>
+          current !== null && options.includes(current) ? current : (options[0] ?? '');
+        setData(result);
+        setResetPromotion((current) => kept(refresh ? current : null, promotions));
+        if (refresh) {
+          setAccessWorkspace((current) => kept(current, workspaceIds));
+        } else {
+          const named = kept(readAddress(WORKSPACE_QUERY_PARAM), workspaceIds);
+          setAccessWorkspace(named);
+          writeAddress({
+            [ACCOUNT_QUERY_PARAM]: result.account.id,
+            [WORKSPACE_QUERY_PARAM]: named === (workspaceIds[0] ?? '') ? null : named,
+          });
+        }
+        return true;
+      } catch (e) {
+        if (!refresh) {
+          setData(null);
+          if (readAddress(ACCOUNT_QUERY_PARAM) !== needle) {
+            writeAddress({ [ACCOUNT_QUERY_PARAM]: null, [WORKSPACE_QUERY_PARAM]: null });
+          }
+          say('lookup', 'error', toUserMessage(e, 'No account matches that email or id.'));
+        }
+        return false;
+      } finally {
+        if (!refresh) setBusy(false);
+      }
+    },
+    [clear, say],
+  );
 
   useEffect(() => {
-    const preset = new URLSearchParams(window.location.search).get(ACCOUNT_QUERY_PARAM);
+    const preset = readAddress(ACCOUNT_QUERY_PARAM);
     if (preset) {
       setQuery(preset);
       void lookUp(preset);
     }
   }, [lookUp]);
 
-  const loadGrants = useCallback(async (organizationId: string) => {
-    if (!organizationId) {
-      setGrants([]);
-      return;
-    }
-    try {
-      const result = await operatorReadGrants(organizationId);
-      setGrants(result);
-    } catch (e) {
-      setGrants([]);
-      setError(toUserMessage(e, 'Support access grants could not be read.'));
-    }
+  // What a read found never replaces what was read or decided after it was asked for.
+  const grantReads = useRef({ asked: 0, shown: 0 });
+  const readGrants = useCallback(async (organizationId: string) => {
+    const reads = grantReads.current;
+    reads.asked += 1;
+    const turn = reads.asked;
+    const listed = await operatorReadGrants(organizationId);
+    if (turn <= reads.shown) return;
+    reads.shown = turn;
+    setGrants(listed);
+    setGrantsError(null);
   }, []);
 
-  // Support access grants are the CEO's alone, so no other role asks the route.
+  const loadGrants = useCallback(
+    async (organizationId: string) => {
+      const reads = grantReads.current;
+      reads.shown = reads.asked;
+      setGrantsError(null);
+      setGrants([]);
+      if (!organizationId) return;
+      const turn = reads.asked + 1;
+      try {
+        await readGrants(organizationId);
+      } catch (e) {
+        if (turn <= reads.shown) return;
+        setGrantsError(toUserMessage(e, 'The support access of this workspace could not be read.'));
+      }
+    },
+    [readGrants],
+  );
+
+  // The line on the page stays when it cannot be read again.
+  const refreshGrants = useCallback(
+    (organizationId: string) => void readGrants(organizationId).catch(() => undefined),
+    [readGrants],
+  );
+
+  function showDecided(change: (current: SupportGrant[]) => SupportGrant[]) {
+    const reads = grantReads.current;
+    setGrants(change);
+    if (reads.shown === reads.asked) return;
+    reads.shown = reads.asked;
+    refreshGrants(accessWorkspace);
+  }
+
+  // Support access is the CEO's alone, so no other role asks the route.
   useEffect(() => {
     void loadGrants(isCeo ? accessWorkspace : '');
   }, [accessWorkspace, isCeo, loadGrants]);
 
-  async function run(action: () => Promise<string>) {
+  const askGrantsAgain = grants.some((grant) => mayHaveEnded(grant, now));
+  useEffect(() => {
+    if (askGrantsAgain) refreshGrants(accessWorkspace);
+  }, [askGrantsAgain, now, accessWorkspace, refreshGrants]);
+
+  // A refusal often means that somebody else changed this first, so show what is true now.
+  function readAgain() {
+    if (!account) return;
+    void lookUp(account.id, true);
+    if (isCeo && accessWorkspace) refreshGrants(accessWorkspace);
+  }
+
+  async function run(place: string, action: () => Promise<string>) {
     setBusy(true);
-    setError(null);
-    setNotice(null);
+    clear();
     try {
       const message = await action();
-      if (account) await lookUp(account.id, true);
-      setNotice(message);
+      const current = !account || (await lookUp(account.id, true));
+      say(
+        place,
+        'notice',
+        current ? message : `${message} The account could not be read again, so look it up again.`,
+      );
     } catch (e) {
-      if (isStepUpCancelled(e)) setNotice('Confirmation cancelled. Nothing was changed.');
-      else setError(toUserMessage(e, 'The action did not complete. Nothing was changed.'));
+      if (isStepUpCancelled(e)) {
+        say(place, 'notice', 'Confirmation cancelled. Nothing was changed.');
+      } else {
+        say(place, 'error', toUserMessage(e, 'The action did not complete. Nothing was changed.'));
+        readAgain();
+      }
     } finally {
       setBusy(false);
     }
@@ -197,7 +338,7 @@ export default function AccountLookupPanel() {
       confirmLabel: 'Reset usage',
       destructive: true,
       onConfirm: () =>
-        run(async () => {
+        run('usage', async () => {
           const result = await operatorWrite<{ reset: boolean; clearedCredits: number }>(
             { action: 'reset-usage', userId: account.id },
             usageResetResource(account.id),
@@ -214,7 +355,11 @@ export default function AccountLookupPanel() {
     const credits = Number(grantCredits);
     const amountMicrousd = grantMicrousdForCredits(credits);
     if (amountMicrousd === null || !grantReason.trim()) {
-      setError('Enter a positive number of credits, to at most four decimal places, and a reason.');
+      say(
+        'credits',
+        'error',
+        'Enter a positive number of credits, to at most four decimal places, and a reason.',
+      );
       return;
     }
     confirm({
@@ -223,7 +368,7 @@ export default function AccountLookupPanel() {
         'The account can spend these credits until they expire at the end of its credit period. They are added at our cost and cannot be taken back. The grant and your reason are recorded on the account, and you will be asked to confirm it is you.',
       confirmLabel: 'Give credits',
       onConfirm: () =>
-        run(async () => {
+        run('credits', async () => {
           const result = await operatorWrite<{ granted: boolean; credits: number }>(
             {
               action: 'grant-credits',
@@ -247,7 +392,7 @@ export default function AccountLookupPanel() {
     const count = Number(resetCount);
     const promotion = data?.resetPromotions.find((option) => option.id === resetPromotion);
     if (!promotion || !Number.isInteger(count) || count < 1 || !resetReason.trim()) {
-      setError('Choose a reset promotion, a number of resets and a reason.');
+      say('resets', 'error', 'Choose a reset promotion, a number of resets and a reason.');
       return;
     }
     confirm({
@@ -255,7 +400,7 @@ export default function AccountLookupPanel() {
       description: `Each reset lets the account restart its 5-hour and weekly windows once, when it is near a limit. They stay usable for ${promotion.resetValidDays} days and count against the "${promotion.description}" promotion's cost ceiling. Each one also counts toward your daily limit on usage resets. You will be asked to confirm it is you.`,
       confirmLabel: 'Bank resets',
       onConfirm: () =>
-        run(async () => {
+        run('resets', async () => {
           const result = await operatorWrite<{ granted: number; expiresAt: string }>(
             {
               action: 'grant-banked-reset',
@@ -281,7 +426,7 @@ export default function AccountLookupPanel() {
       confirmLabel: 'Use a reset',
       destructive: true,
       onConfirm: () =>
-        run(async () => {
+        run('usage', async () => {
           const result = await operatorWrite<{ status: string; reason?: string }>(
             { action: 'use-banked-reset', userId: account.id },
             spendBankedResetResource(account.id),
@@ -303,7 +448,7 @@ export default function AccountLookupPanel() {
       confirmLabel: open ? 'Give upgrade access' : 'Remove upgrade access',
       destructive: !open,
       onConfirm: () =>
-        run(async () => {
+        run('upgrade', async () => {
           if (open) {
             await sendWithStepUp(
               withStepUp,
@@ -331,7 +476,7 @@ export default function AccountLookupPanel() {
   function changeStatus(action: 'suspend-user' | 'reactivate-user') {
     if (!account) return;
     if (statusReason.trim().length === 0) {
-      setError('Give a reason; it is recorded with the change.');
+      say('status', 'error', 'Give a reason; it is recorded with the change.');
       return;
     }
     const suspend = action === 'suspend-user';
@@ -348,7 +493,7 @@ export default function AccountLookupPanel() {
       confirmLabel: suspend ? 'Suspend account' : 'Restore account',
       destructive: suspend,
       onConfirm: () =>
-        run(async () => {
+        run('status', async () => {
           const token = (await getToken()) ?? '';
           const result = await performAdminAccountAction(
             token,
@@ -370,7 +515,9 @@ export default function AccountLookupPanel() {
   function requestSupportAccess() {
     if (!account || !accessWorkspace) return;
     if (accessReason.trim().length < MIN_ACCESS_REASON || accessTicket.trim().length < 3) {
-      setError(
+      say(
+        'access',
+        'error',
         `A reason of at least ${MIN_ACCESS_REASON} characters and a ticket reference are required.`,
       );
       return;
@@ -378,11 +525,12 @@ export default function AccountLookupPanel() {
     const workspace = workspaces.find((entry) => entry.id === accessWorkspace);
     confirm({
       title: `Request support access to ${workspace?.name ?? 'this workspace'}?`,
-      description: `This asks for ${accessPurpose} access to ${accessScopes.join(', ')}. Nothing is readable until the request is approved, and the workspace's audit trail records it.`,
+      description: `This asks for access to ${scopeList(accessScopes)}, with the purpose ${plainCode(accessPurpose)}. Nothing is readable until another operator approves it, and then only you can use it. ${whatAccessOpens(accessScopes)} The workspace's owners and admins can read the request and its reason.`,
       confirmLabel: 'Request access',
+      destructive: false,
       onConfirm: () =>
-        run(async () => {
-          await sendWithStepUp(
+        run('access', async () => {
+          const { grant } = await sendWithStepUp<{ grant: SupportGrant }>(
             withStepUp,
             SUPPORT_ACCESS_PATH,
             'POST',
@@ -397,15 +545,17 @@ export default function AccountLookupPanel() {
             supportAccessRequestResource(accessWorkspace),
             'Support access was not requested.',
           );
-          await loadGrants(accessWorkspace);
+          showDecided((current) => [grant, ...current]);
           return 'Support access requested.';
         }),
     });
   }
 
   function decideGrant(grant: SupportGrant, action: 'approve' | 'deny' | 'revoke') {
+    const lasts = accessLasts(accessTimeLeft(grant, Date.now()), DEFAULT_SUPPORT_ACCESS_TTL_MS);
+    const who = grant.requested_by_name ?? 'The operator who asked';
     const descriptions = {
-      approve: `Support can read ${grant.scopes.join(', ')} in this workspace for the next hour. The workspace's audit trail records every read.`,
+      approve: `${who} asked for access to ${scopeList(grant.scopes)} and alone can use it, ${lasts} ${whatAccessOpens(grant.scopes)} The workspace's owners and admins can read the request, its reason and every read.`,
       deny: 'The request closes and nothing becomes readable.',
       revoke: 'Support loses access straight away.',
     };
@@ -415,20 +565,25 @@ export default function AccountLookupPanel() {
       confirmLabel: action[0]?.toUpperCase() + action.slice(1),
       destructive: action !== 'approve',
       onConfirm: () =>
-        run(async () => {
-          if (action === 'approve') {
-            await sendWithStepUp(
-              withStepUp,
-              SUPPORT_ACCESS_PATH,
-              'POST',
-              { action, grantId: grant.id },
-              supportAccessApproveResource(grant.id),
-              'Support access was not approved.',
-            );
-          } else {
-            await adminWrite(SUPPORT_ACCESS_PATH, 'POST', { action, grantId: grant.id });
+        run(grant.id, async () => {
+          const { grant: decided } =
+            action === 'approve'
+              ? await sendWithStepUp<{ grant: SupportGrant }>(
+                  withStepUp,
+                  SUPPORT_ACCESS_PATH,
+                  'POST',
+                  { action, grantId: grant.id },
+                  supportAccessApproveResource(grant.id),
+                  'Support access was not approved.',
+                )
+              : await adminWrite<{ grant: SupportGrant }>(SUPPORT_ACCESS_PATH, 'POST', {
+                  action,
+                  grantId: grant.id,
+                });
+          showDecided((current) => current.map((row) => (row.id === decided.id ? decided : row)));
+          if (action === 'revoke' && decided.status === 'expired') {
+            return 'This support access had already ended by itself.';
           }
-          await loadGrants(grant.organization_id);
           return `Support access ${action === 'approve' ? 'approved' : action === 'deny' ? 'denied' : 'revoked'}.`;
         }),
     });
@@ -460,16 +615,10 @@ export default function AccountLookupPanel() {
       </form>
 
       {busy && !account ? <Spinner /> : null}
-      {error ? (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      ) : null}
-      {notice ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          {notice}
-        </p>
-      ) : null}
+      <ActionAnswer
+        answer={answer}
+        place={answer && !answerPlaces.includes(answer.place) ? answer.place : 'lookup'}
+      />
 
       {account ? (
         <div className="flex flex-col gap-4" data-testid="account-card">
@@ -478,8 +627,11 @@ export default function AccountLookupPanel() {
               <div>
                 <dt className="text-sm text-muted-foreground">Plan</dt>
                 <dd>
-                  {formatPlanLabel(account.planTier ?? 'free')}
-                  {account.subscriptionStatus ? `, ${account.subscriptionStatus}` : ''}
+                  {describeAccountPlan({
+                    plan: account.plan,
+                    planTier: account.planTier,
+                    status: account.subscriptionStatus,
+                  })}
                 </dd>
               </div>
               {account.accountStatus !== undefined ? (
@@ -527,7 +679,7 @@ export default function AccountLookupPanel() {
             <CopyAccountId accountId={account.id} />
           </Section>
 
-          {can('usage.reset_one') || can('credits.grant') ? (
+          {offersUsage ? (
             <Section title="Usage and credits">
               {can('usage.reset_one') ? (
                 <div className="flex flex-wrap gap-2">
@@ -544,6 +696,7 @@ export default function AccountLookupPanel() {
                   </button>
                 </div>
               ) : null}
+              <ActionAnswer answer={answer} place="usage" />
               {can('credits.grant') ? (
                 <div className="flex flex-wrap items-end gap-2">
                   <label className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -576,6 +729,7 @@ export default function AccountLookupPanel() {
                   </button>
                 </div>
               ) : null}
+              <ActionAnswer answer={answer} place="credits" />
               {!can('usage.reset_one') ? null : data && data.resetPromotions.length > 0 ? (
                 <div className="flex flex-wrap items-end gap-2">
                   <label className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -626,10 +780,11 @@ export default function AccountLookupPanel() {
                   Banking resets needs an enabled reset promotion; create one under Plans and Free.
                 </p>
               )}
+              <ActionAnswer answer={answer} place="resets" />
             </Section>
           ) : null}
 
-          {can('flags.manage') || can('billing.refund') ? (
+          {offersUpgrade ? (
             <Section title="Upgrade access and refunds">
               <div className="flex flex-wrap gap-2">
                 {!can('flags.manage') ? null : account.upgradeAccessOverride ? (
@@ -660,6 +815,7 @@ export default function AccountLookupPanel() {
                   </a>
                 ) : null}
               </div>
+              <ActionAnswer answer={answer} place="upgrade" />
             </Section>
           ) : null}
 
@@ -695,12 +851,13 @@ export default function AccountLookupPanel() {
                   </button>
                 )}
               </div>
+              <ActionAnswer answer={answer} place="status" />
             </Section>
           ) : null}
 
           {isCeo ? (
             <Section title="Support access">
-              {workspaces.length === 0 ? (
+              {!offersAccess ? (
                 <p className="text-sm text-muted-foreground">
                   This account belongs to no workspace, so there is nothing to grant access to.
                 </p>
@@ -711,7 +868,11 @@ export default function AccountLookupPanel() {
                       Workspace
                       <select
                         value={accessWorkspace}
-                        onChange={(event) => setAccessWorkspace(event.target.value)}
+                        onChange={(event) => {
+                          clear();
+                          setAccessWorkspace(event.target.value);
+                          writeAddress({ [WORKSPACE_QUERY_PARAM]: event.target.value });
+                        }}
                         className={FIELD_CLASS}
                       >
                         {workspaces.map((workspace) => (
@@ -730,7 +891,7 @@ export default function AccountLookupPanel() {
                       >
                         {SUPPORT_ACCESS_PURPOSES.map((purpose) => (
                           <option key={purpose} value={purpose}>
-                            {purpose.replace(/_/g, ' ')}
+                            {plainCode(purpose)}
                           </option>
                         ))}
                       </select>
@@ -741,10 +902,16 @@ export default function AccountLookupPanel() {
                         value={accessTicket}
                         onChange={(event) => setAccessTicket(event.target.value)}
                         maxLength={128}
-                        className={`${FIELD_CLASS} w-40`}
+                        aria-describedby={TICKET_HINT_ID}
+                        className={`${FIELD_CLASS} w-60`}
                       />
                     </label>
                   </div>
+                  <p id={TICKET_HINT_ID} className="text-sm text-muted-foreground">
+                    {accessPurpose === 'customer_consent'
+                      ? 'Ticket: the reference (AGI-…) or the id of the support case in which a member of this workspace, signed in, agreed to it.'
+                      : 'Ticket: the reference (AGI-…) or the id of the support case, or the name of a ticket kept elsewhere.'}
+                  </p>
                   <fieldset className="flex flex-wrap gap-3 text-sm">
                     <legend className="mb-1 text-muted-foreground">What support may read</legend>
                     {SUPPORT_ACCESS_SCOPES.map((scope) => (
@@ -760,7 +927,7 @@ export default function AccountLookupPanel() {
                             )
                           }
                         />
-                        {scope.replace(/_/g, ' ')}
+                        {plainCode(scope)}
                       </label>
                     ))}
                   </fieldset>
@@ -771,6 +938,7 @@ export default function AccountLookupPanel() {
                         value={accessReason}
                         onChange={(event) => setAccessReason(event.target.value)}
                         maxLength={2000}
+                        aria-describedby={REASON_HINT_ID}
                         className={FIELD_CLASS}
                       />
                     </label>
@@ -783,6 +951,16 @@ export default function AccountLookupPanel() {
                       Request access
                     </button>
                   </div>
+                  <p id={REASON_HINT_ID} className="text-sm text-muted-foreground">
+                    Reason: the workspace&apos;s owners and admins read this, and it stays on
+                    record. Name no other customer, no colleague and no member.
+                  </p>
+                  <ActionAnswer answer={answer} place="access" />
+                  {grantsError ? (
+                    <p role="alert" className="text-sm text-danger">
+                      {grantsError}
+                    </p>
+                  ) : null}
                   {grants.length > 0 ? (
                     <ul className="flex flex-col gap-2">
                       {grants.map((grant) => (
@@ -790,21 +968,55 @@ export default function AccountLookupPanel() {
                           key={grant.id}
                           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2 text-sm"
                         >
-                          <span>
-                            {grant.status}, {grant.purpose}, {grant.scopes.join(', ')}
-                            {grant.expires_at ? `, until ${formatDateTime(grant.expires_at)}` : ''}
+                          <span className="min-w-0 break-words">
+                            {supportAccessStatus(grant.status)}, {plainCode(grant.purpose)},{' '}
+                            {grant.scopes.map(plainCode).join(', ')}
+                            {accessEnd(grant) ? `, ${accessEnd(grant)}` : ''}
+                            <br />
+                            Reason: {grant.reason}
+                            <br />
+                            Asked {formatDateTime(grant.requested_at)} by{' '}
+                            <a
+                              href={accountHref(CONSOLE_ACCOUNTS_PAGE, grant.requested_by)}
+                              className={LINK_CLASS}
+                            >
+                              {grant.requested_by_viewer
+                                ? 'you'
+                                : (grant.requested_by_name ?? 'an operator')}
+                            </a>
+                            {', '}
+                            {isUuid(grant.ticket_ref) ? (
+                              <a href={supportCaseHref(grant.ticket_ref)} className={LINK_CLASS}>
+                                Open the case
+                              </a>
+                            ) : (
+                              `ticket ${grant.ticket_ref}`
+                            )}
+                            {grant.status === 'pending' && accessTimeLeft(grant, now) <= 0 ? (
+                              <span className="block">
+                                Asked for more than {ACCESS_WINDOW_HOURS} hours ago, so it can no
+                                longer be approved. Deny it and make a new request.
+                              </span>
+                            ) : null}
+                            {needsAnotherOperator(grant, now) ? (
+                              <span className="block">
+                                You asked for this, so another operator has to approve it.
+                              </span>
+                            ) : null}
                           </span>
                           <span className="flex gap-2">
                             {grant.status === 'pending' ? (
                               <>
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() => decideGrant(grant, 'approve')}
-                                  className={ACTION_CLASS}
-                                >
-                                  Approve
-                                </button>
+                                {accessTimeLeft(grant, now) > 0 && !grant.requested_by_viewer ? (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => decideGrant(grant, 'approve')}
+                                    className={ACTION_CLASS}
+                                  >
+                                    Approve
+                                  </button>
+                                ) : null}
                                 <button
                                   type="button"
                                   disabled={busy}
@@ -826,6 +1038,9 @@ export default function AccountLookupPanel() {
                               </button>
                             ) : null}
                           </span>
+                          <div className={answer?.place === grant.id ? 'basis-full' : 'sr-only'}>
+                            <ActionAnswer answer={answer} place={grant.id} />
+                          </div>
                         </li>
                       ))}
                     </ul>
@@ -881,7 +1096,7 @@ async function operatorReadGrants(organizationId: string): Promise<SupportGrant[
     `${SUPPORT_ACCESS_PATH}?organizationId=${encodeURIComponent(organizationId)}`,
     { cache: 'no-store' },
   );
-  if (!response.ok) throw new Error(`Support access grants unreadable (${response.status})`);
+  if (!response.ok) throw new Error(`Support access unreadable (${response.status})`);
   const body = (await response.json()) as { grants: SupportGrant[] };
   return body.grants;
 }

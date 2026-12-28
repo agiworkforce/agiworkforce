@@ -56,15 +56,18 @@ verify_app() {
   printf '%s\n' "$signature_info" | grep -F 'TeamIdentifier=D2PR62RLT4'
   printf '%s\n' "$signature_info" | grep -E 'flags=.*runtime'
   spctl --assess --type execute --verbose=4 "$app_path"
-  local helper="${app_path}/Contents/Resources/agi-input"
-  if [ ! -x "$helper" ]; then
-    echo "ERROR: ${app_path} does not carry the agi-input helper" >&2
-    exit 1
-  fi
-  if ! lipo -archs "$helper" | tr ' ' '\n' | grep -x "$expected_arch" >/dev/null; then
-    echo "ERROR: ${helper} is $(lipo -archs "$helper"), which cannot run as ${expected_arch}" >&2
-    exit 1
-  fi
+  local helper
+  for name in agi-input agi-quick-write; do
+    helper="${app_path}/Contents/Resources/${name}"
+    if [ ! -x "$helper" ]; then
+      echo "ERROR: ${app_path} does not carry the ${name} helper" >&2
+      exit 1
+    fi
+    if ! lipo -archs "$helper" | tr ' ' '\n' | grep -x "$expected_arch" >/dev/null; then
+      echo "ERROR: ${helper} is $(lipo -archs "$helper"), which cannot run as ${expected_arch}" >&2
+      exit 1
+    fi
+  done
   local cli="${app_path}/Contents/Resources/agi-cli/agi"
   if [ ! -x "$cli" ]; then
     echo "ERROR: ${app_path} does not carry the agi CLI" >&2

@@ -3,6 +3,9 @@ import type { ReactNode } from 'react';
 export const DESKTOP_SETTINGS_BUTTON_CLASS =
   'h-8 shrink-0 rounded-md border border-border px-2.5 text-sm text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60';
 
+export const DESKTOP_SETTINGS_SELECT_CLASS =
+  'h-8 max-w-[220px] rounded-md border border-border bg-background px-2 text-sm text-foreground disabled:cursor-not-allowed disabled:opacity-60';
+
 export const DESKTOP_SETTINGS_SUB_HEADING_CLASS = 'text-sm font-medium text-[var(--text-1)]';
 
 export function DesktopSettingsHeading({ title, hint }: { title: string; hint: string }) {
@@ -56,7 +59,7 @@ export function DesktopSettingsRow({
 }: {
   label: string;
   hint: ReactNode;
-  note?: string;
+  note?: ReactNode;
   noteIsFailure?: boolean;
   children?: ReactNode;
 }) {

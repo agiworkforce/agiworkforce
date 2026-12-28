@@ -1,0 +1,7 @@
+/* A shared chat is read like a website page and has no message box, so the cookie notice stands
+   at its foot. In the app it stands under the title bar (app/globals.css), which here would cover
+   the title, the expiry date and the way into AGI. The class keeps this rule to this page. */
+:global(body):has(.viewer):has(.viewer) :global([data-cookie-banner]) {
+  inset-block: revert-layer;
+  padding-block: revert-layer;
+}

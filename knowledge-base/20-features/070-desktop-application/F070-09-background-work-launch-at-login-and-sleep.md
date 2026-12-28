@@ -76,6 +76,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Switch 'Run on startup'.
 - Switch 'Keep computer awake', with the hint that the display can still turn off and closing the lid still sleeps.
 - 'Running on this Mac' rows: 'CLI in <folder>' (working or waiting), each command, 'Computer use', 'Remote control', and a read-only 'Chrome bridge' row; each stoppable row has a 'Stop' button (BackgroundActivitySection.tsx:100-195).
+- After a crash, a row without 'Stop' for each command of the crashed app that still runs, named by its programs, or one row that commands may still be running when that cannot be known. It goes once the programs have ended or the Mac was restarted (apps/desktop/electron/runtime/leftCommands.ts).
 - Empty text: 'Nothing is running in the background.'
 
 **Journey**

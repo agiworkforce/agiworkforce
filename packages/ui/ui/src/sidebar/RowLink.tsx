@@ -17,7 +17,7 @@ export function RowLink({
   onClick,
   onOpen,
   ...props
-}: ComponentProps<'a'> & { href: string; onOpen: () => void }) {
+}: ComponentProps<'a'> & { href: string; onOpen: (event: MouseEvent) => void }) {
   return (
     <a
       {...props}
@@ -25,7 +25,7 @@ export function RowLink({
         onClick?.(event);
         if (!isPlainPress(event)) return;
         event.preventDefault();
-        onOpen();
+        onOpen(event);
       }}
     />
   );

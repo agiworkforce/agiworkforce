@@ -5,11 +5,13 @@ import {
   type IdentityProvider,
   type IdentitySession,
 } from '@agiworkforce/identity';
+import { withTimeout } from '@agiworkforce/utils';
 
 import { assertActiveSessionPage } from '@/lib/server/active-session-page';
 import { logger } from '@/lib/logger';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { revokeEveryMobileIntentToken } from '@/lib/server/mobile-intent-tokens';
+import { IDENTITY_LOOKUP_TIMEOUT_MS } from '@/lib/server/identity-timeouts';
 import { SESSION_STATUS_ACTIVE } from '@/lib/server/session-status';
 
 export type IdentitySessionOperations = Pick<
@@ -18,6 +20,8 @@ export type IdentitySessionOperations = Pick<
 >;
 
 const PAGE_SIZE = 100;
+/** How many pages a caller that looks for certain sessions may read; past them they stay unknown. */
+const MAX_SEARCHED_PAGES = 5;
 const REVOKE_BATCH_SIZE = 10;
 const MAX_REVOKE_PASSES = 200;
 const REVOKE_MAX_ATTEMPTS = 3;
@@ -67,6 +71,58 @@ export async function listActiveIdentitySessions(
   const totalCount = Math.max(response.totalCount, sessions.length);
 
   return { sessions, totalCount, truncated: sessions.length < totalCount };
+}
+
+/**
+ * The active sessions of an account, read past the first page only when one of the `sought` ones is
+ * not on it, and then up to {@link MAX_SEARCHED_PAGES}. A session missing here has ended only when
+ * `truncated` is false: a list that changed while it was read can have moved it between two pages.
+ * The whole search takes {@link IDENTITY_LOOKUP_TIMEOUT_MS} at most: a first page later than that is
+ * an error, and further pages later than that leave what the first one said.
+ */
+export async function findActiveIdentitySessions(
+  identity: IdentitySessionOperations,
+  userId: string,
+  sought: readonly string[],
+): Promise<ActiveIdentitySessions> {
+  const deadline = Date.now() + IDENTITY_LOOKUP_TIMEOUT_MS;
+  const first = await withTimeout(
+    () => listActiveIdentitySessions(identity, userId),
+    IDENTITY_LOOKUP_TIMEOUT_MS,
+  );
+  const isHeld = new Set(first.sessions.map((session) => session.id));
+  if (!first.truncated || sought.every((id) => isHeld.has(id))) return first;
+  const pages = Math.min(MAX_SEARCHED_PAGES, Math.ceil(first.totalCount / PAGE_SIZE));
+  try {
+    const further = await withTimeout(
+      () =>
+        Promise.all(
+          Array.from({ length: pages - 1 }, (_, index) =>
+            identity.listUserSessions(userId, {
+              status: SESSION_STATUS_ACTIVE,
+              limit: PAGE_SIZE,
+              offset: (index + 1) * PAGE_SIZE,
+            }),
+          ),
+        ),
+      deadline - Date.now(),
+    );
+    for (const page of further) assertActiveSessionPage(page.sessions, userId);
+    const byId = new Map(
+      [first, ...further].flatMap((page) =>
+        page.sessions.map((session) => [session.id, session] as const),
+      ),
+    );
+    const isUnchanged = further.every((page) => page.totalCount === first.totalCount);
+    return {
+      sessions: [...byId.values()],
+      totalCount: first.totalCount,
+      truncated: !isUnchanged || byId.size < first.totalCount,
+    };
+  } catch (error) {
+    logger.warn({ error, userId }, 'The further active sessions of an account could not be read');
+    return first;
+  }
 }
 
 function errorStatus(error: unknown): number | null {

@@ -97,16 +97,16 @@ outbox with a dedupe key). No customer route reads any of them.
 
 Customer (owner predicate on every query; CSRF on writes; rate-limited):
 
-| Route                                            | Purpose                                                                                       |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `GET /api/support/conversations`                 | the caller's conversations with case status, newest first                                     |
-| `POST /api/support/conversations`                | start one (optional; the first message also starts one)                                       |
-| `GET /api/support/conversations/:id?after=<seq>` | conversation, case view and messages after the cursor                                         |
-| `POST /api/support/conversations/:id/messages`   | `{ clientMessageId, body }`; stores it, then runs the assistant when `handler = 'ai'`         |
-| `POST /api/support/conversations/:id/escalate`   | `{ reason, contactEmail?, category? }`; opens or reopens the case, posts the commitment event |
-| `POST /api/support/conversations/:id/feedback`   | answer, resolution or CSAT                                                                    |
-| `POST /api/support/conversations/:id/close`      | the customer closes the conversation (or marks the case resolved)                             |
-| `/api/support/actions/*`                         | existing propose and confirm, now bound to a conversation                                     |
+| Route                                            | Purpose                                                                                                                                                  |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/support/conversations`                 | the caller's conversations with case status, newest first                                                                                                |
+| `POST /api/support/conversations`                | start one (optional; the first message also starts one)                                                                                                  |
+| `GET /api/support/conversations/:id?after=<seq>` | conversation, case view and messages after the cursor                                                                                                    |
+| `POST /api/support/conversations/:id/messages`   | `{ clientMessageId, body }`; stores it, then runs the assistant when `handler = 'ai'`                                                                    |
+| `POST /api/support/conversations/:id/escalate`   | `{ reason, details?, clientMessageId?, contactEmail?, category? }`; stores `details` as a message, opens or reopens the case, posts the commitment event |
+| `POST /api/support/conversations/:id/feedback`   | answer, resolution or CSAT                                                                                                                               |
+| `POST /api/support/conversations/:id/close`      | the customer closes the conversation (or marks the case resolved)                                                                                        |
+| `/api/support/actions/*`                         | existing propose and confirm, now bound to a conversation                                                                                                |
 
 Staff (capability from `staff-capabilities.ts`, server-filtered fields, step-up where consequential):
 

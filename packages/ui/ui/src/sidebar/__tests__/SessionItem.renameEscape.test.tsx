@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Sidebar } from '../Sidebar';
 import { isInlineEditActive, keepOpenForMenuEscape } from '../escape-guard';
 import type { SidebarSession } from '../types';
@@ -37,6 +37,12 @@ function startRename(onRename = vi.fn()) {
   fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
   return screen.getByDisplayValue(session.title);
 }
+
+// A name waits for the next list when its own goes, so each case ends the one it began.
+afterEach(() => {
+  cleanup();
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+});
 
 describe('inline rename escape signal for a hosting drawer', () => {
   it('reports no inline edit before a rename starts', () => {

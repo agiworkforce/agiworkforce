@@ -20,15 +20,20 @@ import {
   referencedCloudAgentRunId,
 } from '@/app/api/llm/v1/chat/completions/lib/stopped-run-turn';
 import {
+  answerStaysInLine,
   assertParentInConversation,
   conversationReadsInLine,
   deleteMessages,
+  detachMessage,
   endAfterSave,
+  findQuestionNobodyAnswers,
   HAS_THREAD_PARENTS_SQL,
   INSERT_MESSAGE_SQL,
   INSERT_UNBRANCHED_MESSAGE_SQL,
   isHttpError,
   lockConversationThread,
+  messageExists,
+  resolveContinuedParent,
   resolveParentId,
   resolveShownEnd,
   resolveThreadEnd,
@@ -46,8 +51,13 @@ export interface PersistConversationMessageInput {
   model?: string;
   metadata?: unknown;
   parentId?: string | null;
+  /** `parentId` is the last message the page shows, and not a place the person chose, as an edit does. */
+  continues?: boolean;
   replacesMessageIds?: readonly string[];
 }
+
+/** `inserted` is false for a message the chat held already, whoever saved it. */
+export type SavedMessageRow = ChatMessageRow & { inserted?: boolean };
 
 async function removeReplacedMessages(
   tx: DatabaseAdapter,
@@ -88,11 +98,42 @@ async function markConversationActivated(
   return updated > 0;
 }
 
+/**
+ * Takes a question back that was saved for a turn that never began, so it does not stay in the
+ * chat unanswered. A question of another tab that hangs from it moves up to its place. It is
+ * left when another request asked it as well and was admitted. Says whether it is gone.
+ */
+export async function withdrawConversationQuestion(input: {
+  db: DatabaseAdapter;
+  scope: ThreadScope;
+  messageId: string;
+}): Promise<boolean> {
+  const { db, scope, messageId } = input;
+  try {
+    return await retryLockConflict(() =>
+      db.transaction(async (tx) => {
+        const leafMessageId = await lockConversationThread(tx, scope);
+        const question = await findQuestionNobodyAnswers(tx, scope.conversationId, messageId);
+        if (!question) return false;
+        await detachMessage(tx, scope, question, leafMessageId);
+        await deleteMessages(tx, scope.conversationId, [question.id], scope);
+        return true;
+      }),
+    );
+  } catch (error) {
+    logger.error(
+      { error, conversationId: scope.conversationId },
+      'A question whose turn was refused could not be taken out of its chat',
+    );
+    return false;
+  }
+}
+
 export async function persistConversationMessage(input: {
   db: DatabaseAdapter;
   scope: ThreadScope;
   message: PersistConversationMessageInput;
-}): Promise<ChatMessageRow> {
+}): Promise<SavedMessageRow> {
   const { db, scope, message: requestedMessage } = input;
   const [conversation] = await db.query<{
     id: string;
@@ -137,16 +178,32 @@ export async function persistConversationMessage(input: {
     (id) => id !== requestedMessage.id,
   );
 
-  let persisted: ChatMessageRow;
+  // A chat without versions names no parents. What comes at its end stays that way; an answer
+  // that comes later than another message gives the chat its parents, to stand in its place.
+  const staysInLine = async (): Promise<boolean> => {
+    const { id, role, parentId, continues } = requestedMessage;
+    if (
+      replacedIds.length > 0 ||
+      conversation.active_leaf_message_id !== null ||
+      conversation.has_thread_parents
+    ) {
+      return false;
+    }
+    if (parentId === undefined || (continues === true && parentId !== null)) return true;
+    return (
+      role === 'assistant' &&
+      id !== undefined &&
+      parentId !== null &&
+      (await messageExists(db, scope.conversationId, parentId)) &&
+      (await answerStaysInLine(db, scope.conversationId, parentId, id))
+    );
+  };
+
+  let persisted: SavedMessageRow;
   try {
     persisted = await retryLockConflict(async () => {
-      if (
-        replacedIds.length === 0 &&
-        requestedMessage.parentId === undefined &&
-        conversation.active_leaf_message_id === null &&
-        !conversation.has_thread_parents
-      ) {
-        const [inLine] = await db.query<ChatMessageRow>(INSERT_UNBRANCHED_MESSAGE_SQL, [
+      if (await staysInLine()) {
+        const [inLine] = await db.query<SavedMessageRow>(INSERT_UNBRANCHED_MESSAGE_SQL, [
           ...insertParams(null),
           scope.userId,
           scope.organizationId,
@@ -156,11 +213,21 @@ export async function persistConversationMessage(input: {
       // No row also when the chat was given versions since it was read above.
       return db.transaction(async (tx) => {
         const lockedLeafMessageId = await lockConversationThread(tx, scope);
-        if (requestedMessage.parentId !== undefined && requestedMessage.parentId !== null) {
-          await assertParentInConversation(tx, scope.conversationId, requestedMessage.parentId);
+        let parentId = requestedMessage.parentId;
+        if (typeof parentId === 'string') {
+          if (requestedMessage.continues) {
+            parentId = await resolveContinuedParent(
+              tx,
+              scope.conversationId,
+              lockedLeafMessageId,
+              parentId,
+            );
+          } else {
+            await assertParentInConversation(tx, scope.conversationId, parentId);
+          }
         }
         const lineEndId =
-          requestedMessage.role === 'user' && requestedMessage.parentId === undefined
+          requestedMessage.role === 'user' && parentId === undefined
             ? await resolveShownEnd(tx, scope.conversationId, lockedLeafMessageId)
             : lockedLeafMessageId === null &&
                 (await conversationReadsInLine(tx, scope.conversationId))
@@ -169,16 +236,16 @@ export async function persistConversationMessage(input: {
         const leafMessageId = await removeReplacedMessages(tx, scope, replacedIds, lineEndId);
 
         const continuesFromId =
-          requestedMessage.parentId === undefined
+          parentId === undefined
             ? await resolveThreadEnd(tx, scope.conversationId, leafMessageId)
             : leafMessageId;
 
         // A question is saved again to be answered again, and its answer hangs from the
         // end of the path, so only another role leaves the end alone.
         const stored = await storedMessage(tx, scope.conversationId, requestedMessage.id);
-        const [inserted] = await tx.query<ChatMessageRow>(
+        const [inserted] = await tx.query<SavedMessageRow>(
           INSERT_MESSAGE_SQL,
-          insertParams(resolveParentId(requestedMessage.parentId, continuesFromId)),
+          insertParams(resolveParentId(parentId, continuesFromId)),
         );
         if (!inserted) {
           await refuseEditedAssistantOverwrite({

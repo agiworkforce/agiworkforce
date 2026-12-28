@@ -1,6 +1,9 @@
 import { isBrowserCommand } from '@agiworkforce/types';
 
+import { CONNECTOR_OFFER_METADATA_KEY } from './connector-offer';
 import { COUNCIL_MESSAGE_METADATA_KEY } from './council';
+import { ANSWERING_RUN_METADATA_KEY } from './message-thread';
+import { RESEARCH_PLAN_CANCELLED_METADATA_KEY } from './research-plan-decision';
 
 /**
  * Tools whose result is outside content on some calls only: the executor
@@ -36,11 +39,13 @@ export const SERVER_OWNED_MESSAGE_METADATA_KEYS: readonly string[] = [
   OUTSIDE_CONTENT_METADATA_KEY,
   TOOL_INVOCATIONS_METADATA_KEY,
   COUNCIL_MESSAGE_METADATA_KEY,
+  ANSWERING_RUN_METADATA_KEY,
+  RESEARCH_PLAN_CANCELLED_METADATA_KEY,
 ];
 
 /**
  * Message metadata the server writes and a client may write better: what a
- * turn read. A client save that names one of these replaces it; a save that
+ * turn read, and what its answer offers. A client save that names one of these replaces it; a save that
  * leaves it out, such as a page that only followed the run after a reload,
  * keeps what is stored.
  */
@@ -48,4 +53,6 @@ export const KEPT_WHEN_UNNAMED_MESSAGE_METADATA_KEYS: readonly string[] = [
   'research',
   'searchResults',
   'citations',
+  'researchOffer',
+  CONNECTOR_OFFER_METADATA_KEY,
 ];

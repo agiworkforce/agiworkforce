@@ -15,6 +15,7 @@ const DRAWN_IN = [
   'features/settings/components/**/*.tsx',
   'features/desktop-host/components/*Settings*.tsx',
   'features/desktop-host/components/{RemoteControl,BrowserPairing}Section.tsx',
+  'features/desktop-host/components/DesktopDownloadRows.tsx',
   'features/billing/components/AutoReloadPanel.tsx',
   'features/account-security/components/AdvancedAccountSecurityPanel.tsx',
 ];

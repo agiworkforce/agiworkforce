@@ -41,15 +41,17 @@ import {
   FOCUS_RING,
   HEADING_ACTION,
   ListSection,
+  PROJECT_CHATS_SHOW_LIMIT,
   ProjectRows,
   QUIET_ROW,
+  chatsOfProject,
   useSectionMoves,
 } from './SidebarSections';
 import { isMenuPanelOpen, Menu, MenuItem } from './Menu';
 import { RowLink } from './RowLink';
-import { setOpenName } from './open-name';
-import { CHAT_ROW_ATTRIBUTE, SessionItem, type SessionItemHandlers } from './SessionItem';
+import { SessionItem, type SessionItemHandlers } from './SessionItem';
 import { newestFirst } from './order';
+import { isRenameWaiting, useWaitingRename } from './rename-draft';
 import { sectionOrderFrom, type SidebarSectionId } from './section-order';
 import { useShortViewport } from './useShortViewport';
 import {
@@ -245,36 +247,6 @@ const restoreListScroll = (list: HTMLDivElement | null) => {
   if (list) list.scrollTop = listScrollTop;
 };
 
-function chatAt(target: EventTarget): string | null {
-  const row = target instanceof Element ? target.closest(`[${CHAT_ROW_ATTRIBUTE}]`) : null;
-  return row?.getAttribute(CHAT_ROW_ATTRIBUTE) ?? null;
-}
-
-/**
- * The chat under the first press. The page it opens can move the rows before the second press, so a
- * double press names the chat of its first press and never opens the one that has come in between.
- */
-let pressedChat: string | null = null;
-const doublePress = {
-  onClickCapture: (event: React.MouseEvent) => {
-    const chat = chatAt(event.target);
-    if (event.detail < 2) pressedChat = chat;
-    else if (pressedChat && chat !== pressedChat) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  },
-  onDoubleClickCapture: (event: React.MouseEvent) => {
-    const named = pressedChat;
-    pressedChat = null;
-    if (!named || chatAt(event.target) === named) return;
-    event.stopPropagation();
-    const rows = event.currentTarget.querySelectorAll(`[${CHAT_ROW_ATTRIBUTE}]`);
-    if ([...rows].some((row) => row.getAttribute(CHAT_ROW_ATTRIBUTE) === named))
-      setOpenName({ id: named, typed: null });
-  },
-};
-
 function shiftedShortcutLabel({ key }: { key: string }, isMac: boolean): string {
   return isMac ? `⇧⌘${key}` : `Shift+Ctrl+${key}`;
 }
@@ -364,7 +336,7 @@ export function Sidebar(props: SidebarProps) {
   const [archivedViewRequested, setArchivedViewRequested] = useState(false);
   const [pinnedFolded, setPinnedFolded] = useState(false);
   const [recentsFolded, setRecentsFolded] = useState(false);
-  const [focusedIndex, setFocusedIndex] = useState(-1);
+  const [focusedRow, setFocusedRow] = useState<{ id: string; index: number } | null>(null);
   const [showAllProjects, setShowAllProjects] = useState(false);
   const shortViewport = useShortViewport();
   const [projectsToggled, setProjectsToggled] = useState<boolean | null>(null);
@@ -387,7 +359,6 @@ export function Sidebar(props: SidebarProps) {
     [projects, projectListEnabled],
   );
 
-  const PROJECTS_SHOW_LIMIT = 3;
   const visibleUnpinnedProjects = showAllProjects
     ? unpinnedProjects
     : unpinnedProjects.slice(0, PROJECTS_SHOW_LIMIT);
@@ -451,6 +422,22 @@ export function Sidebar(props: SidebarProps) {
     return pinnedFirst ? [...shownPinned, ...listed] : [...listed, ...shownPinned];
   }, [pinned, shownRecent, pinnedFolded, recentsFolded, pinnedFirst]);
 
+  // The keyboard stays with its chat when the list is ordered anew; its old place counts
+  // only once the chat has left the list.
+  const focusedIndex = useMemo(() => {
+    if (!focusedRow) return -1;
+    const index = visible.findIndex((session) => session.id === focusedRow.id);
+    if (index >= 0) return index;
+    return focusedRow.index < visible.length ? focusedRow.index : -1;
+  }, [focusedRow, visible]);
+  const focusRow = useCallback(
+    (index: number) => {
+      const session = visible[index];
+      if (session) setFocusedRow({ id: session.id, index });
+    },
+    [visible],
+  );
+
   // The project of the open chat is open until the person says otherwise, so the open chat is in view.
   const activeProjectId = useMemo(
     () => sessions.find((s) => s.id === activeSessionId)?.projectId,
@@ -466,6 +453,42 @@ export function Sidebar(props: SidebarProps) {
   const setProjectOpen = useCallback((projectId: string, open: boolean) => {
     setProjectOpenById((current) => ({ ...current, [projectId]: open }));
   }, []);
+
+  const bringIntoView = (chat: SidebarSession) => {
+    setArchivedViewRequested(chat.archived === true);
+    const project = chat.archived ? undefined : projects.find(({ id }) => id === chat.projectId);
+    if (!project || !projectListEnabled || organizeMode !== 'by-project') {
+      if (chat.pinned) setPinnedFolded(false);
+      else setRecentsFolded(false);
+      return;
+    }
+    if (projectsSectionCollapsed) setProjectsToggled(false);
+    if (!project.pinned && !visibleUnpinnedProjects.includes(project)) setShowAllProjects(true);
+    setProjectOpen(project.id, true);
+    if (chatsOfProject(sessions, project.id).indexOf(chat) >= PROJECT_CHATS_SHOW_LIMIT) {
+      setProjectShowAllChats((current) => new Set(current).add(project.id));
+    }
+  };
+
+  // A name still being written goes on in its chat's row, so the list opens where that row is.
+  // Until the row is there the name waits: it may be on its way with the chats or the projects.
+  const waitingFor = useWaitingRename();
+  const sheetOpen = sheet?.open;
+  const placeWaitingRename = () => {
+    // A row that came with this same pass has taken the name since the render.
+    if (!waitingFor || !isRenameWaiting(waitingFor)) return;
+    const chat = sessions.find(({ id }) => id === waitingFor);
+    if (!chat) return;
+    if (!collapsed) bringIntoView(chat);
+    else if (!sheetOpen) onToggleCollapse?.();
+  };
+  const placeWaitingRenameRef = useRef(placeWaitingRename);
+  useLayoutEffect(() => {
+    placeWaitingRenameRef.current = placeWaitingRename;
+  });
+  useLayoutEffect(() => {
+    if (waitingFor) placeWaitingRenameRef.current();
+  }, [waitingFor, sessions, projects, collapsed, sheetOpen]);
 
   /*
    * `visible` counts RENDERED rows, so folding every heading emptied it and the
@@ -491,7 +514,7 @@ export function Sidebar(props: SidebarProps) {
   const pendingFocusRef = useRef(false);
 
   const activeRowIndex = useMemo(() => {
-    if (focusedIndex >= 0 && focusedIndex < visible.length) return focusedIndex;
+    if (focusedIndex >= 0) return focusedIndex;
     const activeIdx = visible.findIndex((s) => s.id === activeSessionId);
     return activeIdx >= 0 ? activeIdx : 0;
   }, [focusedIndex, visible, activeSessionId]);
@@ -543,23 +566,23 @@ export function Sidebar(props: SidebarProps) {
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         pendingFocusRef.current = true;
-        setFocusedIndex((p) => (p + 1 >= visible.length ? 0 : p + 1));
+        focusRow(focusedIndex + 1 >= visible.length ? 0 : focusedIndex + 1);
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         pendingFocusRef.current = true;
-        setFocusedIndex((p) => (p - 1 < 0 ? visible.length - 1 : p - 1));
+        focusRow(focusedIndex - 1 < 0 ? visible.length - 1 : focusedIndex - 1);
       } else if (e.key === 'Home' && focusedIndex >= 0) {
         e.preventDefault();
         pendingFocusRef.current = true;
-        setFocusedIndex(0);
+        focusRow(0);
       } else if (e.key === 'End' && focusedIndex >= 0) {
         e.preventDefault();
         pendingFocusRef.current = true;
-        setFocusedIndex(visible.length - 1);
+        focusRow(visible.length - 1);
       } else if (e.key === 'Escape' && focusedIndex >= 0) {
         e.preventDefault();
         rowButtonAt(focusedIndex)?.blur();
-        setFocusedIndex(-1);
+        setFocusedRow(null);
       } else if (e.key === 'Enter' && focusedIndex >= 0) {
         const button = rowButtonAt(focusedIndex);
         if (button && button.contains(target)) return;
@@ -570,26 +593,31 @@ export function Sidebar(props: SidebarProps) {
         const conv = visible[focusedIndex];
         if (conv) {
           onSelect(conv.id);
-          setFocusedIndex(-1);
+          setFocusedRow(null);
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [visible, focusedIndex, onSelect, rowButtonAt]);
+  }, [visible, focusedIndex, focusRow, onSelect, rowButtonAt]);
 
-  const handleListFocus = useCallback((event: React.FocusEvent<HTMLDivElement>) => {
-    const row = (event.target as HTMLElement).closest<HTMLElement>('[data-sidebar-session-index]');
-    if (!row) return;
-    const index = Number(row.dataset['sidebarSessionIndex']);
-    if (Number.isNaN(index)) return;
-    setFocusedIndex(index);
-  }, []);
+  const handleListFocus = useCallback(
+    (event: React.FocusEvent<HTMLDivElement>) => {
+      const row = (event.target as HTMLElement).closest<HTMLElement>(
+        '[data-sidebar-session-index]',
+      );
+      if (!row) return;
+      const index = Number(row.dataset['sidebarSessionIndex']);
+      if (Number.isNaN(index)) return;
+      focusRow(index);
+    },
+    [focusRow],
+  );
 
   const handleListBlur = useCallback((event: React.FocusEvent<HTMLDivElement>) => {
     const next = event.relatedTarget as HTMLElement | null;
     if (next && event.currentTarget.contains(next)) return;
-    setFocusedIndex(-1);
+    setFocusedRow(null);
   }, []);
 
   const renderSessionItem = useCallback(
@@ -759,8 +787,8 @@ export function Sidebar(props: SidebarProps) {
     if (before === null || visible.length <= before) return;
     loadedBeforeRef.current = null;
     pendingFocusRef.current = true;
-    setFocusedIndex(before);
-  }, [visible.length]);
+    focusRow(before);
+  }, [focusRow, visible.length]);
 
   const setOrder = onSectionOrderChange ?? setLocalOrder;
   const projectsShown = projectListEnabled && !showArchived;
@@ -1031,7 +1059,6 @@ export function Sidebar(props: SidebarProps) {
         onScroll={(event) => {
           listScrollTop = event.currentTarget.scrollTop;
         }}
-        {...doublePress}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-2 [scrollbar-width:thin]"
       >
         {!isSimpleMode && (directNavItems.length + moreNavItems.length > 0 || archivedRow) && (
@@ -1489,4 +1516,5 @@ function AllChatsLink({
 
 const EMPTY_NAV_ITEMS: SidebarNavItem[] = [];
 
+const PROJECTS_SHOW_LIMIT = 3;
 const ROW_CONTROL_SELECTOR = 'button, a[href], [role="button"], [role="menuitem"]';

@@ -31,7 +31,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat/projects`, signed in as `free` (Set up SIGN-IN free), window 1280 by 800, gate on Normal.
 - State: The account has no project, archived ones included (delete any left over). The Free plan allows 5 projects.
-- Anchors: the heading "Projects"; the line "Keep related chats, files and instructions together."; the search box "Search projects..."; right of the title "Sort: Starred first" and, once there is a project, "New project".
+- Anchors: the heading "Projects"; the line "Keep related chats, files and instructions together."; the search box "Search projects"; right of the title "Sort: Starred first" and, once there is a project, "New project".
 
 ### Steps
 
@@ -78,7 +78,7 @@ First run: to confirm
 | 34 | Session ends while idle | Open `http://localhost:3000/chat/projects` | Three cards and no "QA Idle" | 15 s |
 | 35 | Session ends mid-action | Click "New project" | The window is open | 3 s |
 | 36 | Session ends mid-action | Type `QA Mid` | The words are in the box | 3 s |
-| 37 | Session ends mid-action | Set up SESSION-END | The first tab shows sign-in, "Sign in to view your cloud projects." or still the window; write which | 30 s |
+| 37 | Session ends mid-action | Set up SESSION-END | The first tab has gone to the sign-in page | 30 s |
 | 38 | Session ends mid-action | Set up SIGN-IN free | You are signed in | 30 s |
 | 39 | Session ends mid-action | Open `http://localhost:3000/chat/projects` | No "QA Mid" card and no open window: the typed words are not kept | 15 s |
 | 40 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
@@ -111,7 +111,7 @@ First run: to confirm
 | 67 | Input limits | Click "New project" | The window is open | 3 s |
 | 68 | Input limits | Type `QA Six` | The words are in the box | 3 s |
 | 69 | Input limits | Click "Create project" | "Your Free plan includes 5 project folders. Upgrade your plan to add more, or delete an existing folder to make room." under the name | 20 s |
-| 70 | Empty | Click the box "Search projects..." | The cursor is in it | 2 s |
+| 70 | Empty | Click the box "Search projects" | The cursor is in it | 2 s |
 | 71 | Empty | Type `nothing here` | "No projects match "nothing here"" with "Try another name or description, or clear the search." and "Clear search" (an account with more projects than one page reads "No match in the projects loaded so far" until all are loaded) | 3 s |
 | 72 | Refresh | Reload | The five cards; the search box is empty, the window is closed and its words are gone | 20 s |
 | 73 | Refresh | Open `http://localhost:3000/chat/projects?new=1` | The window "New project" | 10 s |
@@ -140,13 +140,13 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat/projects`, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: The account has no project but these two, made in this order: Set up MAKE-PROJECT `QA Alpha`, then MAKE-PROJECT `QA Beta`. So "QA Beta" is first.
-- Anchors: the two cards, each with a star, three dots, "No chats yet" and "Updated"; the search box "Search projects..."; the button "Sort: Starred first".
+- Anchors: the two cards, each with a star, three dots, "No chats yet" and "Updated"; the search box "Search projects"; the button "Sort: Starred first".
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click "Search projects..." | The cursor is in the box | 3 s |
+| 1 | Click "Search projects" | The cursor is in the box | 3 s |
 | 2 | Type `Alpha` | Only "QA Alpha" | 3 s |
 | 3 | Clear the box | Both cards | 3 s |
 | 4 | Type `zzz` | "No projects match "zzz"" with "Try another name or description, or clear the search." and "Clear search" | 3 s |
@@ -193,10 +193,10 @@ First run: to confirm
 | 40 | Session ends while idle | Open `http://localhost:3000/chat/projects` | "QA Beta" with the star filled, as before | 15 s |
 | 41 | Session ends mid-action | Click the three dots on "QA Beta" | The list with "Delete" | 3 s |
 | 42 | Session ends mid-action | Click "Delete" | The dialog "Delete "QA Beta"?" | 3 s |
-| 43 | Session ends mid-action | Set up SESSION-END | The first tab shows sign-in, "Sign in to view your cloud projects." or still the dialog; write which | 30 s |
+| 43 | Session ends mid-action | Set up SESSION-END | The first tab has gone to the sign-in page | 30 s |
 | 44 | Session ends mid-action | Set up SIGN-IN premium | You are signed in | 30 s |
 | 45 | Session ends mid-action | Open `http://localhost:3000/chat/projects` | "QA Beta" is there | 15 s |
-| 46 | Input limits | Click "Search projects..." | The cursor is in the box | 3 s |
+| 46 | Input limits | Click "Search projects" | The cursor is in the box | 3 s |
 | 47 | Input limits | Type one space | "QA Beta" still shows: spaces alone search nothing | 3 s |
 | 48 | Input limits | Type `<b>😀 سلام` | "No projects match "<b>😀 سلام"" with the signs shown as typed | 5 s |
 | 49 | Input limits | Clear the box | "QA Beta" | 3 s |
@@ -278,7 +278,7 @@ First run: to confirm
 | 32 | Click the three dots on "QA Edit renamed (copy)" | The list with "Edit details" | 3 s |
 | 33 | Click "Edit details" | The window of the copy | 5 s |
 | 34 | Look at the bottom left of the window | "Delete project"; "Delete Health" shows there only in the settings of the Health project | 3 s |
-| 35 | Click "Delete project" | A dialog "Delete project?" saying "QA Edit renamed (copy)" its knowledge files and its memories will be permanently deleted and its chats move to "All Chats" | 3 s |
+| 35 | Click "Delete project" | A dialog "Delete project?" saying "QA Edit renamed (copy)" its knowledge files and its memories will be permanently deleted, including the uploaded file contents, that its chats will move to "All Chats" and that this can't be undone | 3 s |
 | 36 | Click "Delete" | A notice "Project deleted", the window closes and the copy is gone | 15 s |
 
 ### Edge cases
@@ -307,7 +307,7 @@ First run: to confirm
 | 56 | Session ends mid-action | Click "Edit details" | The window "Project settings" | 5 s |
 | 57 | Session ends mid-action | Click the box "Project name" | The cursor is in it | 2 s |
 | 58 | Session ends mid-action | Type `zz` | The name gains "zz" | 3 s |
-| 59 | Session ends mid-action | Set up SESSION-END | Sign-in, a question from the browser about leaving the page, or the open window; write which | 30 s |
+| 59 | Session ends mid-action | Set up SESSION-END | The first tab has gone to the sign-in page, with no question from the browser | 30 s |
 | 60 | Session ends mid-action | Set up SIGN-IN premium | You are signed in | 30 s |
 | 61 | Session ends mid-action | Open `http://localhost:3000/chat/projects` | The card name has no "zz" | 15 s |
 | 62 | Input limits | Click the three dots on "QA Edit renamed" | The list with "Edit details" | 3 s |
@@ -347,6 +347,15 @@ First run: to confirm
 | 96 | Refresh | Click the x at the top right of the window | "Discard unsaved changes?" | 3 s |
 | 97 | Refresh | Click "Discard" | The window closes | 3 s |
 | 98 | Refresh | Reload | The saved name, the empty description and no "q" | 20 s |
+| 99 | Input limits | Click the three dots on "QA Edit renamed" | The list with "Edit details" | 3 s |
+| 100 | Input limits | Click "Edit details" | The window "Project settings" | 5 s |
+| 101 | Input limits | Clear the box "Project name" | The box is empty | 3 s |
+| 102 | Input limits | Run `printf 'QA%0198d' 0 \| pbcopy` | Terminal is ready for the next command | 5 s |
+| 103 | Input limits | Click the box "Project name" | The cursor is in it | 2 s |
+| 104 | Input limits | Press Command V | "QA" and 198 zeros | 3 s |
+| 105 | Input limits | Click "Save" | "Project updated" and the window closes | 15 s |
+| 106 | Input limits | Click the card with the zeros | The page of the project. The name breaks into lines inside the page, from "QA" to the last zero, and so does "Chats in ... will live here." | 15 s |
+| 107 | Input limits | Set up PHONE-WIDTH | The same: every line of the name and of the sentence is in view, and the page does not move sideways | 5 s |
 
 ### Pass
 

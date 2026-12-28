@@ -33,6 +33,20 @@ describe('desktop cloud update contract', () => {
     expect(prompt.message).toBe(`An update for ${PRODUCT_NAMES.desktop} is downloading.`);
     expect(prompt.downloadButton).toBeNull();
   });
+  it('says why an update waits on a low-data network, and still offers the installer', () => {
+    const prompt = desktopUpdatePrompt({
+      available: true,
+      currentVersion: '1.2.0',
+      version: '1.3.0',
+      downloadUrl: '',
+      waitingForNetwork: true,
+      downloadFailed: true,
+    });
+    expect(prompt.message).toBe(`${PRODUCT_NAMES.desktop} 1.3.0 is available.`);
+    expect(prompt.detail).toContain('Low Data Mode');
+    expect(prompt.detail).toContain('Pause updates on low-data networks');
+    expect(prompt.downloadButton).toBe(0);
+  });
   it('does not infer a download from automatic update capability', () => {
     const prompt = desktopUpdatePrompt({
       available: true,

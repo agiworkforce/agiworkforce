@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createMemoryKeyValueStore, type KeyValueStore } from '@agiworkforce/key-value';
 import type * as OrgEntitlementsModule from '@/lib/services/org-entitlements';
+
+type KeyValueModule = typeof import('@/lib/server/key-value');
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/services/org-entitlements', async (importOriginal) => ({
@@ -7,7 +10,14 @@ vi.mock('@/lib/services/org-entitlements', async (importOriginal) => ({
   resolveOrganizationEntitlementPlan: async () => 'team',
 }));
 
+const cache = vi.hoisted(() => ({ store: null as KeyValueStore | null }));
+vi.mock('@/lib/server/key-value', async (importOriginal) => ({
+  ...(await importOriginal<KeyValueModule>()),
+  getKeyValueStore: () => cache.store,
+}));
+
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { getCachedActiveOrganizationId } from '@/lib/server/request-context-cache';
 import {
   acceptInvitation,
   createInvitation,
@@ -385,6 +395,32 @@ describe('acceptInvitation', () => {
     expect(h.query.mock.invocationCallOrder[acceptSql]!).toBeLessThan(
       h.execute.mock.invocationCallOrder[0]!,
     );
+  });
+
+  it('opens the workspace that was joined, and only once the seat is committed', async () => {
+    cache.store = createMemoryKeyValueStore();
+    h.query
+      .mockResolvedValueOnce([invitationRow()])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        invitationRow({ status: 'accepted', accepted_by_user_id: 'new-user' }),
+      ]);
+    h.transaction.mockImplementationOnce(async (run) => {
+      const joined = await run(h.db);
+      await expect(getCachedActiveOrganizationId('new-user')).resolves.toBeUndefined();
+      return joined;
+    });
+
+    await acceptInvitation(h.db, {
+      token: 'raw-token-value-that-is-long-enough',
+      userId: 'new-user',
+      userEmail: 'invitee@example.com',
+    });
+
+    await expect(getCachedActiveOrganizationId('new-user')).resolves.toBe(ORG_A);
+    cache.store = null;
   });
 
   it('binds the membership to the AUTHENTICATED user, not to the invited string', async () => {

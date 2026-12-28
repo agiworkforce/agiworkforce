@@ -62,7 +62,7 @@ First run: to confirm
 | 19 | Click "Confirm" | A toast "Password changed. Your other devices were signed out." | 30 s |
 | 20 | Look at "Sign-in methods" | "Password" says "Set" and "Change" | 15 s |
 | 21 | Switch to the second browser | The page is in front | 2 s |
-| 22 | Wait 70 seconds | The second browser has not moved by itself | 75 s |
+| 22 | Wait 70 seconds | The second browser goes by itself to the sign-in page, with "Your session ended. Sign in again to continue." | 75 s |
 | 23 | Reload | The second browser shows the Sign-in page | 20 s |
 | 24 | Switch to the first browser | "Security" | 3 s |
 | 25 | Look at "Sessions" | "Active sessions" with "Review every signed-in device in Account and revoke any you do not recognize.", and "Log out of all devices" with "Ends every active session, including this one." | 5 s |
@@ -73,10 +73,10 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 27 | Refresh | Reload | "Never" in the list, "Password" says "Set", the password fields empty | 30 s |
-| 28 | Input limits | Type `abc` in "New Password" | A red line about the rule, and the button greyed out | 3 s |
+| 28 | Input limits | Type `abc` in "New Password" | The button is greyed out. "Password must be at least 8 characters" shows in red once the cursor leaves the field | 3 s |
 | 29 | Input limits | Clear the field "New Password" | The field is empty | 2 s |
 | 30 | Input limits | Type `Qa!Vela-74-test` in "New Password" | Dots in the field | 3 s |
-| 31 | Input limits | Type `Different-1!` in "Confirm Password" | A red line that the two do not match, and the button greyed out | 3 s |
+| 31 | Input limits | Type `Different-1!` in "Confirm Password" | The button is greyed out. "Passwords do not match" shows in red once the cursor leaves the field | 3 s |
 | 32 | Input limits | Click "Clear password form" | All password fields are empty | 3 s |
 | 33 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
 | 34 | Loading | Reload | Turning rings and "Loading security settings..." until each card arrives; no card shows a wrong value first | 40 s |
@@ -86,10 +86,10 @@ First run: to confirm
 | 38 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 39 | Offline | Choose `2 hours` in "Sign out after inactivity" | "Save security settings" can be pressed | 3 s |
 | 40 | Offline | Set up BROWSER-OFFLINE | The window stays | 2 s |
-| 41 | Offline | Click "Save security settings" | A toast "Failed to save settings"; the button can be pressed again | 20 s |
+| 41 | Offline | Click "Save security settings" | A toast "Failed to save settings"; "2 hours" stays chosen and the button can be pressed again | 20 s |
 | 42 | Offline | Set up BROWSER-ONLINE | The window stays | 2 s |
-| 43 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the window | 5 s |
-| 44 | Session ends mid-action | Click "Save security settings" | A toast "Failed to save settings", never "Settings updated successfully" | 20 s |
+| 43 | Session ends while idle | Set up SESSION-REVOKED | The first browser goes by itself to the sign-in page | 75 s |
+| 44 | Session ends mid-action | Click "Save security settings" | BLOCKED: the page had moved | 2 s |
 | 45 | Session ends mid-action | Set up SIGN-IN with this account | A signed-in page | 30 s |
 | 46 | Session ends while idle | Open `http://localhost:3000/settings/security` | "Sign out after inactivity" says "Never" | 20 s |
 | 47 | Empty | Scroll to "Security activity" | "Recent sign-ins and security-sensitive changes for your account.", a list "Filter security activity" set to "All activity", and lines or "No security activity recorded yet." | 15 s |
@@ -209,7 +209,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/settings/security`, signed in as `free`, window 1280 by 800, gate on Normal.
 - State: the account has no passkey.
-- Anchors: the cards "Passkeys" and "Advanced Account Security", and at the bottom "Current account boundary" and "Trusted contact, Not configured".
+- Anchors: the cards "Passkeys" and "Advanced Account Security", and at the bottom "Current account boundary" and "Trusted contact not configured".
 
 ### Steps
 
@@ -217,14 +217,14 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Look at "Passkeys" | "Sign in with your fingerprint, face or device PIN instead of a password." and "Add a passkey" | 20 s |
 | 2 | Click "Add a passkey" | The Mac or Chrome asks how to save a passkey | 15 s |
-| 3 | Press Escape | The question closes; no passkey is added | 10 s |
+| 3 | Press Escape | The question closes and the card says "No passkey was added."; "Add a passkey" can be pressed again. In a browser that cannot make one, step 2 says "This device cannot create a passkey. No passkey was added." | 10 s |
 | 4 | Look at "Advanced Account Security" | "For accounts that others may try to break into. Sign-in needs a passkey or security key; recovery is stricter.", a list of what changes, a warning that you can lose the account for good, and "Set up". The card may be missing when the server has it off: then mark steps 5 to 8 BLOCKED | 15 s |
 | 5 | Click "Set up" | "Step 1 of 3: Add your sign-in methods", a field "Name for the new passkey or security key" (grey words "Name, for example YubiKey or iPhone"), "Add passkey or security key", "Needed: at least 2 passkeys or security keys", "Needed: one that works across devices", a greyed out "Continue" and "Not now" | 5 s |
 | 6 | Type `QA key` in "Name for the new passkey or security key" | The words stand in the field | 3 s |
 | 7 | Click "Not now" | The first view with "Set up" | 3 s |
 | 8 | Look for "Confirm with passkey or security key" | Not shown; it shows only when this device must confirm an account that has it on | 2 s |
 | 9 | Scroll to "Current account boundary" | A paragraph starting "SMS MFA is not available, and no device skips the sign-in checks." and ending "To review or revoke a single session, use Account settings." | 5 s |
-| 10 | Scroll to "Trusted contact, Not configured" | "AGI does not monitor conversations to notify another person. No contact receives conversation content or automatic safety alerts." | 3 s |
+| 10 | Scroll to "Trusted contact not configured" | "AGI does not monitor conversations to notify another person. No contact receives conversation content or automatic safety alerts." | 3 s |
 | 11 | Open `http://localhost:3000/login/not-me` | "This link is incomplete. Open it again from the email." | 10 s |
 | 12 | Open `http://localhost:3000/login/verify` | The new chat page: an account without Advanced Account Security has nothing to verify and is sent on | 15 s |
 | 13 | Look | BLOCKED: the recovery keys list ("Copy keys", "Download keys") and the page's "Continue with passkey or security key" and "Open the AGI app" need two passkeys and an account that has Advanced Account Security on | 2 s |
@@ -236,7 +236,7 @@ First run: to confirm
 | --- | --- | --- | --- | --- |
 | 15 | Refresh | Open `http://localhost:3000/settings/security` | "Passkeys" with no passkey in it | 20 s |
 | 16 | Repeated press | Rapid-click "Add a passkey" | One question of the Mac or Chrome at most | 10 s |
-| 17 | Repeated press | Press Escape | No passkey | 10 s |
+| 17 | Repeated press | Press Escape | "No passkey was added." | 10 s |
 | 18 | Input limits | Click "Set up" | Step 1 of 3 | 5 s |
 | 19 | Input limits | Type `QA <b>😀 سلام` in "Name for the new passkey or security key" | The characters stand as typed | 3 s |
 | 20 | Input limits | Click "Continue" | Nothing happens: it is greyed out | 2 s |
@@ -244,14 +244,14 @@ First run: to confirm
 | 22 | Loading | Reload | Turning rings in the cards until they load | 40 s |
 | 23 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 24 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 25 | Error | Reload | "Advanced Account Security could not be loaded." or a message in the card, and "Security activity could not load." with "Try again" | 40 s |
+| 25 | Error | Reload | The card "Advanced Account Security" shows its usual words; the sign-in methods, two-factor and the inactivity limit each say that they could not load, and "Security activity could not load." with "Try again" | 40 s |
 | 26 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 27 | Error | Click "Try again" | The security activity loads | 15 s |
 | 28 | Offline | Set up BROWSER-OFFLINE | The window stays | 2 s |
 | 29 | Offline | Click "Add a passkey" | A red message in the card, or the question of the Mac that you close with Escape. Write which | 15 s |
 | 30 | Offline | Set up BROWSER-ONLINE | The window stays | 2 s |
-| 31 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the window | 5 s |
-| 32 | Session ends mid-action | Click "Set up" | "Step 1 of 3: Add your sign-in methods" | 10 s |
+| 31 | Session ends while idle | Set up SESSION-REVOKED | The first browser goes by itself to the sign-in page | 75 s |
+| 32 | Session ends mid-action | Click "Set up" | BLOCKED: the page had moved | 2 s |
 | 33 | Session ends mid-action | Set up SIGN-IN free | A signed-in page | 30 s |
 | 34 | Empty | Open `http://localhost:3000/settings/security` | No passkey rows and "Set up" again | 20 s |
 

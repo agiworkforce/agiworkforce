@@ -12,6 +12,10 @@ import {
   readPersistedInteractiveCards,
 } from '@agiworkforce/cloud-contracts';
 import { COUNCIL_REQUEST_PREFIX } from '@/lib/council/run-id';
+import {
+  APPROVAL_CHECKPOINT_TTL_HOURS,
+  DEVICE_CHECKPOINT_TTL_MINUTES,
+} from '@/lib/services/checkpoint-ttl';
 
 export type ChatConversationRow = {
   id: string;
@@ -27,11 +31,13 @@ export type ChatConversationRow = {
   active_leaf_message_id?: string | null;
   work_mode?: string | null;
   needs_you?: boolean;
+  answering?: boolean;
   draft?: string | null;
   draft_updated_at?: string | null;
   instructions?: string | null;
   created_at: string;
   updated_at: string;
+  server_version?: string;
   deleted_at?: string | null;
 };
 
@@ -65,11 +71,59 @@ export const CONVERSATION_WORK_MODE_SELECT = `(
        limit 1
     ) as work_mode`;
 
+/**
+ * A run that asked is still asking only while its open request can be answered:
+ * the request has not run out of time, and nothing newer in the chat has taken
+ * its place. The run itself keeps its waiting state after either, so the state
+ * alone would mark the chat for good. A message is newer when it stands after the
+ * answer that asks, never when it is only stored after the request: the phone can
+ * save a turn's own question once that turn has paused. Turns of one chat follow
+ * one another; a council runs beside them and replaces none.
+ */
 export const CONVERSATION_NEEDS_YOU_SELECT = `exists (
       select 1
         from cloud_agent_runs r
        where r.conversation_id = web_conversations.id
-         and r.state in ('awaiting_input', 'awaiting_approval', 'paused')
+         and (
+           r.state = 'paused'
+           or (
+             r.state in ('awaiting_input', 'awaiting_approval')
+             and exists (
+               select 1
+                 from cloud_agent_approval_checkpoints k
+                where k.run_id = r.id
+                  and k.user_id = r.user_id
+                  and k.state = 'pending'
+                  and k.created_at > now() - case
+                        when k.checkpoint_kind = 'device'
+                          then make_interval(mins => ${DEVICE_CHECKPOINT_TTL_MINUTES})
+                        else make_interval(hours => ${APPROVAL_CHECKPOINT_TTL_HOURS})
+                      end
+                  and not exists (
+                    select 1
+                      from web_messages asking
+                      join web_messages newer on newer.conversation_id = asking.conversation_id
+                     where asking.conversation_id = r.conversation_id
+                       and asking.role = 'assistant'
+                       and asking.deleted_at is null
+                       and (
+                         asking.id::text = k.request ->> 'assistant_message_id'
+                         or asking.metadata -> 'cloudAgentRun' ->> 'runId' = r.id::text
+                       )
+                       and newer.role = 'user'
+                       and newer.deleted_at is null
+                       and newer.created_at > asking.created_at
+                  )
+                  and not exists (
+                    select 1
+                      from cloud_agent_runs later
+                     where later.conversation_id = r.conversation_id
+                       and later.created_at > k.created_at
+                       and not starts_with(later.request_id, '${COUNCIL_REQUEST_PREFIX}')
+                  )
+             )
+           )
+         )
     ) as needs_you`;
 
 export async function requireCurrentUserId(request?: NextRequest): Promise<string> {

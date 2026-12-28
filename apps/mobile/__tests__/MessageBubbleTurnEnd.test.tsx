@@ -447,6 +447,37 @@ describe('a turn the person declined that ended without text', () => {
     expect(screen.queryByLabelText('Regenerate response')).toBeNull();
   });
 
+  it('leads from a refusal to the chat that is running, and offers no other model', () => {
+    const push = jest.fn();
+    jest.spyOn(require('expo-router'), 'useRouter').mockReturnValue({ push });
+    const running = '0190a000-0000-4000-8000-0000000000c1';
+    render(
+      <MessageBubble
+        message={
+          {
+            id: 'refused',
+            conversationId: 'conversation-1',
+            role: 'assistant',
+            content: '',
+            createdAt: '2026-01-01T00:00:00.000Z',
+            metadata: {
+              streamError: {
+                code: 'concurrent_turn_limit_reached',
+                message: 'Your plan allows 1 response at a time.',
+                runningChat: { conversationId: running },
+              },
+            },
+          } as unknown as ChatMessage
+        }
+        onRetryMessage={jest.fn()}
+        onSwitchModel={jest.fn()}
+      />,
+    );
+    fireEvent.press(screen.getByLabelText('Open that chat'));
+    expect(push).toHaveBeenCalledWith({ pathname: '/(app)/chat/[id]', params: { id: running } });
+    expect(screen.queryByLabelText('Switch model')).toBeNull();
+  });
+
   it('keeps a real failure after a decline as a failure', () => {
     const rateLimited = { code: 'rate_limited', message: 'Too many requests.', retryable: true };
     const activity = replay([

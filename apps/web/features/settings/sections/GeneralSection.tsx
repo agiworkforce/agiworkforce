@@ -32,7 +32,6 @@ import { useSettingsStore, type FollowUpBehavior } from '@shared/stores/web-sett
 import { CustomCommandsSettings } from '@/features/settings/components/CustomCommandsSettings';
 import { MediaModelPreferenceRow } from '@/features/settings/components/MediaModelPreferenceRow';
 import {
-  PreferenceSyncNotice,
   SETTINGS_SELECT_CLASS,
   SettingsPreferenceRow,
 } from '@/features/settings/components/SettingsPreferenceRow';
@@ -302,7 +301,6 @@ export function GeneralSection() {
         <h2 className="mb-4 text-h4 text-foreground">Preferences</h2>
 
         <div className="flex flex-col gap-5">
-          <PreferenceSyncNotice />
           <SidebarItemsRow />
 
           <DisplayLanguageRow />

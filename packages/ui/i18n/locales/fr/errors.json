@@ -305,6 +305,7 @@
     },
     "rateLimitWait": "Ce modèle reçoit trop de requêtes en ce moment. Réessayez dans {{wait}}, ou passez à un autre modèle si votre forfait en inclut un.",
     "incomplete": "Ce tour ne s'est pas terminé. Aucune réponse n'a été reçue.",
+    "cutOff": "Cette réponse a été coupée avant la fin.",
     "unanswered": "Ce message n'a pas reçu de réponse. Réessayez pour l'envoyer à nouveau.",
     "safetyDeclined": "Je ne peux pas vous aider avec cette demande.",
     "safetyStopped": "Cette réponse a été interrompue ici.",
@@ -340,7 +341,8 @@
       "minutes_other": "environ {{count}} minutes",
       "hours_one": "environ {{count}} heure",
       "hours_other": "environ {{count}} heures"
-    }
+    },
+    "openRunningChat": "Ouvrir cette discussion"
   },
   "friendly": {
     "pageOutdated": {

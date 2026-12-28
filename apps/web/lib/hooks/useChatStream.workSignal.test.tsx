@@ -19,6 +19,7 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
 }));
 
 import { useChatStream } from './useChatStream';
+import { RESEARCH_OFFER_HEADER } from '@/lib/research-offer';
 import { CONNECTOR_OFFER_HEADER } from '@agiworkforce/cloud-contracts';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import {
@@ -246,5 +247,36 @@ describe('useChatStream, the server offering to connect an app', () => {
     });
 
     expect(assistantMessage()?.metadata?.connectorOffer).toBeUndefined();
+  });
+});
+
+describe('useChatStream, the server offering Deep Research', () => {
+  it('keeps the offer on the reply once it is finished, and in what is saved', async () => {
+    installFetch([contentDelta('Gold and iron differ.')], { [RESEARCH_OFFER_HEADER]: '1' });
+
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('compare iron and gold');
+    });
+
+    expect(assistantMessage()).toMatchObject({
+      isStreaming: false,
+      metadata: { researchOffer: true },
+    });
+    const saves = fetchCalls
+      .filter(({ url, init }) => init.body && url.endsWith('/messages'))
+      .map(({ init }) => JSON.parse(String(init.body)) as Record<string, unknown>);
+    expect(saves.at(-1)).toMatchObject({ role: 'assistant', metadata: { researchOffer: true } });
+  });
+
+  it('offers nothing when the server does not', async () => {
+    installFetch([contentDelta('Hello')]);
+
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('hi');
+    });
+
+    expect(assistantMessage()?.metadata).not.toHaveProperty('researchOffer');
   });
 });

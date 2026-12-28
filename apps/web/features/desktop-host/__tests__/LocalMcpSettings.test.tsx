@@ -129,6 +129,126 @@ describe('the developer page', () => {
     await waitFor(() => expect(listed()).toBe(before + 1));
   });
 
+  it('offers to allow a folder whose permission ended with the last run, then lists its servers', async () => {
+    const user = userEvent.setup();
+    let allowed = false;
+    const { invokeRuntime } = installHost({
+      developer_session_list: () => ({
+        groups: [allowed ? GROUP : { ...GROUP, sessionsWithheld: true }],
+      }),
+      developer_sessions_allow: () => {
+        allowed = true;
+        return true;
+      },
+    });
+    render(<LocalMcpSettings />);
+    const allow = await screen.findByRole('button', { name: 'Allow app' });
+    expect(screen.queryByText(/Approve a folder for coding sessions first/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Add server' })).toBeDisabled();
+    expect(invokeRuntime).not.toHaveBeenCalledWith('developer_mcp_list', expect.anything());
+
+    await user.click(allow);
+    expect(await screen.findByText('files')).toBeInTheDocument();
+    expect(invokeRuntime).toHaveBeenCalledWith('developer_sessions_allow', { rootId: 'root-1' });
+    expect(screen.getByRole('button', { name: 'Add server' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Allow app' })).toBeNull();
+  });
+
+  it('says a folder was refused instead of offering to ask again', async () => {
+    installHost({
+      developer_session_list: () => ({
+        groups: [{ ...GROUP, sessionsWithheld: true, commandAccessRefused: true }],
+      }),
+    });
+    render(<LocalMcpSettings />);
+    expect(await screen.findByText(/was refused/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Allow app' })).toBeNull();
+  });
+
+  it('drops the offer once the question is answered with a refusal', async () => {
+    const user = userEvent.setup();
+    let refused = false;
+    const { invokeRuntime } = installHost({
+      developer_session_list: () => ({
+        groups: [
+          { ...GROUP, sessionsWithheld: true, ...(refused ? { commandAccessRefused: true } : {}) },
+        ],
+      }),
+    });
+    const answer = invokeRuntime.getMockImplementation();
+    invokeRuntime.mockImplementation(async (command, args) => {
+      if (command !== 'developer_sessions_allow') return answer!(command, args);
+      refused = true;
+      return { ok: false, error: { code: 'permission-denied', message: 'Not granted.' } } as never;
+    });
+    render(<LocalMcpSettings />);
+    await user.click(await screen.findByRole('button', { name: 'Allow app' }));
+    expect(await screen.findByText(/was refused/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Allow app' })).toBeNull();
+    expect(invokeRuntime).not.toHaveBeenCalledWith('developer_mcp_list', expect.anything());
+  });
+
+  it('finds a folder allowed elsewhere when the window comes back', async () => {
+    let allowed = false;
+    installHost({
+      developer_session_list: () => ({
+        groups: [allowed ? GROUP : { ...GROUP, sessionsWithheld: true }],
+      }),
+    });
+    render(<LocalMcpSettings />);
+    await screen.findByRole('button', { name: 'Allow app' });
+    allowed = true;
+    window.dispatchEvent(new Event('focus'));
+    expect(await screen.findByText('files')).toBeInTheDocument();
+  });
+
+  it('says why the CLI could not start in an approved folder', async () => {
+    installHost({
+      developer_session_list: () => ({
+        groups: [
+          {
+            ...GROUP,
+            unavailable: { message: 'The AGI CLI is missing.', hint: 'Reinstall the app.' },
+          },
+        ],
+      }),
+    });
+    render(<LocalMcpSettings />);
+    expect(await screen.findByText(/The AGI CLI is missing\./)).toBeInTheDocument();
+    expect(screen.getByText(/Reinstall the app\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Approve a folder for coding sessions first/)).toBeNull();
+  });
+
+  it('keeps a failed add and its reason inside the dialog', async () => {
+    const user = userEvent.setup();
+    const { invokeRuntime } = installHost();
+    render(<LocalMcpSettings />);
+    await screen.findByText('files');
+    const answer = invokeRuntime.getMockImplementation();
+    invokeRuntime.mockImplementation(async (command, args) =>
+      command === 'developer_mcp_add'
+        ? ({
+            ok: false,
+            error: { code: 'invalid-arguments', message: 'That name is already used.' },
+          } as never)
+        : answer!(command, args),
+    );
+    await user.click(screen.getByRole('button', { name: 'Add server' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Name'), 'files');
+    await user.type(within(dialog).getByLabelText('Command'), 'npx');
+    await user.click(within(dialog).getByRole('button', { name: 'Add server' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'That name is already used.',
+    );
+    expect(within(dialog).getByLabelText('Name')).toHaveValue('files');
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByText('That name is already used.')).toBeNull();
+  });
+
   it('explains what to do with no approved folder', async () => {
     installHost({ developer_session_list: () => ({ groups: [] }) });
     render(<LocalMcpSettings />);

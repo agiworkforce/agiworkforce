@@ -184,6 +184,11 @@ const RETENTION: readonly LedgerRow[] = [
       'Kept for as long as the account exists, including withdrawn consents, because a record that consent was once held is the evidence this Act asks us to be able to produce. Erased with the account.',
   },
   {
+    label: 'Your consent to staff access to a workspace',
+    value:
+      'Not erased with the account. When our staff ask to open a workspace with your consent, the log of that access keeps the internal number of your account, as evidence of whose consent the request relied on. It names you by that number, not by your name, your email address or your message. No end date is set today.',
+  },
+  {
     label: 'Early-access list email addresses',
     value: (
       <>

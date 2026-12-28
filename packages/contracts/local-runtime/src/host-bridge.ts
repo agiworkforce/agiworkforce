@@ -1,5 +1,10 @@
 import { PRODUCT_LINK_TARGETS } from '@agiworkforce/types';
 import type { DesktopRuntimeEvent, DesktopRuntimeResponse } from './protocol';
+import type {
+  HostQuickWritePanel,
+  HostQuickWriteSettings,
+  QuickWritePreferences,
+} from './quick-write';
 
 export const DESKTOP_DEEP_LINK_SCHEME = 'agiworkforce-cloud';
 
@@ -126,6 +131,23 @@ export const HOST_COMMANDS = [
 
 export type HostCommand = (typeof HOST_COMMANDS)[number];
 
+/**
+ * How the shell asks the page in its window to open Settings over itself. A page
+ * that does so cancels the event, which is its answer; a page that is older than
+ * the shell lets it pass, and the shell then uses `HOST_SETTINGS_HASH`.
+ */
+export const HOST_OPEN_SETTINGS_EVENT = 'agi:open-settings';
+
+/**
+ * What the shell puts behind the address of a page that did not answer
+ * `HOST_OPEN_SETTINGS_EVENT`. Every page follows this address, and an older
+ * shell knows no other way, so it stays as it is.
+ */
+export const HOST_SETTINGS_HASH = '#settings/general';
+
+/** The id of the part of the Settings window that shows a section. The shell looks for it. */
+export const HOST_SETTINGS_PANE_ID = 'settings-pane';
+
 /** The panes of a coding session that the View menu shows and hides. */
 export const HOST_PANES = ['changes', 'files'] as const;
 
@@ -186,6 +208,8 @@ export const HOST_SHORTCUT_KEYS = [
   'screenshot',
   'windowShot',
   'voice',
+  'voiceNewChat',
+  'pasteLast',
   'stop',
 ] as const;
 
@@ -207,10 +231,31 @@ export const HOST_SHORTCUT_CHOICES: Record<HostShortcutKey, readonly string[]> =
   screenshot: ['CommandOrControl+Shift+2', 'CommandOrControl+Shift+4', 'CommandOrControl+Alt+S'],
   windowShot: ['CommandOrControl+Shift+1', 'CommandOrControl+Alt+W', 'Alt+Shift+W'],
   voice: ['Alt+Shift+V', 'CommandOrControl+Alt+V', 'CommandOrControl+Alt+D'],
+  voiceNewChat: ['Alt+Shift+D', 'CommandOrControl+Alt+Y', 'Alt+Shift+J'],
+  pasteLast: ['Control+Command+V', 'Alt+Shift+P', 'Alt+Shift+I'],
   stop: ['CommandOrControl+Alt+.', 'Alt+Shift+.', 'CommandOrControl+Alt+K'],
 };
 
+/**
+ * On the page while it takes a dictation. The message box is hidden then, so
+ * the shell reads this to know that the next press ends the dictation.
+ */
+export const DICTATION_ACTIVE_ATTRIBUTE = 'data-agi-dictating';
+
+/**
+ * On `<html>` while the inactivity limit hides the account. The shell reads it
+ * before it puts words of that account anywhere.
+ */
+export const ACCOUNT_COVERED_ATTRIBUTE = 'data-account-covered';
+
+/** These claim no key for the whole computer until the person chooses one. */
+export const OFF_BY_DEFAULT_HOST_SHORTCUTS: readonly HostShortcutKey[] = [
+  'voiceNewChat',
+  'pasteLast',
+];
+
 export function defaultHostShortcut(key: HostShortcutKey): string {
+  if (OFF_BY_DEFAULT_HOST_SHORTCUTS.includes(key)) return NO_HOST_SHORTCUT;
   return HOST_SHORTCUT_CHOICES[key][0] ?? NO_HOST_SHORTCUT;
 }
 
@@ -378,12 +423,17 @@ export interface HostPreferences {
    */
   stopShortcut?: string;
   newChatShortcut?: string;
+  voiceNewChatShortcut?: string;
+  /** Puts the last Quick Write text in again. Absent where there is no Quick Write. */
+  pasteLastShortcut?: string;
   agentNotifications?: HostAgentNotificationPreferences;
   /**
-   * Whether the dictation shortcut, pressed while another app is in front,
-   * types what was said into that app rather than into AGI Cloud.
+   * Whether Quick Write is on: a held key, or the dictation shortcut pressed
+   * while another app is in front, writes into that app.
    */
-  dictateIntoFocusedApp?: boolean;
+  quickWriteEnabled?: boolean;
+  /** How Quick Write behaves. Absent where the shell has no Quick Write. */
+  quickWrite?: QuickWritePreferences;
   /**
    * Whether the shell holds off system sleep while a local agent turn runs.
    * A paired phone following this computer holds it regardless, because the
@@ -402,6 +452,19 @@ export interface HostPreferences {
    * path is always one the user chose there.
    */
   worktreeLocation?: string;
+  /** Whether the system asks for a place for each file downloaded from the app's own windows. */
+  askWhereToSave?: boolean;
+  /**
+   * The folder those files go to while it does not ask. Empty means the
+   * system's Downloads folder. Written like `worktreeLocation`: a page never
+   * names the folder, it only opens the system folder picker.
+   */
+  downloadFolder?: string;
+  /**
+   * Whether automatic update downloads wait while macOS reports the network as
+   * constrained or expensive. Absent where the shell does not update itself.
+   */
+  pauseUpdatesOnLowData?: boolean;
   /** Days without activity after which a local session is archived; 0 is off. */
   autoArchiveIdleDays?: AutoArchiveIdleDays;
   /** How the terminal in coding sessions draws its cursor, copies and keeps history. */
@@ -482,20 +545,14 @@ export function normalizeTerminalPreferences(
   };
 }
 
-/**
- * Where a dictation started over another app ended up: typed into that app,
- * or put on the clipboard because the app could no longer take it.
- */
-export type HostDictationOutcome = 'typed' | 'copied';
-
-export const MAX_DICTATION_TEXT_LENGTH = 10_000;
-
 export const HOST_SHORTCUT_PREFERENCE_KEYS: Record<HostShortcutKey, keyof HostPreferences> = {
   quickAsk: 'quickAskShortcut',
   newChat: 'newChatShortcut',
   screenshot: 'screenshotShortcut',
   windowShot: 'windowShotShortcut',
   voice: 'voiceShortcut',
+  voiceNewChat: 'voiceNewChatShortcut',
+  pasteLast: 'pasteLastShortcut',
   stop: 'stopShortcut',
 };
 
@@ -589,6 +646,8 @@ export interface HostUpdateAvailability {
   metadataError?: string;
   readyToInstall?: boolean;
   downloading?: boolean;
+  /** The shell downloads this version later, because macOS says to spare the network it is on. */
+  waitingForNetwork?: boolean;
   /** ISO timestamp of the shell's most recent check, scheduled or asked for. */
   checkedAt?: string;
   /**
@@ -783,13 +842,10 @@ export interface HostBridge {
    * Shells that predate the outcome resolve with nothing.
    */
   restartToUpdate?(): Promise<HostRestartOutcome | void>;
-  /**
-   * Present only in the dictation bar the shell opens over another app. The
-   * shell types the text into the app that was in front when the shortcut was
-   * pressed, and accepts it once per press.
-   */
-  finishDictation?(text: string): Promise<HostDictationOutcome>;
-  cancelDictation?(): Promise<void>;
+  /** Present only in a shell with Quick Write: what its settings page needs. */
+  readonly quickWrite?: HostQuickWriteSettings;
+  /** Present only in the window the shell opens over another app for Quick Write. */
+  readonly quickWritePanel?: HostQuickWritePanel;
   /**
    * Present only in a shell that draws its own window history controls in the
    * page. A browser has its own, and an older shell lacks it, so the page draws

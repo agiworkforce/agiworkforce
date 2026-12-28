@@ -1,6 +1,6 @@
 # agiworkforce UI/UX gap tracker
 
-<!-- ui-gaps-csv-sha256: d723fb414b7e5e09e127857110bd2130aa58732a4135c0f933295a36621971dd -->
+<!-- ui-gaps-csv-sha256: 715fd42c222ff40a2ad095d66cdcbf4ee924d65e8c2d462a718b539495e9f072 -->
 
 > Canonical comparison tracker normalized from the ChatGPT, Codex, and Claude UI/UX audit.
 > `audit/registers/ui-gaps.csv` is the source of truth; this document is generated with
@@ -21,7 +21,7 @@ record through `mergedFrom`, combined evidence, and both reference screenshots.
 ## Current snapshot
 
 - 344 normalized gaps: 11 P0, 126 P1, 164 P2, 43 P3.
-- Unresolved: 0 P0, 51 P1, 103 P2, 34 P3.
+- Unresolved: 0 P0, 50 P1, 103 P2, 34 P3.
 
 | Surface          | Gaps |
 | ---------------- | ---: |
@@ -33,11 +33,11 @@ record through `mergedFrom`, combined evidence, and both reference screenshots.
 
 | Status      | Gaps |
 | ----------- | ---: |
-| Open        |  177 |
+| Open        |  176 |
 | In Progress |   11 |
 | Blocked     |    0 |
 | Deferred    |    0 |
-| Done        |  128 |
+| Done        |  129 |
 | Not Planned |   28 |
 
 ## P0
@@ -2143,24 +2143,24 @@ Not planned while both purposes are absent. Keep privacy text explicit that mode
 
 - `claude_reference/142-claude-desktop-settings-privacy-data-controls-export-sharing.png`
 
-### GAP-093, A dictation dictionary is declined until transcription providers support a shared bias contract
+### GAP-093, Words to recognize: names and terms the person saves for dictation
 
-- **Status:** Open
-- **Owner:** transcription-bias-contract
+- **Status:** Done
+- **Owner:** Desktop
 - **Surface/type:** desktop · missing-control
 - **Reference:** Codex · macOS desktop · Settings > Voice, Dictation dictionary
 
 **Gap**
 
-Desktop supports multiple transcription paths with different vocabulary-bias mechanisms. Saving words without feeding every active provider and the correction pass would create a control that appears effective but is silently ignored.
+Desktop supports multiple transcription paths with different vocabulary-bias mechanisms. The gap was declined while saved words could not reach every path. Quick Write in the public Electron app keeps one list and uses it where every path passes through (D-2026-12-26-06).
 
 **Evidence**
 
-VoiceSettings configures provider, local Whisper models, and post-processing, but current request adapters expose no normalized phrase-list or initial-prompt field and no capability metadata for providers that cannot bias recognition.
+Read in code 2026-12-26, implemented and tested, not seen running. QuickWriteWords.tsx edits the list (up to 200 words of 60 characters, kept in the shell settings); the newest 60 go with each clean-up or writing request (packages/contracts/local-runtime/src/quick-write.ts) and with cloud transcription, in the field the catalog records for the model (transcriptionKeywordsField, apps/web/app/api/llm/v1/audio/transcriptions/route.ts); spellSavedWords in quick-write-view.ts restores the spelling on every path. Tests: QuickWriteSettings.test.tsx, QuickWritePanel.test.tsx, transcriptions/route.test.ts. On-device speech and the message box are CAP-111.
 
 **Suggested fix**
 
-Not planned until a typed vocabulary contract defines normalization, limits, per-provider adapters, unsupported-provider disclosure, local storage privacy, deletion, and transcription tests.
+None. What the list does not reach is CAP-111.
 
 **Reference screenshot(s)**
 
@@ -5342,24 +5342,24 @@ Add a Profile tab to desktop settings reusing the Reflect recap endpoint: identi
 
 - `chatgpt_reference/093-codex-macos-settings-profile-stats-activity-plugins.png`
 
-### GAP-232, No user-assignable shortcut slots for custom commands or workflows
+### GAP-232, The saved dictation list leaves out words no model cleaned
 
 - **Status:** Open
-- **Owner:** Unassigned
+- **Owner:** Desktop
 - **Surface/type:** desktop · missing-control
 - **Reference:** Codex · macOS desktop · Settings > Voice, Dictation hotkeys
 
 **Gap**
 
-DATA QUALITY NOTE (2026-08-21): this row's title ('No user-assignable shortcut slots for custom commands or workflows') does not match its own detail text below, which is entirely about dictation hotkey modes -- it duplicates GAP-246 and appears to be a copy/merge error in the registry, not a distinct gap. Original detail, preserved: The reference separates 'Hold-to-dictate hotkey' (hold anywhere on desktop to dictate at the cursor) from 'Toggle dictation hotkey' (press once to start, again to stop), adds a 'Keep dictation bar visible' reminder toggle, and provides a 'Recent dictations' card so transcribed text can be recovered when it lands somewhere unexpected. agiworkforce exposes a single hotkey from a fixed Select whose help text is hold-only, and keeps no dictation history.
+Retitled 2026-12-26: the old title named shortcut slots for custom commands, which this row never described. The reference separates 'Hold-to-dictate hotkey' (hold anywhere on desktop to dictate at the cursor) from 'Toggle dictation hotkey' (press once to start, again to stop), adds a 'Keep dictation bar visible' reminder toggle, and provides a 'Recent dictations' card so transcribed text can be recovered when it lands somewhere unexpected.
 
 **Evidence**
 
-Re-verified 2026-08-21 (content matches GAP-246, see that row): apps/desktop/src/features/settings/VoiceSettings.tsx lines ~251-265 (single 'Dictation Hotkey' Select, 'Hold this key to record -- release to transcribe.'); grepped 'recent dictation|recentDictation|transcript history' across apps -- no match. Treat as a duplicate of GAP-246 pending a registry cleanup that fixes the title/detail mismatch.
+Read in code 2026-12-26 in the public Electron app on macOS, implemented and tested; holding was seen once in the running app, the list was not. Met: the held Dictate key (apps/desktop/electron/quickWrite/gestures.ts) and the start and stop shortcut (toggle in quickWrite/service.ts) are separate settings, and QuickWriteListDialog.tsx shows, copies, deletes and exports up to 500 entries. Not met: a dictation no model cleaned (clean-up off, fewer than four words, or clean-up failed) is not in the list (keep in quickWrite/session.ts); when it could not be typed it is only on the clipboard. There is also no toggle to keep the bar visible, because the panel opens with each press. The keys come from fixed lists, which is GAP-246.
 
 **Suggested fix**
 
-Split the setting into holdToDictateHotkey and toggleDictationHotkey (both unassignable), implement toggle mode in the dictation controller, and persist the last N transcripts in a Recent dictations list with copy/re-insert actions.
+Keep an uncleaned dictation in the list too, at least when it was copied instead of typed.
 
 **Reference screenshot(s)**
 
@@ -5664,7 +5664,7 @@ Add a conversation overflow-menu group + shortcut actions that copy (a) the chat
 
 - `chatgpt_reference/106-codex-macos-settings-keyboard-shortcuts-composer-model-picker-copy-actions.png`
 
-### GAP-246, Dictation hotkey is hold-only and picked from a fixed list, no toggle-dictation mode
+### GAP-246, Dictation keys come from fixed lists and cannot be recorded freely
 
 - **Status:** Open
 - **Owner:** Unassigned
@@ -5673,15 +5673,15 @@ Add a conversation overflow-menu group + shortcut actions that copy (a) the chat
 
 **Gap**
 
-Reference exposes two separate system-wide hotkeys: 'Hold-to-dictate' and 'Toggle dictation hotkey' (press once to start, again to stop), both freely rebindable from the shortcuts screen. agiworkforce only offers a hold-to-record hotkey chosen from a preset Select, with copy that hard-codes the hold behaviour.
+Reference exposes two separate system-wide hotkeys, 'Hold-to-dictate' and 'Toggle dictation hotkey' (press once to start, again to stop), both freely rebindable from the shortcuts screen. The public Electron app has both on macOS, but each is chosen from a fixed list: four keys to hold for dictation and three chords for start and stop. The retained Tauri build has a hold-to-record hotkey from a preset Select only.
 
 **Evidence**
 
-Re-verified 2026-08-21, line numbers hold: apps/desktop/src/features/settings/VoiceSettings.tsx lines ~251-265 (HOTKEY_OPTIONS Select + 'Hold this key to record -- release to transcribe.'), features/voice/VoiceMode.tsx (spacebar push-to-talk only). Conclusion unchanged.
+Read in code 2026-12-26: QUICK_WRITE_CHORD_CHOICES in packages/contracts/local-runtime/src/quick-write.ts (right-hand modifiers and Fn only, because a key held to talk must do nothing by itself in the app it is held over) and HOST_SHORTCUT_CHOICES.voice in packages/contracts/local-runtime/src/host-bridge.ts. The settings page may only choose from them. The Tauri build: HOTKEY_OPTIONS in apps/desktop/src/features/settings/VoiceSettings.tsx.
 
 **Suggested fix**
 
-Add a 'Dictation mode' segmented control (Hold / Toggle) plus a second rebindable toggle-dictation combo, register both through shortcutStore so they work desktop-wide, and mirror both rows in the Keyboard Shortcuts list.
+Let a person record their own start and stop chord in a native control, so a page still cannot register an arbitrary system key. Keep the held keys to the list.
 
 **Reference screenshot(s)**
 

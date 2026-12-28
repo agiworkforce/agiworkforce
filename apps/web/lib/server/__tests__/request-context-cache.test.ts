@@ -174,8 +174,27 @@ describe('request-context-cache, active organization', () => {
     expect(redis.set).toHaveBeenCalledWith(
       'req-ctx:v1:active-org:user-1',
       { organizationId: 'org-1' },
+      { ex: REQUEST_CONTEXT_CACHE_TTL_SECONDS, nx: true },
+    );
+  });
+
+  it('replaces the entry with a published switch, and survives a store that fails', async () => {
+    const redis = fakeRedis();
+    mocks.getKeyValueStore.mockReturnValue(asKeyValueStore(redis));
+
+    const { publishActiveOrganizationId, REQUEST_CONTEXT_CACHE_TTL_SECONDS } =
+      await import('../request-context-cache');
+    await publishActiveOrganizationId('user-1', 'org-2');
+
+    expect(redis.set).toHaveBeenCalledWith(
+      'req-ctx:v1:active-org:user-1',
+      { organizationId: 'org-2' },
       { ex: REQUEST_CONTEXT_CACHE_TTL_SECONDS },
     );
+    redis.set.mockRejectedValue(new Error('write failed'));
+    await expect(publishActiveOrganizationId('user-1', null)).resolves.toBeUndefined();
+    mocks.getKeyValueStore.mockReturnValue(null);
+    await expect(publishActiveOrganizationId('user-1', null)).resolves.toBeUndefined();
   });
 
   it('deletes the cached entry on invalidation', async () => {
@@ -225,6 +244,15 @@ describe('request-context-cache, first-token path cost', () => {
     await expect(getCachedAccountStatus('user-1')).resolves.toBeUndefined();
     expect(Date.now() - startedAt).toBeLessThan(resolveRequestPathRedisReadTimeoutMs() * 4);
     settleRead?.({ status: 'active' });
+  });
+
+  it('does not hold a switch up for a store that never answers', async () => {
+    const redis = fakeRedis();
+    redis.set.mockReturnValue(new Promise(() => undefined));
+    mocks.getKeyValueStore.mockReturnValue(asKeyValueStore(redis));
+
+    const { publishActiveOrganizationId } = await import('../request-context-cache');
+    await expect(publishActiveOrganizationId('user-1', 'org-1')).resolves.toBeUndefined();
   });
 
   it('returns from a write before the round trip completes', async () => {

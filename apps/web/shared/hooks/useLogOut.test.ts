@@ -1,15 +1,31 @@
 import { renderHook } from '@testing-library/react';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ error: vi.fn(), loading: vi.fn(), dismiss: vi.fn() }));
 
 vi.mock('sonner', () => ({ toast: mocks }));
 
 import { SessionNotEndedError, type LateAnswer } from '@/lib/identity/end-session';
+import { notePageLoggedOut } from '@shared/stores/page-account';
 import { logOutFailedMessage, useLogOut } from './useLogOut';
 
 const logout = vi.fn(async (): Promise<void> => undefined);
 const logOut = () => renderHook(() => useLogOut(logout)).result.current();
+
+function signIn(sid: string) {
+  document.cookie = '__client_uat=1787000000; path=/';
+  document.cookie = `__session=h.${btoa(JSON.stringify({ sub: 'u1', sid }))}.s; path=/`;
+}
+
+function signOutCookies() {
+  for (const name of ['__client_uat', '__session']) document.cookie = `${name}=; Max-Age=0; path=/`;
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+  signOutCookies();
+  window.history.replaceState({}, '', '/');
+});
 
 beforeEach(async () => {
   vi.resetAllMocks();
@@ -100,5 +116,65 @@ it('says that a slow log out is under way, and nothing of a quick one', async ()
   end();
   await Promise.all(presses);
   expect(mocks.dismiss).toHaveBeenCalledExactlyOnceWith('progress');
-  vi.useRealTimers();
+});
+
+it('stops saying so once the page says it itself, though the next one has the same address', async () => {
+  vi.useFakeTimers();
+  mocks.loading.mockReturnValue('progress');
+  let cleared: () => void = () => undefined;
+  logout.mockImplementationOnce(async () => {
+    notePageLoggedOut();
+    await new Promise<void>((resolve) => (cleared = resolve));
+  });
+  const press = logOut();
+  await vi.advanceTimersByTimeAsync(5_000);
+  cleared();
+  await press;
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(mocks.loading).not.toHaveBeenCalled();
+});
+
+it('says nothing on the page after a quick log out from the home page', async () => {
+  vi.useFakeTimers();
+  await logOut();
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(mocks.loading).not.toHaveBeenCalled();
+});
+
+it('stops saying so when the log out failed, or somebody else is signed in by then', async () => {
+  vi.useFakeTimers();
+  mocks.loading.mockReturnValue('progress');
+  const slow = (end: () => void) =>
+    new Promise<void>((resolve) => setTimeout(resolve, 2_000)).then(end);
+  logout.mockImplementationOnce(() =>
+    slow(() => {
+      throw new Error('refused');
+    }),
+  );
+  let pressed = logOut();
+  await vi.advanceTimersByTimeAsync(2_100);
+  await pressed;
+  expect(mocks.dismiss).toHaveBeenCalledExactlyOnceWith('progress');
+
+  mocks.dismiss.mockClear();
+  logout.mockImplementationOnce(() => slow(() => signIn('session-b')));
+  pressed = logOut();
+  await vi.advanceTimersByTimeAsync(2_100);
+  await pressed;
+  expect(mocks.dismiss).toHaveBeenCalledWith('progress');
+});
+
+it.each([
+  ['another tab ended the session', signOutCookies],
+  ['somebody else has signed in', () => signIn('session-b')],
+])('takes the failure off the page once %s', async (_, happens) => {
+  signIn('session-a');
+  logout.mockRejectedValueOnce(new Error('unreachable'));
+  await logOut();
+  window.dispatchEvent(new Event('focus'));
+  expect(mocks.dismiss).not.toHaveBeenCalled();
+
+  happens();
+  window.dispatchEvent(new Event('focus'));
+  expect(mocks.dismiss).toHaveBeenCalledExactlyOnceWith('notice-1');
 });

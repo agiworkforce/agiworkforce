@@ -1,5 +1,6 @@
 'use client';
 
+import { createContext, useContext } from 'react';
 import { useCloudSettingsSyncStatus } from '@/features/settings/lib/cloud-settings-sync-status';
 import { httpStatusMessage } from '@/lib/user-error-message';
 import { SignInAgain } from './SignInAgain';
@@ -10,9 +11,28 @@ export const SETTINGS_SELECT_CLASS =
 /** Rows under one another with a hairline between them. */
 export const SETTINGS_ROWS_CLASS = 'flex flex-col divide-y divide-border *:py-4';
 
+const NoticeHeldContext = createContext(false);
+
+/**
+ * Holds the notice in view at the foot of a pane that stacks several parts. A choice may stand far
+ * from the top of its part, so the parts leave the notice to the pane.
+ */
+export function PreferenceSyncNoticeHolder({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <NoticeHeldContext.Provider value>{children}</NoticeHeldContext.Provider>
+      {/* The pane's own bottom space is taken back, or rows would show below the notice. */}
+      <div className="sticky -bottom-5 z-[var(--z-control)] bg-background py-3 empty:hidden sm:-bottom-6 roomy:-bottom-8">
+        <PreferenceSyncNotice />
+      </div>
+    </>
+  );
+}
+
 export function PreferenceSyncNotice() {
+  const held = useContext(NoticeHeldContext);
   const { error, retry } = useCloudSettingsSyncStatus();
-  if (!error) return null;
+  if (held || !error) return null;
   // Signing in again clears this browser, and sending again cannot work before it.
   const ended = httpStatusMessage(401);
   const resend = ended !== null && error.includes(ended) ? null : retry;

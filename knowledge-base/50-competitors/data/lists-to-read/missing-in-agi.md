@@ -751,7 +751,7 @@ our Local mode is left out, and anything off by your own decision is not listed.
 - W470 **Screen and video sharing in voice** [ChatGPT]: Voice takes the microphone and attachments only;
 - W471 **Voice with custom GPTs or agents** [ChatGPT]: Voice session context carries project and memory, not a chosen custom agent.
 
-## Desktop: all 162 missing
+## Desktop: all 160 missing
 
 ### Account and sign-in (1)
 - D1 **Finish setup card after import for connections that need authorization** [ChatGPT]: No import exists to leave work half done;
@@ -960,9 +960,7 @@ our Local mode is left out, and anything off by your own decision is not listed.
 - D156 **Run an endpoint security (EDR) sensor inside the desktop agent sandbox** [Claude]: Our desktop agent does not run in a managed virtual machine, so no sensor can be placed inside it.
 - D157 **Wallet payments need biometric approval on every payment** [ChatGPT]: We have no assistant wallet or payments feature.
 
-### Voice (5)
-- D158 **Dictation cleanup and custom dictionary** [ChatGPT]: Dictation inserts the transcript as heard and has no personal word list or cleanup setting.
-- D159 **Live dictation: text appears as you speak, no time limit** [ChatGPT]: The desktop dictation bar records and then transcribes, and ends after 10 minutes;
+### Voice (3)
 - D160 **Meeting recorder with summary canvas, speaker labels and calendar join** [ChatGPT]: There is no meeting or voice-note recorder;
 - D161 **Screen context: voice sees your front window on request** [ChatGPT]: Live voice cannot capture your screen or front window;
 - D162 **Voice works while using other apps (Work with Apps)** [ChatGPT]: Voice has no link to other apps' windows;

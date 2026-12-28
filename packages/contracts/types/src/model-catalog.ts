@@ -757,6 +757,12 @@ export interface ModelMetadata {
    * where it replaced the singular `language`. The two may not be sent together.
    */
   transcriptionLanguageField?: 'language' | 'languages';
+  /**
+   * The form field a speech-to-text model takes expected words in: `keywords`
+   * as a list, or `prompt` as text that names them. Absent, it takes neither
+   * and nothing is sent.
+   */
+  transcriptionKeywordsField?: 'prompt' | 'keywords';
   imageApi?: 'gemini' | 'imagen' | 'openai' | 'stability';
   imageOutputMimeType?: 'image/jpeg' | 'image/png' | 'image/webp';
   /**

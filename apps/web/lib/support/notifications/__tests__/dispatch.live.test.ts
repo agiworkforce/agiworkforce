@@ -33,6 +33,7 @@ vi.mock('@/lib/support/handoff/resend-client', async (importOriginal) => ({
 const RUN = randomUUID().slice(0, 8);
 const CUSTOMER = `alert_live_customer_${RUN}`;
 const STAFF = `alert_live_staff_${RUN}`;
+const VISITOR = `anon-alert-live-${RUN}`;
 const SECRET_WORDS = 'zebra invoice 90210';
 
 async function modules() {
@@ -60,12 +61,16 @@ async function alerts(ticketId: string): Promise<AlertRow[]> {
   );
 }
 
-async function customerSays(conversationId: string, body: string): Promise<void> {
+async function customerSays(
+  conversationId: string,
+  body: string,
+  ownerSessionKey = CUSTOMER,
+): Promise<void> {
   const { store, cases } = await modules();
   await db.transaction(async (tx) => {
     const sent = await store.appendCustomerMessage(tx, {
       conversationId,
-      ownerSessionKey: CUSTOMER,
+      ownerSessionKey,
       clientMessageId: `msg-${randomUUID().slice(0, 12)}`,
       body,
     });
@@ -77,23 +82,26 @@ async function customerSays(conversationId: string, body: string): Promise<void>
   });
 }
 
-async function openCase(): Promise<{ conversationId: string; ticketId: string }> {
+async function openCase(
+  account: string | null = CUSTOMER,
+): Promise<{ conversationId: string; ticketId: string }> {
   const { store, cases } = await modules();
+  const ownerSessionKey = account ?? VISITOR;
   const { conversationId } = await store.createConversation(db, {
-    ownerSessionKey: CUSTOMER,
-    ownerUserId: CUSTOMER,
+    ownerSessionKey,
+    ownerUserId: account,
     clientConversationId: null,
     surface: 'app',
     productSurface: 'web',
     pagePath: '/settings',
   });
-  await customerSays(conversationId, SECRET_WORDS);
+  await customerSays(conversationId, SECRET_WORDS, ownerSessionKey);
   const { ticketId } = await db.transaction((tx) =>
     cases.openOrReopenCase(tx, {
       conversationId,
       escalationReason: 'user_requested',
       category: 'billing',
-      actor: { kind: 'customer', userId: CUSTOMER },
+      actor: { kind: 'customer', userId: account },
     }),
   );
   return { conversationId, ticketId };
@@ -142,12 +150,13 @@ describe.skipIf(!connectionString)(
       if (!db) return;
       await db.execute(
         `delete from public.support_tickets where handoff_session_id in (
-           select id from public.support_handoff_sessions where owner_session_key = $1)`,
-        [CUSTOMER],
+           select id from public.support_handoff_sessions where owner_session_key = any($1::text[]))`,
+        [[CUSTOMER, VISITOR]],
       );
-      await db.execute(`delete from public.support_handoff_sessions where owner_session_key = $1`, [
-        CUSTOMER,
-      ]);
+      await db.execute(
+        `delete from public.support_handoff_sessions where owner_session_key = any($1::text[])`,
+        [[CUSTOMER, VISITOR]],
+      );
       await db.execute(`delete from public.profiles where id = any($1::text[])`, [
         [CUSTOMER, STAFF],
       ]);
@@ -179,6 +188,25 @@ describe.skipIf(!connectionString)(
       expect(sent).toHaveLength(3);
       expect(sent.filter((message) => message.includes('Customer waiting'))).toHaveLength(2);
       for (const message of sent) expect(message).not.toContain('zebra');
+    });
+
+    it('never calls a visitor without an account a customer', async () => {
+      const { dispatch } = await modules();
+      const { conversationId, ticketId } = await openCase(null);
+      await staffReplies(ticketId, 'awaiting_customer');
+      await customerSays(conversationId, 'Still broken.', VISITOR);
+      const queued = await alerts(ticketId);
+      expect(queued.map((row) => row.event_type)).toEqual([
+        'staff_case_opened',
+        'staff_customer_waiting',
+      ]);
+      await dispatch.dispatchSupportNotifications(db, { ids: queued.map((row) => row.id) });
+      expect(email.send).toHaveBeenCalledTimes(2);
+      for (const [message] of email.send.mock.calls as [Record<string, string>][]) {
+        expect(`${message['subject']} ${message['text']} ${message['html']}`).not.toMatch(
+          /customer/i,
+        );
+      }
     });
 
     it('alerts when a finished case is reopened by writing and when a person is asked for again', async () => {

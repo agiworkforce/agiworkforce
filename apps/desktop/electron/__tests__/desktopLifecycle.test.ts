@@ -1,5 +1,5 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -64,7 +64,9 @@ vi.mock('electron', () => {
       setZoomLevel: vi.fn(),
       getZoomFactor: () => zoomFactor,
       focus: vi.fn(),
-      executeJavaScript: vi.fn(async () => unsavedWindows.has(this.id)),
+      executeJavaScript: vi.fn(
+        async (script: string) => script.includes('beforeunload') && unsavedWindows.has(this.id),
+      ),
     };
     constructor(public options: unknown) {
       createdWindows.push(this);
@@ -98,6 +100,7 @@ vi.mock('electron', () => {
     setPermissionRequestHandler: vi.fn(),
     setPermissionCheckHandler: vi.fn(),
     setDisplayMediaRequestHandler: vi.fn(),
+    on: vi.fn(),
     clearCache: vi.fn(async () => undefined),
     clearCodeCaches: vi.fn(async () => undefined),
     clearStorageData: vi.fn(async () => undefined),
@@ -125,7 +128,15 @@ vi.mock('electron', () => {
       setLoginItemSettings: vi.fn(),
       setBadgeCount: vi.fn(),
       relaunch: vi.fn(),
-      on: vi.fn((event: string, listener: Listener) => appHandlers.set(event, listener)),
+      // Quick Write listens for a focused window too, so one event has several listeners.
+      on: vi.fn((event: string, listener: Listener) => {
+        const earlier = appHandlers.get(event);
+        appHandlers.set(event, (...args) => {
+          earlier?.(...args);
+          listener(...args);
+        });
+      }),
+      removeListener: vi.fn(),
       whenReady: () => Promise.resolve(),
       isReady: () => true,
       getVersion: () => '1.2.0',
@@ -165,6 +176,7 @@ vi.mock('electron', () => {
 let preferences = { showInMenuBar: true };
 
 let downloadedVersion: string | null = null;
+let updateWaits = false;
 let updaterFails: () => void = () => undefined;
 const installDownloadedUpdate = vi.fn(() => downloadedVersion !== null);
 vi.mock('../desktopAutoUpdate', async (importOriginal) => ({
@@ -172,10 +184,24 @@ vi.mock('../desktopAutoUpdate', async (importOriginal) => ({
   downloadedUpdate: () => downloadedVersion,
   autoUpdateState: () => (downloadedVersion !== null ? 'ready' : 'idle'),
   installDownloadedUpdate,
+  autoUpdateWaiting: () => updateWaits,
   startAutoUpdate: (_architecture: string, _onReady: () => void, onError: () => void) => {
     updaterFails = onError;
   },
 }));
+
+const applyQuickWrite = vi.fn(async () => undefined);
+type QuickWriteServiceModule = typeof import('../quickWrite/service');
+vi.mock('../quickWrite/service', async (importOriginal) => {
+  const actual = await importOriginal<QuickWriteServiceModule>();
+  return {
+    ...actual,
+    createQuickWriteService: (deps: Parameters<typeof actual.createQuickWriteService>[0]) => ({
+      ...actual.createQuickWriteService(deps),
+      apply: applyQuickWrite,
+    }),
+  };
+});
 
 const showLoadingOverlay = vi.fn(() => vi.fn());
 vi.mock('../loadingOverlay', () => ({ showLoadingOverlay }));
@@ -228,6 +254,8 @@ vi.mock('../tray', async (importOriginal) => ({
 }));
 
 let shortcutHandlers: Record<string, () => void> | null = null;
+let aShortcutCameBack = false;
+const retryTakenShortcuts = vi.fn(() => aShortcutCameBack);
 vi.mock('../shortcuts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   registerGarnishShortcuts: vi.fn((handlers: Record<string, () => void>) => {
@@ -236,6 +264,7 @@ vi.mock('../shortcuts', async (importOriginal) => ({
   }),
   unregisterGarnishShortcuts: vi.fn(),
   shortcutRegistrations: () => [],
+  retryTakenShortcuts: () => retryTakenShortcuts(),
 }));
 
 let emitSessionEvent: ((rootId: string, event: DeveloperSessionEvent) => void) | null = null;
@@ -351,9 +380,11 @@ vi.mock('../screenshot', async (importOriginal) => ({
   captureToChat: vi.fn(),
   captureWindowToChat: vi.fn(),
 }));
+const dictateNewChat = vi.fn(async (_main: unknown, _open: () => Promise<unknown>) => undefined);
 vi.mock('../voiceDictation', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   toggleGlobalDictation: vi.fn(),
+  dictateNewChat: (main: unknown, open: () => Promise<unknown>) => dictateNewChat(main, open),
 }));
 vi.mock('../windowPolicy', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -376,6 +407,9 @@ await import('../main');
 await new Promise((resolve) => setTimeout(resolve, 0));
 const electron = await import('electron');
 const startupAboutCalls = [...vi.mocked(electron.app.setAboutPanelOptions).mock.calls];
+const startupPowerCalls = [...vi.mocked(electron.powerMonitor.on).mock.calls] as unknown as Array<
+  [string, Listener]
+>;
 const startupMessageBoxCalls = [...vi.mocked(electron.dialog.showMessageBox).mock.calls];
 const startupMoveCalls = [...vi.mocked(electron.app.moveToApplicationsFolder).mock.calls];
 const showMessageBox = vi.mocked(electron.dialog.showMessageBox);
@@ -1057,6 +1091,71 @@ describe('closing the last window', () => {
   });
 });
 
+describe('shortcuts another app held', () => {
+  const monitored = (event: string): Listener | undefined =>
+    startupPowerCalls.find(([name]) => name === event)?.[1];
+
+  it.each([
+    ['the computer wakes', () => monitored('resume')],
+    ['the screen is unlocked', () => monitored('unlock-screen')],
+    ['a window of the app is focused', () => appHandlers.get('browser-window-focus')],
+  ])('are asked for again when %s, and the tray follows only a change', (_moment, listener) => {
+    retryTakenShortcuts.mockClear();
+    refreshTrayMenu.mockClear();
+    aShortcutCameBack = false;
+    const run = listener();
+    expect(run).toBeDefined();
+
+    run?.();
+    expect(retryTakenShortcuts).toHaveBeenCalledTimes(1);
+    expect(refreshTrayMenu).not.toHaveBeenCalled();
+
+    aShortcutCameBack = true;
+    run?.();
+    expect(refreshTrayMenu).toHaveBeenCalledTimes(1);
+    aShortcutCameBack = false;
+  });
+});
+
+describe('the shortcut that dictates a new chat', () => {
+  it('starts in the main window on a new chat', async () => {
+    shortcutHandlers?.['onVoiceNewChat']?.();
+
+    expect(dictateNewChat).toHaveBeenCalledTimes(1);
+    const [, openNewChat] = dictateNewChat.mock.calls[0] ?? [];
+    loadedUrls.length = 0;
+    pageUrl = 'https://agiworkforce.com/chat/held-1';
+    try {
+      expect(await openNewChat?.()).toBe(createdWindows[0]);
+    } finally {
+      pageUrl = 'https://agiworkforce.com/chat';
+    }
+    expect(createdWindows[0]?.show).toHaveBeenCalled();
+  });
+
+  it('keeps an untouched new chat as it is, unless Settings lies over it', async () => {
+    shortcutHandlers?.['onVoiceNewChat']?.();
+    const openNewChat = dictateNewChat.mock.calls.at(-1)?.[1];
+    const page = createdWindows[0] as unknown as {
+      webContents: { executeJavaScript: ReturnType<typeof vi.fn> };
+    };
+    const before = loading;
+    loading = false;
+    try {
+      await openNewChat?.();
+      loadedUrls.length = 0;
+      await openNewChat?.();
+      expect(loadedUrls).toEqual([]);
+
+      page.webContents.executeJavaScript.mockResolvedValueOnce(true);
+      await openNewChat?.();
+      expect(loadedUrls).toEqual(['https://agiworkforce.com/chat']);
+    } finally {
+      loading = before;
+    }
+  });
+});
+
 describe('stopping agents', () => {
   beforeEach(() => {
     showMessageBox.mockReset();
@@ -1549,6 +1648,35 @@ describe('the update buttons', () => {
     }
   });
 
+  it('says that a newer version waits for another network, and not once it is downloaded', async () => {
+    const check = ipcHandlers.get(ELECTRON_IPC_CHANNELS.checkUpdate);
+    if (!check) throw new Error('the update channel was never registered');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          version: '1.4.0',
+          platforms: { mac: true },
+          architectures: { arm64: true, x64: true },
+        }),
+      ),
+    );
+    updateWaits = true;
+    try {
+      await expect(check(trustedCaller())).resolves.toMatchObject({
+        available: true,
+        downloading: false,
+        waitingForNetwork: true,
+      });
+      downloadedVersion = '1.4.0';
+      expect(await check(trustedCaller())).not.toHaveProperty('waitingForNetwork');
+    } finally {
+      updateWaits = false;
+      downloadedVersion = null;
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each(['1.3.0', ''])('keeps staged %s restartable when metadata fails', async (version) => {
     const check = ipcHandlers.get(ELECTRON_IPC_CHANNELS.checkUpdate);
     if (!check) throw new Error('the update channel was never registered');
@@ -1838,28 +1966,88 @@ describe('the update buttons', () => {
 });
 
 describe('menu commands with a second window open', () => {
-  it('opens New Chat and Settings in the window in front, not the first one', () => {
-    menuActions().newWindow();
-    const [first, second] = createdWindows as unknown as Array<{
-      loadURL: ReturnType<typeof vi.fn>;
-    }>;
-    if (!first || !second) throw new Error('the second window was never made');
-    vi.mocked(electron.BrowserWindow.getFocusedWindow).mockReturnValue(second as never);
-    first.loadURL.mockClear();
-    second.loadURL.mockClear();
+  type Shown = {
+    loadURL: ReturnType<typeof vi.fn>;
+    webContents: { executeJavaScript: ReturnType<typeof vi.fn> };
+  };
+  let first: Shown;
+  let inFront: Shown;
+  let committed: Listener;
 
+  beforeEach(() => {
+    const earlier = windowHandlers.get('did-navigate')?.length ?? 0;
+    menuActions().newWindow();
+    committed = windowHandlers.get('did-navigate')![earlier]!;
+    const windows = createdWindows as unknown as Shown[];
+    first = windows[0]!;
+    inFront = windows.at(-1)!;
+    vi.mocked(electron.BrowserWindow.getFocusedWindow).mockReturnValue(inFront as never);
+    first.loadURL.mockClear();
+    inFront.loadURL.mockClear();
+  });
+  afterEach(() => {
+    vi.mocked(electron.BrowserWindow.getFocusedWindow).mockReturnValue(null);
+  });
+
+  it('opens New Chat and Settings in the window in front, not the first one', async () => {
     menuActions().newChat();
     menuActions().openSettings();
+    await settle();
 
-    expect(second.loadURL.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual([
+    expect(inFront.loadURL.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual([
       '/chat',
       '/settings',
     ]);
     expect(first.loadURL).not.toHaveBeenCalled();
-    vi.mocked(electron.BrowserWindow.getFocusedWindow).mockReturnValue(null);
+  });
+
+  it('opens Settings over the page in the window, and loads none for it', async () => {
+    inFront.webContents.executeJavaScript.mockResolvedValueOnce(true);
+    menuActions().openSettings();
+    await settle();
+    expect(inFront.loadURL).not.toHaveBeenCalled();
+  });
+
+  it('loads Settings where no page of the product is shown, such as the sign-in screen', async () => {
+    inFront.webContents.executeJavaScript.mockClear();
+    pageUrl = 'data:text/html,';
+    try {
+      menuActions().openSettings();
+      await settle();
+    } finally {
+      pageUrl = 'https://agiworkforce.com/chat';
+    }
+    expect(inFront.webContents.executeJavaScript).not.toHaveBeenCalled();
+    expect(inFront.loadURL.mock.calls).toEqual([['https://agiworkforce.com/settings']]);
+  });
+
+  it('keeps the chat that a screen would try again, and opens Settings over it', async () => {
+    const chat = 'https://agiworkforce.com/chat/abc?tab=files';
+    const failLoad = windowHandlers.get('did-fail-load')!.at(-1)!;
+    pageUrl = 'data:text/html,';
+    try {
+      failLoad({}, -102, '', chat, true);
+      inFront.loadURL.mockClear();
+      menuActions().openSettings();
+      await settle();
+      expect(inFront.loadURL.mock.calls).toEqual([[`${chat}#settings/general`]]);
+
+      failLoad({}, -102, '', `${chat}#settings/general`, true);
+      const screen = decodeURIComponent(String(inFront.loadURL.mock.calls.at(-1)?.[0]));
+      expect(screen).toContain(`data-retry-url="${chat}#settings/general"`);
+    } finally {
+      pageUrl = 'https://agiworkforce.com/chat';
+      committed({}, pageUrl, 200);
+    }
+
+    inFront.loadURL.mockClear();
+    menuActions().openSettings();
+    await settle();
+    expect(inFront.loadURL.mock.calls).toEqual([['https://agiworkforce.com/settings']]);
   });
 
   it('uses the main window when the command comes from outside the app', () => {
+    vi.mocked(electron.BrowserWindow.getFocusedWindow).mockReturnValue(null);
     const [first] = createdWindows as unknown as Array<{ loadURL: ReturnType<typeof vi.fn> }>;
     if (!first) throw new Error('no main window');
     first.loadURL.mockClear();
@@ -2071,6 +2259,22 @@ describe('the account of the app changing while a chat uses this computer', () =
   });
 });
 
+describe('what the app has under way on this computer', () => {
+  it('is kept in its own folder, and a quit leaves none of it marked as running', async () => {
+    const { runDeviceStep } = await import('../runtime/deviceStepRuns');
+    const kept = () => readFileSync(path.join(userData, 'device-work.json'), 'utf8');
+    void runDeviceStep(
+      { stepId: 'run-9:call_1', command: 'shell_run', startedBefore: false },
+      () => {
+        expect(JSON.parse(kept())).toContainEqual(['run-9:call_1', 'working']);
+        return new Promise(() => undefined);
+      },
+    );
+    appHandlers.get('will-quit')?.();
+    expect(JSON.parse(kept())).toContainEqual(['run-9:call_1', 'stopped']);
+  });
+});
+
 /** Last in this file, because the app has another main window after it. */
 describe('an update that is not installed once the windows have closed', () => {
   type Stub = { isDestroyed: () => boolean };
@@ -2107,9 +2311,11 @@ describe('an update that is not installed once the windows have closed', () => {
       });
       await expect(restart()).resolves.toBe('restarting');
       expect(createdWindows).toHaveLength(before);
+      applyQuickWrite.mockClear();
       updaterFails();
       expect(createdWindows).toHaveLength(before + 1);
       expect(screenClosed).toBe(false);
+      expect(applyQuickWrite).toHaveBeenCalledOnce();
 
       closeAll();
       updaterFails();

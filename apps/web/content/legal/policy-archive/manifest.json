@@ -98,7 +98,7 @@
       "versions": [
         {
           "date": "2026-12-25",
-          "summary": "Our database, app and logs moved from outside hosts to a server we run ourselves in the United States. Backups are now ours: an encrypted copy every night, kept for up to 35 days, so deleted data can stay in one for that long. Server logs are limited by size, not by days. A new row says that one person, the founder, runs the server and could open the database directly. Cloudflare carries all traffic. We say plainly when the Chrome extension sends the page you are on: with each message you send on a site you have allowed, unless you take the page off or turn this off. We also say what stays after an account is deleted: its internal number, without a name, an email address or content, and for up to about 60 days a scrambled code of it beside the backups.",
+          "summary": "Our database, app and logs moved from outside hosts to a server we run ourselves in the United States. Backups are now ours: an encrypted copy every night, kept for up to 35 days, so deleted data can stay in one for that long. Server logs are limited by size, not by days. A new row says that one person, the founder, runs the server and could open the database directly. Cloudflare carries all traffic. We say plainly when the Chrome extension sends the page you are on: with each message you send on a site you have allowed, unless you take the page off or turn this off. We also say what stays after an account is deleted: its internal number, without a name, an email address or content, and for up to about 60 days a scrambled code of it beside the backups. When our staff ask to open a workspace with a member's consent, the log of that access also keeps the internal number of that member's account, without an end date, even after the account or the workspace is deleted. New rows describe Quick Write in AGI Desktop on a Mac: what it notices while a key is held, when speech stays on the Mac and when it goes to OpenAI, what is sent when you ask it to clean up or write, that our server keeps none of that text, and that the list of your requests is kept only on your Mac.",
           "status": "current",
           "published": null
         },
@@ -342,7 +342,7 @@
       "versions": [
         {
           "date": "2026-12-25",
-          "summary": "Upstash and Fly.io are removed, because the request-limit store and the signaling server run on our own server. The Neon, Vercel and Cloudflare entries say what each does after the move, and a new section says what runs on our own server. No company is added. The list now also says who receives a request for an image or a video, OpenAI or Google, and that Runway receives nothing today.",
+          "summary": "Upstash and Fly.io are removed, because the request-limit store and the signaling server run on our own server. The Neon, Vercel and Cloudflare entries say what each does after the move, and a new section says what runs on our own server. No company is added. The list now also says who receives a request for an image or a video, OpenAI or Google, and that Runway receives nothing today. The entries for the model providers and for OpenAI's dictation say that Quick Write in AGI Desktop uses them.",
           "status": "current",
           "published": null
         },
@@ -439,7 +439,7 @@
       "versions": [
         {
           "date": "2026-12-25",
-          "summary": "Cloud now runs on a server we operate ourselves in the United States. The page says what protects it (an encrypted disk, no port open to the internet, backups encrypted before they leave) and what does not: it is one server, not in a commercial data centre, with no second one to take over; up to one day of data can be lost; Cloudflare can technically see traffic as it passes; and the founder, who runs the server, could open the database directly. No certificate covers this server. The file storage row is corrected: new uploads and generated files go to a private bucket.",
+          "summary": "Cloud now runs on a server we operate ourselves in the United States. The page says what protects it (an encrypted disk, no port open to the internet, backups encrypted before they leave) and what does not: it is one server, not in a commercial data centre, with no second one to take over; up to one day of data can be lost; Cloudflare can technically see traffic as it passes; and the founder, who runs the server, could open the database directly. No certificate covers this server. The file storage row is corrected: new uploads and generated files go to a private bucket. The log of staff access to a workspace is described as it is: it holds requests, decisions and reads, not views from which the content was left out, and our check of it does not show every change.",
           "status": "current",
           "published": null
         },
@@ -624,7 +624,7 @@
       "versions": [
         {
           "date": "2026-12-25",
-          "summary": "Six rows change because Cloud now runs on a server we operate ourselves: business continuity and the two documents behind it, production access, DPDP data residency and Cloud maturity. They say it is one server with no second one, that up to one day of data can be lost, that the founder can open the database directly, and that no certificate covers the server.",
+          "summary": "Six rows change because Cloud now runs on a server we operate ourselves: business continuity and the two documents behind it, production access, DPDP data residency and Cloud maturity. They say it is one server with no second one, that up to one day of data can be lost, that the founder can open the database directly, and that no certificate covers the server. The production access row also no longer says that refused reads are logged or that a workspace can verify the log itself, and it says which changes our check of the log does not show.",
           "status": "current",
           "published": null
         },
@@ -791,7 +791,7 @@
       "versions": [
         {
           "date": "2026-12-25",
-          "summary": "What you store in Cloud is now in a database on a server we run ourselves in the United States. Cloudflare carries all traffic to it and stores your files and our encrypted backups. Backups are kept for up to 35 days, so deleted data can stay in one for that long. Server logs are limited by size, not by days.",
+          "summary": "What you store in Cloud is now in a database on a server we run ourselves in the United States. Cloudflare carries all traffic to it and stores your files and our encrypted backups. Backups are kept for up to 35 days, so deleted data can stay in one for that long. Server logs are limited by size, not by days. When our staff ask to open a workspace with a member's consent, the log of that access keeps the internal number of that member's account, without an end date, even after the account is deleted.",
           "status": "current",
           "published": null
         },
@@ -889,7 +889,7 @@
       "versions": [
         {
           "date": "2026-12-25",
-          "summary": "The answers on where your data is and on who can read your chats say that we run the database ourselves, on one server in the United States that is not in a commercial data centre, that Cloudflare carries all traffic and stores your files and our encrypted backups, and that the founder runs the server and could open the database directly.",
+          "summary": "The answers on where your data is and on who can read your chats say that we run the database ourselves, on one server in the United States that is not in a commercial data centre, that Cloudflare carries all traffic and stores your files and our encrypted backups, and that the founder runs the server and could open the database directly. A new answer says what Quick Write in AGI Desktop sends and what is kept.",
           "status": "current",
           "published": null
         },

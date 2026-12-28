@@ -10,6 +10,10 @@ import {
   type RequestAuthority,
   type SessionAuthority,
 } from '@/lib/identity/request-authority';
+import {
+  noteDraftOnItsWay,
+  noteDraftOnServer,
+} from '../components/Composer/composer-draft-storage';
 
 export interface DraftConflict {
   kind: 'conflict';
@@ -82,17 +86,21 @@ function currentDraftSession(session: SessionAuthority): DraftSession | null {
   return draftSession;
 }
 
+/** False for a revision older than the one this page knows, as an answer overtaken by a save has. */
 export function observeConversationDraftRevision(
   conversationId: string,
   draftUpdatedAt: string | null | undefined,
   session: SessionAuthority,
-): void {
-  if (draftUpdatedAt === undefined) return;
+): boolean {
+  if (draftUpdatedAt === undefined) return false;
   const owner = currentDraftSession(session);
-  if (!owner) return;
+  if (!owner) return false;
   const observed = owner.revisions.get(conversationId);
-  if (observed && (!draftUpdatedAt || Date.parse(draftUpdatedAt) < Date.parse(observed))) return;
+  if (observed && (!draftUpdatedAt || Date.parse(draftUpdatedAt) < Date.parse(observed))) {
+    return false;
+  }
   owner.revisions.set(conversationId, draftUpdatedAt);
+  return true;
 }
 
 export function adoptConversationDraftRevision(
@@ -156,11 +164,13 @@ async function writeConversationDraft(
     const headers = await addCsrfHeaders({ 'Content-Type': 'application/json' });
     authority.assertCurrent();
     const revisionChoice = owner.revisionChoices.get(conversationId);
+    const sent = draft.slice(0, MANAGED_CLOUD_MAX_DRAFT_LENGTH);
+    noteDraftOnItsWay(conversationId, sent);
     const response = await authority.fetch(managedCloudConversationPath(conversationId), {
       method: 'PUT',
       headers,
       body: JSON.stringify({
-        draft: draft.slice(0, MANAGED_CLOUD_MAX_DRAFT_LENGTH) || null,
+        draft: sent || null,
         draftUpdatedAt: revisionChoice
           ? revisionChoice.revision
           : (owner.revisions.get(conversationId) ?? null),
@@ -186,6 +196,7 @@ async function writeConversationDraft(
       return 'failed';
     }
     observeConversationDraftRevision(conversationId, draftUpdatedAt, owner.session);
+    noteDraftOnServer(conversationId, sent);
     if (revisionChoice && owner.revisionChoices.get(conversationId) === revisionChoice) {
       owner.revisionChoices.delete(conversationId);
     }

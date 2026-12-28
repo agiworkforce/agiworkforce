@@ -5,12 +5,15 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { baseInitOptions } from '@agiworkforce/i18n';
 import {
+  DEFAULT_QUICK_WRITE_PREFERENCES,
   HOST_SHORTCUT_CHOICES,
   NO_HOST_SHORTCUT,
   describeAccelerator,
   type DeveloperRuntimeStatus,
   type HostPreferences,
   type HostPreferencesState,
+  type HostQuickWriteSettings,
+  type QuickWriteStatus,
 } from '@agiworkforce/local-runtime-contract';
 import { DesktopSettingsSection } from '../components/DesktopSettingsSection';
 import { SettingsSectionNavigationProvider } from '@/features/settings/components/SettingsSectionLink';
@@ -103,6 +106,19 @@ function installHost(
   return { writePreferences, state };
 }
 
+function giveQuickWrite() {
+  Object.assign(window.agiHost as object, {
+    quickWrite: {
+      status: vi.fn(async (): Promise<QuickWriteStatus> => ({
+        state: 'off',
+        deviceSpeech: 'ready',
+        keySeen: false,
+        systemDictationKeys: [],
+      })),
+    } satisfies Partial<HostQuickWriteSettings>,
+  });
+}
+
 afterEach(() => {
   Reflect.deleteProperty(window, 'agiHost');
   vi.restoreAllMocks();
@@ -185,24 +201,21 @@ describe('the desktop settings section', () => {
     expect(screen.queryByText(/electron-darwin/u)).not.toBeInTheDocument();
   });
 
-  it('offers dictation into other apps only where the shell reports it, and writes the switch', async () => {
-    const { writePreferences } = installHost({
-      preferences: { ...DEFAULT_STATE.preferences, dictateIntoFocusedApp: false },
-    });
-    render(<DesktopSettingsSection />);
-
-    const toggle = await screen.findByLabelText('Dictate into the app you are using');
-    expect(toggle).not.toBeChecked();
-    await userEvent.click(toggle);
-    expect(writePreferences).toHaveBeenCalledWith({ dictateIntoFocusedApp: true });
-  });
-
-  it('shows no dictation-into-apps switch to a shell that does not report it', async () => {
+  it('says the voice shortcut starts and stops, and works over other apps with Quick Write', async () => {
     installHost();
-    render(<DesktopSettingsSection />);
+    const { unmount } = render(<DesktopSettingsSection />);
+    expect(await screen.findByText(/^Press it to start .* and again to stop\.$/u)).toBeVisible();
+    expect(screen.queryByText(/Quick Write/u)).not.toBeInTheDocument();
+    unmount();
 
-    await screen.findByLabelText('Menu bar');
-    expect(screen.queryByLabelText('Dictate into the app you are using')).not.toBeInTheDocument();
+    installHost();
+    giveQuickWrite();
+    render(<DesktopSettingsSection />);
+    expect(
+      await screen.findByText(
+        'Press it to start speaking and again to stop. With Quick Write on, it also works over other apps.',
+      ),
+    ).toBeVisible();
   });
 
   it('offers keep computer awake where the shell reports it, on by default, and writes it', async () => {
@@ -271,6 +284,26 @@ describe('the desktop settings section', () => {
 
     expect(values).toEqual([...HOST_SHORTCUT_CHOICES.voice, NO_HOST_SHORTCUT]);
     expect(within(select).getByRole('option', { name: 'No shortcut' })).toBeInTheDocument();
+  });
+
+  it('offers the new chat dictation shortcut, off, only where the shell reports it', async () => {
+    installHost({
+      preferences: { voiceNewChatShortcut: NO_HOST_SHORTCUT } as HostPreferences,
+      shortcutStatus: { voiceNewChat: 'off' },
+    });
+    const { unmount } = render(<DesktopSettingsSection />);
+
+    const select = await screen.findByRole('combobox', { name: 'Dictate new chat shortcut' });
+    await waitFor(() => expect(select).toBeEnabled());
+    expect(select).toHaveValue(NO_HOST_SHORTCUT);
+    unmount();
+
+    installHost();
+    render(<DesktopSettingsSection />);
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Voice shortcut' })).toBeEnabled(),
+    );
+    expect(screen.queryByRole('combobox', { name: 'Dictate new chat shortcut' })).toBeNull();
   });
 
   it('never offers no shortcut for Stop Agents, which the shell refuses', async () => {
@@ -602,9 +635,15 @@ describe('the desktop settings section search index', () => {
       preferences: {
         ...DEFAULT_STATE.preferences,
         preventSleepWhileRunning: true,
-        dictateIntoFocusedApp: false,
+        quickWriteEnabled: false,
+        quickWrite: DEFAULT_QUICK_WRITE_PREFERENCES,
+        askWhereToSave: true,
+        pauseUpdatesOnLowData: true,
+        voiceNewChatShortcut: '',
+        pasteLastShortcut: '',
       },
     });
+    giveQuickWrite();
 
     render(<DesktopSettingsSection />);
 

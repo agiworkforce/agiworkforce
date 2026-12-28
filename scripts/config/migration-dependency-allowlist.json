@@ -455,6 +455,46 @@
       "file": "apps/web/lib/services/ediscovery-export-service.ts",
       "migration": 507,
       "reason": "the council reads treat their own missing table as no council, so a legal export completes before 0507 as it does today"
+    },
+    {
+      "file": "apps/web/app/api/chat/conversations/[id]/route.ts",
+      "migration": 511,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0511 a rename, a move or the archiving of a chat fails and changes nothing"
+    },
+    {
+      "file": "apps/web/app/api/chat/conversations/bulk/route.ts",
+      "migration": 511,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0511 archiving all chats fails and changes nothing"
+    },
+    {
+      "file": "apps/web/app/api/chat/conversations/route.ts",
+      "migration": 511,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0511 a new chat cannot be saved, so 0511 has to be there first"
+    },
+    {
+      "file": "apps/web/app/api/chat/sync/route.ts",
+      "migration": 511,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0511 the sync of the phone and the desktop is refused and tried again, and no chat is lost"
+    },
+    {
+      "file": "apps/web/lib/server/project-deletion.ts",
+      "migration": 511,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0511 deleting a project fails in its transaction and removes nothing"
+    },
+    {
+      "file": "apps/web/lib/services/domain-retention-service.ts",
+      "migration": 511,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0511 the retention sweep fails and deletes nothing until its next run"
+    },
+    {
+      "file": "apps/web/lib/services/project-membership-service.ts",
+      "migration": 511,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0511 choosing chats for a project fails and changes nothing"
+    },
+    {
+      "file": "apps/web/lib/services/retention-service.ts",
+      "migration": 511,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0511 the retention sweep fails and deletes nothing until its next run"
     }
   ]
 }

@@ -179,6 +179,7 @@ import {
   requireMediaSlotModel,
   requireMobileCloudModel,
 } from '../test-utils/modelFixtures';
+import '@/src/i18n';
 
 const AFTERNOON = new Date(2026, 10, 16, 14, 0, 0);
 const EVENING = new Date(2026, 10, 16, 20, 0, 0);

@@ -449,7 +449,7 @@ export const UNDELETED_USER_TABLES: Readonly<Record<string, string>> = {
   image_generation_job_assets:
     'Cascades from image_generation_jobs (0226), and from media_assets via asset_id, so eraseUserMedia already takes it.',
   support_access_events:
-    'Append-only break-glass trail (0229), hash-chained on previous_hash. actor_user_id is the support agent who acted, not the subject, and deleting a row breaks the chain verifySupportAccessTrail verifies.',
+    'Append-only break-glass trail (0229), hash-chained on previous_hash: changing or deleting a row breaks the chain verifySupportAccessTrail verifies, and a trigger refuses both. actor_user_id is the support agent who acted, not the subject. A request that rests on a customer consent also names the member who gave it by account id (detail.consentFrom), and that id stays after the account is erased, as the evidence of whose consent it was.',
   cloud_code_agent_turns: 'Cascades from cloud_code_sessions.',
   work_plan_steps: 'Cascades from work_plans (0237) on (plan_id, user_id).',
   work_plan_revisions: 'Cascades from work_plans (0237) on (plan_id, user_id).',

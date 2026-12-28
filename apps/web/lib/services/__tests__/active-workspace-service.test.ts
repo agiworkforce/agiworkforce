@@ -19,6 +19,7 @@ import {
   resolveOrganizationMembershipId,
   touchesActiveOrganizationNamespace,
 } from '../active-workspace-service';
+import { publishActiveOrganizationId } from '@/lib/server/request-context-cache';
 
 function asKeyValueStore(client: unknown): KeyValueStore {
   return createUpstashKeyValueStore(client as UpstashRedisLike);
@@ -215,7 +216,7 @@ describe('active workspace persistence, warm Redis cache', () => {
     async (explicit) => {
       const h = harness();
       mocks.getKeyValueStore.mockReturnValue(asKeyValueStore(fakeCacheRedis()));
-      await persistProvenActiveWorkspaceSelection(h.db, 'user-1', ORGANIZATION_ID);
+      await publishActiveOrganizationId('user-1', ORGANIZATION_ID);
       h.query.mockResolvedValue([]);
       const request = explicit
         ? { headers: new Headers({ 'x-agi-organization-id': ORGANIZATION_ID }) }
@@ -234,6 +235,18 @@ describe('active workspace persistence, warm Redis cache', () => {
     },
   );
 
+  it('forgets a workspace the person has left without writing over a later switch', async () => {
+    const h = harness();
+    mocks.getKeyValueStore.mockReturnValue(asKeyValueStore(fakeCacheRedis()));
+    const later = '22222222-2222-4222-8222-222222222222';
+    await publishActiveOrganizationId('user-1', ORGANIZATION_ID);
+    h.query.mockResolvedValueOnce([]);
+    await expect(resolveActiveOrganizationId(h.db, 'user-1')).resolves.toBeNull();
+
+    h.query.mockResolvedValue([{ organization_id: later }]);
+    await expect(resolveActiveOrganizationId(h.db, 'user-1')).resolves.toBe(later);
+  });
+
   it('caches selection but re-proves membership on consecutive calls', async () => {
     const h = harness();
     h.query.mockResolvedValue([{ organization_id: ORGANIZATION_ID }]);
@@ -250,8 +263,7 @@ describe('active workspace persistence, warm Redis cache', () => {
     h.query.mockResolvedValue([{ organization_id: ORGANIZATION_ID }]);
     mocks.getKeyValueStore.mockReturnValue(asKeyValueStore(fakeCacheRedis()));
 
-    await persistActiveWorkspaceSelection(h.db, 'user-1', ORGANIZATION_ID);
-    h.query.mockClear();
+    await publishActiveOrganizationId('user-1', ORGANIZATION_ID);
 
     await expect(resolveActiveOrganizationId(h.db, 'user-1')).resolves.toBe(ORGANIZATION_ID);
     expect(h.query).toHaveBeenCalledWith(expect.stringContaining("status = 'active'"), [

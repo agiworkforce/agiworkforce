@@ -151,7 +151,7 @@ describe('useConversationBranches', () => {
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
 
     await act(async () => {
-      await result.current.createBranch(messageId);
+      await result.current.createBranch(messageId, 'branch');
     });
 
     const postCall = vi.mocked(fetch).mock.calls[1]!;
@@ -160,7 +160,7 @@ describe('useConversationBranches', () => {
       expect.objectContaining({
         method: 'POST',
         headers: expect.objectContaining({ 'X-CSRF-Token': 'csrf-token' }),
-        body: JSON.stringify({ messageId, requestId: branchId }),
+        body: JSON.stringify({ messageId, requestId: branchId, kind: 'branch' }),
       }),
     );
     expect(mocks.addConversation).toHaveBeenCalledWith(
@@ -169,6 +169,46 @@ describe('useConversationBranches', () => {
     expect(mocks.success).toHaveBeenCalledWith('Conversation branch created');
     expect(mocks.push).toHaveBeenCalledWith(`/chat/${branchId}`);
     expect(result.current.branchingMessageId).toBeNull();
+  });
+
+  it('duplicates a whole chat as a copy and says so, also when it fails', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(jsonResponse({ groups: [] }))
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            conversation: {
+              id: branchId,
+              title: 'Original (copy)',
+              model: 'auto',
+              project_id: null,
+              pinned: false,
+              starred: false,
+              archived: false,
+              is_temporary: false,
+              created_at: '2026-07-30T00:00:00.000Z',
+              updated_at: '2026-07-30T00:00:00.000Z',
+            },
+          },
+          201,
+        ),
+      )
+      .mockResolvedValueOnce(jsonResponse({}, 500));
+    const { result } = renderHook(() => useConversationBranches(conversationId));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+
+    await act(async () => {
+      await result.current.createBranch(messageId);
+    });
+    expect(JSON.parse(String(vi.mocked(fetch).mock.calls[1]![1]?.body))).toMatchObject({
+      kind: 'copy',
+    });
+    expect(mocks.success).toHaveBeenCalledWith('Chat duplicated');
+
+    await act(async () => {
+      await result.current.createBranch(messageId);
+    });
+    expect(mocks.error).toHaveBeenCalledWith('Could not duplicate chat');
   });
 
   it('switches to a sibling but does not reload the already-active branch', async () => {

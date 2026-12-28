@@ -50,7 +50,11 @@ const REMOVED_AS_ENTRIES = [
   'Skills',
 ];
 
-const PATH = new RegExp(`Settings(?:,| >| ›|, under) (?:${REMOVED_AS_ENTRIES.join('|')})\\b`, 'u');
+/** System Settings is the one of macOS, which has a Keyboard page of its own. */
+const PATH = new RegExp(
+  `(?<!\\bSystem )Settings(?:,| >| ›|, under) (?:${REMOVED_AS_ENTRIES.join('|')})\\b`,
+  'u',
+);
 
 function files(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -90,6 +94,12 @@ describe('copy that points people into Settings', () => {
     for (const [file, reason] of Object.entries(EXEMPT)) {
       expect(reason.length, file).toBeGreaterThan(40);
     }
+  });
+
+  it('tells the settings of macOS from those of the app', () => {
+    expect(PATH.test('Change it in System Settings, Keyboard.')).toBe(false);
+    expect(PATH.test('Change it in Settings, Keyboard.')).toBe(true);
+    expect(PATH.test('Open System Settings, then Settings, Keyboard.')).toBe(true);
   });
 
   it('never sends people to Settings entries the web rail does not have', () => {

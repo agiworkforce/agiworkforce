@@ -9,6 +9,7 @@ import type {
   SupportEscalationReason,
   SupportProductSurface,
   SupportResponseCommitment,
+  SupportUnprovenVia,
 } from '@agiworkforce/cloud-contracts/support';
 
 import { sliceWholeCodePoints } from '@/lib/server/chat-file-preparation/text-stream';
@@ -36,6 +37,8 @@ export interface CaseIntake {
   owner: { ownerSessionKey: string; ownerUserId: string | null };
   /** The account the case is about when the owner is not signed in to it. */
   subjectUserId?: string | null;
+  /** Set when nobody signed in filled in the form, whoever the conversation belongs to. */
+  via?: SupportUnprovenVia | null;
   contactEmail?: string | null;
   title: string;
   message: string;
@@ -105,6 +108,7 @@ export async function openCaseFromIntakeIn(
     ownerSessionKey: intake.owner.ownerSessionKey,
     clientMessageId: clientId('message', intake.owner.ownerSessionKey, intake.idempotencyKey),
     body: redactReportText(intake.message),
+    via: intake.via ?? null,
   });
   const opened = await openOrReopenCase(tx, {
     conversationId,
@@ -119,7 +123,7 @@ export async function openCaseFromIntakeIn(
       actionsTaken: [],
       references: {},
     },
-    actor: { kind: 'customer', userId: intake.owner.ownerUserId },
+    actor: { kind: 'customer', userId: intake.owner.ownerUserId, via: intake.via ?? null },
   });
   return {
     ticketId: opened.ticketId,

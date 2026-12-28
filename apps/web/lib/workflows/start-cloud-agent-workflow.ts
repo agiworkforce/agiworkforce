@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { observeFreeLaneAttemptFailure } from '@/lib/services/free-lane/runtime-state-service';
 import { withCloudAgentRunCancellation } from '@/lib/services/cloud-agent-run-cancellation';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
@@ -439,6 +440,7 @@ function buildInlineCloudAgentTurn(input: RunCloudAgentTurnInput): ReadableStrea
     signal,
     isProviderDispatchable: (candidate) => Boolean(ADAPTER_PROVIDERS[candidate]),
     modelPolicy: processed.modelPolicy ?? null,
+    ...(processed.freeLane ? { onAttemptFailure: observeFreeLaneAttemptFailure } : {}),
   });
 
   let safetyDeclined = false;

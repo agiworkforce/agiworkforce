@@ -118,6 +118,11 @@ class AuthService {
     }
   }
 
+  /** Where a log out goes; the home page when it names none. */
+  signedOutPage(redirectUrl?: string): string {
+    return signedOutRedirectUrl(redirectUrl, isDesktopHost()) ?? SIGNED_OUT_HOME;
+  }
+
   /** The SDK can show nobody although another tab has signed somebody in: the cookie tells. */
   isSessionSuperseded(sessionId: string): boolean {
     const shown = (window as unknown as { Clerk?: { session?: { id?: unknown } | null } }).Clerk;

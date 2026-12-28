@@ -16,10 +16,18 @@ const ENTRY: SupportStaffLiveConversationEntry = {
   title: 'Invoices',
   handler: 'ai',
   status: 'closed',
-  customer: { userId: 'user_c', displayName: 'Casey', email: null, plan: null },
+  customer: {
+    userId: 'user_c',
+    displayName: 'Casey',
+    email: null,
+    plan: null,
+    isSender: true,
+    senderEmail: null,
+  },
   ticketId: null,
   lastMessagePreview: 'You can download it from Billing.',
   lastMessageAuthor: 'ai',
+  lastMessageVia: null,
   lastActivityAt: '2026-12-13T11:00:00.000Z',
   lastSeq: 502,
 };
@@ -45,7 +53,7 @@ function answer(list: (url: string) => SupportStaffConversationsResponse) {
     if (!url.startsWith('/api/support/staff/conversations/')) return json(list(url));
     const more = url.includes('after=500');
     return json({
-      conversation: { id: CONVERSATION, messageSeq: 502 },
+      conversation: { id: CONVERSATION, messageSeq: 502, visitor: false },
       referenceId: ENTRY.referenceId,
       ticketId: null,
       messages: more
@@ -85,6 +93,28 @@ describe('DeskConversations', () => {
     expect(screen.getByText('The very last answer.')).toBeInTheDocument();
     expect(fetchMock.mock.calls.every(([, init]) => (init?.method ?? 'GET') === 'GET')).toBe(true);
     expect(screen.queryByRole('button', { name: 'Take over' })).not.toBeInTheDocument();
+  });
+
+  it('names an account only as what it is about when nobody signed in wrote', async () => {
+    answer(() => ({
+      conversations: [
+        {
+          ...ENTRY,
+          customer: { ...ENTRY.customer, isSender: false },
+          lastMessagePreview: 'Please lift the suspension.',
+          lastMessageAuthor: 'user',
+          lastMessageVia: 'signed_out',
+        },
+      ],
+      nextCursor: null,
+      pollIntervalMs: 15_000,
+    }));
+    renderPane();
+    expect(await screen.findByText('About Casey')).toBeInTheDocument();
+    expect(screen.queryByText(/Customer/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Sent while signed out, not verified: Please lift the suspension.'),
+    ).toBeInTheDocument();
   });
 
   it('asks the server for every state first, and for the one chosen after', async () => {

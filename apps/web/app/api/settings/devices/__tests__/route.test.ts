@@ -31,7 +31,7 @@ const {
   mockExecute: vi.fn(async () => 1),
   mockTransaction: vi.fn(),
   mockAudit: vi.fn(async () => {}),
-  mockListUserSessions: vi.fn(async () => ({
+  mockListUserSessions: vi.fn(async (_userId: string, _page: { offset: number }) => ({
     sessions: [] as Array<Record<string, unknown>>,
     totalCount: 0,
   })),
@@ -49,6 +49,7 @@ vi.mock('@/lib/services/account-activity-notifications', () => ({
 vi.mock('@/lib/server/identity', () => ({
   getIdentityAuthorizedParties: vi.fn(() => []),
   getIdentityProvider: () => ({
+    name: 'clerk',
     getSession: mockGetSession,
     revokeSession: mockRevokeSession,
     listUserSessions: mockListUserSessions,
@@ -71,6 +72,8 @@ vi.mock('@/lib/security-audit', () => ({
 
 import { IdentityRequestRejectedError } from '@agiworkforce/identity';
 import { remoteControlReleased } from '@agiworkforce/types';
+import { DEVICE_INSTALL_ID_HEADER } from '@agiworkforce/cloud-contracts';
+import { IDENTITY_LOOKUP_TIMEOUT_MS } from '@/lib/server/identity-timeouts';
 import { GET } from '../route';
 import { DELETE, PATCH } from '../[deviceId]/route';
 
@@ -463,6 +466,109 @@ describe('the device registry', () => {
       false,
     ]);
     expect(JSON.stringify(body)).not.toContain('sess_');
+  });
+
+  describe('a computer that signed in with a session of its own', () => {
+    const OTHER_ID = '44444444-3333-4444-8555-666666666666';
+    const sessionOnly = (overrides: Record<string, unknown>) =>
+      registryRow({ surface: 'desktop', live_credential: null, ...overrides });
+    const session = (id: string) => ({ id, userId: 'user-1', status: 'active' });
+
+    async function list(rows: unknown[], headers: Record<string, string> = {}) {
+      mockQuery.mockImplementation(async (sql: string) =>
+        sql.includes('device_registrations r\n   where r.user_id') ? rows : [],
+      );
+      const response = await GET(
+        new Request('http://localhost:3000/api/settings/devices', { headers }) as never,
+      );
+      expect(response.status).toBe(200);
+      return (await response.json()) as { devices: Array<Record<string, unknown>> };
+    }
+
+    it('is signed out once its session has ended, with one question for the whole list', async () => {
+      mockListUserSessions.mockResolvedValue({ sessions: [session('sess_a')], totalCount: 1 });
+
+      const { devices } = await list([
+        sessionOnly({ identity_session_id: 'sess_a' }),
+        sessionOnly({ device_id: OTHER_ID, identity_session_id: 'sess_b' }),
+      ]);
+
+      expect(devices.map((device) => device['hasLiveCredential'])).toEqual([true, false]);
+      expect(mockListUserSessions).toHaveBeenCalledTimes(1);
+    });
+
+    it('is signed out also when the account has more sign-ins than one page', async () => {
+      const many = Array.from({ length: 140 }, (_, index) => session(`sess_${index}`));
+      mockListUserSessions.mockImplementation(async (_userId, { offset }) => ({
+        sessions: many.slice(offset, offset + 100),
+        totalCount: many.length,
+      }));
+
+      const { devices } = await list([
+        sessionOnly({ identity_session_id: 'sess_120' }),
+        sessionOnly({ device_id: OTHER_ID, identity_session_id: 'sess_ended' }),
+      ]);
+
+      expect(devices.map((device) => device['hasLiveCredential'])).toEqual([true, false]);
+    });
+
+    it('stays unknown when the provider cannot be read or did not list every session', async () => {
+      mockListUserSessions.mockRejectedValueOnce(new Error('provider unreachable'));
+      const unread = await list([sessionOnly({ identity_session_id: 'sess_b' })]);
+      expect(unread.devices[0]?.['hasLiveCredential']).toBeNull();
+
+      mockListUserSessions.mockResolvedValueOnce({ sessions: [session('sess_a')], totalCount: 2 });
+      const partial = await list([sessionOnly({ identity_session_id: 'sess_b' })]);
+      expect(partial.devices[0]?.['hasLiveCredential']).toBeNull();
+    });
+
+    it('is listed as unknown when the provider takes the question and never answers', async () => {
+      vi.useFakeTimers();
+      try {
+        mockListUserSessions.mockReturnValueOnce(new Promise(() => undefined));
+        const listed = list([sessionOnly({ identity_session_id: 'sess_b' })]);
+        await vi.advanceTimersByTimeAsync(IDENTITY_LOOKUP_TIMEOUT_MS);
+        expect((await listed).devices[0]?.['hasLiveCredential']).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('keeps what the first page said when the further pages never answer', async () => {
+      vi.useFakeTimers();
+      try {
+        const first = Array.from({ length: 100 }, (_, index) => session(`sess_${index}`));
+        mockListUserSessions.mockImplementation((_userId, { offset }) =>
+          offset === 0
+            ? Promise.resolve({ sessions: first, totalCount: 140 })
+            : new Promise(() => undefined),
+        );
+        const listed = list([
+          sessionOnly({ identity_session_id: 'sess_7' }),
+          sessionOnly({ device_id: OTHER_ID, identity_session_id: 'sess_120' }),
+        ]);
+        await vi.advanceTimersByTimeAsync(IDENTITY_LOOKUP_TIMEOUT_MS);
+        const { devices } = await listed;
+        expect(devices.map((device) => device['hasLiveCredential'])).toEqual([true, null]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('is named as the app that asks, whichever sign-in holds it', async () => {
+      const rows = [
+        sessionOnly({ identity_session_id: 'sess_b', install_id: 'install-of-this-app' }),
+        sessionOnly({ device_id: OTHER_ID, identity_session_id: null, install_id: 'install-else' }),
+      ];
+
+      const asked = await list(rows, { [DEVICE_INSTALL_ID_HEADER]: 'install-of-this-app' });
+      expect(asked.devices.map((device) => device['isThisInstall'])).toEqual([true, false]);
+      expect(asked.devices.map((device) => device['isCurrent'])).toEqual([false, false]);
+      expect(JSON.stringify(asked)).not.toContain('install-of-this-app');
+
+      const browser = await list(rows);
+      expect(browser.devices.map((device) => device['isThisInstall'])).toEqual([false, false]);
+    });
   });
 
   it('lists a phone once: its push-token row is left out when the phone has a registration', async () => {

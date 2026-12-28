@@ -7,18 +7,33 @@ import {
   type SupportDeskCaseRow,
 } from '@agiworkforce/cloud-contracts/support';
 
-import { HANDLER_LABEL, formatAgo, formatMoney, slaState } from '../lib/desk-format';
+import {
+  HANDLER_LABEL,
+  UNPROVEN_LABEL,
+  formatAgo,
+  formatMoney,
+  nameOrAbout,
+  slaState,
+  writerName,
+} from '../lib/desk-format';
 
 const CHIP = 'inline-flex items-center rounded-md border border-border px-1.5 py-0.5 text-metadata';
 
 /**
  * Who the case is from, as far as the viewer may see: a name, else the email (only
  * for a viewer allowed to read it), else the account id; a signed-out visitor shows
- * the contact address they gave.
+ * the contact address they gave. A case somebody not signed in opened is only about the
+ * account, so it says so, with the address that person gave in place of the account's.
  */
 function customerLines(row: SupportDeskCaseRow): { primary: string; secondary: string | null } {
-  const { displayName, email, userId } = row.customer;
+  const { displayName, email, userId, isSender, senderEmail } = row.customer;
   if (!userId) return { primary: 'Visitor', secondary: email };
+  if (!isSender) {
+    return {
+      primary: nameOrAbout(row.customer, displayName ?? email ?? 'an account'),
+      secondary: senderEmail,
+    };
+  }
   if (displayName) return { primary: displayName, secondary: email };
   if (email) return { primary: email, secondary: null };
   return { primary: 'Signed-in customer', secondary: null };
@@ -71,6 +86,11 @@ export const DeskCaseRow = memo(function DeskCaseRow({
       <span className="truncate text-sm">{row.title}</span>
       {row.lastCustomerMessagePreview ? (
         <span className="line-clamp-2 text-xs text-muted-foreground">
+          {row.lastCustomerMessageVia ? (
+            <span className="font-medium text-warning-text">
+              {UNPROVEN_LABEL[row.lastCustomerMessageVia]}:{' '}
+            </span>
+          ) : null}
           {row.lastCustomerMessagePreview}
         </span>
       ) : null}
@@ -112,7 +132,7 @@ export const DeskCaseRow = memo(function DeskCaseRow({
         ) : null}
         <span className="text-muted-foreground">
           {row.lastCustomerMessageAt
-            ? `Customer wrote ${formatAgo(row.lastCustomerMessageAt, now)}`
+            ? `${writerName(row.lastCustomerMessageVia, row.customer.userId === null)} wrote ${formatAgo(row.lastCustomerMessageAt, now)}`
             : `Opened ${formatAgo(row.createdAt, now)}`}
         </span>
         <span className="text-muted-foreground">

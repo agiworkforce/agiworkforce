@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F007-07 Detachable panels and floating Quick Ask
 
@@ -185,7 +186,7 @@ From reading the code. Not a test result.
 | config | HOST_SHORTCUT_CHOICES | `packages/contracts/local-runtime/src/host-bridge.ts` | Names the Quick Ask key, default chord and allowed choices. |
 | screen | Quick Ask route | `apps/web/app/quick-ask/page.tsx` | Renders the chat page in compact mode. |
 | screen | Quick Ask layout | `apps/web/app/quick-ask/layout.tsx` | Requires sign-in, current terms and adult check before showing the page. |
-| screen | Quick Ask conversation and dictate routes | `apps/web/app/quick-ask/[sessionId]/page.tsx` | Shows an existing conversation in the compact window; a dictate route sits beside it (apps/web/app/quick-ask/dictate/page.tsx). |
+| screen | Quick Ask conversation and dictate routes | `apps/web/app/quick-ask/[sessionId]/page.tsx` | Shows an existing conversation in the compact window; the Quick Write panel sits beside it (apps/web/app/quick-ask/write/page.tsx). |
 | config | QUICK_ASK_PATH | `apps/web/features/chat/lib/new-chat-entry.ts` | Names the /quick-ask path used by the compact page. |
 | service | setupInPagePanel | `apps/extension/src/inPagePanel/setup.ts` | Mounts or removes the launcher and panel according to site approval and the setting; hides them while the side panel is open. |
 | component | launcher | `apps/extension/src/features/content/in-page-panel/launcher.ts` | The 48px floating button that hides on scroll down. |
@@ -315,7 +316,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Detached window size and position are not remembered.** Affects: Desktop users who detach often. Evidence: panel-windows.ts:13; no persistence code found. Work needed: Store the frame per panel in the shell window state.
 - **Only two panels can be detached.** Affects: Desktop. Evidence: panel-windows.ts:5. Work needed: Extend the panel type to Artifacts and Sources if wanted by the owner.
 - **No test found for panel-windows.ts, use-detachable-panels.ts or the agi-panel window policy path.** Affects: Desktop. Evidence: no matching test files found by name; windowPolicy.test.ts has no agi-panel reference. Work needed: Add unit tests for these three.
-- **docs/decisions/wire-or-cut.md:706 says Quick Ask has no preload but the code gives it one.** Affects: Maintainers reading the doc. Evidence: quickAsk.ts:17-23, 72; main.ts:2702-2708. Work needed: Update the document, and confirm that the sender trust check still limits what Quick Ask can call.
+- **Not confirmed that the sender trust check limits what Quick Ask can call now that it has the preload.** Affects: Desktop. Evidence: quickAsk.ts:17-23, 72; main.ts:2702-2708. Work needed: Confirm that the sender trust check still limits what Quick Ask can call.
 - **Quick Ask behaviour in Local mode, own key and per plan is unknown.** Affects: Desktop. Evidence: quickAsk.ts loads the hosted page; no mode code in these files. Work needed: Trace the compact route through the chat pipeline and record it.
 - **Brief line pointers are out of date.** Affects: Anyone following the brief. Evidence: windowPolicy.ts and manifest.json line numbers differ. Work needed: Refresh the brief.
 - Not built on: VS Code (from the capability ledger).

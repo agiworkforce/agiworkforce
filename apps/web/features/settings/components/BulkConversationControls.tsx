@@ -386,7 +386,7 @@ export function BulkConversationControls() {
           {workspace.requiresReload
             ? 'Reload this page to confirm the current workspace before managing chats.'
             : 'Your current workspace must finish loading before you can manage all chats.'}
-          {workspace.isUnavailable && !workspace.requiresReload && !workspace.isSwitching ? (
+          {workspace.readFailed && !workspace.isLoading ? (
             <button
               type="button"
               onClick={() => {

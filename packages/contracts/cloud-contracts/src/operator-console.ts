@@ -138,6 +138,12 @@ export const SUPPORT_ACCESS_SCOPES = Object.freeze([
 ] as const);
 export type SupportAccessScope = (typeof SUPPORT_ACCESS_SCOPES)[number];
 
+/** The scopes some console page reads content with. An access to any other opens nothing yet. */
+export const SUPPORT_ACCESS_SCOPES_WITH_A_PAGE = Object.freeze([
+  'background_jobs',
+] as const satisfies readonly SupportAccessScope[]);
+export type SupportAccessScopeWithAPage = (typeof SUPPORT_ACCESS_SCOPES_WITH_A_PAGE)[number];
+
 export const SUPPORT_ACCESS_PURPOSES = Object.freeze([
   'support',
   'security',
@@ -147,7 +153,10 @@ export const SUPPORT_ACCESS_PURPOSES = Object.freeze([
 ] as const);
 export type SupportAccessPurpose = (typeof SUPPORT_ACCESS_PURPOSES)[number];
 
+/** Counted from the request, not from the approval. */
 export const MAX_SUPPORT_ACCESS_TTL_MS = 8 * 60 * 60_000;
+/** How long access lasts from its approval when nobody asks for another time. */
+export const DEFAULT_SUPPORT_ACCESS_TTL_MS = 60 * 60_000;
 export const MIN_SUPPORT_ACCESS_REASON_LENGTH = 20;
 
 const SupportAccessRequestSchema = z.object({

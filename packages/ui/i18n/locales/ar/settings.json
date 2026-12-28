@@ -648,10 +648,12 @@
     "workspaceMembership": "عضوية مساحة العمل",
     "remoteControl": "التحكم عن بُعد",
     "chromePairing": "Chrome",
+    "writeAnywhere": "الكتابة في أي تطبيق",
     "runOnStartup": "التشغيل عند بدء الجهاز",
     "menuBar": "شريط القوائم",
     "keepAwake": "إبقاء الكمبيوتر نشطًا",
-    "dictateElsewhere": "الإملاء في التطبيق الذي تستخدمه",
+    "askWhereToSave": "السؤال عن مكان حفظ التنزيلات",
+    "pauseUpdatesOnLowData": "إيقاف التحديثات مؤقتًا على الشبكات منخفضة البيانات",
     "taskFinishedAlerts": "تنبيهات انتهاء المهمة",
     "approvalAlerts": "تنبيهات الموافقة",
     "quickAskShortcut": "اختصار السؤال السريع",
@@ -659,6 +661,8 @@
     "screenshotShortcut": "اختصار إرسال لقطة شاشة إلى المحادثة",
     "windowShortcut": "اختصار إرسال نافذة إلى المحادثة",
     "voiceShortcut": "اختصار الصوت",
+    "voiceNewChatShortcut": "اختصار إملاء محادثة جديدة",
+    "pasteLastShortcut": "اختصار لصق آخر Quick Write",
     "stopAgentsShortcut": "اختصار إيقاف الوكلاء",
     "agentNotifications": "إشعارات الوكيل",
     "notificationSound": "صوت الإشعار",
@@ -675,5 +679,49 @@
     "oldArchivedSessions": "الجلسات المؤرشفة القديمة",
     "temporaryCommandFiles": "ملفات الأوامر المؤقتة",
     "dataFolder": "مجلد البيانات"
+  },
+  "supportAccess": {
+    "title": "وصول الدعم",
+    "company": "دعم {{company}}",
+    "intro": "ما طلبه دعم {{company}} وما مُنح له وما قرأه في مساحة العمل هذه، الأحدث أولًا. لا يرى هذه القائمة إلا المالكون والمسؤولون.",
+    "loading": "جارٍ تحميل وصول الدعم…",
+    "failed": "تعذّر تحميل وصول الدعم.",
+    "tryAgain": "إعادة المحاولة",
+    "empty": "لا يوجد وصول للدعم حتى الآن",
+    "emptyHint": "عندما يطلب دعم {{company}} قراءة بيانات مساحة العمل هذه، يظهر هنا الطلب وسببه وكل قراءة.",
+    "older": "عرض الأقدم",
+    "loadingOlder": "جارٍ التحميل…",
+    "olderFailed": "تعذّر تحميل الإدخالات الأقدم.",
+    "steps": {
+      "requested": "طلب دعم {{company}} الوصول",
+      "approved": "وافق شخص ثانٍ في دعم {{company}} على الوصول حتى {{time}}",
+      "denied": "رفض دعم {{company}} الطلب",
+      "withdrawn": "سحب دعم {{company}} الطلب قبل الموافقة عليه",
+      "revoked": "أنهى دعم {{company}} الوصول قبل موعده",
+      "expired": "انتهى الوصول من تلقاء نفسه",
+      "accessed": "قرأ دعم {{company}} بيانات بهذا الوصول",
+      "refused": "حاول دعم {{company}} قراءة بيانات دون وصول موافَق عليه ورُفض طلبه"
+    },
+    "purpose": "الغرض: {{purpose}}",
+    "data": "البيانات: {{data}}",
+    "reason": "السبب: {{reason}}",
+    "entriesRead": "الإدخالات المقروءة: {{number}}",
+    "purposes": {
+      "support": "المساعدة في مشكلة",
+      "security": "تحقيق أمني",
+      "abuse": "تحقيق في إساءة استخدام",
+      "legal": "واجب قانوني",
+      "customer_consent": "موافقة أحد الأعضاء"
+    },
+    "scopes": {
+      "conversations": "المحادثات",
+      "files": "الملفات",
+      "projects": "المشاريع",
+      "connectors": "الموصلات",
+      "billing": "الفوترة",
+      "audit_logs": "سجل التدقيق",
+      "workspace_settings": "إعدادات مساحة العمل",
+      "background_jobs": "مهام الخلفية"
+    }
   }
 }

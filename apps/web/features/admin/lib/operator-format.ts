@@ -1,4 +1,10 @@
-import { formatCredits, getBillingPlanPricing, isBillingPlanTier } from '@agiworkforce/types';
+import {
+  formatCredits,
+  getBillingPlanPricing,
+  isBillingPlanTier,
+  isEntitledSubscriptionStatus,
+  isFreeBillingPlanTier,
+} from '@agiworkforce/types';
 
 const CENTS_PER_DOLLAR = 100;
 const MONEY_FRACTION_DIGITS = 2;
@@ -29,6 +35,34 @@ export const UNKNOWN = 'Unknown';
 /** A plan's product name ("Premium", "Ultra"); an id the catalog does not know is shown as stored. */
 export function formatPlanLabel(plan: string): string {
   return isBillingPlanTier(plan) ? getBillingPlanPricing(plan).label : plan;
+}
+
+/**
+ * The plan an account is served as, where it comes from, and what became of its own paid plan
+ * when that no longer counts. The stored row can still say active then: a store plan whose period
+ * is over, or an Enterprise plan held back over unpaid invoices.
+ */
+export function describeAccountPlan(account: {
+  plan: {
+    tier: string;
+    seat: { workspaceName: string | null } | null;
+    status?: string | null;
+  } | null;
+  planTier: string | null;
+  status: string | null;
+}): string {
+  const { plan, planTier, status } = account;
+  if (!plan) return UNKNOWN;
+  const label = formatPlanLabel(plan.tier);
+  if (plan.seat) return `${label}, through ${plan.seat.workspaceName ?? 'a workspace'}`;
+  if (!status) return label;
+  const standing = plan.status ?? status;
+  const state = standing.replaceAll('_', ' ');
+  if (!isFreeBillingPlanTier(plan.tier) || !planTier || isFreeBillingPlanTier(planTier)) {
+    return `${label}, ${state}`;
+  }
+  const lapsed = isEntitledSubscriptionStatus(standing) ? 'on hold' : state;
+  return `${label}, ${formatPlanLabel(planTier)} is ${lapsed}`;
 }
 
 export function formatCents(cents: number | null | undefined): string {

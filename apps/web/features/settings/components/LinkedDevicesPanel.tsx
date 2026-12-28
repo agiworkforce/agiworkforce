@@ -1,15 +1,17 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { ChevronRight, RefreshCw } from 'lucide-react';
 import type {
   DeviceCapabilities,
   DevicePresence,
   DeviceSurface,
 } from '@agiworkforce/cloud-contracts';
-import { DEVICE_NAME_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
+import { DEVICE_INSTALL_ID_HEADER, DEVICE_NAME_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
+import { getHostBridge } from '@agiworkforce/local-runtime-contract';
 import { PRODUCT_NAMES, remoteControlReleased } from '@agiworkforce/types';
 import { useConfirmAction } from '@agiworkforce/ui';
+import { readDesktopProfile } from '@/features/desktop-host/lib/device-heartbeat';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
 import { ENGLISH_ONLY } from '@shared/lib/english-only';
@@ -32,6 +34,19 @@ export interface LinkedDevice {
   presence?: DevicePresence | null;
   capabilities?: DeviceCapabilities | null;
   isCurrent?: boolean;
+  isThisInstall?: boolean;
+}
+
+/** The device this page runs on: by its sign-in, or in the desktop app by the app itself. */
+function isThisDevice(device: LinkedDevice): boolean {
+  return device.isCurrent === true || device.isThisInstall === true;
+}
+
+/** Inside the desktop app the list can name the app's own row even while another sign-in holds it. */
+async function installHeaders(): Promise<Record<string, string>> {
+  if (!getHostBridge()) return {};
+  const profile = await readDesktopProfile();
+  return profile ? { [DEVICE_INSTALL_ID_HEADER]: profile.installId } : {};
 }
 
 const RATE_LIMITED_STATUS = 429;
@@ -126,6 +141,31 @@ function describeSystem(device: LinkedDevice): string {
   return parts.join(', ');
 }
 
+/**
+ * Another sign-in holds this computer's entry and has not ended, as far as the list can tell. A
+ * computer set up from a copy of this one carries the same install, so the entry can be that one's.
+ */
+function describeOtherHolder(device: LinkedDevice): string | null {
+  if (device.isCurrent === true || device.isThisInstall !== true) return null;
+  if (device.hasLiveCredential === false) return null;
+  const state = device.hasLiveCredential === null ? 'may still be active' : 'is still active';
+  return `This computer’s entry is held by another sign-in that ${state}, which can be another computer set up from a copy of this one.`;
+}
+
+function unlinkConsequence(device: LinkedDevice): string {
+  if (device.isCurrent === true) {
+    return 'This is the device you are using now. You will be signed out here and have to sign in again.';
+  }
+  const otherHolder = describeOtherHolder(device);
+  if (otherHolder) {
+    return `${otherHolder} That sign-in ends and you stay signed in here. The app links this computer again by itself, without any name you gave it.`;
+  }
+  if (device.isThisInstall === true) {
+    return 'This is the computer you are using now, linked through another sign-in. That sign-in ends and you stay signed in here. The app links this computer again by itself, without any name you gave it.';
+  }
+  return 'That device is signed out and its stored credentials are revoked. It has to be linked again from the device itself to regain access.';
+}
+
 function describeState(device: LinkedDevice): string {
   const parts = device.presence ? [PRESENCE_LABELS[device.presence]] : [];
   if (device.hasLiveCredential !== null) {
@@ -141,7 +181,9 @@ function describeCapabilities(device: LinkedDevice): string | null {
   const available = CAPABILITY_LABELS.filter(
     ([key]) => device.capabilities?.[key] && (key !== 'remoteControl' || remoteControlReleased()),
   ).map(([, label]) => label);
-  return available.length > 0 ? `Can use ${available.join(', ')}` : 'No local capabilities';
+  // A device reports only these, so without one there is nothing to say: a computer on which chats run
+  // commands and read files reports neither.
+  return available.length > 0 ? `Can use ${available.join(', ')}` : null;
 }
 
 function readApiError(data: unknown, fallback: string): string {
@@ -181,7 +223,10 @@ export function LinkedDevicesPanel() {
     setLoading(true);
     setLoadError(null);
     try {
-      const response = await fetch('/api/settings/devices', { credentials: 'same-origin' });
+      const response = await fetch('/api/settings/devices', {
+        credentials: 'same-origin',
+        headers: await installHeaders(),
+      });
       const data: unknown = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(readApiError(data, 'Unable to load linked devices.'));
       const payload = data as { devices?: LinkedDevice[] };
@@ -233,7 +278,7 @@ export function LinkedDevicesPanel() {
     setActionError(null);
     setBulkResult(null);
     setUnlinkingAll(true);
-    const targets = devices.filter((device) => device.isCurrent === false);
+    const targets = devices.filter((device) => !isThisDevice(device));
     const total = targets.length;
     const notUnlinkedIds: string[] = [];
     let unlinked = 0;
@@ -321,10 +366,10 @@ export function LinkedDevicesPanel() {
   // The bulk action must know which row carries this session, so it is offered
   // only when the server said so for every row.
   const knowsCurrentDevice = devices.every((device) => typeof device.isCurrent === 'boolean');
-  const otherDevices = devices.filter((device) => device.isCurrent === false);
-  const keptDeviceName = devices.some((device) => device.isCurrent === true)
-    ? 'This device'
-    : 'This browser';
+  const otherDevices = devices.filter((device) => !isThisDevice(device));
+  const keptDeviceName = devices.some(isThisDevice) ? 'This device' : 'This browser';
+  const otherHolder = devices.map(describeOtherHolder).find((holder) => holder !== null);
+  const keptEntryNote = otherHolder ? ` ${otherHolder} Unlink it in its own row to end it.` : '';
   const signedIn = devices.filter((device) => device.hasLiveCredential !== false);
   const signedOut = devices.filter((device) => device.hasLiveCredential === false);
 
@@ -391,7 +436,7 @@ export function LinkedDevicesPanel() {
         ) : (
           <div style={{ fontSize: 14, color: 'var(--text-1)' }}>
             {describe(device)}
-            {device.isCurrent === true ? (
+            {isThisDevice(device) ? (
               <span style={{ marginInlineStart: 'var(--space-2)', color: 'var(--text-3)' }}>
                 This device
               </span>
@@ -438,10 +483,7 @@ export function LinkedDevicesPanel() {
           onClick={() =>
             confirm({
               title: `Unlink ${describeTarget(device)}?`,
-              description:
-                device.isCurrent === true
-                  ? 'This is the device you are using now. You will be signed out here and have to sign in again.'
-                  : 'That device is signed out and its stored credentials are revoked. It has to be linked again from the device itself to regain access.',
+              description: unlinkConsequence(device),
               confirmLabel: 'Unlink device',
               onConfirm: () => handleUnlink(device),
             })
@@ -491,7 +533,7 @@ export function LinkedDevicesPanel() {
             onClick={() =>
               confirm({
                 title: `Unlink ${otherDevices.length} other ${otherDevices.length === 1 ? 'device' : 'devices'}?`,
-                description: `Those devices are signed out and their stored credentials are revoked. Each has to be linked again from the device itself to regain access. ${keptDeviceName} stays signed in.`,
+                description: `Those devices are signed out and their stored credentials are revoked. Each has to be linked again from the device itself to regain access. ${keptDeviceName} stays signed in.${keptEntryNote}`,
                 confirmLabel: 'Unlink other devices',
                 onConfirm: () => {
                   void handleUnlinkAll();
@@ -562,6 +604,7 @@ export function LinkedDevicesPanel() {
             {signedIn.map(renderDevice)}
             {signedOut.length > 0 ? (
               <details
+                className="group"
                 data-signed-out-devices=""
                 style={{
                   borderTop: signedIn.length > 0 ? '1px solid var(--settings-border)' : 'none',
@@ -569,6 +612,7 @@ export function LinkedDevicesPanel() {
                 }}
               >
                 <summary
+                  className="list-none gap-1 [&::-webkit-details-marker]:hidden"
                   style={{
                     minHeight: 32,
                     display: 'flex',
@@ -579,6 +623,10 @@ export function LinkedDevicesPanel() {
                   }}
                 >
                   Signed out ({signedOut.length})
+                  <ChevronRight
+                    aria-hidden
+                    className="h-3.5 w-3.5 group-open:rotate-90 rtl:rotate-180 rtl:group-open:rotate-90"
+                  />
                 </summary>
                 {signedOut.map(renderDevice)}
               </details>

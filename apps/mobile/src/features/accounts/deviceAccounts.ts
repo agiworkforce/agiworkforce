@@ -1,9 +1,9 @@
 import { getClerkInstance } from '@clerk/expo';
+import i18next from 'i18next';
 import { classifyAuthError } from '@agiworkforce/client-runtime';
 import { CLERK_PUBLISHABLE_KEY } from '@/src/integrations/clerk';
 import { getAuthToken } from '@/services/authSession';
 import { SessionNotEndedError, readSessionState } from '@/services/endClerkSession';
-import i18n from '@/src/i18n';
 import { isLoggedOutClerkSession } from '@/src/features/auth/services/clerkSessionRecord';
 import { releasePushDeviceForAccountChange } from '@/src/features/auth/services/pushTokenAccountLifecycle';
 
@@ -134,7 +134,7 @@ const SERVER_UNREACHED = 'Could not reach the server. Check your connection and 
 export function deviceAccountErrorMessage(cause: unknown, action: DeviceAccountAction): string {
   if (cause instanceof DeviceAccountError) return cause.message;
   if (cause instanceof SessionNotEndedError) {
-    if (cause.session === 'unknown') return i18n.t('auth:logOutUnconfirmed');
+    if (cause.session === 'unknown') return i18next.t('auth:logOutUnconfirmed');
     return cause.session === 'unasked' ? SERVER_UNREACHED : DEVICE_ACCOUNT_FAILURE[action];
   }
   switch (classifyAuthError(cause).kind) {

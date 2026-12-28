@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F049-01 Dictate into the message box
 
@@ -107,7 +108,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web: Settings > Voice 'Dictation' switch, 'Microphone' picker, 'Dictation language' (VoiceSection.tsx:113, 150, 184).
 - Phone: Settings > Voice, Voice on/off and 'Speech language' (apps/mobile/src/features/settings/voice/index.tsx:416).
-- Desktop: 'dictateIntoFocusedApp' preference switch in desktop settings (apps/web/features/desktop-host/components/DesktopSettingsSection.tsx:380-384).
+- Desktop: Quick Write, for dictating into other apps, is in Settings, Desktop app (F049-10).
 - CLI: --voice-lang flag, env AGIWORKFORCE_VOICE_ALLOW_CLOUD, OPENAI_API_KEY (names only) (apps/cli/src/lib.rs:354; apps/cli/src/voice.rs:87-92).
 
 ## 3. Current implementation
@@ -119,7 +120,7 @@ From reading the code. Not a test result.
 - Web: full record, upload, insert/send flow with state machine, waveform, retry and usage-limit messages (apps/web/features/chat/hooks/use-dictation.ts; apps/web/features/chat/stores/voice-input-store.ts:260-446; DictationStrip.tsx).
 - Server transcription endpoints with auth, rate limit, size and type checks, content scan, quota and billing (apps/web/app/api/voice/transcribe/route.ts:29; apps/web/app/api/llm/v1/audio/transcriptions/route.ts:273-858).
 - Desktop (Electron): shows the hosted web app, so the same composer flow works; global shortcut focuses the composer and toggles dictation (apps/desktop/electron/voiceDictation.ts:43-74; apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts:12-22).
-- Desktop: dictation into another app exists in code and is wired when the dictateIntoFocusedApp preference is on, with a 10 minute session limit and protection for password apps (apps/desktop/electron/main.ts:1896-1930; apps/desktop/electron/dictationElsewhere.ts:11-45). The brief marks S49.28 desktop missing, so the brief is out of date (apps/desktop/electron/__tests__/dictationElsewhere.test.ts exists).
+- Desktop: Quick Write dictates into other apps on macOS (F049-10); a hold over AGI Desktop itself uses this message box (apps/desktop/electron/quickWrite/session.ts, begin).
 - Phone: on-device recognition with partial text, 60 second cap, push-to-talk, intro sheet, language check, cancel, stop, send (apps/mobile/src/features/voice/services/voiceInput.ts:415-440; VoiceInputButton.tsx; ChatInput.tsx).
 - CLI: three backends (AGI account, user's OpenAI key, local whisper program), recording notice that must be agreed, 120 second cap, minimum 300 ms, confirmation step (apps/cli/src/voice.rs:37-40, 379-415, 968-1010).
 - Chrome: browser SpeechRecognition appended to composer, microphone notice, permission pre-check (apps/extension/src/features/side-panel/voice.ts:136-283).
@@ -127,7 +128,7 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- Interim text while speaking: not required (brief S49.04 n/a; doc: docs/decisions/2026-09-27-founder-decisions.md:128). Only phone shows it (ChatInput.tsx:1976); Chrome sets interimResults false (voice.ts:206); web, CLI, VS Code show none.
+- Interim text while speaking: not shown in the message box, by decision (doc: docs/decisions/2026-12-26-quick-write.md, D-2026-12-26-04). The phone shows it (ChatInput.tsx:1976), and so does Quick Write on the Mac (F049-10); Chrome sets interimResults false (voice.ts:206); web, CLI, VS Code show none.
 - Undo of inserted text: unverified in every app (brief S49.30). Web appends through appendComposerMessage (ChatComposerNew.tsx:2023); whether the browser undo stack keeps it was not established. CLI records composer undo (tui_app.rs:7527-7531).
 - Phone filler-word cleanup removes words such as 'like' and 'actually' and replaces the draft when the transcript starts with a command-like phrase (packages/platform/utils/src/voice.ts:11-44; ChatInput.tsx:166-171). Whether this is wanted is not documented.
 
@@ -193,7 +194,7 @@ From reading the code. Not a test result.
 | store | web settings store | `apps/web/shared/stores/web-settings-store.ts` | dictationEnabled setting (default true) |
 | other | desktop voice hotkey | `apps/desktop/electron/voiceDictation.ts` | Global shortcut raises a window, focuses the composer and sends the toggle event |
 | hook | use-desktop-voice-hotkey | `apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts` | Web code receives the shell's shortcut and window-hidden events |
-| other | dictationElsewhere | `apps/desktop/electron/dictationElsewhere.ts` | Dictate into the focused app of another program, with guards |
+| other | Quick Write session | `apps/desktop/electron/quickWrite/session.ts` | Dictation into other apps; hands a hold over this app to the message box |
 | component | VoiceInputButton (mobile) | `apps/mobile/src/features/voice/components/VoiceInputButton.tsx` | Tap and hold-to-talk mic with state machine, ring animation and intro sheet |
 | service | voiceInput (mobile) | `apps/mobile/src/features/voice/services/voiceInput.ts` | On-device recognition via expo-speech-recognition, 60 s cap, locale checks, errors |
 | component | ChatInput (mobile) | `apps/mobile/src/features/chat/components/ChatInput.tsx` | Composer UI while dictating, merge of transcript, failure alert, cancel |
@@ -241,7 +242,7 @@ From reading the code. Not a test result.
 | Permissions | Microphone permission everywhere. Phone also speech recognition access (VoiceInputButton.tsx reportError 'Voice input needs microphone and speech access'). Desktop only grants audio media permission to the trusted cloud origin (apps/desktop/electron/permissionPolicy.ts:43-53). CLI and Chrome show a recording notice before first use (voice.rs:379-415; voice.ts:76-100). Age gate: adults only for session users (route.ts:307-316). |
 | Subscription | Free plan has a monthly voice allowance of 10 minutes (apps/web/lib/voice/free-voice-allowance.ts:47-58; packages/contracts/types/src/model-catalog.ts:1256). Paid plans use assertTierUnitAllowance for voice_minutes and a usage reservation (route.ts:594-620). CLI also checks the canUseVoice capability before managed transcription (voice.rs:978-986; apps/cli/src/tier_cache.rs:282). Web hides nothing behind a plan; the code comment says voice input remains capability-neutral (ChatComposerNew.tsx:6937). |
 | Limits and metering | Rate limit 'audio-transcription' (route.ts:294). Upload cap 25 MB, types listed in route.ts:399-411. Seconds estimated from file size (route.ts:560-570 area). Phone 60 s (voiceInput.ts:68). CLI 120 s with a 300 ms minimum (voice.rs:37-40). VS Code 120 s and 3 MB (apps/extension-vscode/src/protocol/dictationLimits.ts:1-3). Web client sets no time limit that was found. |
-| Feature flags | Server kill switch 'dictation' (kill-switches.ts:33). Web setting dictationEnabled. Phone voiceEnabled setting. CLI Cargo feature 'voice'. Desktop dictateIntoFocusedApp preference. |
+| Feature flags | Server kill switch 'dictation' (kill-switches.ts:33). Web setting dictationEnabled. Phone voiceEnabled setting. CLI Cargo feature 'voice'. Desktop dictateIntoFocusedApp preference (the Quick Write switch). |
 | Model compatibility | Dictation is independent of the chat model, except the web and VS Code gate by destination: Local and own-key chat models block cloud dictation (ChatComposerNew.tsx:2055-2078; ChatStateManager.ts:5710-5722). |
 | Provider restrictions | Server refuses with 'model_may_train' 403 when the user's privacy setting keeps content away from providers that may train (route.ts:506-529). Provider must be openai in the route (route.ts:487-504). |
 | Local mode | Phone: dictation always uses on-device recognition and refuses if the model is missing, with no fallback upload (voiceInput.ts:300-330 comment and code). Web/desktop: refused for Local or own-key destinations. CLI: in a Local session, the managed and OpenAI backends are blocked unless AGIWORKFORCE_VOICE_ALLOW_CLOUD=1; a local whisper program is allowed (voice.rs:458-505). VS Code: not available with a local model. |
@@ -283,7 +284,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `test:apps/extension-vscode/src/__tests__/dictationClient.test.ts` (not found): VS Code upload to managed endpoint and wire checks
 - `test:apps/extension-vscode/src/__tests__/dictationCapturePage.test.ts` (not found): Local recorder page and cancel
 - `test:apps/desktop/electron/__tests__/voiceDictation.test.ts` (not found): Global shortcut routing to main window or Quick Ask
-- `test:apps/desktop/electron/__tests__/dictationElsewhere.test.ts` (not found): Dictation into another app
+- `test:apps/desktop/electron/__tests__/quickWriteSession.test.ts` (not found): Dictation into another app
 - `test:apps/cli/src/voice.rs` (not found): Inline Rust tests for transcript sanitising and the privacy gate (module tests at line 1224)
 
 **Test scenarios**

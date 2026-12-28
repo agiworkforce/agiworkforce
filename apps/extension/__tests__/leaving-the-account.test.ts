@@ -270,6 +270,8 @@ beforeEach(async () => {
     for (const key of Object.keys(store)) delete store[key];
   Object.assign(harness.localStore, structuredClone({ ...OWNED.local, ...SITE_CHOICES }));
   Object.assign(harness.sessionStore, structuredClone(OWNED.session));
+  // This worker keeps running beside the one a case starts, so it must not take attempts of its own.
+  harness.sessionStore['agi_native_reconnect'] = { attempt: 8, lastAttemptAt: Date.now() };
   harness.cookie.value = '1';
   harness.failing.removeOf = null;
   harness.open.clear();
@@ -347,8 +349,9 @@ describe('everything of an account goes before the next one can use it', () => {
 describe('a paired Desktop this browser is waiting for', () => {
   const waiting = { agi_native_reconnect: { attempt: 8, lastAttemptAt: 0 } };
 
-  async function minuteOf(owner: ManagedCloudOwner): Promise<void> {
-    harness.localStore['connectedToDesktop'] = true;
+  async function minuteOf(owner: ManagedCloudOwner, answeredBefore = true): Promise<void> {
+    if (answeredBefore) harness.localStore['connectedToDesktop'] = true;
+    else delete harness.localStore['connectedToDesktop'];
     Object.assign(harness.sessionStore, structuredClone(waiting));
     harness.connectNative.mockClear();
     harness.createClerkClient.mockResolvedValue(signedIn(owner));
@@ -357,20 +360,26 @@ describe('a paired Desktop this browser is waiting for', () => {
     await pause(50);
   }
 
-  it('is connected to again for the account that paired it', async () => {
-    await minuteOf(FIRST);
-    expect(harness.connectNative).toHaveBeenCalled();
-  });
+  it.each([true, false])(
+    'is connected to again for the account that paired it (answered before: %s)',
+    async (answeredBefore) => {
+      await minuteOf(FIRST, answeredBefore);
+      expect(harness.connectNative).toHaveBeenCalled();
+    },
+  );
 
-  it('is unpaired and never connected to for another account', async () => {
-    await minuteOf(NEXT);
-    await vi.waitFor(() => expect(harness.localStore['agi_paired_desktop']).toBeUndefined());
-    const tokens = harness.connectNative.mock.calls.length;
-    expect(harness.localStore['connectedToDesktop']).not.toBe(true);
-    // The one connection left is the unpair that Desktop is still owed.
-    expect(tokens).toBeLessThanOrEqual(1);
-    expect(harness.localStore['agi_pending_desktop_revocation']).toBeDefined();
-  });
+  it.each([true, false])(
+    'is unpaired and never connected to for another account (answered before: %s)',
+    async (answeredBefore) => {
+      await minuteOf(NEXT, answeredBefore);
+      await vi.waitFor(() => expect(harness.localStore['agi_paired_desktop']).toBeUndefined());
+      const tokens = harness.connectNative.mock.calls.length;
+      expect(harness.localStore['connectedToDesktop']).not.toBe(true);
+      // The one connection left is the unpair that Desktop is still owed.
+      expect(tokens).toBeLessThanOrEqual(1);
+      expect(harness.localStore['agi_pending_desktop_revocation']).toBeDefined();
+    },
+  );
 });
 
 describe('the account changes while the worker is waiting for Desktop', () => {

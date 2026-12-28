@@ -12,18 +12,6 @@ nothing is left.
 - Wave: 5
 - Build on: desktop
 
-## S70.17: Local MCP servers.
-
-- Done when: The desktop app can run MCP servers on the local machine and give their tools to the assistant.
-- Wave: 5
-- Build on: desktop
-
-## S70.18: Native application context.
-
-- Done when: The assistant can read context from the app the user is working in (active app, window title, selected text or contents).
-- Wave: 5
-- Build on: desktop
-
 ## S70.27: Update-channel selection.
 
 - Done when: The user can pick an update channel (stable, beta or similar).

@@ -217,6 +217,7 @@ import {
   hasMessageStreamError,
   getMessageStreamErrorCode,
   isUsageLimitStreamFailure,
+  runningChatOf,
   streamFailureNoticeText,
 } from '@/src/features/chat/utils/messageStreamError';
 import { useUsageLimitNoticeVisible } from '@/src/features/chat/hooks/useUsageLimitNoticeVisible';
@@ -2006,6 +2007,7 @@ export const MessageBubble = memo(function MessageBubble({
   const offersStreamFailureModelSwitch = Boolean(
     onSwitchModel && offersModelSwitch(getMessageStreamErrorCode(message)),
   );
+  const runningChatId = runningChatOf(message)?.conversationId;
   const usageLine = isAssistant && !isStreamingRow ? answerUsageLine(message.metadata) : null;
   const escalationLine = isAssistant && !isStreamingRow ? modelEscalationLine(message) : null;
   const workWithheldLine =
@@ -2944,7 +2946,7 @@ export const MessageBubble = memo(function MessageBubble({
                       {streamFailureNoticeText(message)}
                     </Text>
                   </View>
-                  {failureOffersRetry || offersStreamFailureModelSwitch ? (
+                  {failureOffersRetry || offersStreamFailureModelSwitch || runningChatId ? (
                     <View
                       testID="stream-failure-notice-actions"
                       style={{
@@ -2969,6 +2971,30 @@ export const MessageBubble = memo(function MessageBubble({
                           </Text>
                         </View>
                       )}
+                      {runningChatId ? (
+                        <PressableBox
+                          onPress={() =>
+                            router.push({
+                              pathname: '/(app)/chat/[id]' as const,
+                              params: { id: runningChatId },
+                            })
+                          }
+                          accessibilityRole="button"
+                          accessibilityLabel="Open that chat"
+                          hitSlop={6}
+                          testID="stream-error-open-running-chat"
+                        >
+                          <Text
+                            style={{
+                              fontSize: typeScale.caption,
+                              fontWeight: '600',
+                              color: themeColors.agentError,
+                            }}
+                          >
+                            Open that chat
+                          </Text>
+                        </PressableBox>
+                      ) : null}
                       {offersStreamFailureModelSwitch && (
                         <PressableBox
                           onPress={switchModelFromBanner}

@@ -16,6 +16,7 @@ import {
 } from '@/features/chat/lib/shared-conversation-snapshot';
 import { readableToolName } from '@/lib/tool-copy';
 import { webEntryHref, webSignInHref } from '@/features/marketing/components/system/nav';
+import styles from './SharedSessionViewer.module.css';
 
 interface ToolCall {
   tool_name: string;
@@ -114,7 +115,10 @@ export function SharedSessionViewer({
   const modelLabel = session.model_id ? getManagedModelPresentationLabel(session.model_id) : '';
 
   return (
-    <main id="main-content" className="min-h-screen bg-background text-foreground">
+    <main
+      id="main-content"
+      className={`${styles['viewer']} min-h-screen bg-background text-foreground`}
+    >
       {/* Top banner */}
       <div className="border-b border-border bg-muted px-4 py-3 text-center text-sm text-foreground">
         Read-only shared session.

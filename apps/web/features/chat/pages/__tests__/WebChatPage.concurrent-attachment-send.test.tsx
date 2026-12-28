@@ -93,7 +93,9 @@ vi.mock('@/app/settings/_lib/preferences-client', async (importOriginal) => ({
   PREFERENCE_NAMESPACE_SAVED_EVENT: 'agi:preference-namespace-saved',
 }));
 
-vi.mock('sonner', () => ({ toast: { error: mocks.toastError, dismiss: vi.fn() } }));
+vi.mock('sonner', () => ({
+  toast: { error: mocks.toastError, info: vi.fn(), dismiss: vi.fn() },
+}));
 
 vi.mock('@/lib/hooks/useConversations', async () => {
   const { useChatStore } = await import('@shared/stores/web-chat-store');

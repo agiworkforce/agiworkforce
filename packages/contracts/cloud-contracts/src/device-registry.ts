@@ -104,10 +104,23 @@ export function advertisedDeviceCapability(
   return capabilities[field];
 }
 
+const DeviceInstallIdSchema = z.string().regex(/^[A-Za-z0-9_-]{8,128}$/);
+
+/**
+ * The install that asks for the list of devices, so its own row can be named
+ * there. It is only a claim: it marks a row and never gives access to one.
+ */
+export const DEVICE_INSTALL_ID_HEADER = 'x-agi-install-id';
+
+export function readDeviceInstallIdHeader(headers: Pick<Headers, 'get'>): string | null {
+  const parsed = DeviceInstallIdSchema.safeParse(headers.get(DEVICE_INSTALL_ID_HEADER));
+  return parsed.success ? parsed.data : null;
+}
+
 export const DeviceHeartbeatRequestSchema = z
   .object({
     surface: z.enum(DEVICE_SURFACES),
-    installId: z.string().regex(/^[A-Za-z0-9_-]{8,128}$/),
+    installId: DeviceInstallIdSchema,
     name: z.string().trim().min(1).max(DEVICE_NAME_MAX_LENGTH).optional(),
     os: z.enum(DEVICE_OPERATING_SYSTEMS),
     osVersion: z.string().trim().min(1).max(64).optional(),

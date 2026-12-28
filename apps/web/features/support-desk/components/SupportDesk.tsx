@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   SUPPORT_CASE_CATEGORIES,
   SUPPORT_DESK_VIEWS,
@@ -58,6 +58,37 @@ export const DESK_FILTER_KEYS = [
   'refund',
 ] as const;
 
+type Changes = Record<string, string | null>;
+
+/**
+ * Changes the address in place, without asking the server for the page again: everything it
+ * shows is read by its own requests, so a click takes effect at once on a slow connection.
+ */
+function changeAddress(changes: Changes, how: 'pushState' | 'replaceState'): void {
+  const { pathname, search } = window.location;
+  const next = new URLSearchParams(search);
+  const before = next.toString();
+  for (const [key, value] of Object.entries(changes)) {
+    if (value === null || value === '') next.delete(key);
+    else next.set(key, value);
+  }
+  const after = next.toString();
+  if (after === before) return;
+  window.history[how](null, '', after ? `${pathname}?${after}` : pathname);
+}
+
+/** A view, a case, a pane or a report: Back returns to the one before. */
+const navigate = (changes: Changes) => changeAddress(changes, 'pushState');
+/** The search box and the filters narrow the view one is in, so Back does not step through them. */
+const narrow = (changes: Changes) => changeAddress(changes, 'replaceState');
+
+const selectView = (view: SupportDeskView) =>
+  navigate({ view: view === 'all_open' ? null : view, pane: null, report: null });
+/** The live list keeps the open case beside it; the other panes take the whole width. */
+const showPane = (next: DeskPane) =>
+  navigate({ pane: next, report: null, ...(next === 'live' ? {} : { case: null }) });
+const openCase = (ticketId: string) => navigate({ case: ticketId, pane: null, report: null });
+
 /**
  * The support desk: views on the left, the inbox in the middle, the open case on
  * the right. On a narrow screen the list and the case take turns, with Back in the
@@ -65,25 +96,10 @@ export const DESK_FILTER_KEYS = [
  */
 export default function SupportDesk({ viewer: viewerProps }: { viewer: DeskViewerProps }) {
   const viewer = useMemo(() => toDeskViewer(viewerProps), [viewerProps]);
-  const router = useRouter();
-  const pathname = usePathname();
   const params = useSearchParams();
   const query = useMemo(() => queryFromParams(new URLSearchParams(params.toString())), [params]);
   const rawCase = params.get('case');
   const openCaseId = rawCase && UUID.test(rawCase) ? rawCase : null;
-
-  const navigate = useCallback(
-    (changes: Record<string, string | null>) => {
-      const next = new URLSearchParams(params.toString());
-      for (const [key, value] of Object.entries(changes)) {
-        if (value === null || value === '') next.delete(key);
-        else next.set(key, value);
-      }
-      const search = next.toString();
-      router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false });
-    },
-    [params, pathname, router],
-  );
 
   const inbox = useDeskInbox(query);
   const counts = inbox.page?.counts ?? null;
@@ -91,21 +107,6 @@ export default function SupportDesk({ viewer: viewerProps }: { viewer: DeskViewe
   const pane = pick(params.get('pane'), DESK_PANES) ?? null;
   const rawReport = params.get('report');
   const reportId = rawReport && UUID.test(rawReport) ? rawReport : null;
-  const selectView = useCallback(
-    (view: SupportDeskView) =>
-      navigate({ view: view === 'all_open' ? null : view, pane: null, report: null }),
-    [navigate],
-  );
-  /** The live list keeps the open case beside it; the other panes take the whole width. */
-  const showPane = useCallback(
-    (next: DeskPane) =>
-      navigate({ pane: next, report: null, ...(next === 'live' ? {} : { case: null }) }),
-    [navigate],
-  );
-  const openCase = useCallback(
-    (ticketId: string) => navigate({ case: ticketId, pane: null, report: null }),
-    [navigate],
-  );
   const wide =
     pane === 'conversations' ? (
       <DeskConversations onOpenCase={openCase} />
@@ -162,7 +163,7 @@ export default function SupportDesk({ viewer: viewerProps }: { viewer: DeskViewe
                 inbox={inbox}
                 openCaseId={openCaseId}
                 onSelectView={selectView}
-                onFilter={navigate}
+                onFilter={narrow}
                 onOpenCase={(ticketId) => navigate({ case: ticketId })}
                 onPane={showPane}
               />

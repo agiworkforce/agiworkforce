@@ -15,7 +15,6 @@ import {
   type CodeThemeId,
 } from '@agiworkforce/unified-chat/shiki-highlighter';
 import {
-  PreferenceSyncNotice,
   SETTINGS_SELECT_CLASS,
   SettingsPreferenceRow,
 } from '@/features/settings/components/SettingsPreferenceRow';
@@ -41,7 +40,6 @@ export function AppearanceSection() {
     <div className="flex flex-col gap-8">
       <h1 className="text-h1 font-medium text-foreground md:hidden max-md:-mb-4">Appearance</h1>
       <div className="flex flex-col gap-5">
-        <PreferenceSyncNotice />
         <SettingsPreferenceRow label={settingsRowName('theme')}>
           <div className="flex gap-3" role="group" aria-label={settingsRowName('theme')}>
             {THEME_OPTIONS.map((opt) => {

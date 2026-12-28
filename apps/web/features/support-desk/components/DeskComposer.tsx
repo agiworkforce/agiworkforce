@@ -11,6 +11,7 @@ import {
 } from '@agiworkforce/cloud-contracts/support';
 
 import { addNote, isUnseenMessage, sendReply } from '../lib/desk-api';
+import { lastWriter } from '../lib/desk-format';
 import { applyMutation, deskKeys, reloadCase } from '../lib/use-desk-queries';
 import { useDeskDraft, type DraftMode } from '../lib/use-desk-draft';
 
@@ -23,8 +24,8 @@ const THEN_LABEL: Record<SupportDeskReply['then'], string> = {
   resolved: 'Send and resolve',
 };
 
-const UNSEEN_MESSAGE_NOTICE =
-  'The customer wrote again before this was sent, so nothing was sent and the case is still open. Read their message, then send again. Your text is kept.';
+const unseenNotice = (writer: string) =>
+  `${writer} wrote again before this was sent, so nothing was sent and the case is still open. Read their message, then send again. Your text is kept.`;
 
 /**
  * Two composers, never one with a switch on the same text: a public reply goes into
@@ -119,10 +120,12 @@ function ReplyBox({ detail }: { detail: SupportDeskCaseDetail }) {
       });
       await applyMutation(client, ticketId, response);
       draft.clear();
+      // A choice for this answer only: kept, it would resolve the case again with the next one.
+      setThen('awaiting_customer');
     } catch (sendError) {
       if (isUnseenMessage(sendError)) {
-        await reloadCase(client, ticketId).catch(() => undefined);
-        setError(UNSEEN_MESSAGE_NOTICE);
+        const reloaded = await reloadCase(client, ticketId).catch(() => detail);
+        setError(unseenNotice(lastWriter(reloaded, 'The')));
         return;
       }
       setError(

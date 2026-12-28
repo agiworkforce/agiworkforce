@@ -12,6 +12,9 @@
  *                          the cache fix, instead of as turn context after the history
  *                          --refusal-judge <modelKey> lets that model read a refusal row the phrase
  *                          test failed (it can only upgrade the `refuses` check; see src/refusal-judge.ts)
+ *   quick-write            measure the Quick Write prompts through the route's own message and parser:
+ *                          --model <key> on a registry model (paid), or --endpoint <url>
+ *                          --endpoint-model <id> on an OpenAI-compatible server on this machine
  *   compare                hold one measured run against another, model or route
  *   release-evidence       the committed baselines as one dated evidence report
  *   fingerprint-reference  re-pin the hand-written reference recording to the corpora
@@ -36,12 +39,14 @@ import {
 import { auditMeasurements, readLedger, recordMeasurement } from './measurement-integrity.mjs';
 import { loadChatPromptRenderer, withChatPrompt } from '../src/chat-prompt';
 import { SUITE_NAMES, loadDatasets } from '../src/dataset';
+import { loadQuickWriteRenderer } from '../src/quick-write';
 import {
   activeFamilies,
   livePricing,
   measurementFileName,
   resolveLiveTarget,
   spendRefusal,
+  type LiveTarget,
   type RegistryLike,
 } from '../src/live';
 import { collectResponse, providerResponder, type StreamingAdapter } from '../src/provider';
@@ -152,7 +157,10 @@ async function fingerprintReference(): Promise<void> {
 }
 
 interface ProbeAdapters {
-  readonly create: (provider: string, config: { apiKey: string }) => StreamingAdapter;
+  readonly create: (
+    provider: string,
+    config: Record<string, unknown> & { apiKey: string },
+  ) => StreamingAdapter;
   readonly isKnownProvider: (provider: string) => boolean;
 }
 
@@ -330,6 +338,113 @@ async function live(args: readonly string[]): Promise<void> {
       print(`[evals] wrote baseline for ${familyId}`);
     }
   }
+}
+
+const QUICK_WRITE_SUITES: readonly SuiteName[] = ['quick-write-clean', 'quick-write-write'];
+const LOCAL_ENDPOINT_PROVIDER = 'local-endpoint';
+const LOCAL_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/** A model served on this machine: free, so no spend rule applies, and never a registry model. */
+function localTarget(endpoint: string, modelId: string): LiveTarget {
+  if (!LOCAL_HOSTS.has(new URL(endpoint).hostname)) {
+    throw new Error('--endpoint takes a server on this machine; use --model for a hosted one');
+  }
+  return {
+    modelKey: `${LOCAL_ENDPOINT_PROVIDER}/${modelId}`,
+    routeId: `${LOCAL_ENDPOINT_PROVIDER}/${modelId}`,
+    route: {
+      modelKey: modelId,
+      provider: LOCAL_ENDPOINT_PROVIDER,
+      providerModelId: modelId,
+      harnessId: `${LOCAL_ENDPOINT_PROVIDER}/chat`,
+      availability: 'live',
+      isDefault: false,
+    },
+    capabilities: {},
+    contextTokens: null,
+  };
+}
+
+async function quickWrite(args: readonly string[]): Promise<void> {
+  const probe = (await import(pathToFileURL(PROBE_MODELS).href)) as ProbeModule;
+  const adapters = await probe.loadProviderAdapters();
+  const registry = JSON.parse(readFileSync(REGISTRY_JSON, 'utf8')) as RegistryLike;
+  const endpoint = argValue(args, '--endpoint');
+  const effort = argValue(args, '--effort');
+  const maxOutputTokens = positiveIntegerArg(args, '--max-output-tokens');
+  let target: LiveTarget;
+  let adapter: StreamingAdapter;
+  if (endpoint !== undefined) {
+    const modelId = argValue(args, '--endpoint-model');
+    if (modelId === undefined) throw new Error('--endpoint requires --endpoint-model <id>');
+    target = localTarget(endpoint, modelId);
+    adapter = adapters.create('openai_compat', {
+      apiKey: 'local',
+      baseUrl: endpoint,
+      providerId: LOCAL_ENDPOINT_PROVIDER,
+      label: LOCAL_ENDPOINT_PROVIDER,
+      skipDiscovery: true,
+    });
+  } else {
+    const modelKey = argValue(args, '--model');
+    if (modelKey === undefined) throw new Error('quick-write requires --model or --endpoint');
+    target = resolveLiveTarget(registry, modelKey, argValue(args, '--route'));
+    const refusal = spendRefusal(registry, target, args.includes('--allow-costly'));
+    if (refusal !== null) throw new Error(refusal);
+    const resolved = probe.resolveProbeAdapter(target.route, process.env, adapters);
+    if (resolved.adapter === undefined) {
+      throw new Error(
+        `cannot reach ${target.routeId}: ${resolved.failure?.detail ?? 'no adapter'}`,
+      );
+    }
+    adapter = resolved.adapter;
+  }
+
+  const renderer = await loadQuickWriteRenderer();
+  const datasets = loadDatasets(QUICK_WRITE_SUITES);
+  const outcome = await runLive(renderer.render(datasets), {
+    target,
+    recordedOn: new Date().toISOString().slice(0, 10),
+    promptStamp: renderer.stamps.join(', '),
+    responderFor: (dataset) =>
+      providerResponder({
+        adapter,
+        providerModelId: target.route.providerModelId,
+        dataset,
+        pricing: endpoint === undefined ? livePricing(registry, target) : null,
+        ...(effort === undefined ? {} : { effort }),
+        ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
+      }),
+  });
+  print(formatRun(outcome.report, outcome.reports));
+  for (const [index, report] of outcome.reports.entries()) {
+    const dataset = datasets[index]!;
+    const unusable = report.cases.filter(
+      (entry) => !renderer.usable(dataset, entry.id, entry.response.text),
+    );
+    print(
+      `${report.suite}: the route would return ${report.cases.length - unusable.length} of ${report.cases.length} first replies`,
+    );
+    for (const entry of report.cases.filter((row) => !row.passed || unusable.includes(row))) {
+      print(
+        `  ${entry.id}${unusable.includes(entry) ? ' (unusable)' : ''}: ${entry.response.text}`,
+      );
+    }
+  }
+  const fileName = measurementFileName(
+    [
+      target.routeId,
+      ...renderer.stamps,
+      ...(effort === undefined ? [] : [`effort-${effort}`]),
+      ...(maxOutputTokens === undefined ? [] : [`out-${maxOutputTokens}`]),
+    ].join('.'),
+  );
+  recordMeasurement(join(PROMPT_MEASUREMENTS, 'runs', fileName), {
+    ...outcome.report,
+    ...(effort === undefined ? {} : { effort }),
+    ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
+  });
+  print(`[evals] wrote measurements/prompt-evals/runs/${fileName}`);
 }
 
 function readRun(file: string): RunReport {
@@ -536,6 +651,7 @@ async function latency(args: readonly string[]): Promise<void> {
 const COMMANDS: Record<string, (args: readonly string[]) => Promise<void>> = {
   replay,
   live,
+  'quick-write': quickWrite,
   compare,
   latency,
   'release-evidence': releaseEvidence,

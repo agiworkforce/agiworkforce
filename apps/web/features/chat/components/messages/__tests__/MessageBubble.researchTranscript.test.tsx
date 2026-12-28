@@ -65,6 +65,16 @@ describe('the research offer', () => {
     expect(screen.getByTestId('research-offer')).toBeTruthy();
   });
 
+  it('goes as soon as it is used', () => {
+    const { rerender } = render(
+      withControls(<MessageBubble message={answer({}, { researchOffer: true }) as never} />),
+    );
+    rerender(
+      withControls(<MessageBubble message={answer({}, { researchOffer: false }) as never} />),
+    );
+    expect(screen.queryByTestId('research-offer')).toBeNull();
+  });
+
   it('stays away while streaming or when the turn was not marked', () => {
     const { unmount } = render(
       withControls(

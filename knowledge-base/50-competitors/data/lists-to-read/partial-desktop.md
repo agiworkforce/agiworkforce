@@ -5,7 +5,7 @@ title: "partial desktop"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
-## Desktop (136)
+## Desktop (138)
 
 **Account and sign-in** (4)
 - DP1 Limit sign-in to the company workspace and block personal accounts ★: No device policy blocks personal accounts or restricts login methods on managed computers
@@ -179,8 +179,10 @@ revision: "f51d16e747"
 - DP131 Enterprise deployment packages for IT (Claude): No pkg installer or Windows package
 - DP132 Remote Control controls: admin blocks it or requires verified devices (Claude): There is no admin rule that requires device verification before a member steers a desktop
 
-**Voice** (4)
+**Voice** (6)
 - DP133 Dictation shortcut that works from any app ★: Caps Lock is not offered
 - DP134 Voice chat hotkey (ChatGPT): What is missing is the leader's setting: the chord cannot be chosen (n
 - DP135 Voice conversation that works across Chat, Work and Code (ChatGPT): It does not exist in Code: grep for voice in apps/web/features/code/components/CodeComposer.tsx finds nothing, and the…
 - DP136 Voice starts, checks and steers other tasks (ChatGPT): It cannot check on or steer other existing tasks or switch to them
+- D158 Dictation cleanup and custom dictionary (ChatGPT): The message box has no word list or clean-up
+- D159 Live dictation: text appears as you speak, no time limit (ChatGPT): The message box shows no words while you speak, and a Quick Write press ends after five minutes

@@ -1,6 +1,12 @@
+import {
+  ANSWER_DELETED_METADATA_KEY,
+  ANSWERING_RUN_METADATA_KEY,
+} from '@agiworkforce/cloud-contracts';
 import { EMPTY_KEPT_ASSISTANT_CONTENT } from '@/lib/chat-kept-messages';
 import type { Message } from '@shared/stores/web-chat-store';
 import { readsInLine, stampLinearParents } from './messageThread';
+import { textFingerprint } from './text-fingerprint';
+import { settleUnsentQuestion } from './unsent-questions';
 
 /**
  * What this tab knows the server holds: the ids it saved or read, each with a
@@ -9,20 +15,8 @@ import { readsInLine, stampLinearParents } from './messageThread';
  */
 const savedCopies = new Map<string, string | null>();
 
-/** Two 32-bit mixes over the text, so no message text is held after its chat is gone. */
-function fingerprint(text: string): string {
-  let high = 0xdeadbeef;
-  let low = 0x41c6ce57;
-  for (let index = 0; index < text.length; index += 1) {
-    const code = text.charCodeAt(index);
-    high = Math.imul(high ^ code, 2654435761);
-    low = Math.imul(low ^ code, 1597334677);
-  }
-  return `${text.length}:${(high >>> 0).toString(36)}:${(low >>> 0).toString(36)}`;
-}
-
 function copyOf(row: Message): string {
-  return fingerprint(JSON.stringify([row.content, row.metadata ?? null]));
+  return textFingerprint(JSON.stringify([row.content, row.metadata ?? null]));
 }
 
 /** Rows the server holds, whether or not this tab knows what its copy says. */
@@ -42,6 +36,7 @@ export function isMessageUnsent(messageId: string): boolean {
 export function noteMessageHeld(messageId: string): void {
   heldByServer.add(messageId);
   unsentRows.delete(messageId);
+  settleUnsentQuestion(messageId);
 }
 
 export function isMessageHeld(messageId: string): boolean {
@@ -127,6 +122,23 @@ function withParent(row: Message, parentId: string | null): Message {
   return (row.parentId ?? null) === parentId ? row : { ...row, parentId };
 }
 
+/** What the server writes on a question by itself, whoever asked it. */
+const SERVER_MARKS_ON_QUESTION = [ANSWERING_RUN_METADATA_KEY, ANSWER_DELETED_METADATA_KEY] as const;
+
+/**
+ * This tab's copy of a question with what the server has noted on it since: the run another tab
+ * started to answer it again, or that its answer was deleted there.
+ */
+function withServerMarks(kept: Message, loaded: Message): Message {
+  if (kept.role !== 'user') return kept;
+  const news = SERVER_MARKS_ON_QUESTION.filter(
+    (key) => loaded.metadata?.[key] && loaded.metadata[key] !== kept.metadata?.[key],
+  );
+  if (news.length === 0) return kept;
+  const marks = Object.fromEntries(news.map((key) => [key, loaded.metadata?.[key]]));
+  return { ...kept, metadata: { ...kept.metadata, ...marks } };
+}
+
 /**
  * A reply this page only followed after a reload has no research, sources or plan of its own, so
  * the server's finished copy takes its place. The page's own save can land before the server's and
@@ -154,12 +166,16 @@ function currentRow(kept: Message, loaded: Message, before: TranscriptBeforeRead
   if (councilAnswerLanded(kept, loaded)) return loaded;
   if (kept.followedAfterReload && !kept.isStreaming) return withSavedReply(kept, loaded);
   const copy = before.saved.get(kept.id);
+  const planCancelledElsewhere =
+    loaded.metadata?.researchPlanCancelled === true &&
+    kept.metadata?.research?.phase === 'awaiting_approval';
   const changedElsewhere =
     !kept.isStreaming &&
-    (typeof copy === 'string'
-      ? copy !== copyOf(loaded)
-      : copy === null && !showsSameAnswer(kept, loaded));
-  if (!changedElsewhere) return withParent(kept, loaded.parentId ?? null);
+    (planCancelledElsewhere ||
+      (typeof copy === 'string'
+        ? copy !== copyOf(loaded)
+        : copy === null && !showsSameAnswer(kept, loaded)));
+  if (!changedElsewhere) return withParent(withServerMarks(kept, loaded), loaded.parentId ?? null);
   const { error: _failedHere, ...rest } = kept;
   return { ...rest, ...loaded };
 }

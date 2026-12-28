@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F049-09 Recording notice and consent
 
@@ -98,7 +99,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Phone remembers acceptance in dictationOnboardingSeen (apps/mobile/stores/settingsStore.ts:56, 134, 155).
 - Chrome remembers acceptance in browser local storage under agi.notice.microphone (voice.ts:25, 111).
 - CLI remembers it in the file voice-recording-notice inside the config folder (voice.rs:377, 395-401).
-- Desktop setting 'Dictate into the app you are using' (apps/web/features/desktop-host/components/DesktopSettingsSection.tsx:57, 380-386).
+- Desktop setting 'Write anywhere' under Quick Write; turning it on asks in a native dialog that says what is sent (apps/web/features/desktop-host/components/QuickWriteSettings.tsx; apps/desktop/electron/main.ts, confirmQuickWrite).
 
 ## 3. Current implementation
 
@@ -169,7 +170,7 @@ From reading the code. Not a test result.
 | service | accept_recording_notice | `apps/cli/src/voice.rs` | CLI destination notice and marker file. |
 | component | dictationCapturePage | `apps/extension-vscode/src/features/sidebar-webview/dictationCapturePage.ts` | VS Code browser capture page with the destination sentence. |
 | service | confirmDictateIntoApps | `apps/desktop/electron/main.ts` | Native confirmation when dictation into other apps is switched on (line 2078). |
-| component | DesktopSettingsSection | `apps/web/features/desktop-host/components/DesktopSettingsSection.tsx` | Switch 'Dictate into the app you are using'. |
+| component | QuickWriteSettings | `apps/web/features/desktop-host/components/QuickWriteSettings.tsx` | Switch 'Write anywhere'. |
 | component | DictationStrip | `apps/web/features/chat/components/Composer/DictationStrip.tsx` | Web recording strip; no notice found. |
 | hook | useDictation | `apps/web/features/chat/hooks/use-dictation.ts` | Web capture controller; no notice found. |
 | config | permission policy | `apps/desktop/electron/permissionPolicy.ts` | Desktop grants audio-only media permission to the trusted cloud app origin without a prompt (lines 43-70). |

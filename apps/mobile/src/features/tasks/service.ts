@@ -9,7 +9,7 @@ import {
   type ManagedCloudAgentRunListResult,
 } from '@agiworkforce/cloud-contracts';
 import type { AgentTaskState } from '@agiworkforce/types/protocol';
-import { createMobileCloudAgentRunClient } from '@/services/streaming';
+import { createMobileCloudAgentRunClient, type WorkspaceBoundRequest } from '@/services/streaming';
 
 export const CLOUD_RUN_PAGE_LIMIT = 25;
 
@@ -25,7 +25,7 @@ const RUN_UNAVAILABLE_MESSAGE = 'This task is no longer available';
 const RUN_UNAVAILABLE_STATUSES: ReadonlySet<number> = new Set([403, 404, 410]);
 const APPROVAL_EXPIRED_MESSAGE = 'This approval expired, so the task cannot continue from it';
 
-export interface CloudRunWithdrawalOptions {
+export interface CloudRunWithdrawalOptions extends WorkspaceBoundRequest {
   withdrawalControl?: boolean;
 }
 
@@ -38,7 +38,10 @@ export interface CloudRunListOptions extends CloudRunWithdrawalOptions {
 
 function runClient(options: CloudRunWithdrawalOptions) {
   return options.withdrawalControl
-    ? createMobileCloudAgentRunClient(undefined, { withdrawalControl: true })
+    ? createMobileCloudAgentRunClient(undefined, {
+        withdrawalControl: true,
+        organizationId: options.organizationId,
+      })
     : createMobileCloudAgentRunClient();
 }
 

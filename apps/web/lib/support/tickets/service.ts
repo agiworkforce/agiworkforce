@@ -9,6 +9,7 @@ import {
   type SupportDiagnostics,
   type SupportEscalationReason,
   type SupportProductSurface,
+  type SupportUnprovenVia,
   MAX_ESCALATION_SUMMARY_CHARS,
   MAX_TICKETS_LISTED,
   MAX_TICKET_MESSAGE_CHARS,
@@ -33,6 +34,7 @@ import {
 import { generateReferenceId } from '@/lib/support/handoff/reference-id';
 
 import { closeCaseForCustomer, onCustomerMessage } from './case-service';
+import { EMAIL_LINK_NOTICE } from './case-words';
 import { announceEscalation } from './escalations';
 import { clampCaseText, openCaseFromIntake } from './intake';
 import { alertStaffOfCase } from './staff-alert';
@@ -96,6 +98,8 @@ export interface OpenTicketInput {
   diagnostics?: SupportDiagnostics | null;
   /** The app it was written in, as the request states it; read from the diagnostics when absent. */
   productSurface?: SupportProductSurface | null;
+  /** Set when it was sent for this account by somebody not signed in to it. */
+  via?: SupportUnprovenVia | null;
 }
 
 /**
@@ -110,6 +114,7 @@ export async function fileTicket(input: OpenTicketInput): Promise<SupportTicket>
   const opened = await openCaseFromIntake(getNeonDb(), {
     owner: { ownerSessionKey: input.userId, ownerUserId: input.userId },
     contactEmail: input.email,
+    via: input.via ?? null,
     title: subject,
     message,
     escalationReason: input.escalationReason ?? 'form',
@@ -152,7 +157,9 @@ export async function listTicketsPage(
 /**
  * The case and what followed its opening message: the customer's later messages and
  * the specialists' replies, from the conversation. The assistant's turns and status
- * lines stay in the messenger, which shows the whole conversation.
+ * lines stay in the messenger, which shows the whole conversation. The apps that read this
+ * show every other reply as the account holder's, so one sent through an emailed link opens
+ * with a line that says so, as a signed-out appeal does.
  */
 export async function readTicket(
   ticketId: string,
@@ -175,7 +182,10 @@ export async function readTicket(
     .map((message) => ({
       id: `${ticket.handoffSessionId}:${message.seq}`,
       ticketId: ticket.id,
-      message: message.body,
+      message:
+        message.author === 'user' && message.payload.via === 'access_link'
+          ? `${EMAIL_LINK_NOTICE}\n\n${message.body}`
+          : message.body,
       isStaff: message.author === 'agent',
       createdAt: message.createdAt,
     }));
@@ -193,6 +203,8 @@ export async function replyToTicket(input: {
   userId: string;
   message: string;
   clientMessageId?: string;
+  /** Set when it was sent for this account by somebody not signed in to it. */
+  via?: SupportUnprovenVia | null;
 }): Promise<SupportTicketThread> {
   const ticket = await getTicketForUser(input.ticketId, input.userId);
   if (!ticket || !ticket.handoffSessionId) throw new TicketNotFoundError();
@@ -209,6 +221,7 @@ export async function replyToTicket(input: {
       ownerSessionKey: input.userId,
       clientMessageId,
       body,
+      via: input.via ?? null,
     });
     if (!sent.replayed) {
       await onCustomerMessage(tx, {
@@ -216,6 +229,7 @@ export async function replyToTicket(input: {
         messageSeq: sent.message.seq,
         at: new Date(),
         needsPerson: true,
+        via: input.via ?? null,
       });
     }
   });

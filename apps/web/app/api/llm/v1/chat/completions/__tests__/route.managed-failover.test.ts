@@ -335,6 +335,7 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/request-processor', async (import
 const savedTurns = vi.hoisted(() => ({ question: vi.fn(), failure: vi.fn() }));
 vi.mock('@/app/api/chat/conversations/[id]/messages/lib/persist-message', () => ({
   persistConversationMessage: savedTurns.question,
+  withdrawConversationQuestion: vi.fn(async () => true),
 }));
 vi.mock('@/app/api/llm/v1/chat/completions/lib/failed-turn-record', () => ({
   recordFailedTurn: savedTurns.failure,
@@ -770,6 +771,7 @@ describe.each([true, false])('a turn that replaces an earlier one (streaming: %s
           messages: [{ role: 'user', content: 'hi' }],
           stream,
           conversation_id: CONVERSATION_ID,
+          assistant_message_id: '00000000-0000-4000-8000-0000000000c1',
           user_message: {
             id: '00000000-0000-4000-8000-0000000000b1',
             metadata: {},
@@ -785,7 +787,9 @@ describe.each([true, false])('a turn that replaces an earlier one (streaming: %s
     savedTurns.question.mockResolvedValue({ id: 'saved', content: '' });
     savedTurns.failure.mockReset();
     const query = async (sql: string) =>
-      /web_conversations/i.test(sql) ? [{ id: CONVERSATION_ID, user_id: 'user-1' }] : [];
+      /web_conversations/i.test(sql) && !/web_messages/i.test(sql)
+        ? [{ id: CONVERSATION_ID, user_id: 'user-1' }]
+        : [];
     const tx = { query, execute: async () => 0 };
     rlsMocks.getUserScopedDb.mockResolvedValue({
       organizationId: null,

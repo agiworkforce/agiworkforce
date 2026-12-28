@@ -84,7 +84,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Journey**
 
 1. In the desktop app or web block, nothing needs doing yet.
-2. In Chrome open the menu of the side panel and choose 'Desktop connection', or open the Options page, Account, 'Desktop app'; press 'Pair with Desktop'.
+2. In Chrome open the menu of the side panel, choose 'Extension settings', then 'Account', and press 'Pair with Desktop' under 'Desktop app'.
 3. The extension posts to the desktop bridge /pair/request; the desktop app shows the pairing code in a dialog and the status reads 'Enter the code shown in Desktop' (valid for 2 minutes, packages/contracts/types/src/browser-bridge.ts:121).
 4. Type the code and press 'Confirm Code'; the extension posts /pair/confirm and stores the issued token; the desktop host manifest is installed and the extension asks the worker to reconnect.
 5. Status reads 'Paired'; desktop web block reads 'Paired and answering'.
@@ -101,7 +101,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Settings**
 
 - Bridge address stored under key agi_bridge_url in store:chrome-storage-local (pairing.ts:300-310); no UI to change it was found.
-- Paired record under key agi_paired_desktop and flag connectedToDesktop (pairing.ts:21-30).
+- Paired record under key agi_paired_desktop, and flag connectedToDesktop: true once Desktop has answered, absent for a new pairing that has had no answer yet, false when the pairing has ended. It never means connected now (pairing.ts:21-30, background.ts).
 
 ## 3. Current implementation
 
@@ -122,7 +122,7 @@ From reading the code. Not a test result.
 - Unpair: the worker tells Desktop while the pairing still authorises the message. If Desktop is unreachable the unpair is recorded as owed, the pairing is released here, and the notice above shows; it is retried at most every 5 minutes. Only when the debt cannot be stored is the pairing kept, with 'Desktop has not removed the pairing, so it was kept. Try again.' (background.ts:1553-1580, 5115-5122; pairing.ts:455-495). The first draft described only the kept case.
 - Desktop side: bridge routes for pair request, pair confirm and a legacy token-authorised pair; unpair removes the host registration and pairing; dispatcher commands browser_pairing_state, browser_pairing_install_host, browser_pairing_unpair (bridgeServer.ts:905-958; apps/desktop/electron/runtime/dispatcher.ts:3127-3133).
 - CLI reads the desktop bridge file and POSTs /client/state with a local token, once per session, and offers browser tools only if paired (apps/cli/src/agent/mod.rs:1097-1103; browser_bridge.rs:209-251).
-- Desktop tells the person the words the extension shows ('Desktop connection', 'Pair with Desktop'): both read one list, and a test in the extension holds its messages to it (packages/contracts/types/src/browser-bridge.ts BROWSER_PAIRING_LABELS; apps/web/features/desktop-host/components/BrowserPairingSection.tsx).
+- Desktop tells the person the words the extension shows ('Extension settings', 'Account', 'Desktop app', 'Pair with Desktop'): both read one list, and tests in the extension hold the menu of its side panel and its settings to it (packages/contracts/types/src/browser-bridge.ts BROWSER_PAIRING_LABELS; apps/web/features/desktop-host/components/BrowserPairingSection.tsx).
 
 **Incomplete**
 

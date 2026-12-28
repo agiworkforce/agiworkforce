@@ -20,7 +20,7 @@ export interface StackedSettingsSection {
 }
 
 export const stackedSectionId = (key: string) => `settings-section-${key}`;
-const headingId = (key: string) => `settings-heading-${key}`;
+export const stackedHeadingId = (key: string) => `settings-heading-${key}`;
 
 /** The longest a scroll to a target keeps correcting itself while the sections above it load. */
 export const STACKED_SETTLE_MS = 15000;
@@ -38,7 +38,7 @@ export function StackedSettingsPane({
   epoch,
 }: {
   sections: readonly StackedSettingsSection[];
-  /** The section to scroll to, or null for the top of the pane. */
+  /** The section, or the place in one, to scroll to, or null for the top of the pane. */
   anchor: string | null;
   /** Changes whenever the entry is opened again, so a repeated address scrolls again. */
   epoch: number;
@@ -97,7 +97,7 @@ export function StackedSettingsPane({
     };
     place(true);
     if (moveFocus && anchor) {
-      document.getElementById(headingId(anchor))?.focus({ preventScroll: true });
+      document.getElementById(stackedHeadingId(anchor))?.focus({ preventScroll: true });
     }
 
     // The sections above the target load after it is first placed, and each
@@ -132,12 +132,12 @@ export function StackedSettingsPane({
         <section
           key={section.key}
           id={stackedSectionId(section.key)}
-          aria-labelledby={headingId(section.key)}
+          aria-labelledby={stackedHeadingId(section.key)}
           data-stacked-section={section.key}
           className={`[&_h1]:hidden ${index > 0 ? '-scroll-mt-4 border-t border-border pt-8' : 'scroll-mt-4'}`}
         >
           <h2
-            id={headingId(section.key)}
+            id={stackedHeadingId(section.key)}
             tabIndex={-1}
             aria-label={section.heading}
             // The shell's search reveal focuses a section by its heading; a section

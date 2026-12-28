@@ -21,13 +21,13 @@ A visitor learns what the product is, tries a drawn copy of the chat window and 
   - Start for free, compare plans, open questions and releases
 - **Needs:** The model catalog, the billing catalog, the release state of each app and the release notes, all read when the page is built. proxy.ts sends a browser with a session cookie to the chat.
 - **On a narrow window:** Below 1000 px the held window of the story becomes a plain list of six windows; the header keeps search, theme, Try chat and Menu.
-- **Sign-in:** No: a signed-in person sees `/chat` at this address.
+- **Sign-in:** No.
 - **Title:** "AGI Workforce: one AI workspace for GPT, Claude and Gemini"
 - **Layouts:** `app/layout.tsx`
 - **Boundaries:** loading none; error `app/error.tsx`; not found `app/not-found.tsx`
-- **Built from:** [`MarketingLanding`](../../../apps/web/features/marketing/components/MarketingLanding.tsx)
+- **Built from:** [`EndedSessionSignIn`](../../../apps/web/shared/components/EndedSessionSignIn.tsx), [`SignedOutNotice`](../../../apps/web/shared/components/SignedOutNotice.tsx), [`MarketingLanding`](../../../apps/web/features/marketing/components/MarketingLanding.tsx)
 - **Rendered:** On the server
-- **Tests:** beside the page `__tests__/WorkspaceOverviewLanding.test.tsx`, `__tests__/seo.test.ts`, `page.test.tsx`; in a browser, signed out, by CI `auth-flow-states.spec.ts`, `home-surface-explorer.spec.ts`, `landing-keyboard.spec.ts`, `marketing-mount-scroll.spec.ts`, `public-first-viewport.spec.ts` and 3 more; in a browser, started by hand `operator-console.spec.ts`, `phone-layout-rules.spec.ts`
+- **Tests:** beside the page `__tests__/SignedOutNoticePages.test.tsx`, `__tests__/WorkspaceOverviewLanding.test.tsx`, `__tests__/seo.test.ts`, `page.test.tsx`; in a browser, signed out, by CI `auth-flow-states.spec.ts`, `home-surface-explorer.spec.ts`, `landing-keyboard.spec.ts`, `marketing-mount-scroll.spec.ts`, `public-first-viewport.spec.ts` and 3 more; in a browser, started by hand `operator-console.spec.ts`, `phone-layout-rules.spec.ts`
 - **Page file:** [`apps/web/app/page.tsx`](../../../apps/web/app/page.tsx)
 - **Known:** Seen
 
@@ -149,11 +149,11 @@ One coding agent across the terminal and the editor. A browser with a session co
   - Go to the CLI or the VS Code extension
 - **Needs:** The release state of both apps and the plans for developer surfaces. proxy.ts sends a browser with a session cookie to Code.
 - **On a narrow window:** The strip of pictures scrolls sideways at every width; the boxes stand in one column.
-- **Sign-in:** No: a signed-in person sees `/code` at this address.
+- **Sign-in:** No.
 - **Title:** "AI coding agent for the terminal and VS Code"
 - **Layouts:** `app/layout.tsx`
 - **Boundaries:** loading none; error `app/error.tsx`; not found `app/not-found.tsx`
-- **Built from:** [`SitePage`](../../../apps/web/features/site/components/SitePage.tsx), [`RunStrip`](../../../apps/web/features/site/developers/code/RunStrip.tsx), [`StartCommand`](../../../apps/web/features/site/developers/code/StartCommand.tsx), [`More`](../../../apps/web/features/site/developers/Parts.tsx), [`Action`](../../../apps/web/features/site/components/Action.tsx), [`Box`](../../../apps/web/features/site/components/Box.tsx), [`Lines`](../../../apps/web/features/site/developers/Pieces.tsx), [`Cmd`](../../../apps/web/features/site/developers/Pieces.tsx), [`Finding`](../../../apps/web/features/site/developers/Pieces.tsx), [`Branch`](../../../apps/web/features/site/developers/Pieces.tsx), [`Chips`](../../../apps/web/features/site/developers/Pieces.tsx), [`AppMark`](../../../apps/web/features/site/components/AppMark.tsx) and 1 more
+- **Built from:** [`SitePage`](../../../apps/web/features/site/components/SitePage.tsx), [`EndedSessionSignIn`](../../../apps/web/shared/components/EndedSessionSignIn.tsx), [`RunStrip`](../../../apps/web/features/site/developers/code/RunStrip.tsx), [`StartCommand`](../../../apps/web/features/site/developers/code/StartCommand.tsx), [`More`](../../../apps/web/features/site/developers/Parts.tsx), [`Action`](../../../apps/web/features/site/components/Action.tsx), [`Box`](../../../apps/web/features/site/components/Box.tsx), [`Lines`](../../../apps/web/features/site/developers/Pieces.tsx), [`Cmd`](../../../apps/web/features/site/developers/Pieces.tsx), [`Finding`](../../../apps/web/features/site/developers/Pieces.tsx), [`Branch`](../../../apps/web/features/site/developers/Pieces.tsx), [`Chips`](../../../apps/web/features/site/developers/Pieces.tsx) and 2 more
 - **Rendered:** On the server
 - **Tests:** in a browser, signed out, by CI `developer-pages.spec.ts`, `download-page.spec.ts`, `landing-keyboard.spec.ts`, `qa-14-public-route-contrast.spec.ts`; in a browser, started by hand `phone-layout-rules.spec.ts`
 - **Page file:** [`apps/web/app/agi-code/page.tsx`](../../../apps/web/app/agi-code/page.tsx)
@@ -170,11 +170,11 @@ How a chat carries out a goal in steps and when it asks. A browser with a sessio
   - Read what runs alone, what asks, and what each status means
 - **Needs:** The plans that include tasks, from the billing catalog. proxy.ts sends a browser with a session cookie to the chat.
 - **On a narrow window:** The steps and the two lists stand in one column.
-- **Sign-in:** No: a signed-in person sees `/chat` at this address.
+- **Sign-in:** No.
 - **Title:** "AI agent for multi-step tasks"
 - **Layouts:** `app/layout.tsx`
 - **Boundaries:** loading none; error `app/error.tsx`; not found `app/not-found.tsx`
-- **Built from:** [`SitePage`](../../../apps/web/features/site/components/SitePage.tsx), [`AgiWork`](../../../apps/web/features/site/features/AgiWork.tsx)
+- **Built from:** [`SitePage`](../../../apps/web/features/site/components/SitePage.tsx), [`EndedSessionSignIn`](../../../apps/web/shared/components/EndedSessionSignIn.tsx), [`AgiWork`](../../../apps/web/features/site/features/AgiWork.tsx)
 - **Rendered:** On the server
 - **Tests:** in a browser, signed out, by CI `public-preview-placement.spec.ts`, `qa-14-public-route-contrast.spec.ts`; in a browser, started by hand `qa-04-ui-sweep.spec.ts`, `qa-05-responsive.spec.ts`
 - **Page file:** [`apps/web/app/agi-work/page.tsx`](../../../apps/web/app/agi-work/page.tsx)

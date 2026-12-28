@@ -45,6 +45,15 @@ describe('trust surface, falsifiable statements', () => {
   }
 });
 
+describe('trust surface, what the check of the support access log shows', () => {
+  it.each(['security', 'trust'] as const)('/%s names what the check does not show', (page) => {
+    const source = rendered(read(page));
+    expect(source).toContain('unless the chain from there on was computed again');
+    expect(source).toContain('not show that the newest entries were removed');
+    expect(source).not.toContain('still leaves a break');
+  });
+});
+
 describe('trust surface, the honest-gap sections stay present', () => {
   it('/security keeps a "what we have not done" section', () => {
     const source = read('security');

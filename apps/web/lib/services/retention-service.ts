@@ -82,6 +82,12 @@ export const RETENTION_SWEEP_BATCH = 500;
  */
 export const RETENTION_SWEEP_MAX_BATCHES = 10;
 
+// A conversation somebody is still working in has not been dormant, and deleting it would read as
+// data loss. The last message is in updated_at, which orders the lists; every other change but a
+// new name or a pin is in last_activity_at. $2 is the cutoff.
+const CHAT_IS_DORMANT = `candidate.updated_at < $2
+                 and (candidate.last_activity_at is null or candidate.last_activity_at < $2)`;
+
 function toIso(value: string | Date | null): string | null {
   if (value === null) return null;
   return value instanceof Date ? value.toISOString() : value;
@@ -260,8 +266,6 @@ export async function sweepOrganizationRetention(
   }
 
   const retentionDays = policy.retention_days;
-  // Retention runs from updated_at: a conversation somebody is still working in
-  // has not been dormant, and deleting it would read as data loss.
   const cutoff = new Date(now.getTime() - retentionDays * 24 * 60 * 60 * 1000).toISOString();
 
   const base = {
@@ -276,7 +280,7 @@ export async function sweepOrganizationRetention(
     error: null as string | null,
   };
 
-  const due = `candidate.organization_id = $1 and candidate.updated_at < $2`;
+  const due = `candidate.organization_id = $1 and ${CHAT_IS_DORMANT}`;
   const dueParams = [organizationId, cutoff];
 
   let activeHolds: number;
@@ -352,7 +356,7 @@ export async function sweepOrganizationRetention(
             where id in (
               select candidate.id from public.web_conversations candidate
                where candidate.organization_id = $1
-                 and candidate.updated_at < $2
+                 and ${CHAT_IS_DORMANT}
                  and ${exclusion.sql}
                limit $${3 + exclusion.params.length}
             )
@@ -509,7 +513,7 @@ export async function readRetentionBacklog(
   const scope = {
     table: 'web_conversations',
     alias: 'candidate',
-    where: `candidate.organization_id = $1 and candidate.updated_at < $2`,
+    where: `candidate.organization_id = $1 and ${CHAT_IS_DORMANT}`,
     params: [organizationId, cutoff],
   };
   const pendingDeletions = await countUnheldRows(db, SWEPT_RESOURCE, scope);

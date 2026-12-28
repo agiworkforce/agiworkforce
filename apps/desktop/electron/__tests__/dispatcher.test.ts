@@ -1,6 +1,7 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import {
@@ -90,6 +91,13 @@ vi.mock('electron', () => ({
   app: { getPath: () => '/tmp', getVersion: () => '1.8.0' },
   dialog: { showOpenDialog: vi.fn(), showMessageBox: vi.fn() },
   shell: { openPath: vi.fn(), openExternal },
+  session: { fromPartition: () => ({ getCacheSize: async () => 0, clearCache: vi.fn() }) },
+}));
+
+const STORAGE_USAGE = { categories: [], totalBytes: 0, dataPath: '/tmp', measuredAtMs: 1 };
+vi.mock('../runtime/storageService', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  readStorageUsage: vi.fn(async () => STORAGE_USAGE),
 }));
 
 const REVIEW = { decisions: [], system: {} };
@@ -1193,12 +1201,44 @@ describe('a step a chat asks this computer for', () => {
   it('says that the account has left when a command of a dialog is cut off by it', async () => {
     const { AccountLeft } = await import('../runtime/deviceStepRuns');
     getPermissionState.mockReturnValue('granted');
-    runShellCommand.mockRejectedValueOnce(new AccountLeft());
+    runShellCommand.mockRejectedValueOnce(new AccountLeft({ started: true }));
     const { stepId: _stepId, ...typed } = command;
     expect(await dispatch(window, 'shell_run', typed)).toMatchObject({
       ok: false,
       error: { code: 'cancelled', message: expect.stringContaining('changed accounts') },
     });
+  });
+
+  it('is not asked for again after a crash, and names the command that may still run', async () => {
+    const { openWorkRecord } = await import('../runtime/workRecord');
+    const { resetDeviceSteps } = await import('../runtime/deviceStepRuns');
+    const folder = mkdtempSync(path.join(os.tmpdir(), 'agi-device-work-'));
+    const file = path.join(folder, 'device-work.json');
+    try {
+      openWorkRecord(file);
+      getPermissionState.mockReturnValue('granted');
+      commandThatRuns();
+      void dispatch(window, 'shell_run', command);
+      await vi.waitFor(() => expect(runShellCommand).toHaveBeenCalledTimes(1));
+
+      resetDeviceSteps();
+      openWorkRecord(file);
+      const again = await dispatch(window, 'shell_run', { ...command, runId: 'command-2' });
+      expect(again).toMatchObject({
+        ok: false,
+        error: { code: 'cancelled', message: expect.stringContaining('"make" was running') },
+      });
+      expect(runShellCommand).toHaveBeenCalledTimes(1);
+
+      const read = { rootId: root.id, path: 'a.txt', stepId: 'run-1:call-3' };
+      await dispatch(window, 'file_read_text', read);
+      resetDeviceSteps();
+      openWorkRecord(file);
+      expect(await dispatch(window, 'file_read_text', read)).toMatchObject({ ok: true });
+    } finally {
+      resetDeviceSteps();
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it('runs nothing when the chat is stopped while the permission is asked for', async () => {
@@ -2222,6 +2262,71 @@ describe('deleting a coding session', () => {
     expect(options.detail).toContain('cannot be recovered');
     expect(options.detail).toContain(root.path);
     expect(deleteDeveloperThread).not.toHaveBeenCalled();
+  });
+});
+
+describe('deleting old archived sessions', () => {
+  const LONG_AGO = 1_700_000_000_000;
+  const clean = () => dispatch(window, 'desktop_storage_clean', { cleanup: 'archived-sessions' });
+  const listed = (groups: unknown[]) =>
+    listDeveloperSessions.mockResolvedValueOnce({ groups } as never);
+  const old = (id: string) => ({ id, rootId: root.id, archivedAt: LONG_AGO });
+
+  it('counts the sessions it deleted and the ones it could not', async () => {
+    listed([{ rootId: root.id, name: 'project', sessions: [old('t-1'), old('t-2'), old('t-3')] }]);
+    deleteDeveloperThread.mockRejectedValueOnce(new Error('the session is open elsewhere'));
+    showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+
+    expect(await clean()).toEqual({
+      ok: true,
+      value: {
+        ...STORAGE_USAGE,
+        archivedSessions: { deleted: 2, failed: 1, withheldFolders: [], unreadFolders: [] },
+      },
+    });
+    expect(deleteDeveloperThread).toHaveBeenCalledTimes(3);
+    expect(listDeveloperSessions.mock.calls[0]?.slice(1)).toEqual([
+      { includeArchived: true, allPages: true },
+    ]);
+  });
+
+  it('names a folder it left out for lack of a grant instead of saying nothing was old', async () => {
+    getPermissionState.mockReturnValue('prompt');
+
+    expect(await clean()).toMatchObject({
+      ok: true,
+      value: {
+        archivedSessions: {
+          deleted: 0,
+          failed: 0,
+          withheldFolders: ['project'],
+          unreadFolders: [],
+        },
+      },
+    });
+    expect(showMessageBox).not.toHaveBeenCalled();
+    expect(requestPermission).not.toHaveBeenCalled();
+    expect(deleteDeveloperThread).not.toHaveBeenCalled();
+  });
+
+  it('names a folder whose sessions or worktrees could not be read', async () => {
+    listed([
+      { rootId: root.id, name: 'api', sessions: [], unavailable: { message: 'x', hint: 'y' } },
+      { rootId: root.id, name: 'web', sessions: [old('t-1')], worktreesUnavailable: 'x' },
+    ]);
+    showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+
+    expect(await clean()).toMatchObject({
+      value: { archivedSessions: { deleted: 1, failed: 0, unreadFolders: ['api', 'web'] } },
+    });
+  });
+
+  it('says nothing was old only when every folder was read', async () => {
+    listed([{ rootId: root.id, name: 'project', sessions: [] }]);
+    expect(await clean()).toMatchObject({
+      ok: false,
+      error: { message: 'No session was archived more than 30 days ago.' },
+    });
   });
 });
 

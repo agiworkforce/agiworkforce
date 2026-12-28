@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Stands in for the dialog the way the real one behaves: it shows the requested
 // section when a request arrives, the user can move to another entry, and it
@@ -33,8 +33,10 @@ vi.mock('@shared/components/OnDemand', async () => {
   };
 });
 
+import { HOST_OPEN_SETTINGS_EVENT, HOST_SETTINGS_HASH } from '@agiworkforce/local-runtime-contract';
 import { type ReactNode, useEffect, useState } from 'react';
 
+import { noteRouterMove } from '@shared/lib/router-move';
 import { SettingsModalProvider, useSettingsModal } from '../SettingsModalProvider';
 
 function Opener({ section }: { section: string }) {
@@ -85,6 +87,25 @@ describe('SettingsModalProvider', () => {
     act(() => screen.getByRole('button', { name: 'close' }).click());
 
     expect(window.location.hash).toBe('');
+  });
+
+  it('opens over the page when the desktop app changes its address, and closes onto the same page', () => {
+    window.history.replaceState(null, '', '/chat/one');
+    render(
+      <SettingsModalProvider>
+        <Opener section="usage" />
+      </SettingsModalProvider>,
+    );
+
+    act(() => {
+      window.history.replaceState(null, '', `/chat/one${HOST_SETTINGS_HASH}`);
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(screen.getByRole('dialog')).toHaveTextContent('general');
+
+    act(() => screen.getByRole('button', { name: 'close' }).click());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(window.location.pathname + window.location.hash).toBe('/chat/one');
   });
 
   it('opens the section a URL names', () => {
@@ -288,5 +309,118 @@ describe('SettingsModalProvider', () => {
     expect(screen.getByTestId('shown')).toHaveTextContent('account');
     expect(Number(screen.getByRole('dialog').getAttribute('data-request'))).toBe(before + 1);
     expect(renders.count).toBeLessThan(10);
+  });
+});
+
+/**
+ * A click on a link, as the router carries it out: the address changes once the
+ * page has arrived, and any `history.replaceState` until then ends the move
+ * (`ACTION_RESTORE` in next/dist/client/components/app-router-instance.js).
+ */
+function clickLink(href: string, arrivesAfterMs: number): void {
+  noteRouterMove(href);
+  const write = window.history.replaceState.bind(window.history);
+  const arrival = setTimeout(() => {
+    vi.mocked(window.history.replaceState).mockRestore();
+    window.history.pushState(null, '', href);
+  }, arrivesAfterMs);
+  vi.spyOn(window.history, 'replaceState').mockImplementation((state, unused, url) => {
+    clearTimeout(arrival);
+    write(state, unused, url);
+  });
+}
+
+describe('Settings asked for while the router opens another page', () => {
+  const address = () => window.location.pathname + window.location.hash;
+  const pressInApp = () => {
+    const event = new Event(HOST_OPEN_SETTINGS_EVENT, { cancelable: true });
+    act(() => void window.dispatchEvent(event));
+    return event.defaultPrevented;
+  };
+  const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ['in the desktop app', pressInApp],
+    ['in the page', () => act(() => screen.getByRole('button', { name: 'open' }).click())],
+  ])('opens at once and lets that page arrive, pressed %s', (_where, press) => {
+    render(
+      <SettingsModalProvider>
+        <Opener section="general" />
+      </SettingsModalProvider>,
+    );
+    clickLink('/chat/projects', 400);
+    press();
+    expect(screen.getByRole('dialog')).toHaveTextContent('general');
+    expect(address()).toBe('/chat');
+
+    wait(600);
+    expect(address()).toBe('/chat/projects#settings/general');
+    expect(screen.getByRole('dialog')).toHaveTextContent('general');
+  });
+
+  it('lets that page arrive also when Settings closes before it does', () => {
+    render(
+      <SettingsModalProvider>
+        <Opener section="usage" />
+      </SettingsModalProvider>,
+    );
+    clickLink('/chat/projects', 400);
+    act(() => screen.getByRole('button', { name: 'open' }).click());
+    act(() => screen.getByRole('button', { name: 'close' }).click());
+
+    wait(600);
+    expect(address()).toBe('/chat/projects');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('stays open on a page that brings a provider of its own', () => {
+    const before = render(
+      <SettingsModalProvider>
+        <Opener section="usage" />
+      </SettingsModalProvider>,
+    );
+    clickLink('/tasks', 400);
+    act(() => screen.getByRole('button', { name: 'open' }).click());
+    wait(400);
+    before.unmount();
+    render(
+      <SettingsModalProvider>
+        <Opener section="general" />
+      </SettingsModalProvider>,
+    );
+
+    expect(screen.getByRole('dialog')).toHaveTextContent('usage');
+    wait(200);
+    expect(address()).toBe('/tasks#settings/usage');
+  });
+
+  it('writes the address of a page the router gave up on', () => {
+    render(
+      <SettingsModalProvider>
+        <Opener section="usage" />
+      </SettingsModalProvider>,
+    );
+    noteRouterMove('/chat/projects');
+    act(() => screen.getByRole('button', { name: 'open' }).click());
+    expect(address()).toBe('/chat');
+    wait(31_000);
+    expect(address()).toBe('/chat#settings/usage');
+  });
+
+  it('answers the desktop app at once, and leaves open Settings on the section it shows', () => {
+    render(
+      <SettingsModalProvider>
+        <Opener section="usage" />
+      </SettingsModalProvider>,
+    );
+    act(() => screen.getByRole('button', { name: 'open' }).click());
+    expect(pressInApp()).toBe(true);
+    expect(screen.getByRole('dialog')).toHaveTextContent('usage');
   });
 });

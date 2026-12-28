@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/app/i18n/index';
 import { saveDisplayName, savePreferenceNamespace } from '@/app/settings/_lib/preferences-client';
 import { GeneralSection } from './GeneralSection';
+import { useCloudSettingsSyncStatusStore } from '@/features/settings/lib/cloud-settings-sync-status';
 import { COMPOSER_FOLLOW_UP_INVERT_SHORTCUT, formatShortcutKeys } from '@agiworkforce/unified-chat';
 import { safePlatform } from '@shared/utils/browser-utils';
 import { getDefaultModelFor, getEffortLadder, getModels } from '@agiworkforce/types';
@@ -430,5 +431,18 @@ describe('the Default model row', () => {
     await waitFor(() => expect(getLastPick()?.modelId).toBe(modelId));
     mocks.availableModels = [];
     resetLastPickedModelForTest();
+  });
+});
+
+describe('GeneralSection while a choice could not be saved', () => {
+  it('leaves the notice to the window that holds the section', () => {
+    const { setStatus } = useCloudSettingsSyncStatusStore.getState();
+    setStatus('Your settings did not reach your account.', null);
+    try {
+      render(<GeneralSection />);
+      expect(screen.queryByText(/did not reach your account/)).toBeNull();
+    } finally {
+      setStatus(null, null);
+    }
   });
 });

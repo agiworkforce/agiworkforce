@@ -436,10 +436,16 @@ export function statusAfterStaffReply(from: TicketStatus, resolve: boolean): Tic
 
 export const CUSTOMER_SETTABLE_STATUSES = ['closed'] as const;
 
-export function canTransition(from: TicketStatus, to: TicketStatus): boolean {
+export const FINISHED_TICKET_STATUSES: readonly TicketStatus[] = ['resolved', 'closed'];
+
+/**
+ * Where the support desk may move a case: anywhere but where it is. `open` says that nobody has
+ * picked the case up, so only a finished case goes back to it. The desk offers what this allows
+ * and the case service refuses the rest.
+ */
+export function canDeskTransition(from: TicketStatus, to: TicketStatus): boolean {
   if (from === to) return false;
-  if (from === 'closed') return false;
-  if (from === 'resolved') return to === 'closed' || to === 'in_progress';
+  if (to === 'open') return FINISHED_TICKET_STATUSES.includes(from);
   return true;
 }
 
@@ -1109,6 +1115,18 @@ export function parseSupportEventPayload<T extends SupportKnownEventType>(
 
 // --- Customer views ---------------------------------------------------------
 
+/**
+ * How a `user` message arrived when whoever wrote it had not signed in to the account it
+ * names: through an emailed link, or on a form anyone can fill in (access recovery, an appeal
+ * sent signed out). Written by the server. Such words are never shown as the customer's.
+ */
+export const SUPPORT_UNPROVEN_VIA = ['access_link', 'signed_out'] as const;
+export type SupportUnprovenVia = (typeof SUPPORT_UNPROVEN_VIA)[number];
+
+export function isSupportUnprovenVia(value: unknown): value is SupportUnprovenVia {
+  return typeof value === 'string' && (SUPPORT_UNPROVEN_VIA as readonly string[]).includes(value);
+}
+
 interface SupportMessageViewBase {
   /** Position in the conversation; the cursor for `after`. */
   seq: number;
@@ -1123,11 +1141,8 @@ export interface SupportCustomerMessageView extends SupportMessageViewBase {
   authorDisplayName: null;
   /** Echoed so a client can match its optimistic send; delivered only once seq is known. */
   clientMessageId: string | null;
-  /**
-   * `via: 'access_link'` when it was sent through an emailed link (written by the
-   * server): shown as such, never as the account holder's own message.
-   */
-  payload: { via?: 'access_link' };
+  /** `via` marks words nobody signed in wrote: shown as such, never as the account holder's. */
+  payload: { via?: SupportUnprovenVia };
 }
 
 export interface SupportAssistantMessageView extends SupportMessageViewBase {
@@ -1221,6 +1236,8 @@ export interface SupportConversationView {
 export interface SupportConversationSummary extends SupportConversationView {
   lastMessagePreview: string | null;
   lastMessageAuthor: SupportMessageAuthor | null;
+  /** Set when the last message is a `user` one that nobody signed in wrote. */
+  lastMessageVia: SupportUnprovenVia | null;
 }
 
 export interface SupportConversationListResponse {
@@ -1267,6 +1284,8 @@ export interface SupportEscalateResponse {
   conversation: SupportConversationView;
   case: SupportCaseView;
   commitment: SupportResponseCommitment | null;
+  /** `details` as the message they became, or null when the customer added none. */
+  message: SupportCustomerMessageView | null;
   /** The events this request posted (case_opened or case_reopened, handler_changed). */
   events: SupportEventMessageView[];
   nextAfter: number;
@@ -1343,6 +1362,8 @@ export const SupportEscalateRequestSchema = z
   .object({
     reason: z.enum(SUPPORT_CUSTOMER_ESCALATION_REASONS),
     details: z.string().trim().min(1).max(SUPPORT_ESCALATION_DETAILS_MAX_CHARS).optional(),
+    /** Names `details` as a message, so a retried request says them once. */
+    clientMessageId: SupportClientIdSchema.optional(),
     /** Required by the server for a signed-out customer; ignored when signed in. */
     contactEmail: z.string().trim().email().max(254).optional(),
     category: z.enum(SUPPORT_CASE_CATEGORIES).optional(),
@@ -1473,18 +1494,29 @@ export interface SupportDeskPendingRefund {
   status: string;
 }
 
+/** The account a case or conversation names, and whether that account is who wrote it. */
+export interface SupportDeskCustomer {
+  userId: string | null;
+  displayName: string | null;
+  /** Null when the viewer may not see it or the customer gave none. */
+  email: string | null;
+  plan: string | null;
+  /**
+   * False when somebody who had not signed in opened it (access recovery, an appeal sent
+   * signed out, a visitor who added it to the account later): the account is then only what it
+   * is about. True for a visitor without one. Each message says for itself who wrote it.
+   */
+  isSender: boolean;
+  /** The address that somebody gave, when it is not the account's own; null as `email` is. */
+  senderEmail: string | null;
+}
+
 export interface SupportDeskCaseRow {
   ticketId: string;
   reference: string;
   conversationId: string;
   title: string;
-  customer: {
-    userId: string | null;
-    displayName: string | null;
-    /** Null when the viewer may not see it or the customer gave none. */
-    email: string | null;
-    plan: string | null;
-  };
+  customer: SupportDeskCustomer;
   productSurface: SupportProductSurface | null;
   category: SupportCaseCategory;
   priority: TicketPriority;
@@ -1500,6 +1532,8 @@ export interface SupportDeskCaseRow {
   lastStaffMessageAt: string | null;
   /** First 160 characters of the latest customer message. */
   lastCustomerMessagePreview: string | null;
+  /** Set when nobody signed in wrote that message. */
+  lastCustomerMessageVia: SupportUnprovenVia | null;
   firstResponseDueAt: string | null;
   firstResponseAt: string | null;
   responseDueAt: string | null;
@@ -1675,6 +1709,8 @@ export interface SupportDeskConversationView {
   handler: SupportHandler;
   handlerChangedAt: string | null;
   resolution: SupportConversationResolution | null;
+  /** Nobody signed in started it and no account holds it. */
+  visitor: boolean;
   surface: string;
   createdAt: string;
   lastActivityAt: string;
@@ -1866,10 +1902,12 @@ export interface SupportStaffLiveConversationEntry {
   title: string | null;
   handler: SupportHandler;
   status: SupportConversationStatus;
-  customer: SupportDeskCaseRow['customer'];
+  customer: SupportDeskCustomer;
   ticketId: string | null;
   lastMessagePreview: string | null;
   lastMessageAuthor: SupportMessageAuthor | null;
+  /** Set when the last message is a `user` one that nobody signed in wrote. */
+  lastMessageVia: SupportUnprovenVia | null;
   lastActivityAt: string;
   lastSeq: number;
 }
@@ -1942,6 +1980,8 @@ export interface SupportReviewItem {
   reason: string;
   /** The customer message the assistant was answering, first 500 characters. */
   question: string | null;
+  /** Set when nobody signed in wrote that message. */
+  questionVia: SupportUnprovenVia | null;
   /** The assistant reply the item is about, when there is one. */
   assistantSeq: number | null;
   createdAt: string;

@@ -25,6 +25,7 @@ import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { SettingsGroup, SettingsSwitchRow } from '@/src/features/settings/Common';
 import { SECURITY_LOGIN_SCREEN_TITLE } from '@/src/features/settings/screenTitles';
 import { showToast } from '@/src/shared/components/Toast';
+import type { StoppedCloudRun } from '@/stores/chat/chatExecutionStore';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 
@@ -73,6 +74,10 @@ function tasksService(): typeof import('@/src/features/tasks/service') {
   return require('@/src/features/tasks/service') as typeof import('@/src/features/tasks/service');
 }
 
+function teamService(): typeof import('@/src/features/team/service') {
+  return require('@/src/features/team/service') as typeof import('@/src/features/team/service');
+}
+
 function runFilters(): typeof import('@/src/features/tasks/runPresentation') {
   return require('@/src/features/tasks/runPresentation') as typeof import('@/src/features/tasks/runPresentation');
 }
@@ -101,27 +106,30 @@ async function countPaused(work: readonly Promise<boolean>[]): Promise<number> {
   return results.filter((result) => result.status === 'fulfilled' && result.value).length;
 }
 
-async function pauseActiveSchedules(): Promise<number> {
+/** A withdrawal reaches one workspace at a time; without one it is the one the account has selected. */
+type WithdrawalRequest = typeof WITHDRAWAL_CONTROL & { organizationId?: string | null };
+
+async function pauseActiveSchedules(control: WithdrawalRequest): Promise<number> {
   if (!FEATURES.schedules) return 0;
   const { fetchSchedulePage, toggleSchedule } = schedulesService();
   let paused = 0;
   for (let offset = 0; ;) {
     if (offset > MANAGED_CLOUD_SCHEDULES_MAX_PAGE_OFFSET)
       throw new Error('Some Cloud work was not paused');
-    const page = await fetchSchedulePage(offset, WITHDRAWAL_CONTROL);
+    const page = await fetchSchedulePage(offset, control);
     paused += await countPaused(
       page
         .filter((schedule) => schedule.isActive)
-        .map((schedule) => toggleSchedule(schedule.id, false, WITHDRAWAL_CONTROL).then(() => true)),
+        .map((schedule) => toggleSchedule(schedule.id, false, control).then(() => true)),
     );
     if (page.length < MANAGED_CLOUD_SCHEDULES_MAX_PAGE_SIZE) return paused;
     offset += page.length;
   }
 }
 
-function pauseRun(runId: string): Promise<boolean> {
+function pauseRun(runId: string, control: WithdrawalRequest): Promise<boolean> {
   return tasksService()
-    .pauseCloudRun(runId, undefined, WITHDRAWAL_CONTROL)
+    .pauseCloudRun(runId, undefined, control)
     .then(
       () => true,
       (error: unknown) => {
@@ -136,7 +144,7 @@ function pauseRun(runId: string): Promise<boolean> {
     );
 }
 
-async function pauseRunningTasks(): Promise<number> {
+async function pauseRunningTasks(control: WithdrawalRequest): Promise<number> {
   const { listCloudRuns } = tasksService();
   const states = runFilters().cloudRunFilterStates('running');
   let paused = 0;
@@ -145,9 +153,9 @@ async function pauseRunningTasks(): Promise<number> {
     const page = await listCloudRuns({
       states,
       ...(cursor ? { cursor } : {}),
-      ...WITHDRAWAL_CONTROL,
+      ...control,
     });
-    paused += await countPaused(page.runs.map((run) => pauseRun(run.id)));
+    paused += await countPaused(page.runs.map((run) => pauseRun(run.id, control)));
     cursor = page.nextCursor ?? undefined;
   } while (cursor);
   return paused;
@@ -172,25 +180,31 @@ function withinCleanupWindow<T>(work: Promise<T>): Promise<T> {
   });
 }
 
-function stopCloudAnswers(): readonly string[] {
-  let stoppedRunIds: readonly string[] = [];
+function stopCloudAnswers(): readonly StoppedCloudRun[] {
+  let stoppedRuns: readonly StoppedCloudRun[] = [];
   try {
     liveVoice().endLiveVoiceSessions();
   } catch (error) {
     console.warn('[CloudProviderSharingGroup] live voice could not be ended:', error);
   }
   try {
-    stoppedRunIds = chatExecution().stopEveryCloudStream();
+    stoppedRuns = chatExecution().stopEveryCloudStream();
   } catch (error) {
     console.warn('[CloudProviderSharingGroup] an answer could not be stopped:', error);
   }
-  return stoppedRunIds;
+  return stoppedRuns;
 }
 
-async function pauseStoppedRuns(runIds: readonly string[]): Promise<void> {
-  if (runIds.length === 0) return;
+async function pauseStoppedRuns(runs: readonly StoppedCloudRun[]): Promise<void> {
+  if (runs.length === 0) return;
   try {
-    await withinCleanupWindow(Promise.all(runIds.map(pauseRun)));
+    await withinCleanupWindow(
+      Promise.all(
+        runs.map(({ runId, ...workspace }) =>
+          pauseRun(runId, { ...WITHDRAWAL_CONTROL, ...workspace }),
+        ),
+      ),
+    );
   } catch (error) {
     console.warn(
       '[CloudProviderSharingGroup] a run this device was driving was not paused:',
@@ -201,12 +215,45 @@ async function pauseStoppedRuns(runIds: readonly string[]): Promise<void> {
 
 type StandingWork = 'not-paused' | { schedules: number; tasks: number };
 
+async function pauseWorkIn(control: WithdrawalRequest): Promise<{
+  schedules: number;
+  tasks: number;
+}> {
+  const [schedules, tasks] = await Promise.all([
+    pauseActiveSchedules(control),
+    pauseRunningTasks(control),
+  ]);
+  return { schedules, tasks };
+}
+
+/** The permission is the account's, so its work is paused in every workspace it is in. */
+async function pauseWorkOfAccount(): Promise<{ schedules: number; tasks: number }> {
+  const { workspaces } = await teamService()
+    .fetchWorkspaceOverview(undefined, undefined, WITHDRAWAL_CONTROL)
+    .catch(async (error: unknown) => {
+      await pauseWorkIn(WITHDRAWAL_CONTROL).catch(() => undefined);
+      throw error;
+    });
+  const paused = await Promise.allSettled(
+    [null, ...workspaces.map(({ id }) => id)].map((organizationId) =>
+      pauseWorkIn({ ...WITHDRAWAL_CONTROL, organizationId }),
+    ),
+  );
+  return paused.reduce(
+    (sum, workspace) => {
+      if (workspace.status === 'rejected') throw workspace.reason;
+      return {
+        schedules: sum.schedules + workspace.value.schedules,
+        tasks: sum.tasks + workspace.value.tasks,
+      };
+    },
+    { schedules: 0, tasks: 0 },
+  );
+}
+
 async function pauseStandingCloudWork(): Promise<StandingWork> {
   try {
-    const [schedules, tasks] = await withinCleanupWindow(
-      Promise.all([pauseActiveSchedules(), pauseRunningTasks()]),
-    );
-    return { schedules, tasks };
+    return await withinCleanupWindow(pauseWorkOfAccount());
   } catch {
     return 'not-paused';
   }
@@ -246,8 +293,8 @@ export async function withdrawSharingWithProviders(
   let standingWork: StandingWork = reachesStandingWork ? 'not-paused' : NOTHING_TO_PAUSE;
   try {
     beginCloudProviderConsentWithdrawal();
-    const stoppedRunIds = stopCloudAnswers();
-    const drivenRunsPaused = scope === 'this-device' ? pauseStoppedRuns(stoppedRunIds) : null;
+    const stoppedRuns = stopCloudAnswers();
+    const drivenRunsPaused = scope === 'this-device' ? pauseStoppedRuns(stoppedRuns) : null;
     await withinCleanupWindow(cloudModeDoor().askFromSiriTokenForgotten()).catch(() => undefined);
     if (reachesStandingWork) standingWork = await pauseStandingCloudWork();
     await drivenRunsPaused;

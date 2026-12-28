@@ -70,6 +70,9 @@ export function deviceWaitOverText(
     : `This step waited too long for ${device}. Ask again on that device.`;
 }
 
+/** What a step says of itself once the request to run it can no longer be answered. */
+export const LAPSED_STEP_LABEL = 'Did not run';
+
 export interface ToolCallCardProps {
   id: string;
   name: string;
@@ -101,6 +104,8 @@ export interface ToolCallCardProps {
   onReject?: (id: string) => void;
   onCancel?: (id: string) => void;
   expired?: boolean;
+  /** The surface itself says that the request expired, so the card does not say it again. */
+  expiryToldOutside?: boolean;
   onResend?: (id: string) => void;
   showCopyAction?: boolean;
   completionLabel?: string;
@@ -290,6 +295,7 @@ const ToolCallCardComponent = ({
   onReject,
   onCancel,
   expired = false,
+  expiryToldOutside = false,
   onResend,
   showCopyAction = true,
   completionLabel,
@@ -318,7 +324,8 @@ const ToolCallCardComponent = ({
   const showApprovalPrompt =
     isApprovalGated && !expired && (Boolean(onApprove) || Boolean(onReject));
   const highRiskApproval = showApprovalPrompt && riskLevel === 'high';
-  const showExpiredApproval = isApprovalGated && expired;
+  const approvalLapsed = isApprovalGated && expired;
+  const showExpiredApproval = approvalLapsed && (!expiryToldOutside || Boolean(onResend));
   const canCancel = status === 'running' && Boolean(onCancel);
   const hasArgs = args != null && Object.keys(args).length > 0;
   const inlineStatus = useMemo(
@@ -396,11 +403,17 @@ const ToolCallCardComponent = ({
 
         {showExpiredApproval && (
           <div className="flex items-center gap-2 p-2 rounded-compact">
-            <AlertCircle className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
-            <p className="flex-1 text-xs text-muted-foreground">
-              This approval request expired or is no longer active.
-              {onResend ? ' Send a new message to try again.' : ' Send a new message to continue.'}
-            </p>
+            {expiryToldOutside ? null : (
+              <>
+                <AlertCircle className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                <p className="flex-1 text-xs text-muted-foreground">
+                  This approval request expired or is no longer active.
+                  {onResend
+                    ? ' Send a new message to try again.'
+                    : ' Send a new message to continue.'}
+                </p>
+              </>
+            )}
             {onResend && (
               <button
                 type="button"
@@ -518,6 +531,7 @@ const ToolCallCardComponent = ({
           labelObject={nameObject}
           labelStatesFailure={nameStatesFailure}
           status={inlineStatus}
+          statusLabel={approvalLapsed ? LAPSED_STEP_LABEL : undefined}
           kind={kind}
           iconStyle={isPlain ? 'plain' : 'badge'}
           iconLetter={iconLetter}
@@ -526,7 +540,7 @@ const ToolCallCardComponent = ({
           argSummary={isPlain ? undefined : durationLabel}
           errorMessage={status === 'error' ? error : undefined}
           body={body}
-          defaultOpen={showApprovalPrompt || showExpiredApproval}
+          defaultOpen={showApprovalPrompt || approvalLapsed}
           completionLabel={completionLabel}
           trailingAction={
             canCancel || showCopyAction ? (

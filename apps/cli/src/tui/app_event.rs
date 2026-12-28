@@ -11,9 +11,6 @@ use std::path::PathBuf;
 
 use agiworkforce_protocol::agent_events::LocalContextStatus;
 use tokio::sync::mpsc;
-use uuid::Uuid;
-
-use super::approval_broker::{ApprovalDecision, ApprovalRequest};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NoticeLevel {
@@ -65,11 +62,6 @@ pub enum TuiAppEvent {
         status: ToolStatus,
         output: String,
         duration_ms: u64,
-    },
-    ApprovalRequested(Box<ApprovalRequest>),
-    ApprovalResolved {
-        request_id: Uuid,
-        decision: ApprovalDecision,
     },
     PanelOpened {
         view_id: String,

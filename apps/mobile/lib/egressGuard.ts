@@ -135,6 +135,7 @@ interface GuardedFetchOptions extends SecureFetchOptions {
 
 export const CONTENT_REPORT_PATH = '/api/mobile/content-report';
 export const STEP_UP_PATH = '/api/auth/step-up';
+export const WORKSPACE_OVERVIEW_PATH = '/api/settings/organization';
 const ACCOUNT_DELETION_STEP_UP: StepUpAction = 'account.delete';
 
 function managedCloudTarget(input: RequestInfo | URL): URL | null {
@@ -291,6 +292,9 @@ function isWithdrawalControlRequest(input: RequestInfo | URL, init?: RequestInit
   if (method === 'GET' && pathname === MANAGED_CLOUD_AGENT_RUNS_BASE_PATH) {
     return hasNoBody(init) && listsOnlyUnfinishedRuns(target);
   }
+  if (method === 'GET' && pathname === WORKSPACE_OVERVIEW_PATH) {
+    return hasNoBody(init) && target.search === '';
+  }
   if (method === 'POST') {
     const runId = lastSegmentUnder(pathname, MANAGED_CLOUD_AGENT_RUNS_BASE_PATH, '/pause');
     return runId !== null && UUID.test(runId) && target.search === '' && hasNoBody(init);
@@ -320,9 +324,10 @@ function isWithdrawalControlRequest(input: RequestInfo | URL, init?: RequestInit
  *     → allowed. None carries chat content to a provider, and these rights must
  *     not depend on sharing with AI providers. The age check has to pass
  *     before Cloud opens, so refusing it here would keep Cloud shut for good.
- *   - Local mode + a withdrawal control (`withdrawalControl`: list schedules,
- *     set one inactive, list unfinished runs, pause a run, revoke the Ask from
- *     Siri token) → allowed. Each only stops work; none sends content.
+ *   - Local mode + a withdrawal control (`withdrawalControl`: list the account's
+ *     workspaces, list their schedules, set one inactive, list unfinished runs,
+ *     pause a run, revoke the Ask from Siri token) → allowed. Each only stops
+ *     work; none sends content.
  *   - Local mode + provider/other host (BYOK direct-to-provider) → allowed,
  *     delegated to `secureFetch`.
  *   - Cloud mode with a current permission → all hosts allowed, delegated to

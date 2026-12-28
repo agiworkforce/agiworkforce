@@ -215,7 +215,7 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 - Whether VS Code gets dictation (the product matrix says a VS Code webview has no microphone) or stays absent.
 - Whether web and desktop get push-to-talk in live voice.
 - Whether to add workspace admin switches for voice and dictation.
-- Whether system-wide dictation on Desktop is a shipped feature (code says built, contract and known-flaws say unwired) and whether to add Windows and a Caps Lock key.
+- Whether system-wide dictation on Desktop, built on macOS and off by default, gets Windows and a Caps Lock key.
 - Whether voice limits are shown to paid users as meters or minutes, and what the mobile voice limit is when subscription sales resume.
 
 ### [Images and video](../50-competitors/images-and-video.md)

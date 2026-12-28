@@ -22,6 +22,7 @@ import {
   buildSettingsHash,
   parseSettingsHash,
   replaceSettingsHash,
+  settingsHashNow,
   settingsHashForSection,
 } from '@/features/directory';
 import { LifeBuoy } from 'lucide-react';
@@ -29,6 +30,7 @@ import { PluginsPane } from '@/features/directory/components/PluginsPane';
 import { useConnectorsSettingsAdapter } from '@/features/connectors/hooks/useConnectorsSettingsAdapter';
 import { useSkillsSettingsAdapter } from '@/features/skills/hooks/useSkillsSettingsAdapter';
 import {
+  addressedWebSettingsSection,
   canonicalWebSettingsSection,
   isSamePane,
   pluginsFilterFor,
@@ -71,6 +73,7 @@ import { KEYBOARD_SHORTCUT_DOCS } from '@/features/chat/hooks/use-keyboard-short
 import { SettingsSectionNavigationProvider } from './SettingsSectionLink';
 import { StackedSettingsPane, type StackedSettingsSection } from './StackedSettingsPane';
 import { CapabilityDeniedNotice } from './CapabilityDeniedNotice';
+import { PreferenceSyncNoticeHolder } from './SettingsPreferenceRow';
 import { useCapabilityDecision } from '@agiworkforce/unified-chat';
 import { loadOnboardingSeed } from '@/features/onboarding/lib/onboarding-preferences';
 import {
@@ -266,7 +269,7 @@ export function WebSettingsModal({
   const handleSectionChange = useCallback((requested: string) => {
     const key = canonicalWebSettingsSection(requested);
     setActiveSection(key);
-    const next = settingsHashForSection(key, window.location.hash);
+    const next = settingsHashForSection(addressedWebSettingsSection(key), settingsHashNow());
     if (next !== null) replaceSettingsHash(next);
     setNavEpoch((epoch) => epoch + 1);
   }, []);
@@ -301,7 +304,7 @@ export function WebSettingsModal({
     const hash = next
       ? buildSettingsCustomConnectorHash()
       : buildSettingsHash(SETTINGS_SECTION_CONNECTORS);
-    if (hash && window.location.hash !== hash) replaceSettingsHash(hash);
+    if (hash && settingsHashNow() !== hash) replaceSettingsHash(hash);
   }, []);
 
   // The `__session` cookie is a short-lived JWT that only a document request
@@ -406,11 +409,15 @@ export function WebSettingsModal({
         {...(adapter.addCustomConnector ? { onAddCustomConnector: openCustomConnector } : {})}
       />
     ),
-    general: stacked('general', [
-      <GeneralSection key="general" />,
-      <AppearanceSection key="appearance" />,
-      <KeyboardShortcutsPane key="keyboard" shortcuts={KEYBOARD_SHORTCUT_DOCS} />,
-    ]),
+    general: (
+      <PreferenceSyncNoticeHolder>
+        {stacked('general', [
+          <GeneralSection key="general" />,
+          <AppearanceSection key="appearance" />,
+          <KeyboardShortcutsPane key="keyboard" shortcuts={KEYBOARD_SHORTCUT_DOCS} />,
+        ])}
+      </PreferenceSyncNoticeHolder>
+    ),
     account: stacked('account', [
       <AccountSection
         key="account"

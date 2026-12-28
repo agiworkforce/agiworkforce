@@ -57,7 +57,7 @@ export const STATIC_SEGMENTS_BESIDE_PARAMS: Readonly<Record<string, readonly str
   '/code': ['computer', 'shared'],
   '/docs': ['byok-env', 'llms-full.txt', 'llms.txt', 'search-index.json'],
   '/help': ['collections'],
-  '/quick-ask': ['dictate'],
+  '/quick-ask': ['write'],
   '/share': ['schedules'],
   '/settings': [
     'account',

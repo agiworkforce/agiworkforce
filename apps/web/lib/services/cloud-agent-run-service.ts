@@ -57,6 +57,7 @@ import {
   type ToolApprovalPausePoint,
 } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-action';
 import { logger } from '@/lib/logger';
+import { releaseManagedTurnSlotsOf } from '@/lib/managed-turn-slots';
 import { OBSERVABILITY_ATTRIBUTE } from '@/lib/observability/attributes';
 import { recordFailure } from '@/lib/observability/metrics';
 import { withSpan } from '@/lib/observability/span';
@@ -64,6 +65,7 @@ import { COUNCIL_REQUEST_PREFIX } from '@/lib/council/run-id';
 import { toIsoTimestamp } from '@/lib/server/iso-timestamps';
 import { fingerprintRequestBody } from '@/lib/server/idempotency';
 import { containsLikePattern, LIKE_ESCAPE_CLAUSE } from '@/lib/server/sql-like-pattern';
+import { APPROVAL_CHECKPOINT_TTL_HOURS, DEVICE_CHECKPOINT_TTL_MINUTES } from './checkpoint-ttl';
 import {
   notifyAgentRunEvent,
   trackAgentRunOutcome,
@@ -74,6 +76,8 @@ import {
   isPhoneChatReply,
   notifyChatReplyReady,
 } from './chat-reply-notification-service';
+
+export { APPROVAL_CHECKPOINT_TTL_HOURS, DEVICE_CHECKPOINT_TTL_MINUTES };
 
 const TERMINAL_STATE_VALUES: string[] = [...TERMINAL_AGENT_TASK_STATES];
 
@@ -525,8 +529,6 @@ export class CloudAgentApprovalCheckpointConflictError extends Error {
   }
 }
 
-export const APPROVAL_CHECKPOINT_TTL_HOURS = 24;
-
 function checkpointLeaseSeconds(value: number | undefined): number {
   return Math.min(86_400, Math.max(60, Math.trunc(value ?? 900)));
 }
@@ -604,8 +606,6 @@ const PENDING_INPUT_COLUMNS = `
   pending_input.pending_tool_calls as pending_input_tool_calls,
   pending_input.input_requests as pending_input_requests,
   pending_input.request_state as pending_input_request_state`;
-
-export const DEVICE_CHECKPOINT_TTL_MINUTES = 15;
 
 const PENDING_DEVICE_LATERAL = `
   left join lateral (
@@ -1342,6 +1342,7 @@ export async function requestCloudAgentRunCancellation(
     [input.runId, input.userId],
   );
   const run = requireRun(rows);
+  await releaseManagedTurnSlotsOf(input.userId, [run.requestId, run.id]);
   // Connector calls this run handed to a server as background tasks stop with
   // it. Loaded on demand: the task runtime reaches the connector client, which
   // this service must not import at module load.

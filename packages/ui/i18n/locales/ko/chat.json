@@ -315,7 +315,10 @@
       "feedbackWaiting": "전송 대기 중인 의견",
       "removeScreenshot": "스크린샷 제거",
       "planAndAbove": "{{plan}} 이상"
-    }
+    },
+    "leftChatUnsent": "파일을 업로드하는 동안 채팅을 나가서 메시지가 전송되지 않았습니다. 글과 파일은 해당 채팅의 입력란에 다시 있습니다.",
+    "leftNewChatUnsent": "파일을 업로드하는 동안 채팅을 나가서 메시지가 전송되지 않았습니다. 글과 파일은 새 채팅의 입력란에 다시 있습니다.",
+    "openLeftChat": "열기"
   },
   "bubble": {
     "assistantSaid": "AGI의 답변:",
@@ -386,7 +389,8 @@
     "searching": "웹 검색 중",
     "sourceMany": "출처 {{n}}개",
     "sourceOne": "출처 {{n}}개",
-    "synthesizing": "보고서 작성 중"
+    "synthesizing": "보고서 작성 중",
+    "planNotCancelled": "계획을 취소할 수 없습니다. 연결을 확인하고 다시 시도하세요."
   },
   "stats": {
     "billableTotal": "청구 가능 합계",
@@ -739,6 +743,8 @@
   },
   "followUps": {
     "sendNow": "지금 보내기",
+    "notSent": "보내지 않음",
+    "putBack": "입력란에 다시 넣기",
     "editing": "편집 중",
     "attachAgain": "다시 첨부: {{files}}",
     "leftWaiting": "나온 채팅에 대기 중인 메시지가 남아 있습니다. 그 채팅을 다시 열기 전에는 전송되지 않습니다.",
@@ -921,6 +927,8 @@
     "copyLink": "링크 복사",
     "copyMarkdown": "Markdown으로 복사",
     "duplicate": "복제",
+    "duplicated": "채팅을 복제했습니다",
+    "duplicateFailed": "채팅을 복제할 수 없습니다",
     "editInstructions": "채팅 지침 편집",
     "export": "내보내기",
     "exportMarkdown": "Markdown",

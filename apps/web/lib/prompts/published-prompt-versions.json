@@ -67,6 +67,8 @@
     "chat.system@42": "sha256:4bb6356664c9907f3019e2bf24a985e38406ba9731634e7507e44aba5fcb3de4",
     "improvement.report_analysis@1": "sha256:e4d6f1fde5c6377d96f245d5990a0e3405d6fa96c6474c3a3bbda40138485243",
     "improvement.candidate_comparison@1": "sha256:534297c143c3a691278d22c93fe3bc4578ef482293467802098ba6a9c20a027b",
-    "support.turn@2": "sha256:7091af5d1574a77209622802ea9cf6a4fe4976f6b817d35b413abdce0dd5ba4a"
+    "support.turn@2": "sha256:7091af5d1574a77209622802ea9cf6a4fe4976f6b817d35b413abdce0dd5ba4a",
+    "quick_write.clean@1": "sha256:144bc63a322eab7b6341e9517e206eba162660a4dec58d2ef57d2c6d1bcccea1",
+    "quick_write.write@1": "sha256:26f1904a6fce917e9567eb48bed3fb74643a599e0ffefeeec35d6f909f2a616f"
   }
 }

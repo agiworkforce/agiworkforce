@@ -38,7 +38,7 @@
    "type": "overview",
    "title": "System architecture",
    "path": "00-start/system-architecture.md",
-   "words": 5225,
+   "words": 5228,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -528,7 +528,7 @@
    "type": "requirements",
    "title": "Requirement items: Dictation, transcription, and recording",
    "path": "10-requirements/capabilities/049-dictation-transcription-and-recording.md",
-   "words": 1636,
+   "words": 1638,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -618,7 +618,7 @@
    "type": "requirements",
    "title": "Requirement items: MCP and interactive extension products",
    "path": "10-requirements/capabilities/058-mcp-and-interactive-extension-products.md",
-   "words": 1582,
+   "words": 1584,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -738,7 +738,7 @@
    "type": "requirements",
    "title": "Requirement items: Desktop application",
    "path": "10-requirements/capabilities/070-desktop-application.md",
-   "words": 1531,
+   "words": 1533,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1138,7 +1138,7 @@
    "type": "requirements",
    "title": "Open product choices",
    "path": "10-requirements/open-product-choices.md",
-   "words": 13317,
+   "words": 13309,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1388,7 +1388,7 @@
    "type": "feature",
    "title": "Pair the browser extension and the phone",
    "path": "20-features/003-authentication-and-onboarding-screens/F003-11-pair-the-browser-extension-and-the-phone.md",
-   "words": 3496,
+   "words": 3526,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1898,7 +1898,7 @@
    "type": "feature",
    "title": "Detachable panels and floating Quick Ask",
    "path": "20-features/007-layout-systems/F007-07-detachable-panels-and-floating-quick-ask.md",
-   "words": 4600,
+   "words": 4602,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2388,7 +2388,7 @@
    "type": "feature",
    "title": "Voice captions and transcripts",
    "path": "20-features/011-accessibility-and-localization-components/F011-07-voice-captions-and-transcripts.md",
-   "words": 3605,
+   "words": 3615,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2698,7 +2698,7 @@
    "type": "feature",
    "title": "+ menu, output format, dictation and voice",
    "path": "20-features/013-composer-text-interaction/F013-12-menu-output-format-dictation-and-voice.md",
-   "words": 3154,
+   "words": 3166,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6828,7 +6828,7 @@
    "type": "feature",
    "title": "Dictate into the message box",
    "path": "20-features/049-dictation-transcription-and-recording/F049-01-dictate-into-the-message-box.md",
-   "words": 4907,
+   "words": 4915,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6908,7 +6908,7 @@
    "type": "feature",
    "title": "Recording notice and consent",
    "path": "20-features/049-dictation-transcription-and-recording/F049-09-recording-notice-and-consent.md",
-   "words": 2759,
+   "words": 2768,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6918,7 +6918,7 @@
    "type": "feature",
    "title": "Desktop dictation into other apps",
    "path": "20-features/049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md",
-   "words": 2838,
+   "words": 3174,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6928,7 +6928,7 @@
    "type": "feature",
    "title": "Spoken rewrite of selected text",
    "path": "20-features/049-dictation-transcription-and-recording/F049-11-spoken-rewrite-of-selected-text.md",
-   "words": 1614,
+   "words": 2050,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6938,7 +6938,7 @@
    "type": "area",
    "title": "Dictation, transcription, and recording",
    "path": "20-features/049-dictation-transcription-and-recording/README.md",
-   "words": 2469,
+   "words": 2486,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8628,7 +8628,7 @@
    "type": "feature",
    "title": "Ask about the page you are on",
    "path": "20-features/064-browser-assistant-experience/F064-01-ask-about-the-page-you-are-on.md",
-   "words": 4799,
+   "words": 4804,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9128,7 +9128,7 @@
    "type": "feature",
    "title": "Your machines",
    "path": "20-features/068-session-continuity-and-remote-session-product/F068-08-your-machines.md",
-   "words": 3343,
+   "words": 3346,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9298,7 +9298,7 @@
    "type": "area",
    "title": "Web application",
    "path": "20-features/069-web-application/README.md",
-   "words": 2294,
+   "words": 2296,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9328,7 +9328,7 @@
    "type": "feature",
    "title": "Global shortcuts",
    "path": "20-features/070-desktop-application/F070-03-global-shortcuts.md",
-   "words": 2786,
+   "words": 2783,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9388,7 +9388,7 @@
    "type": "feature",
    "title": "Background work, launch at login and sleep",
    "path": "20-features/070-desktop-application/F070-09-background-work-launch-at-login-and-sleep.md",
-   "words": 2464,
+   "words": 2513,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9418,7 +9418,7 @@
    "type": "feature",
    "title": "Planned or not applicable items",
    "path": "20-features/070-desktop-application/F070-12-planned-or-not-applicable-items.md",
-   "words": 2705,
+   "words": 2695,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9908,7 +9908,7 @@
    "type": "feature",
    "title": "Desktop app pairing and connection status",
    "path": "20-features/074-browser-extension/F074-08-desktop-app-pairing-and-connection-status.md",
-   "words": 3959,
+   "words": 3993,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9978,7 +9978,7 @@
    "type": "feature",
    "title": "Voice input and spoken replies",
    "path": "20-features/076-model-capability-registry/F076-03-voice-input-and-spoken-replies.md",
-   "words": 3373,
+   "words": 3361,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11168,7 +11168,7 @@
    "type": "feature",
    "title": "Billing, compliance, legal holds and support access",
    "path": "20-features/087-enterprise-administration-screens/F087-12-billing-compliance-legal-holds-and-support-access.md",
-   "words": 2833,
+   "words": 2900,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11438,7 +11438,7 @@
    "type": "feature",
    "title": "Support staff access to customer data",
    "path": "20-features/089-account-and-access-components/F089-12-support-staff-access-to-customer-data.md",
-   "words": 2755,
+   "words": 2850,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13568,7 +13568,7 @@
    "type": "feature",
    "title": "Global dictation from anywhere (desktop and phone)",
    "path": "20-features/109-optional-native-and-ambient-extensions/F109-04-global-dictation-from-anywhere-desktop-and-phone.md",
-   "words": 2848,
+   "words": 2754,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13648,7 +13648,7 @@
    "type": "feature",
    "title": "Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial)",
    "path": "20-features/109-optional-native-and-ambient-extensions/F109-12-channels-not-built-yet-lock-screen-selected-text-r.md",
-   "words": 3247,
+   "words": 3309,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13668,7 +13668,7 @@
    "type": "area",
    "title": "Optional native and ambient extensions",
    "path": "20-features/109-optional-native-and-ambient-extensions/README.md",
-   "words": 2221,
+   "words": 2231,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13808,7 +13808,7 @@
    "type": "catalog",
    "title": "Feature catalog",
    "path": "20-features/README.md",
-   "words": 28172,
+   "words": 28186,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13848,7 +13848,7 @@
    "type": "surface",
    "title": "desktop app",
    "path": "30-surfaces/desktop.md",
-   "words": 5407,
+   "words": 5416,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "main after PR 742, 2026-12-26"
@@ -13878,7 +13878,7 @@
    "type": "surface",
    "title": "web app",
    "path": "30-surfaces/web.md",
-   "words": 4796,
+   "words": 4829,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "main after PR 742, 2026-12-26"
@@ -13918,7 +13918,7 @@
    "type": "system",
    "title": "Authentication and identity",
    "path": "40-systems/authentication-and-identity.md",
-   "words": 5618,
+   "words": 5839,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13928,7 +13928,7 @@
    "type": "system",
    "title": "Authorization, workspaces and sharing",
    "path": "40-systems/authorization-and-workspaces.md",
-   "words": 5674,
+   "words": 5705,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13938,7 +13938,7 @@
    "type": "system",
    "title": "Chat turn pipeline",
    "path": "40-systems/chat-turn-pipeline.md",
-   "words": 6203,
+   "words": 6333,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13958,7 +13958,7 @@
    "type": "system",
    "title": "Data model and migrations",
    "path": "40-systems/data-model-and-migrations.md",
-   "words": 5912,
+   "words": 5972,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -13968,7 +13968,7 @@
    "type": "system",
    "title": "Execution boundaries: Local, own key, Cloud",
    "path": "40-systems/execution-boundaries.md",
-   "words": 9406,
+   "words": 9410,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13998,7 +13998,7 @@
    "type": "system",
    "title": "Local inference",
    "path": "40-systems/local-inference.md",
-   "words": 6699,
+   "words": 6703,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14088,7 +14088,7 @@
    "type": "system",
    "title": "Voice, images and video",
    "path": "40-systems/voice-and-media.md",
-   "words": 6678,
+   "words": 6691,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14218,7 +14218,7 @@
    "type": "comparison-data",
    "title": "AGI compared with Claude and ChatGPT",
    "path": "50-competitors/data/README.md",
-   "words": 619,
+   "words": 633,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14488,7 +14488,7 @@
    "type": "competitor-trace",
    "title": "Voice",
    "path": "50-competitors/voice.md",
-   "words": 12928,
+   "words": 13031,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14568,7 +14568,7 @@
    "type": "engineering",
    "title": "Recovery",
    "path": "60-engineering/recovery.md",
-   "words": 5152,
+   "words": 5166,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -17248,7 +17248,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 74. Browser extension",
    "path": "70-qa/test-plans/desktop/074-browser-extension.md",
-   "words": 295,
+   "words": 301,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19768,7 +19768,7 @@
    "type": "gap-list",
    "title": "Gaps: Layout systems",
    "path": "80-gaps/by-area/007-layout-systems.md",
-   "words": 3396,
+   "words": 3395,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20178,7 +20178,7 @@
    "type": "gap-list",
    "title": "Gaps: Voice conversation interface",
    "path": "80-gaps/by-area/048-voice-conversation-interface.md",
-   "words": 6278,
+   "words": 6284,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20188,7 +20188,7 @@
    "type": "gap-list",
    "title": "Gaps: Dictation, transcription, and recording",
    "path": "80-gaps/by-area/049-dictation-transcription-and-recording.md",
-   "words": 5472,
+   "words": 5391,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20278,7 +20278,7 @@
    "type": "gap-list",
    "title": "Gaps: MCP and interactive extension products",
    "path": "80-gaps/by-area/058-mcp-and-interactive-extension-products.md",
-   "words": 5572,
+   "words": 5600,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20398,7 +20398,7 @@
    "type": "gap-list",
    "title": "Gaps: Desktop application",
    "path": "80-gaps/by-area/070-desktop-application.md",
-   "words": 4352,
+   "words": 4393,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20538,7 +20538,7 @@
    "type": "gap-list",
    "title": "Gaps: Enterprise administration screens",
    "path": "80-gaps/by-area/087-enterprise-administration-screens.md",
-   "words": 10173,
+   "words": 10167,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20758,7 +20758,7 @@
    "type": "gap-list",
    "title": "Gaps: Optional native and ambient extensions",
    "path": "80-gaps/by-area/109-optional-native-and-ambient-extensions.md",
-   "words": 4595,
+   "words": 4531,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20808,7 +20808,7 @@
    "type": "meta",
    "title": "Where the capability ledger and the feature pages disagree",
    "path": "90-meta/ledger-corrections.md",
-   "words": 27247,
+   "words": 27190,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

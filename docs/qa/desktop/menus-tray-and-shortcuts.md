@@ -1,12 +1,12 @@
-# AGI Desktop: menu bar, menu bar icon, Dock and shortcuts
+# AGI Desktop: menu bar, Dock and the keys of the menus
 
 Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-27
 
-Every line of the menus at the top of the screen, of the AGI symbol in the menu bar and of the Dock icon, and every key they show. What a line opens is tested in its own file; here it must open.
+Every line of the menus at the top of the screen and of the Dock icon, and every key they show. What a line opens is tested in its own file; here it must open. The AGI symbol in the menu bar and the keys that work over every app are in `desktop/menu-bar-symbol-and-global-keys.md`.
 
 ## Covers
 
@@ -41,21 +41,7 @@ Every line of the menus at the top of the screen, of the AGI symbol in the menu 
 - `notification:desktop/main-copy-diagnostics`
 - `native-dialog:desktop/main-clear-cache-and-restart`
 - `native-dialog:desktop/main-show-open-source-notices`
-- `tray:desktop/shortcut-choice-items`
-- `tray:desktop/shortcut-submenu`
-- `tray:desktop/session-items`
-- `tray:desktop/activity-items`
-- `tray:desktop/build-menu`
-- `tray:desktop/under-heading`
-- `notification:desktop/shortcuts-warn-once`
-- `notification:desktop/tray-apply-shortcut`
-- `notification:desktop/main-stop-agents-from-shortcut`
-- `shortcut:desktop/global-quick-ask`
-- `shortcut:desktop/global-new-chat`
-- `shortcut:desktop/global-screenshot`
-- `shortcut:desktop/global-window-shot`
-- `shortcut:desktop/global-voice`
-- `shortcut:desktop/global-stop`
+- `notification:desktop/app-menu-change-launch-at-login`
 
 ## Set up for this file
 
@@ -68,7 +54,7 @@ In a run from the repository the first menu after the Apple symbol is named "Ele
 
 ## Flow DESK-MENU-01: The first menu, File and Edit
 
-Covers: `app-menu:desktop/settings-item`, `app-menu:desktop/apple-menu`, `app-menu:desktop/file-menu`, `app-menu:desktop/edit-menu`, `app-menu:desktop/find-menu`, `shortcut:desktop/new-chat`, `shortcut:desktop/new-window`, `shortcut:desktop/settings`, `shortcut:desktop/close-window`, `shortcut:desktop/open-folder`, `shortcut:desktop/find`, `shortcut:desktop/find-next`, `shortcut:desktop/find-previous`
+Covers: `app-menu:desktop/settings-item`, `app-menu:desktop/apple-menu`, `app-menu:desktop/file-menu`, `app-menu:desktop/edit-menu`, `app-menu:desktop/find-menu`, `shortcut:desktop/new-chat`, `shortcut:desktop/new-window`, `shortcut:desktop/settings`, `shortcut:desktop/close-window`, `shortcut:desktop/open-folder`, `shortcut:desktop/find`, `shortcut:desktop/find-next`, `shortcut:desktop/find-previous`, `notification:desktop/app-menu-change-launch-at-login`
 
 First run: to confirm
 
@@ -86,73 +72,89 @@ First run: to confirm
 | 2 | Choose the line "About AGI Desktop" | A small window with the name, the version and the copyright of AGI Workforce | 3 s |
 | 3 | Press Command W | The small window closes, or the main one does. Write which | 3 s |
 | 4 | Click the AGI icon in the Dock | The main window with the same chat | 3 s |
-| 5 | Press Command , (comma) | The Settings window over a page | 15 s |
-| 6 | Click the x at the top right ("Close settings") | The page | 5 s |
-| 7 | Choose "Settings…" in the first menu | The Settings window again | 15 s |
-| 8 | Click the x at the top right ("Close settings") | The page | 5 s |
-| 9 | Click "File" | "New Chat" ⌘N, "New Temporary Chat", "New Project", "Open Folder" ⌘O, "Close Window" or "Close" ⌘W, "Close All", "Quick Ask" ⌥⇧Space, "Screenshot to Chat" ⌘⇧2, "Stop Computer Use" esc, "Take Over Screen Control" and "Hand Back Screen Control", the last three greyed out | 3 s |
-| 10 | Press Escape | The menu closes | 2 s |
-| 11 | Press Command N | A new chat with an empty message box | 15 s |
-| 12 | Choose "New Temporary Chat" in the menu "File" | A new chat with the word "Temporary" at the top | 10 s |
-| 13 | Choose "New Project" in the menu "File" | A dialog that makes a project, with "Project name" | 10 s |
-| 14 | Press Escape | The dialog closes and no project was made | 3 s |
-| 15 | Press Command O | The Mac's folder window "Choose a project folder" with "Approve folder" | 5 s |
-| 16 | Press Escape | It closes and nothing was added | 3 s |
-| 17 | Press Command Shift N | A second window, a step down and to the right, on a new chat | 15 s |
-| 18 | Press Command W | The second window is gone; the first stays | 5 s |
-| 19 | Choose "Close All" in the menu "File" | No window. The Dock icon and the AGI symbol stay | 5 s |
-| 20 | Click the AGI icon in the Dock | The first window with its page | 5 s |
-| 21 | Click the chat "Test chat QA short" in the sidebar | Its two messages | 10 s |
-| 22 | Press Command F | A box "Find in page" at the top right with the cursor in "Search this page" | 3 s |
-| 23 | Type `short` | "1 of" and a number, and one place on the page is marked | 3 s |
-| 24 | Press Command G | "2 of" the same number, and the mark moved | 3 s |
-| 25 | Press Command Option G | "1 of" again | 3 s |
-| 26 | Click the x of the box ("Close") | The box is gone and nothing is marked | 3 s |
-| 27 | Right-click an empty place of the page | No menu opens there | 2 s |
-| 28 | Double-click a word of the answer | The word is marked | 2 s |
-| 29 | Right-click the marked word | A menu of the Mac: "Look Up" with the word, "Copy" and "Select All". No "Cut" and no "Paste" | 3 s |
-| 30 | Choose "Copy" in that menu | The menu closes | 2 s |
-| 31 | Type `recieve ` in the message box | The word is there, with a red line under it | 3 s |
-| 32 | Right-click `recieve` | "receive" among the first lines, "Add to Dictionary", then "Paste" and "Select All" | 3 s |
-| 33 | Choose "receive" in that menu | The box reads "receive" | 2 s |
-| 34 | Clear the message box | The grey words are back | 2 s |
-| 35 | Click "Edit" | Undo, Redo, Cut, Copy, Paste, Paste and Match Style, Delete, Select All, "Find" with an arrow, and "Focus Follow-up" | 3 s |
-| 36 | Hover "Find" | "Find…" ⌘F, "Find Next" ⌘G, "Find Previous" ⌥⌘G and "Find in Files", greyed out outside the Code tab | 3 s |
-| 37 | Press Escape | The inner list closes | 2 s |
-| 38 | Choose "Focus Follow-up" in the menu "Edit" | The cursor blinks in the message box | 3 s |
-| 39 | Type `one two` | The words are in the box | 2 s |
-| 40 | Press Command Z | The last words are gone | 2 s |
-| 41 | Press Command A | What is left is selected | 2 s |
-| 42 | Press Command X | The box is empty | 2 s |
-| 43 | Press Command V | The words are back | 2 s |
-| 44 | Clear the message box | The grey words are back | 2 s |
+| 5 | Open a chat with an answer | The chat | 15 s |
+| 6 | Type `kept words` | The words are in the box, not sent | 2 s |
+| 7 | Press Command , (comma) | The Settings window over that chat. The page does not load again | 5 s |
+| 8 | Click the x at the top right ("Close settings") | The same chat, with `kept words` still in the box | 5 s |
+| 9 | Choose "Settings…" in the first menu | The Settings window again | 15 s |
+| 10 | Press Escape | The same chat again | 5 s |
+| 11 | Click "File" | "New Chat" ⌘N, "New Temporary Chat", "New Project", "Open Folder" ⌘O, "Close Window" or "Close" ⌘W, "Close All", "Quick Ask" ⌥⇧Space, "Screenshot to Chat" ⌘⇧2, "Stop Computer Use" esc, "Take Over Screen Control" and "Hand Back Screen Control", the last three greyed out | 3 s |
+| 12 | Press Escape | The menu closes | 2 s |
+| 13 | Press Command N | A new chat with an empty message box | 15 s |
+| 14 | Choose "New Temporary Chat" in the menu "File" | A new chat with the word "Temporary" at the top | 10 s |
+| 15 | Choose "New Project" in the menu "File" | A dialog that makes a project, with "Project name" | 10 s |
+| 16 | Press Escape | The dialog closes and no project was made | 3 s |
+| 17 | Press Command O | The Mac's folder window "Choose a project folder" with "Approve folder" | 5 s |
+| 18 | Press Escape | It closes and nothing was added | 3 s |
+| 19 | Press Command Shift N | A second window, a step down and to the right, on a new chat | 15 s |
+| 20 | Press Command W | The second window is gone; the first stays | 5 s |
+| 21 | Choose "Close All" in the menu "File" | No window. The Dock icon and the AGI symbol stay | 5 s |
+| 22 | Click the AGI icon in the Dock | The first window with its page | 5 s |
+| 23 | Click the chat "Test chat QA short" in the sidebar | Its two messages | 10 s |
+| 24 | Press Command F | A box "Find in page" at the top right with the cursor in "Search this page" | 3 s |
+| 25 | Type `short` | "1 of" and a number, and one place on the page is marked | 3 s |
+| 26 | Press Command G | "2 of" the same number, and the mark moved | 3 s |
+| 27 | Press Command Option G | "1 of" again | 3 s |
+| 28 | Click the x of the box ("Close") | The box is gone and nothing is marked | 3 s |
+| 29 | Right-click an empty place of the page | No menu opens there | 2 s |
+| 30 | Double-click a word of the answer | The word is marked | 2 s |
+| 31 | Right-click the marked word | A menu of the Mac: "Look Up" with the word, "Copy" and "Select All". No "Cut" and no "Paste" | 3 s |
+| 32 | Choose "Copy" in that menu | The menu closes | 2 s |
+| 33 | Type `recieve ` in the message box | The word is there, with a red line under it | 3 s |
+| 34 | Right-click `recieve` | "receive" among the first lines, "Add to Dictionary", then "Paste" and "Select All" | 3 s |
+| 35 | Choose "receive" in that menu | The box reads "receive" | 2 s |
+| 36 | Clear the message box | The grey words are back | 2 s |
+| 37 | Click "Edit" | Undo, Redo, Cut, Copy, Paste, Paste and Match Style, Delete, Select All, "Find" with an arrow, and "Focus Follow-up" | 3 s |
+| 38 | Hover "Find" | "Find…" ⌘F, "Find Next" ⌘G, "Find Previous" ⌥⌘G and "Find in Files", greyed out outside the Code tab | 3 s |
+| 39 | Press Escape | The inner list closes | 2 s |
+| 40 | Choose "Focus Follow-up" in the menu "Edit" | The cursor blinks in the message box | 3 s |
+| 41 | Type `one two` | The words are in the box | 2 s |
+| 42 | Press Command Z | The last words are gone | 2 s |
+| 43 | Press Command A | What is left is selected | 2 s |
+| 44 | Press Command X | The box is empty | 2 s |
+| 45 | Press Command V | The words are back | 2 s |
+| 46 | Clear the message box | The grey words are back | 2 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 45 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 46 | Loading | Press Command N | A new chat after at least 5 seconds; until then the old page or a turning ring, never a white window | 30 s |
-| 47 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 48 | Repeated press | Press Command , (comma) three times quickly | One Settings window | 15 s |
-| 49 | Repeated press | Press Command F three times quickly | One box "Find in page" | 5 s |
-| 50 | Session ends while idle | Set up SESSION-REVOKED | The window shows the page or "Sign in to AGI" | 75 s |
-| 51 | Session ends while idle | Press Command N | "Sign in to AGI" | 20 s |
-| 52 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left or a new chat | 60 s |
-| 53 | Session ends mid-action | Type `HALF` | The word is in the message box | 2 s |
-| 54 | Session ends mid-action | Press Command N | A new chat. Write whether "HALF" is in its box: the program loads the page again and must not lose it | 15 s |
-| 55 | Input limits | Press Command F | The box "Find in page" | 3 s |
-| 56 | Input limits | Type `zzzz` | "No matches", and both arrows ("Previous match", "Next match") are greyed out | 3 s |
-| 57 | Input limits | Clear the box | "Type to find text on this page" | 2 s |
-| 58 | Empty | Close the window | No window | 3 s |
-| 59 | Empty | Press Command N | The window is back on a new chat | 15 s |
-| 60 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 61 | Error | Press Command , (comma) | The Settings window opens; parts that need the server say so | 20 s |
-| 62 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 63 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 64 | Offline | Press Command N | "Can't reach AGI" with "Try again" | 15 s |
-| 65 | Offline | Set up GATE-NORMAL | The page comes back by itself | 70 s |
-| 66 | Refresh | Choose "Reload" in the menu "View" | The same page and the same menus | 15 s |
+| 47 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 48 | Loading | Press Command N | A new chat after at least 5 seconds; until then the old page or a turning ring, never a white window | 30 s |
+| 49 | Loading | Click "Projects" in the sidebar and at once press Command , (comma) | The Settings window opens over the page you are on, and behind it "Projects" still arrives | 30 s |
+| 50 | Loading | Press Escape | The Settings window closes and the page "Projects" is there: the click was not lost | 5 s |
+| 51 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 52 | Repeated press | Press Command , (comma) three times quickly | One Settings window | 15 s |
+| 53 | Repeated press | Press Command F three times quickly | One box "Find in page" | 5 s |
+| 54 | Session ends while idle | Set up SESSION-REVOKED | The window shows the page or "Sign in to AGI" | 75 s |
+| 55 | Session ends while idle | Press Command N | "Sign in to AGI" | 20 s |
+| 56 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left or a new chat | 60 s |
+| 57 | Session ends mid-action | Type `HALF` | The word is in the message box | 2 s |
+| 58 | Session ends mid-action | Press Command N | A new chat. Write whether "HALF" is in its box: the program loads the page again and must not lose it | 15 s |
+| 59 | Input limits | Press Command F | The box "Find in page" | 3 s |
+| 60 | Input limits | Type `zzzz` | "No matches", and both arrows ("Previous match", "Next match") are greyed out | 3 s |
+| 61 | Input limits | Clear the box | "Type to find text on this page" | 2 s |
+| 62 | Empty | Close the window | No window | 3 s |
+| 63 | Empty | Press Command N | The window is back on a new chat | 15 s |
+| 64 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 65 | Error | Press Command , (comma) | The Settings window opens; parts that need the server say so | 20 s |
+| 66 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 67 | Error | Press Escape | The Settings window closes and the same chat is there | 3 s |
+| 68 | Error | Choose "Launch at Login" in the first menu when macOS does not take it | BLOCKED unless macOS refuses: the tick goes back, and a notification "Launch at Login not changed" says to turn on or add AGI Desktop in System Settings, General, Login Items | 5 s |
+| 69 | Offline | Choose "Reload" in the menu "View" | The same chat | 15 s |
+| 70 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 71 | Offline | Press Command , (comma) | The same chat stays, under the Settings window or with "This part didn't load. Check your connection and try again." at the edge. Wait the whole time: no new chat and no "Can't reach AGI" | 10 s |
+| 72 | Offline | Press Command N | "Can't reach AGI" with "Try again" | 15 s |
+| 73 | Offline | Set up GATE-NORMAL | The page comes back by itself | 70 s |
+| 74 | Offline | Open a chat with an answer | The chat | 15 s |
+| 75 | Offline | Type `kept words` | The words are in the box, not sent | 2 s |
+| 76 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 77 | Offline | Choose "Reload" in the menu "View" | "Can't reach AGI" with "Try again" | 40 s |
+| 78 | Offline | Press Command , (comma) | "Can't reach AGI" again, with "Try again" | 15 s |
+| 79 | Offline | Set up GATE-NORMAL | The page comes back by itself | 70 s |
+| 80 | Offline | Look | That chat with the Settings window over it, not a new chat | 10 s |
+| 81 | Offline | Press Escape | The Settings window closes; the same chat with `kept words` in the box | 5 s |
+| 82 | Refresh | Choose "Reload" in the menu "View" | The same page and the same menus | 15 s |
 
 ### Pass
 
@@ -306,7 +308,7 @@ First run: to confirm
 | 27 | Choose "What's New" in the menu "Help" | The browser opens the page with the changes | 15 s |
 | 28 | Choose "AGI Desktop Support" in the menu "Help" | The browser opens the support page. Send nothing | 15 s |
 | 29 | Switch to AGI Desktop | The chat page | 3 s |
-| 30 | Press Command / | "Keyboard shortcuts" with the keys of the program, such as "Quick Ask" and "New window" | 5 s |
+| 30 | Press Command / | "Keyboard shortcuts" with the keys of the program, such as "Quick Ask" and "New window". A key that another app holds is not in the list | 5 s |
 | 31 | Press Escape | It closes | 2 s |
 | 32 | Choose "Send Feedback" in the menu "Help" | The feedback window. Send nothing | 5 s |
 | 33 | Press Escape | It closes | 2 s |
@@ -356,114 +358,3 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 ### Reset
 
 1. Close the extra windows, turn "Always on Top" off, set up GATE-NORMAL, close the help tabs in the browser.
-
-## Flow DESK-TRAY-01: The AGI symbol and the keys that work everywhere
-
-Covers: `tray:desktop/under-heading`, `tray:desktop/shortcut-choice-items`, `tray:desktop/shortcut-submenu`, `tray:desktop/session-items`, `tray:desktop/activity-items`, `tray:desktop/build-menu`, `notification:desktop/shortcuts-warn-once`, `notification:desktop/tray-apply-shortcut`, `notification:desktop/main-stop-agents-from-shortcut`, `shortcut:desktop/global-quick-ask`, `shortcut:desktop/global-new-chat`, `shortcut:desktop/global-screenshot`, `shortcut:desktop/global-window-shot`, `shortcut:desktop/global-voice`, `shortcut:desktop/global-stop`
-
-First run: to confirm
-
-### Preconditions and visual anchors
-
-- Start: AGI Desktop signed in as `lane-desktop`, a chat open, gate on Normal. Finder shows a window with nothing private.
-- State: screen recording is allowed for the program; without it steps 9 to 26 are BLOCKED ("needs screen recording"). A picture was copied in Preview with Command C. All shortcuts are on their first choice. Nothing else on this Mac uses these keys.
-- Anchors: the AGI symbol at the top right of the screen.
-
-### Steps
-
-| Step | Do | See | Wait |
-| --- | --- | --- | --- |
-| 1 | Click the AGI symbol at the top right of the screen | "Open AGI Desktop", "New Chat", "Stop All Agents…" greyed out, "Quick Ask" ⌥⇧Space, "Screenshot to Chat" ⌘⇧2, "Window to Chat" ⌘⇧1, "Dictation" ⌥⇧V, "Shortcuts", "Check for Updates…" and "Quit AGI Desktop" | 3 s |
-| 2 | Press Escape | The list closes | 2 s |
-| 3 | Close the window | No window | 3 s |
-| 4 | Choose "Open AGI Desktop" in the AGI symbol | The window with its chat | 5 s |
-| 5 | Click a Finder window | Finder is in front | 2 s |
-| 6 | Press Option Shift Space | A small panel with a message box in the upper middle, above Finder | 5 s |
-| 7 | Press Option Shift Space | The panel is gone and Finder is in front | 3 s |
-| 8 | Press Option Shift N | The window of AGI Desktop on a new chat, with the cursor in the message box | 15 s |
-| 9 | Click a Finder window | Finder is in front | 2 s |
-| 10 | Press Command Shift 1 | AGI Desktop comes to the front and a picture of only the Finder window is in the message box | 10 s |
-| 11 | Click the x on that picture ("Remove" and its name) | The picture is gone | 3 s |
-| 12 | Press Command Shift 2 | The window hides and the pointer turns into the cross of macOS | 5 s |
-| 13 | Drag over a part of the Finder window | Only that part is in the message box, and AGI Desktop is in front | 10 s |
-| 14 | Click the x on that picture | The picture is gone | 3 s |
-| 15 | Press Command Shift 2 | The window hides and the cross shows | 5 s |
-| 16 | Press Return | A picture of the whole screen without AGI Desktop is in the message box | 10 s |
-| 17 | Click the x on that picture | The picture is gone | 3 s |
-| 18 | Press Option Shift Space with Finder in front | The small panel | 5 s |
-| 19 | Press Command Shift 2 | The panel hides and the cross shows | 5 s |
-| 20 | Press Space | The pointer turns into a camera | 3 s |
-| 21 | Click the Finder window | The panel is back with a picture of only the Finder window. The window of AGI Desktop has none | 10 s |
-| 22 | Press Command Shift 2 | The panel hides and the cross shows | 5 s |
-| 23 | Press Escape | The panel is back and no second picture was added | 5 s |
-| 24 | Click the x on the picture in the panel | The picture is gone | 3 s |
-| 25 | Press Escape | The panel is gone | 3 s |
-| 26 | Press Command V in the message box | The picture you had copied, not the picture of the screen | 5 s |
-| 27 | Press Option Shift V | Dictation starts in the message box, or macOS asks for the microphone | 5 s |
-| 28 | Press Option Shift V | Dictation ends | 10 s |
-| 29 | Press Command Option . | A notification "Nothing to stop" with "No agent, chat or task was running in this app." | 5 s |
-| 30 | Hover "Shortcuts" in the AGI symbol | Six headings, "Quick Ask", "New Chat Window", "Screenshot to Chat", "Window to Chat", "Dictation", "Stop Agents", with three choices each and a mark at the chosen one | 3 s |
-| 31 | Choose ⌥⌘A under "Quick Ask" in "Shortcuts" | The list closes and "Quick Ask" shows ⌥⌘A | 3 s |
-| 32 | Press Command Option A | The small panel | 5 s |
-| 33 | Press Option Shift Space | Nothing: the old keys are free again. The panel stays or closes only by losing the keyboard | 3 s |
-| 34 | Choose ⌥⇧Space under "Quick Ask" in "Shortcuts" | The first choice is back | 3 s |
-| 35 | Set up OPEN-CODE and start `QA long` in a local session of `agi-qa-code` | Lines appear | 60 s |
-| 36 | Click the AGI symbol at the top right of the screen | A heading "Running" with "Coding in agi-qa-code", and "Stop All Agents…" is dark | 3 s |
-| 37 | Click "Coding in agi-qa-code" in that list | The session is in front | 5 s |
-| 38 | Choose "Stop All Agents…" in the AGI symbol | "This stops every agent working on this computer." with "Cancel" and "Stop All" | 5 s |
-| 39 | Click "Cancel" | The lines go on | 3 s |
-| 40 | Press Command Option . | The lines stop at once without a question, and a notification "Agents stopped" with "Stopped 1 running turn." | 10 s |
-| 41 | Type `QA long` in a chat of the main window | The words are in the box | 2 s |
-| 42 | Press Return | The answer is written line by line | 20 s |
-| 43 | Choose "New Window" in the menu "File" | A second window opens | 15 s |
-| 44 | Type `QA long` in a chat of the second window | The words are in the box | 2 s |
-| 45 | Press Return | The answer is written line by line | 20 s |
-| 46 | Click the AGI symbol at the top right of the screen | Under "Running" the line "2 chats and tasks still working", and "Stop All Agents…" is dark | 3 s |
-| 47 | Press Command Option . with Finder in front | Both answers stop where they are, and a notification "Stopped" with "Stopped 2 chats and tasks." No window comes to the front | 10 s |
-| 48 | Press Command Option . again | A notification "Nothing to stop" with "No agent, chat or task was running in this app." | 10 s |
-| 49 | Type `QA tool shell {"command":"npm test"}` in the session | The words are in the box | 2 s |
-| 50 | Press Return | The session asks for approval, or says that the tool was not offered. Write which | 40 s |
-| 51 | Look at the AGI symbol's list while a session asks | A heading "Waiting for Approval" with what it asks and the folder in brackets, and a number on the Dock icon | 5 s |
-| 52 | Look at the list after computer use was allowed or taken over | "Hand Back Screen Control" and "Stop Computer Use and Revoke Access…". Steps are in `desktop/permissions-computer-use-and-dialogs.md` | 3 s |
-| 53 | Press Command Option . while the screen is taken over | The notification "Screen control is yours", with "Agents cannot control the screen until you choose Hand Back Screen Control." BLOCKED unless a screen task is open | 5 s |
-
-### Edge cases
-
-| Step | Case | Do | See | Wait |
-| --- | --- | --- | --- | --- |
-| 54 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 55 | Loading | Choose "New Chat" in the AGI symbol | The window at once, the new chat after at least 5 seconds | 30 s |
-| 56 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 57 | Repeated press | Press Command Shift 2 five times quickly | One cross, never five | 5 s |
-| 58 | Repeated press | Press Escape | The cross is gone, the window comes back and no picture was added | 5 s |
-| 59 | Repeated press | Press Option Shift Space four times quickly | The panel is closed at the end, or open once | 5 s |
-| 60 | Session ends while idle | Set up SESSION-REVOKED | The window shows the page or "Sign in to AGI" | 75 s |
-| 61 | Session ends while idle | Press Option Shift Space | The panel, or the main window with "Sign in to AGI". Never an empty panel | 15 s |
-| 62 | Session ends mid-action | Press Command Shift 2 on "Sign in to AGI" | The cross of macOS | 5 s |
-| 63 | Session ends mid-action | Press Return | A notification "Screenshot copied to clipboard" with words that the image was not attached | 10 s |
-| 64 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
-| 65 | Input limits | Look at "Stop Agents" under "Shortcuts" | It has three choices and none that turns it off | 3 s |
-| 66 | Empty | Look | With nothing running the list has no headings "Running" or "Waiting for Approval" | 3 s |
-| 67 | Error | Run the start line with `$HOME/agi-qa-desktop-2` in place of `$HOME/agi-qa-desktop` | A second program and a second AGI symbol. When macOS refuses it the keys: a notification "Shortcut unavailable" with the keys, "is already in use by another app." and "Use the AGI Desktop menu bar instead.". Write which | 40 s |
-| 68 | Error | Choose another keys line under "Stop Agents" in "Shortcuts" of the second copy, one the first copy uses | The mark moves, or a notification "Shortcut not changed" that says "The shortcut it had is kept." | 5 s |
-| 69 | Error | Quit the second copy | One AGI symbol is left | 10 s |
-| 70 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 71 | Offline | Choose "Check for Updates…" in the AGI symbol | "AGI Desktop update information is currently unavailable." with "OK" | 20 s |
-| 72 | Offline | Click "OK" | It is gone | 2 s |
-| 73 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 74 | Refresh | Choose "Quit AGI Desktop" in the AGI symbol | The program and the symbol are gone | 10 s |
-| 75 | Refresh | Set up DESK-START | The symbol is back with the shortcuts as you left them | 30 s |
-| 76 | Refresh | Look on Windows | BLOCKED, needs a Windows PC: the symbol is in the tray at the bottom right, one click opens the window, the menus have "Settings" without dots, "Launch at Login" in "File", and the keys use Ctrl and Alt | 5 s |
-| 77 | Refresh | Look on Linux | BLOCKED, needs a Linux PC: the symbol is where the desktop shows tray icons; without a tray the program ends with its last window | 5 s |
-
-### Pass
-
-Each key worked from another app, a picture went only into the message box and never onto the clipboard, and work could be stopped from outside the window.
-
-### Fail
-
-Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited. Add the app that was in front.
-
-### Reset
-
-1. Put "Quick Ask" back on ⌥⇧Space, remove pictures from the message box, run `mv ~/agi-qa-desktop-2 ~/.Trash/`, set up GATE-NORMAL.

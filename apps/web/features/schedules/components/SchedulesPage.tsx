@@ -45,6 +45,7 @@ import {
   tabClass,
   translateUi,
 } from '@agiworkforce/ui';
+import { cn } from '@shared/lib/utils';
 import { ChevronDown, Copy, LayoutTemplate, MessageSquare, Plus, RotateCcw, X } from 'lucide-react';
 import { announceInFlightTurnSettled } from '@/lib/hooks/inFlightTurnRecovery';
 import { ScheduleCard, scheduleCardElementId, type ScheduleOperation } from './ScheduleCard';
@@ -1090,9 +1091,9 @@ export function SchedulesPage({
       <div className="flex w-full flex-col gap-6">
         {scope ? (
           <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <h2 className="text-lg font-medium text-foreground">Scheduled</h2>
-              <p className="text-sm text-muted-foreground">
+              <p className="wrap-break-word text-sm text-muted-foreground">
                 Recurring tasks that run with {scope.projectName}&rsquo;s instructions and files in
                 scope.
               </p>
@@ -1290,9 +1291,10 @@ export function SchedulesPage({
                 type="button"
                 aria-pressed={projectFilter === filter.id}
                 onClick={() => setProjectFilter(filter.id)}
-                className={tabClass(projectFilter === filter.id)}
+                title={filter.label}
+                className={cn(tabClass(projectFilter === filter.id), 'max-w-full')}
               >
-                {filter.label}
+                <span className="truncate">{filter.label}</span>
               </button>
             ))}
           </div>

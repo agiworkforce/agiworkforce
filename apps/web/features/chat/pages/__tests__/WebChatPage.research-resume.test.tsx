@@ -2,6 +2,7 @@ import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import type { ReactNode } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { RESEARCH_PLAN_CANCELLED_LABEL } from '@agiworkforce/cloud-contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
@@ -13,7 +14,13 @@ type ScanModule5 = typeof import('../../components/ConversationTitleMenu');
 const mockPathname = vi.hoisted(() => ({ current: '/chat' }));
 const resume = vi.hoisted(() => ({
   results: [] as boolean[],
-  sendMessage: vi.fn(async () => true),
+  offers: [] as boolean[],
+  sendMessage: vi.fn(
+    async (
+      _content?: string,
+      _options?: { userMessageId?: string; onTurnCommitted?: (replacedOnServer: boolean) => void },
+    ) => true,
+  ),
   toastError: vi.fn(),
   refreshOpenConversation: vi.fn(async () => true),
 }));
@@ -144,6 +151,22 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
       </button>
     );
   }
+  function OfferProbe() {
+    const controls = useResearchRunControls();
+    return (
+      <button
+        type="button"
+        data-testid="probe-offer"
+        onClick={() => {
+          void controls?.runOffered?.('m2').then((result) => {
+            resume.offers.push(result);
+          });
+        }}
+      >
+        Run Deep Research
+      </button>
+    );
+  }
   function EditProbe() {
     const edit = useMessageInlineEdit();
     return (
@@ -161,9 +184,21 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
     ChatMessageList: (props: {
       onSelectVariant?: (id: string) => void;
       onRegenerate?: (id: string) => void;
+      onResearchPlanDecision?: (id: string, decision: 'cancel' | 'start') => void;
     }) => (
       <>
+        {(['cancel', 'start'] as const).map((decision) => (
+          <button
+            key={decision}
+            type="button"
+            data-testid={`probe-plan-${decision}`}
+            onClick={() => props.onResearchPlanDecision?.('m2', decision)}
+          >
+            {decision}
+          </button>
+        ))}
         <ResumeProbe />
+        <OfferProbe />
         <EditProbe />
         <button
           type="button"
@@ -320,6 +355,13 @@ vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () =
 
 import WebChatPage from '../WebChatPage';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
+import { __resetComposerDraftStorageForTests } from '../../components/Composer/composer-draft-storage';
+import { __resetSavedCopiesForTests, noteMessageHeld } from '../../lib/cached-transcript';
+import {
+  __resetUnsentQuestionsForTests,
+  keepUnsentQuestion,
+  takeUnsentQuestions,
+} from '../../lib/unsent-questions';
 
 const workspaceFixture = createWebChatWorkspaceFixture();
 
@@ -502,6 +544,207 @@ describe('WebChatPage research Resume while another reply streams', () => {
     await waitFor(() =>
       expect(useChatStore.getState().getDraftContent(CONVERSATION_ID)).toBe(EDITED_QUESTION),
     );
+  });
+
+  describe('a plan that waits for its Start', () => {
+    const phase = () =>
+      useChatStore.getState().messagesByConversation[CONVERSATION_ID]?.find(({ id }) => id === 'm2')
+        ?.metadata?.research?.phase;
+    const steps = [
+      { id: 'plan-1', type: 'search' as const, description: 'prices', status: 'pending' as const },
+    ];
+
+    async function openPlan(research: Record<string, unknown> = { phase: 'awaiting_approval' }) {
+      await act(async () => {
+        const [question, answer] = pausedResearchTurn();
+        useChatStore
+          .getState()
+          .setMessages(
+            [question!, { ...answer!, metadata: { research: { steps, ...research } } } as Message],
+            CONVERSATION_ID,
+          );
+      });
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    }
+
+    it('is shown as cancelled only once the server has it so', async () => {
+      let answer: (response: Response) => void = () => {};
+      const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
+        init?.method === 'PATCH'
+          ? new Promise<Response>((resolve) => (answer = resolve))
+          : Promise.resolve(new Response('{}', { status: 200 })),
+      );
+      vi.stubGlobal('fetch', fetchMock);
+      await openPlan();
+
+      await userEvent.click(await screen.findByTestId('probe-plan-cancel'));
+      await waitFor(() =>
+        expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(true),
+      );
+      expect(phase()).toBe('awaiting_approval');
+
+      await act(async () => answer(Response.json({ research: { phase: 'interrupted', steps } })));
+      await waitFor(() => expect(phase()).toBe('interrupted'));
+    });
+
+    it('stays a plan, and is read again, when the server did not cancel it', async () => {
+      const message = 'This research plan was already started or replaced.';
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) =>
+          init?.method === 'PATCH'
+            ? Response.json({ error: { message } }, { status: 409 })
+            : new Response('{}', { status: 200 }),
+        ),
+      );
+      await openPlan();
+      await userEvent.click(await screen.findByTestId('probe-plan-cancel'));
+
+      await waitFor(() =>
+        expect(resume.toastError).toHaveBeenCalledWith(message, { id: expect.any(String) }),
+      );
+      expect(phase()).toBe('awaiting_approval');
+      expect(resume.refreshOpenConversation).toHaveBeenCalledWith(CONVERSATION_ID);
+    });
+
+    it('names its message when it is started', async () => {
+      await openPlan();
+      await userEvent.click(await screen.findByTestId('probe-plan-start'));
+      await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledOnce());
+      const { researchResume } = resume.sendMessage.mock.calls[0]![1] as {
+        researchResume?: Record<string, unknown>;
+      };
+      expect(researchResume).toMatchObject({ planMessageId: 'm2' });
+      expect(researchResume).not.toHaveProperty('retriesRun');
+    });
+
+    it('says that a cancelled one is started again', async () => {
+      await openPlan({ phase: 'interrupted', label: RESEARCH_PLAN_CANCELLED_LABEL });
+      await userEvent.click(await screen.findByTestId('probe-resume'));
+      await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledOnce());
+      expect(resume.sendMessage.mock.calls[0]![1]).toMatchObject({
+        researchResume: { planMessageId: 'm2', retriesRun: true },
+      });
+    });
+
+    it('is no plan any more once its research was interrupted before the first search', async () => {
+      await openPlan({ phase: 'interrupted', label: 'Research stopped' });
+      await userEvent.click(await screen.findByTestId('probe-resume'));
+      await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledOnce());
+      const { researchResume } = resume.sendMessage.mock.calls[0]![1] as {
+        researchResume?: Record<string, unknown>;
+      };
+      expect(researchResume).toMatchObject({ retriesRun: true });
+      expect(researchResume).not.toHaveProperty('planMessageId');
+    });
+  });
+
+  describe('the offer to research an answer', () => {
+    const offered = () =>
+      useChatStore.getState().messages.find(({ id }) => id === 'm2')?.metadata?.researchOffer;
+
+    beforeEach(async () => {
+      resume.offers.length = 0;
+      await act(async () => {
+        useChatStore
+          .getState()
+          .updateMessage('m2', { content: 'short', metadata: { researchOffer: true } });
+      });
+    });
+
+    it.each([
+      ['goes once the research began', true],
+      ['stays when another turn of the chat refused it', false],
+    ])('%s', async (_name, began) => {
+      resume.sendMessage.mockImplementationOnce(async () => {
+        expect(offered()).toBe(false);
+        return began;
+      });
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      await userEvent.click(await screen.findByTestId('probe-offer'));
+
+      await waitFor(() => expect(resume.offers).toEqual([began]));
+      expect(offered()).toBe(!began);
+    });
+
+    it('is saved as used, so a reload does not make it again', async () => {
+      resume.sendMessage.mockImplementationOnce(async (_content, options) => {
+        options!.onTurnCommitted!(false);
+        return true;
+      });
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      await userEvent.click(await screen.findByTestId('probe-offer'));
+
+      await waitFor(() => {
+        const saves = vi
+          .mocked(fetch)
+          .mock.calls.filter(([path]) => String(path).endsWith(`${CONVERSATION_ID}/messages`))
+          .map(([, init]) => JSON.parse(String(init?.body)) as Record<string, unknown>);
+        expect(saves).toEqual([
+          expect.objectContaining({
+            role: 'assistant',
+            content: 'short',
+            metadata: { researchOffer: false },
+          }),
+        ]);
+      });
+    });
+  });
+
+  describe('a message that was corrected before the server had it', () => {
+    const afterReload = () => {
+      __resetUnsentQuestionsForTests();
+      __resetComposerDraftStorageForTests();
+      return takeUnsentQuestions(CONVERSATION_ID, () => false).map(({ text }) => text);
+    };
+
+    beforeEach(() => {
+      __resetComposerDraftStorageForTests();
+      __resetUnsentQuestionsForTests();
+      __resetSavedCopiesForTests();
+      window.localStorage.removeItem('agi.message-variants');
+      keepUnsentQuestion(CONVERSATION_ID, { id: 'm1', text: 'wrong words' });
+    });
+
+    it('does not come back once its correction has arrived', async () => {
+      resume.sendMessage.mockImplementationOnce(async (_content, options) => {
+        noteMessageHeld(options!.userMessageId!);
+        return true;
+      });
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      await userEvent.click(await screen.findByTestId('probe-edit'));
+
+      await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledTimes(1));
+      expect(afterReload()).toEqual([]);
+    });
+
+    it('does not come back once a message took its place', async () => {
+      window.localStorage.setItem('agi.message-variants', 'off');
+      resume.sendMessage.mockImplementationOnce(async (_content, options) => {
+        options!.onTurnCommitted!(true);
+        return true;
+      });
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      await userEvent.click(await screen.findByTestId('probe-edit'));
+      await userEvent.click(await screen.findByRole('button', { name: 'Replace' }));
+
+      await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledTimes(1));
+      expect(afterReload()).toEqual([]);
+    });
+
+    it('is still there when the correction did not arrive', async () => {
+      resume.sendMessage.mockResolvedValueOnce(true);
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      await userEvent.click(await screen.findByTestId('probe-edit'));
+
+      await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledTimes(1));
+      expect(afterReload()).toEqual(['wrong words']);
+    });
   });
 
   describe('of an edited opening message', () => {

@@ -64,6 +64,7 @@ vi.mock('@/lib/services/identity-events', () => ({
   handleIdentitySecurityEvent: (...args: unknown[]) => mockIdentityEvent(...(args as [])),
 }));
 
+import { IdentityRequestRejectedError } from '@agiworkforce/identity';
 import { DELETE } from './route';
 import { logger } from '@/lib/logger';
 
@@ -104,6 +105,17 @@ describe('DELETE /api/settings/sessions/[sessionId]', () => {
     expect(await response.json()).toEqual({ message: 'Session revoked', isCurrent: true });
     expect(mockRevokeSession).toHaveBeenCalledWith('sess_current');
     expect(mockRevokeSessionIntent).toHaveBeenCalledWith({}, 'user-1', 'sess_current');
+  });
+
+  it('says a session is gone only when the provider holds no such session', async () => {
+    mockGetSession.mockRejectedValue(
+      new IdentityRequestRejectedError('Session not found', 'resource_not_found', true),
+    );
+    expect((await request('sess_gone')).status).toBe(404);
+
+    mockGetSession.mockRejectedValue(new Error('provider unreachable'));
+    expect((await request('sess_unread')).status).toBe(503);
+    expect(mockRevokeSession).not.toHaveBeenCalled();
   });
 
   it('does not disclose or revoke another user session', async () => {

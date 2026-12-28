@@ -21,6 +21,7 @@ import {
 } from '../lib/desk-format';
 import { useNow } from '../lib/use-now';
 import { ConversationPreview } from './ConversationPreview';
+import { DeskLoadError } from './DeskLoadError';
 import { chip } from './desk-chip';
 
 const STATE_LABEL: Record<SupportConversationListState, string> = {
@@ -119,9 +120,10 @@ export function DeskConversations({ onOpenCase }: { onOpenCase: (ticketId: strin
               <Spinner size="sm" /> Loading conversations
             </div>
           ) : list.isError ? (
-            <p role="alert" className="p-4 text-sm">
-              {toUserMessage(list.error, 'The conversations could not be loaded.')}
-            </p>
+            <DeskLoadError
+              message={toUserMessage(list.error, 'The conversations could not be loaded.')}
+              onRetry={() => void list.refetch()}
+            />
           ) : entries.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">No conversations here.</p>
           ) : (

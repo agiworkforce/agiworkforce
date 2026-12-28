@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead (the support desk sections: web support)
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 How a support request reaches a person, how it is prioritised, escalated and
 answered, and what support may say. Written for whoever answers support, and
@@ -273,9 +273,23 @@ in the product.
   conversation.
 - **Emailed links.** A link reaches one conversation, reads it and sends a
   message, nothing else; it stops working when the case is resolved or closed.
-  A message sent through a link is marked "Sent from an email link" in the desk:
-  on an access recovery or an appeal, its sender has not been shown to be the
-  account holder.
+- **Words nobody signed in wrote** are never shown as the customer's. A message
+  through a link is marked "Sent from an email link", and one from the recovery
+  form or a signed-out appeal "Sent while signed out, not verified", in the
+  thread, the lists, the review list and the history. A case such a person
+  opened is headed "About" the account it names, with the address they gave
+  under "Who sent this" and the account apart under "Account this is about".
+  The account holder's messenger does not say "You" of them either. A visitor's
+  words read as a visitor's, and the alert says "Reply waiting" for both. When
+  the visitor signs in and adds the conversation to an account, what they wrote
+  before is marked "Sent while signed out, not verified" on the desk, and their
+  messenger keeps it as theirs. Who sent and who opened the case is decided by
+  who opened that case: asked for signed in, it is the customer's, also when the
+  conversation began before; a case the assistant or staff opened is the
+  customer's once they had written there signed in. Such
+  words are no consent to staff access to a workspace, also not after the
+  person signs in and adds the conversation to an account: the member has to
+  write there signed in (`docs/runbooks/break-glass-production-access.md`).
 - **Email.** Nothing in the product verifies who sent an email. Ask for the
   **User ID**, and the **Organization ID** for a workspace question, from
   Settings, Account; they locate the account and grant nothing.
@@ -586,13 +600,19 @@ shows the live counts. `/operator/support` (the retired live-wait queue) redirec
   review or holding a pending refund request), Escalated to engineering (an unresolved
   engineering escalation), Resolved, Closed. "With the assistant now" lists open conversations the
   assistant is answering, with Take over.
-- **Search and filters**: reference, account id, contact email or subject (never message text);
+- **Search and filters**: reference, account id, contact email, the account's own email or subject
+  (never message text);
   status, priority, category, assignee (me or nobody), refund.
 - **A case**: the conversation as the customer sees it; a Reply composer (public, the specialist's
   first name is shown) and a separate Internal note composer (tinted, never shown or emailed);
   status, priority, category and assignee in the header; customer context, the assistant's
   investigation (handover and the checks it ran), refunds, notes, tags, actions and history in the
   side panel.
+- **Unassigning** a case that support owes a reply puts it back to "Waiting for a person": the
+  assistant stops if it was answering, the deadline runs, and the customer reads once that the case
+  waits for a specialist. On a case that is resolved, closed or waiting for the customer they are
+  told nothing, and a specialist who had it no longer does: it reads "Waiting for a person", and so
+  it does when the customer writes again. The question says which of these will happen.
 - **Unsent text** is kept per case and per composer in the browser tab's session storage, so a
   refresh, a poll or switching cases does not lose it. A failed send keeps the text; sending again
   reuses the same message id, so the customer never sees it twice.
@@ -625,7 +645,9 @@ shows the live counts. `/operator/support` (the retired live-wait queue) redirec
 - Access recovery and account appeals never go back to the assistant: the requester may not be the
   account holder, and the assistant acts with the account's tools.
 - Status and assignee changes ask for confirmation, because each posts a line in the customer's
-  conversation and some send an email.
+  conversation and some send an email. On a case the assistant holds, assigning it to a person or
+  setting it to Open, In progress or Awaiting customer also takes the conversation from the
+  assistant, with a new deadline while support owes the reply.
 
 ## 14. What the customer is promised
 

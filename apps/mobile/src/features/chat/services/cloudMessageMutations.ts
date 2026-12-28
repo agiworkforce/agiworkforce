@@ -3,10 +3,12 @@ import { ApiHttpError } from '@/services/apiErrors';
 import {
   FEEDBACK_PATH,
   managedCloudMessagePath,
+  ResearchPlanDecisionReplySchema,
   RESPONSE_RATING_COMMENT_MAX_CHARS,
   responseRatingFeedbackBody,
   responseRatingRemovePath,
   type ManagedCloudMessageMark,
+  type ResearchPlanDecisionPatch,
   type ResponseRating,
   type ResponseRatingReason,
 } from '@agiworkforce/cloud-contracts';
@@ -45,6 +47,18 @@ export async function setCloudMessageReactionRemote(
   if (accountEpoch !== undefined) assertCloudAccountEpochCurrent(accountEpoch);
   const mark: ManagedCloudMessageMark = { reaction };
   await api.patch(managedCloudMessagePath(conversationId, messageId), mark);
+}
+
+/** Cancels a plan that waits for its Start, on every device, and returns it as the server holds it. */
+export async function cancelResearchPlanRemote(
+  conversationId: string,
+  messageId: string,
+  accountEpoch?: CloudAccountEpoch | null,
+): Promise<Record<string, unknown>> {
+  if (accountEpoch !== undefined) assertCloudAccountEpochCurrent(accountEpoch);
+  const patch: ResearchPlanDecisionPatch = { researchPlan: { decision: 'cancel' } };
+  const reply = await api.patch<unknown>(managedCloudMessagePath(conversationId, messageId), patch);
+  return ResearchPlanDecisionReplySchema.parse(reply).research;
 }
 
 export interface ResponseRatingDetailsInput {

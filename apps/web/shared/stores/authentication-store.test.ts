@@ -175,9 +175,13 @@ describe('Authentication Store', () => {
     it('changes nothing when the session is still alive, and works on the next try', async () => {
       useAuthStore.getState().updateUser({ id: 'user-a', email: 'a@example.com', role: 'user' });
       vi.mocked(mockAuthService.logout).mockResolvedValueOnce({ error: 'unreachable' });
+      const { onPageLoggedOut } = await import('./page-account');
+      const pageLoggedOut = vi.fn();
+      const stopListening = onPageLoggedOut(pageLoggedOut);
 
       await expect(useAuthStore.getState().logout()).rejects.toBeInstanceOf(Error);
 
+      expect(pageLoggedOut).not.toHaveBeenCalled();
       expect(logoutStoreMocks.artifactReset).not.toHaveBeenCalled();
       expect(useAuthStore.getState()).toMatchObject({
         isAuthenticated: true,
@@ -186,8 +190,10 @@ describe('Authentication Store', () => {
       });
 
       vi.mocked(mockAuthService.logout).mockResolvedValue({ error: null });
-      await useAuthStore.getState().logout();
+      await useAuthStore.getState().logout({ redirectUrl: '/login' });
       expect(useAuthStore.getState().user).toBeNull();
+      expect(pageLoggedOut).toHaveBeenCalledExactlyOnceWith('/login');
+      stopListening();
     });
 
     it('sends nothing from a browser that knows it is offline', async () => {

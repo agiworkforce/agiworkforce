@@ -152,7 +152,7 @@ First run: to confirm
 | 30 | Click "Compare" | "Use the other version" is on screen | 2 s |
 | 31 | Click "Use the other version" | The box now holds the first tab's words | 20 s |
 
-The sentence may not come when a tab learned of the other change before you typed; then write "no conflict" for the steps that need it.
+The sentence may not come when a tab learned of the other change before you typed; then write "no conflict" for the steps that need it. A row "Not sent: …" above the box holds the older words when you reload right after typing while another tab had saved a draft, or words of a message that was refused. "Put in the message box" puts them in the box and the x ("Remove") takes them away. The row goes by itself once those words are in the chat; a row that names words you can see sent below it is FAIL.
 
 ### Edge cases
 
@@ -213,7 +213,7 @@ The sentence may not come when a tab learned of the other change before you type
 | 84 | Offline | Type ` offline` | The words stay in the box | 5 s |
 | 85 | Offline | Set up BROWSER-ONLINE | The list in Chrome's Network tab says "No throttling" | 30 s |
 | 86 | Offline | Open chat A in the second tab after 10 seconds | The second tab shows the words with " offline" | 30 s |
-| 87 | Refresh | Reload | The draft is still in the box and nothing was sent. After attaching a file, a reload may say "is no longer attached to this draft. Attach it again to send it." | 10 s |
+| 87 | Refresh | Reload at once after typing ` last words` at the end | The draft, with " last words", is still in the box and nothing was sent. After attaching a file, a reload may say "is no longer attached to this draft. Attach it again to send it." | 10 s |
 
 ### Pass
 

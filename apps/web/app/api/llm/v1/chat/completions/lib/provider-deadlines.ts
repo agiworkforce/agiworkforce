@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { ChatRequest, ProviderAdapter, StreamChunk } from '@agiworkforce/types';
 import {
+  DURABLE_STREAM_SILENCE_DEADLINE_MS,
   PROVIDER_FIRST_TOKEN_DEADLINE_MS,
   TURN_FIRST_TOKEN_BUDGET_MS,
   nestedDeadlineMs,
@@ -54,6 +55,20 @@ export function firstTokenDeadlinesFor(
     providerMs: PROVIDER_FIRST_TOKEN_DEADLINE_MS + extensionMs,
     turnMs: TURN_FIRST_TOKEN_BUDGET_MS + extensionMs,
   };
+}
+
+/**
+ * How long an answer that nobody reads may send nothing before it is ended and the plan's place is
+ * free again: the silence this model is allowed before the first word of a turn, when somebody waits
+ * for it. With tools, the longest gap a tool call may leave between two frames.
+ */
+export function unreadSilenceMs(turn: {
+  model: string | null | undefined;
+  effort: string | null | undefined;
+  usesTools: boolean;
+}): number {
+  const { turnMs } = firstTokenDeadlinesFor(turn.model, turn.effort);
+  return turn.usesTools ? Math.max(turnMs, DURABLE_STREAM_SILENCE_DEADLINE_MS) : turnMs;
 }
 
 export function firstTokenDeadlineMs(

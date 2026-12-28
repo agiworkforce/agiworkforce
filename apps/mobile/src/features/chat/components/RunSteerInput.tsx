@@ -6,9 +6,16 @@ import { Button } from '@/components/ui/Button';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
+import { workspaceOfChat } from '@/stores/chat/conversationRepository';
 import { describeCloudRunSteerError, steerCloudRun } from '@/src/features/tasks/cloudRunSteer';
 
-export function RunSteerInput({ runId }: { runId: string }) {
+export function RunSteerInput({
+  runId,
+  conversationId,
+}: {
+  runId: string;
+  conversationId?: string;
+}) {
   const colors = useThemeColors();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
@@ -23,7 +30,7 @@ export function RunSteerInput({ runId }: { runId: string }) {
     setError(null);
     setSent(false);
     try {
-      await steerCloudRun(runId, message);
+      await steerCloudRun(runId, message, conversationId ? workspaceOfChat(conversationId) : {});
       setDraft('');
       setSent(true);
     } catch (err) {

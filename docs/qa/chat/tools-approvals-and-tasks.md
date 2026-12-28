@@ -237,10 +237,10 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Type `QA question Compare solar and wind power across many sources` | The words are in the box | 5 s |
-| 2 | Press Return | An answer; under it, only for some questions, "This could use a deeper look across many sources." with "Run Deep Research". When the line does not show, write BLOCKED for this step and start from the plus ("Add attachments and tools"), "Deep Research", with the same words | 30 s |
-| 3 | Click "Run Deep Research" | Your question is sent as a Deep Research run | 10 s |
+| 2 | Press Return | An answer; under it "This could use a deeper look across many sources." with "Run Deep Research". The server chooses the questions that get this line; on Free without credits and in Lockdown mode no answer has it. When it does not show, write that down and start from the plus ("Add attachments and tools"), "Deep Research", with the same words | 30 s |
+| 3 | Click "Run Deep Research" | Your question is sent as a Deep Research run, and the line under the first answer is gone, also after a reload | 10 s |
 | 4 | Wait | "A few details before I search" with "Which colour do you want?" and "How many do you want?", their choices, "Other", "Continue" and "Skip" with a countdown that presses it at zero | 60 s |
-| 5 | Click "Skip" | "Planning research", then the plan, titled with the topic, with "Read the first page", "Read the second page", "Compare both pages" and "Start research" ("Start") with a countdown; untouched, it starts by itself | 120 s |
+| 5 | Click "Skip" | "Planning research", then the plan, titled with the topic, with "Read the first page", "Read the second page", "Compare both pages" and "Start research" ("Start") with a countdown; untouched, it starts by itself in the page that asked for it, and nowhere else | 120 s |
 | 6 | Click "Edit" | "Add a step" is on screen | 2 s |
 | 7 | Click "Add a step" | An empty numbered step appears | 3 s |
 | 8 | Click the x on that step ("Remove this step") | The step is gone; with no step left "Add at least one step, or cancel." | 3 s |
@@ -252,7 +252,7 @@ First run: to confirm
 | 14 | Click "Start" | "Searching the web", then "Writing report"; the running card has "Steer" and "Pause" ("Pause this research after the current step"); with "My files" added as a source a step "Search your files", and under it "Nothing matched in your files that are ready to search" or "Your files could not be searched" when none was read; a search that failed says "The search failed, so this was not researched" | 120 s |
 | 15 | Type `focus on prices` in "Guidance for the rest of this research", which "Steer" opens | The words stand in the field | 2 s |
 | 16 | Click "Send" | "Sending…", then "Your guidance is applied when the current step finishes…", a step "Your guidance" | 20 s |
-| 17 | Click "Pause" | "Pausing…" then "Research paused" with "Resume" ("Resume this research from where it stopped") | 60 s |
+| 17 | Click "Pause", which is greyed out until the guidance has been taken up | "Pausing…" then "Research paused" with "Resume" ("Resume this research from where it stopped") | 60 s |
 | 18 | Click "Resume" | "Resuming…", then searching again | 30 s |
 | 19 | Wait until "Research complete" | A card for the report | 600 s |
 | 20 | Click the report | A view with "Sources", "Contents", and buttons "Run again", "Open as artifact", "Save to library", "Save to project", "Download", "Full screen", "Close" | 10 s |
@@ -267,7 +267,7 @@ First run: to confirm
 | 29 | Click "Research reports" | A tab "Research" with "Activity", "Sources", "Report" and "Library"; under "Sources" memories with "Manage memory" | 5 s |
 | 30 | Click "Library" | The bare list of saved reports of all your chats ("Deep Research runs are saved here across all of your chats" when there are none); a paused one says "paused"; "Load older reports" ("Loading…"). "All reports" is the way back inside an opened report | 10 s |
 
-A run that stops says "Research failed" with "Retry" ("Retry this research run", "Retrying…"), "Research stopped", "Plan not started" or "Plan cancelled" with "Start again". When a limit or the network refuses "Retry", "Resume" or a plan's start, the earlier research stays in the chat with the same button. "Retry" and "Resume" search every planned question that was not answered, those the run never reached included. A missing permission shows "Enable". After a run you can "Send as new message". The report may list "Gaps", "Planned questions" as "Answered" or "Not answered". "Deep research: " and the question names it.
+A run that stops says "Research failed" with "Retry" ("Retry this research run", "Retrying…"), "Research stopped", "Plan not started" or "Plan cancelled" with "Start again". A plan you cancel is cancelled after a reload, in every tab and on the phone, and costs nothing more; one that was started or cancelled in another tab says so when you press "Start" ("This research plan was cancelled, so it was not started. To research it after all, send your question again, or reload or update the app and start the plan again." or "This research plan was already started or replaced"). "Cancel" on a plan whose research was started elsewhere is refused with "This research plan was already started or replaced." "Retry", "Resume" and "Start again" always work, on the web and on the phone, also when the plan stands beside its research. A plan that is read back, after a reload or in another tab, waits for you without a countdown. When a limit or the network refuses "Retry", "Resume" or a plan's start, the earlier research stays in the chat with the same button. "Retry" and "Resume" search every planned question that was not answered, those the run never reached included. A missing permission shows "Enable". After a run you can "Send as new message". The report may list "Gaps", "Planned questions" as "Answered" or "Not answered". "Deep research: " and the question names it.
 
 The asking card's own field is read aloud "Your answer", a plan step "Research step 2" (its number), and "Download" offers "Markdown", "PDF" and "Word". More names on these controls: "Pausing after the current step", "Add a focus, a question or a source to cover", "Guidance for the rest of this research, optional", "Add guidance for the rest of the research (optional)", "Run this research again for current sources", "Turn this report into an artifact", "Save this report to your library", "Read report full screen", "Close research report".
 
@@ -279,28 +279,45 @@ The asking card's own field is read aloud "Your answer", a plan step "Research s
 | 32 | Loading | Open a saved report | A ring, then the report; the panel says nothing is empty before it has loaded | 30 s |
 | 33 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 30 s |
 | 34 | Repeated press | Rapid-click "Start" on a plan | One run starts | 30 s |
-| 35 | Session ends while idle | Click "Edit" on a shown plan | The steps can be typed in, and the plan no longer starts by itself | 5 s |
-| 36 | Session ends while idle | Set up SESSION-REVOKED | The page has gone by itself to a sign-in page, which says "Your session ended. Sign in again to continue." | 75 s |
-| 37 | Session ends while idle | Look | No plan and no "Start" to press; no run has started | 5 s |
-| 38 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 15 s |
-| 39 | Session ends mid-action | Click the plus ("Add attachments and tools") | "Deep Research" is in the menu | 2 s |
-| 40 | Session ends mid-action | Click "Deep Research" | "Deep Research" stands in the message box | 2 s |
-| 41 | Session ends mid-action | Type `Compare solar and wind power` | The words are in the box | 2 s |
-| 42 | Session ends mid-action | Press Return | "Planning research" shows | 30 s |
-| 43 | Session ends mid-action | Set up SESSION-END | The page shows the session ended | 30 s |
-| 44 | Session ends mid-action | Set up SIGN-IN premium | The run is there with its steps so far or a line that it stopped; there is one run only. Write which | 60 s |
-| 45 | Input limits | Type `<b>😀 سلام` as guidance | The words stand in the field | 2 s |
-| 46 | Input limits | Click "Send" | It shows as typed in "Your guidance" | 20 s |
-| 47 | Input limits | Clear every step of a plan | "Add at least one step, or cancel." and "Start" is greyed out | 3 s |
-| 48 | Empty | Open the panel in a chat without research | "No sources yet" and "No saved report yet" with their sentences | 5 s |
-| 49 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 20 s |
-| 50 | Error | Click "Library" | "Could not load reports (503)" with a way to retry | 20 s |
-| 51 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 15 s |
-| 52 | Error | Click "Save to library" | "In your library" | 15 s |
-| 53 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 30 s |
-| 54 | Offline | Click "Download" | A Markdown file is made in the browser, so it downloads even offline. A failure says "Could not reach the server." or "Export failed" | 30 s |
-| 55 | Offline | Set up GATE-NORMAL | The download works | 15 s |
-| 56 | Refresh | Reload during a run | The run card is back with its steps so far, "Steer" and "Pause", and at the end it says "Research complete" without a second reload | 30 s |
+| 35 | Refresh | Set up SECOND-TAB | The chat page opens in the second tab | 10 s |
+| 36 | Refresh | Type `QA question Compare solar and wind power across many sources` in a new chat of the first tab | The words are in the box | 5 s |
+| 37 | Refresh | Press Return | An answer with "Run Deep Research" under it | 30 s |
+| 38 | Refresh | Click "Run Deep Research" | "A few details before I search" | 60 s |
+| 39 | Refresh | Click "Skip" | The plan with a countdown | 120 s |
+| 40 | Refresh | Open the same chat in the second tab | The same plan with "Edit", "Cancel" and "Start", without a countdown | 15 s |
+| 41 | Refresh | Click "Cancel" in the first tab | "Plan cancelled" with "Start again" | 5 s |
+| 42 | Refresh | Click "Start" in the second tab | "This research plan was cancelled, so it was not started. To research it after all…", then "Plan cancelled" there too; when it already says so without the click, that is right | 15 s |
+| 43 | Refresh | Reload the first tab | "Plan cancelled" with "Start again" | 15 s |
+| 44 | Refresh | Wait | Nothing starts by itself in either tab | 60 s |
+| 45 | Session ends while idle | Click "Edit" on a shown plan | The steps can be typed in, and the plan no longer starts by itself | 5 s |
+| 46 | Session ends while idle | Set up SESSION-REVOKED | The page has gone by itself to a sign-in page, which says "Your session ended. Sign in again to continue." | 75 s |
+| 47 | Session ends while idle | Look | No plan and no "Start" to press; no run has started | 5 s |
+| 48 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 15 s |
+| 49 | Session ends mid-action | Click the plus ("Add attachments and tools") | "Deep Research" is in the menu | 2 s |
+| 50 | Session ends mid-action | Click "Deep Research" | "Deep Research" stands in the message box | 2 s |
+| 51 | Session ends mid-action | Type `Compare solar and wind power` | The words are in the box | 2 s |
+| 52 | Session ends mid-action | Press Return | "Planning research" shows | 30 s |
+| 53 | Session ends mid-action | Set up SESSION-END | The page shows the session ended | 30 s |
+| 54 | Session ends mid-action | Set up SIGN-IN premium | The run is there with its steps so far or a line that it stopped; there is one run only. Write which | 60 s |
+| 55 | Input limits | Type `<b>😀 سلام` as guidance | The words stand in the field | 2 s |
+| 56 | Input limits | Click "Send" | It shows as typed in "Your guidance" | 20 s |
+| 57 | Input limits | Clear every step of a plan | "Add at least one step, or cancel." and "Start" is greyed out | 3 s |
+| 58 | Empty | Open the panel in a chat without research | "No sources yet" and "No saved report yet" with their sentences | 5 s |
+| 59 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 20 s |
+| 60 | Error | Click "Library" | "Could not load reports (503)" with a way to retry | 20 s |
+| 61 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 15 s |
+| 62 | Error | Click "Save to library" | "In your library" | 15 s |
+| 63 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 30 s |
+| 64 | Offline | Click "Download" | A Markdown file is made in the browser, so it downloads even offline. A failure says "Could not reach the server." or "Export failed" | 30 s |
+| 65 | Offline | Set up GATE-NORMAL | The download works | 15 s |
+| 66 | Refresh | Reload during a run | The run card is back with its steps so far, "Steer" and "Pause", and at the end it says "Research complete" without a second reload | 30 s |
+| 67 | Refresh | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 30 s |
+| 68 | Refresh | Type `QA question Compare solar and wind power across many sources` in a new chat | The words are in the box | 5 s |
+| 69 | Refresh | Press Return | The answer begins | 30 s |
+| 70 | Refresh | Reload before the answer ends | The answer goes on to its end, and under it stands "This could use a deeper look across many sources." with "Run Deep Research". BLOCKED when the answer had ended before the reload | 60 s |
+| 71 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 15 s |
+| 72 | Refresh | Type `QA echo thanks` in the same chat | The words are in the box | 2 s |
+| 73 | Refresh | Press Return | An answer without the line about a deeper look; the line under the answer before it stays | 20 s |
 
 ### Pass
 

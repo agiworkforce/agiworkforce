@@ -6,7 +6,7 @@ Owner: Repository maintainers
 
 Last updated: 2026-12-26
 
-The pieces every screen shares: the page that does not exist, the crash pages, the question asked before an action that cannot be undone, the cover over an account whose inactivity limit is up, a success panel and the field that turns words into chips.
+The pieces every screen shares: the page that does not exist, the crash pages, the question asked before an action that cannot be undone, the covers over an account that is being logged out, a success panel and the field that turns words into chips.
 
 ## Covers
 
@@ -189,7 +189,7 @@ Each case starts signed in, with the chat open and the limit at 15 minutes.
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 12 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
-| 13 | Loading | Wait 960 seconds without touching anything | "Logging you out" may cover the page for a moment, then the page leaves | 965 s |
+| 13 | Loading | Wait 960 seconds without touching anything | "Logging you out" covers the page, up to a minute, then the page leaves. On the next page "Signed out due to inactivity. Anything you had not sent stays on this device for 7 days, or until another account signs in here.", without the second sentence when nothing was unsent. It is there again after a reload, and on `/login`, until you close it | 1020 s |
 | 14 | Empty | Look | The cover holds nothing of the account, so it has no empty state | 3 s |
 | 15 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
 | 16 | Error | Wait 960 seconds without touching anything | The log out works without our server: the page leaves and "Signed out due to inactivity" shows | 965 s |
@@ -202,6 +202,15 @@ Each case starts signed in, with the chat open and the limit at 15 minutes.
 | 23 | Refresh | Reload the page | You are signed out; your chats do not show at any moment | 45 s |
 | 24 | Session ends while idle | Set up SESSION-REVOKED while the cover shows | The cover stays, or the page leaves; the account never shows again | 100 s |
 | 25 | Session ends mid-action | Click "Retry" | The page leaves; the account never shows again | 45 s |
+| 26 | Session ends while idle | Set up SIGN-IN free | The chat page, with the limit still at 15 minutes | 60 s |
+| 27 | Session ends while idle | Set up SECOND-TAB | The chat in a second tab | 20 s |
+| 28 | Session ends while idle | Wait 960 seconds without touching anything | The home page, with "Signed out due to inactivity." | 1020 s |
+| 29 | Session ends while idle | Switch to the first tab | The same page and the same message | 10 s |
+| 30 | Session ends while idle | Set up SIGN-IN premium in this tab | The chat page, without the message | 60 s |
+| 31 | Session ends while idle | Switch to the second tab | The message is gone there too | 10 s |
+| 32 | Session ends while idle | Reload the second tab | The chat page of `premium` | 20 s |
+| 33 | Session ends while idle | Click "Log out" in the account menu of the first tab at once | The first tab shows the home page | 30 s |
+| 34 | Session ends while idle | Switch to the second tab | Signed out too, and "Signed out due to inactivity." does not show | 30 s |
 
 ### Pass
 
@@ -214,6 +223,75 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 ### Reset
 
 1. Set up GATE-NORMAL and BROWSER-ONLINE, sign in as `free`, set "Sign out after inactivity" back to "Never", then `pnpm dev:accounts reset free`.
+
+## Flow MSG-LOGOUT-01: The cover while a log out takes long
+
+Covers: `dialog:web/idle-account-cover`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: `http://localhost:3000/chat`, signed in as `premium` (Set up SIGN-IN premium), window 1280 by 800, gate on Normal.
+- State: one chat you made with `QA short`, with a model that Free does not include, open in two tabs of the same window.
+- Anchors: the chat's words; later a plain page with one box, a title and a turning ring, and nothing of the account behind it.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Type `keep these words` in the message box without sending | The words are in the box | 2 s |
+| 2 | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 5 s |
+| 3 | Click the account button at the bottom of the sidebar | The menu with "Log out" is open | 3 s |
+| 4 | Click "Log out" | "We could not log you out. Check your connection and try again." The chat and your words stand as they were, and no cover shows | 20 s |
+| 5 | Set up BROWSER-ONLINE | The panel says "No throttling" | 5 s |
+| 6 | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
+| 7 | Click "Retry" in that message | "Logging you out…" while the chat still shows, then the whole page is covered by "Logging you out". From then on no chat, name or word of yours shows, also not in the title of the tab, and at no moment "is not available on your plan" or "Upgrade" | 15 s |
+| 8 | Wait 60 seconds without pressing anything | The home page, signed out | 65 s |
+| 9 | Look at the second tab | "You are logged out" from the moment the first tab was covered until the sign-in page is there, never an empty white page and never "Your session ended. Sign in again to continue." | 60 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 10 | Loading | Look at your notes of steps 7 and 8 | The cover stood until the home page was there | 2 s |
+| 11 | Empty | Look at your notes of step 7 | The cover held nothing of the account, so it has no empty state | 2 s |
+| 12 | Offline | Look at your notes of step 4 | Without a connection nothing was covered and nothing was lost | 2 s |
+| 13 | Refresh | Press Back in the first tab | A sign-in page; nothing of the account shows at any moment | 60 s |
+| 14 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 15 | Error | Set up SIGN-IN premium | A signed-in page | 20 s |
+| 16 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 17 | Error | Click the account button | The menu with "Log out" is open | 3 s |
+| 18 | Error | Click "Log out" | The log out works without our server, and the account does not show again | 60 s |
+| 19 | Input limits | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 20 | Input limits | Set up SIGN-IN premium | A signed-in page | 20 s |
+| 21 | Input limits | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
+| 22 | Repeated press | Click the account button | The menu with "Log out" is open | 3 s |
+| 23 | Repeated press | Rapid-click "Log out" | One "Logging you out…" about a second after the press, then one cover | 15 s |
+| 24 | Input limits | Press Command K | The cover stays and no search opens | 3 s |
+| 25 | Input limits | Press Escape | The cover stays until the home page is there | 60 s |
+| 26 | Session ends while idle | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 27 | Session ends while idle | Set up SIGN-IN premium | A signed-in page | 20 s |
+| 28 | Session ends while idle | Open your chat in five tabs, and `http://localhost:3000/` and `http://localhost:3000/agi-work` in two more | The chat shows in the five, a new chat in the two | 30 s |
+| 29 | Session ends mid-action | Type `half a thought` in the message box of the last tab | The words are in the box | 2 s |
+| 30 | Session ends while idle | Set up SESSION-REVOKED | Every tab is on a sign-in page with "Your session ended. Sign in again to continue.", the two short addresses too; none stays on grey shapes, and the words do not show again | 100 s |
+| 31 | Repeated press | Set up SIGN-IN premium | A signed-in page | 20 s |
+| 32 | Repeated press | Open `http://localhost:3000/` in two tabs | A new chat in both | 20 s |
+| 33 | Repeated press | Click the account button in the first tab | The menu with "Log out" is open | 3 s |
+| 34 | Repeated press | Click "Log out" | The home page for visitors. In the next 60 seconds "Logging you out…" does not show on it | 65 s |
+| 35 | Refresh | Look at the second tab | The home page for visitors too, without "Your session ended. Sign in again to continue." | 5 s |
+
+### Pass
+
+Once the session was over nothing of the account could be read in any tab, every tab moved by itself, and a log out that failed changed nothing.
+
+### Fail
+
+Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited. Say whether any chat text could be read after the session was over.
+
+### Reset
+
+1. Set up GATE-NORMAL and BROWSER-ONLINE, close the extra tabs, delete the chats you made, then `pnpm dev:accounts reset premium`.
 
 ## Flow MSG-SHARED-01: The success panel and the chip field
 

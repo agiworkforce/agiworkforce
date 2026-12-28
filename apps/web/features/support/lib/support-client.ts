@@ -1,4 +1,5 @@
 import { addCsrfHeaders } from '@/lib/client/csrf';
+import { sendForSession } from '@/lib/identity/session-fetch';
 import {
   isStepUpCancelled,
   readStepUpChallenge,
@@ -19,6 +20,10 @@ function str(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
 }
 
+function isUnauthorized(response: Response): boolean {
+  return response.status === 401;
+}
+
 async function readJson(response: Response): Promise<unknown> {
   try {
     return (await response.json()) as unknown;
@@ -29,17 +34,25 @@ async function readJson(response: Response): Promise<unknown> {
 
 /**
  * Whether the visitor is signed in, as the support account endpoint answers it.
- * Anything but a successful answer counts as signed out.
+ * Only its refusal of a caller without a live session means signed out; null says that it
+ * could not answer.
  */
-export async function fetchSupportSignedIn(signal?: AbortSignal): Promise<boolean> {
+export async function fetchSupportSignedIn(signal?: AbortSignal): Promise<boolean | null> {
   try {
-    const init: RequestInit = { method: 'GET', headers: { Accept: 'application/json' } };
+    const init: RequestInit = {
+      method: 'GET',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    };
     if (signal) init.signal = signal;
-    const response = await fetch(SUPPORT_ACCOUNT_CONTEXT_PATH, init);
-    if (!response.ok) return false;
-    return isRecord(await readJson(response));
+    const { response, settled } = await sendForSession(
+      () => fetch(SUPPORT_ACCOUNT_CONTEXT_PATH, init),
+      isUnauthorized,
+    );
+    if (isUnauthorized(response)) return settled ? false : null;
+    return response.ok && isRecord(await readJson(response)) ? true : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -53,15 +66,21 @@ export async function confirmAction(
   confirmationToken: string,
   withStepUp: SupportStepUpRunner | null,
 ): Promise<SupportActionOutcome> {
-  const send: StepUpSend = async (stepUpHeaders) =>
-    fetch(SUPPORT_ACTIONS_CONFIRM_PATH, {
-      method: 'POST',
-      headers: {
-        ...(await addCsrfHeaders({ 'Content-Type': 'application/json' })),
-        ...stepUpHeaders,
-      },
-      body: JSON.stringify({ proposalId, confirmationToken }),
-    });
+  const send: StepUpSend = async (stepUpHeaders) => {
+    const { response } = await sendForSession(
+      async () =>
+        fetch(SUPPORT_ACTIONS_CONFIRM_PATH, {
+          method: 'POST',
+          headers: {
+            ...(await addCsrfHeaders({ 'Content-Type': 'application/json' })),
+            ...stepUpHeaders,
+          },
+          body: JSON.stringify({ proposalId, confirmationToken }),
+        }),
+      isUnauthorized,
+    );
+    return response;
+  };
 
   let response: Response;
   try {
@@ -139,8 +158,10 @@ export async function runPostFollowUp(path: string): Promise<{ url: string } | {
     return { error: 'That link was not valid, so I did not follow it.' };
   }
   try {
-    const headers = await addCsrfHeaders({ 'Content-Type': 'application/json' });
-    const response = await fetch(path, { method: 'POST', headers, body: '{}' });
+    const { response } = await sendForSession(async () => {
+      const headers = await addCsrfHeaders({ 'Content-Type': 'application/json' });
+      return fetch(path, { method: 'POST', headers, body: '{}' });
+    }, isUnauthorized);
     const body = await readJson(response);
     if (!response.ok || !isRecord(body))
       return { error: 'That did not open. Try it from Settings.' };

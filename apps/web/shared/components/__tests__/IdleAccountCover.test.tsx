@@ -16,6 +16,11 @@ const mocks = vi.hoisted(() => ({
   settings: { data: { session_timeout: 15 } as Record<string, unknown> | undefined },
 }));
 
+type NavigationModule = typeof import('next/navigation');
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<NavigationModule>()),
+  useRouter: () => ({ replace: vi.fn() }),
+}));
 vi.mock('sonner', () => ({
   toast: { warning: vi.fn(), info: vi.fn(), error: vi.fn(), dismiss: vi.fn() },
 }));
@@ -99,6 +104,7 @@ async function advance(ms: number) {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  document.cookie = '__client_uat=1760000000; path=/';
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => new Response('{"recorded":true}', { status: 200 })),
@@ -112,6 +118,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  document.cookie = '__client_uat=; path=/; max-age=0';
   vi.useRealTimers();
   vi.unstubAllGlobals();
   document.head.querySelector('style')?.remove();

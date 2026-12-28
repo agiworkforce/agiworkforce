@@ -49,7 +49,7 @@ import type { ChatOutputFormat } from '@/lib/chat-output-format';
 import type { AgentEventSource, CloudWorkMode, ManagedMemoryCitations } from '@agiworkforce/types';
 import type { ManagedMediaImageAspectRatio } from '@agiworkforce/cloud-contracts';
 import type { QueuedFollowUp } from '@/features/chat/lib/queued-follow-ups';
-import type { ContextWindowNotice } from '@agiworkforce/cloud-contracts';
+import type { ContextWindowNotice, RunningChatReference } from '@agiworkforce/cloud-contracts';
 import type { ConnectorOffer } from '@agiworkforce/cloud-contracts';
 import { noteConversationContinues } from './conversation-continuity';
 import type {
@@ -304,6 +304,8 @@ export interface PendingImage {
 export interface MessageMetadata {
   /** On a question whose last answer was deleted, so it does not read as one never answered. */
   answerDeleted?: boolean;
+  /** On a question, the run last started to answer it. The server writes it. */
+  answeringRunId?: string;
   contentSaveConflict?: boolean;
   assistantContentEdit?: string;
   /** The model id the composer asked for, so a reloaded turn still says Auto picked its answer. */
@@ -339,6 +341,10 @@ export interface MessageMetadata {
   workWithheld?: WorkWithheldReason;
   /** The router read this turn as research; the answer offers a Deep Research run. */
   researchOffer?: boolean;
+  /** On a turn the plan refused because another answer runs: the chat to open and stop it in. */
+  runningChat?: RunningChatReference;
+  /** Set by the server on the message of a research plan the person cancelled. */
+  researchPlanCancelled?: boolean;
   /** The chat passed the share of its plan budget at which a new chat is offered; it still takes messages. */
   contextWindow?: ContextWindowNotice;
   /** The apps this reply offers to connect, from `X-AGI-Connector-Offer`. */
@@ -708,6 +714,7 @@ export interface Conversation {
   title: string;
   createdAt: string;
   updatedAt: string;
+  serverVersion?: string;
   model?: string | null;
   selectedRouteId?: string | null;
   projectId?: string | null;
@@ -720,6 +727,8 @@ export interface Conversation {
    */
   workMode?: CloudAgentWorkMode;
   needsYou?: boolean;
+  /** An answer was being written here when the list was read, whichever page asked for it. */
+  isAnswering?: boolean;
   /** Pinned to top of sidebar. Persisted in web_conversations.pinned. */
   isPinned?: boolean;
   /** Starred by the user. Client-side only (no DB column in v1). */
@@ -1085,6 +1094,8 @@ interface ChatState {
   /** Discard one conversation's parked draft. */
   clearDraftContent: (conversationId?: string | null) => void;
   /** Discard a failed send after its composer has restored it. */
+  /** Leaves words waiting above the composer of a chat, after any that wait there already. */
+  deferUnsentDraft: (content: string, conversationId: string | null) => void;
   clearDeferredUnsentDraft: (conversationId?: string | null) => void;
   /** Replace the messages waiting in one conversation. */
   setQueuedFollowUps: (
@@ -1122,7 +1133,11 @@ interface ChatState {
     conversationId?: string | null,
   ) => void;
   /** Move the new-chat toggles onto the conversation the first send created. */
-  adoptPendingComposerToggles: (conversationId: string | null | undefined) => void;
+  adoptPendingComposerToggles: (
+    conversationId: string | null | undefined,
+    /** The chat they were chosen for: the next new one, or one left before it was saved. */
+    fromId?: string,
+  ) => void;
   /** Record that a turn in this conversation ran as Work; a later chat turn never clears it. */
   markConversationWork: (conversationId: string | null | undefined) => void;
 
@@ -1442,10 +1457,12 @@ export const useChatStore = create<ChatState>()(
                 return { conversations: [conversation, ...state.conversations] };
               }
               const conversations = [...state.conversations];
-              conversations[existingIndex] = keepContinuation(
-                conversation,
-                state.conversations[existingIndex],
-              );
+              const known = state.conversations[existingIndex];
+              conversations[existingIndex] = {
+                ...keepContinuation(conversation, known),
+                // Only a list says whether a chat is being answered.
+                ...(known?.isAnswering ? { isAnswering: true } : {}),
+              };
               return { conversations };
             },
             undefined,
@@ -1612,6 +1629,12 @@ export const useChatStore = create<ChatState>()(
                 fromQueue === undefined
                   ? state.queuedFollowUpsByConversation
                   : { ...otherQueues, [toId]: fromQueue };
+              const { [fromId]: fromDeferred, ...otherDeferred } =
+                state.deferredUnsentDraftsByConversation;
+              const deferredUnsentDraftsByConversation =
+                fromDeferred === undefined
+                  ? state.deferredUnsentDraftsByConversation
+                  : { ...otherDeferred, [toId]: fromDeferred };
               const { [fromId]: fromWorkMode, ...otherWorkModes } = state.workModeByConversation;
               const workModeByConversation =
                 fromWorkMode === undefined
@@ -1631,6 +1654,7 @@ export const useChatStore = create<ChatState>()(
                 draftsByConversation,
                 draftOwnersByConversation,
                 queuedFollowUpsByConversation,
+                deferredUnsentDraftsByConversation,
                 workModeByConversation,
                 streamingConversationIds,
                 loadingConversationIds,
@@ -2125,6 +2149,22 @@ export const useChatStore = create<ChatState>()(
             'chat/setQueuedFollowUps',
           ),
 
+        deferUnsentDraft: (content, conversationId) =>
+          set(
+            (state) => {
+              const key = conversationKey(conversationId);
+              const waiting = state.deferredUnsentDraftsByConversation[key];
+              return {
+                deferredUnsentDraftsByConversation: {
+                  ...state.deferredUnsentDraftsByConversation,
+                  [key]: waiting ? `${waiting}\n\n${content}` : content,
+                },
+              };
+            },
+            undefined,
+            'chat/deferUnsentDraft',
+          ),
+
         clearDeferredUnsentDraft: (conversationId) =>
           set(
             (state) => {
@@ -2226,14 +2266,12 @@ export const useChatStore = create<ChatState>()(
          * same reason: a connector switched off before the first message is
          * sent must stay off once that message creates the real conversation.
          */
-        adoptPendingComposerToggles: (conversationId) =>
+        adoptPendingComposerToggles: (conversationId, fromId = PENDING_CONVERSATION_KEY) =>
           set(
             (state) => {
-              const pending = state.composerTogglesByConversation[PENDING_CONVERSATION_KEY];
-              const pendingDisabledConnectors =
-                state.disabledConnectorIdsByConversation[PENDING_CONVERSATION_KEY];
-              const pendingMemoryDisabled =
-                state.memoryDisabledByConversation[PENDING_CONVERSATION_KEY];
+              const pending = state.composerTogglesByConversation[fromId];
+              const pendingDisabledConnectors = state.disabledConnectorIdsByConversation[fromId];
+              const pendingMemoryDisabled = state.memoryDisabledByConversation[fromId];
               if (
                 (!pending && !pendingDisabledConnectors && !pendingMemoryDisabled) ||
                 !conversationId
@@ -2244,8 +2282,7 @@ export const useChatStore = create<ChatState>()(
               const update: Partial<ChatState> = {};
               if (pending) {
                 const existingTargetToggles = state.composerTogglesByConversation[targetKey];
-                const { [PENDING_CONVERSATION_KEY]: _pending, ...rest } =
-                  state.composerTogglesByConversation;
+                const { [fromId]: _pending, ...rest } = state.composerTogglesByConversation;
                 update.composerTogglesByConversation = {
                   ...rest,
                   [targetKey]: {
@@ -2256,8 +2293,7 @@ export const useChatStore = create<ChatState>()(
                 };
               }
               if (pendingDisabledConnectors) {
-                const { [PENDING_CONVERSATION_KEY]: _pendingIds, ...rest } =
-                  state.disabledConnectorIdsByConversation;
+                const { [fromId]: _pendingIds, ...rest } = state.disabledConnectorIdsByConversation;
                 update.disabledConnectorIdsByConversation = {
                   ...rest,
                   [targetKey]: state.disabledConnectorIdsByConversation[targetKey] ?? [
@@ -2266,8 +2302,7 @@ export const useChatStore = create<ChatState>()(
                 };
               }
               if (pendingMemoryDisabled !== undefined) {
-                const { [PENDING_CONVERSATION_KEY]: _pendingMemory, ...rest } =
-                  state.memoryDisabledByConversation;
+                const { [fromId]: _pendingMemory, ...rest } = state.memoryDisabledByConversation;
                 update.memoryDisabledByConversation = {
                   ...rest,
                   [targetKey]:
@@ -2568,29 +2603,4 @@ export function firstParkedSend(
     return { fingerprint, content };
   }
   return null;
-}
-
-/**
- * Hand text back to the user after a send that never reached a model. A newer
- * live draft stays in place while the failed send waits for that composer to
- * become empty.
- */
-export function parkUnsentDraft(conversationId: string | null, content: string): void {
-  if (!content.trim()) return;
-  const state = useChatStore.getState();
-  const key = conversationKey(conversationId);
-  if (state.draftsByConversation[key]) {
-    useChatStore.setState(
-      (current) => ({
-        deferredUnsentDraftsByConversation: {
-          ...current.deferredUnsentDraftsByConversation,
-          [key]: content,
-        },
-      }),
-      undefined,
-      'chat/parkDeferredUnsentDraft',
-    );
-    return;
-  }
-  state.setDraftContent(content, conversationId);
 }

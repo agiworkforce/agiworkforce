@@ -14,6 +14,7 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { apiErrorMessage } from '@/shared/utils/api-error';
 
 import { formatDateTime, formatDuration } from '../lib/desk-format';
+import { DeskLoadError } from './DeskLoadError';
 
 const WINDOWS = [
   { id: '1', label: 'Last 24 hours', days: 1 },
@@ -122,9 +123,10 @@ export function DeskMetrics() {
           <Spinner size="sm" /> Counting
         </div>
       ) : metrics.isError || !data ? (
-        <p role="alert" className="mt-4 text-sm">
-          {toUserMessage(metrics.error, 'The metrics could not be loaded.')}
-        </p>
+        <DeskLoadError
+          message={toUserMessage(metrics.error, 'The metrics could not be loaded.')}
+          onRetry={() => void metrics.refetch()}
+        />
       ) : (
         <div className="mt-4 grid gap-8 lg:grid-cols-2">
           <div>

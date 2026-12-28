@@ -361,7 +361,7 @@ async function generateAndPersistTitle(input: ScheduleTitleGenerationInput): Pro
     const clientCandidate = clientTruncatedTitleCandidate(input.content);
     const updated = await input.db.execute(
       `update web_conversations
-          set title = $1, updated_at = now()
+          set title = $1
         where id = $2
           and user_id = $3
           and organization_id is not distinct from $4

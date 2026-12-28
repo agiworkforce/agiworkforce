@@ -2,6 +2,7 @@ import {
   EMPTY_SUPPORT_ASSISTANT_PAYLOAD,
   SUPPORT_CASE_CUSTOMER_LABEL,
   SupportAssistantPayloadSchema,
+  isSupportUnprovenVia,
   supportCaseCustomerStatus,
   supportConversationStatus,
   type SupportCaseCategory,
@@ -14,6 +15,7 @@ import {
   type SupportMessageAuthor,
   type SupportMessageView,
   type SupportStaffMessageView,
+  type SupportUnprovenVia,
   type SupportWaitingOn,
   type TicketStatus,
 } from '@agiworkforce/cloud-contracts/support';
@@ -30,6 +32,8 @@ export interface MessageRow {
   payload: Record<string, unknown> | null;
   body: string;
   created_at: string | Date;
+  /** `unprovenViaSql`, where the row is read back; one just written has it in its payload. */
+  via?: string | null;
 }
 
 export const MESSAGE_COLUMNS = `seq, author, kind, event_type, author_user_id, author_display_name,
@@ -71,6 +75,7 @@ export interface ConversationRow {
 export interface ConversationSummaryRow extends ConversationRow {
   last_message_author: SupportMessageAuthor | null;
   last_message_body: string | null;
+  last_message_via: SupportUnprovenVia | null;
 }
 
 /**
@@ -165,6 +170,7 @@ export function toConversationSummary(row: ConversationSummaryRow): SupportConve
         : body
       : null,
     lastMessageAuthor: row.last_message_author,
+    lastMessageVia: row.last_message_via,
   };
 }
 
@@ -190,7 +196,8 @@ export function toMessageView(row: MessageRow): SupportMessageView {
     } satisfies SupportEventMessageView;
   }
   switch (row.author) {
-    case 'user':
+    case 'user': {
+      const via = row.via ?? row.payload?.['via'];
       return {
         seq,
         createdAt,
@@ -200,8 +207,9 @@ export function toMessageView(row: MessageRow): SupportMessageView {
         eventType: null,
         authorDisplayName: null,
         clientMessageId: row.client_message_id,
-        payload: row.payload?.['via'] === 'access_link' ? { via: 'access_link' } : {},
+        payload: isSupportUnprovenVia(via) ? { via } : {},
       };
+    }
     case 'ai': {
       const payload = SupportAssistantPayloadSchema.safeParse(row.payload);
       return {

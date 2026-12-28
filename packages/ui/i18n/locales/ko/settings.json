@@ -440,10 +440,12 @@
     "workspaceMembership": "워크스페이스 멤버십",
     "remoteControl": "원격 제어",
     "chromePairing": "Chrome",
+    "writeAnywhere": "어디서나 쓰기",
     "runOnStartup": "시작 시 실행",
     "menuBar": "메뉴 막대",
     "keepAwake": "컴퓨터 절전 방지",
-    "dictateElsewhere": "사용 중인 앱에 받아쓰기",
+    "askWhereToSave": "다운로드 저장 위치 묻기",
+    "pauseUpdatesOnLowData": "데이터 절약 네트워크에서 업데이트 일시 중지",
     "taskFinishedAlerts": "작업 완료 알림",
     "approvalAlerts": "승인 알림",
     "quickAskShortcut": "빠른 질문 단축키",
@@ -451,6 +453,8 @@
     "screenshotShortcut": "스크린샷을 채팅으로 보내는 단축키",
     "windowShortcut": "창을 채팅으로 보내는 단축키",
     "voiceShortcut": "음성 단축키",
+    "voiceNewChatShortcut": "새 채팅에 받아쓰기 단축키",
+    "pasteLastShortcut": "마지막 Quick Write 붙여넣기 단축키",
     "stopAgentsShortcut": "에이전트 중지 단축키",
     "agentNotifications": "에이전트 알림",
     "notificationSound": "알림 소리",
@@ -467,5 +471,49 @@
     "oldArchivedSessions": "오래된 보관 세션",
     "temporaryCommandFiles": "임시 명령 파일",
     "dataFolder": "데이터 폴더"
+  },
+  "supportAccess": {
+    "title": "지원팀 액세스",
+    "company": "{{company}} 지원팀",
+    "intro": "{{company}} 지원팀이 이 워크스페이스에서 요청하고, 허용받고, 읽은 내용을 최신순으로 보여 줍니다. 이 목록은 소유자와 관리자만 볼 수 있습니다.",
+    "loading": "지원팀 액세스 불러오는 중…",
+    "failed": "지원팀 액세스를 불러오지 못했습니다.",
+    "tryAgain": "다시 시도",
+    "empty": "아직 지원팀 액세스가 없습니다",
+    "emptyHint": "{{company}} 지원팀이 이 워크스페이스의 데이터를 읽겠다고 요청하면 요청과 이유, 모든 열람이 여기에 표시됩니다.",
+    "older": "이전 항목 보기",
+    "loadingOlder": "불러오는 중…",
+    "olderFailed": "이전 항목을 불러오지 못했습니다.",
+    "steps": {
+      "requested": "{{company}} 지원팀이 액세스를 요청했습니다",
+      "approved": "{{company}} 지원팀의 다른 담당자가 {{time}}까지 액세스를 승인했습니다",
+      "denied": "{{company}} 지원팀이 요청을 거절했습니다",
+      "withdrawn": "{{company}} 지원팀이 승인 전에 요청을 철회했습니다",
+      "revoked": "{{company}} 지원팀이 액세스를 일찍 종료했습니다",
+      "expired": "액세스가 자동으로 종료되었습니다",
+      "accessed": "{{company}} 지원팀이 이 액세스로 데이터를 읽었습니다",
+      "refused": "{{company}} 지원팀이 승인된 액세스 없이 데이터를 읽으려다 거부되었습니다"
+    },
+    "purpose": "목적: {{purpose}}",
+    "data": "데이터: {{data}}",
+    "reason": "이유: {{reason}}",
+    "entriesRead": "읽은 항목 수: {{number}}",
+    "purposes": {
+      "support": "문제 해결 지원",
+      "security": "보안 조사",
+      "abuse": "악용 조사",
+      "legal": "법적 의무",
+      "customer_consent": "멤버의 동의"
+    },
+    "scopes": {
+      "conversations": "채팅",
+      "files": "파일",
+      "projects": "프로젝트",
+      "connectors": "커넥터",
+      "billing": "결제",
+      "audit_logs": "감사 기록",
+      "workspace_settings": "워크스페이스 설정",
+      "background_jobs": "백그라운드 작업"
+    }
   }
 }

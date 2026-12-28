@@ -356,6 +356,34 @@ export const SETTINGS_ROWS = {
     keywords: ['browser pairing', 'pair browser'],
     hosted: true,
   },
+  // Its other rows show only while it is on, so a search for one of them lands on the switch that
+  // shows them.
+  writeAnywhere: {
+    section: 'desktop',
+    label: 'Write anywhere',
+    keywords: [
+      'quick write',
+      'dictate into other apps',
+      'dictate key',
+      'speak key',
+      'type key',
+      'hold to talk',
+      'clean up dictation',
+      'show words as you speak',
+      'words to recognize',
+      'custom words',
+      'writing model',
+      'read the window for context',
+      'recognize speech',
+      'speech on this mac',
+      'mute other audio while you speak',
+      'apps quick write never types into',
+      'keep a list of requests',
+      'hands-free',
+      'tap twice to keep listening',
+    ],
+    hosted: true,
+  },
   runOnStartup: {
     section: 'desktop',
     label: 'Run on startup',
@@ -369,10 +397,16 @@ export const SETTINGS_ROWS = {
     keywords: ['prevent sleep', 'sleep', 'caffeinate'],
     hosted: true,
   },
-  dictateElsewhere: {
+  askWhereToSave: {
     section: 'desktop',
-    label: 'Dictate into the app you are using',
-    keywords: ['dictation'],
+    label: 'Ask where to save downloads',
+    keywords: ['download folder', 'save location'],
+    hosted: true,
+  },
+  pauseUpdatesOnLowData: {
+    section: 'desktop',
+    label: 'Pause updates on low-data networks',
+    keywords: ['personal hotspot', 'low data mode'],
     hosted: true,
   },
   taskFinishedAlerts: {
@@ -397,6 +431,8 @@ export const SETTINGS_ROWS = {
   screenshotShortcut: { section: 'desktop', label: 'Screenshot to chat shortcut', hosted: true },
   windowShortcut: { section: 'desktop', label: 'Window to chat shortcut', hosted: true },
   voiceShortcut: { section: 'desktop', label: 'Voice shortcut', hosted: true },
+  voiceNewChatShortcut: { section: 'desktop', label: 'Dictate new chat shortcut', hosted: true },
+  pasteLastShortcut: { section: 'desktop', label: 'Paste last Quick Write shortcut', hosted: true },
   stopAgentsShortcut: { section: 'desktop', label: 'Stop agents shortcut', hosted: true },
   agentNotifications: {
     section: 'desktop',
@@ -450,7 +486,7 @@ export const SETTINGS_ROWS = {
   localMcpServers: {
     section: 'local-mcp',
     label: 'Local MCP servers',
-    keywords: ['add mcp server', 'mcp config', 'server logs'],
+    keywords: ['add mcp server', 'mcp config'],
     hosted: true,
   },
   webCache: { section: 'storage', label: 'Web cache', keywords: ['clear cache'], hosted: true },

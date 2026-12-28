@@ -79,30 +79,24 @@ First run: to confirm
 | 23 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 24 | Error | Click "General" | The part "General" | 5 s |
 | 25 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
-| 26 | Error | Click the switch "Send with Enter" | The switch moves, and soon a red line "The network gate answered instead of the server. This device keeps your choice." with "Retry" shows under "Preferences" | 20 s |
+| 26 | Error | Click the switch "Send with Enter" | The switch moves, and soon a red line "The network gate answered instead of the server. This device keeps your choice." with "Retry" shows once, at the foot of the window, wherever the window is scrolled | 20 s |
 | 27 | Error | Click "Retry" | The red line is gone | 10 s |
 | 28 | Offline | Set up BROWSER-OFFLINE | The window stays | 2 s |
-| 29 | Offline | Click the switch "Send with Enter" | The switch moves and stays, and a red line "You appear to be offline. Check your connection. This device keeps your choice." with "Retry" shows under "Preferences" | 20 s |
+| 29 | Offline | Click the switch "Send with Enter" | The switch moves and stays, and a red line "You appear to be offline. Check your connection. This device keeps your choice." with "Retry" shows once, at the foot of the window, wherever the window is scrolled | 20 s |
 | 30 | Offline | Set up BROWSER-ONLINE | The window stays, and within a few seconds the red line is gone: the change was sent by itself | 2 s |
 | 31 | Refresh | Reload | The window opens again on "General" with "Send with Enter" on | 15 s |
-| 32 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the window | 5 s |
-| 33 | Session ends while idle | Click "Account" | "Account" and "Security" open in the window; the page does not go to sign-in by itself | 15 s |
-| 34 | Session ends while idle | Click "General" | The part "General" | 5 s |
-| 35 | Session ends while idle | Click the switch "Send with Enter" | A red line "Your session has expired. Sign in again to continue." with the underlined link "Sign in again" beside it, and no "Retry": sending again cannot work now | 20 s |
-| 36 | Session ends while idle | Click "Sign in again" | The sign-in page | 15 s |
-| 37 | Session ends mid-action | Set up SIGN-IN free | A signed-in chat page | 20 s |
-| 38 | Session ends mid-action | Open `http://localhost:3000/chat#settings/wellbeing` | "Time and focus" | 10 s |
-| 39 | Session ends mid-action | Choose `30 minutes` in the list "Break reminder" | "Unsaved changes" | 3 s |
-| 40 | Session ends mid-action | Set up SESSION-REVOKED | The first browser still shows the choice | 5 s |
-| 41 | Session ends mid-action | Click the button "Save changes" | The line "Save failed: Your session has expired. Sign in again to continue.", never "Saved" | 15 s |
-| 42 | Session ends mid-action | Reload | The browser asks whether to leave the page because changes may not be saved | 3 s |
-| 43 | Session ends mid-action | Click the browser's button that reloads | The sign-in page | 15 s |
-| 44 | Session ends mid-action | Set up SIGN-IN free | A signed-in chat page | 20 s |
-| 45 | Empty | Open `http://localhost:3000/chat#settings/wellbeing` | "Break reminder" says "Off" | 10 s |
+| 32 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 33 | Session ends while idle | Look | "Your session ended. Sign in again to continue." | 5 s |
+| 34 | Session ends mid-action | Set up SIGN-IN free | A signed-in chat page | 20 s |
+| 35 | Session ends mid-action | Open `http://localhost:3000/chat#settings/wellbeing` | "Time and focus" | 10 s |
+| 36 | Session ends mid-action | Choose `30 minutes` in the list "Break reminder" | "Unsaved changes" | 3 s |
+| 37 | Session ends mid-action | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself; the choice that was not saved is gone with it | 75 s |
+| 38 | Session ends mid-action | Set up SIGN-IN free | A signed-in chat page | 20 s |
+| 39 | Empty | Open `http://localhost:3000/chat#settings/wellbeing` | "Break reminder" says "Off" | 10 s |
 
 ### Pass
 
-Every entry of the list opened its parts, the window closed only by the x or Escape, an unsaved change was never lost without the question, and a choice that did not reach the account said so.
+Every entry of the list opened its parts, the window closed only by the x or Escape, an unsaved change was never lost without the question (a session ended from another browser aside), and a choice that did not reach the account said so.
 
 ### Fail
 
@@ -165,12 +159,11 @@ First run: to confirm
 | 29 | Offline | Set up BROWSER-OFFLINE | The window stays | 2 s |
 | 30 | Offline | Type `usage` | "Usage", and "Notifications" with "Usage" under it | 2 s |
 | 31 | Offline | Set up BROWSER-ONLINE | The window stays | 2 s |
-| 32 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the window | 5 s |
-| 33 | Session ends while idle | Click "Usage" | "Usage" opens in the window; the page does not go to sign-in by itself | 15 s |
-| 34 | Session ends mid-action | Set up SIGN-IN free | A signed-in chat page | 20 s |
-| 35 | Session ends mid-action | Open `http://localhost:3000/chat#settings/general` | The window with an empty search box | 10 s |
-| 36 | Refresh | Type `dark` in the box "Search" | "General" with "Theme" | 2 s |
-| 37 | Refresh | Reload | The window with an empty search box and the whole list | 15 s |
+| 32 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 33 | Session ends mid-action | Set up SIGN-IN free | A signed-in chat page | 20 s |
+| 34 | Session ends mid-action | Open `http://localhost:3000/chat#settings/general` | The window with an empty search box | 10 s |
+| 35 | Refresh | Type `dark` in the box "Search" | "General" with "Theme" | 2 s |
+| 36 | Refresh | Reload | The window with an empty search box and the whole list | 15 s |
 
 ### Pass
 
@@ -238,7 +231,7 @@ First run: to confirm
 | 31 | Offline | Set up BROWSER-OFFLINE | The page stays | 2 s |
 | 32 | Offline | Click "Privacy" | "Privacy" opens in the window | 15 s |
 | 33 | Offline | Set up BROWSER-ONLINE | The page stays | 2 s |
-| 34 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the window | 5 s |
+| 34 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
 | 35 | Session ends while idle | Open `http://localhost:3000/settings/privacy` | The sign-in page | 15 s |
 | 36 | Session ends mid-action | Set up SIGN-IN free | A signed-in chat page | 20 s |
 | 37 | Session ends mid-action | Open `http://localhost:3000/settings/privacy` | "Privacy" | 10 s |

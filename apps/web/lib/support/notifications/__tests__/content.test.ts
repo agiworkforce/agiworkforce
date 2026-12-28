@@ -53,6 +53,7 @@ describe('staff alert emails', () => {
         category: 'billing',
         priority: 'high',
         deskUrl: 'https://example.test/admin/support?case=1',
+        unprovenRequester: false,
       });
       expect(email.text.split('\n').filter((line) => line.trim().length > 0)).toEqual([
         expect.any(String),
@@ -63,4 +64,20 @@ describe('staff alert emails', () => {
       ]);
     },
   );
+
+  it('does not call a visitor, or whoever writes on a recovery or an appeal, a customer', () => {
+    const alert = (unprovenRequester: boolean) =>
+      buildStaffAlertEmail({
+        event: 'staff_customer_waiting',
+        reference: REFERENCE,
+        category: 'account_access',
+        priority: 'normal',
+        deskUrl: 'https://example.test/admin/support?case=1',
+        unprovenRequester,
+      });
+    expect(alert(false).subject).toMatch(/Customer waiting/);
+    for (const part of Object.values(alert(true))) {
+      expect(part).not.toMatch(/customer|recovery|appeal/i);
+    }
+  });
 });

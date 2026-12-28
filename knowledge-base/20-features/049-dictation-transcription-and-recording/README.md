@@ -6,6 +6,7 @@ features: ["F049-01", "F049-02", "F049-03", "F049-04", "F049-05", "F049-06", "F0
 basis: "code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # 49. Dictation, transcription, and recording
 
@@ -27,7 +28,7 @@ A person speaks and the words land as text in the message box, so they can type 
 | [F049-08](F049-08-transcript-export-audio-download-and-recording-ret.md) | Transcript export, audio download and recording retention | partly | partly | partly | partly | partly | no |
 | [F049-09](F049-09-recording-notice-and-consent.md) | Recording notice and consent | no | partly | built | built | partly | built |
 | [F049-10](F049-10-desktop-dictation-into-other-apps.md) | Desktop dictation into other apps | n/a | built | no | n/a | n/a | no |
-| [F049-11](F049-11-spoken-rewrite-of-selected-text.md) | Spoken rewrite of selected text | no | no | no | no | no | no |
+| [F049-11](F049-11-spoken-rewrite-of-selected-text.md) | Spoken rewrite of selected text | no | built | no | no | no | no |
 
 Requirement items for this area: [10-requirements/capabilities/049-dictation-transcription-and-recording.md](../../10-requirements/capabilities/049-dictation-transcription-and-recording.md).
 
@@ -41,7 +42,7 @@ Requirement items for this area: [10-requirements/capabilities/049-dictation-tra
 6. **6. Charge the allowance and transcribe.** Free plans draw from a monthly voice-second grant; paid plans reserve managed usage first. The transcription is sent to the provider, then usage is settled with the actual cost. (`apps/web/app/api/llm/v1/audio/transcriptions/route.ts:580-640`, `apps/web/lib/voice/free-voice-allowance.ts:47-51`, `apps/web/app/api/llm/v1/audio/transcriptions/route.ts:694-700`, `apps/web/app/api/llm/v1/audio/transcriptions/route.ts:780-790`)
 7. **7. Insert or send the text.** An empty result shows a message. Otherwise the text goes to the composer (insert) or is appended and sent (send). Send runs on the next render after the message is set. (`apps/web/features/chat/hooks/use-dictation.ts:189-208`, `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2023-2046`, `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:4072-4080`)
 8. **8. Failure and retry.** Each failure code is mapped to a message. A plan or allowance refusal shows Upgrade and drops the recording; other failures keep the recording for Try again. (`apps/web/features/chat/stores/voice-input-store.ts:135-183`, `apps/web/features/chat/stores/voice-input-store.ts:186-213`, `apps/web/features/chat/components/Composer/DictationStrip.tsx:139-174`)
-9. **9. The other apps take their own paths.** Phone: on-device speech recognition only, with a 60-second cap, no upload. Chrome extension: the browser's speech engine, text appended to the box. Command line: records to a WAV file, asks for consent, then sends to the managed account, a provider key, or a local program. VS Code: records, base64-encodes, posts to the same web endpoint with surface=vscode. Desktop shortcut: a separate floating window and typing path. (`apps/mobile/src/features/voice/services/voiceInput.ts:415-466`, `apps/mobile/src/features/chat/components/ChatInput.tsx:1381-1395`, `apps/extension/src/features/side-panel/voice.ts:136-283`, `apps/cli/src/voice.rs:623-792`, `apps/cli/src/voice.rs:968-1010`, `apps/extension-vscode/src/webview/dictation.ts:12-77`, `apps/extension-vscode/src/features/sidebar-webview/dictationClient.ts:12-43`, `apps/desktop/electron/main.ts:1919-1939`, `apps/desktop/electron/dictationElsewhere.ts:89`)
+9. **9. The other apps take their own paths.** Phone: on-device speech recognition only, with a 60-second cap, no upload. Chrome extension: the browser's speech engine, text appended to the box. Command line: records to a WAV file, asks for consent, then sends to the managed account, a provider key, or a local program. VS Code: records, base64-encodes, posts to the same web endpoint with surface=vscode. Desktop on macOS: Quick Write, a held key and a small panel over the app in front; the Mac recognises the speech when it can, and the text goes into that app. (`apps/mobile/src/features/voice/services/voiceInput.ts:415-466`, `apps/mobile/src/features/chat/components/ChatInput.tsx:1381-1395`, `apps/extension/src/features/side-panel/voice.ts:136-283`, `apps/cli/src/voice.rs:623-792`, `apps/cli/src/voice.rs:968-1010`, `apps/extension-vscode/src/webview/dictation.ts:12-77`, `apps/extension-vscode/src/features/sidebar-webview/dictationClient.ts:12-43`, `apps/desktop/electron/quickWrite/session.ts`, `apps/web/features/desktop-host/hooks/use-quick-write.ts`)
 
 ## Files to know
 
@@ -58,7 +59,7 @@ Requirement items for this area: [10-requirements/capabilities/049-dictation-tra
 | `apps/cli/src/voice.rs` | Command-line recording (120 s cap), consent notice, backend choice and privacy gate, retry and confirm prompts. |
 | `apps/extension/src/features/side-panel/voice.ts` | Chrome extension mic using the browser's speech engine and a first-use notice. |
 | `apps/extension-vscode/src/webview/dictation.ts` | VS Code recording with a 3 MB and 120-second limit; sends audio to the shared endpoint through dictationClient.ts. |
-| `apps/desktop/electron/dictationElsewhere.ts` | Desktop dictate-into-other-apps: front-app checks, guarded apps, text cleaning, 10-minute limit. |
+| `apps/desktop/electron/quickWrite/session.ts` | Desktop Quick Write: one press, and whether its text is typed, copied or held back. |
 
 ## What is stored
 
@@ -71,7 +72,7 @@ Requirement items for this area: [10-requirements/capabilities/049-dictation-tra
 - Command line: consent marker per destination: Config folder file voice-recording-notice (apps/cli/src/voice.rs:377-407).
 - Chrome extension: consent acknowledged, dictation language: chrome.storage.local key agi.notice.microphone (apps/extension/src/features/side-panel/voice.ts:25, 61-68) and chrome.storage.sync key agi_dictation_language (apps/extension/src/features/side-panel/dictation-language.ts:14).
 - VS Code: dictation language: Editor setting agiWorkforce.dictationLanguage (apps/extension-vscode/src/features/sidebar-webview/dictationClient.ts:5; ChatStateManager.ts:5796).
-- Desktop: dictate-into-apps preference: Desktop saved settings via saveSettingsDurably (apps/desktop/electron/main.ts:2255).
+- Desktop: the Quick Write switch and preferences: Desktop saved settings via saveSettingsDurably (apps/desktop/electron/main.ts:2255).
 
 ## Switches
 
@@ -91,18 +92,17 @@ Plan gates, flags and settings that turn parts of this area on or off.
 - **Command line privacy gate and provider key**: In Local mode, an environment variable (AGIWORKFORCE_VOICE_ALLOW_CLOUD) must be set before audio goes to the provider. The provider key is read from an environment variable and selects the provider backend. (apps/cli/src/voice.rs:427-433 (backend choice), 458-490 (gate), 493-508 (fallback to local program).)
 - **Chrome extension browser speech and language**: Button is disabled when the browser has no speech recognition. Language comes from the stored choice, else the browser languages. (apps/extension/src/features/side-panel/voice.ts:136-150; apps/extension/src/features/side-panel/dictation-language.ts:14, 36-47.)
 - **VS Code 3 MB and 120-second limits**: Stops or refuses an overlong or oversized recording. (apps/extension-vscode/src/protocol/dictationLimits.ts (MAX_DICTATION_BYTES, MAX_DICTATION_MS).)
-- **Desktop 'dictate into the app you are using'**: Turns on the dictate-into-other-apps path; turning it on asks for confirmation and needs accessibility access. (apps/web/features/desktop-host/components/DesktopSettingsSection.tsx:380-384; apps/desktop/electron/main.ts:2251-2256, 2078.)
-- **Desktop dictation session limit**: Ends a dictate-into-other-apps session after 10 minutes. (apps/desktop/electron/dictationElsewhere.ts:45.)
+- **Desktop 'Write anywhere' (Quick Write)**: Turns Quick Write on; turning it on asks for confirmation and needs Accessibility and Microphone. (apps/web/features/desktop-host/components/QuickWriteSettings.tsx; apps/desktop/electron/main.ts, confirmQuickWrite.)
+- **Quick Write recording limit**: Ends a press after five minutes and keeps its words. (packages/contracts/local-runtime/src/quick-write.ts, QUICK_WRITE_RECORDING_LIMIT_MS.)
 
 ## Shared between apps
 
-Shared: the web composer dictation code (use-dictation, voice-input-store, DictationStrip, the transcription route) is used by web and by the desktop window, which loads the hosted web app. The desktop dictation-bar window (apps/desktop/electron/dictationBar.ts) is desktop-only. The web transcription endpoint is also used by the VS Code extension (surface=vscode) and by the public API. The dictation state names and messages come from apps/web/features/chat/lib/dictation-machine (imported, not opened). Separate per app: phone speech capture (on-device, apps/mobile/src/features/voice), command-line recording (apps/cli/src/voice.rs, Rust), Chrome extension speech (apps/extension/src/features/side-panel/voice.ts, browser speech engine), VS Code recording (apps/extension-vscode/src/webview), and desktop dictate-into-apps (apps/desktop/electron). Live voice conversations use a separate server path (apps/web/app/api/voice/live/sessions).
+Shared: the web composer dictation code (use-dictation, voice-input-store, DictationStrip, the transcription route) is used by web and by the desktop window, which loads the hosted web app. Quick Write (apps/desktop/electron/quickWrite and its panel page) is desktop-only. The web transcription endpoint is also used by the VS Code extension (surface=vscode) and by the public API. The dictation state names and messages come from apps/web/features/chat/lib/dictation-machine (imported, not opened). Separate per app: phone speech capture (on-device, apps/mobile/src/features/voice), command-line recording (apps/cli/src/voice.rs, Rust), Chrome extension speech (apps/extension/src/features/side-panel/voice.ts, browser speech engine), VS Code recording (apps/extension-vscode/src/webview), and Quick Write (apps/desktop/electron/quickWrite). Live voice conversations use a separate server path (apps/web/app/api/voice/live/sessions).
 
 ## Looks wrong in the code
 
 From reading only; not confirmed in the running app. Each line is also in the gap register.
 
-- Brief says desktop 'dictate into other apps' is missing; code exists and is behind a preference. (apps/desktop/electron/main.ts:1896-1939; apps/desktop/electron/dictationElsewhere.ts:89; apps/web/features/desktop-host/components/DesktopSettingsSection.tsx:380-384)
 - Brief says VS Code dictation is missing; the VS Code extension records audio and posts it to the shared endpoint. (apps/extension-vscode/src/webview/dictation.ts:12-77; apps/extension-vscode/src/features/sidebar-webview/dictationClient.ts:12-43; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:5779-5796)
 - Brief says interim (partial) text is not applicable, but the phone app shows a live transcript line and the speech engine reports partial results. (apps/mobile/src/features/chat/components/ChatInput.tsx:1976; apps/mobile/src/features/voice/services/voiceInput.ts:369-371)
 - Brief says phone retry is done, but no retry control was found; a failed phone transcription returns to idle with an error and no audio is kept. (apps/mobile/src/features/voice/components/VoiceInputButton.tsx:186-194; apps/mobile/src/features/chat/components/ChatInput.tsx:595 (cited by brief, is tool-menu code, not retry))

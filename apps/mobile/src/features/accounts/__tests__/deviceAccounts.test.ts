@@ -5,12 +5,15 @@ jest.mock('@clerk/expo', () => ({
 }));
 
 import {
+  deviceAccountErrorMessage,
   getDeviceAccountsClerk,
   planSignOutHandover,
   readDeviceAccounts,
   readMultiSessionAllowed,
   type DeviceAccountsClerk,
 } from '../deviceAccounts';
+import '@/src/i18n';
+import { SessionNotEndedError } from '@/services/endClerkSession';
 import { resolveRootRedirect } from '@/src/features/auth/services/rootRouting';
 import {
   beginCloudAccountAddition,
@@ -90,6 +93,15 @@ describe('device accounts', () => {
         active: true,
       }),
     ]);
+  });
+
+  it('says what is known about a log out that nobody could confirm', () => {
+    expect(deviceAccountErrorMessage(new SessionNotEndedError('unknown'), 'sign-out')).toBe(
+      'There was no answer, so nothing on this device has changed. If the log out did go through, the app follows by itself once it is online. You can also try again.',
+    );
+    expect(deviceAccountErrorMessage(new SessionNotEndedError('alive'), 'sign-out')).toBe(
+      'Could not log out of this account. Try again.',
+    );
   });
 
   it('hands sign-out over to another account only on a multi-session instance', () => {

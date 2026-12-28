@@ -305,7 +305,7 @@ First run: to confirm
 | 31 | Refresh | Reload | "2 custom commands" | 20 s |
 | 32 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 33 | Error | Click the bin on "/qa-two" | The question "Delete /qa-two?" | 2 s |
-| 34 | Error | Click "Delete" | The row is gone, and a red line "The network gate answered instead of the server. This device keeps your choice." with "Retry" shows higher up under "Preferences". Do not click it | 20 s |
+| 34 | Error | Click "Delete" | The row is gone, and a red line "The network gate answered instead of the server. This device keeps your choice." with "Retry" shows at the foot of the window. Do not click it | 20 s |
 | 35 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 36 | Offline | Set up BROWSER-OFFLINE | The window stays | 2 s |
 | 37 | Offline | Click the bin on "/qa-echo" | The question | 2 s |
@@ -315,7 +315,7 @@ First run: to confirm
 | 41 | Session ends mid-action | Click "New command" | The dialog | 3 s |
 | 42 | Session ends mid-action | Type `qa-lost` in "Name" | The word stands in the field | 2 s |
 | 43 | Session ends mid-action | Type `hello` in "Template" | The word stands in the field | 2 s |
-| 44 | Session ends mid-action | Click "Create command" | A row "/qa-lost", and higher up the red line "Your session has expired. Sign in again to continue." with the link "Sign in again" | 15 s |
+| 44 | Session ends mid-action | Click "Create command" | A row "/qa-lost", and at the foot of the window the red line "Your session has expired. Sign in again to continue." with the link "Sign in again" | 15 s |
 | 45 | Session ends mid-action | Set up SIGN-IN free | A signed-in chat page | 20 s |
 | 46 | Empty | Open `http://localhost:3000/chat#settings/general` | "No custom commands yet. Create one to get started.": both removals reached the account, and "/qa-lost" never did | 15 s |
 

@@ -31,6 +31,7 @@ const USER = {
   id: 'user-1',
   email: 'ada@example.com',
   displayName: 'Ada',
+  plan: { tier: 'plus', seat: null },
   planTier: 'plus',
   status: 'active',
   creditsAllocated: 1000,
@@ -150,6 +151,43 @@ describe('account actions on the founder console accounts tab', () => {
     );
     expect(await screen.findByText(/Nothing was changed/)).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('answers a press at its row or its form', async () => {
+    const row = await openRow();
+    fireEvent.click(within(row).getByRole('button', { name: 'Reset usage' }));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Reset usage' }),
+    );
+    const cleared = await screen.findByText(/^Cleared 400 credits/);
+    expect(cleared).toHaveAttribute('role', 'status');
+    expect(cleared.closest('tr')?.previousElementSibling).toBe(row);
+
+    fireEvent.click(within(row).getByRole('button', { name: 'Grant credit' }));
+    const form = screen.getByLabelText('Amount in credits').closest('form') as HTMLElement;
+    fireEvent.change(screen.getByLabelText('Amount in credits'), { target: { value: '-1' } });
+    fireEvent.change(screen.getByLabelText('Reason, recorded on the grant'), {
+      target: { value: 'Outage' },
+    });
+    fireEvent.submit(form);
+    expect(within(form).getByRole('alert')).toHaveTextContent('positive number of credits');
+    expect(screen.queryByText(/^Cleared 400 credits/)).not.toBeInTheDocument();
+  });
+
+  it('shows the plan of a seat, not the free row its holder owns', async () => {
+    vi.mocked(fetch).mockImplementation(async () =>
+      response({
+        users: [
+          {
+            ...USER,
+            plan: { tier: 'team', seat: { workspaceName: 'Acme' } },
+            planTier: null,
+            status: null,
+          },
+        ],
+      }),
+    );
+    expect(within(await openRow()).getByText('Team, through Acme')).toBeInTheDocument();
   });
 
   it('says so when there is no account to list', async () => {

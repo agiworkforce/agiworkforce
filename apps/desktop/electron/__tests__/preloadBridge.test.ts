@@ -5,11 +5,15 @@ import {
   HOST_ZOOM_CHANNELS,
   type HostFullScreen,
 } from '@agiworkforce/local-runtime-contract';
-import { ELECTRON_IPC_CHANNELS } from '../../src/lib/tauri-electron/bridgeContract';
+import {
+  ELECTRON_IPC_CHANNELS,
+  QUICK_WRITE_PANEL_ARGUMENT,
+} from '../../src/lib/tauri-electron/bridgeContract';
 
 const exposed = new Map<string, Record<string, unknown>>();
 
 const invoke = vi.fn(async (..._args: unknown[]): Promise<unknown> => undefined);
+const send = vi.fn();
 const subscriptions = new Map<string, (event: unknown, payload: unknown) => void>();
 const getPathForFile = vi.fn((_file: unknown) => '');
 
@@ -21,6 +25,7 @@ vi.mock('electron', () => ({
   },
   ipcRenderer: {
     invoke,
+    send: (...args: unknown[]) => send(...args),
     on: vi.fn((channel: string, listener: (event: unknown, payload: unknown) => void) => {
       subscriptions.set(channel, listener);
     }),
@@ -84,6 +89,67 @@ describe('what the preload puts on the page', () => {
     for (const name of HOSTED_PAGE) expect(typeof bridge[name], name).toBe('function');
     expect(bridge['appVersion']).toBe('1.8.0');
     expect(bridge['browserSignIn']).toEqual({ cancellation: true });
+  });
+});
+
+describe('a dictation press for the page', () => {
+  it('is answered to main only while the page listens for it', async () => {
+    const bridge = await loadPreload([]);
+    const pressed = vi.fn();
+    const stop = (bridge['onVoiceHotkey'] as (callback: () => void) => () => void)(pressed);
+
+    subscriptions.get(ELECTRON_IPC_CHANNELS.voiceHotkey)?.({}, undefined);
+
+    expect(pressed).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith(ELECTRON_IPC_CHANNELS.voiceHeard);
+    stop();
+    expect(subscriptions.has(ELECTRON_IPC_CHANNELS.voiceHotkey)).toBe(false);
+  });
+});
+
+describe('Quick Write for the page', () => {
+  type Panel = {
+    onRequest: (callback: (request: unknown) => void) => () => void;
+    ready: () => void;
+    insert: (id: number, result: unknown) => Promise<unknown>;
+  };
+  const platform = process.platform;
+  afterEach(() => Object.defineProperty(process, 'platform', { value: platform }));
+  const on = (value: NodeJS.Platform) =>
+    Object.defineProperty(process, 'platform', { value, configurable: true });
+
+  it('offers the settings on a Mac only, and the panel to its own window only', async () => {
+    on('darwin');
+    const page = await loadPreload([]);
+    expect(page).toHaveProperty('quickWrite');
+    expect(page).not.toHaveProperty('quickWritePanel');
+    expect(await loadPreload([QUICK_WRITE_PANEL_ARGUMENT])).toHaveProperty('quickWritePanel');
+    on('win32');
+    expect(await loadPreload([])).not.toHaveProperty('quickWrite');
+  });
+
+  it('carries a press to the panel and its text back', async () => {
+    on('darwin');
+    const bridge = await loadPreload([QUICK_WRITE_PANEL_ARGUMENT]);
+    const panel = bridge['quickWritePanel'] as Panel;
+    const seen = vi.fn();
+    const stop = panel.onRequest(seen);
+    panel.ready();
+    expect(send).toHaveBeenCalledWith(
+      ELECTRON_IPC_CHANNELS.quickWriteSignal,
+      'ready',
+      undefined,
+      undefined,
+    );
+    const request = { kind: 'finish', id: 4 };
+    subscriptions.get(ELECTRON_IPC_CHANNELS.quickWriteRequest)?.({}, request);
+    expect(seen).toHaveBeenCalledExactlyOnceWith(request);
+    await panel.insert(4, { text: 'hello' });
+    expect(invoke).toHaveBeenLastCalledWith(ELECTRON_IPC_CHANNELS.quickWritePanel, 'insert', 4, {
+      text: 'hello',
+    });
+    stop();
+    expect(subscriptions.has(ELECTRON_IPC_CHANNELS.quickWriteRequest)).toBe(false);
   });
 });
 

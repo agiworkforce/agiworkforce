@@ -8,6 +8,7 @@ import {
   announceInFlightTurnSettled,
   askWhetherTurnIsRunning,
   assistantMessageIdFromRunRequest,
+  isChatBeingAnswered,
   readInFlightTurnVerdict,
   shouldAskWhetherTurnIsRunning,
 } from './inFlightTurnRecovery';
@@ -308,5 +309,31 @@ describe('assistantMessageIdFromRunRequest', () => {
   it('reads nothing from a request that is not a send turn', () => {
     expect(assistantMessageIdFromRunRequest('request-1')).toBeUndefined();
     expect(assistantMessageIdFromRunRequest(`agi.chat.web.regenerate.${id}`)).toBeUndefined();
+  });
+});
+
+describe('isChatBeingAnswered', () => {
+  const asked = async (reply: () => Response, token: string | null = 'token-1') => {
+    const fetchMock = vi.fn<typeof fetch>(async () => reply());
+    vi.stubGlobal('fetch', fetchMock);
+    return { answered: await isChatBeingAnswered(CONVERSATION_ID, async () => token), fetchMock };
+  };
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ['works on an answer', [run()], true],
+    ['has an answer that waits for the person', [run({ state: 'awaiting_input' })], false],
+    ['has one that nothing moves any more', [run({ staleForMs: 60 * 60_000 })], false],
+    ['has none', [], false],
+  ])('is what the server says when it %s', async (_what, runs, expected) => {
+    const { answered, fetchMock } = await asked(() => Response.json({ runs }));
+    expect(answered).toBe(expected);
+    expect(fetchMock.mock.calls[0]?.[1]?.headers).toEqual({ Authorization: 'Bearer token-1' });
+  });
+
+  it('is no when the server cannot be asked, so that no words stay away', async () => {
+    expect((await asked(() => new Response('', { status: 503 }))).answered).toBe(false);
+    expect((await asked(() => Response.json({ runs: [run()] }), null)).answered).toBe(false);
   });
 });

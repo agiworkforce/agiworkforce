@@ -440,10 +440,12 @@
     "workspaceMembership": "Appartenenza allo spazio di lavoro",
     "remoteControl": "Controllo remoto",
     "chromePairing": "Chrome",
+    "writeAnywhere": "Scrivi ovunque",
     "runOnStartup": "Avvia all’accensione",
     "menuBar": "Barra dei menu",
     "keepAwake": "Tieni attivo il computer",
-    "dictateElsewhere": "Detta nell’app che stai usando",
+    "askWhereToSave": "Chiedi dove salvare i download",
+    "pauseUpdatesOnLowData": "Sospendi gli aggiornamenti sulle reti a basso consumo di dati",
     "taskFinishedAlerts": "Avvisi di attività completata",
     "approvalAlerts": "Avvisi di approvazione",
     "quickAskShortcut": "Scorciatoia Domanda rapida",
@@ -451,6 +453,8 @@
     "screenshotShortcut": "Scorciatoia Schermata nella chat",
     "windowShortcut": "Scorciatoia Finestra nella chat",
     "voiceShortcut": "Scorciatoia Voce",
+    "voiceNewChatShortcut": "Scorciatoia Detta una nuova chat",
+    "pasteLastShortcut": "Scorciatoia Incolla l’ultimo Quick Write",
     "stopAgentsShortcut": "Scorciatoia Ferma gli agenti",
     "agentNotifications": "Notifiche degli agenti",
     "notificationSound": "Suono di notifica",
@@ -467,5 +471,49 @@
     "oldArchivedSessions": "Vecchie sessioni archiviate",
     "temporaryCommandFiles": "File temporanei dei comandi",
     "dataFolder": "Cartella dei dati"
+  },
+  "supportAccess": {
+    "title": "Accesso dell’assistenza",
+    "company": "Assistenza {{company}}",
+    "intro": "Che cosa l’assistenza {{company}} ha chiesto, ottenuto e letto in questo spazio di lavoro, dal più recente. Solo i proprietari e gli amministratori vedono questo elenco.",
+    "loading": "Caricamento degli accessi dell’assistenza…",
+    "failed": "Impossibile caricare gli accessi dell’assistenza.",
+    "tryAgain": "Riprova",
+    "empty": "Ancora nessun accesso dell’assistenza",
+    "emptyHint": "Quando l’assistenza {{company}} chiede di leggere i dati di questo spazio di lavoro, qui compaiono la richiesta, il motivo e ogni lettura.",
+    "older": "Mostra precedenti",
+    "loadingOlder": "Caricamento…",
+    "olderFailed": "Impossibile caricare le voci precedenti.",
+    "steps": {
+      "requested": "L’assistenza {{company}} ha chiesto l’accesso",
+      "approved": "Una seconda persona dell’assistenza {{company}} ha approvato l’accesso fino a {{time}}",
+      "denied": "L’assistenza {{company}} ha respinto la richiesta",
+      "withdrawn": "L’assistenza {{company}} ha ritirato la richiesta prima dell’approvazione",
+      "revoked": "L’assistenza {{company}} ha terminato l’accesso in anticipo",
+      "expired": "L’accesso è terminato da solo",
+      "accessed": "L’assistenza {{company}} ha letto dati con questo accesso",
+      "refused": "L’assistenza {{company}} ha provato a leggere dati senza un accesso approvato ed è stata respinta"
+    },
+    "purpose": "Finalità: {{purpose}}",
+    "data": "Dati: {{data}}",
+    "reason": "Motivo: {{reason}}",
+    "entriesRead": "Voci lette: {{number}}",
+    "purposes": {
+      "support": "Aiuto con un problema",
+      "security": "Indagine di sicurezza",
+      "abuse": "Indagine su un abuso",
+      "legal": "Obbligo di legge",
+      "customer_consent": "Consenso di un membro"
+    },
+    "scopes": {
+      "conversations": "Chat",
+      "files": "File",
+      "projects": "Progetti",
+      "connectors": "Connettori",
+      "billing": "Fatturazione",
+      "audit_logs": "Registro di controllo",
+      "workspace_settings": "Impostazioni dello spazio di lavoro",
+      "background_jobs": "Attività in background"
+    }
   }
 }

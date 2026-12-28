@@ -9,10 +9,9 @@ import {
   ARTIFACT_REPAIR_MISSING_NOTICE,
   artifactCheckNotice,
   artifactRepairDirective,
-  artifactRepairsInTurn,
   checkArtifactPages,
   firstScriptSyntaxError,
-  stepWasArtifactRepair,
+  openFenceClosing,
 } from './artifact-script-check';
 
 const FIXTURES = join(__dirname, '..', '__tests__', 'fixtures');
@@ -126,21 +125,17 @@ describe('firstScriptSyntaxError', () => {
 describe('the repair step', () => {
   const failures = checkArtifactPages(answerWith(W06_DASHBOARD)).failures;
 
-  it('counts repair steps from the thread, so a resumed run keeps the bound', () => {
-    const thread = [
-      { role: 'user', content: 'Build an interactive dashboard' },
-      { role: 'assistant', content: answerWith(W06_DASHBOARD) },
-      { role: 'user', content: artifactRepairDirective(failures) },
-    ];
-    expect(artifactRepairsInTurn(thread)).toBe(1);
-    expect(stepWasArtifactRepair(thread)).toBe(true);
-    expect(stepWasArtifactRepair(thread.slice(0, 2))).toBe(false);
-  });
-
   it('names the error for the model and for the user', () => {
     expect(artifactRepairDirective(failures)).toContain('line 113');
     expect(artifactCheckNotice(failures)).toContain('will not run as written');
     expect(artifactCheckNotice(failures)).toContain('line 113');
     expect(ARTIFACT_REPAIR_MISSING_NOTICE).toContain('will not run as written');
+  });
+
+  it('closes only a code block that is still open, with the marker it was opened with', () => {
+    expect(openFenceClosing('```html\n<p>')).toBe('\n```\n\n');
+    expect(openFenceClosing('~~~~html\n```\n~~~\n')).toBe('\n~~~~\n\n');
+    expect(openFenceClosing('```html\n<p>\n```\nDone.')).toBe('');
+    expect(openFenceClosing('No code.')).toBe('');
   });
 });

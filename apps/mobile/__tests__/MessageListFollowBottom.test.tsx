@@ -37,7 +37,7 @@ jest.mock('@shopify/flash-list', () => {
 });
 
 jest.mock('react-i18next', () => ({
-  initReactI18next: { type: '3rdParty', init: () => undefined },
+  ...jest.requireActual('react-i18next'),
   useTranslation: () => ({ t: (_key: string, fallback: string) => fallback }),
 }));
 jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => ({

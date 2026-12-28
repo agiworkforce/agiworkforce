@@ -8,7 +8,7 @@ import {
 } from '@/lib/connectors/google-user-data';
 import { researchNextRoundMicrousd } from '@/lib/billing/credit-estimates';
 import { logger } from '@/lib/logger';
-import { getSpendableCredits } from '@/lib/server/spendable-credits';
+import { spendShortfall } from '@/lib/server/spendable-credits';
 import { notifyResearchReportSettled } from '@/lib/services/agent-notification-service';
 import {
   isCloudAgentRunCancellationRequested,
@@ -202,11 +202,17 @@ export function buildResearchRunOptions(context: ResearchRunContext): ResearchLo
       return cancelled;
     },
     isPauseRequested: () => isCloudAgentRunPauseRequested(db, { userId, runId }),
-    hasCreditForNextRound: async () => {
-      const nextRound = researchNextRoundMicrousd(processed.chatRequest.model);
-      if (nextRound === null) return true;
-      const { availableMicrousd, overageEnabled } = await getSpendableCredits(db, userId);
-      return overageEnabled || availableMicrousd === null || availableMicrousd >= nextRound;
+    nextRoundShortfall: async () => {
+      const microusd = researchNextRoundMicrousd(processed.chatRequest.model);
+      if (microusd === null) return null;
+      return spendShortfall(db, {
+        userId,
+        planTier: processed.subscriptionTier,
+        isFlagship: processed.isFlagshipRequest,
+        microusd,
+        onCredits:
+          processed.creditFunded === true || processed.managedUsage?.fundedByUsageCredits === true,
+      });
     },
     takeSteerMessages: () =>
       takeCloudAgentRunSteers(db, {

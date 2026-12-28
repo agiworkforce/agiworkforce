@@ -9,7 +9,7 @@ import {
   deviceStepCapability,
   deviceStepScope,
 } from '@agiworkforce/local-runtime-contract';
-import type { IdentitySession } from '@agiworkforce/identity';
+import { IdentityRequestRejectedError, type IdentitySession } from '@agiworkforce/identity';
 import {
   STEP_CAPABILITY_ADVERTISEMENTS,
   clearDeviceForSteps,
@@ -575,6 +575,14 @@ describe('a phone that proves its sign-in only with an identity session', () => 
         ),
       ).toBe(false);
     }
+  });
+
+  it('takes a session the provider no longer holds for an ended one, and no other rejection', async () => {
+    const gone = new IdentityRequestRejectedError('Session not found', 'resource_not_found', true);
+    expect(await identitySessionCheck(provider(gone))(USER, 'sess_phone')).toBe(false);
+
+    const refused = new IdentityRequestRejectedError('Not allowed', 'authorization_invalid');
+    await expect(identitySessionCheck(provider(refused))(USER, 'sess_phone')).rejects.toBe(refused);
   });
 
   it('an unreadable provider leaves the answer unknown rather than signed in or out', async () => {

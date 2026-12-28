@@ -52,6 +52,7 @@ import {
 } from '@/src/features/chat/utils/providerConsentRecovery';
 import {
   cancelMobileCloudAgentRun,
+  cancelMobileCloudSend,
   streamChat,
   streamDeviceStepResume,
   streamToolInputResume,
@@ -265,7 +266,12 @@ import {
   describeCloudRunError,
 } from '@/src/features/tasks/service';
 import { managedCloudChat } from '@/services/managedCloudChat';
-import { ManagedCloudChatHttpError } from '@agiworkforce/cloud-contracts';
+import {
+  ManagedCloudChatHttpError,
+  readRunningChat,
+  RESEARCH_PLAN_CANCELLED_LABEL,
+  showsCancelledPlan,
+} from '@agiworkforce/cloud-contracts';
 import {
   canUseBillingPlanCapability,
   classifyManagedQuotaErrorCode,
@@ -288,11 +294,14 @@ import {
 } from '@/src/features/model-picker/freeQuotaCatalogue';
 import type { Attachment } from '@/src/features/chat/components/AttachmentPreview';
 import type { ChatMessage as LocalLlmMessage } from '@agiworkforce/local-llm';
-import { getConversationMessageStore } from './conversationRepository';
+import { getConversationMessageStore, workspaceOfChat } from './conversationRepository';
 import { persistedAttachmentMetadata } from './messageAttachments';
 import { ensureLocalSystemPrompt } from './localSystemPrompt';
 import { useChatCloudMessageStore } from './chatCloudMessageStore';
-import { deleteCloudMessagesRemote } from '@/src/features/chat/services/cloudMessageMutations';
+import {
+  cancelResearchPlanRemote,
+  deleteCloudMessagesRemote,
+} from '@/src/features/chat/services/cloudMessageMutations';
 import { readAgentActivityState } from '@/src/features/chat/utils/agentActivityState';
 import {
   hasUnfinishedRun,
@@ -388,6 +397,10 @@ export interface SendMessageOptions {
     deliverable?: ResearchDeliverableSpec;
     guidance?: string;
     runId?: string;
+    /** The message of the plan this starts; the server refuses one that was decided elsewhere. */
+    planMessageId?: string;
+    /** The person pressed Retry, also on a cancelled plan; a plan's own Start never says so. */
+    retriesRun?: boolean;
   };
   researchSources?: ResearchSourceRequest;
   research?: boolean;
@@ -529,6 +542,18 @@ const cloudStreamingConversations = new Set<string>();
 const cloudRunChecks = new Set<string>();
 let cloudExecutionGeneration = 0;
 const activeCloudRuns = new Map<string, ManagedCloudAgentRunReference>();
+/** Whether the server answers in a run that goes on without the phone. A temporary chat has none. */
+function keepsRun(conversationId: string): boolean {
+  return (
+    CLOUD_CONVERSATION_ID.test(conversationId) &&
+    getConversationMessageStore(conversationId)
+      .getState()
+      .conversations.find((conversation) => conversation.id === conversationId)?.temporary !== true
+  );
+}
+
+/** What a send is known by on the server until the server names its run. */
+const sentAs = new WeakMap<AbortController, Parameters<typeof cancelMobileCloudSend>[0]>();
 
 interface PendingApprovalCall {
   toolCallId: string;
@@ -747,11 +772,13 @@ function resumePausedTurn(
     },
   };
   const operationId = uuidv7();
+  const workspace = workspaceOfChat(turn.conversationId);
   if (turn.inputAnswers) {
     return streamToolInputResume(
       {
         run_id: turn.runId,
         operationId,
+        ...workspace,
         tool_inputs: turn.inputAnswers.map((answer) => ({
           tool_call_id: answer.toolCallId,
           input_responses: answer.responses,
@@ -768,6 +795,7 @@ function resumePausedTurn(
       {
         run_id: turn.runId,
         operationId,
+        ...workspace,
         device_id: turn.calls.find((call) => call.deviceStep)?.deviceStep?.deviceId ?? '',
         device_results: turn.calls.map((call) => {
           const outcome = deviceResults.get(call.toolCallId) ?? PHONE_STEP_DECLINED;
@@ -791,6 +819,7 @@ function resumePausedTurn(
     {
       run_id: turn.runId,
       operationId,
+      ...workspace,
       tool_approvals: turn.calls.map((call) => ({
         tool_call_id: call.toolCallId,
         decision: turn.decisions.get(call.toolCallId) ?? 'rejected',
@@ -1062,14 +1091,19 @@ export function clearCloudExecutionState(): void {
   });
 }
 
-export function stopEveryCloudStream(): string[] {
+export interface StoppedCloudRun {
+  runId: string;
+  organizationId?: string | null;
+}
+
+export function stopEveryCloudStream(): StoppedCloudRun[] {
   const completedAtMs = Date.now();
-  const stoppedRunIds: string[] = [];
+  const stoppedRuns: StoppedCloudRun[] = [];
   for (const conversationId of Array.from(cloudStreamingConversations)) {
     cloudStreamingConversations.delete(conversationId);
     streamingConversations.delete(conversationId);
     const run = activeCloudRuns.get(conversationId);
-    if (run) stoppedRunIds.push(run.runId);
+    if (run) stoppedRuns.push({ runId: run.runId, ...workspaceOfChat(conversationId) });
     activeCloudRuns.delete(conversationId);
     deferredSends.delete(conversationId);
     thinkingStartTimes.delete(conversationId);
@@ -1097,7 +1131,7 @@ export function stopEveryCloudStream(): string[] {
     ...streamingFlags(),
     ...(streamingConversations.size === 0 ? { streamingContent: '', streamingReasoning: '' } : {}),
   });
-  return stoppedRunIds;
+  return stoppedRuns;
 }
 
 const FAILURE_FIELDS = [
@@ -2033,13 +2067,6 @@ function moveLeafOffRemovedRow(
 }
 
 /** A turn is answered in the workspace its chat belongs to, whichever one is selected by then. */
-function workspaceOfChat(conversationId: string): { organizationId?: string | null } {
-  const organizationId = getConversationMessageStore(conversationId)
-    .getState()
-    .conversations.find((candidate) => candidate.id === conversationId)?.organizationId;
-  return organizationId === undefined ? {} : { organizationId };
-}
-
 /**
  * Writes the row a branch hangs off through the messages route rather than the
  * sync push, because only that route stamps a linear history into a tree and
@@ -3525,7 +3552,9 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                   user_message: {
                     id: freshQuestion.id,
                     metadata: freshQuestion.metadata ?? {},
-                    ...(freshQuestion.parentId ? { parent_id: freshQuestion.parentId } : {}),
+                    ...(freshQuestion.parentId
+                      ? { parent_id: freshQuestion.parentId, continues: true }
+                      : {}),
                   },
                 }
               : {}),
@@ -3547,6 +3576,13 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           operationId: assistantMessageId,
         });
       }
+      if (!isFreeQuotaChat && keepsRun(conversationId)) {
+        sentAs.set(controller, {
+          operationId: assistantMessageId,
+          purpose: 'send',
+          ...workspaceOfChat(conversationId),
+        });
+      }
       await streamChat(
         isFreeQuotaChat
           ? {
@@ -3561,6 +3597,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                       id: userMessage.id,
                       metadata: userMessage.metadata ?? {},
                       ...(userMessage.parentId ? { parent_id: userMessage.parentId } : {}),
+                      ...(freshQuestion?.parentId ? { continues: true } : {}),
                     },
                   }
                 : {}),
@@ -3608,6 +3645,10 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                       ...(options.researchResume.runId
                         ? { run_id: options.researchResume.runId }
                         : {}),
+                      ...(options.researchResume.planMessageId
+                        ? { plan_message_id: options.researchResume.planMessageId }
+                        : {}),
+                      ...(options.researchResume.retriesRun ? { retries_run: true as const } : {}),
                     },
                   }
                 : {}),
@@ -4335,6 +4376,8 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                     : { message: GENERIC_TURN_FAILURE, code: null };
             const resetsAt =
               error instanceof ApiHttpError ? refusalResetsAt(error.body) : undefined;
+            const runningChat =
+              error instanceof ApiHttpError ? readRunningChat(error.body?.['error']) : undefined;
             const turnFailure: StreamFailure =
               error instanceof ApiHttpError
                 ? {
@@ -4345,6 +4388,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                       : {}),
                     ...(error.requestId ? { requestId: error.requestId } : {}),
                     ...(resetsAt ? { resetsAt } : {}),
+                    ...(runningChat ? { runningChat } : {}),
                     ...contextWindowFullFailureDetails(error),
                   }
                 : connectionLost
@@ -5464,12 +5508,20 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       [priorReasoning, continuationReasoning].filter(Boolean).join('\n\n') || undefined;
 
     try {
+      const operationId = uuidv7();
+      if (keepsRun(conversationId)) {
+        sentAs.set(controller, {
+          operationId,
+          purpose: 'continue',
+          ...workspaceOfChat(conversationId),
+        });
+      }
       await streamChat(
         {
           model,
           messages,
           stream: true,
-          operationId: uuidv7(),
+          operationId,
           ...(CLOUD_CONVERSATION_ID.test(conversationId)
             ? { conversation_id: conversationId, ...workspaceOfChat(conversationId) }
             : {}),
@@ -5795,11 +5847,16 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
 
     const runConversationId = getMsgStore().getState().currentConversationId;
     const activeRun = runConversationId ? activeCloudRuns.get(runConversationId) : undefined;
-    if (!runConversationId || !activeRun) {
-      finishStop(runConversationId);
-      return;
-    }
-    void cancelMobileCloudAgentRun(activeRun.runId).catch(() => {
+    const controller = runConversationId ? abortControllers.get(runConversationId) : undefined;
+    const unnamedSend = controller && !activeRun ? sentAs.get(controller) : undefined;
+    const cancelled: Promise<unknown> | null =
+      runConversationId && activeRun
+        ? cancelMobileCloudAgentRun(activeRun.runId, workspaceOfChat(runConversationId))
+        : unnamedSend
+          ? cancelMobileCloudSend(unnamedSend)
+          : null;
+    void cancelled?.catch(() => {
+      if (!runConversationId) return;
       failureScopedSet(runConversationId)({
         error: 'Could not stop the Cloud task. Check its activity before retrying.',
       });
@@ -6029,22 +6086,47 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
 
     if (decision === 'cancel') {
       if (research.phase !== 'awaiting_approval') return;
-      const cancelled: ResearchRunState = {
+      let cancelled: ResearchRunState = {
         ...research,
         phase: 'interrupted',
-        label: 'Research plan cancelled',
+        label: RESEARCH_PLAN_CANCELLED_LABEL,
       };
-      const cancelledRows = rows.map((m) =>
-        m.id === assistantMessageId
-          ? { ...m, metadata: { ...m.metadata, research: cancelled } }
-          : m,
-      );
-      msgStore.setState((s) => ({
-        messages: { ...s.messages, [conversationId]: cancelledRows },
-      }));
-      if (conversation && executionModeForConversation(conversation) === 'cloud') {
-        pushCloudAssistantUpdate(conversationId, cancelledRows, assistantMessageId);
+      const kept =
+        conversation !== undefined &&
+        executionModeForConversation(conversation) === 'cloud' &&
+        !isConversationTemporary(conversation);
+      if (kept) {
+        const accountEpoch = captureCloudAccountEpoch();
+        try {
+          const saved = await cancelResearchPlanRemote(
+            conversationId,
+            assistantMessageId,
+            accountEpoch,
+          );
+          if (!isCloudAccountEpochCurrent(accountEpoch)) return;
+          cancelled = { ...cancelled, ...readResearchRunState(saved) };
+        } catch (error) {
+          if (!isCloudAccountEpochCurrent(accountEpoch)) return;
+          set({
+            error:
+              error instanceof ApiHttpError && error.status === 409
+                ? error.message
+                : 'The plan could not be cancelled. Check your connection and try again.',
+          });
+          void syncNow();
+          return;
+        }
       }
+      msgStore.setState((s) => ({
+        messages: {
+          ...s.messages,
+          [conversationId]: (s.messages[conversationId] ?? rows).map((m) =>
+            m.id === assistantMessageId
+              ? { ...m, metadata: { ...m.metadata, research: cancelled } }
+              : m,
+          ),
+        },
+      }));
       return;
     }
 
@@ -6065,6 +6147,11 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       ...researchResumePayload(steps ? { ...research, steps } : research),
       ...(choices ? { deliverable: choices.deliverable } : {}),
       ...(decision === 'start' && answers?.trim() ? { guidance: answers.trim() } : {}),
+      // A chat without versions deletes the turn before it asks again, so only its run id is left.
+      ...(branches && (decision === 'start' || showsCancelledPlan(research))
+        ? { planMessageId: assistantMessageId }
+        : {}),
+      ...(decision === 'retry' ? { retriesRun: true } : {}),
     };
     const runSources = choices?.sources ?? research.runConfig?.sources;
     const researchSources =

@@ -9,14 +9,20 @@ import {
 } from '@agiworkforce/local-runtime-contract';
 import { BROWSER_PAIRING_LABELS } from '@agiworkforce/types';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
+import {
+  stackedHeadingId,
+  stackedSectionId,
+} from '@/features/settings/components/StackedSettingsPane';
+import type { WebSettingsPlace } from '@/features/settings/lib/web-settings-sections';
 import { useDesktopHost } from '../lib/host';
 import { installBrowserHost, readBrowserPairing, unpairBrowser } from '../lib/runtime-client';
 import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
+const PLACE: WebSettingsPlace = 'chrome-pairing';
 const INTRO =
   'Pair the Extension with this Mac and AGI can read the page you are on, click, type, open addresses, screenshot, and read the console, network and downloads, from chat. Chrome only acts on sites you allowed in the extension, one by one or all ordinary websites at once. Desktop asks before AGI first uses Chrome. After that, reading, clicking and typing can go on without another question, but a download or reading the console or network always asks.';
-const WHERE_TO_PAIR = `open the menu of its side panel, choose ${BROWSER_PAIRING_LABELS.menuItem}, then ${BROWSER_PAIRING_LABELS.pair}`;
-const HOW_TO_PAIR = `In the Extension in Chrome, ${WHERE_TO_PAIR}, and type the code this app shows you.`;
+const WHERE_TO_PAIR = `open the menu of its side panel, choose ${BROWSER_PAIRING_LABELS.menuItem}, then ${BROWSER_PAIRING_LABELS.settingsPage}, and press ${BROWSER_PAIRING_LABELS.pair} under ${BROWSER_PAIRING_LABELS.settingsSection}`;
+const HOW_TO_PAIR = `In the Extension in Chrome, ${WHERE_TO_PAIR}. Then type the code this app shows you.`;
 const NO_EXTENSION = `Nothing has asked to pair yet. Install the Extension in Chrome, then ${WHERE_TO_PAIR}.`;
 const HOST_MISSING =
   'The browser host is not registered, so Chrome cannot reach this app. Register it again below.';
@@ -111,8 +117,18 @@ export function BrowserPairingSection() {
   if (!host) return null;
 
   return (
-    <section className="flex flex-col gap-2" aria-label={settingsRowName('chromePairing')}>
-      <h3 className="text-sm font-medium text-foreground">{settingsRowName('chromePairing')}</h3>
+    <section
+      id={stackedSectionId(PLACE)}
+      className="flex scroll-mt-4 flex-col gap-2"
+      aria-label={settingsRowName('chromePairing')}
+    >
+      <h3
+        id={stackedHeadingId(PLACE)}
+        tabIndex={-1}
+        className="text-sm font-medium text-foreground outline-none"
+      >
+        {settingsRowName('chromePairing')}
+      </h3>
       <p className="text-xs text-muted-foreground">{INTRO}</p>
 
       {loading ? <Spinner aria-label="Loading pairing state" /> : null}

@@ -2,7 +2,6 @@ import { ProviderConfigurationError } from '@/lib/services/provider-configuratio
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
-import type { FreeLimit } from '@agiworkforce/cloud-contracts';
 import { logger } from '@/lib/logger';
 import { classifyError } from '@agiworkforce/provider-runtime';
 import { secureToken } from '@/lib/secure-random';
@@ -13,16 +12,13 @@ import { buildCpstUsageFields } from '@/lib/cpst-telemetry';
 import { getCorsHeaders, getSecurityHeaders } from '@/lib/cors';
 import { settleJsonObjectCompletion, wantsJsonObject } from './json-object-mode';
 import { settleJsonSchemaCompletion, wantsJsonSchema } from './json-schema-mode';
-import {
-  FREE_ALLOWANCE_EXHAUSTED_CODE,
-  mapClassifiedUpstreamError,
-  type UpstreamErrorShape,
-} from './upstream-error-copy';
+import { mapClassifiedUpstreamError, type UpstreamErrorShape } from './upstream-error-copy';
+import { turnRefusalResponse, upstreamErrorReply } from './turn-refusal-reply';
 import { compactionUsageFields } from './context-window';
 import { addRouteLaneHeader } from '@/lib/services/free-lane/plan';
 import { addConnectorOfferHeader } from '@/lib/connectors/connector-offer-header';
+import { addResearchOfferHeader } from '@/lib/research-offer';
 import { addWorkModeHeaders } from './turn-work-mode';
-import { FREE_LANE_RECOVERY } from '@/lib/services/free-lane/stage';
 import { describeSecretRedactionNotice } from '@agiworkforce/cloud-contracts';
 import { addContextWindowNoticeHeader } from '@agiworkforce/cloud-contracts';
 import {
@@ -389,6 +385,7 @@ export async function buildNonStreamResponse(
   addRouteLaneHeader(responseHeaders, processed);
   addWorkModeHeaders(responseHeaders, processed);
   addContextWindowNoticeHeader(responseHeaders, processed);
+  addResearchOfferHeader(responseHeaders, processed);
   addConnectorOfferHeader(responseHeaders, processed);
   if (quotaWarningHeader) {
     responseHeaders['X-Quota-Warning'] = quotaWarningHeader;
@@ -470,20 +467,6 @@ export async function buildNonStreamResponse(
   return response;
 }
 
-const MS_PER_SECOND = 1_000;
-
-function sharedPoolFreeLimit(requestedModel: string, shape: UpstreamErrorShape): FreeLimit {
-  return {
-    model: requestedModel,
-    reason: 'shared_pool_used',
-    ...(shape.retryAfterSeconds !== undefined
-      ? {
-          resets_at: new Date(Date.now() + shape.retryAfterSeconds * MS_PER_SECOND).toISOString(),
-        }
-      : {}),
-  };
-}
-
 export function buildUpstreamErrorResponse(
   error: unknown,
   provider: string,
@@ -560,21 +543,11 @@ export function buildUpstreamErrorResponse(
           isolatedCredential: served.isolatedCredential,
         });
 
-  return NextResponse.json(
-    {
-      error: {
-        message: shape.message,
-        type: shape.type,
-        code: shape.code,
-        retryable: !missingProvider && classified.retryable,
-        ...(shape.code === FREE_ALLOWANCE_EXHAUSTED_CODE
-          ? {
-              recovery: FREE_LANE_RECOVERY,
-              free_limit: sharedPoolFreeLimit(requestedModel, shape),
-            }
-          : {}),
-      },
-    },
-    { status: shape.status, headers: { 'X-AGI-Resolved-Model': model } },
+  return turnRefusalResponse(
+    upstreamErrorReply(shape, {
+      retryable: !missingProvider && classified.retryable,
+      requestedModel,
+    }),
+    { 'X-AGI-Resolved-Model': model },
   );
 }

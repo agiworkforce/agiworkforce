@@ -39,7 +39,7 @@ Each capability below is traced: competitor evidence from Claude, ChatGPT and Ge
 | [CAP-voice-19](#cap-voice-19) | Dictation languages | yes | partly | partly | built | code inspected only |  |
 | [CAP-voice-20](#cap-voice-20) | Dictation controls in the CLI and coding tools | yes | partly | unknown | partly built | code inspected only |  |
 | [CAP-voice-21](#cap-voice-21) | Dictation cleanup and custom dictionary | unknown | yes | partly | partly built | not verified |  |
-| [CAP-voice-22](#cap-voice-22) | System-wide dictation into any app | yes | unknown | yes | partly built | not verified |  |
+| [CAP-voice-22](#cap-voice-22) | System-wide dictation into any app | yes | unknown | yes | partly built | code inspected only |  |
 | [CAP-voice-23](#cap-voice-23) | Read a reply aloud | unknown | partly | yes | partly built | seen failing by a person |  |
 | [CAP-voice-24](#cap-voice-24) | Voice recording privacy and training consent | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
 | [CAP-voice-25](#cap-voice-25) | Admin controls for voice and dictation | partly | yes | unknown | not built | not verified |  |
@@ -708,19 +708,19 @@ Words appear as the user speaks, with no short recording cap.
 - **Gemini mobile apps: partly**
   - [https://support.google.com/gemini/answer/14554984](https://support.google.com/gemini/answer/14554984) (checked 2026-12-07): The mic stays open up to 5 minutes and can be paused; whether words appear live as you speak is not stated. Plans: not stated.
 
-**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
+**AGI status as of 2026-12-26: partly built.** Basis: desktop read in code 2026-12-26; the other apps from the record of 2026-11-24.
 
 **AGI requirement** (inferred; source: competitor parity (ChatGPT)). Dictation shows words as spoken, with a documented maximum length.
 
 **With different models, providers and the one subscription.** Needs a streaming speech engine; the on-device engine on mobile already streams, a cloud engine must be a catalog slot.
 
-**Current implementation, as this trace read it on 2026-11-24: partly built.** Mobile built (stops after 60 seconds). Web and Desktop record then transcribe (desktop bar ends at 10 minutes). CLI, Chrome: no streaming. The feature pages and the ledger may say otherwise per app; follow the item links.
+**Current implementation, as this trace read it on 2026-11-24: partly built.** Mobile built (stops after 60 seconds). Desktop on macOS: Quick Write shows words while a person dictates into another app, when the Mac recognises the speech itself, for up to five minutes. The message box on web and Desktop records, then transcribes. CLI, Chrome: no streaming. The feature pages and the ledger may say otherwise per app; follow the item links.
 
 - Capability ledger items: S49.04, S49.10
 - Comparison list ids: D159, MP17, WP49; rows without an id: mobile: Live transcript while dictating
-- Code: `apps/web/features/chat/hooks/use-dictation.ts:30-37,204`; `apps/desktop/electron/dictationElsewhere.ts:45`; `apps/mobile/src/features/voice/services/voiceInput.ts:68,436`
+- Code: `apps/web/features/chat/hooks/use-dictation.ts:30-37,204`; `apps/web/features/desktop-host/hooks/use-quick-write.ts`; `apps/mobile/src/features/voice/services/voiceInput.ts:68,436`
 
-**Gap.** Web and desktop show no text until the recording stops; mobile caps at 60 seconds.
+**Gap.** The message box on web and desktop shows no text until the recording stops, by decision D-2026-12-26-04; mobile caps at 60 seconds.
 
 **Acceptance criteria**
 
@@ -811,19 +811,19 @@ Dictation removes filler and applies a personal word list for names, paths and c
 - **Gemini Mac app: partly**
   - [https://support.google.com/gemini/answer/17011627](https://support.google.com/gemini/answer/17011627) (checked 2026-12-07): A Use reasoning setting either tells instructions from dictation or, when off, transcribes and removes filler sounds; a custom dictionary is not mentioned. Plans: personal or work account; Apple Silicon.
 
-**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
+**AGI status as of 2026-12-26: partly built.** Basis: read in code 2026-12-26. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity (ChatGPT only)). Not decided; see unresolved choices.
 
 **With different models, providers and the one subscription.** Cleanup uses a rewrite step (a voice_rewrite slot exists in the catalog); in Local mode it must use a local model.
 
-**Current implementation, as this trace read it on 2026-11-24: not built.** Desktop D158 missing; the catalog has a voice_rewrite slot and the desktop has a dictation cleanup route test, so partial plumbing may exist and was not checked end to end. The feature pages and the ledger may say otherwise per app; follow the item links.
+**Current implementation, as this trace read it on 2026-11-24: partly built.** Desktop on macOS: Quick Write cleans up what a person dictates into another app, with a switch, and keeps a list of words to recognize. The message box on web and desktop, and the other apps, have neither. The feature pages and the ledger may say otherwise per app; follow the item links.
 
 - Capability ledger items: S49.29
 - Comparison list ids: D158
-- Code: `packages/contracts/types/src/model-catalog.ts (voice_rewrite slot)`; `apps/desktop/src/stores/__tests__/dictationCleanupRoute.test.ts`
+- Code: `packages/contracts/types/src/model-catalog.ts (voice_rewrite slot)`; `apps/web/features/desktop-host/components/QuickWriteWords.tsx`; `apps/web/app/api/quick-write/route.ts`
 
-**Gap.** No custom dictionary or cleanup setting is shown to users.
+**Gap.** Only in Quick Write. Saved words do not steer speech recognised on the Mac (CAP-111 in audit/registers/capability-gaps.csv), and the message box uses neither.
 
 **Acceptance criteria**
 
@@ -839,33 +839,34 @@ A global shortcut that dictates into whichever app is focused.
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12626668-use-quick-entry-with-claude-desktop-on-mac](https://support.claude.com/en/articles/12626668-use-quick-entry-with-claude-desktop-on-mac): ch02:133 Quick Entry dictation via Caps Lock, off by default; macOS 14+ and Speech recognition permission; Mac only. cc05:284 not on Linux. Plans: Free to Enterprise. Apps: desktop.
+  - [https://support.claude.com/en/articles/18981055](https://support.claude.com/en/articles/18981055) (this address is not in the saved catalogue; treat as unverified): Quick write (beta; read 2026-12-26): hold a key to dictate into almost any app, with clean-up, or to have text written or edited there. Plans: not recorded. Apps: desktop.
 - **ChatGPT: unknown**
   - [https://learn.chatgpt.com/docs/features/voice.md](https://learn.chatgpt.com/docs/features/voice.md): cl05:159 A hotkey starts voice chat; the catalogue does not show system-wide dictation into other apps. Apps: desktop.
 - **Gemini Mac app: yes**
   - [https://support.google.com/gemini/answer/17011627](https://support.google.com/gemini/answer/17011627) (checked 2026-12-07): Holding the fn key speaks into the focused window (Speak to Window) and releasing submits, with tap-twice and Esc options. Plans: rolling out gradually; personal or work account.
   - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): The 2026-07-29 entry says holding Fn to dictate into the active window is rolling out in English to all Mac app users. Plans: all Mac app users, English.
 
-**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: n/a.
+**AGI status as of 2026-12-26: partly built.** Basis: read in code 2026-12-26. Web: n/a.
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md (system-wide dictation is a separate native subsystem; item DESKTOP-SYSTEM-DICTATION-UNWIRED-01)). System-wide dictation is a separate native subsystem on Desktop, not a composer-only microphone.
 
-**With different models, providers and the one subscription.** Desktop dictation into other apps sends audio to transcription; in Local mode it must run locally or ask first. It asks for Accessibility and refuses password fields.
+**With different models, providers and the one subscription.** Quick Write recognises speech on the Mac when macOS can and by AGI Cloud otherwise; clean-up and writing use a model and count toward the plan. It asks for Accessibility and never types into password fields or terminals.
 
-**Current implementation, as this trace read it on 2026-11-24: partly built.** Desktop (Mac): global shortcut and a bar that types into the other app are in code; Option+Shift+V default. The contract and the ledger (S49.28) still say it is unbuilt or gated off. The feature pages and the ledger may say otherwise per app; follow the item links.
+**Current implementation, as this trace read it on 2026-11-24: partly built.** Desktop (Mac): Quick Write. Hold a key, or press Option+Shift+V, to dictate into the app in front; the same feature writes and edits text there on request. Windows and Linux: no. The feature pages and the ledger may say otherwise per app; follow the item links.
 
 - Capability ledger items: S49.28
 - Comparison list ids: DP133; rows without an id: desktop: Dictation types into the app you are using
-- Code: `apps/desktop/electron/dictationElsewhere.ts:1-45`; `apps/desktop/electron/voiceDictation.ts:52-78`; `apps/desktop/electron/main.ts:1899-1910`
+- Code: `apps/desktop/electron/quickWrite/session.ts`; `apps/desktop/electron/quickWrite/gestures.ts`; `apps/desktop/electron/main.ts`
 
-**Gap.** Sources disagree: the comparison says built, the contract and known-flaws row say unwired. Code wins per AGENTS.md rank 2, but no person has run it. Caps Lock not offered; Windows behaviour unknown.
+**Gap.** macOS only, off by default. Caps Lock is not offered. What else is open is CAP-111 in audit/registers/capability-gaps.csv.
 
 **Acceptance criteria**
 
-1. With the setting on, press the shortcut in a text editor, speak; text is typed there.
-2. In a password field it refuses.
-3. Without Accessibility permission, the app asks and explains.
+1. With Quick Write on, hold the Dictate key in a text editor and speak; the words are typed there on release.
+2. In a password field or a terminal nothing is typed.
+3. Without Accessibility permission, Settings says so and opens System Settings.
 
-**Verification: not verified.** Conflicting sources; no run.
+**Verification: code inspected only.** No evidence record. One live run was reported on macOS on 2026-12-26: hold Right Control, words typed into TextEdit. Other journeys not seen running.
 
 ## CAP-voice-23 Read a reply aloud
 
@@ -1181,7 +1182,7 @@ Decisions this topic needs from the owner. Nothing here has been decided.
 - Whether VS Code gets dictation (the product matrix says a VS Code webview has no microphone) or stays absent.
 - Whether web and desktop get push-to-talk in live voice.
 - Whether to add workspace admin switches for voice and dictation.
-- Whether system-wide dictation on Desktop is a shipped feature (code says built, contract and known-flaws say unwired) and whether to add Windows and a Caps Lock key.
+- Whether system-wide dictation on Desktop, built on macOS and off by default, gets Windows and a Caps Lock key.
 - Whether voice limits are shown to paid users as meters or minutes, and what the mobile voice limit is when subscription sales resume.
 
 ## Could not establish
@@ -1190,7 +1191,7 @@ Decisions this topic needs from the owner. Nothing here has been decided.
 - Claude voice limits by plan, screen or camera sharing, background voice, translation, files in voice: not in the catalogue.
 - Whether the spoken path of web live voice and dictation works: the test microphone produced silence (W-10), so no person has seen a spoken turn work.
 - Whether web and desktop dictation and read aloud work in Local mode without sending audio or text to AGI Cloud: not established; only the CLI Local gate and mobile Local fallbacks were read.
-- Whether desktop system-wide dictation actually runs: sources conflict and no run exists.
+- Whether desktop system-wide dictation actually runs: no run is recorded.
 - Whether the ledger rows for CLI voice conversation (S48.x CLI done) describe a spoken conversation or only dictation.
 - Any behaviour on Windows desktop, Android, VS Code and Chrome beyond code reading; no person-run results for those apps.
 - Whether the live voice provider can be changed by catalog slot alone (voice_live slot exists; only managed providers are accepted).

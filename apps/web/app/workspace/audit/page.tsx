@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ConsolePage } from '@/features/workspace-console/components/ConsolePage';
 import { WorkspaceAuditSection } from '@/features/settings/sections/WorkspaceAuditSection';
+import { WorkspaceSupportAccess } from '@/features/workspace-console/components/WorkspaceSupportAccess';
 import { WorkspaceAuditStreaming } from '@/features/workspace-console/components/WorkspaceAuditStreaming';
 import { WorkspaceApiKeys } from '@/features/workspace-console/components/WorkspaceApiKeys';
 
@@ -19,6 +20,7 @@ export default function WorkspaceAuditPage() {
     >
       <div className="flex flex-col gap-6">
         <WorkspaceAuditSection />
+        <WorkspaceSupportAccess />
         <WorkspaceAuditStreaming />
         <WorkspaceApiKeys />
       </div>

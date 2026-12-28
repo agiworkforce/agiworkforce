@@ -2,6 +2,12 @@ import { EventEmitter } from 'node:events';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const roots = [{ id: 'root-1', path: '/work/project', name: 'project' }];
+const worktree = {
+  id: 'root-1::worktree-1',
+  path: '/worktrees/worktree-1/checkout',
+  name: 'project · retry fix',
+};
+const { stopDeveloperRuntime } = vi.hoisted(() => ({ stopDeveloperRuntime: vi.fn() }));
 
 vi.mock('node:child_process', async (importOriginal) => ({
   ...(await importOriginal<ChildProcessModule>()),
@@ -30,7 +36,7 @@ vi.mock('../runtime/developerSessionService', async (importOriginal) => ({
   readPendingApproval: vi.fn(),
   startDeveloperSession: vi.fn(),
   startRemoteDeveloperTurn: vi.fn(),
-  stopDeveloperRuntime: vi.fn(),
+  stopDeveloperRuntime,
 }));
 vi.mock('../runtime/shellService', async (importOriginal) => ({
   ...(await importOriginal<ShellServiceModule>()),
@@ -42,14 +48,16 @@ vi.mock('../runtime/workspaceStore', async (importOriginal) => ({
   WorktreeRootRefused: class WorktreeRootRefused extends Error {},
   admitWorktreeRoot: vi.fn(),
   forgetWorktreeRoot: vi.fn(),
-  getRoot: (id: string) => roots.find((root) => root.id === id),
+  getRoot: (id: string) => [...roots, worktree].find((root) => root.id === id),
   listRoots: () => roots,
+  worktreeRootIds: (id: string) => (id === 'root-1' ? [worktree.id] : []),
 }));
 
 import {
   noteDeveloperSessionEvent,
   readBackgroundActivity,
   spawnTrackedDeveloperRuntime,
+  stopBackgroundWork,
 } from '../runtime/backgroundActivity';
 
 type ChildProcessModule = typeof import('node:child_process');
@@ -104,5 +112,20 @@ describe('background activity working turns', () => {
 
     startRuntime();
     expect(workingTurns()).toBe(0);
+  });
+});
+
+describe('background activity in a worktree', () => {
+  it('lists an agent running in a worktree and stops it', () => {
+    spawnTrackedDeveloperRuntime('agi', ['app-server'], { cwd: worktree.path });
+    noteDeveloperSessionEvent(worktree.id, { type: 'turn-started', threadId: 't', turnId: 'w' });
+
+    expect(readBackgroundActivity().codingRuntimes).toContainEqual(
+      expect.objectContaining({ rootId: worktree.id, rootName: worktree.name, workingTurns: 1 }),
+    );
+
+    const left = stopBackgroundWork('coding-runtime', worktree.id).codingRuntimes;
+    expect(left.map(({ rootId }) => rootId)).not.toContain(worktree.id);
+    expect(stopDeveloperRuntime).toHaveBeenCalledExactlyOnceWith(worktree.id);
   });
 });

@@ -37,6 +37,7 @@ import {
   showOtherDevicesNotice,
   type OtherDevices,
 } from '@shared/components/OtherDevicesNotice';
+import { noteLogOutBegins, noteLogOutGivenUp } from '@shared/stores/session-over';
 import { closeFailedNotice, logOutOrOfferAgain } from '@shared/hooks/useLogOut';
 import { TimeoutPresets } from '@shared/lib/error-utils';
 import { addCsrfHeaders } from '@/lib/client/csrf';
@@ -111,6 +112,7 @@ function SessionsPanel() {
           request.is = 'unsent';
           const headers = { ...(await addCsrfHeaders()), ...stepUpHeaders };
           request.is = 'sent';
+          noteLogOutBegins(session.sessionId);
           const response = await fetch('/api/settings/sessions', {
             method: 'DELETE',
             headers,
@@ -134,7 +136,7 @@ function SessionsPanel() {
       if (unanswered) others = request.is === 'sent' ? 'unconfirmed' : 'still-in';
       if (others !== null && (await sessionHasEnded(session.sessionId))) {
         // This session can be over for a reason of its own, which says nothing about the others.
-        keepOtherDevicesNotice(others);
+        keepOtherDevicesNotice(others, session.sessionId);
         try {
           await leave();
         } catch (error) {
@@ -144,6 +146,7 @@ function SessionsPanel() {
         showOtherDevicesNotice(others);
         return;
       }
+      noteLogOutGivenUp();
       setLoggingOut(false);
       if (unanswered) throw err;
       if (!cancelled) setLogoutError(toUserMessage(err, 'Sign out failed.'));
@@ -284,15 +287,20 @@ export function SecuritySection({
     passwordFocus.current?.();
   }, []);
 
+  const savedTimeout = serverSettings ? resolveSessionTimeout(serverSettings) : null;
+  const savingTimeout = updateSettingsMutation.isPending;
   useEffect(() => {
-    if (serverSettings) {
-      securityForm.reset({
-        session_timeout: resolveSessionTimeout(serverSettings),
-      });
-    }
-    // securityForm is stable from useForm; only re-run when server data changes.
+    // While a choice is being saved the cached settings already hold it, and give it up again if
+    // the save fails: what the person chose stays theirs until then, and to try again after.
+    if (savedTimeout === null || savingTimeout) return;
+    const chosen = securityForm.getValues('session_timeout');
+    const isUnsaved =
+      chosen !== securityForm.formState.defaultValues?.session_timeout && chosen !== savedTimeout;
+    securityForm.reset({ session_timeout: savedTimeout });
+    if (isUnsaved) securityForm.setValue('session_timeout', chosen, { shouldDirty: true });
+    // securityForm is stable from useForm.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serverSettings]);
+  }, [savedTimeout, savingTimeout]);
 
   const handleSaveSecurity = useCallback(
     (data: SecuritySettingsFormData) => {

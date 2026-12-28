@@ -286,13 +286,22 @@ describe('render_pages', () => {
     });
 
     const history: Array<{ role: string; content: string; multimodal_content?: unknown[] }> = [
-      { ...message },
       { role: 'user', content: 'My own photo', multimodal_content: [{ type: 'image_url' }] },
+      { role: 'assistant', content: 'A nice one.' },
+      {
+        role: 'user',
+        content: `${RENDERED_PAGES_MESSAGE_PREFIX} My own photo again`,
+        multimodal_content: [{ type: 'image_url' }],
+      },
+      { role: 'assistant', content: '' },
+      { role: 'tool', content: '2 pages rendered' },
+      { ...message },
     ];
     dropStaleRenderedPages(history);
-    expect(history[0]?.multimodal_content).toBeUndefined();
-    expect(history[0]?.content).toBe(message.content);
-    expect(history[1]?.multimodal_content).toHaveLength(1);
+    expect(history[0]?.multimodal_content).toHaveLength(1);
+    expect(history[2]?.multimodal_content).toHaveLength(1);
+    expect(history[5]?.multimodal_content).toBeUndefined();
+    expect(history[5]?.content).toBe(message.content);
   });
 });
 

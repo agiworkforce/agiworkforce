@@ -44,7 +44,7 @@ describe('useSignOut', () => {
       aliveAtRelease.push([...sdk.state.alive]);
       return disable();
     });
-    await signOut({ redirectUrl: '/login' });
+    await signOut({ byPerson: true, redirectUrl: '/login' });
     expect(aliveAtRelease).toEqual([['session-1']]);
     expect(sdk.state.alive).toEqual([]);
     expect(mocks.resumeWebPush).not.toHaveBeenCalled();
@@ -55,7 +55,7 @@ describe('useSignOut', () => {
     mocks.disableWebPush.mockImplementation(() =>
       how === 'throws' ? Promise.reject(new Error('offline')) : new Promise(() => undefined),
     );
-    const signedOut = signOut({ redirectUrl: '/login' });
+    const signedOut = signOut({ byPerson: true, redirectUrl: '/login' });
     await vi.advanceTimersByTimeAsync(10_000);
     await signedOut;
     vi.useRealTimers();
@@ -64,12 +64,12 @@ describe('useSignOut', () => {
 
   it('puts the notifications back when the session is still alive', async () => {
     sdk.state.line = 'refused';
-    await expect(signOut({ redirectUrl: '/login' })).rejects.toThrow();
+    await expect(signOut({ byPerson: true, redirectUrl: '/login' })).rejects.toThrow();
     await vi.waitFor(() => expect(mocks.resumeWebPush).toHaveBeenCalledOnce());
   });
 
   it('leaves the registration alone when ending one named session', async () => {
-    await signOut({ sessionId: 'session-1', redirectUrl: '/login' });
+    await signOut({ byPerson: true, sessionId: 'session-1', redirectUrl: '/login' });
     expect(mocks.disableWebPush).not.toHaveBeenCalled();
     expect(sdk.state.alive).toEqual([]);
   });

@@ -4,6 +4,9 @@ import {
   MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH,
   MANAGED_CLOUD_CHAT_MAX_STORED_MESSAGE_LENGTH,
   ManagedCloudMessageMarkSchema,
+  RESEARCH_PLAN_CANCELLED_METADATA_KEY,
+  RESEARCH_PLAN_REPLACED_CODE,
+  ResearchPlanDecisionPatchSchema,
 } from '@agiworkforce/cloud-contracts';
 import { TERMINAL_AGENT_TASK_STATES } from '@agiworkforce/types';
 import { applyAssistantFenceEdit } from '@agiworkforce/unified-chat/assistant-fence-edits';
@@ -19,11 +22,13 @@ import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { scheduleArtifactIndexing } from '../lib/index-artifacts';
 import { SAVE_ASSISTANT_CONTENT_EDIT_SQL } from '@/lib/server/assistant-content-edits';
 import { retryLockConflict } from '@/lib/server/lock-conflict-retry';
+import { EXECUTOR_HELD_TASK_STATES } from '@/lib/services/cloud-agent-run-service';
 import {
   WorkPlanReviewPatchSchema,
   sameWorkPlanContent,
   UPDATE_WORK_PLAN_REVIEW_SQL,
 } from '../lib/work-plan-review';
+import { CANCEL_RESEARCH_PLAN_SQL } from '../lib/research-plan-decision';
 import {
   closeGapsLeftByDeletes,
   collectSubtree,
@@ -47,6 +52,7 @@ type RouteContext = { params: Promise<{ id: string; messageId: string }> };
 
 const PatchMessageSchema = z.union([
   WorkPlanReviewPatchSchema,
+  ResearchPlanDecisionPatchSchema,
   z
     .object({
       fenceEdit: z
@@ -134,6 +140,28 @@ async function handlePatchMessage(request: NextRequest, context: RouteContext) {
     ]);
     if (!saved) throw createError.conflict('The saved plan changed. Reopen it before deciding.');
     return NextResponse.json({ id: saved.id, review: saved.review });
+  }
+
+  if ('researchPlan' in patch) {
+    const [cancelled] = await db.query<{ research: Record<string, unknown> }>(
+      CANCEL_RESEARCH_PLAN_SQL,
+      [messageId, conversationId, userId, organizationId, [...EXECUTOR_HELD_TASK_STATES]],
+    );
+    if (cancelled) return NextResponse.json({ research: cancelled.research });
+    const [standing] = await db.query<{ research: Record<string, unknown>; cancelled: boolean }>(
+      `select metadata -> 'research' as research,
+              metadata ? '${RESEARCH_PLAN_CANCELLED_METADATA_KEY}' as cancelled
+         from web_messages
+        where id = $1 and conversation_id = $2 and deleted_at is null
+        limit 1`,
+      [messageId, conversationId],
+    );
+    if (standing?.cancelled) return NextResponse.json({ research: standing.research });
+    const decidedElsewhere = createError.conflict(
+      'This research plan was already started or replaced.',
+    );
+    decidedElsewhere.details = { reason: RESEARCH_PLAN_REPLACED_CODE };
+    throw decidedElsewhere;
   }
 
   if ('fenceEdit' in patch) {

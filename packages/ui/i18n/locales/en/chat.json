@@ -318,7 +318,10 @@
       "feedbackWaiting": "Feedback waiting to be sent",
       "removeScreenshot": "Remove screenshot",
       "planAndAbove": "{{plan}} and above"
-    }
+    },
+    "leftChatUnsent": "Your message was not sent because you left while its files were uploading. The words and files are back in the message box of that chat.",
+    "leftNewChatUnsent": "Your message was not sent because you left while its files were uploading. The words and files are back in the message box of a new chat.",
+    "openLeftChat": "Open"
   },
   "bubble": {
     "assistantSaid": "Assistant said:",
@@ -389,7 +392,8 @@
     "searching": "Searching the web",
     "sourceMany": "{{n}} sources",
     "sourceOne": "{{n}} source",
-    "synthesizing": "Writing report"
+    "synthesizing": "Writing report",
+    "planNotCancelled": "The plan could not be cancelled. Check your connection and try again."
   },
   "stats": {
     "billableTotal": "Billable total",
@@ -742,6 +746,8 @@
   },
   "followUps": {
     "sendNow": "Send now",
+    "notSent": "Not sent",
+    "putBack": "Put in the message box",
     "editing": "Editing",
     "attachAgain": "Attach again: {{files}}",
     "leftWaiting": "A queued message is still waiting in the chat you left. It is not sent until you open that chat again.",
@@ -924,6 +930,8 @@
     "copyLink": "Copy link",
     "copyMarkdown": "Copy as Markdown",
     "duplicate": "Duplicate",
+    "duplicated": "Chat duplicated",
+    "duplicateFailed": "Could not duplicate chat",
     "editInstructions": "Edit chat instructions",
     "export": "Export",
     "exportMarkdown": "Markdown",

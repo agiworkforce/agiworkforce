@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DropdownMenuItem } from '@agiworkforce/ui';
@@ -8,10 +8,15 @@ import { AccountFooter, AccountFooterProvider, useAccountFooter } from './Accoun
 type IdentityClientModule = typeof import('@/lib/identity/client');
 
 const feed = vi.hoisted(() => ({ unreadCount: 3, refresh: vi.fn() }));
+const session = vi.hoisted(() => ({
+  isLoaded: true,
+  isSignedIn: true,
+  userId: 'user-a' as string | null,
+}));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/lib/identity/client', async (importOriginal) => ({
   ...(await importOriginal<IdentityClientModule>()),
-  useSession: () => ({ isLoaded: true, isSignedIn: true, userId: 'user-a' }),
+  useSession: () => session,
 }));
 vi.mock('@/features/notifications/hooks/use-notification-feed', () => ({
   useNotificationFeed: () => ({
@@ -25,6 +30,7 @@ vi.mock('@/features/notifications/hooks/use-notification-feed', () => ({
 
 beforeEach(() => {
   feed.unreadCount = 0;
+  Object.assign(session, { isLoaded: true, isSignedIn: true, userId: 'user-a' });
 });
 
 const baseProps = {
@@ -49,6 +55,29 @@ describe('AccountFooter', () => {
 
     await user.click(trigger);
     expect(await screen.findByRole('menuitem', { name: 'Settings' })).toBeInTheDocument();
+  });
+
+  it('stays open while the sign-in client arrives and the message box asks for the focus', async () => {
+    const user = userEvent.setup();
+    Object.assign(session, { isLoaded: false, isSignedIn: false, userId: null });
+    const page = () => (
+      <>
+        <AccountFooter {...baseProps} />
+        <textarea aria-label="Message input" />
+      </>
+    );
+    const { rerender } = render(page());
+    const trigger = screen.getByRole('button', { name: /^Account menu/ });
+    await user.click(trigger);
+    const row = await screen.findByRole('menuitem', { name: 'Settings' });
+
+    Object.assign(session, { isLoaded: true, isSignedIn: true, userId: 'user-a' });
+    rerender(page());
+    act(() => screen.getByLabelText('Message input').focus());
+
+    expect(trigger).toBeInTheDocument();
+    expect(row).toBeInTheDocument();
+    expect(screen.getByRole('menu')).toContainElement(document.activeElement as HTMLElement);
   });
 
   it('says that something is new with a dot on the picture and in the name of the button', () => {

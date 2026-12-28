@@ -8,7 +8,7 @@ available_on: ["web", "desktop"]
 implementation: {web: "partial", desktop: "partial", mobile: "missing", cli: "missing", vscode: "missing", chrome: "n/a"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S87.34", "S87.35", "S87.36", "S87.37"]
-depends_on: ["surface:web", "surface:desktop", "mode:cloud", "plan:team", "plan:team_premium", "plan:enterprise", "table:legal_holds", "table:legal_hold_custodians", "table:support_access_grants", "table:support_access_events", "api:GET /api/settings/organization/legal-holds/[holdId]/export", "api:POST /api/settings/organization/legal-holds", "api:POST /api/admin/support-access", "SYS-subscriptions-entitlements-and-usage", "SYS-data-model-and-migrations", "SYS-security-and-privacy", "F087-09", "F087-10"]
+depends_on: ["surface:web", "surface:desktop", "mode:cloud", "plan:team", "plan:team_premium", "plan:enterprise", "table:legal_holds", "table:legal_hold_custodians", "table:support_access_grants", "table:support_access_events", "api:GET /api/settings/organization/legal-holds/[holdId]/export", "api:POST /api/settings/organization/legal-holds", "api:POST /api/admin/support-access", "api:GET /api/settings/organization/support-access", "SYS-subscriptions-entitlements-and-usage", "SYS-data-model-and-migrations", "SYS-security-and-privacy", "F087-09", "F087-10"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F087-12 Billing, compliance, legal holds and support access
 
-The Billing page shows plan, seats and enterprise contract and invoices, and links out for payment. Admins place and release legal holds and export held records with a custody trail. Platform support access uses two-operator approval and a hash-chained log, but workspace admins have no screen to approve or review it.
+The Billing page shows plan, seats and enterprise contract and invoices, and links out for payment. Admins place and release legal holds and export held records with a custody trail. Platform support access uses two-operator approval and a hash-chained log, and owners and admins review it under Workspace, Audit; they do not approve it.
 
 Area: [87. Enterprise administration screens](README.md). Requirement items: [S87.34](../../10-requirements/capabilities/087-enterprise-administration-screens.md#s8734), [S87.35](../../10-requirements/capabilities/087-enterprise-administration-screens.md#s8735), [S87.36](../../10-requirements/capabilities/087-enterprise-administration-screens.md#s8736), [S87.37](../../10-requirements/capabilities/087-enterprise-administration-screens.md#s8737).
 
@@ -62,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web: Workspace > Records > 'Billing' (/workspace/billing) and 'Data' (/workspace/data) (WorkspaceConsoleNav.tsx:126,138).
 - Desktop: [inferred] same hosted pages (doc: AGENTS.md section 5).
-- Support access: operator-only API /api/admin/support-access; no workspace page found.
+- Support access: Workspace > Records > 'Audit' (/workspace/audit), the list 'Support access', for owners and admins (WorkspaceSupportAccess.tsx). Operators ask and decide in the staff console, Accounts, 'Support access' (AccountLookupPanel.tsx).
 - Mobile, CLI, VS Code, Chrome: none found.
 
 **Before you start**
@@ -81,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 2. Open Data; name the hold, choose scope, give a reason, create.
 3. Use 'Export records' on a hold to download JSONL.
 4. Release a hold after the confirmation that names the consequence (WorkspaceDataControls.tsx:248-253).
-5. Operators handle support access outside the workspace UI.
+5. Read under Audit, 'Support access', what platform support asked for, was given and read. Operators ask and decide in the staff console.
 
 **What the person sees and gets**
 
@@ -106,8 +106,8 @@ From reading the code. Not a test result.
 - Legal holds: create (workspace, member; API also custodian), list, release, audit rows legal_hold_created; held rows are excluded inside every destructive SQL statement and account or workspace erasure refuses (legal-holds/route.ts:105-181; doc: docs/compliance/legal-hold-and-ediscovery.md).
 - Retention never deletes held data (retention-service.ts:204-275).
 - Export: per hold, filters resource types, custodians, from, to; audit row ediscovery_export (critical) before streaming; manifest and hash-chained custody record at the end; a failed export is recorded as failed (legal-holds/[holdId]/export/route.ts:61-170; ediscovery-export-service.ts:256,447).
-- Support access: scopes, purposes, request then second-operator approval, default 1 hour and maximum 8 hours, refusals and reads appended to a hash-chained log, nightly expiry sweep, trail verification (support-access-service.ts:13,58-59,478,598,943; vercel.json:98).
-- Owner and admin members can SELECT their workspace's grants and events by database row security (0229_support_access_grants.sql:163-190).
+- Support access: scopes, purposes, request then second-operator approval, default 1 hour and maximum 8 hours, requests, decisions and reads appended to a hash-chained log, nightly expiry sweep, trail verification by platform operators (support-access-service.ts:13,58-59,478,598,943; vercel.json:98).
+- Owner and admin members can SELECT their workspace's grants and events by database row security (0229_support_access_grants.sql:163-190), and read them page by page through GET /api/settings/organization/support-access: step, purpose, reason, data, times, without any operator, ticket or member id (listWorkspaceSupportAccess in support-access-service.ts).
 
 **Incomplete**
 
@@ -118,7 +118,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Support access has operator endpoints and database read rights for admins, but no workspace route or screen reads them (searched app, lib, features for support_access tables: only server modules).
+- Of the eight scopes a request can name, only background_jobs has a console page that reads with it (SUPPORT_ACCESS_SCOPES_WITH_A_PAGE in operator-console.ts).
 
 **Not available**
 
@@ -149,11 +149,10 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- Workspace admins should be able to see support access grants because the database already allows it [inferred].
+- Workspace admins can see every step of support access and its reason, and no operator's or member's id [inferred].
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Add a read-only 'Support access' panel using the existing row-security reads.
 - [proposed] Add a workspace approval step before an operator grant becomes active, if S87.35 requires approval.
 - [proposed] Add a custodian picker to the hold form.
 
@@ -270,8 +269,8 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Operator A requests; A tries to approve.
   - Expected: Refused; operator B approval writes expiry no later than 8 hours.
 - **Admin review of support access**
-  1. Look for any workspace screen listing grants.
-  - Expected: None exists today (gap).
+  1. As an operator ask for access to a workspace and deny it; as its owner open /workspace/audit.
+  - Expected: 'Support access' shows both steps with purpose, data, reason and time; a plain member is refused.
 
 **Where to look when it fails**
 
@@ -286,7 +285,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Workspace admins cannot approve, deny, revoke or review support access** Affects: Enterprise admins on all apps. Evidence: No workspace route or screen; DB read policy exists at 0229_support_access_grants.sql:163. Work needed: Add a workspace panel and, if required, an approval step
+- **Workspace admins cannot approve, deny or revoke support access** Affects: Enterprise admins on all apps. Evidence: the list under Workspace, Audit is read-only; only operators decide (admin/support-access/route.ts). Work needed: If required, an approval step
 - **Billing page does not manage payment method or plan change itself** Affects: Admins. Evidence: WorkspaceBillingSummary.tsx:149-165 links to Billing settings. Work needed: Read Billing settings and confirm or move controls
 - **Hold form lacks custodian scope** Affects: Admins with multi-person matters. Evidence: WorkspaceDataControls.tsx:386-387 vs legal-holds/route.ts:25. Work needed: Add custodian picker
 - **No general workspace content export; export is per hold** Affects: Compliance reviewers. Evidence: export route is under legal-holds/[holdId]. Work needed: Clarify or add a workspace export
@@ -309,6 +308,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - api:GET /api/settings/organization/legal-holds/[holdId]/export
 - api:POST /api/settings/organization/legal-holds
 - api:POST /api/admin/support-access
+- api:GET /api/settings/organization/support-access
 - SYS-subscriptions-entitlements-and-usage
 - SYS-data-model-and-migrations
 - SYS-security-and-privacy

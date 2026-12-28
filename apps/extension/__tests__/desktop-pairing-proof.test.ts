@@ -9,7 +9,10 @@ import {
   CONTEXT_HANDOFF_STORAGE_KEY,
   createSelectionContextHandoff,
 } from '../src/features/context-handoff';
-import { NATIVE_RECONNECT_MAX_DELAY_MS } from '../src/features/native-bridge/reconnect';
+import {
+  NATIVE_RECONNECT_MAX_ATTEMPTS,
+  NATIVE_RECONNECT_MAX_DELAY_MS,
+} from '../src/features/native-bridge/reconnect';
 
 type DesktopAnswer = Record<string, unknown> | null;
 
@@ -911,9 +914,145 @@ describe('work that needs Desktop while the connection is slow to make or fails'
   });
 });
 
-describe('what ends the wait for Desktop', () => {
-  const attemptsAfter = async (stop: () => Promise<unknown>): Promise<number> => {
+/** What the settings page does once Desktop took the code; here Desktop never answers after that. */
+async function pairingWhoseFirstAttemptsFail(): Promise<void> {
+  startFakeClock();
+  closeDesktop();
+  await startWorker();
+  harness.localStore['agi_paired_desktop'] = { ...PAIRED };
+  void dispatch({ type: 'RECONNECT_NATIVE' });
+  for (let gone = 0; gone < DESKTOP_AWAY_MS; gone += 1_000) await advanceFakeTime(1_000);
+}
+
+/** Chrome keeps local storage through a restart, and neither session storage nor every alarm. */
+async function browserRestarts(): Promise<void> {
+  clearStore(harness.sessionStore);
+  harness.alarms.clear();
+  await startWorker();
+}
+
+describe('a pairing whose first attempts all fail', () => {
+  const isConnected = async (): Promise<unknown> =>
+    (await dispatch({ type: 'GET_CONNECTION_STATUS' }))['nativeConnected'];
+
+  it('is connected within a minute once Desktop answers, with nobody pressing Reconnect', async () => {
+    await pairingWhoseFirstAttemptsFail();
+    const quickAttempts = harness.connectNative.mock.calls.length;
+    expect(quickAttempts).toBe(NATIVE_RECONNECT_MAX_ATTEMPTS);
+    for (let minute = 0; minute < 3; minute += 1) await minutePasses();
+    expect(harness.connectNative).toHaveBeenCalledTimes(quickAttempts);
+
+    openDesktop();
+    await minutePasses();
+    await settled(isPolling);
+
+    expect(isPolling()).toBe(true);
+    expect(await isConnected()).toBe(true);
+  });
+
+  it('is still waited for by a new worker, which starts no host while Desktop is closed', async () => {
+    await pairingWhoseFirstAttemptsFail();
+    const quickAttempts = harness.connectNative.mock.calls.length;
+
+    await startWorker();
+    for (let minute = 0; minute < 3; minute += 1) await minutePasses();
+
+    expect(harness.connectNative).toHaveBeenCalledTimes(quickAttempts);
+    expect(harness.alarms.has(MAINTENANCE_ALARM)).toBe(true);
+    openDesktop();
+    await minutePasses();
+    await settled(isPolling);
+    expect(isPolling()).toBe(true);
+  });
+
+  it('is taken up again after the browser restarts, first quickly and then by the minute', async () => {
+    await pairingWhoseFirstAttemptsFail();
+    harness.connectNative.mockClear();
+
+    await browserRestarts();
+    for (let gone = 0; gone < DESKTOP_AWAY_MS; gone += 1_000) await advanceFakeTime(1_000);
+    for (let minute = 0; minute < 3; minute += 1) await minutePasses();
+    expect(harness.connectNative).toHaveBeenCalledTimes(NATIVE_RECONNECT_MAX_ATTEMPTS);
+
+    openDesktop();
+    await minutePasses();
+    await settled(isPolling);
+    expect(isPolling()).toBe(true);
+  });
+
+  it('connects at once when Desktop is open as the browser starts', async () => {
+    await pairingWhoseFirstAttemptsFail();
+    openDesktop();
+
+    await browserRestarts();
+    await settled(isPolling);
+
+    expect(isPolling()).toBe(true);
+  });
+
+  it('is never said to be connected before Desktop has answered', async () => {
+    await pairingWhoseFirstAttemptsFail();
+
+    expect(await dispatch({ type: 'GET_CONNECTION_STATUS' })).toMatchObject({
+      nativeConnected: false,
+      connectionStatus: 'disconnected',
+    });
+    expect(harness.localStore['connectedToDesktop']).not.toBe(true);
+  });
+});
+
+describe('an unpair that could not be recorded, so the pairing was kept', () => {
+  const PENDING_KEY = 'agi_pending_desktop_revocation';
+
+  async function unpairThatIsKept(): Promise<void> {
     await pairedWorkerWithDesktopAway();
+    const write = chrome.storage.local.set;
+    chrome.storage.local.set = (async (items: Record<string, unknown>) => {
+      if (PENDING_KEY in items) throw new Error('The disk is full.');
+      await write(items);
+    }) as typeof write;
+    try {
+      const answer = await dispatch({ type: 'UNPAIR_NATIVE' });
+      expect(answer).toMatchObject({ success: false });
+      expect(answer['revocationOwed']).not.toBe(true);
+    } finally {
+      chrome.storage.local.set = write;
+    }
+    expect(harness.localStore['agi_paired_desktop']).toMatchObject({ token: PAIR_TOKEN });
+    openDesktop();
+    harness.connectNative.mockClear();
+  }
+
+  it('is not connected again by itself, also after the browser restarts', async () => {
+    await unpairThatIsKept();
+
+    for (let minute = 0; minute < 3; minute += 1) await minutePasses();
+    await browserRestarts();
+    for (let minute = 0; minute < 3; minute += 1) await minutePasses();
+
+    expect(harness.connectNative).not.toHaveBeenCalled();
+  });
+
+  it('is waited for again once the person asks for the connection', async () => {
+    await unpairThatIsKept();
+    closeDesktop();
+    void dispatch({ type: 'RECONNECT_NATIVE' });
+    for (let gone = 0; gone < DESKTOP_AWAY_MS; gone += 1_000) await advanceFakeTime(1_000);
+
+    openDesktop();
+    await minutePasses();
+    await settled(isPolling);
+
+    expect(isPolling()).toBe(true);
+  });
+});
+
+describe.each([
+  ['a Desktop that was connected before', pairedWorkerWithDesktopAway],
+  ['a Desktop that never answered yet', pairingWhoseFirstAttemptsFail],
+])('what ends the wait for %s', (_name, startWaiting) => {
+  const attemptsAfter = async (stop: () => Promise<unknown>): Promise<number> => {
+    await startWaiting();
     await stop();
     const before = harness.connectNative.mock.calls.length;
     openDesktop();

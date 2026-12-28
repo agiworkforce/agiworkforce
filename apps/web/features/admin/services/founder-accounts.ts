@@ -8,6 +8,7 @@ import { createError } from '@/lib/errors';
 import { BILLING_UPGRADES_OPEN_FLAG_KEY } from '@/lib/feature-flags/billing-upgrades';
 import { FLAG_ON_VARIANT } from '@/lib/feature-flags/flag-definition';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { readAccountPlans, type AccountPlan } from './account-plans';
 import {
   applyUsageLimitReset,
   listUsageLimitPromotions,
@@ -53,6 +54,9 @@ export interface FounderAccount {
   displayName: string | null;
   accountStatus: string | null;
   createdAt: string;
+  /** The plan the account is served as, or null when it could not be read. */
+  plan: AccountPlan | null;
+  /** The account's own subscription, which a member with a seat does not have. */
   planTier: string | null;
   subscriptionStatus: string | null;
   creditsAllocated: number | null;
@@ -120,7 +124,7 @@ export async function lookupFounderAccount(query: string): Promise<FounderAccoun
   );
   if (!profile) return null;
 
-  const [resets, ledger, counts, workspaces, upgradeOverride] = await Promise.all([
+  const [resets, ledger, counts, workspaces, upgradeOverride, plans] = await Promise.all([
     db.query<{
       id: string;
       promotion_id: string;
@@ -173,6 +177,7 @@ export async function lookupFounderAccount(query: string): Promise<FounderAccoun
           and (expires_at is null or expires_at > now())`,
       [profile.id, BILLING_UPGRADES_OPEN_FLAG_KEY],
     ),
+    readAccountPlans(db, [profile.id]),
   ]);
 
   const now = Date.now();
@@ -182,6 +187,7 @@ export async function lookupFounderAccount(query: string): Promise<FounderAccoun
     displayName: profile.display_name,
     accountStatus: profile.account_status,
     createdAt: new Date(profile.created_at).toISOString(),
+    plan: plans.get(profile.id) ?? null,
     planTier: profile.plan_tier,
     subscriptionStatus: profile.subscription_status,
     creditsAllocated:

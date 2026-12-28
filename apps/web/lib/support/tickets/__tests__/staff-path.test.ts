@@ -5,13 +5,13 @@ vi.mock('server-only', () => ({}));
 import { SUPPORT_DESK_VIEWS } from '@agiworkforce/cloud-contracts/support';
 
 import { DESK_VIEW_ORDER, DESK_VIEW_PREDICATES } from '../desk-views';
-import { canDeskTransition, waitingOnFor } from '../case-service';
+import { waitingOnFor } from '../case-service';
 import { decodeDeskCursor, encodeDeskCursor, InvalidDeskCursorError } from '../desk-store';
 
 /**
- * The staff path through the desk: every view is a predicate over stored columns, the
- * transitions a specialist may make, who owes the next message in each status, and the
- * inbox cursor. The behaviour against a database is in case-service.live.test.ts.
+ * The staff path through the desk: every view is a predicate over stored columns, who owes the
+ * next message in each status, and the inbox cursor. The behaviour against a database is in
+ * case-service.live.test.ts.
  */
 describe('desk views', () => {
   it('defines a predicate and an order for every view in the contract', () => {
@@ -35,15 +35,7 @@ describe('desk views', () => {
   });
 });
 
-describe('desk transitions', () => {
-  it('lets a specialist move a case anywhere but where it is, and reopen a finished one', () => {
-    expect(canDeskTransition('open', 'open')).toBe(false);
-    expect(canDeskTransition('closed', 'in_progress')).toBe(true);
-    expect(canDeskTransition('resolved', 'open')).toBe(true);
-    expect(canDeskTransition('in_progress', 'open')).toBe(false);
-    expect(canDeskTransition('awaiting_customer', 'resolved')).toBe(true);
-  });
-
+describe('who owes the next message', () => {
   it('knows who owes the next message in each status', () => {
     expect(waitingOnFor('open')).toBe('support');
     expect(waitingOnFor('in_progress')).toBe('support');

@@ -117,6 +117,46 @@ describe('useHostShortcuts', () => {
     expect(screen.getByTestId('host-screenshot').textContent).toBe('Screenshot to chat ⌘⇧2');
   });
 
+  it('names the key that pastes the last Quick Write text', async () => {
+    const state = preferences({ pasteLastShortcut: 'Control+Command+V' });
+    installHost({ readPreferences: () => Promise.resolve(state) });
+    render(<Harness />);
+
+    expect(await screen.findByTestId('host-pasteLast')).toHaveTextContent(
+      /^Paste the last Quick Write text \S+$/u,
+    );
+  });
+
+  // Regression: the sheet promised keys that did nothing, for it never read what the shell registered.
+  it('leaves out a chord that did not register, and keeps one an older shell says nothing about', async () => {
+    const state = preferences({ stopShortcut: 'CommandOrControl+Alt+.' });
+    installHost({
+      readPreferences: () =>
+        Promise.resolve({
+          ...state,
+          shortcutStatus: { quickAsk: 'taken', screenshot: 'registered' },
+        }),
+    });
+    render(<Harness />);
+
+    expect(await screen.findByTestId('host-screenshot')).toBeTruthy();
+    expect(screen.queryByTestId('host-quickAsk')).toBeNull();
+    expect(screen.getByTestId('host-stop').textContent).toBe('Stop agents ⌘⌥.');
+  });
+
+  it('follows a key that changed once the window is focused again', async () => {
+    let state = preferences();
+    installHost({ readPreferences: () => Promise.resolve(state) });
+    render(<Harness />);
+    await screen.findByTestId('host-quickAsk');
+
+    state = { ...state, shortcutStatus: { ...state.shortcutStatus, quickAsk: 'taken' } };
+    window.dispatchEvent(new Event('focus'));
+
+    await waitFor(() => expect(screen.queryByTestId('host-quickAsk')).toBeNull());
+    expect(screen.getByTestId('host-screenshot')).toBeTruthy();
+  });
+
   it('leaves out a global chord the user switched off rather than showing an empty key', async () => {
     installHost({});
     render(<Harness />);

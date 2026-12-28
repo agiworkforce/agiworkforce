@@ -24,7 +24,7 @@ The page after sign-in: a person writes the first message of a chat here and fin
   - Open the side panel
 - **Needs:** An account with current terms and a confirmed adult age, its plan and usage, its model choice and its chat list. The guest chat needs the feature switch guest.chat and a rate limit store.
 - **On a narrow window:** The list opens as a drawer below 900 px. Below 768 px the message box stands at the bottom edge under the greeting and the permission word becomes a shield icon.
-- **Sign-in:** Not always: the proxy lets this one address through, and `app/chat/layout.tsx` shows the guest chat while it is open; otherwise it sends the visitor to sign in.
+- **Sign-in:** Yes: the proxy and `app/chat/layout.tsx` check it.
 - **Also checked:** the account is not refused; the current terms are accepted; the person is confirmed as an adult.
 - **Title:** the name of the product
 - **Layouts:** `app/layout.tsx` > `app/chat/layout.tsx`
@@ -560,27 +560,29 @@ One conversation in the small window, with a way into the full chat.
 - **Page file:** [`apps/web/app/quick-ask/[sessionId]/page.tsx`](../../../apps/web/app/quick-ask/[sessionId]/page.tsx)
 - **Known:** Seen
 
-<a id="page-quick-ask-dictate"></a>
+<a id="page-quick-ask-write"></a>
 
-### `/quick-ask/dictate` Dictation bar
+### `/quick-ask/write` Quick Write panel
 
-The bar AGI Desktop shows over another app while a person dictates into it.
+The small window AGI Desktop on a Mac shows over another app while a person holds a key to dictate there, or asks for text to be written or changed.
 
 - **A person can:**
-  - Stop and type what was said
-  - Discard the recording
-- **Needs:** AGI Desktop. In a browser the page only says that the bar opens from Desktop, which is what was seen.
-- **On a narrow window:** A single line that fits the small window of the desktop app.
+  - See what is heard and how to finish
+  - Type a request
+  - Insert, copy or discard a longer text
+  - Try again after a failure
+- **Needs:** AGI Desktop on a Mac with Quick Write turned on, and a signed-in account. In a browser the page only says that it belongs to Desktop.
+- **On a narrow window:** The desktop app gives the window one of three sizes: a line, a line with a field, or a card.
 - **Sign-in:** Yes: the proxy and `app/quick-ask/layout.tsx` check it.
 - **Also checked:** the account is not refused; the current terms are accepted; the person is confirmed as an adult.
-- **Title:** "Dictation"
+- **Title:** "Quick Write"
 - **Layouts:** `app/layout.tsx` > `app/quick-ask/layout.tsx`
 - **Boundaries:** loading none; error `app/error.tsx`; not found `app/not-found.tsx`
-- **Built from:** [`DictationBar`](../../../apps/web/features/desktop-host/components/DictationBar.tsx)
+- **Built from:** [`QuickWritePanel`](../../../apps/web/features/desktop-host/components/QuickWritePanel.tsx)
 - **Rendered:** On the server
 - **Tests:** in a browser, signed out, by CI `signed-out-entry-pages.spec.ts`
-- **Page file:** [`apps/web/app/quick-ask/dictate/page.tsx`](../../../apps/web/app/quick-ask/dictate/page.tsx)
-- **Known:** Seen
+- **Page file:** [`apps/web/app/quick-ask/write/page.tsx`](../../../apps/web/app/quick-ask/write/page.tsx)
+- **Known:** Read
 
 <a id="page-share-token"></a>
 

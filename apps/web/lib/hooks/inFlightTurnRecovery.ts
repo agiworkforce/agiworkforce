@@ -2,6 +2,7 @@ import type { Message } from '@shared/stores/web-chat-store';
 import {
   CloudAgentRunSchema,
   MANAGED_CLOUD_AGENT_RUNS_BASE_PATH,
+  answeringRunOf,
   type CloudAgentRun,
 } from '@agiworkforce/cloud-contracts';
 import { TERMINAL_AGENT_TASK_STATES } from '@agiworkforce/types';
@@ -32,6 +33,35 @@ export function announceInFlightTurnSettled(conversationId: string): void {
 }
 
 /**
+ * Fired on window when the open chat was read again. The read can bring a question another tab
+ * asked, whose answer is still being written, so whoever follows answers asks after it.
+ */
+export const TRANSCRIPT_REREAD_EVENT = 'agi:transcript-reread';
+
+export function announceTranscriptReread(conversationId: string): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent<InFlightTurnSettledDetail>(TRANSCRIPT_REREAD_EVENT, {
+      detail: { conversationId },
+    }),
+  );
+}
+
+/**
+ * Fired on window when an earlier load of this page sent a message the chat does not hold. Its
+ * answer can be on its way all the same: a message that replaces an earlier turn is saved only
+ * once the answer begins.
+ */
+export const TURN_MAY_RUN_EVENT = 'agi:turn-may-run';
+
+export function announceTurnMayRun(conversationId: string): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent<InFlightTurnSettledDetail>(TURN_MAY_RUN_EVENT, { detail: { conversationId } }),
+  );
+}
+
+/**
  * How long an active run row may sit untouched before the client stops
  * believing it. The durable transport bounds its own silence at this deadline,
  * so a row quieter than that has no executor left to move it: the function
@@ -46,6 +76,19 @@ export interface InFlightTurnQuestion {
   messages: readonly Message[];
   isLoading: boolean;
   isTemporaryConversation: boolean;
+  /** Every row the page has of the chat, with the versions `messages` leaves out. */
+  rows?: readonly Message[];
+  /** The server refused a message here because a turn is running, whatever the page ends on. */
+  knownToRun?: boolean;
+}
+
+/** Whether a question names a run whose answer the page does not have: it is asked again, or was. */
+function waitsForNamedRun(rows: readonly Message[]): boolean {
+  const answered = new Set(rows.map((row) => row.metadata?.cloudAgentRun?.runId));
+  return rows.some((row) => {
+    const runId = row.role === 'user' ? answeringRunOf(row) : null;
+    return runId !== null && !answered.has(runId);
+  });
 }
 
 /**
@@ -86,10 +129,11 @@ export function shouldAskWhetherTurnIsRunning(question: InFlightTurnQuestion): b
   if (!question.conversationId) return false;
   if (question.isTemporaryConversation) return false;
   if (question.isLoading) return false;
+  if (question.knownToRun) return true;
   const last = question.messages[question.messages.length - 1];
   if (!last) return false;
   if (last.isStreaming) return false;
-  return last.role === 'user';
+  return last.role === 'user' || waitsForNamedRun(question.rows ?? question.messages);
 }
 
 /**
@@ -121,20 +165,58 @@ export function readInFlightTurnVerdict(
   return runs.some((run) => isAlive(run, stallDeadlineMs)) ? 'running' : 'stalled';
 }
 
+/** The runs the server lists for a chat, or null when it does not say. */
+async function readRunsOf(
+  conversationId: string,
+  init: RequestInit,
+  fetchImpl: typeof fetch,
+): Promise<{ runs: unknown[] } | null> {
+  const response = await fetchImpl(
+    `${MANAGED_CLOUD_AGENT_RUNS_BASE_PATH}?conversationId=${encodeURIComponent(conversationId)}`,
+    init,
+  );
+  if (!response.ok) return null;
+  const payload = (await response.json()) as { runs?: unknown[] } | null;
+  return Array.isArray(payload?.runs) ? { runs: payload.runs } : null;
+}
+
+/**
+ * Whether the server works on an answer in the chat now. A run that waits for the person has saved
+ * its question already, and a chat that cannot be asked about counts as idle.
+ */
+export async function isChatBeingAnswered(
+  conversationId: string,
+  getToken: () => Promise<string | null>,
+): Promise<boolean> {
+  try {
+    const token = await getToken();
+    if (!token) return false;
+    const listed = await readRunsOf(
+      conversationId,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(IN_FLIGHT_TURN_RECHECK_MS),
+      },
+      fetch,
+    );
+    return (listed?.runs ?? []).some((run) => {
+      const parsed = CloudAgentRunSchema.safeParse(run);
+      return parsed.success && parsed.data.conversationId === conversationId
+        ? isRunWorking(run as InFlightRunLiveness)
+        : false;
+    });
+  } catch {
+    return false;
+  }
+}
+
 export async function askWhetherTurnIsRunning(
   conversationId: string,
   signal: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<InFlightTurnRecovery> {
-  const response = await fetchImpl(
-    `${MANAGED_CLOUD_AGENT_RUNS_BASE_PATH}?conversationId=${encodeURIComponent(conversationId)}`,
-    {
-      signal,
-    },
-  );
-  if (!response.ok) return { verdict: 'idle', verified: false };
-  const payload = (await response.json()) as { runs?: unknown[] };
-  if (!Array.isArray(payload?.runs)) return { verdict: 'idle', verified: false };
+  const payload = await readRunsOf(conversationId, { signal }, fetchImpl);
+  if (!payload) return { verdict: 'idle', verified: false };
   const runs = payload.runs.filter(
     (run): run is InFlightRunLiveness =>
       typeof run === 'object' &&

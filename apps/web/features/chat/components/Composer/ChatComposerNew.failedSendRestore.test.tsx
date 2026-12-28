@@ -1,7 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatComposerNew, resetSendPendingFlagForTests } from './ChatComposerNew';
-import { parkUnsentDraft, useChatStore } from '@shared/stores/web-chat-store';
+import { useChatStore } from '@shared/stores/web-chat-store';
+import { parkUnsentDraft } from '@/features/chat/lib/parked-draft';
+import {
+  __resetUnsentQuestionsForTests,
+  takeUnsentQuestions,
+} from '@/features/chat/lib/unsent-questions';
+import { __resetComposerDraftStorageForTests, readPersistedDraft } from './composer-draft-storage';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
@@ -47,6 +53,10 @@ function makeFile(): File {
 }
 
 beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  __resetComposerDraftStorageForTests();
+  __resetUnsentQuestionsForTests();
   useChatStore.getState().reset();
   resetSendPendingFlagForTests();
 });
@@ -84,7 +94,7 @@ describe('WEB-CHAT-COMPOSER-NEW-WIPES-USER-MESSAGE-01', () => {
     expect(screen.getByText(ATTACHMENT_NAME)).toBeInTheDocument();
   });
 
-  it('holds a handback that live typing displaced, and gives it back when the composer empties', () => {
+  it('holds a handback that live typing displaced until the person asks for it', () => {
     const onSend = vi.fn();
     const { rerender } = render(
       <ChatComposerNew onSend={onSend} conversationId={CONVERSATION_ID} />,
@@ -97,9 +107,10 @@ describe('WEB-CHAT-COMPOSER-NEW-WIPES-USER-MESSAGE-01', () => {
     expect(input()).toHaveValue(TYPED_SINCE);
 
     fireEvent.change(input(), { target: { value: '' } });
+    expect(input()).toHaveValue('');
 
+    fireEvent.click(screen.getByRole('button', { name: /^Put in the message box/ }));
     expect(input()).toHaveValue(OUTGOING);
-    expect(screen.getByText(/couldn't send/i)).toBeInTheDocument();
   });
 
   it('does not resurrect a draft that belonged to the surface the user just left', () => {
@@ -111,6 +122,124 @@ describe('WEB-CHAT-COMPOSER-NEW-WIPES-USER-MESSAGE-01', () => {
     fireEvent.change(input(), { target: { value: '' } });
 
     expect(input()).toHaveValue('');
+  });
+});
+
+describe('words that wait while the next ones are being written', () => {
+  const chat = (isTemporary = false) => {
+    useChatStore.setState({
+      activeConversationId: CONVERSATION_ID,
+      conversations: [{ id: CONVERSATION_ID, isTemporary }] as never,
+    });
+  };
+  /** What a page loaded after this one finds: the draft, and the words it has to give back. */
+  const afterReload = () => {
+    __resetUnsentQuestionsForTests();
+    __resetComposerDraftStorageForTests();
+    return {
+      draft: readPersistedDraft(CONVERSATION_ID),
+      unsent: takeUnsentQuestions(CONVERSATION_ID, () => false).map(({ text }) => text),
+    };
+  };
+  const refuseWhileTyping = (...refused: string[]) => {
+    render(<ChatComposerNew onSend={vi.fn()} conversationId={CONVERSATION_ID} />);
+    fireEvent.change(input(), { target: { value: TYPED_SINCE } });
+    act(() => refused.forEach((words) => parkUnsentDraft(CONVERSATION_ID, words)));
+  };
+
+  it('are shown as not sent, and are there after a reload', () => {
+    chat();
+    refuseWhileTyping(OUTGOING);
+
+    expect(input()).toHaveValue(TYPED_SINCE);
+    expect(screen.getByTestId('unsent-waiting')).toHaveTextContent(`Not sent: ${OUTGOING}`);
+    expect(afterReload()).toEqual({ draft: TYPED_SINCE, unsent: [OUTGOING] });
+  });
+
+  it('come into the box under the new ones when asked for, and wait no longer', () => {
+    chat();
+    refuseWhileTyping(OUTGOING);
+
+    fireEvent.click(screen.getByRole('button', { name: `Put in the message box: ${OUTGOING}` }));
+
+    const both = `${TYPED_SINCE}\n\n${OUTGOING}`;
+    expect(input()).toHaveValue(both);
+    expect(screen.queryByTestId('unsent-waiting')).toBeNull();
+    expect(afterReload()).toEqual({ draft: both, unsent: [] });
+  });
+
+  it('stay in their row when the next message is sent, apart from what is typed then', () => {
+    chat();
+    const onSend = vi.fn();
+    render(<ChatComposerNew onSend={onSend} conversationId={CONVERSATION_ID} />);
+    fireEvent.change(input(), { target: { value: TYPED_SINCE } });
+    act(() => parkUnsentDraft(CONVERSATION_ID, OUTGOING));
+
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    expect(onSend.mock.calls[0]?.[0]).toBe(TYPED_SINCE);
+    expect(input()).toHaveValue('');
+    fireEvent.change(input(), { target: { value: 'And tea' } });
+
+    expect(input()).toHaveValue('And tea');
+    expect(screen.getByTestId('unsent-waiting')).toHaveTextContent(`Not sent: ${OUTGOING}`);
+    expect(afterReload()).toEqual({ draft: 'And tea', unsent: [OUTGOING] });
+  });
+
+  it('stay in their row when the box is emptied, and come into it when asked for', () => {
+    chat();
+    refuseWhileTyping(OUTGOING);
+
+    fireEvent.change(input(), { target: { value: '' } });
+    expect(input()).toHaveValue('');
+
+    fireEvent.click(screen.getByRole('button', { name: `Put in the message box: ${OUTGOING}` }));
+    expect(input()).toHaveValue(OUTGOING);
+    expect(screen.queryByTestId('unsent-waiting')).toBeNull();
+    expect(afterReload()).toEqual({ draft: OUTGOING, unsent: [] });
+  });
+
+  it('all wait when a second message is refused too', () => {
+    chat();
+    refuseWhileTyping(OUTGOING, 'and this one');
+
+    fireEvent.click(screen.getByRole('button', { name: /^Put in the message box/ }));
+
+    expect(input()).toHaveValue(`${TYPED_SINCE}\n\n${OUTGOING}\n\nand this one`);
+    expect(afterReload().unsent).toEqual([]);
+  });
+
+  it('stay stored for a chat that is not on screen', () => {
+    chat();
+    parkUnsentDraft(CONVERSATION_ID, OUTGOING);
+    expect(afterReload().unsent).toEqual([OUTGOING]);
+  });
+
+  it('leave nothing behind for a temporary chat', () => {
+    chat(true);
+    refuseWhileTyping(OUTGOING);
+
+    expect(screen.getByTestId('unsent-waiting')).toHaveTextContent(OUTGOING);
+    expect(JSON.stringify({ ...window.localStorage })).not.toContain(OUTGOING);
+  });
+
+  it('go with a chat that gets its id', () => {
+    chat();
+    refuseWhileTyping(OUTGOING);
+    act(() => useChatStore.getState().renameConversationId(CONVERSATION_ID, 'saved-id'));
+    expect(useChatStore.getState().deferredUnsentDraftsByConversation).toEqual({
+      'saved-id': OUTGOING,
+    });
+  });
+
+  it('are kept for a new chat as well', () => {
+    render(<ChatComposerNew onSend={vi.fn()} emptyState conversationId={null} />);
+    fireEvent.change(input(), { target: { value: TYPED_SINCE } });
+    act(() => parkUnsentDraft(null, OUTGOING));
+
+    expect(screen.getByTestId('unsent-waiting')).toHaveTextContent(OUTGOING);
+    __resetUnsentQuestionsForTests();
+    __resetComposerDraftStorageForTests();
+    expect(takeUnsentQuestions(null, () => false)).toMatchObject([{ text: OUTGOING }]);
   });
 });
 

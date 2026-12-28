@@ -21,15 +21,19 @@ files:
   - electron/dist/**
   - '!electron/dist/bin/**'
   - '!electron/dist/agi-input'
+  - '!electron/dist/agi-quick-write'
   - '!electron/dist/THIRD_PARTY_NOTICES.txt'
   - '!node_modules'
 
-# The macOS input helper is a separate Mach-O executable, so it must sit in
-# Contents/Resources rather than in the asar: electron-builder signs it there
-# with the app's identity and notarization covers it with the bundle.
+# The macOS input and Quick Write helpers are separate Mach-O executables, so
+# they must sit in Contents/Resources rather than in the asar: electron-builder
+# signs them there with the app's identity and notarization covers them with the
+# bundle.
 extraResources:
   - from: electron/dist/bin/${arch}/agi-input
     to: agi-input
+  - from: electron/dist/bin/${arch}/agi-quick-write
+    to: agi-quick-write
   - from: electron/dist/bin/${arch}/agi
     to: agi-cli/agi
   - from: electron/dist/THIRD_PARTY_NOTICES.txt

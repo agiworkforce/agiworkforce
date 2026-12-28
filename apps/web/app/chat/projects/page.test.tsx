@@ -312,3 +312,42 @@ describe('Projects page change that could not be saved', () => {
     expect(stored()?.updatedAt).toBe(changed);
   });
 });
+
+describe('Projects page keyboard place', () => {
+  const day = (n: number) => `2026-01-0${n}T00:00:00.000Z`;
+  const projects = [
+    { id: 'p-1', name: 'Alpha', createdAt: day(3), updatedAt: day(3) },
+    { id: 'p-2', name: 'Beta', createdAt: day(2), updatedAt: day(2) },
+  ];
+
+  it('goes to the next card, then to the search box, when cards leave a sorted list', async () => {
+    listState.projects = projects;
+    vi.mocked(webManagedCloudProjects.updateProject).mockReset().mockResolvedValue(projects[0]!);
+    const user = userEvent.setup();
+    const view = render(<ProjectsPage />);
+    await user.click(screen.getByTestId('projects-sort-btn'));
+    await user.click(screen.getByTestId('projects-sort-name'));
+
+    const archiveFirst = async () => {
+      screen.getAllByRole('button', { name: 'Project options' })[0]!.focus();
+      await user.keyboard('{Enter}');
+      (await screen.findByRole('menuitem', { name: 'Archive' })).focus();
+      await user.keyboard('{Enter}');
+    };
+    await archiveFirst();
+    listState.projects = [{ ...projects[0]!, isArchived: true }, projects[1]!];
+    view.rerender(<ProjectsPage />);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Project options' })),
+    );
+
+    await archiveFirst();
+    listState.projects = projects.map((project) => ({ ...project, isArchived: true }));
+    view.rerender(<ProjectsPage />);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('searchbox', { name: 'Search projects' }),
+      ),
+    );
+  });
+});

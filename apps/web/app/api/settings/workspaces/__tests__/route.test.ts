@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { createMemoryKeyValueStore, type KeyValueStore } from '@agiworkforce/key-value';
+type KeyValueModule = typeof import('@/lib/server/key-value');
+type CsrfModule = typeof import('@/lib/csrf');
 type ScanModule0 = typeof import('@/lib/services/active-workspace-service');
 type ScanModule1 = typeof import('@/features/workspaces/server/workspace-service');
 
@@ -22,7 +25,19 @@ vi.mock('@/features/workspaces/server/workspace-service', async (importOriginal)
   listAccountWorkspaces: mocks.list,
 }));
 
-import { GET } from '../route';
+const cache = vi.hoisted(() => ({ store: null as KeyValueStore | null }));
+vi.mock('@/lib/server/key-value', async (importOriginal) => ({
+  ...(await importOriginal<KeyValueModule>()),
+  getKeyValueStore: () => cache.store,
+}));
+vi.mock('@/lib/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfModule>()),
+  requireCsrfToken: vi.fn(async () => null),
+}));
+
+import { getCachedActiveOrganizationId } from '@/lib/server/request-context-cache';
+
+import { GET, PUT } from '../route';
 
 const workspace = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -43,6 +58,32 @@ beforeEach(() => {
 });
 
 describe('account workspace selection', () => {
+  it('is put in the cache once a switch is committed', async () => {
+    cache.store = createMemoryKeyValueStore();
+    const tx = {
+      query: vi.fn(async () => [{ organization_id: workspace.organizationId }]),
+      execute: vi.fn(async () => 1),
+    };
+    const transaction = vi.fn(async (run: (inner: typeof tx) => Promise<unknown>) => {
+      await run(tx);
+      await expect(getCachedActiveOrganizationId('user-test')).resolves.toBeUndefined();
+    });
+    mocks.scoped.mockResolvedValue({ db: { transaction }, userId: 'user-test' });
+
+    const response = await PUT(
+      new NextRequest('http://localhost/api/settings/workspaces', {
+        method: 'PUT',
+        body: JSON.stringify({ workspaceId: workspace.id }),
+      }),
+    );
+
+    expect(await response.json()).toMatchObject({ activeOrganizationId: workspace.organizationId });
+    expect(transaction).toHaveBeenCalledOnce();
+    await expect(getCachedActiveOrganizationId('user-test')).resolves.toBe(
+      workspace.organizationId,
+    );
+  });
+
   it('reports the selected organization while listing all account workspaces in personal scope', async () => {
     const request = new NextRequest('http://localhost/api/settings/workspaces', {
       headers: { Authorization: 'Bearer fixture-token' },

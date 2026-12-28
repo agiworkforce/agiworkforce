@@ -1,19 +1,34 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ModuleLibClientCsrf = typeof import('@/lib/client/csrf');
+type ModuleNavigation = typeof import('next/navigation');
+type ModuleReact = typeof import('react');
 import type {
   SupportDeskCaseDetail,
   SupportDeskInboxPage,
 } from '@agiworkforce/cloud-contracts/support';
 
-const navigation = vi.hoisted(() => ({ search: '', replace: vi.fn() }));
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: navigation.replace }),
-  usePathname: () => '/admin/support',
-  useSearchParams: () => new URLSearchParams(navigation.search),
-}));
+/** As Next does: the hook follows the address, whoever changed it and however. */
+const ADDRESS_CHANGED = 'test:address-changed';
+vi.mock('next/navigation', async (importOriginal) => {
+  const { useMemo, useSyncExternalStore } = await vi.importActual<ModuleReact>('react');
+  const subscribe = (changed: () => void) => {
+    window.addEventListener('popstate', changed);
+    window.addEventListener('test:address-changed', changed);
+    return () => {
+      window.removeEventListener('popstate', changed);
+      window.removeEventListener('test:address-changed', changed);
+    };
+  };
+  return {
+    ...(await importOriginal<ModuleNavigation>()),
+    useSearchParams: () => {
+      const search = useSyncExternalStore(subscribe, () => window.location.search);
+      return useMemo(() => new URLSearchParams(search), [search]);
+    },
+  };
+});
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
   ...(await importOriginal<ModuleLibClientCsrf>()),
   addCsrfHeaders: async (headers: Record<string, string>) => ({ ...headers, 'x-csrf-token': 't' }),
@@ -34,7 +49,14 @@ const ROW = {
   reference: 'AGI-20261213-ABCDEF12',
   conversationId: '5b4a4c1e-6f3b-4c0a-9f36-6b3e1f2a7c56',
   title: 'Charged twice',
-  customer: { userId: 'user_c', displayName: 'Casey', email: 'casey@example.com', plan: 'Premium' },
+  customer: {
+    userId: 'user_c',
+    displayName: 'Casey',
+    email: 'casey@example.com',
+    plan: 'Premium',
+    isSender: true,
+    senderEmail: null,
+  },
   productSurface: 'web',
   category: 'billing',
   priority: 'normal',
@@ -49,6 +71,7 @@ const ROW = {
   lastCustomerMessageAt: '2026-12-13T09:00:00.000Z',
   lastStaffMessageAt: null,
   lastCustomerMessagePreview: 'I was charged twice this month',
+  lastCustomerMessageVia: null,
   firstResponseDueAt: '2099-12-15T09:00:00.000Z',
   firstResponseAt: null,
   responseDueAt: '2099-12-15T09:00:00.000Z',
@@ -102,6 +125,7 @@ const DETAIL = {
     handler: 'human_requested',
     handlerChangedAt: null,
     resolution: null,
+    visitor: false,
     surface: 'web-app',
     createdAt: '2026-12-13T09:00:00.000Z',
     lastActivityAt: '2026-12-13T09:00:00.000Z',
@@ -159,9 +183,19 @@ function renderDesk() {
 
 let fetchMock: ReturnType<typeof vi.fn>;
 
+const openAt = (search: string) =>
+  window.history.replaceState(null, '', `/admin/support${search ? `?${search}` : ''}`);
+
 beforeEach(() => {
   window.sessionStorage.clear();
-  navigation.search = `case=${TICKET}`;
+  for (const how of ['pushState', 'replaceState'] as const) {
+    const original = window.history[how].bind(window.history);
+    vi.spyOn(window.history, how).mockImplementation((...args) => {
+      original(...args);
+      window.dispatchEvent(new Event(ADDRESS_CHANGED));
+    });
+  }
+  openAt(`case=${TICKET}`);
   fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url.startsWith('/api/support/staff/tickets?')) return json(INBOX);
     if (url === `/api/support/staff/tickets/${TICKET}`) return json(DETAIL);
@@ -204,6 +238,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('SupportDesk', () => {
@@ -329,6 +364,67 @@ describe('SupportDesk', () => {
       ),
     ).toBe(false);
   });
+
+  it.each([
+    ['open', ['Open', 'In progress', 'Awaiting customer', 'Resolved', 'Closed']],
+    ['in_progress', ['In progress', 'Awaiting customer', 'Resolved', 'Closed']],
+    ['awaiting_customer', ['In progress', 'Awaiting customer', 'Resolved', 'Closed']],
+    ['resolved', ['Open', 'In progress', 'Awaiting customer', 'Resolved', 'Closed']],
+  ])(
+    'offers a case that is %s only the statuses the server lets it take',
+    async (status, names) => {
+      const served = fetchMock.getMockImplementation() as (
+        url: string,
+        init?: RequestInit,
+      ) => Promise<Response>;
+      fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+        url === `/api/support/staff/tickets/${TICKET}`
+          ? json({ ...DETAIL, case: { ...DETAIL.case, status } })
+          : served(url, init),
+      );
+      renderDesk();
+      const list = await screen.findByLabelText('Status');
+      expect(
+        within(list)
+          .getAllByRole('option')
+          .map((option) => option.textContent),
+      ).toEqual(names);
+    },
+  );
+
+  it.each([
+    [
+      'the assistant holds',
+      'ai',
+      'in_progress',
+      /^The assistant stops answering, and the customer sees that their case is waiting/,
+    ],
+    ['a person holds', 'human', 'open', /^The customer sees that their case is waiting/],
+    ['is resolved', 'human', 'resolved', /The customer is not told\.$/],
+    ['waits for the customer', 'human', 'awaiting_customer', /The customer is not told\.$/],
+  ])(
+    'says what the customer is told when a case that %s loses its assignee',
+    async (_case, handler, status, said) => {
+      const served = fetchMock.getMockImplementation() as (
+        url: string,
+        init?: RequestInit,
+      ) => Promise<Response>;
+      fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+        url === `/api/support/staff/tickets/${TICKET}`
+          ? json({
+              ...DETAIL,
+              case: { ...DETAIL.case, status, assignee: DETAIL.assignableStaff[0] },
+              conversation: { ...DETAIL.conversation, handler },
+            })
+          : served(url, init),
+      );
+      renderDesk();
+      fireEvent.change(await screen.findByLabelText('Assignee'), { target: { value: '' } });
+      const question = await screen.findByRole('alertdialog');
+      expect(within(question).getByText(said)).toBeInTheDocument();
+    },
+  );
+
   it('marks a message that came through an emailed link', async () => {
     fetchMock.mockImplementation(async (url: string) => {
       if (url.startsWith('/api/support/staff/tickets?')) return json(INBOX);
@@ -342,6 +438,137 @@ describe('SupportDesk', () => {
     renderDesk();
     const thread = await screen.findByRole('log', { name: 'Conversation with the customer' });
     expect(await within(thread).findByText(/Sent from an email link/)).toBeTruthy();
+  });
+
+  describe('a recovery request somebody not signed in sent about an account', () => {
+    const words = 'Lost: the two-factor device';
+    const row = {
+      ...ROW,
+      title: 'Account recovery request',
+      escalationReason: 'recovery',
+      customer: { ...ROW.customer, isSender: false, senderEmail: 'stranger@example.com' },
+      lastCustomerMessagePreview: words,
+      lastCustomerMessageVia: 'signed_out',
+    };
+    const event = (id: string, eventType: string, detail: Record<string, unknown>) => ({
+      id,
+      actorKind: 'customer',
+      actor: null,
+      eventType,
+      detail,
+      createdAt: ROW.createdAt,
+    });
+    beforeEach(() => {
+      const served = fetchMock.getMockImplementation() as (
+        url: string,
+        init?: RequestInit,
+      ) => Promise<Response>;
+      fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+        if (url.startsWith('/api/support/staff/tickets?')) return json({ ...INBOX, cases: [row] });
+        if (url === `/api/support/staff/tickets/${TICKET}`) {
+          return json({
+            ...DETAIL,
+            case: { ...DETAIL.case, ...row },
+            conversation: { ...DETAIL.conversation, visitor: true },
+            messages: [{ ...DETAIL.messages[0], payload: { via: 'signed_out' }, body: words }],
+            nextAfter: 1,
+            events: [
+              event('e1', 'case_opened', {}),
+              event('e2', 'customer_replied', { via: 'access_link' }),
+            ],
+          });
+        }
+        return served(url, init);
+      });
+    });
+
+    it('never calls the words the customer’s, in the list, the thread or the history', async () => {
+      renderDesk();
+      const list = await screen.findByRole('region', { name: /All open cases/ });
+      expect(await within(list).findByText('About Casey')).toBeTruthy();
+      expect(within(list).getByText('stranger@example.com')).toBeTruthy();
+      expect(within(list).queryByText('casey@example.com')).toBeNull();
+      expect(within(list).getByText(/Sent while signed out, not verified/)).toBeTruthy();
+      expect(within(list).getByText(/^Someone not signed in wrote/)).toBeTruthy();
+      expect(within(list).queryByText(/Customer wrote/)).toBeNull();
+
+      const thread = await screen.findByRole('log', { name: 'Conversation with the customer' });
+      expect(within(thread).getByText(/Sent while signed out, not verified/)).toBeTruthy();
+      expect(within(thread).queryByText(/Customer,/)).toBeNull();
+
+      const history = screen.getByRole('region', { name: 'History' });
+      expect(
+        within(history)
+          .getAllByRole('listitem')
+          .map((item) => item.textContent),
+      ).toEqual([
+        expect.stringMatching(/^Case opened, Someone not signed in,/),
+        expect.stringMatching(/^Reply received, Someone not signed in,/),
+      ]);
+    });
+
+    it('keeps the sender and their address apart from the account it is about', async () => {
+      renderDesk();
+      const sender = await screen.findByRole('region', { name: 'Who sent this' });
+      expect(within(sender).getByText('Sent while signed out, not verified')).toBeTruthy();
+      expect(within(sender).getByText('stranger@example.com')).toBeTruthy();
+      const account = screen.getByRole('region', { name: 'Account this is about' });
+      expect(within(account).getByText('casey@example.com')).toBeTruthy();
+      expect(screen.queryByRole('region', { name: 'Customer' })).toBeNull();
+    });
+
+    it('does not say the customer wrote again when it was somebody else', async () => {
+      const served = fetchMock.getMockImplementation() as (
+        url: string,
+        init?: RequestInit,
+      ) => Promise<Response>;
+      fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+        url.endsWith('/replies')
+          ? json({ error: { message: 'x', details: { reason: 'unseen_customer_message' } } }, 409)
+          : served(url, init),
+      );
+      renderDesk();
+      fireEvent.change(await screen.findByLabelText('Reply to the customer'), {
+        target: { value: 'Send proof.' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
+      expect((await screen.findByRole('alert')).textContent).toMatch(
+        /^Someone not signed in wrote again/,
+      );
+    });
+  });
+
+  it.each([
+    'Duplicate charge',
+    "Refund requested for a plan payment (Charged twice). Customer's words: I was charged twice",
+    'The provider reported the refund for a plan payment as failed; the request is pending again and needs a person.',
+  ])('says what a case is about without naming who wrote it: %s', async (issue) => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.startsWith('/api/support/staff/tickets?')
+        ? json(INBOX)
+        : json({
+            ...DETAIL,
+            case: { ...DETAIL.case, handover: { ...DETAIL.case.handover, issue } },
+          }),
+    );
+    renderDesk();
+    const section = await screen.findByRole('region', { name: 'Assistant investigation' });
+    const heading = within(section).getByRole('heading', { name: 'What it is about' });
+    expect(heading.nextSibling?.textContent).toBe(issue);
+    expect(within(section).queryByText(/customer wrote/i)).toBeNull();
+  });
+
+  it('calls a visitor without an account a visitor', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.startsWith('/api/support/staff/tickets?')
+        ? json({ ...INBOX, cases: [{ ...ROW, customer: { ...ROW.customer, userId: null } }] })
+        : json({ ...DETAIL, conversation: { ...DETAIL.conversation, visitor: true } }),
+    );
+    renderDesk();
+    const thread = await screen.findByRole('log', { name: 'Conversation with the customer' });
+    expect(within(thread).getByText(/^Visitor,/)).toBeTruthy();
+    expect(await screen.findByText(/^Visitor wrote/)).toBeTruthy();
+    expect(screen.queryByText(/customer wrote/i)).toBeNull();
   });
 
   it('shows what the report behind a case carried, with its screenshot and the way back', async () => {
@@ -373,7 +600,7 @@ describe('SupportDesk', () => {
   });
 
   it('opens the reports pane on the one report a case links to', async () => {
-    navigation.search = `pane=feedback&report=${REPORT}`;
+    openAt(`pane=feedback&report=${REPORT}`);
     renderDesk();
     expect(await screen.findByRole('region', { name: 'Reports and feedback' })).toBeTruthy();
     await waitFor(() =>
@@ -383,8 +610,122 @@ describe('SupportDesk', () => {
     );
   });
 
+  describe('going back', () => {
+    const heading = () =>
+      screen.getByRole('region', { name: / cases$/ }).getAttribute('aria-label');
+    const rail = () => screen.getByRole('navigation', { name: 'Support views' });
+    const back = async () => {
+      const arrived = new Promise((resolve) =>
+        window.addEventListener('popstate', resolve, { once: true }),
+      );
+      act(() => window.history.back());
+      await act(async () => void (await arrived));
+    };
+
+    it('returns from a case to its list, and from a view to the one before', async () => {
+      openAt('');
+      renderDesk();
+      fireEvent.click(within(rail()).getByRole('button', { name: /^Resolved/ }));
+      expect(heading()).toBe('Resolved cases');
+      fireEvent.click(await screen.findByRole('button', { name: /AGI-20261213-ABCDEF12/ }));
+      await screen.findByRole('log', { name: 'Conversation with the customer' });
+
+      await back();
+      expect(screen.queryByRole('log')).toBeNull();
+      expect(heading()).toBe('Resolved cases');
+      await back();
+      expect(heading()).toBe('All open cases');
+    });
+
+    it('steps over filters, and adds nothing for a view that is already open', async () => {
+      openAt('');
+      renderDesk();
+      fireEvent.click(within(rail()).getByRole('button', { name: /^Closed/ }));
+      const entries = window.history.length;
+      fireEvent.click(within(rail()).getByRole('button', { name: /^Closed/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      fireEvent.change(screen.getByLabelText('Priority'), { target: { value: 'high' } });
+      expect(window.location.search).toBe('?view=closed&priority=high');
+      expect(window.history.length).toBe(entries);
+      await back();
+      expect(heading()).toBe('All open cases');
+    });
+  });
+
+  it('says a chosen view is loading instead of showing the cases of the one before', async () => {
+    openAt('');
+    let answer: (response: Response) => void = () => undefined;
+    const served = fetchMock.getMockImplementation() as (url: string) => Promise<Response>;
+    fetchMock.mockImplementation((url: string) =>
+      url.includes('view=closed')
+        ? new Promise<Response>((resolve) => {
+            answer = resolve;
+          })
+        : served(url),
+    );
+    renderDesk();
+    expect(await screen.findByText('AGI-20261213-ABCDEF12')).toBeTruthy();
+    const rail = screen.getByRole('navigation', { name: 'Support views' });
+    fireEvent.click(within(rail).getByRole('button', { name: /^Closed/ }));
+    expect(screen.getByText('Loading cases')).toBeTruthy();
+    expect(screen.queryByText('AGI-20261213-ABCDEF12')).toBeNull();
+    // The numbers beside the views stay while the list loads.
+    expect(within(rail).getByRole('button', { name: /^All open/ }).textContent).toBe('All open1');
+    await act(async () => answer(json({ ...INBOX, cases: [] })));
+    expect(await screen.findByText('Nothing in closed.')).toBeTruthy();
+  });
+
+  it('shows in History at once what this window changed', async () => {
+    const served = fetchMock.getMockImplementation() as (
+      url: string,
+      init?: RequestInit,
+    ) => Promise<Response>;
+    const changed = { ...DETAIL.case, priority: 'high', version: 4 };
+    let written = false;
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'PATCH') {
+        written = true;
+        return json({
+          case: changed,
+          conversation: DETAIL.conversation,
+          messages: [],
+          nextAfter: 0,
+          replayed: false,
+        });
+      }
+      if (written && url === `/api/support/staff/tickets/${TICKET}`) {
+        const event = {
+          id: 'e1',
+          actorKind: 'staff',
+          actor: { userId: 'user_support', displayName: 'Sam' },
+          eventType: 'priority_changed',
+          detail: {},
+          createdAt: ROW.createdAt,
+        };
+        return json({ ...DETAIL, case: changed, events: [event] });
+      }
+      return served(url, init);
+    });
+    renderDesk();
+    await screen.findByRole('log', { name: 'Conversation with the customer' });
+    fireEvent.change(screen.getByLabelText('Priority'), { target: { value: 'high' } });
+    const history = screen.getByRole('region', { name: 'History' });
+    expect(await within(history).findByText('Priority changed')).toBeTruthy();
+  });
+
+  it('goes back to waiting for the customer after a reply that resolved the case', async () => {
+    renderDesk();
+    const box = await screen.findByLabelText('Reply to the customer');
+    const then = screen.getByLabelText('After sending') as HTMLSelectElement;
+    fireEvent.change(box, { target: { value: 'All done.' } });
+    fireEvent.change(then, { target: { value: 'resolved' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
+    await waitFor(() => expect((box as HTMLTextAreaElement).value).toBe(''));
+    expect(then.value).toBe('awaiting_customer');
+  });
+
   it('offers every pane in the rail and in the narrow-screen view list', async () => {
-    navigation.search = '';
+    openAt('');
     renderDesk();
     const rail = screen.getByRole('navigation', { name: 'Support views' });
     const select = await screen.findByLabelText('View');

@@ -54,10 +54,13 @@ import type { MessageResearchState } from '@shared/stores/web-chat-store';
 import { AgiMark, useUiTranslation } from '@agiworkforce/ui';
 import { useBrowserReplyReadyPreference } from '../../hooks/use-browser-reply-ready-preference';
 import {
+  GUIDANCE_STEP_LABEL,
   RESEARCH_PLAN_AUTOSTART_SECONDS,
   RESEARCH_QUESTIONS_AUTOSKIP_SECONDS,
   isResearchGuidanceStep,
 } from '../../utils/research-plan';
+import { isCancelledResearchPlan } from '@agiworkforce/types';
+import { isResearchPlanAskedHere } from '../../lib/research-plan-decision';
 
 function formatElapsed(ms: number): string {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
@@ -81,8 +84,6 @@ const SUPERSEDED_PLAN_LABEL = 'Plan not started';
 const PLAN_CANCELLED_LABEL = 'Plan cancelled';
 const COMPACT_FAVICONS = 3;
 const START_AGAIN_LABEL = 'Start again';
-
-const GUIDANCE_STEP_LABEL = 'Your guidance';
 
 const DROPPED_STEP_LABEL = 'Not run';
 
@@ -491,6 +492,7 @@ export function ResearchActivity({
   const awaitingApproval = research.phase === 'awaiting_approval';
   const canRetry = Boolean(onRetry) && failed;
   const canResume = (Boolean(onRetry) || controllable) && (interrupted || paused) && !isStreaming;
+  const startsByItself = isResearchPlanAskedHere(messageId);
   const canDecide = Boolean(onPlanDecision) && awaitingApproval && !isStreaming && !supersededPlan;
   const asking = canDecide && (research.clarify?.length ?? 0) > 0;
   const showSteerInput = steerable && steerOpen;
@@ -504,11 +506,7 @@ export function ResearchActivity({
     sentGuidance !== null;
   const controlRows = showSteerInput || showSteerQueued || showResumeGuidance || showSteerUnread;
 
-  const neverStarted =
-    interrupted &&
-    steps.some((step) => step.type === 'search') &&
-    steps.every((step) => step.type !== 'search' || step.status === 'pending');
-  if (neverStarted) {
+  if (isCancelledResearchPlan(research)) {
     return (
       <p
         className="mb-3 flex items-center gap-3 text-sm text-[var(--chat-text-secondary)]"
@@ -645,7 +643,7 @@ export function ResearchActivity({
             questions={research.clarify ?? []}
             busy={isRetrying}
             autoSkipSeconds={RESEARCH_QUESTIONS_AUTOSKIP_SECONDS}
-            countdownActive
+            countdownActive={startsByItself}
             onAnswer={(guidance) =>
               onPlanDecision?.('answer', { ...researchSourceRequest(sources), answers: guidance })
             }
@@ -660,7 +658,7 @@ export function ResearchActivity({
             busy={isRetrying}
             costEstimate={costEstimate}
             autoStartSeconds={RESEARCH_PLAN_AUTOSTART_SECONDS}
-            autoStart
+            autoStart={startsByItself}
             sourcesEditor={sourcesEditor}
             onStart={(submission) =>
               onPlanDecision?.('start', {

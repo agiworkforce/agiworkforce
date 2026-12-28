@@ -41,7 +41,7 @@ revision: "f51d16e747"
 
 **Interim transcript.** While dictating, interim (partial) text appears before the recording ends.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Desktop partial
 - Feature: [F049-01 Dictate into the message box](../../20-features/049-dictation-transcription-and-recording/F049-01-dictate-into-the-message-box.md)
 - Competitor trace: CAP-voice-18
 
@@ -233,7 +233,7 @@ revision: "f51d16e747"
 
 **Spoken rewriting of selected text.** The user can select text and speak an instruction to rewrite it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F049-11 Spoken rewrite of selected text](../../20-features/049-dictation-transcription-and-recording/F049-11-spoken-rewrite-of-selected-text.md)
 - Competitor trace: CAP-voice-21
 

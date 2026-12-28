@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 The message box on the page of a new chat: write, send, stop, attach files, choose the model, use the tools menu. Queued messages, long pastes, dictation, picture and video modes are in `chat/composer-drafts-queue-and-files.md`.
 
@@ -110,6 +110,27 @@ First run: to confirm
 | 59 | Offline | Set up BROWSER-ONLINE | The arrow is dark again and "Kept while offline" is still there, not sent by itself | 5 s |
 | 60 | Refresh | Reload | "Kept while offline" is in the box again and nothing was sent | 10 s |
 | 61 | Refresh | Clear the message box | The box is empty | 1 s |
+| 62 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 63 | Loading | Type `QA long` | The words are in the box | 1 s |
+| 64 | Loading | Press Return | A sign of work under your message, and no line yet | 2 s |
+| 65 | Loading | Click the square ("Stop generation") at once, before the first line | The square goes and no line appears, also not after 20 seconds | 25 s |
+| 66 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 67 | Loading | Reload | "QA long" stands there without lines below it | 10 s |
+| 68 | Loading | Type `QA short` | The words are in the box | 1 s |
+| 69 | Loading | Press Return | "Short answer from the test model.", not that another answer is still running | 10 s |
+| 70 | Refresh | Open `http://localhost:3000/chat?q=QA%20short` | "QA short" is in the box, and `?q=` has gone from the address | 10 s |
+| 71 | Refresh | Press Return | The answer, and the address ends in a long code after `/chat/`, also when you press Return before `?q=` has gone | 10 s |
+| 72 | Repeated press | Open `http://localhost:3000/chat` | "What do you want to get done?" and the empty message box | 10 s |
+| 73 | Repeated press | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 74 | Repeated press | Type `QA echo left` | The words are in the box | 1 s |
+| 75 | Repeated press | Press Return | Your message at the right, and no answer yet | 1 s |
+| 76 | Repeated press | Click "New chat" at once, before the address ends in a long code | "What do you want to get done?" and the empty message box | 2 s |
+| 77 | Repeated press | Type `Kept in the new chat` | The words stay in the box, the address stays `/chat`, and the first chat does not come back by itself, also not after 20 seconds. It is in "Recents" | 25 s |
+| 78 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 79 | Repeated press | Click the first chat in "Recents" | "QA echo left" once, with its answer "left" | 15 s |
+| 80 | Refresh | Type `QA long` | The words are in the box | 1 s |
+| 81 | Refresh | Press Return | "QA long" stands in the chat | 1 s |
+| 82 | Refresh | Reload at once, before the first line | "QA long" stands there once, and its lines come by themselves or stand there already; no "Retry" and no error | 30 s |
 
 ### Pass
 
@@ -162,7 +183,7 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 16 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 17 | Loading | Drag `notes.txt` onto the message box | The card shows a turning ring until the upload is done; the arrow is greyed out or a press waits: "Your files are still uploading. Send once they finish." | 20 s |
+| 17 | Loading | Drag `notes.txt` onto the message box | The card shows a turning ring until the upload is done; the arrow is greyed out or a press waits: "Your files are still uploading. Send once they finish." When you send while they upload and open another chat, a notice says "Your message was not sent because you left while its files were uploading." with "Open", and the words and the files are back in the box they came from | 20 s |
 | 18 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 19 | Repeated press | Type `QA files` | The words are in the box | 1 s |
 | 20 | Repeated press | Rapid-click the arrow ("Send message") | One message with one "notes.txt", one numbered line in Terminal 1 | 20 s |
@@ -363,7 +384,7 @@ Small words at the end of a line, each in its state: "Checking" while the plan l
 | 46 | Session ends while idle | Set up SIGN-IN premium | A new chat, "Ask first" | 15 s |
 | 47 | Session ends mid-action | Type `Half a thought` | The words are in the box of the new chat | 1 s |
 | 48 | Session ends mid-action | Click the plus | The menu is open over the text | 2 s |
-| 49 | Session ends mid-action | Set up SESSION-END | The first tab loses your name and chats or shows a sign-in page, without "Your session ended. Sign in again to continue.", because you logged out yourself | 10 s |
+| 49 | Session ends mid-action | Set up SESSION-END | The first tab shows "You are logged out" for a moment or goes to a sign-in page at once, without "Your session ended. Sign in again to continue.", because you logged out yourself | 10 s |
 | 50 | Session ends mid-action | Set up SIGN-IN premium | A new chat with an empty message box and no open menu: logging out throws away words never sent in a new chat, while the draft of a saved chat would come back | 15 s |
 | 51 | Input limits | Resize the window to 390 by 844 | The row fits: no control lies over another, the effort and how AGI asks may be their icons alone, and the model name stays | 3 s |
 | 52 | Input limits | Click the plus | The whole menu is inside the window; the last line can be reached by scrolling | 2 s |

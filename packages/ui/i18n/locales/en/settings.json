@@ -440,10 +440,12 @@
     "workspaceMembership": "Workspace membership",
     "remoteControl": "Remote Control",
     "chromePairing": "Chrome",
+    "writeAnywhere": "Write anywhere",
     "runOnStartup": "Run on startup",
     "menuBar": "Menu bar",
     "keepAwake": "Keep computer awake",
-    "dictateElsewhere": "Dictate into the app you are using",
+    "askWhereToSave": "Ask where to save downloads",
+    "pauseUpdatesOnLowData": "Pause updates on low-data networks",
     "taskFinishedAlerts": "Task finished alerts",
     "approvalAlerts": "Approval alerts",
     "quickAskShortcut": "Quick Ask shortcut",
@@ -451,6 +453,8 @@
     "screenshotShortcut": "Screenshot to chat shortcut",
     "windowShortcut": "Window to chat shortcut",
     "voiceShortcut": "Voice shortcut",
+    "voiceNewChatShortcut": "Dictate new chat shortcut",
+    "pasteLastShortcut": "Paste last Quick Write shortcut",
     "stopAgentsShortcut": "Stop agents shortcut",
     "agentNotifications": "Agent notifications",
     "notificationSound": "Notification sound",
@@ -467,5 +471,49 @@
     "oldArchivedSessions": "Old archived sessions",
     "temporaryCommandFiles": "Temporary command files",
     "dataFolder": "Data folder"
+  },
+  "supportAccess": {
+    "title": "Support access",
+    "company": "{{company}} support",
+    "intro": "What {{company}} support asked for, was given and read in this workspace, newest first. Only its owners and admins see this list.",
+    "loading": "Loading support access…",
+    "failed": "Support access could not be loaded.",
+    "tryAgain": "Try again",
+    "empty": "No support access yet",
+    "emptyHint": "When {{company}} support asks to read data of this workspace, the request, its reason and every read appear here.",
+    "older": "Show older",
+    "loadingOlder": "Loading…",
+    "olderFailed": "Older entries could not be loaded.",
+    "steps": {
+      "requested": "{{company}} support asked for access",
+      "approved": "A second person at {{company}} support approved the access until {{time}}",
+      "denied": "{{company}} support turned the request down",
+      "withdrawn": "{{company}} support withdrew the request before it was approved",
+      "revoked": "{{company}} support ended the access early",
+      "expired": "The access ended by itself",
+      "accessed": "{{company}} support read data with this access",
+      "refused": "{{company}} support tried to read data without approved access and was refused"
+    },
+    "purpose": "Purpose: {{purpose}}",
+    "data": "Data: {{data}}",
+    "reason": "Reason: {{reason}}",
+    "entriesRead": "Entries read: {{number}}",
+    "purposes": {
+      "support": "Help with a problem",
+      "security": "Security investigation",
+      "abuse": "Abuse investigation",
+      "legal": "Legal duty",
+      "customer_consent": "A member's consent"
+    },
+    "scopes": {
+      "conversations": "Chats",
+      "files": "Files",
+      "projects": "Projects",
+      "connectors": "Connectors",
+      "billing": "Billing",
+      "audit_logs": "Audit trail",
+      "workspace_settings": "Workspace settings",
+      "background_jobs": "Background jobs"
+    }
   }
 }

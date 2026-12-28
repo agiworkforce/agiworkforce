@@ -88,6 +88,8 @@ function workerConnection(options: {
     NATIVE_CONNECT_MAX_WAIT_MS: 50,
     activePairedBrowserCommand: null,
     resetNativeReconnectState: vi.fn(),
+    DESKTOP_PAIRED_KEY: 'connectedToDesktop',
+    storageUtils: { removeItem: vi.fn(async () => undefined) },
     nativeSessionSecret: 'secret',
     _bgCtx: { nativeHandshakeInFlight: true },
     rejectPendingNativeRequests: vi.fn(),
@@ -252,6 +254,7 @@ describe('triggerManualReconnect status response (service worker)', () => {
       'The AGI Desktop connection was replaced.',
     );
     expect(test.dependencies.connectToNativeHost).toHaveBeenCalledTimes(1);
+    expect(test.dependencies.storageUtils.removeItem).toHaveBeenCalledWith('connectedToDesktop');
     expect(test.runtimeMessages[0]).toMatchObject({ status: 'connecting', connected: false });
   });
 
@@ -284,13 +287,13 @@ describe('end-to-end reconnection simulation', () => {
   });
 });
 
-describe('the worker connects to AGI Desktop only once pairing has succeeded', () => {
+describe('the worker connects to AGI Desktop only while it holds a pairing', () => {
   const background = readFileSync(
     join(dirname(fileURLToPath(import.meta.url)), '../src/background.ts'),
     'utf8',
   );
 
-  it('gates the start-up connect on the persisted pairing flag', () => {
+  it('gates the start-up connect on the stored pairing', () => {
     const initialize = background.slice(
       background.indexOf('function initialize(): void {'),
       background.indexOf('function handleManagedChatKeepalivePort('),
@@ -301,7 +304,10 @@ describe('the worker connects to AGI Desktop only once pairing has succeeded', (
       /async function resumeDesktopConnection\(\)[\s\S]*?if \(!\(await shouldAutoConnectToDesktop\(\)\)[\s\S]*?return false;\s*connectToNativeHost\(\);/,
     );
     expect(background).toMatch(
-      /async function shouldAutoConnectToDesktop\(\)[\s\S]*?storageUtils\.getItem<boolean>\(DESKTOP_PAIRED_KEY, false\)\)? === true/,
+      /async function shouldAutoConnectToDesktop\(\)[^}]*?return holdsDesktopPairing\(\);\s*\}/,
+    );
+    expect(background).toMatch(
+      /async function holdsDesktopPairing\(\)[^}]*?DESKTOP_PAIRED_KEY\)\) !== false &&\s*\(await readDesktopPairToken\(\)\) !== null/,
     );
     const autoConnect = background.slice(
       background.indexOf('async function shouldAutoConnectToDesktop()'),
@@ -309,7 +315,7 @@ describe('the worker connects to AGI Desktop only once pairing has succeeded', (
     );
     expect(autoConnect.indexOf('await revokeMismatchedDesktopPairing()')).toBeGreaterThanOrEqual(0);
     expect(autoConnect.indexOf('await revokeMismatchedDesktopPairing()')).toBeLessThan(
-      autoConnect.indexOf('storageUtils.getItem<boolean>(DESKTOP_PAIRED_KEY, false)'),
+      autoConnect.indexOf('return holdsDesktopPairing()'),
     );
     expect(initialize).toMatch(
       /watchSyncHostSession\(\(\) => \{\s*void reconcileAccountOwnedTools\(\);/,

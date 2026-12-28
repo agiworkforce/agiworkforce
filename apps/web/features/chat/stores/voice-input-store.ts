@@ -5,6 +5,10 @@ import {
   getRoutingSlotModel,
   type ManagedQuotaBlockPresentation,
 } from '@agiworkforce/types';
+import {
+  TRANSCRIPTION_KEYWORDS_FIELD,
+  TRANSCRIPTION_MAX_KEYWORDS,
+} from '@agiworkforce/cloud-contracts';
 import { isSupportedLanguage } from '@agiworkforce/i18n';
 import type { RequestAuthority } from '@/lib/identity/request-authority';
 import { payloadCeilingBytes } from '@/lib/payload-ceiling';
@@ -49,6 +53,8 @@ export interface VoiceInputState {
   captureStream: MediaStream | null;
   canRetryTranscription: boolean;
   allowanceRefusal: AllowanceRefusal | null;
+  /** The system or the browser does not let this page use a microphone. */
+  microphoneRefused: boolean;
   /**
    * The recording reached the most one request can carry. The owner stops it
    * and transcribes what was captured; nothing past the cap is kept.
@@ -57,7 +63,8 @@ export interface VoiceInputState {
 }
 
 interface VoiceInputActions {
-  startListening: (owner: RequestAuthority) => Promise<void>;
+  /** `keywords` are names and terms the transcription should expect to hear. */
+  startListening: (owner: RequestAuthority, keywords?: readonly string[]) => Promise<void>;
   stopListening: (owner: RequestAuthority) => Promise<void>;
   cancelListening: (owner?: RequestAuthority) => void;
   clearTranscript: (owner: RequestAuthority) => void;
@@ -77,6 +84,7 @@ interface RuntimeRefs {
   failedRecording: Blob | null;
   owner: RequestAuthority | null;
   language: string;
+  keywords: readonly string[];
 }
 
 const rt: RuntimeRefs = {
@@ -89,6 +97,7 @@ const rt: RuntimeRefs = {
   failedRecording: null,
   owner: null,
   language: DEFAULT_LANGUAGE,
+  keywords: [],
 };
 
 /**
@@ -264,6 +273,9 @@ async function transcribeViaServer(
   form.append('model', CLOUD_TRANSCRIPTION_MODEL);
   const providerLanguage = toProviderLanguage(language);
   if (providerLanguage) form.append('language', providerLanguage);
+  for (const keyword of rt.keywords.slice(0, TRANSCRIPTION_MAX_KEYWORDS)) {
+    form.append(TRANSCRIPTION_KEYWORDS_FIELD, keyword);
+  }
 
   const response = await owner.fetch(TRANSCRIBE_ENDPOINT, {
     method: 'POST',
@@ -293,15 +305,20 @@ export const useVoiceInputStore = create<VoiceInputState & VoiceInputActions>()(
       captureStream: null,
       canRetryTranscription: false,
       allowanceRefusal: null,
+      microphoneRefused: false,
       recordingLimitReached: false,
 
-      startListening: async (owner) => {
+      startListening: async (owner, keywords = []) => {
         if (!owner.isCurrent()) return;
         if (rt.owner === owner && get().mode !== 'idle') return;
+        // An owner whose words are written down has nothing left here to cancel, and
+        // may still be at work with them.
+        if (get().mode === 'idle') rt.owner = null;
         get().cancelListening();
         rt.owner = owner;
         owner.signal.addEventListener('abort', () => get().cancelListening(owner), { once: true });
         rt.language = get().language;
+        rt.keywords = keywords;
         const generation = ++rt.generation;
         const { microphoneId } = get();
         rt.failedRecording = null;
@@ -312,6 +329,7 @@ export const useVoiceInputStore = create<VoiceInputState & VoiceInputActions>()(
           transcript: '',
           canRetryTranscription: false,
           allowanceRefusal: null,
+          microphoneRefused: false,
           recordingLimitReached: false,
         });
 
@@ -375,7 +393,12 @@ export const useVoiceInputStore = create<VoiceInputState & VoiceInputActions>()(
           rt.mediaStream?.getTracks()?.forEach((t) => t.stop());
           rt.mediaStream = null;
           rt.mediaRecorder = null;
-          set({ mode: 'error', error: buildMediaError(err), captureStream: null });
+          set({
+            mode: 'error',
+            error: buildMediaError(err),
+            microphoneRefused: isMicrophoneRefusal(err),
+            captureStream: null,
+          });
         }
       },
 
@@ -397,10 +420,13 @@ export const useVoiceInputStore = create<VoiceInputState & VoiceInputActions>()(
 
         set({ mode: 'transcribing', captureStream: null });
 
-        await new Promise<void>((resolve) => {
-          rt.stopResolve = resolve;
-          rt.mediaRecorder!.stop();
-        });
+        // A recorder ends by itself when its microphone is unplugged.
+        if (rt.mediaRecorder.state !== 'inactive') {
+          await new Promise<void>((resolve) => {
+            rt.stopResolve = resolve;
+            rt.mediaRecorder!.stop();
+          });
+        }
         if (generation !== rt.generation || rt.owner !== owner || !owner.isCurrent()) return;
 
         rt.mediaStream?.getTracks().forEach((t) => t.stop());
@@ -504,12 +530,21 @@ export const useVoiceInputStore = create<VoiceInputState & VoiceInputActions>()(
   ),
 );
 
+function mediaErrorName(err: unknown): string {
+  return typeof err === 'object' &&
+    err !== null &&
+    typeof (err as { name?: unknown }).name === 'string'
+    ? (err as { name: string }).name
+    : '';
+}
+
+export function isMicrophoneRefusal(err: unknown): boolean {
+  return ['NotAllowedError', 'PermissionDeniedError'].includes(mediaErrorName(err));
+}
+
 function buildMediaError(err: unknown): string {
-  const name =
-    typeof err === 'object' && err !== null && typeof (err as { name?: unknown }).name === 'string'
-      ? (err as { name: string }).name
-      : '';
-  if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+  const name = mediaErrorName(err);
+  if (isMicrophoneRefusal(err)) {
     return 'Microphone permission denied. Please allow access in your browser settings.';
   }
   if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
@@ -525,4 +560,13 @@ function buildMediaError(err: unknown): string {
     return 'This browser blocked microphone access. Check the site permissions and try again.';
   }
   return 'Could not start the microphone. Check your device and browser permissions, then try again.';
+}
+
+// The desktop app has several windows on one account, and language and microphone
+// are chosen in only one of them. A window that kept its own old copy would also
+// write it back over the new choice.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORE_NAME) void useVoiceInputStore.persist.rehydrate();
+  });
 }

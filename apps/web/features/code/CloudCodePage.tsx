@@ -90,6 +90,7 @@ import { attendServerTurn, leaveServerTurn } from '@shared/lib/server-turns';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { useModelStore } from '@shared/stores/model-store';
 import { getModelMetadata } from '@shared/config/llm';
+import { createChangedRows } from '@/lib/client/changed-rows';
 import { offlineErrorMessage, toUserMessage } from '@/lib/user-error-message';
 import { NotebookPanel } from '@/features/notebook/NotebookPanel';
 import { useNotebookWorkspace } from '@/features/notebook/hooks/useNotebookWorkspace';
@@ -520,6 +521,9 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     [resetSelectionWork],
   );
   const renderedSelectionRevision = selectionRevision.current;
+  const [changedSessions] = useState(
+    () => pane?.changedSessions ?? createChangedRows<CloudCodeSession>(),
+  );
   const captureView = useCallback(
     (includeDraft = false) => {
       const accountCurrent = capture();
@@ -531,6 +535,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       const isCurrent = () =>
         isSelected() && (!includeDraft || draftAtStart === draftRevision.current);
       return {
+        askedAt: changedSessions.mark(),
         accountCurrent,
         isCurrent,
         isSelected,
@@ -547,7 +552,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         },
       };
     },
-    [capture, renderedSelectionRevision, sessionId, setSelectedId],
+    [capture, changedSessions, renderedSelectionRevision, sessionId, setSelectedId],
   );
   const captureViewRef = useRef(captureView);
   captureViewRef.current = captureView;
@@ -652,19 +657,31 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     setCommitNotice(null);
   }, [sessionId, setSelectedId]);
 
+  const placeSession = useCallback((next: CloudCodeSession) => {
+    setSessions((current) => {
+      const exists = current.some((session) => session.id === next.id);
+      const updated = exists
+        ? current.map((session) => (session.id === next.id ? next : session))
+        : [next, ...current];
+      return updated.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    });
+  }, []);
+
   const replaceSession = useCallback(
-    (next: CloudCodeSession, owner: ReturnType<typeof captureView>) => {
+    (
+      answered: CloudCodeSession,
+      owner: ReturnType<typeof captureView>,
+      isChange = false,
+      askedAt = owner.askedAt,
+    ) => {
       if (!owner.accountCurrent()) return;
-      setSessions((current) => {
-        const exists = current.some((session) => session.id === next.id);
-        const updated = exists
-          ? current.map((session) => (session.id === next.id ? next : session))
-          : [next, ...current];
-        return updated.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-      });
+      const next = isChange
+        ? changedSessions.answer(answered, askedAt)
+        : changedSessions.read(answered, askedAt);
+      placeSession(next);
       if (owner.isCurrent()) paneRef.current?.onSessionChange(next);
     },
-    [],
+    [changedSessions, placeSession],
   );
 
   const loadChanges = useCallback(
@@ -697,6 +714,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       if (status !== statusFilterRef.current) return;
       const accountCurrent = capture();
       const request = ++listRevision.current;
+      const askedAt = changedSessions.mark();
       const current = () =>
         accountCurrent() &&
         !signal?.aborted &&
@@ -710,15 +728,15 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         if (!current()) return;
         setAvailability(body.availability);
         setRuntimes(body.runtimes);
+        const listed = body.sessions.map((session) => changedSessions.read(session, askedAt));
         // A session opened by its URL can sit outside the listed filter (archived, closed, past
         // the page); dropping it here would turn the open session back into the start screen.
         setSessions((current) => {
           const opened = current.find(
             (session) =>
-              session.id === selectionRef.current &&
-              !body.sessions.some((listed) => listed.id === session.id),
+              session.id === selectionRef.current && !listed.some(({ id }) => id === session.id),
           );
-          return opened ? [opened, ...body.sessions] : body.sessions;
+          return opened ? [opened, ...listed] : listed;
         });
         setDraft((current) => ({
           ...current,
@@ -735,7 +753,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         if (current()) setPageLoading(false);
       }
     },
-    [api, capture],
+    [api, capture, changedSessions],
   );
 
   useEffect(() => {
@@ -829,6 +847,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     const read = async (initial: boolean) => {
       try {
         if (!initial && turnRunningRef.current) return;
+        const askedAt = changedSessions.mark();
         const body = await api.get(selectedId, controller.signal);
         if (!current()) return;
         const latest = body.turns.at(-1);
@@ -845,7 +864,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
             cancelRequestedAt: active.cancelRequestedAt,
           },
         );
-        replaceSession(body.session, owner);
+        replaceSession(body.session, owner, false, askedAt);
         setEntries(body.terminalEntries);
         setTruncatedSessionId(body.turnsTruncated === true ? body.session.id : null);
         // Merge rather than replace: this read races the turn running in this
@@ -894,7 +913,15 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       controller.abort();
       clearTimeout(timer);
     };
-  }, [api, captureView, replaceSession, selectedBackgroundTurn, selectedId, setSelectedId]);
+  }, [
+    api,
+    captureView,
+    changedSessions,
+    replaceSession,
+    selectedBackgroundTurn,
+    selectedId,
+    setSelectedId,
+  ]);
 
   // Approvals outlive the tab that created them (the backend persists them with a
   // 30-minute expiry), so a reload or a session switch has to re-read them or a
@@ -1516,8 +1543,9 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
           );
         if (!owner.isCurrent()) return null;
         try {
+          const askedAt = changedSessions.mark();
           const detail = await api.get(current.id);
-          replaceSession(detail.session, owner);
+          replaceSession(detail.session, owner, false, askedAt);
           if (!owner.isCurrent()) return null;
           current = detail.session;
         } catch {
@@ -1526,7 +1554,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       }
       return owner.isCurrent() ? current : null;
     },
-    [api, replaceSession],
+    [api, changedSessions, replaceSession],
   );
 
   const shellStopFor = useCallback(
@@ -1590,9 +1618,10 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
           if (!identity.isCurrent()) return;
           toast.error(friendlyError(cause), options);
           if (!owner.isCurrent()) return;
+          const askedAt = changedSessions.mark();
           const saved = await api.get(session.id).catch(() => null);
           if (!saved) return;
-          replaceSession(saved.session, owner);
+          replaceSession(saved.session, owner, false, askedAt);
           if (owner.isCurrent() && saved.turns.length === 0) setTask(text);
         },
       );
@@ -1601,6 +1630,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     [
       api,
       backgroundApi,
+      changedSessions,
       guardedRouter,
       loadSessions,
       replaceSession,
@@ -2057,13 +2087,23 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     if (!session || !next || next === session.title) return;
     const owner = captureView();
     if (!owner.isCurrent()) return;
+    const showTitle = (title: string) =>
+      setSessions((current) =>
+        current.map((entry) => (entry.id === session.id ? { ...entry, title } : entry)),
+      );
+    const sent = changedSessions.send(session.id, next, session.title);
+    showTitle(next);
     try {
-      replaceSession(await api.rename(session.id, next), owner);
+      const renamed = await api.rename(session.id, next);
+      changedSessions.settle(sent);
+      replaceSession(renamed, owner, true);
     } catch (renameError) {
+      const title = changedSessions.settle(sent);
+      if (title !== undefined && owner.accountCurrent()) showTitle(title);
       if (!owner.isCurrent()) return;
       setError(friendlyError(renameError));
     }
-  }, [api, captureView, replaceSession, selectedSession, titleDraft]);
+  }, [api, captureView, changedSessions, replaceSession, selectedSession, titleDraft]);
 
   const handleSetArchived = useCallback(
     async (archived: boolean, target?: CloudCodeSession) => {
@@ -2078,7 +2118,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
             setSessions((current) => current.filter((entry) => entry.id !== session.id));
           return;
         }
-        replaceSession(updated, owner);
+        replaceSession(updated, owner, true);
       } catch (archiveError) {
         if (!owner.isCurrent()) return;
         setError(friendlyError(archiveError));
@@ -2093,7 +2133,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       if (!session) return;
       const owner = captureView();
       if (!owner.isCurrent()) return;
-      replaceSession(await api.setSharing(session.id, visibility), owner);
+      replaceSession(await api.setSharing(session.id, visibility), owner, true);
     },
     [api, captureView, replaceSession, selectedSession],
   );
@@ -2139,15 +2179,15 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       onConfirm: async () => {
         if (!owner.isCurrent()) return;
         try {
-          const closed = await api.close(session.id);
-          replaceSession(closed, owner);
+          const askedAt = changedSessions.mark();
+          replaceSession(await api.close(session.id), owner, true, askedAt);
         } catch (closeError) {
           if (!owner.isCurrent()) return;
           setError(friendlyError(closeError));
         }
       },
     });
-  }, [api, captureView, confirm, replaceSession, selectedSession]);
+  }, [api, captureView, changedSessions, confirm, replaceSession, selectedSession]);
 
   const handleCreatePullRequest = useCallback(async () => {
     if (!selectedSession || pullRequestBusy) return;
@@ -3375,7 +3415,8 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                 onFocus: () => panes.focus(entry.key),
                 onClose: () => panes.close(entry.key),
                 onSessionOpened: (id) => panes.replace(entry.key, id),
-                onSessionChange: (next) => replaceSession(next, captureView()),
+                onSessionChange: placeSession,
+                changedSessions,
               }}
             />
           ))}

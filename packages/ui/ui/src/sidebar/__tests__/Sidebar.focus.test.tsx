@@ -122,6 +122,35 @@ describe('the keyboard stays where it was', () => {
   });
 });
 
+describe('the keyboard stays with its chat when the list is ordered anew', () => {
+  const ids = ['1', '2', '3', '4', '5'];
+  const inOrder = (order: string[]) =>
+    order.map((id, place) =>
+      chat(id, { updatedAt: new Date(Date.UTC(2026, 11, 26, 12, 0, 60 - place)).toISOString() }),
+    );
+  const options = (id: string) =>
+    screen.getByRole('button', { name: new RegExp(`^More options .*Chat ${id}$`) });
+
+  it('goes on from where the chat is now', () => {
+    const { rerender } = render(sidebar({ sessions: inOrder(ids) }));
+    row('4').focus();
+    rerender(sidebar({ sessions: inOrder(['4', '1', '2', '3', '5']) }));
+    row('4').focus();
+
+    expect([row('4').tabIndex, options('4').tabIndex]).toEqual([0, 0]);
+    expect([row('3').tabIndex, options('3').tabIndex]).toEqual([-1, -1]);
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(row('1'));
+  });
+
+  it('goes on from the old place once the chat has left the list', () => {
+    const { rerender } = render(sidebar({ sessions: inOrder(ids) }));
+    row('2').focus();
+    rerender(sidebar({ sessions: inOrder(['1', '3', '4', '5']) }));
+    expect(row('3').tabIndex).toBe(0);
+  });
+});
+
 describe('the archived chats', () => {
   it('include the chats of a project, and put the projects themselves away', () => {
     render(

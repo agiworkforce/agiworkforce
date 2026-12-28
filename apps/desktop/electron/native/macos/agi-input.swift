@@ -19,6 +19,7 @@ import AppKit
 import Carbon
 import CoreGraphics
 import Foundation
+import Network
 
 let keyCodes: [String: CGKeyCode] = [
   "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9,
@@ -389,6 +390,28 @@ func reply(_ payload: [String: Any]) {
   print(line)
   fflush(stdout)
 }
+
+// Started with "network" the helper answers one question and exits: whether macOS
+// asks apps to spare this network. The app holds update downloads by it.
+func answerNetworkCost() -> Never {
+  let monitor = NWPathMonitor()
+  let answered = DispatchSemaphore(value: 0)
+  var cost: [String: Any] = [:]
+  monitor.pathUpdateHandler = { path in
+    monitor.pathUpdateHandler = nil
+    cost = ["ok": true, "constrained": path.isConstrained, "expensive": path.isExpensive]
+    answered.signal()
+  }
+  monitor.start(queue: DispatchQueue(label: "agi-input.network"))
+  if answered.wait(timeout: .now() + 2) == .success {
+    reply(cost)
+  } else {
+    reply(["ok": false, "error": "macOS did not say what this network costs."])
+  }
+  exit(0)
+}
+
+if CommandLine.arguments.dropFirst().first == "network" { answerNetworkCost() }
 
 while let line = readLine(strippingNewline: true) {
   let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)

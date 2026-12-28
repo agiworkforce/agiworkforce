@@ -76,7 +76,7 @@ The guard is a replacement for `fetch`. It reads the mode, looks at the host, an
    | Carve-out in Local mode | What it allows | Conditions |
    | --- | --- | --- |
    | Signed-in account controls | Terms acceptance, age-eligibility check, account deletion status and deletion, cancel-deletion schedule, identity step-up for deletion only, data export | Exact API origin, a Bearer token, an allowed method and path, no query string; some fix the body (egressGuard.ts:215-253) |
-   | Withdrawal controls | List schedules, set one inactive, list unfinished runs, pause one run, revoke the Ask from Siri token | Bearer token, fixed body and limited query keys (egressGuard.ts:280-303) |
+   | Withdrawal controls | List the account's workspaces, list schedules, set one inactive, list unfinished runs, pause one run, revoke the Ask from Siri token | Bearer token, fixed body and limited query keys (egressGuard.ts:280-303) |
    | Content report | One POST the person chose to send | Its own Send tap, no query, not while a withdrawal is in progress (egressGuard.ts:136, 193-201, 343-347) |
 
    Sign-in and session refresh do not pass through this guard. They run through the auth SDK, so they reach the sign-in hosts in either mode. [code] (docs/architecture/trust-boundaries.md:28 states this; egressGuard.ts has no sign-in path)

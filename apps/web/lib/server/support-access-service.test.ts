@@ -11,6 +11,7 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { logger } from '@/lib/logger';
+import { caseSenderSql, ownerWroteSignedInSql } from '@/lib/support/tickets/case-words';
 
 import {
   GOOGLE_USER_DATA_WITHHELD,
@@ -23,9 +24,12 @@ import {
   findLiveSupportAccessGrant,
   findLiveSupportAccessGrants,
   listSupportAccessEvents,
+  listWorkspaceSupportAccess,
   readOperatorContentUnderGrants,
+  recordSupportDataAccess,
   requestSupportAccess,
   revokeSupportAccess,
+  supportAccessEntryHash,
   verifySupportAccessTrail,
   withSupportAccess,
   type SupportAccessPurpose,
@@ -77,6 +81,47 @@ interface EventRecord {
 const CONSENT_TICKET = '33333333-3333-4333-8333-333333333333';
 const CONSENTING_MEMBER = 'user_member_1';
 
+interface ConsentTicket {
+  /** The account the ticket is about. */
+  userId: string;
+  organizationId: string;
+  /** The account that wrote it, null when nobody signed in did. */
+  sender: string | null;
+  ownerWroteSignedIn: boolean;
+  membership: string;
+  accountStatus: string;
+}
+
+/**
+ * The consent lookup over one ticket. Each condition is applied only while the statement asks
+ * for it, so a rule taken out of the statement lets the ticket through here as it would in the
+ * database.
+ */
+function consentRow(
+  ticket: ConsentTicket | undefined,
+  sql: string,
+  params: unknown[],
+): { user_id: string }[] {
+  if (!ticket) return [];
+  const [, organizationId, memberStatuses, closedStatuses] = params as [
+    string,
+    string,
+    string[],
+    string[],
+  ];
+  const unless = (clause: string, holds: boolean) => holds || !sql.includes(clause);
+  const counts =
+    unless('member.organization_id = $2', ticket.organizationId === organizationId) &&
+    unless('member.status = any ($3::text[])', memberStatuses?.includes(ticket.membership)) &&
+    unless(
+      "coalesce(profile.account_status, '') <> all ($4::text[])",
+      !closedStatuses?.includes(ticket.accountStatus),
+    ) &&
+    unless(`and ${caseSenderSql('ticket')} = member.user_id`, ticket.sender === ticket.userId) &&
+    unless(`and ${ownerWroteSignedInSql('ticket')}`, ticket.ownerWroteSignedIn);
+  return counts ? [{ user_id: ticket.userId }] : [];
+}
+
 function jsonbRoundTrip(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(jsonbRoundTrip);
   if (value && typeof value === 'object') {
@@ -121,9 +166,14 @@ function harness(
     }
     return Object.assign(grant, changes);
   }
-  const consentTickets = new Map<string, { userId: string; organizationId: string }>([
-    [CONSENT_TICKET, { userId: CONSENTING_MEMBER, organizationId: ORG }],
-  ]);
+  const consentTicket: ConsentTicket = {
+    userId: CONSENTING_MEMBER,
+    organizationId: ORG,
+    sender: CONSENTING_MEMBER,
+    ownerWroteSignedIn: true,
+    membership: 'active',
+    accountStatus: 'active',
+  };
   const events: EventRecord[] = [];
   let clock = startedAt;
   let nextGrant = 0;
@@ -153,10 +203,16 @@ function harness(
     return grant;
   }
 
-  function approve(params: unknown[]): GrantRecord[] {
+  function approve(sql: string, params: unknown[]): GrantRecord[] {
     const [id, approver, ttlMs, ceilingMs] = params as [string, string, number, number];
     const grant = grants.find((row) => row.id === id && row.status === 'pending');
     if (!grant) return [];
+    if (
+      sql.includes('requested_at + make_interval(secs => $4::double precision / 1000) > now()') &&
+      Date.parse(grant.requested_at) + ceilingMs <= clock
+    ) {
+      return [];
+    }
     if (grant.requested_by_user_id === approver) {
       throw new Error('support_access_grants_needs_a_second_approver');
     }
@@ -173,10 +229,8 @@ function harness(
 
   const query = vi.fn(async (sql: string, params: unknown[] = []) => {
     if (sql.includes('from public.support_tickets as ticket')) {
-      const ticket = consentTickets.get(params[0] as string);
-      return (
-        ticket && ticket.organizationId === params[1] ? [{ user_id: ticket.userId }] : []
-      ) as never[];
+      const ticket = params[0] === CONSENT_TICKET ? consentTicket : undefined;
+      return consentRow(ticket, sql, params) as never[];
     }
     if (sql.includes('insert into public.support_access_grants')) {
       return [insertGrant(params)] as never[];
@@ -187,12 +241,21 @@ function harness(
       const last = own.at(-1);
       return (last ? [{ entry_hash: last.entry_hash }] : []) as never[];
     }
-    if (sql.includes("set status = 'approved'")) return approve(params) as never[];
+    if (sql.includes("set status = 'approved'")) return approve(sql, params) as never[];
     if (sql.includes("set status = 'denied'")) {
       const grant = grants.find((row) => row.id === params[0] && row.status === 'pending');
       if (!grant) return [] as never[];
       writeGrant(grant, { status: 'denied', decided_at: now() });
       return [grant] as never[];
+    }
+    if (sql.includes("set status = 'expired'")) {
+      const grant = grants.find(
+        (row) =>
+          row.id === params[0] &&
+          row.status === 'approved' &&
+          Date.parse(row.expires_at ?? '') <= clock,
+      );
+      return (grant ? [writeGrant(grant, { status: 'expired' })] : []) as never[];
     }
     if (sql.includes("set status = 'revoked'")) {
       const grant = grants.find(
@@ -240,7 +303,10 @@ function harness(
       ) as never[];
     }
     if (sql.includes('from public.support_access_events')) {
-      return events.filter((row) => row.organization_id === params[0]) as never[];
+      const [organizationId, limit, afterId = '0'] = params as [string, number, string?];
+      return events
+        .filter((row) => row.organization_id === organizationId && row.id > Number(afterId))
+        .slice(0, limit) as never[];
     }
     throw new Error(`unexpected query: ${sql.slice(0, 80)}`);
   });
@@ -264,17 +330,6 @@ function harness(
       });
       return 1;
     }
-    if (sql.includes("set status = 'expired'")) {
-      const grant = grants.find(
-        (row) =>
-          row.id === params[0] &&
-          row.status === 'approved' &&
-          Date.parse(row.expires_at ?? '') <= clock,
-      );
-      if (!grant) return 0;
-      writeGrant(grant, { status: 'expired' });
-      return 1;
-    }
     throw new Error(`unexpected execute: ${sql.slice(0, 80)}`);
   });
 
@@ -288,6 +343,7 @@ function harness(
     db,
     events,
     grants,
+    consentTicket,
     advance: (ms: number) => {
       clock += ms;
     },
@@ -430,6 +486,43 @@ describe('approval needs a second operator', () => {
   });
 });
 
+describe('a request that has run out', () => {
+  async function waited(ms: number) {
+    const h = harness();
+    const { id } = await requestSupportAccess({
+      db: h.db,
+      organizationId: ORG,
+      requestedByUserId: REQUESTER,
+      reason: REASON,
+      ticketRef: TICKET,
+      purpose: 'support',
+      scopes: ['conversations'],
+    });
+    h.advance(ms);
+    return {
+      h,
+      approve: () => approveSupportAccess({ db: h.db, grantId: id, actorUserId: APPROVER }),
+    };
+  }
+
+  it('is not approved once eight hours have passed, and says why', async () => {
+    const { h, approve } = await waited(MAX_SUPPORT_ACCESS_TTL_MS);
+    await expect(approve()).rejects.toThrow(
+      'This access was asked for more than 8 hours ago, and access always ends 8 hours after it was asked for. Deny this request and make a new one.',
+    );
+    expect(h.grants[0]?.status).toBe('pending');
+    expect(h.events.map((event) => event.event)).toEqual(['requested']);
+  });
+
+  it('is approved just before, until the eight hours end', async () => {
+    const { h, approve } = await waited(MAX_SUPPORT_ACCESS_TTL_MS - 60_000);
+    const grant = await approve();
+    expect(Date.parse(grant.expiresAt ?? '') - Date.parse(h.grants[0]!.requested_at)).toBe(
+      MAX_SUPPORT_ACCESS_TTL_MS,
+    );
+  });
+});
+
 describe('the gate', () => {
   it('refuses a read no grant covers, and records the refusal', async () => {
     const h = harness();
@@ -558,7 +651,30 @@ describe('an approved grant can be withdrawn or lapse', () => {
     });
     expect(h.grants[0]?.decided_at).not.toBeNull();
     expect(h.grants[0]?.expires_at).not.toBeNull();
-    expect(h.events.at(-1)).toMatchObject({ event: 'revoked', grant_id: grant.id });
+    expect(h.events.at(-1)).toMatchObject({
+      event: 'revoked',
+      grant_id: grant.id,
+      detail: { requestedBy: REQUESTER, revokedAt: h.grants[0]?.revoked_at },
+    });
+  });
+
+  it('closes an access that already ran out as expired, whoever presses revoke', async () => {
+    const h = harness();
+    const grant = await approvedGrant(h);
+    h.advance(Date.parse(grant.expiresAt ?? '') - Date.parse(grant.requestedAt));
+
+    const closed = await revokeSupportAccess({
+      db: h.db,
+      grantId: grant.id,
+      actorUserId: APPROVER,
+    });
+
+    expect(closed).toMatchObject({ status: 'expired', revokedAt: null, revokedByUserId: null });
+    expect(h.events.map((event) => event.event)).toEqual(['requested', 'approved', 'expired']);
+    expect(h.events.at(-1)?.detail).toEqual({ expiresAt: grant.expiresAt });
+    await expect(verifySupportAccessTrail(h.db, ORG)).resolves.toMatchObject({ intact: true });
+    await expect(expireStaleSupportAccessGrants(h.db)).resolves.toMatchObject({ expired: 0 });
+    expect(h.events).toHaveLength(3);
   });
 
   it('withdraws a pending request that was never approved', async () => {
@@ -782,6 +898,57 @@ describe('the trail cannot be quietly rewritten', () => {
     });
   });
 
+  it('finds no break when the newest entries were removed, as the public pages say', async () => {
+    const h = harness();
+    await approvedGrant(h);
+    h.events.pop();
+
+    await expect(verifySupportAccessTrail(h.db, ORG)).resolves.toMatchObject({
+      intact: true,
+      entries: 1,
+    });
+  });
+
+  it('finds no break when the chain was computed again from a changed entry on, as the public pages say', async () => {
+    const h = harness();
+    await approvedGrant(h);
+    const changed = h.events[0];
+    if (!changed) throw new Error('expected the entry of the request');
+    changed.detail = { ...changed.detail, reason: 'A reason that nobody gave back then.' };
+    await expect(verifySupportAccessTrail(h.db, ORG)).resolves.toMatchObject({ intact: false });
+
+    let previousHash = '0'.repeat(64);
+    for (const [index, entry] of (await listSupportAccessEvents(h.db, ORG)).entries()) {
+      const entryHash = supportAccessEntryHash(previousHash, entry);
+      Object.assign(h.events[index] ?? {}, { previous_hash: previousHash, entry_hash: entryHash });
+      previousHash = entryHash;
+    }
+    await expect(verifySupportAccessTrail(h.db, ORG)).resolves.toMatchObject({ intact: true });
+  });
+
+  it('reads a trail longer than one page to its end', async () => {
+    const h = harness();
+    const grant = await approvedGrant(h);
+    for (let read = 0; read < 1_000; read += 1) {
+      await recordSupportDataAccess({
+        db: h.db,
+        grant,
+        actorUserId: REQUESTER,
+        resourceType: 'conversations',
+        rowCount: 1,
+      });
+    }
+    await expect(verifySupportAccessTrail(h.db, ORG)).resolves.toMatchObject({
+      intact: true,
+      entries: 1_002,
+    });
+    h.events.at(-1)!.row_count = 0;
+    await expect(verifySupportAccessTrail(h.db, ORG)).resolves.toMatchObject({
+      intact: false,
+      brokenAtEventId: '1002',
+    });
+  });
+
   it('verifies an untouched request after the database reorders its detail keys', async () => {
     const h = harness();
     await requestSupportAccess({
@@ -874,7 +1041,7 @@ function listing(h: ReturnType<typeof harness>) {
   return readOperatorContentUnderGrants<OperatorRow>({
     db: h.db,
     actorUserId: REQUESTER,
-    scope: 'conversations',
+    scope: 'background_jobs',
     resourceType: 'operator_listing',
     records: rows(),
     organizationIdOf: (row) => row.organizationId,
@@ -885,7 +1052,7 @@ function listing(h: ReturnType<typeof harness>) {
 describe('an operator listing that spans workspaces', () => {
   it('serves content only for the workspace a live grant covers', async () => {
     const h = harness();
-    await approvedGrant(h);
+    await approvedGrant(h, ['background_jobs']);
 
     const view = await listing(h);
 
@@ -908,7 +1075,7 @@ describe('an operator listing that spans workspaces', () => {
 
   it('stops serving content on the next listing once the grant is revoked', async () => {
     const h = harness();
-    const grant = await approvedGrant(h);
+    const grant = await approvedGrant(h, ['background_jobs']);
     await expect(listing(h)).resolves.toMatchObject({ redactedCount: 2 });
 
     await revokeSupportAccess({ db: h.db, grantId: grant.id, actorUserId: APPROVER });
@@ -918,7 +1085,7 @@ describe('an operator listing that spans workspaces', () => {
 
   it('stops serving content on the next listing once the grant has expired', async () => {
     const h = harness();
-    await approvedGrant(h);
+    await approvedGrant(h, ['background_jobs']);
     await expect(listing(h)).resolves.toMatchObject({ redactedCount: 2 });
 
     h.advance(61 * 60_000);
@@ -935,7 +1102,7 @@ describe('an operator listing that spans workspaces', () => {
 
   it('appends one accessed entry naming the grant and the rows it served', async () => {
     const h = harness();
-    const grant = await approvedGrant(h);
+    const grant = await approvedGrant(h, ['background_jobs']);
 
     await listing(h);
 
@@ -953,7 +1120,7 @@ describe('an operator listing that spans workspaces', () => {
 
   it('serves a workspace without content when its accessed entry cannot be appended', async () => {
     const h = harness();
-    await approvedGrant(h);
+    await approvedGrant(h, ['background_jobs']);
     h.failEventInserts(true);
 
     const view = await listing(h);
@@ -966,12 +1133,12 @@ describe('an operator listing that spans workspaces', () => {
 
   it('asks the database once for every workspace on the page', async () => {
     const h = harness();
-    await approvedGrant(h);
+    await approvedGrant(h, ['background_jobs']);
 
     const grants = await findLiveSupportAccessGrants({
       db: h.db,
       actorUserId: REQUESTER,
-      scope: 'conversations',
+      scope: 'background_jobs',
       organizationIds: [ORG, OTHER_ORG, ORG],
     });
 
@@ -1050,6 +1217,91 @@ describe('every grant names its purpose', () => {
   });
 });
 
+describe('the trail as the workspace reads it', () => {
+  const END = '2026-09-17T10:00:00.000Z';
+  const LATER = '2026-09-17T10:02:00.000Z';
+  const EARLIER = '2026-09-17T09:58:00.000Z';
+  const entryOf = async (row: Record<string, unknown>) => {
+    const query = vi.fn(async () => [
+      {
+        id: 8,
+        resource_type: null,
+        row_count: null,
+        purpose: 'support',
+        reason: REASON,
+        scopes: ['conversations'],
+        approved: true,
+        expires_at: END,
+        revoked_at: null,
+        end_logged: false,
+        read_at: LATER,
+        ...row,
+      },
+    ]);
+    const { entries } = await listWorkspaceSupportAccess(
+      { query } as unknown as DatabaseAdapter,
+      ORG,
+    );
+    return entries[0];
+  };
+
+  it.each([
+    ['an older entry written after the end', LATER, null, 'expired', END],
+    ['an older entry written before the end', EARLIER, null, 'revoked', EARLIER],
+    ['a revocation that waited for the log past the end', LATER, EARLIER, 'revoked', EARLIER],
+    ['a revocation the server wrote with a slow clock', EARLIER, LATER, 'expired', END],
+  ])('judges %s by its own time', async (_what, occurredAt, revokedAt, step, at) => {
+    expect(
+      await entryOf({ event: 'revoked', occurred_at: occurredAt, revoked_at: revokedAt }),
+    ).toMatchObject({ step, at });
+  });
+
+  it.each([
+    [EARLIER, false],
+    [END, true],
+    [LATER, true],
+  ])('says of an approval read at %s by the database that it ended: %s', async (readAt, ended) => {
+    expect(
+      await entryOf({ event: 'approved', occurred_at: EARLIER, read_at: readAt }),
+    ).toMatchObject({ step: 'approved', accessUntil: END, ended });
+  });
+
+  it('dates the end of an access by when it ended, not by when the sweep wrote it down', async () => {
+    const query = vi.fn(async () => [
+      {
+        id: 7,
+        event: 'expired',
+        resource_type: null,
+        row_count: null,
+        occurred_at: '2026-09-18T03:00:00.000Z',
+        purpose: 'support',
+        reason: REASON,
+        scopes: ['conversations'],
+        approved: true,
+        expires_at: '2026-09-17T10:00:00.000Z',
+        revoked_at: null,
+        end_logged: false,
+        read_at: '2026-09-18T03:00:00.000Z',
+      },
+    ]);
+    const db = { query } as unknown as DatabaseAdapter;
+    const { entries, nextCursor } = await listWorkspaceSupportAccess(db, ORG);
+    expect(entries).toEqual([
+      expect.objectContaining({ step: 'expired', at: '2026-09-17T10:00:00.000Z' }),
+    ]);
+    expect(nextCursor).toBeNull();
+  });
+
+  it('refuses a cursor it did not write, before it reads anything', async () => {
+    const query = vi.fn();
+    const db = { query } as unknown as DatabaseAdapter;
+    for (const cursor of ['', 'nonsense', Buffer.from('["1","1 or 1=1"]').toString('base64url')]) {
+      await expect(listWorkspaceSupportAccess(db, ORG, cursor)).rejects.toThrow(/cursor/);
+    }
+    expect(query).not.toHaveBeenCalled();
+  });
+});
+
 describe('customer consent needs the customer’s ticket', () => {
   it('refuses a consent grant whose ticket reference is not a support ticket id', async () => {
     const h = harness();
@@ -1063,7 +1315,7 @@ describe('customer consent needs the customer’s ticket', () => {
         purpose: 'customer_consent',
         scopes: ['background_jobs'],
       }),
-    ).rejects.toThrow(/support ticket/i);
+    ).rejects.toThrow(/support case.*AGI-/i);
     expect(h.grants).toHaveLength(0);
   });
 
@@ -1081,6 +1333,42 @@ describe('customer consent needs the customer’s ticket', () => {
       }),
     ).rejects.toBeInstanceOf(SupportAccessRequestError);
     expect(h.grants).toHaveLength(0);
+  });
+
+  const LOST: [string, Partial<ConsentTicket>][] = [
+    ['names an account that did not write it', { sender: null }],
+    ['holds no words the member wrote signed in', { ownerWroteSignedIn: false }],
+    ['is by a member who has since left', { membership: 'deprovisioned' }],
+    ['is by an account that is suspended now', { accountStatus: 'suspended' }],
+  ];
+
+  it.each(LOST)('refuses a ticket that %s when it is asked for', async (_what, facts) => {
+    const h = harness();
+    Object.assign(h.consentTicket, facts);
+    await expect(approvedGrant(h, ['background_jobs'], 'customer_consent')).rejects.toThrow(
+      /gave that consent/,
+    );
+    expect(h.grants).toHaveLength(0);
+  });
+
+  it.each(LOST)('refuses to approve a stored request whose ticket %s', async (_what, facts) => {
+    const h = harness();
+    const { id } = await requestSupportAccess({
+      db: h.db,
+      organizationId: ORG,
+      requestedByUserId: REQUESTER,
+      reason: REASON,
+      ticketRef: CONSENT_TICKET,
+      purpose: 'customer_consent',
+      scopes: ['background_jobs'],
+    });
+    Object.assign(h.consentTicket, facts);
+
+    await expect(
+      approveSupportAccess({ db: h.db, grantId: id, actorUserId: APPROVER }),
+    ).rejects.toThrow(/does not count now.*Deny this request\.$/);
+    expect(h.grants[0]?.status).toBe('pending');
+    expect(h.events.map((event) => event.event)).toEqual(['requested']);
   });
 
   it('records which member raised the consenting ticket', async () => {

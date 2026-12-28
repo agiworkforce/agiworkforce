@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DICTATION_ACTIVE_ATTRIBUTE } from '@agiworkforce/local-runtime-contract';
 import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { ChatComposerNew } from './ChatComposerNew';
 import { __resetComposerDraftStorageForTests } from './composer-draft-storage';
@@ -96,6 +97,15 @@ function hideWindow() {
   Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
   fireEvent(document, new Event('visibilitychange'));
 }
+
+describe('what the desktop shell reads before a dictation press', () => {
+  it.each([true, false])('says on the page whether a dictation runs (%s)', (active) => {
+    dictation.active = active;
+    composer();
+
+    expect(document.querySelector(`[${DICTATION_ACTIVE_ATTRIBUTE}]`) !== null).toBe(active);
+  });
+});
 
 describe('a recording left in a hidden desktop window', () => {
   afterEach(() => {

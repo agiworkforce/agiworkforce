@@ -169,11 +169,6 @@ export function checkArtifactPages(answer: string): ArtifactPageCheck {
   return { checked, failures };
 }
 
-/** One repair step per turn: the model gets the error once, then the turn says so. */
-export const MAX_ARTIFACT_REPAIRS_PER_TURN = 1;
-
-const REPAIR_DIRECTIVE_LEAD = '[harness] Page check:';
-
 function describeFailure(failure: ArtifactScriptFailure): string {
   return `"${failure.title}" line ${failure.line}: ${failure.message}`;
 }
@@ -181,39 +176,17 @@ function describeFailure(failure: ArtifactScriptFailure): string {
 /**
  * Sent as the user turn of the repair step. It names the error and asks for the
  * whole page again under the same title, which the artifact panel shows as the
- * next version of the same page.
+ * next version of the same page. Its words mark nothing: a person can type them,
+ * so the tool loop keeps the repair as state of the turn.
  */
 export function artifactRepairDirective(failures: readonly ArtifactScriptFailure[]): string {
   return (
-    `${REPAIR_DIRECTIVE_LEAD} the page you wrote does not run. Its script fails to parse, so ` +
+    `[harness] Page check: the page you wrote does not run. Its script fails to parse, so ` +
     `nothing on it works: ${failures.map(describeFailure).join('; ')}. Write the complete ` +
     'corrected page again as one html artifact block with the artifact marker and the same ' +
     'title, then say in one sentence what you fixed. Do not repeat the rest of your answer, ' +
     'and do not say the page works beyond what you changed.'
   );
-}
-
-/** Repair steps already taken in the current turn, read from the thread itself. */
-export function artifactRepairsInTurn(
-  messages: ReadonlyArray<{ role: string; content: unknown }>,
-): number {
-  let repairs = 0;
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    const message = messages[index];
-    if (message?.role !== 'user') continue;
-    if (typeof message.content !== 'string' || !message.content.startsWith(REPAIR_DIRECTIVE_LEAD)) {
-      break;
-    }
-    repairs += 1;
-  }
-  return repairs;
-}
-
-/** True when the step that just ran was asked to repair a page. */
-export function stepWasArtifactRepair(
-  messages: ReadonlyArray<{ role: string; content: unknown }>,
-): boolean {
-  return artifactRepairsInTurn(messages) > 0;
 }
 
 /** The one-line notice a turn ends with when a page it made still does not run. */
@@ -230,6 +203,18 @@ export function artifactCheckNotice(failures: readonly ArtifactScriptFailure[]):
 export const ARTIFACT_REPAIR_MISSING_NOTICE =
   'Check failed: the page above will not run as written, because its script does not parse, ' +
   'and the corrected version was not written. Ask me to fix it.';
+
+/** What closes the code block an interrupted text ends in, so a notice after it is not read as code. */
+export function openFenceClosing(text: string): string {
+  let open: string | null = null;
+  for (const line of text.split('\n')) {
+    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if (!marker) continue;
+    if (open === null) open = marker;
+    else if (marker.startsWith(open) && line.trim() === marker) open = null;
+  }
+  return open === null ? '' : `\n${open}\n\n`;
+}
 
 export function artifactCheckProgressId(turnId: string): string {
   return `artifact-check:${turnId}`;

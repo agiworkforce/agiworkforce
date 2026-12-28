@@ -24,6 +24,9 @@ import {
   DEFAULT_TERMINAL_PREFERENCES,
   normalizeTerminalPreferences,
   isWorktreeBranchPrefix,
+  DEFAULT_QUICK_WRITE_PREFERENCES,
+  normalizeQuickWritePreferences,
+  type QuickWritePreferences,
 } from '@agiworkforce/local-runtime-contract';
 
 /**
@@ -39,6 +42,8 @@ export type GarnishShortcuts = Required<
     | 'screenshotShortcut'
     | 'windowShotShortcut'
     | 'voiceShortcut'
+    | 'voiceNewChatShortcut'
+    | 'pasteLastShortcut'
     | 'stopShortcut'
   >
 >;
@@ -49,6 +54,8 @@ export const DEFAULT_SHORTCUTS: GarnishShortcuts = {
   screenshotShortcut: defaultHostShortcut('screenshot'),
   windowShotShortcut: defaultHostShortcut('windowShot'),
   voiceShortcut: defaultHostShortcut('voice'),
+  voiceNewChatShortcut: defaultHostShortcut('voiceNewChat'),
+  pasteLastShortcut: defaultHostShortcut('pasteLast'),
   stopShortcut: defaultHostShortcut('stop'),
 };
 
@@ -65,6 +72,8 @@ export function normalizeShortcuts(raw: unknown): GarnishShortcuts {
     screenshotShortcut: readAccelerator(source, 'screenshotShortcut'),
     windowShotShortcut: readAccelerator(source, 'windowShotShortcut'),
     voiceShortcut: readAccelerator(source, 'voiceShortcut'),
+    voiceNewChatShortcut: readAccelerator(source, 'voiceNewChatShortcut'),
+    pasteLastShortcut: readAccelerator(source, 'pasteLastShortcut'),
     stopShortcut: readAccelerator(source, 'stopShortcut'),
   };
 }
@@ -89,6 +98,8 @@ export const SHORTCUT_LABELS: Record<ShortcutKey, string> = {
   screenshotShortcut: 'Screenshot to Chat',
   windowShotShortcut: 'Window to Chat',
   voiceShortcut: 'Dictation',
+  voiceNewChatShortcut: 'Dictate New Chat',
+  pasteLastShortcut: 'Paste Last Quick Write',
   stopShortcut: 'Stop Agents',
 };
 
@@ -124,6 +135,8 @@ export const SHORTCUT_CHOICES: Record<ShortcutKey, readonly string[]> = {
   screenshotShortcut: HOST_SHORTCUT_CHOICES.screenshot,
   windowShotShortcut: HOST_SHORTCUT_CHOICES.windowShot,
   voiceShortcut: HOST_SHORTCUT_CHOICES.voice,
+  voiceNewChatShortcut: HOST_SHORTCUT_CHOICES.voiceNewChat,
+  pasteLastShortcut: HOST_SHORTCUT_CHOICES.pasteLast,
   stopShortcut: HOST_SHORTCUT_CHOICES.stop,
 };
 
@@ -553,10 +566,14 @@ export interface GarnishPreferences {
    */
   windowFrame: WindowFrame | null;
   agentNotifications: HostAgentNotificationPreferences;
-  dictateIntoFocusedApp: boolean;
+  quickWriteEnabled: boolean;
+  quickWrite: QuickWritePreferences;
   preventSleepWhileRunning: boolean;
   worktreeBranchPrefix: string;
   worktreeLocation: string;
+  askWhereToSave: boolean;
+  downloadFolder: string;
+  pauseUpdatesOnLowData: boolean;
   autoArchiveIdleDays: AutoArchiveIdleDays;
   terminal: HostTerminalPreferences;
   agiCode: boolean;
@@ -573,10 +590,14 @@ export const DEFAULT_PREFERENCES: GarnishPreferences = {
   appearance: 'system',
   windowFrame: null,
   agentNotifications: DEFAULT_HOST_AGENT_NOTIFICATIONS,
-  dictateIntoFocusedApp: false,
+  quickWriteEnabled: false,
+  quickWrite: DEFAULT_QUICK_WRITE_PREFERENCES,
   preventSleepWhileRunning: true,
   worktreeBranchPrefix: DEFAULT_WORKTREE_BRANCH_PREFIX,
   worktreeLocation: '',
+  askWhereToSave: true,
+  downloadFolder: '',
+  pauseUpdatesOnLowData: true,
   autoArchiveIdleDays: 0,
   terminal: DEFAULT_TERMINAL_PREFERENCES,
   agiCode: false,
@@ -631,7 +652,8 @@ export function normalizePreferences(raw: unknown): GarnishPreferences {
       : DEFAULT_PREFERENCES.appearance,
     windowFrame: normalizeWindowFrame(source['windowFrame']),
     agentNotifications: normalizeAgentNotifications(source['agentNotifications']),
-    dictateIntoFocusedApp: source['dictateIntoFocusedApp'] === true,
+    quickWriteEnabled: source['quickWriteEnabled'] === true,
+    quickWrite: normalizeQuickWritePreferences(source['quickWrite']),
     preventSleepWhileRunning:
       typeof source['preventSleepWhileRunning'] === 'boolean'
         ? source['preventSleepWhileRunning']
@@ -645,6 +667,12 @@ export function normalizePreferences(raw: unknown): GarnishPreferences {
       typeof source['worktreeLocation'] === 'string' && path.isAbsolute(source['worktreeLocation'])
         ? source['worktreeLocation']
         : DEFAULT_PREFERENCES.worktreeLocation,
+    askWhereToSave: source['askWhereToSave'] !== false,
+    downloadFolder:
+      typeof source['downloadFolder'] === 'string' && path.isAbsolute(source['downloadFolder'])
+        ? source['downloadFolder']
+        : DEFAULT_PREFERENCES.downloadFolder,
+    pauseUpdatesOnLowData: source['pauseUpdatesOnLowData'] !== false,
     autoArchiveIdleDays: isAutoArchiveIdleDays(source['autoArchiveIdleDays'])
       ? source['autoArchiveIdleDays']
       : DEFAULT_PREFERENCES.autoArchiveIdleDays,

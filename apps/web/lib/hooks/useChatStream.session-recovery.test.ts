@@ -31,7 +31,8 @@ describe('a turn interrupted by an expired session is recoverable', () => {
  */
 describe('handing unsent text back to the user', () => {
   it('parks what was typed under the conversation it was written for', async () => {
-    const { useChatStore, parkUnsentDraft } = await import('@shared/stores/web-chat-store');
+    const { useChatStore } = await import('@shared/stores/web-chat-store');
+    const { parkUnsentDraft } = await import('@/features/chat/lib/parked-draft');
     useChatStore.setState({ draftsByConversation: {}, draftContent: '' });
 
     parkUnsentDraft('conv-1', 'half-written question');
@@ -40,7 +41,8 @@ describe('handing unsent text back to the user', () => {
   });
 
   it('does not overwrite something the user has typed since', async () => {
-    const { useChatStore, parkUnsentDraft } = await import('@shared/stores/web-chat-store');
+    const { useChatStore } = await import('@shared/stores/web-chat-store');
+    const { parkUnsentDraft } = await import('@/features/chat/lib/parked-draft');
     useChatStore.setState({ draftsByConversation: {}, draftContent: '' });
     useChatStore.getState().setDraftContent('newer thought', 'conv-1');
 
@@ -50,7 +52,8 @@ describe('handing unsent text back to the user', () => {
   });
 
   it('does not park an empty draft', async () => {
-    const { useChatStore, parkUnsentDraft } = await import('@shared/stores/web-chat-store');
+    const { useChatStore } = await import('@shared/stores/web-chat-store');
+    const { parkUnsentDraft } = await import('@/features/chat/lib/parked-draft');
     useChatStore.setState({ draftsByConversation: {}, draftContent: '' });
 
     parkUnsentDraft('conv-1', '   ');
@@ -59,8 +62,9 @@ describe('handing unsent text back to the user', () => {
   });
 
   it('parks a new chat under the pending key, which has no id yet', async () => {
-    const { useChatStore, parkUnsentDraft, PENDING_CONVERSATION_KEY } =
+    const { useChatStore, PENDING_CONVERSATION_KEY } =
       await import('@shared/stores/web-chat-store');
+    const { parkUnsentDraft } = await import('@/features/chat/lib/parked-draft');
     useChatStore.setState({ draftsByConversation: {}, draftContent: '' });
 
     parkUnsentDraft(null, 'first message that never saved');

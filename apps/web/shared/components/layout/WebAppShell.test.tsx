@@ -34,6 +34,7 @@ type ProjectsModule = typeof import('@/features/projects');
 
 const routerState = vi.hoisted(() => ({
   push: vi.fn(),
+  replace: vi.fn(),
   pathname: '/chat/projects',
 }));
 
@@ -76,7 +77,13 @@ const shellState = vi.hoisted(() => ({
   // throwing, which is what the shell has to notice.
   updateConversation: vi.fn<(id: string, updates: unknown) => Promise<boolean>>(),
   deleteConversation: vi.fn<(id: string) => Promise<boolean>>(),
-  projects: [] as Array<{ id: string; name: string; isArchived?: boolean; starred?: boolean }>,
+  projects: [] as Array<{
+    id: string;
+    name: string;
+    isArchived?: boolean;
+    starred?: boolean;
+    updatedAt?: string;
+  }>,
   usage: null as { percent: number } | null,
 }));
 
@@ -143,7 +150,7 @@ const menuEscape = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: routerState.push }),
+  useRouter: () => ({ push: routerState.push, replace: routerState.replace }),
   usePathname: () => routerState.pathname,
 }));
 
@@ -272,6 +279,9 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
         >
           <button type="button" onClick={props.onNewChat}>
             New chat
+          </button>
+          <button type="button" onClick={props.onProjectCreate}>
+            New project
           </button>
           {props.onRetryLoad && (
             <button type="button" onClick={props.onRetryLoad}>
@@ -494,6 +504,7 @@ const temporaryChatState = vi.hoisted(() => ({
 vi.mock('@shared/stores/web-chat-store', () => {
   const state = {
     updateConversation: vi.fn(),
+    conversations: [],
     loadingConversationIds: [],
     streamingConversationIds: [],
     workModeByConversation: {},
@@ -675,6 +686,23 @@ describe('WebAppShell responsive navigation', () => {
     expect(screen.getByTestId('app-sidebar')).toHaveAttribute('data-project-names', 'Atlas');
   });
 
+  it('puts a project made last first in the sidebar, before any reload', () => {
+    shellState.projects = [
+      { id: 'p1', name: 'Atlas', updatedAt: '2026-12-25T09:00:00.000Z' },
+      { id: 'p2', name: 'Beta', updatedAt: '2026-12-24T09:00:00.000Z' },
+      { id: 'p3', name: 'Made now', updatedAt: '2026-12-26T09:00:00.000Z' },
+    ];
+    render(
+      <WebAppShell>
+        <p>content</p>
+      </WebAppShell>,
+    );
+    expect(screen.getByTestId('app-sidebar')).toHaveAttribute(
+      'data-project-names',
+      'Made now,Atlas,Beta',
+    );
+  });
+
   it('settles the account footer from canonical profile and provider email', () => {
     shellState.auth.user = { id: 'user-1', name: 'User', email: '' };
     shellState.billing.user = {
@@ -701,6 +729,29 @@ describe('WebAppShell responsive navigation', () => {
     expect(screen.getByRole('button', { name: 'Account menu for Demo, Free' })).toBeInTheDocument();
     expect(screen.getByText('signed-in@example.com')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Account menu for User' })).toBeNull();
+  });
+
+  it('keeps the name of a known account while its plan is read again', () => {
+    shellState.auth.user = null;
+    providerState.user = {
+      id: 'user-1',
+      fullName: 'Ada Lovelace',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      username: null,
+      email: 'signed-in@example.com',
+      emails: ['signed-in@example.com'],
+    };
+    shellState.billing.isLoading = true;
+
+    render(
+      <WebAppShell>
+        <main>content</main>
+      </WebAppShell>,
+    );
+
+    expect(screen.getByRole('button', { name: /^Account menu for Ada Lovelace/ })).toBeVisible();
+    expect(screen.queryByRole('status', { name: 'Loading account' })).toBeNull();
   });
 
   it('renders honest loading chrome while account and conversations hydrate', () => {

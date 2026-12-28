@@ -14,6 +14,7 @@ import { MessageSearch } from './MessageSearch';
 import { matchingGroupIndexes, type RenderedTextCache } from '../../lib/message-search';
 import { FREE_QUOTA_EXHAUSTED_CODE } from '@/features/models/lib/free-quota-types';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import Link from 'next/link';
 import {
   List,
   useDynamicRowHeight,
@@ -112,6 +113,7 @@ import {
 } from '../../lib/turn-error-notice';
 import { isBehindModalLayer } from '@agiworkforce/ui';
 import { translateUi } from '@agiworkforce/ui/translate';
+import { conversationHref } from '@shared/components/layout/sidebar-session-actions';
 import {
   conversationSwitched,
   latestTurnMinHeight,
@@ -253,7 +255,7 @@ export interface ChatMessageListProps {
   onFenceEdit?: (messageId: string, edit: AssistantFenceEdit) => Promise<void>;
   branchGroupsByMessageId?: Readonly<Record<string, MessageBranchGroup>>;
   branchingMessageId?: string | null;
-  onBranch?: (messageId: string) => void;
+  onBranch?: (messageId: string, kind: 'branch') => void;
   onSwitchBranch?: (conversationId: string) => void;
   /** Pager state per visible message; empty for a conversation with no variants. */
   variantInfoByMessageId?: VariantInfoByMessageId;
@@ -476,7 +478,7 @@ interface MessageGroupRowProps {
   onFenceEdit?: (messageId: string, edit: AssistantFenceEdit) => Promise<void>;
   branchGroupsByMessageId?: Readonly<Record<string, MessageBranchGroup>>;
   branchingMessageId?: string | null;
-  onBranch?: (messageId: string) => void;
+  onBranch?: (messageId: string, kind: 'branch') => void;
   onSwitchBranch?: (conversationId: string) => void;
   variantInfoByMessageId?: VariantInfoByMessageId;
   onSelectVariant?: (messageId: string) => void;
@@ -534,7 +536,7 @@ interface MessageRowProps {
   onFenceEdit?: (messageId: string, edit: AssistantFenceEdit) => Promise<void>;
   branchGroup?: MessageBranchGroup;
   isBranching: boolean;
-  onBranch?: (messageId: string) => void;
+  onBranch?: (messageId: string, kind: 'branch') => void;
   onSwitchBranch?: (conversationId: string) => void;
   variantInfo?: VariantInfo;
   onSelectVariant?: (messageId: string) => void;
@@ -773,7 +775,7 @@ const MessageRow = memo(function MessageRow({
   );
   const handleDelete = useCallback(() => onDelete?.(message.id), [onDelete, message.id]);
   const handleEdit = useCallback(() => onEdit?.(message.id), [onEdit, message.id]);
-  const handleBranch = useCallback(() => onBranch?.(message.id), [onBranch, message.id]);
+  const handleBranch = useCallback(() => onBranch?.(message.id, 'branch'), [onBranch, message.id]);
   const handlePaywallUpgrade = useCallback(
     () => onPaywallUpgrade?.(message.id, requiredTier, paywall?.recoveryAction ?? 'upgrade'),
     [onPaywallUpgrade, message.id, paywall?.recoveryAction, requiredTier],
@@ -2195,6 +2197,8 @@ const ChatMessageListComponent = ({
 
   const lastTurnFailureActions = useMemo<React.ReactNode>(() => {
     if ((!showStreamErrorNotice && !showTurnFailureRow) || !lastMessage) return null;
+    const { runningChat } = (lastMessage.metadata ?? {}) as Pick<MessageMetadata, 'runningChat'>;
+    const runningChatId = runningChat?.conversationId;
     return (
       <>
         {streamErrorNeedsModelSwitch(lastMessage) &&
@@ -2212,6 +2216,11 @@ const ChatMessageListComponent = ({
               {SWITCH_MODEL_ACTION_LABEL}
             </button>
           )}
+        {runningChatId && (
+          <Link href={conversationHref(runningChatId)} className={TURN_NOTICE_LINK_CLASS}>
+            {translateUi('errors', 'turn.openRunningChat', 'Open that chat')}
+          </Link>
+        )}
         {!streamErrorRetriesTheSameWay(lastMessage) && (
           <button
             type="button"

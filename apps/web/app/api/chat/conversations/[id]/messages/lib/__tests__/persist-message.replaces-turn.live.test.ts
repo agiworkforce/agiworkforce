@@ -30,6 +30,8 @@ vi.mock('../resolve-source-urls', () => ({
 }));
 
 const { persistConversationMessage } = await import('../persist-message');
+const { earlierTurnStands, giveUpEarlierTurn } =
+  await import('@/app/api/llm/v1/chat/completions/lib/replaced-turn');
 
 const liveDatabaseUrl = process.env['AGI_LIVE_DATABASE_URL'] ?? '';
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -159,5 +161,66 @@ describe.skipIf(!live)('Start work replacing the planned turn in one write', () 
       ids['earlierAnswer'],
     );
     expect(thread.leaf).toBe(ids['startedRequest']);
+  });
+});
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('a run that replaces an earlier turn', () => {
+  it('gives that turn up once, also when its step runs again', async () => {
+    const seen: unknown[] = [];
+    await database!
+      .transaction(async (tx) => {
+        const userId = `qa-replacing-run-${randomUUID()}`;
+        const conversationId = randomUUID();
+        const [question, answer, corrected] = [randomUUID(), randomUUID(), randomUUID()];
+        await tx.execute(`insert into public.web_conversations (id, user_id) values ($1, $2)`, [
+          conversationId,
+          userId,
+        ]);
+        for (const [id, role] of [
+          [question, 'user'],
+          [answer, 'assistant'],
+        ]) {
+          await tx.execute(
+            `insert into public.web_messages (id, conversation_id, role, content, created_at)
+             values ($1, $2, $3, $3, now() - interval '1 minute')`,
+            [id, conversationId, role],
+          );
+        }
+        const replacing = () => ({
+          conversationId,
+          organizationId: null,
+          replacingQuestion: {
+            id: corrected,
+            content: 'Shorter',
+            metadata: {},
+            replacesMessageIds: [question, answer],
+          },
+        });
+        const giveUp = () =>
+          giveUpEarlierTurn({
+            db: joined(tx),
+            userId,
+            runId: randomUUID(),
+            processed: replacing() as never,
+          });
+        const chat = () =>
+          tx.query(
+            `select content, parent_id from public.web_messages
+              where conversation_id = $1 and deleted_at is null order by created_at, id`,
+            [conversationId],
+          );
+
+        seen.push(await earlierTurnStands(joined(tx), replacing()));
+        seen.push(await giveUp(), await earlierTurnStands(joined(tx), replacing()), await chat());
+        seen.push(await giveUp(), await chat());
+        throw new RollBack();
+      })
+      .catch((error: unknown) => {
+        if (!(error instanceof RollBack)) throw error;
+      });
+
+    const shorter = [{ content: 'Shorter', parent_id: null }];
+    expect(seen).toEqual([true, null, false, shorter, null, shorter]);
   });
 });

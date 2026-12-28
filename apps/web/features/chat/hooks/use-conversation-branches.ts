@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { useSession } from '@/lib/identity/client';
 import { useRouter } from 'next/navigation';
 import {
@@ -8,6 +9,7 @@ import {
   ManagedCloudCreateConversationBranchResponseSchema,
   managedCloudConversationBranchesPath,
   normalizeManagedCloudConversation,
+  type ConversationCopyKind,
   type ManagedCloudConversationBranchGroup,
 } from '@agiworkforce/cloud-contracts';
 import { addCsrfHeaders } from '@/lib/client/csrf';
@@ -23,7 +25,8 @@ const CONVERSATION_ABSENT_STATUS = 404;
 export interface UseConversationBranchesResult {
   groupsByMessageId: BranchGroupsByMessageId;
   branchingMessageId: string | null;
-  createBranch: (messageId: string) => Promise<void>;
+  /** Copies the chat up to a message; a copy of the whole chat when nothing else is said. */
+  createBranch: (messageId: string, kind?: ConversationCopyKind) => Promise<void>;
   switchBranch: (conversationId: string) => void;
 }
 
@@ -32,6 +35,7 @@ export function useConversationBranches(
 ): UseConversationBranchesResult {
   const { getToken, isLoaded, isSignedIn } = useSession();
   const router = useRouter();
+  const { t } = useTranslation('chat');
   const [groups, setGroups] = useState<ManagedCloudConversationBranchGroup[]>([]);
   const [branchingMessageId, setBranchingMessageId] = useState<string | null>(null);
 
@@ -101,8 +105,12 @@ export function useConversationBranches(
   );
 
   const createBranch = useCallback(
-    async (messageId: string): Promise<void> => {
+    async (messageId: string, kind: ConversationCopyKind = 'copy'): Promise<void> => {
       if (!conversationId || branchingMessageId) return;
+      const failed =
+        kind === 'copy'
+          ? t('titleMenu.duplicateFailed', 'Could not duplicate chat')
+          : 'Could not create conversation branch';
       setBranchingMessageId(messageId);
       try {
         const headers = await addCsrfHeaders(await getHeaders());
@@ -112,11 +120,12 @@ export function useConversationBranches(
           body: JSON.stringify({
             messageId,
             requestId: crypto.randomUUID(),
+            kind,
           }),
         });
         if (!response.ok) {
           const body = await response.json().catch(() => ({}));
-          throw new Error(body.error?.message || 'Could not create conversation branch');
+          throw new Error(body.error?.message || failed);
         }
 
         const body = ManagedCloudCreateConversationBranchResponseSchema.parse(
@@ -135,15 +144,19 @@ export function useConversationBranches(
           createdAt: conversation.createdAt,
           updatedAt: conversation.updatedAt,
         });
-        toast.success('Conversation branch created');
+        toast.success(
+          kind === 'copy'
+            ? t('titleMenu.duplicated', 'Chat duplicated')
+            : 'Conversation branch created',
+        );
         router.push(`/chat/${conversation.id}`);
       } catch (error) {
-        toast.error(toUserMessage(error, 'Could not create conversation branch'));
+        toast.error(toUserMessage(error, failed));
       } finally {
         setBranchingMessageId(null);
       }
     },
-    [branchingMessageId, conversationId, getHeaders, router],
+    [branchingMessageId, conversationId, getHeaders, router, t],
   );
 
   const switchBranch = useCallback(

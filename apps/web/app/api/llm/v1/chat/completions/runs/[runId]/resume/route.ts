@@ -288,7 +288,11 @@ async function admitAndDispatchResume(
   if (!authResult.ok) return authResult.response;
 
   return withManagedTurnSlot(
-    { userId: authResult.userId, planTier: authResult.subscription.plan_tier },
+    {
+      userId: authResult.userId,
+      planTier: authResult.subscription.plan_tier,
+      turnKey: parsedRunId.data,
+    },
     () => handlePausedRunResume(request, authResult, parsedRunId.data),
   );
 }

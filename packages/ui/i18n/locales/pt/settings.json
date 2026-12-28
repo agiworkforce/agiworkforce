@@ -440,10 +440,12 @@
     "workspaceMembership": "Participação no espaço de trabalho",
     "remoteControl": "Controle remoto",
     "chromePairing": "Chrome",
+    "writeAnywhere": "Escrever em qualquer app",
     "runOnStartup": "Abrir ao iniciar",
     "menuBar": "Barra de menus",
     "keepAwake": "Manter o computador ativo",
-    "dictateElsewhere": "Ditar no app que você está usando",
+    "askWhereToSave": "Perguntar onde salvar os downloads",
+    "pauseUpdatesOnLowData": "Pausar atualizações em redes com poucos dados",
     "taskFinishedAlerts": "Alertas de tarefa concluída",
     "approvalAlerts": "Alertas de aprovação",
     "quickAskShortcut": "Atalho da pergunta rápida",
@@ -451,6 +453,8 @@
     "screenshotShortcut": "Atalho de captura de tela para o chat",
     "windowShortcut": "Atalho de janela para o chat",
     "voiceShortcut": "Atalho de voz",
+    "voiceNewChatShortcut": "Atalho para ditar um novo chat",
+    "pasteLastShortcut": "Atalho para colar o último Quick Write",
     "stopAgentsShortcut": "Atalho para parar os agentes",
     "agentNotifications": "Notificações de agentes",
     "notificationSound": "Som de notificação",
@@ -467,5 +471,49 @@
     "oldArchivedSessions": "Sessões arquivadas antigas",
     "temporaryCommandFiles": "Arquivos temporários de comandos",
     "dataFolder": "Pasta de dados"
+  },
+  "supportAccess": {
+    "title": "Acesso do suporte",
+    "company": "Suporte da {{company}}",
+    "intro": "O que o suporte da {{company}} pediu, recebeu e leu neste espaço de trabalho, do mais recente ao mais antigo. Só os proprietários e administradores veem esta lista.",
+    "loading": "Carregando o acesso do suporte…",
+    "failed": "Não foi possível carregar o acesso do suporte.",
+    "tryAgain": "Tentar novamente",
+    "empty": "Nenhum acesso do suporte ainda",
+    "emptyHint": "Quando o suporte da {{company}} pedir para ler dados deste espaço de trabalho, a solicitação, o motivo e cada leitura aparecem aqui.",
+    "older": "Mostrar anteriores",
+    "loadingOlder": "Carregando…",
+    "olderFailed": "Não foi possível carregar as entradas anteriores.",
+    "steps": {
+      "requested": "O suporte da {{company}} pediu acesso",
+      "approved": "Uma segunda pessoa do suporte da {{company}} aprovou o acesso até {{time}}",
+      "denied": "O suporte da {{company}} recusou a solicitação",
+      "withdrawn": "O suporte da {{company}} retirou a solicitação antes da aprovação",
+      "revoked": "O suporte da {{company}} encerrou o acesso antes do prazo",
+      "expired": "O acesso terminou sozinho",
+      "accessed": "O suporte da {{company}} leu dados com este acesso",
+      "refused": "O suporte da {{company}} tentou ler dados sem acesso aprovado e foi recusado"
+    },
+    "purpose": "Finalidade: {{purpose}}",
+    "data": "Dados: {{data}}",
+    "reason": "Motivo: {{reason}}",
+    "entriesRead": "Entradas lidas: {{number}}",
+    "purposes": {
+      "support": "Ajuda com um problema",
+      "security": "Investigação de segurança",
+      "abuse": "Investigação de abuso",
+      "legal": "Obrigação legal",
+      "customer_consent": "Consentimento de um membro"
+    },
+    "scopes": {
+      "conversations": "Conversas",
+      "files": "Arquivos",
+      "projects": "Projetos",
+      "connectors": "Conectores",
+      "billing": "Cobrança",
+      "audit_logs": "Registro de auditoria",
+      "workspace_settings": "Configurações do espaço de trabalho",
+      "background_jobs": "Tarefas em segundo plano"
+    }
   }
 }

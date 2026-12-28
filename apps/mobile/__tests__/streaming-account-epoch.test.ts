@@ -1,5 +1,9 @@
 import { AGENT_EVENT_SCHEMA_VERSION, getProviderOfferings } from '@agiworkforce/types';
-import type { ManagedCloudAgentRunClient } from '@agiworkforce/cloud-contracts';
+import {
+  MANAGED_CLOUD_ORGANIZATION_HEADER,
+  MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
+  type ManagedCloudAgentRunClient,
+} from '@agiworkforce/cloud-contracts';
 import type { StreamCallbacks } from '../services/streaming';
 import { requireMobileCloudModel } from '../test-utils/modelFixtures';
 
@@ -428,6 +432,36 @@ describe('run clients keep their creation account', () => {
     });
     await invoke(services.createMobileCloudAgentRunClient());
     expect(guardedFetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [
+      'its workspace',
+      '0190a000-0000-7000-8000-0000000000e1',
+      '0190a000-0000-7000-8000-0000000000e1',
+    ],
+    ['the personal space', null, MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE],
+    ['the selected one while the server has not said', undefined, undefined],
+  ])('stops a send where its chat belongs: %s', async (_where, organizationId, named) => {
+    const services = load();
+    guardedFetchMock.mockImplementation(async (_url, init) => ({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      json: async () =>
+        init?.method === 'POST'
+          ? snapshot()
+          : { runs: [{ ...run(), state: 'running' }], nextCursor: null },
+    }));
+
+    await services.cancelMobileCloudSend({ operationId: RUN_ID, purpose: 'send', organizationId });
+
+    expect(guardedFetchMock).toHaveBeenCalledTimes(2);
+    for (const [, init] of guardedFetchMock.mock.calls) {
+      const headers = new Headers(init?.headers);
+      expect(headers.get(MANAGED_CLOUD_ORGANIZATION_HEADER) ?? undefined).toBe(named);
+      expect(headers.get('Authorization')).toMatch(/^Bearer /);
+    }
   });
 
   it('preserves same-account fetch errors', async () => {

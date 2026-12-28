@@ -14,7 +14,9 @@ import {
  * human, overdue, pending refunds) describe the queue at the moment of the
  * read. Each definition is the SQL beside it and is pinned by a seeded test
  * against a hand count. A conversation counts as resolved by the assistant only
- * when the customer confirmed it and no case was ever opened for it.
+ * when the customer confirmed it and no case was ever opened for it. A pending refund
+ * request counts when an open case holds it, as in the desk's Refund review; the console's
+ * Refunds page lists every other one as well.
  */
 
 type Db = Pick<DatabaseAdapter, 'query'>;
@@ -82,7 +84,12 @@ export async function readSupportMetrics(
                         where handoff_session_id = s.id and ${OPEN_CASE})) as active_human,
        (select count(*) from public.support_tickets
          where ${OPEN_CASE} and waiting_on = 'support' and response_due_at < $3) as overdue,
-       (select count(*) from public.billing_refund_requests where status = 'pending') as pending_refunds`,
+       (select count(*) from public.billing_refund_requests r
+         where r.status = 'pending'
+           and exists (select 1 from public.support_tickets t
+                        where ${OPEN_CASE}
+                          and (r.support_ticket_id = t.id
+                               or r.support_session_id = t.handoff_session_id))) as pending_refunds`,
     [...range, now.toISOString()],
   );
 

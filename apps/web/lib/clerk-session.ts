@@ -25,6 +25,14 @@ export function hasClerkSessionCookie(): boolean {
 }
 
 /**
+ * The live client cookies, written anew at a sign-in: they tell one session of this browser from
+ * the next while no token can be read. Null when none is live.
+ */
+export function clerkSignInMark(): string | null {
+  return cookieValues(ANY_CLIENT_UAT).filter(isLiveClientUat).sort().join(',') || null;
+}
+
+/**
  * True only in the state Clerk itself treats as signed out: no client cookie
  * above zero and no session token. A session token without a live client
  * cookie is resolved by a handshake, not signed out, so it is false then.
@@ -109,12 +117,13 @@ function claimsOfToken(token: string | undefined): { readable: boolean; claims: 
   }
 }
 
-export function hasUsableClerkSessionToken(): boolean {
+/** `forMs` asks for a token that stays usable that much longer. */
+export function hasUsableClerkSessionToken(forMs = 0): boolean {
   const { readable, claims } = sessionTokenClaims();
   if (!readable) return false;
   const exp = (claims as { exp?: unknown } | null)?.exp;
   if (typeof exp !== 'number') return true;
-  return exp * 1000 > Date.now();
+  return exp * 1000 > Date.now() + forMs;
 }
 
 /**
@@ -167,7 +176,8 @@ function notifyClerkSessionListeners(): void {
   }
 }
 
-function pollClerkSessionCookie(): void {
+/** Tells the subscribers of a change the watch would only find at its next look. */
+export function pollClerkSessionCookie(): void {
   const current = clerkSessionCookieValue();
   if (current === lastObservedSessionCookie) return;
   lastObservedSessionCookie = current;
@@ -183,6 +193,9 @@ export function subscribeToClerkSessionChange(listener: ClerkSessionListener): (
     clerkSessionWatcherInstalled = true;
     lastObservedSessionCookie = clerkSessionCookieValue();
     window.setInterval(pollClerkSessionCookie, CLERK_SESSION_POLL_MS);
+    // Where the browser tells of a changed cookie, no tab waits for its next look.
+    if ('cookieStore' in window)
+      window.cookieStore.addEventListener('change', pollClerkSessionCookie);
     const revalidate = () => {
       pollClerkSessionCookie();
       notifyClerkSessionListeners();

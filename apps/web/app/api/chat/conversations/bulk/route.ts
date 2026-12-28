@@ -72,7 +72,7 @@ async function handleBulkConversationAction(request: NextRequest) {
       `
     : `
         update web_conversations
-           set archived = true, pinned = false, updated_at = now()
+           set archived = true, pinned = false, last_activity_at = now()
          where user_id = $1
            and organization_id is not distinct from $2
            and deleted_at is null

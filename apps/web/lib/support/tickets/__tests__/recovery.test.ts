@@ -133,6 +133,7 @@ describe('submitAccountRecoveryRequest', { timeout: 20_000 }, () => {
           ownerUserId: null,
         },
         subjectUserId: 'user_1',
+        via: 'signed_out',
         contactEmail: CONTACT,
         title: RECOVERY_TICKET_SUBJECT,
         escalationReason: 'recovery',

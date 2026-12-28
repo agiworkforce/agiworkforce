@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 ## Why this exists
 
@@ -87,41 +87,81 @@ Mac's password. No code can stop that person, so these make it visible instead:
    `POST /api/admin/support-access` with `action: "request"`, the workspace id,
    the scopes (`conversations`, `files`, `projects`, `connectors`, `billing`,
    `audit_logs`, `workspace_settings`, `background_jobs`), the ticket, and a reason of at least 20
-   characters. The workspace's owners and admins can read that reason, so write
-   it for them. Requesting and approving each ask for a fresh confirmation of the
+   characters. The workspace's owners and admins read that reason under Workspace, Audit, and it
+   cannot be taken back from the log, so write it for them. Name no other customer, no colleague and
+   no member, the one who consented included: the list hides ids, names and tickets, but not a name
+   typed into the reason. In the console this is Accounts, Support access. Only the scopes in
+   `SUPPORT_ACCESS_SCOPES_WITH_A_PAGE` (today `background_jobs`) have a page that reads with them,
+   and the questions before a request and before an approval say so. Requesting and approving each ask for a fresh confirmation of the
    operator's identity (`requireStepUp` in the same route).
 2. A **different** platform operator calls the same route with
    `action: "approve"` and the grant id. The requester approving their own
    request is refused twice over: in `approveSupportAccess`, and by the
    `support_access_grants_needs_a_second_approver` check constraint, so the
-   property holds even for a write made directly against the database.
+   property holds even for a write made directly against the database. The console
+   offers the requester no approval and says that another operator has to give it.
 3. The grant expires on its own. `ttlMs` may shorten the window; nothing can
    lengthen it past eight hours, because `support_access_grants_is_time_boxed`
    is a constraint rather than a code path. Access ends at `expires_at` whether
-   or not anything has run; the daily `/api/cron/expire-support-access-grants`
+   or not anything has run, and the console and the workspace's list say so from that
+   moment, by the database's clock and never by the browser's; the daily `/api/cron/expire-support-access-grants`
    sweep then marks the grant `expired` and appends its `expired` trail entry,
-   keeping the approval. It needs migration 0403 applied first, and answers 500
-   (with the counts) when a grant could not be closed.
+   keeping the approval. The eight hours count from the request, so a request older
+   than that can no longer be approved: deny it and make a new one. The sweep needs migration
+   0403 applied first, and answers 500 (with the counts) when a grant could not be closed.
 4. `action: "revoke"` ends a grant early, and `action: "deny"` closes a request
-   that should not have been made. Both are recorded.
+   that should not have been made. Both are recorded. A revoke that comes after the
+   grant has run out closes it as `expired`, as the sweep would, so the record never
+   says that somebody ended it. The `revoked` entry carries `revokedAt`, the time the
+   database gave the revocation; the entry itself can be written later, when it waited
+   for the workspace's chain. An entry without it is judged by the time it was written.
+
+### When the customer's consent is the reason
+
+With the purpose `customer_consent` the ticket is the evidence, so it has to be a support case: give the
+reference the desk shows (`AGI-...`) or the id. Either way the id is stored. `consentingMember` in `apps/web/lib/server/support-access-service.ts` accepts it only when all of
+these hold:
+
+- the ticket is of an active member of that workspace, whose account is open now, so not suspended or locked;
+- that member wrote in it while signed in. A recovery request, an appeal, a message through an emailed link
+  and what somebody wrote signed out before adding the conversation to an account do not count, and
+  neither does a case an operator opened where the member never wrote.
+
+The same is checked again at the approval, so a request whose member has left since is refused; deny it.
+No code can tell whether the words are a consent. The second operator opens the case from the request in the
+console (Accounts, Support access), which also shows the reason and who asked, and reads it before approving.
+
+A grant that is live is not checked again. When the member leaves, is suspended or takes the consent back
+while it runs, it still ends by itself within eight hours of the request. End it at once with **Revoke**.
 
 ## What is recorded, and what a customer can check
 
-Every transition, every read taken under a grant, and **every read refused for
-want of one** is appended to `support_access_events`. That table is append-only
+Every transition and every read taken under a grant is appended to `support_access_events`. A page
+that finds no grant leaves the content out and appends nothing, because nothing was read: today that is
+Operations (`readOperatorContentUnderGrants`), and the general audit log still records that the page was
+opened. `assertSupportAccess`, the gate in front of a workspace's encryption keys, does append a
+`refused` entry, but no caller asks for keys as support today. That table is append-only
 three ways:
 
 - the application role holds no `INSERT`, `UPDATE` or `DELETE` privilege;
 - a trigger refuses `UPDATE` and `DELETE` for every role, including the owner
   connection an operator holds;
 - each row carries the hash of the previous row for that workspace, so a row
-  removed or rewritten through a direct connection that disabled the trigger
-  still leaves a break.
+  changed, or removed from the middle, through a direct connection that disabled
+  the trigger leaves a break, unless the chain from there on is computed again.
+
+The chain does not show everything. The hash has no key and its recipe is public, so whoever can write
+to the table can compute it again, and the newest hash is kept nowhere else, so removing the newest rows
+leaves no break (`WEB-SUPPORT-ACCESS-CHAIN-ANCHOR-01` in `audit/registers/known-flaws.md`).
 
 `GET /api/admin/support-access?action=verify&organizationId=…` recomputes the
-chain and names the first entry that does not reconcile. A workspace's owners
-and admins read their own grants and their own events directly through row-level
-security, so the record is not one we can edit and screenshot for them.
+chain and names the first entry that does not reconcile. Only a platform operator can run it. A workspace's owners
+and admins read their own trail under Workspace, Audit, "Support access"
+(`GET /api/settings/organization/support-access`), on their own connection and through row-level
+security. It shows each step, the purpose, the reason, the data and the times, all taken from
+`support_access_events`: `support_access_grants` can be rewritten by a direct connection, and a change
+there does not reach this list. A direct connection that rewrites the log itself does reach it, and the
+verify endpoint names a break only in the cases above. The list names no operator, no ticket and not the member who consented.
 
 ## Keys, and why support cannot read around this
 
@@ -204,9 +244,13 @@ Twice a year, and after any change to the tables above:
 
 1. Request a grant against a scratch workspace and have a second operator
    approve it. Confirm `expires_at` is set and no longer than asked for.
-2. Attempt a support read after it expires. Confirm the refusal, then confirm a
-   `refused` row exists for it.
+2. Ask for `background_jobs` in step 1, on a workspace with a job that failed for good, and open
+   Operations: the reason of the failure shows, and one `accessed` entry is appended. Open it again
+   after the grant has ended: the content is withheld and no entry is appended.
 3. Run the verify endpoint. Confirm `intact: true`.
 4. On a throwaway copy of the database only, delete one event row with the trigger
-   disabled and re-run verify. Confirm it reports the break and names the entry.
+   disabled, not the newest one of its workspace, and re-run verify. Confirm it reports the
+   break and names the entry after the one you deleted.
    Never do this against production data.
+5. As an owner of the scratch workspace, open Workspace, Audit and read each step of the rehearsal in
+   "Support access".

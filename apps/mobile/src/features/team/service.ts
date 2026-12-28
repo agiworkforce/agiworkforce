@@ -1,4 +1,5 @@
 import type { CloudAccountEpoch } from '@/src/features/auth/services/cloudAccountSession';
+import { WORKSPACE_OVERVIEW_PATH } from '@/lib/egressGuard';
 import { api } from '@/services/api';
 
 export type WorkspaceRole = 'owner' | 'admin' | 'member' | 'viewer';
@@ -63,10 +64,13 @@ function asNullableCount(value: unknown): number | null {
 export async function fetchWorkspaceOverview(
   signal?: AbortSignal,
   accountEpoch?: CloudAccountEpoch,
+  control: { withdrawalControl?: true } = {},
 ): Promise<WorkspaceOverview> {
   const response = await api.get<unknown>(
-    '/api/settings/organization',
-    accountEpoch ? { signal, accountEpoch } : signal ? { signal } : undefined,
+    WORKSPACE_OVERVIEW_PATH,
+    accountEpoch || signal || control.withdrawalControl
+      ? { ...(signal ? { signal } : {}), ...(accountEpoch ? { accountEpoch } : {}), ...control }
+      : undefined,
   );
   if (!isRecord(response)) {
     throw new Error('Workspace returned an invalid response.');

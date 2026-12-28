@@ -92,6 +92,8 @@ export interface IdentityEmailAddress {
 export interface IdentityLinkedAccount {
   id: string;
   emailAddress: string | null;
+  /** False for a connection that was started and never finished: nobody can sign in with it. */
+  verified: boolean;
 }
 
 export interface IdentitySecondFactorRegistration {
@@ -241,6 +243,10 @@ export interface IdentityProvider<Request = unknown> {
   deleteUser(userId: string): Promise<void>;
   setUserSuspended(userId: string, suspended: boolean): Promise<void>;
   listUserSessions(userId: string, options?: ListUserSessionsOptions): Promise<IdentitySessionPage>;
+  /**
+   * Rejects with `absent` set, as `deleteUser` does, when the provider holds no such session:
+   * that session has ended. Every other rejection leaves its state unknown.
+   */
   getSession(sessionId: string): Promise<IdentitySession | null>;
   /** Rejects with `absent` set, as `deleteUser` does, when the provider holds no such session. */
   revokeSession(sessionId: string): Promise<void>;

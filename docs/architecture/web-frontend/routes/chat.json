@@ -250,13 +250,18 @@
     "responsive": "One column; there is no list, title menu, overview or side panel at any width.",
     "known": "Seen"
   },
-  "/quick-ask/dictate": {
-    "name": "Dictation bar",
-    "purpose": "The bar AGI Desktop shows over another app while a person dictates into it.",
-    "actions": ["Stop and type what was said", "Discard the recording"],
-    "needs": "AGI Desktop. In a browser the page only says that the bar opens from Desktop, which is what was seen.",
-    "responsive": "A single line that fits the small window of the desktop app.",
-    "known": "Seen"
+  "/quick-ask/write": {
+    "name": "Quick Write panel",
+    "purpose": "The small window AGI Desktop on a Mac shows over another app while a person holds a key to dictate there, or asks for text to be written or changed.",
+    "actions": [
+      "See what is heard and how to finish",
+      "Type a request",
+      "Insert, copy or discard a longer text",
+      "Try again after a failure"
+    ],
+    "needs": "AGI Desktop on a Mac with Quick Write turned on, and a signed-in account. In a browser the page only says that it belongs to Desktop.",
+    "responsive": "The desktop app gives the window one of three sizes: a line, a line with a field, or a card.",
+    "known": "Read"
   },
   "/share/[token]": {
     "name": "Shared chat",

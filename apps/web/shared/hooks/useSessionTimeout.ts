@@ -8,6 +8,8 @@ import {
   resolveSessionTimeout,
 } from '@agiworkforce/cloud-contracts/account-security';
 import { closeFailedNotice } from '@shared/hooks/useLogOut';
+import { useNextPage } from '@shared/hooks/useNextPage';
+import { authService } from '@shared/services/authentication-manager';
 import { logger } from '@shared/lib/logger';
 import {
   ACTIVITY_STORAGE_KEY,
@@ -18,7 +20,7 @@ import {
   usedUpSessionId,
 } from '@shared/stores/session-note';
 import { clearCsrfToken, getCsrfToken } from '@/lib/client/csrf';
-import { clerkSessionId } from '@/lib/clerk-session';
+import { clerkSessionId, hasClerkSessionCookie } from '@/lib/clerk-session';
 
 const WARNING_TIME_BEFORE_TIMEOUT_MS = 2 * 60 * 1000;
 const ACTIVITY_CHECK_INTERVAL_MS = 30 * 1000;
@@ -39,8 +41,13 @@ const ACTIVITY_EVENTS = [
 ];
 
 export interface SessionTimeoutState {
-  /** The limit is up: the account stays covered and input counts for nothing until it is logged out. */
+  /**
+   * The limit is up: input counts for nothing, and the account stays covered until this page is
+   * gone. What it shows is the account's for as long as it stands, also once the session is over.
+   */
   isTimedOut: boolean;
+  /** The session is over, and the next page is on its way. */
+  isLoggedOut: boolean;
   /** The last try could not end the session; the next one follows by itself. */
   logOutFailed: boolean;
   isWarningActive: boolean;
@@ -52,7 +59,7 @@ export interface SessionTimeoutState {
 export interface UseSessionTimeoutOptions {
   enabled?: boolean;
   /** Runs once the session is over, before the page moves on. */
-  onTimeout?: () => void;
+  onTimeout?: (sessionId: string | null) => void;
   onWarning?: (secondsRemaining: number) => void;
   onSessionExtended?: () => void;
 }
@@ -159,6 +166,7 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
 
   const [state, setState] = useState<SessionTimeoutState>(() => ({
     isTimedOut: false,
+    isLoggedOut: false,
     logOutFailed: false,
     isWarningActive: false,
     secondsUntilTimeout: 0,
@@ -173,17 +181,16 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
   const wasWarningActiveRef = useRef<boolean>(false);
   const timedOutRef = useRef<boolean>(false);
   const loggingOutRef = useRef<boolean>(false);
+  const loggedOutRef = useRef<boolean>(false);
   /** The session whose limit is up. The cookie can come to name another one before that one is over. */
   const usedUpSessionRef = useRef<string | null>(null);
   const nextHeartbeatAtRef = useRef<number>(0);
   const heartbeatInFlightRef = useRef<boolean>(false);
   const consecutiveFailuresRef = useRef<number>(0);
   const callbacksRef = useRef({ onTimeout, onWarning, onSessionExtended });
-  const isAuthenticatedRef = useRef<boolean>(isAuthenticated);
 
   useLayoutEffect(() => {
     callbacksRef.current = { onTimeout, onWarning, onSessionExtended };
-    isAuthenticatedRef.current = isAuthenticated;
   });
 
   const timeoutMs = idleMinutes * 60 * 1000;
@@ -223,6 +230,12 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
     setState((prev) => ({ ...prev, isTimedOut: false }));
   }, [recordActivity]);
 
+  const waitForTheNextPage = useCallback(() => {
+    loggedOutRef.current = true;
+    loggingOutRef.current = true;
+    setState((prev) => ({ ...prev, isTimedOut: true, isLoggedOut: true, logOutFailed: false }));
+  }, []);
+
   const forceLogout = useCallback(async () => {
     if (loggingOutRef.current) return;
     const current = clerkSessionId();
@@ -258,29 +271,22 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
           : {}),
         onEnded: () => {
           ended = true;
+          waitForTheNextPage();
           clearLastActivity();
           // From a log out the person tried before they left.
           closeFailedNotice();
-          callbacksRef.current.onTimeout?.();
+          callbacksRef.current.onTimeout?.(usedUpSessionRef.current);
         },
       });
-      if (!ended) {
-        openAgain();
-        return;
-      }
-      setState((prev) => ({ ...prev, isTimedOut: false }));
-      // Nothing changes any more for a page that never learned who was signed in.
-      if (!isAuthenticatedRef.current) {
-        timedOutRef.current = false;
-        loggingOutRef.current = false;
-      }
+      if (!ended) openAgain();
       return;
     } catch (error) {
+      if (loggedOutRef.current) return;
       logger.error('[SessionTimeout] Logging out did not end the session:', error);
       setState((prev) => ({ ...prev, logOutFailed: true }));
     }
     loggingOutRef.current = false;
-  }, [accountId, logout, openAgain]);
+  }, [accountId, logout, openAgain, waitForTheNextPage]);
 
   const limitIsUp = useCallback(
     (now: number) => {
@@ -529,8 +535,15 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
   }, [state.isWarningActive, forceLogout]);
 
   useEffect(() => {
+    if (loggedOutRef.current) return;
     // A lookup that has no answer yet says nothing about a session whose use has ended.
     if (!isAuthenticated && usedUpSessionId() === null) {
+      // Another tab ended it, and this page still shows what it held. That tab takes the note away
+      // before the session token, so a token alone does not say that anybody is signed in.
+      if (timedOutRef.current && !hasClerkSessionCookie()) {
+        waitForTheNextPage();
+        return;
+      }
       timedOutRef.current = false;
       loggingOutRef.current = false;
       wasWarningActiveRef.current = false;
@@ -539,6 +552,7 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
       queueMicrotask(() => {
         setState({
           isTimedOut: false,
+          isLoggedOut: false,
           logOutFailed: false,
           isWarningActive: false,
           secondsUntilTimeout: 0,
@@ -547,7 +561,9 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
         });
       });
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, waitForTheNextPage]);
+
+  useNextPage(state.isLoggedOut ? authService.signedOutPage() : null);
 
   useEffect(() => {
     queueMicrotask(() => {

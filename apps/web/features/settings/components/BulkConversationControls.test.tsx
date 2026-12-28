@@ -124,6 +124,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it('offers another try only once the workspace could not be read', async () => {
+  fixture.auth = { ...fixture.auth, isLoaded: false };
+  const view = render(<BulkConversationControls />, { wrapper });
+  expect(screen.getByText(/must finish loading/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Retry loading workspace' })).toBeNull();
+
+  fetchMock.mockImplementation(async () => new Response('{}', { status: 400 }));
+  fixture.auth = { ...fixture.auth, isLoaded: true };
+  view.rerender(<BulkConversationControls />);
+  expect(await screen.findByRole('button', { name: 'Retry loading workspace' })).toBeTruthy();
+});
+
 async function open(action = 'Archive all') {
   await waitFor(() => expect(screen.getByRole('button', { name: action })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: action }));

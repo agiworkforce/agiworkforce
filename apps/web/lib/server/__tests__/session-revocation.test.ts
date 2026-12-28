@@ -13,6 +13,7 @@ vi.mock('@/lib/server/mobile-intent-tokens', async (importOriginal) => ({
 }));
 
 import {
+  findActiveIdentitySessions,
   listActiveIdentitySessions,
   revokeEveryOtherSession,
   revokeInBatches,
@@ -125,6 +126,55 @@ describe('provider session enumeration ownership', () => {
       offset: 0,
     });
     expect(identity.revokeSession).not.toHaveBeenCalled();
+  });
+
+  describe('looking for certain sessions', () => {
+    const page = (from: number, count: number) =>
+      Array.from({ length: count }, (_, index) => session(`sess_${from + index}`));
+
+    it('reads on when one of them is not on the first page', async () => {
+      const identity = operations([]);
+      identity.listUserSessions.mockImplementation(async (_user, options) => ({
+        sessions: page(options?.offset ?? 0, (options?.offset ?? 0) === 0 ? 100 : 40),
+        totalCount: 140,
+      }));
+      const found = await findActiveIdentitySessions(identity, 'native-subject', ['sess_120']);
+      expect(found.truncated).toBe(false);
+      expect(found.sessions).toHaveLength(140);
+      expect(identity.listUserSessions).toHaveBeenCalledTimes(2);
+
+      identity.listUserSessions.mockClear();
+      await findActiveIdentitySessions(identity, 'native-subject', ['sess_7']);
+      expect(identity.listUserSessions).toHaveBeenCalledOnce();
+    });
+
+    it('stops at its limit, and says that it did not see them all', async () => {
+      const identity = operations([]);
+      identity.listUserSessions.mockImplementation(async (_user, options) => ({
+        sessions: page(options?.offset ?? 0, 100),
+        totalCount: 3_000,
+      }));
+      const found = await findActiveIdentitySessions(identity, 'native-subject', ['sess_ended']);
+      expect(found.truncated).toBe(true);
+      expect(identity.listUserSessions).toHaveBeenCalledTimes(5);
+    });
+
+    it('does not trust a list that changed while it was read, or that broke off', async () => {
+      const identity = operations([]);
+      const first = { sessions: page(0, 100), totalCount: 140 };
+      identity.listUserSessions
+        .mockResolvedValueOnce(first)
+        .mockResolvedValueOnce({ sessions: page(101, 39), totalCount: 139 });
+      expect(
+        (await findActiveIdentitySessions(identity, 'native-subject', ['sess_100'])).truncated,
+      ).toBe(true);
+      identity.listUserSessions
+        .mockResolvedValueOnce(first)
+        .mockRejectedValueOnce(new Error('provider unreachable'));
+      expect(
+        await findActiveIdentitySessions(identity, 'native-subject', ['sess_100']),
+      ).toMatchObject({ truncated: true, totalCount: 140 });
+    });
   });
 
   it('accepts an empty page and an owned current session without revoking it', async () => {

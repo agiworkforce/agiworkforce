@@ -201,12 +201,64 @@ describe('MessengerConversation', () => {
     ).toHaveAttribute('data-author', 'system');
   });
 
+  it.each([
+    ['access_link', 'Sent from an email link'],
+    ['signed_out', 'Sent while signed out'],
+  ] as const)('never tells the owner they said what came by %s', (via, label) => {
+    const [first] = MESSAGES;
+    renderConversation(
+      thread({ messages: [{ ...first, payload: { via } } as SupportMessageView] }),
+    );
+    const words = screen.getByText('I was charged twice').closest('li');
+    expect(words).toHaveTextContent(label);
+    expect(words).not.toHaveTextContent('You said');
+  });
+
   it('shows the case status the server gave and who has the conversation, with no person request while one does', () => {
     renderConversation(thread());
     expect(screen.getByText('In progress')).toBeVisible();
     expect(screen.getByText('Maya from the support team is handling it.')).toBeVisible();
     expect(screen.queryByText(/has this conversation/u)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Talk to a person' })).not.toBeInTheDocument();
+  });
+
+  describe('after "No" on a case support resolved', () => {
+    const resolved = () =>
+      conversation({
+        case: {
+          ...conversation().case!,
+          status: 'resolved',
+          customerStatus: 'resolved',
+          statusLabel: 'Resolved',
+          resolvedAt: BASE.createdAt,
+        },
+      });
+    const line = 'Tell us what is still wrong and your case opens again.';
+    const view = (value: SupportThread) => (
+      <MessengerConversation
+        thread={value}
+        signedIn
+        pendingFirstMessage={null}
+        onFirstMessageTaken={vi.fn()}
+        withStepUp={null}
+      />
+    );
+
+    it('says what to do next, ready to type, until the customer has written', async () => {
+      window.sessionStorage.clear();
+      const { rerender } = render(view(thread({ conversation: resolved() })));
+      await userEvent.click(screen.getByRole('button', { name: 'No' }));
+      expect(await screen.findByText(line)).toBeVisible();
+      expect(screen.getByRole('textbox', { name: 'Message support' })).toHaveFocus();
+
+      const wrote: SupportMessageView[] = [
+        ...MESSAGES,
+        { ...MESSAGES[0], seq: 7, body: 'It still fails' } as SupportMessageView,
+        { ...MESSAGES[2], seq: 8, eventType: 'case_status_changed' } as SupportMessageView,
+      ];
+      rerender(view(thread({ messages: wrote })));
+      expect(screen.queryByText(line)).not.toBeInTheDocument();
+    });
   });
 
   it('keeps a person one control away while the assistant answers', () => {
@@ -240,6 +292,27 @@ describe('MessengerConversation', () => {
     expect(retry).toHaveBeenCalledWith('failed-1');
     await user.click(within(failed).getByRole('button', { name: 'Delete' }));
     expect(discard).toHaveBeenCalledWith('failed-1');
+  });
+
+  it('keeps words that were not sent in sight when the conversation is gone, and promises no answer', () => {
+    renderConversation(
+      thread({
+        conversation: null,
+        messages: [],
+        load: 'missing',
+        outgoing: [
+          {
+            clientMessageId: 'failed-1',
+            body: 'Hello?',
+            status: 'failed',
+            failure: { kind: 'not_found' },
+          },
+        ],
+      }),
+    );
+    const failed = screen.getByText('Hello?').closest('li') as HTMLElement;
+    expect(within(failed).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    expect(screen.queryByText(/answers right away/u)).not.toBeInTheDocument();
   });
 
   it('shows the writing state only while the server says the assistant is answering', () => {
@@ -370,13 +443,37 @@ describe('MessengerConversation', () => {
       if (!combination.assigned) {
         expect(line).not.toMatch(/Maya/u);
         expect(line).toBe(
-          combination.handler === 'human'
-            ? 'A person from the support team is handling it.'
-            : 'Waiting for a person from the support team.',
+          combination.customerStatus === 'waiting_for_you'
+            ? view.statusDetail
+            : combination.handler === 'human'
+              ? 'A person from the support team is handling it.'
+              : 'Waiting for a person from the support team.',
         );
       } else {
         expect(line).toContain('Maya from the support team');
       }
+    });
+
+    it('asks for the reply it waits for, when no specialist has the case any more', () => {
+      const waiting = 'The support team needs something from you.';
+      renderConversation(
+        thread({
+          conversation: conversation({
+            handler: 'human_requested',
+            case: {
+              ...base,
+              customerStatus: 'waiting_for_you',
+              statusLabel: 'Waiting for your reply',
+              statusDetail: waiting,
+              assigned: false,
+              assigneeDisplayName: null,
+            },
+          }),
+        }),
+      );
+      expect(screen.getByText(waiting)).toBeVisible();
+      expect(screen.queryByText(/Waiting for a person/u)).not.toBeInTheDocument();
+      expect(screen.getByPlaceholderText('Reply to the support team')).toBeInTheDocument();
     });
 
     it('renders that line in the banner above the thread', () => {

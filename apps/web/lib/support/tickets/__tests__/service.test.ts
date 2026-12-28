@@ -88,8 +88,15 @@ const TICKET = {
   resolvedAt: null,
 };
 
-function message(seq: number, author: string, body: string, kind = 'message') {
+function message(
+  seq: number,
+  author: string,
+  body: string,
+  kind = 'message',
+  payload: Record<string, unknown> = {},
+) {
   return {
+    payload,
     seq,
     author,
     body,
@@ -176,6 +183,19 @@ describe('readTicket', () => {
     expect(thread.replies.map((reply) => [reply.message, reply.isStaff])).toEqual([
       ['Re-queued it.', true],
       ['Got it, thanks.', false],
+    ]);
+  });
+});
+
+describe('readTicket and words nobody signed in wrote', () => {
+  it('opens a reply from an email link with a line that says so, for apps that show it as yours', async () => {
+    mocks.listConversationMessages.mockResolvedValue([
+      message(1, 'user', 'Please lift the suspension.'),
+      message(2, 'user', 'Change my address.', 'message', { via: 'access_link' }),
+    ]);
+    const { replies } = await readTicket(TICKET.id, USER);
+    expect(replies.map((reply) => reply.message)).toEqual([
+      '[Sent from an email link. The sender was not signed in to this account.]\n\nChange my address.',
     ]);
   });
 });

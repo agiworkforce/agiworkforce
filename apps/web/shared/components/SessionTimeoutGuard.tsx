@@ -1,94 +1,35 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { IdleAccountCover } from '@shared/components/IdleAccountCover';
+import { AccountCover, IdleAccountCover } from '@shared/components/IdleAccountCover';
+import { pageIsShown, useSignedOutNotice } from '@shared/components/SignedOutNotice';
+import { useNextPage } from '@shared/hooks/useNextPage';
+import { usePageWithoutAccount } from '@shared/hooks/usePageWithoutAccount';
 import { useSessionTimeout } from '@shared/hooks/useSessionTimeout';
-import { ACCOUNT_COVERED_ATTRIBUTE } from '@shared/lib/account-cover';
+import { coverAccount, keepCoverUntilNextPage, uncoverAccount } from '@shared/lib/account-cover';
+import { authService } from '@shared/services/authentication-manager';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import { onPageLoggedOut, pageAccountIsHeld } from '@shared/stores/page-account';
+import { usedUpSessionId } from '@shared/stores/session-note';
 import { hasClerkSessionCookie } from '@/lib/clerk-session';
-import { keptUnsentWorkSentence } from '@shared/lib/kept-unsent-work-sentence';
 
-const SIGNED_OUT_NOTICE = 'Signed out due to inactivity.';
-const SIGNED_OUT_NOTICE_ID = 'signed-out-inactivity';
-
-// Sign-out sweeps this app's own storage, and `agi.notice.*` is the namespace it keeps. Provider
-// sign-out may also reload the page, which would take the toast with it, so the reason is kept here
-// and shown by every page that loads after it, until the person closes it or signs in again.
-const SIGNED_OUT_NOTICE_KEY = 'agi.notice.signed-out-inactivity';
-const SIGNED_OUT_NOTICE_FRESH_MS = 12 * 60 * 60 * 1000;
-
-// Tab visibility, not recent input: this runs because nobody has used the page for the whole limit,
-// so asking whether the person is typing would silence exactly the messages meant for them.
-function pageIsShown(): boolean {
-  return typeof document !== 'undefined' && document.visibilityState === 'visible';
-}
-
-function rememberSignOut(): void {
-  try {
-    window.sessionStorage.setItem(SIGNED_OUT_NOTICE_KEY, String(Date.now()));
-  } catch {
-    // Without storage the reason is still shown when the page is in view.
-  }
-}
-
-function forgetSignOut(): void {
-  try {
-    window.sessionStorage.removeItem(SIGNED_OUT_NOTICE_KEY);
-  } catch {
-    // Nothing was kept.
-  }
-}
-
-// A reason older than the window belongs to some earlier sign-out and is dropped, not shown.
-function signOutAwaitingNotice(): boolean {
-  try {
-    const stamp = Number(window.sessionStorage.getItem(SIGNED_OUT_NOTICE_KEY));
-    if (!Number.isFinite(stamp) || stamp <= 0) return false;
-    const fresh = Date.now() - stamp < SIGNED_OUT_NOTICE_FRESH_MS;
-    if (!fresh) window.sessionStorage.removeItem(SIGNED_OUT_NOTICE_KEY);
-    return fresh;
-  } catch {
-    return false;
-  }
-}
-
-function announceSignOut(): void {
-  toast.info([SIGNED_OUT_NOTICE, keptUnsentWorkSentence()].filter(Boolean).join(' '), {
-    id: SIGNED_OUT_NOTICE_ID,
-    // Nobody was there when it happened, so it waits for them.
-    duration: Infinity,
-    onDismiss: forgetSignOut,
-  });
-}
-
+/**
+ * Keeps the account from being read on a page whose session is over, or is only waiting to be: after
+ * the inactivity limit, after a log out, and when the session was ended elsewhere.
+ */
 export function SessionTimeoutGuard() {
   const warnedRef = useRef(false);
-  const announcedRef = useRef(false);
   const signedInAs = useAuthStore((state) => state.user?.id ?? null);
-
-  // A page that loads, or a tab that is shown, after a sign-out for inactivity says why.
-  useEffect(() => {
-    const showWaitingNotice = () => {
-      if (announcedRef.current || !pageIsShown() || hasClerkSessionCookie()) return;
-      if (!signOutAwaitingNotice()) return;
-      announcedRef.current = true;
-      announceSignOut();
-    };
-    showWaitingNotice();
-    document.addEventListener('visibilitychange', showWaitingNotice);
-    return () => document.removeEventListener('visibilitychange', showWaitingNotice);
-  }, []);
+  const { signedOutNow, signedIn } = useSignedOutNotice();
 
   useEffect(() => {
     // The account stays shown for a moment after its session has ended.
     if (signedInAs === null || !hasClerkSessionCookie()) return;
-    announcedRef.current = false;
-    forgetSignOut();
-    toast.dismiss(SIGNED_OUT_NOTICE_ID);
-  }, [signedInAs]);
+    signedIn();
+  }, [signedIn, signedInAs]);
 
-  const { isTimedOut, logOutFailed, forceLogout } = useSessionTimeout({
+  const { isTimedOut, isLoggedOut, logOutFailed, forceLogout } = useSessionTimeout({
     onWarning: () => {
       if (!pageIsShown() || warnedRef.current) return;
       warnedRef.current = true;
@@ -102,21 +43,50 @@ export function SessionTimeoutGuard() {
     onSessionExtended: () => {
       warnedRef.current = false;
     },
-    onTimeout: () => {
+    onTimeout: (sessionId) => {
       warnedRef.current = false;
-      rememberSignOut();
-      announcedRef.current = pageIsShown();
-      if (announcedRef.current) announceSignOut();
+      signedOutNow(sessionId);
     },
   });
 
-  // Takes over from `AccountCoverScript`, which can have set it before this ran.
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.toggleAttribute(ACCOUNT_COVERED_ATTRIBUTE, isTimedOut);
-    return () => root.removeAttribute(ACCOUNT_COVERED_ATTRIBUTE);
-  }, [isTimedOut]);
+  const [pageAfterLogOut, setPageAfterLogOut] = useState<string | null>(null);
+  useEffect(
+    () =>
+      onPageLoggedOut((redirectUrl) => setPageAfterLogOut(authService.signedOutPage(redirectUrl))),
+    [],
+  );
+  useNextPage(isTimedOut ? null : pageAfterLogOut);
+  const hasLoggedOut = pageAfterLogOut !== null;
+  const pageAfterSession = usePageWithoutAccount({ leaving: isTimedOut || hasLoggedOut });
 
-  if (!isTimedOut) return null;
-  return <IdleAccountCover failed={logOutFailed} onRetry={forceLogout} />;
+  // Takes over from `AccountCoverScript`, which can have set it before this ran.
+  const isCovered = isTimedOut || hasLoggedOut || pageAfterSession !== null;
+  const leftHereRef = useRef(false);
+  const isLeavingRef = useRef(false);
+  useLayoutEffect(() => {
+    leftHereRef.current = isLoggedOut || hasLoggedOut;
+    isLeavingRef.current = leftHereRef.current || pageAfterSession !== null;
+  }, [hasLoggedOut, isLoggedOut, pageAfterSession]);
+  useLayoutEffect(() => {
+    if (isCovered) {
+      coverAccount();
+      return () => uncoverAccount({ accountStays: !leftHereRef.current && pageAccountIsHeld() });
+    }
+    if (usedUpSessionId() === null) uncoverAccount({ accountStays: true });
+    return undefined;
+  }, [isCovered]);
+  useLayoutEffect(
+    () => () => {
+      if (isLeavingRef.current) keepCoverUntilNextPage();
+    },
+    [],
+  );
+
+  if (isTimedOut) return <IdleAccountCover failed={logOutFailed} onRetry={forceLogout} />;
+  if (hasLoggedOut) return <AccountCover title="Logging you out" />;
+  if (pageAfterSession === 'page-for-visitors') return <AccountCover title="You are logged out" />;
+  if (pageAfterSession === 'sign-in') {
+    return <AccountCover title="You are logged out" reason="Taking you to the sign-in page." />;
+  }
+  return null;
 }

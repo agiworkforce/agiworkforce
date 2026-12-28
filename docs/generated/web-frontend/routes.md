@@ -21,15 +21,12 @@ Every `page.tsx` under `apps/web/app`, by area. Open a page's entry for its acti
 
 The prefixes, each with everything below it: `/chat`, `/code`, `/library`, `/models`, `/developers`, `/open`, `/quick-ask`, `/schedules`, `/tasks`, `/settings`, `/billing`, `/upgrade`, `/admin`, `/workspace`, `/operator`, `/welcome`.
 
-Let through although it is on the list: `/chat`.
+Let through although it is on the list: `null`.
 
 A signed-in person gets the product at these public addresses, without a change of the address:
 
 | Address | Shows |
 | --- | --- |
-| `/` | `/chat` |
-| `/agi-work` | `/chat` |
-| `/agi-code` | `/code` |
 
 ## Public pages
 
@@ -150,7 +147,7 @@ Entries: [routes-chat.md](routes-chat.md).
 
 | Path | Page | Sign-in | Known |
 | --- | --- | --- | --- |
-| [`/chat`](routes-chat.md#page-chat) | New chat (start page) | Not always | Seen |
+| [`/chat`](routes-chat.md#page-chat) | New chat (start page) | Yes | Seen |
 | [`/chat/[sessionId]`](routes-chat.md#page-chat-sessionId) | A chat | Yes | Seen |
 | [`/chat/agents`](routes-chat.md#page-chat-agents) | Agents | Yes | Seen |
 | [`/chat/agents/[id]`](routes-chat.md#page-chat-agents-id) | Open an agent | Yes | Read |
@@ -175,7 +172,7 @@ Entries: [routes-chat.md](routes-chat.md).
 | [`/chat/study`](routes-chat.md#page-chat-study) | Study | Yes | Seen |
 | [`/quick-ask`](routes-chat.md#page-quick-ask) | Quick ask | Yes | Seen |
 | [`/quick-ask/[sessionId]`](routes-chat.md#page-quick-ask-sessionId) | Quick ask, a chat | Yes | Seen |
-| [`/quick-ask/dictate`](routes-chat.md#page-quick-ask-dictate) | Dictation bar | Yes | Seen |
+| [`/quick-ask/write`](routes-chat.md#page-quick-ask-write) | Quick Write panel | Yes | Read |
 | [`/share/[token]`](routes-chat.md#page-share-token) | Shared chat | No | Read |
 | [`/share/schedules/[token]`](routes-chat.md#page-share-schedules-token) | Shared schedule | No | Read |
 | [`/shared-artifact/[token]`](routes-chat.md#page-shared-artifact-token) | Published artifact | To finish | Read |

@@ -18,13 +18,16 @@ export interface ScratchRecord {
   closed: KnownFolder;
 }
 
-export interface ProgramOwner {
+/** Everything that is ever in a sandbox can be told by it, also after the app that made it is gone. */
+interface Sandboxed {
+  readonly scratch: ScratchRecord | null;
+}
+
+export interface ProgramOwner extends Sandboxed {
   readonly child: ChildProcess;
   readonly startedAtMs: number;
   /** When its end was known here, for a run whose child leads a process group of its own. */
   readonly group: { endedAtMs: number | null } | null;
-  /** Null without a sandbox. */
-  readonly scratch: ScratchRecord | null;
   /** The programs of this run seen so far: when each pid was started. */
   readonly seen: Map<number, string>;
 }
@@ -256,6 +259,19 @@ function lookAtFolder(folder: string): KnownFolder | null {
   }
 }
 
+function isKnownFolder(value: unknown): value is KnownFolder {
+  if (typeof value !== 'object' || value === null) return false;
+  const { path: name, device, inode } = value as Partial<Record<keyof KnownFolder, unknown>>;
+  return typeof name === 'string' && typeof device === 'string' && typeof inode === 'string';
+}
+
+/** For a record that was read back from the disk. */
+export function isScratchRecord(value: unknown): value is ScratchRecord {
+  if (typeof value !== 'object' || value === null) return false;
+  const { own, around, closed } = value as Partial<Record<keyof ScratchRecord, unknown>>;
+  return isKnownFolder(own) && typeof around === 'string' && isKnownFolder(closed);
+}
+
 function isThere({ own, closed }: ScratchRecord): boolean {
   return [own, closed].every((folder) => {
     const now = lookAtFolder(folder.path);
@@ -283,7 +299,7 @@ export async function recordScratch(scratch: string): Promise<ScratchRecord> {
 }
 
 /** Asks for the programs in the sandbox of each run, which `kill` ends at once. */
-function sandboxQuestion(runs: readonly ProgramOwner[], kill: boolean, forMs: number) {
+function sandboxQuestion(runs: readonly Sandboxed[], kill: boolean, forMs: number) {
   const folders = runs.map(({ scratch }) => scratch);
   const asked = JSON.stringify({ folders, kill, forMs, limit: SANDBOX_ONLY_LIMIT });
   return { file: OSASCRIPT, args: ['-l', 'JavaScript', '-e', SANDBOX_SCRIPT, asked] };
@@ -293,12 +309,12 @@ function withSandbox(runs: readonly ProgramOwner[]): ProgramOwner[] {
   return runs.filter(({ scratch }) => scratch !== null);
 }
 
-const toldOfTooMany = new WeakSet<ProgramOwner>();
+const toldOfTooMany = new WeakSet<ScratchRecord>();
 
-function isTooMany(run: ProgramOwner, count: number): boolean {
+function isTooMany({ scratch }: Sandboxed, count: number): boolean {
   if (count <= SANDBOX_ONLY_LIMIT) return false;
-  if (!toldOfTooMany.has(run)) {
-    toldOfTooMany.add(run);
+  if (scratch && !toldOfTooMany.has(scratch)) {
+    toldOfTooMany.add(scratch);
     console.warn(
       `[shell] ${count} programs seemed to be in the sandbox of one command; none was taken.`,
     );
@@ -307,11 +323,11 @@ function isTooMany(run: ProgramOwner, count: number): boolean {
 }
 
 /** What was answered about each run. One whose answer is not known is left out. */
-function parseSandboxes(
+function parseSandboxes<Run extends Sandboxed>(
   stdout: string | null,
-  runs: readonly ProgramOwner[],
-): Map<ProgramOwner, number[]> {
-  const known = new Map<ProgramOwner, number[]>();
+  runs: readonly Run[],
+): Map<Run, number[]> {
+  const known = new Map<Run, number[]>();
   try {
     const found: unknown = JSON.parse(stdout ?? '');
     if (!Array.isArray(found) || found.length !== runs.length) return known;
@@ -399,6 +415,56 @@ export function findProgramsNow(
   let step = lookup.next();
   while (!step.done) step = lookup.next(answerNow(step.value.file, step.value.args, until));
   return step.value;
+}
+
+/** For runs whose programs are known by their sandbox alone. */
+async function lookIntoSandboxes(runs: readonly Sandboxed[]): Promise<Map<Sandboxed, number[]>> {
+  const asked = runs.filter(({ scratch }) => scratch !== null && isThere(scratch));
+  if (asked.length === 0) return new Map();
+  const { file, args } = sandboxQuestion(asked, false, SANDBOX_LOOK_MS);
+  const known = parseSandboxes(await answer(file, args), asked);
+  for (const [run, pids] of known) if (isTooMany(run, pids.length)) known.delete(run);
+  return known;
+}
+
+/** The name the system gave a program when it was started, cut to 16 characters by the system. */
+const NAMES_ARGS = ['-o', 'pid=,ucomm=', '-p'];
+const NAMED = /^\s*(\d+)\s+(\S.*?)\s*$/u;
+
+async function namesOf(pids: readonly number[]): Promise<Map<number, string>> {
+  if (pids.length === 0) return new Map();
+  const listed = (await answer(PS, [...NAMES_ARGS, pids.join(',')])) ?? '';
+  return new Map(
+    listed.split('\n').flatMap((line): [number, string][] => {
+      const [, pid, name] = NAMED.exec(line) ?? [];
+      return pid && name ? [[Number(pid), name]] : [];
+    }),
+  );
+}
+
+/**
+ * The names of the programs that commands of an app which is gone left running,
+ * for each of `scratches`: none when the last has ended, null when that is not
+ * known. Its sandbox is the only thing such a command can be told by. It is
+ * looked into before and after the names are asked for, so a name is never that
+ * of another program which was given the pid meanwhile.
+ */
+export async function findLeftPrograms(
+  scratches: readonly ScratchRecord[],
+): Promise<(string[] | null)[]> {
+  const runs = scratches.map((scratch): Sandboxed => ({ scratch }));
+  const before = await lookIntoSandboxes(runs);
+  const names = await namesOf([...before.values()].flat());
+  const after = await lookIntoSandboxes(runs);
+  return runs.map((run) => {
+    const first = before.get(run);
+    const second = after.get(run);
+    if (!first || !second) return null;
+    if (first.length === 0 && second.length === 0) return [];
+    const both = second.filter((pid) => first.includes(pid));
+    const found = both.flatMap((pid) => names.get(pid) ?? []);
+    return found.length === 0 ? null : [...new Set(found)];
+  });
 }
 
 /** Kills every program in the sandboxes of these runs, also what is started meanwhile. */

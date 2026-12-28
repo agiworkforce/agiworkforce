@@ -1,11 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { OperatorSupportAccessBodySchema } from '@agiworkforce/cloud-contracts';
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { requirePlatformAdmin } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
 import { isDbUnavailableError } from '@/lib/db-error';
 import { createError, isAppError, type AppError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
+import { PRIVATE_NO_STORE } from '@/lib/private-cache-policy';
 import { withRateLimit } from '@/lib/rate-limit';
 import { readValidatedJsonBody } from '@/lib/read-json-body';
 import { recordAuditEvent } from '@/lib/security-audit';
@@ -21,6 +23,7 @@ import {
   approveSupportAccess,
   denySupportAccess,
   listSupportAccessGrants,
+  readOperatorNames,
   requestSupportAccess,
   revokeSupportAccess,
   verifySupportAccessTrail,
@@ -48,7 +51,29 @@ function errorResponse(err: AppError): NextResponse {
   );
 }
 
-function present(grant: SupportAccessGrant) {
+async function present(
+  db: DatabaseAdapter,
+  grants: readonly SupportAccessGrant[],
+  viewerUserId: string,
+) {
+  const names =
+    grants.length === 0
+      ? new Map<string, string>()
+      : await readOperatorNames(
+          db,
+          grants.map((grant) => grant.requestedByUserId),
+        ).catch((error: unknown) => {
+          logger.warn({ error }, 'Names of the operators who asked for support access unreadable');
+          return new Map<string, string>();
+        });
+  return grants.map((grant) => ({
+    ...presentGrant(grant),
+    requested_by_name: names.get(grant.requestedByUserId) ?? null,
+    requested_by_viewer: grant.requestedByUserId === viewerUserId,
+  }));
+}
+
+function presentGrant(grant: SupportAccessGrant) {
   return {
     id: grant.id,
     organization_id: grant.organizationId,
@@ -86,7 +111,7 @@ export async function GET(request: NextRequest) {
   try {
     const rateLimitResponse = await withRateLimit(request, 'admin-security');
     if (rateLimitResponse) return rateLimitResponse;
-    await requirePlatformAdmin(request);
+    const { userId } = await requirePlatformAdmin(request);
 
     const { searchParams } = new URL(request.url);
     const organizationId = searchParams.get('organizationId');
@@ -118,7 +143,10 @@ export async function GET(request: NextRequest) {
       status: (rawStatus as SupportAccessStatus | null) ?? null,
       limit,
     });
-    return NextResponse.json({ grants: grants.map(present), count: grants.length });
+    return NextResponse.json(
+      { grants: await present(db, grants, userId), count: grants.length },
+      { headers: { 'Cache-Control': PRIVATE_NO_STORE } },
+    );
   } catch (error) {
     return failure(error, 'Support-access listing');
   }
@@ -136,7 +164,7 @@ export async function POST(request: NextRequest) {
     const body = await readValidatedJsonBody(
       request,
       bodySchema,
-      'Invalid break-glass request body',
+      'Invalid request for support access',
     );
     const db = getNeonDb();
 
@@ -180,7 +208,8 @@ export async function POST(request: NextRequest) {
           reason: grant.reason,
         },
       });
-      return NextResponse.json({ grant: present(grant) }, { status: 201 });
+      const [presented] = await present(db, [grant], userId);
+      return NextResponse.json({ grant: presented }, { status: 201 });
     }
 
     const decide =
@@ -209,7 +238,8 @@ export async function POST(request: NextRequest) {
         scopes: grant.scopes,
       },
     });
-    return NextResponse.json({ grant: present(grant) });
+    const [presented] = await present(db, [grant], userId);
+    return NextResponse.json({ grant: presented });
   } catch (error) {
     return failure(error, 'Support-access decision');
   }

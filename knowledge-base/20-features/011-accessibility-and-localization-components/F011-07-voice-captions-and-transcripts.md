@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F011-07 Voice captions and transcripts
 
@@ -325,6 +326,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - Exact voice quota per plan.
 - Whether captions keep updating during a reconnect.
-- Whether desktop's Electron window adds any caption behaviour beyond the hosted web app (only dictation bar code was seen).
+- Whether desktop's Electron window adds any caption behaviour beyond the hosted web app (only the Quick Write panel, which shows words while a person dictates, was seen).
 - Whether CLI session history stores the transcribed text with a voice marker (it is sent as an ordinary user message).
 - Which managed provider serves live voice in production (set by catalog).

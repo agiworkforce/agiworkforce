@@ -343,7 +343,10 @@ export function useManagedChatList(kind: Kind) {
   };
   const confirmation = view?.intent?.phase === 'confirming' ? view.intent : null;
   const admitted = ownerCurrent();
-  const resolvingWorkspace = !admitted && (workspace.isLoading || workspace.isSwitching);
+  // Until a read of the workspace has failed it is on its way, also before that read has begun.
+  const workspaceFailed =
+    workspace.requiresReload || (workspace.readFailed && !workspace.isLoading);
+  const resolvingWorkspace = !admitted && !workspaceFailed;
   return {
     conversations: admitted ? (view?.page?.conversations ?? []) : [],
     hasMore: admitted && !!view?.page?.hasMore,

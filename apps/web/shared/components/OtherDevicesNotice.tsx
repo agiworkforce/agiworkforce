@@ -2,9 +2,10 @@
 
 import { useEffect } from 'react';
 import { toast } from 'sonner';
+import { endedSessionNotice } from '@shared/lib/ended-session-notice';
 
-// `agi.notice.*` outlives the log out, and session storage the page load that can follow it.
-const KEPT_KEY = 'agi.notice.other-devices';
+const NOTICE_ID = 'other-devices';
+const keptNotice = endedSessionNotice('agi.notice.other-devices');
 
 const NOTICES = {
   unconfirmed:
@@ -16,44 +17,39 @@ const NOTICES = {
 export type OtherDevices = keyof typeof NOTICES;
 
 /** Before the page moves: the next one can be loaded afresh, and a message on this one goes with it. */
-export function keepOtherDevicesNotice(what: OtherDevices): void {
-  try {
-    window.sessionStorage.setItem(KEPT_KEY, what);
-  } catch {
-    // Without storage it is still shown when the page only moves inside the app.
-  }
+export function keepOtherDevicesNotice(what: OtherDevices, sessionId: string): void {
+  keptNotice.keep(what, sessionId);
 }
 
 export function forgetOtherDevicesNotice(): void {
-  try {
-    window.sessionStorage.removeItem(KEPT_KEY);
-  } catch {
-    // Nothing was kept.
-  }
+  keptNotice.forget();
 }
 
 export function showOtherDevicesNotice(what: OtherDevices): void {
   toast.warning(NOTICES[what], {
-    id: 'other-devices',
+    id: NOTICE_ID,
     duration: Infinity,
     onDismiss: forgetOtherDevicesNotice,
   });
 }
 
-/** On the sign-in page: what "Log out everywhere" could not confirm, until the person closes it. */
+/**
+ * On the sign-in page: what "Log out everywhere" could not confirm, until the person closes it or
+ * somebody signs in.
+ */
 export function OtherDevicesNotice() {
   useEffect(() => {
     // After the effects of the page, among them the one that starts listening for messages.
     const timer = setTimeout(() => {
-      try {
-        const kept = window.sessionStorage.getItem(KEPT_KEY);
-        if (kept !== null && Object.hasOwn(NOTICES, kept))
-          showOtherDevicesNotice(kept as OtherDevices);
-      } catch {
-        // Nothing was kept.
-      }
+      const kept = keptNotice.read();
+      if (kept !== null && Object.hasOwn(NOTICES, kept))
+        showOtherDevicesNotice(kept as OtherDevices);
     }, 0);
-    return () => clearTimeout(timer);
+    const stopWatching = keptNotice.watch(() => toast.dismiss(NOTICE_ID));
+    return () => {
+      clearTimeout(timer);
+      stopWatching();
+    };
   }, []);
   return null;
 }

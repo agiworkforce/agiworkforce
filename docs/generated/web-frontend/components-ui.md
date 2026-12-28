@@ -550,7 +550,7 @@ Also takes: `React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Action>`
 
 ### AlertDialogCancel
 
-File: [`AlertDialog.tsx`](../../../packages/ui/ui/src/primitives/AlertDialog.tsx). Imported by 6 files of the web app and 3 files elsewhere. Tested in `__tests__/AlertDialog.openedByPointer.test.tsx`.
+File: [`AlertDialog.tsx`](../../../packages/ui/ui/src/primitives/AlertDialog.tsx). Imported by 6 files of the web app and 3 files elsewhere. Tested in `__tests__/AlertDialog.openedByPointer.test.tsx`, `__tests__/LongWordInWindow.test.tsx`.
 
 Used in: `features/connectors/components/ConnectorConsentDialog.tsx`, `features/schedules/components/SchedulesPage.tsx`, `features/settings/sections/AccountSection.tsx`, `features/settings/sections/SharedLinksSection.tsx` and 5 more.
 
@@ -566,7 +566,7 @@ Also takes: `React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Cancel>`
 
 ### AlertDialogContent
 
-File: [`AlertDialog.tsx`](../../../packages/ui/ui/src/primitives/AlertDialog.tsx). Imported by 7 files of the web app and 3 files elsewhere. Tested in `__tests__/AlertDialog.openedByPointer.test.tsx`, `__tests__/Dialog.test.tsx`, `__tests__/FocusReturn.test.tsx`.
+File: [`AlertDialog.tsx`](../../../packages/ui/ui/src/primitives/AlertDialog.tsx). Imported by 7 files of the web app and 3 files elsewhere. Tested in `__tests__/AlertDialog.openedByPointer.test.tsx`, `__tests__/Dialog.test.tsx`, `__tests__/FocusReturn.test.tsx`, `__tests__/LongWordInWindow.test.tsx`.
 
 Used in: `features/connectors/components/ConnectorConsentDialog.tsx`, `features/schedules/components/SchedulesPage.tsx`, `features/settings/components/Settings/ApiKeys.tsx`, `features/settings/sections/AccountSection.tsx` and 6 more.
 
@@ -586,7 +586,7 @@ Also takes: `React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
 
 ### AlertDialogDescription
 
-File: [`AlertDialog.tsx`](../../../packages/ui/ui/src/primitives/AlertDialog.tsx). Imported by 7 files of the web app and 3 files elsewhere. Tested in `__tests__/AlertDialog.openedByPointer.test.tsx`.
+File: [`AlertDialog.tsx`](../../../packages/ui/ui/src/primitives/AlertDialog.tsx). Imported by 7 files of the web app and 3 files elsewhere. Tested in `__tests__/AlertDialog.openedByPointer.test.tsx`, `__tests__/LongWordInWindow.test.tsx`.
 
 Used in: `features/connectors/components/ConnectorConsentDialog.tsx`, `features/schedules/components/SchedulesPage.tsx`, `features/settings/components/Settings/ApiKeys.tsx`, `features/settings/sections/AccountSection.tsx` and 6 more.
 
@@ -640,7 +640,7 @@ Props: those of `AlertDialogPrimitive.Portal`.
 
 ### AlertDialogTitle
 
-File: [`AlertDialog.tsx`](../../../packages/ui/ui/src/primitives/AlertDialog.tsx). Imported by 7 files of the web app and 3 files elsewhere. Tested in `__tests__/AlertDialog.openedByPointer.test.tsx`, `__tests__/Dialog.test.tsx`, `__tests__/FocusReturn.test.tsx`.
+File: [`AlertDialog.tsx`](../../../packages/ui/ui/src/primitives/AlertDialog.tsx). Imported by 7 files of the web app and 3 files elsewhere. Tested in `__tests__/AlertDialog.openedByPointer.test.tsx`, `__tests__/Dialog.test.tsx`, `__tests__/FocusReturn.test.tsx`, `__tests__/LongWordInWindow.test.tsx`.
 
 Used in: `features/connectors/components/ConnectorConsentDialog.tsx`, `features/schedules/components/SchedulesPage.tsx`, `features/settings/components/Settings/ApiKeys.tsx`, `features/settings/sections/AccountSection.tsx` and 6 more.
 
@@ -943,31 +943,31 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 
 ### Collapsible
 
-File: [`Collapsible.tsx`](../../../packages/ui/ui/src/primitives/Collapsible.tsx). Imported by 5 files of the web app. No test imports it.
+File: [`Collapsible.tsx`](../../../packages/ui/ui/src/primitives/Collapsible.tsx). Imported by 6 files of the web app. No test imports it.
 
-Used in: `features/chat/components/cards/CalculationCard.tsx`, `features/chat/components/cards/StepsCard.tsx`, `features/chat/components/messages/MessageBubble.tsx`, `features/council/components/CouncilAgentsView.tsx` and 1 more.
+Used in: `features/chat/components/cards/CalculationCard.tsx`, `features/chat/components/cards/StepsCard.tsx`, `features/chat/components/messages/MessageBubble.tsx`, `features/council/components/CouncilAgentsView.tsx` and 2 more.
 
-Shown on: 26 pages (1 account, 25 chat).
+Shown on: 98 pages (66 account, 27 chat, 5 public).
 
 Props: those of `CollapsiblePrimitive.Root`.
 
 ### CollapsibleContent
 
-File: [`Collapsible.tsx`](../../../packages/ui/ui/src/primitives/Collapsible.tsx). Imported by 5 files of the web app. No test imports it.
+File: [`Collapsible.tsx`](../../../packages/ui/ui/src/primitives/Collapsible.tsx). Imported by 6 files of the web app. No test imports it.
 
-Used in: `features/chat/components/cards/CalculationCard.tsx`, `features/chat/components/cards/StepsCard.tsx`, `features/chat/components/messages/MessageBubble.tsx`, `features/council/components/CouncilAgentsView.tsx` and 1 more.
+Used in: `features/chat/components/cards/CalculationCard.tsx`, `features/chat/components/cards/StepsCard.tsx`, `features/chat/components/messages/MessageBubble.tsx`, `features/council/components/CouncilAgentsView.tsx` and 2 more.
 
-Shown on: 26 pages (1 account, 25 chat).
+Shown on: 98 pages (66 account, 27 chat, 5 public).
 
 Props: those of `CollapsiblePrimitive.CollapsibleContent`.
 
 ### CollapsibleTrigger
 
-File: [`Collapsible.tsx`](../../../packages/ui/ui/src/primitives/Collapsible.tsx). Imported by 5 files of the web app. No test imports it.
+File: [`Collapsible.tsx`](../../../packages/ui/ui/src/primitives/Collapsible.tsx). Imported by 6 files of the web app. No test imports it.
 
-Used in: `features/chat/components/cards/CalculationCard.tsx`, `features/chat/components/cards/StepsCard.tsx`, `features/chat/components/messages/MessageBubble.tsx`, `features/council/components/CouncilAgentsView.tsx` and 1 more.
+Used in: `features/chat/components/cards/CalculationCard.tsx`, `features/chat/components/cards/StepsCard.tsx`, `features/chat/components/messages/MessageBubble.tsx`, `features/council/components/CouncilAgentsView.tsx` and 2 more.
 
-Shown on: 26 pages (1 account, 25 chat).
+Shown on: 98 pages (66 account, 27 chat, 5 public).
 
 Props: those of `CollapsiblePrimitive.CollapsibleTrigger`.
 
@@ -999,9 +999,9 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 
 ### Dialog
 
-File: [`Dialog.tsx`](../../../packages/ui/ui/src/primitives/Dialog.tsx). Imported by 53 files of the web app and 14 files elsewhere. Tested in `__tests__/Dialog.test.tsx`.
+File: [`Dialog.tsx`](../../../packages/ui/ui/src/primitives/Dialog.tsx). Imported by 55 files of the web app and 14 files elsewhere. Tested in `__tests__/Dialog.test.tsx`.
 
-Used in: `features/auth/StepUpDialog.tsx`, `features/billing/components/DowngradeReviewDialog.tsx`, `features/billing/components/UpgradeConfirmDialog.tsx`, `features/billing/components/UpgradeWaitlistDialog.tsx` and 63 more.
+Used in: `features/auth/StepUpDialog.tsx`, `features/billing/components/DowngradeReviewDialog.tsx`, `features/billing/components/UpgradeConfirmDialog.tsx`, `features/billing/components/UpgradeWaitlistDialog.tsx` and 65 more.
 
 Shown on: every page.
 
@@ -1021,9 +1021,9 @@ Props: those of `DialogPrimitive.Close`.
 
 ### DialogContent
 
-File: [`Dialog.tsx`](../../../packages/ui/ui/src/primitives/Dialog.tsx). Imported by 53 files of the web app and 14 files elsewhere. Tested in `__tests__/Dialog.test.tsx`, `__tests__/FocusReturn.test.tsx`.
+File: [`Dialog.tsx`](../../../packages/ui/ui/src/primitives/Dialog.tsx). Imported by 55 files of the web app and 14 files elsewhere. Tested in `__tests__/Dialog.test.tsx`, `__tests__/FocusReturn.test.tsx`, `__tests__/LongWordInWindow.test.tsx`.
 
-Used in: `features/auth/StepUpDialog.tsx`, `features/billing/components/DowngradeReviewDialog.tsx`, `features/billing/components/UpgradeConfirmDialog.tsx`, `features/billing/components/UpgradeWaitlistDialog.tsx` and 63 more.
+Used in: `features/auth/StepUpDialog.tsx`, `features/billing/components/DowngradeReviewDialog.tsx`, `features/billing/components/UpgradeConfirmDialog.tsx`, `features/billing/components/UpgradeWaitlistDialog.tsx` and 65 more.
 
 Shown on: every page.
 
@@ -1043,9 +1043,9 @@ Also takes: `React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>`.
 
 ### DialogDescription
 
-File: [`Dialog.tsx`](../../../packages/ui/ui/src/primitives/Dialog.tsx). Imported by 47 files of the web app and 9 files elsewhere. Tested in `apps/web/features/admin/pages/RefundOperationsPage.step-up.test.tsx`, `apps/web/features/connectors/components/__tests__/ConnectorConsentDialog.test.tsx`, `apps/web/shared/components/layout/__tests__/ModalScrollLock.test.tsx` and more.
+File: [`Dialog.tsx`](../../../packages/ui/ui/src/primitives/Dialog.tsx). Imported by 49 files of the web app and 9 files elsewhere. Tested in `__tests__/LongWordInWindow.test.tsx`.
 
-Used in: `features/auth/StepUpDialog.tsx`, `features/billing/components/DowngradeReviewDialog.tsx`, `features/billing/components/UpgradeConfirmDialog.tsx`, `features/billing/components/UpgradeWaitlistDialog.tsx` and 52 more.
+Used in: `features/auth/StepUpDialog.tsx`, `features/billing/components/DowngradeReviewDialog.tsx`, `features/billing/components/UpgradeConfirmDialog.tsx`, `features/billing/components/UpgradeWaitlistDialog.tsx` and 54 more.
 
 Shown on: every page.
 
@@ -1071,9 +1071,9 @@ Props: `React.HTMLAttributes<HTMLDivElement>`.
 
 ### DialogHeader
 
-File: [`Dialog.tsx`](../../../packages/ui/ui/src/primitives/Dialog.tsx). Imported by 44 files of the web app and 8 files elsewhere. Tested in `apps/web/shared/ui/Dialog.test.tsx`.
+File: [`Dialog.tsx`](../../../packages/ui/ui/src/primitives/Dialog.tsx). Imported by 46 files of the web app and 8 files elsewhere. Tested in `apps/web/shared/ui/Dialog.test.tsx`.
 
-Used in: `features/auth/StepUpDialog.tsx`, `features/billing/components/DowngradeReviewDialog.tsx`, `features/billing/components/UpgradeConfirmDialog.tsx`, `features/billing/components/UpgradeWaitlistDialog.tsx` and 48 more.
+Used in: `features/auth/StepUpDialog.tsx`, `features/billing/components/DowngradeReviewDialog.tsx`, `features/billing/components/UpgradeConfirmDialog.tsx`, `features/billing/components/UpgradeWaitlistDialog.tsx` and 50 more.
 
 Shown on: every page.
 
@@ -1102,9 +1102,9 @@ Props: those of `DialogPrimitive.Portal`.
 
 ### DialogTitle
 
-File: [`Dialog.tsx`](../../../packages/ui/ui/src/primitives/Dialog.tsx). Imported by 53 files of the web app and 14 files elsewhere. Tested in `__tests__/Dialog.test.tsx`, `__tests__/FocusReturn.test.tsx`.
+File: [`Dialog.tsx`](../../../packages/ui/ui/src/primitives/Dialog.tsx). Imported by 55 files of the web app and 14 files elsewhere. Tested in `__tests__/Dialog.test.tsx`, `__tests__/FocusReturn.test.tsx`, `__tests__/LongWordInWindow.test.tsx`.
 
-Used in: `features/auth/StepUpDialog.tsx`, `features/billing/components/DowngradeReviewDialog.tsx`, `features/billing/components/UpgradeConfirmDialog.tsx`, `features/billing/components/UpgradeWaitlistDialog.tsx` and 63 more.
+Used in: `features/auth/StepUpDialog.tsx`, `features/billing/components/DowngradeReviewDialog.tsx`, `features/billing/components/UpgradeConfirmDialog.tsx`, `features/billing/components/UpgradeWaitlistDialog.tsx` and 65 more.
 
 Shown on: every page.
 
@@ -2296,9 +2296,9 @@ Also takes: `Omit<SonnerProps, 'theme'>`.
 
 ### Spinner
 
-File: [`Spinner.tsx`](../../../packages/ui/ui/src/primitives/Spinner.tsx). Imported by 246 files of the web app and 23 files elsewhere. Tested in `__tests__/Spinner.test.tsx`.
+File: [`Spinner.tsx`](../../../packages/ui/ui/src/primitives/Spinner.tsx). Imported by 251 files of the web app and 23 files elsewhere. Tested in `__tests__/Spinner.test.tsx`.
 
-Used in: `app/auth/desktop/DesktopSignInHandoff.tsx`, `app/auth/desktop/complete/DesktopSignInComplete.tsx`, `app/auth/sso-callback/page.tsx`, `app/billing/UpgradeWelcome.tsx` and 265 more.
+Used in: `app/auth/desktop/DesktopSignInHandoff.tsx`, `app/auth/desktop/complete/DesktopSignInComplete.tsx`, `app/auth/sso-callback/page.tsx`, `app/billing/UpgradeWelcome.tsx` and 270 more.
 
 Shown on: every page.
 
@@ -2314,9 +2314,9 @@ Also takes: `React.HTMLAttributes<HTMLSpanElement>`.
 
 ### Switch
 
-File: [`Switch.tsx`](../../../packages/ui/ui/src/primitives/Switch.tsx). Imported by 36 files of the web app and 5 files elsewhere. Tested in `__tests__/TouchTarget.test.tsx`.
+File: [`Switch.tsx`](../../../packages/ui/ui/src/primitives/Switch.tsx). Imported by 38 files of the web app and 5 files elsewhere. Tested in `__tests__/TouchTarget.test.tsx`.
 
-Used in: `features/agents/components/AgentConfigForm.tsx`, `features/billing/components/AutoReloadPanel.tsx`, `features/chat/components/Composer/ComposerFooter.tsx`, `features/chat/components/TemporaryChatState.tsx` and 37 more.
+Used in: `features/agents/components/AgentConfigForm.tsx`, `features/billing/components/AutoReloadPanel.tsx`, `features/chat/components/Composer/ComposerFooter.tsx`, `features/chat/components/TemporaryChatState.tsx` and 39 more.
 
 Shown on: every page.
 
@@ -2637,7 +2637,7 @@ Described in: [information-architecture.md](../../../docs/architecture/web-front
 | Prop | Type | Default |
 | --- | --- | --- |
 | `href` | `string` | required |
-| `onOpen` | `() => void` | required |
+| `onOpen` | `(event: MouseEvent) => void` | required |
 
 Also takes: `ComponentProps<'a'>`.
 
@@ -2658,13 +2658,13 @@ Built from: `RunningRing`; the hook `useUiTranslation`.
 
 ### SessionItem
 
-File: [`SessionItem.tsx`](../../../packages/ui/ui/src/sidebar/SessionItem.tsx). Imported by 0 files of the web app and 1 file elsewhere. Tested in `__tests__/SessionItem.renameAcrossPages.test.tsx`, `__tests__/SessionItem.renameEscape.test.tsx`, `__tests__/SessionItem.rowMenu.test.tsx`, `__tests__/SessionItem.rowState.test.tsx`.
+File: [`SessionItem.tsx`](../../../packages/ui/ui/src/sidebar/SessionItem.tsx). Imported by 0 files of the web app and 1 file elsewhere. Tested in `__tests__/SessionItem.doublePress.test.tsx`, `__tests__/SessionItem.renameAcrossPages.test.tsx`, `__tests__/SessionItem.renameEscape.test.tsx`, `__tests__/SessionItem.renameWhileOpening.test.tsx`, `__tests__/SessionItem.rowMenu.test.tsx`, `__tests__/SessionItem.rowState.test.tsx`.
 
 Used in: `packages/ui/ui/src/sidebar/Sidebar.tsx`.
 
 Shown on: 35 pages (10 account, 25 chat).
 
-Built from: `Menu`, `MenuItem`, `MenuSeparator`, `MenuSubmenu`, `ProjectFlyoutIcon`, `RowLink`, `RunningState`, `Tooltip` and 3 more; the hooks `useOpenName`, `useUiTranslation`.
+Built from: `Menu`, `MenuItem`, `MenuSeparator`, `MenuSubmenu`, `ProjectFlyoutIcon`, `RowLink`, `RunningState`, `Tooltip` and 3 more; the hook `useUiTranslation`.
 
 Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md).
 
@@ -2695,7 +2695,7 @@ Used in: `features/chat/pages/WebChatPage.tsx`, `shared/components/layout/WebApp
 
 Shown on: 35 pages (10 account, 25 chat).
 
-Built from: `AllChatsLink`, `FoldedListRow`, `ListSection`, `Menu`, `MenuItem`, `ProjectRows`, `RowLink`, `SessionItem` and 5 more; the hooks `useApplePlatform`, `useSectionMoves`, `useShortViewport`, `useUiTranslation`.
+Built from: `AllChatsLink`, `FoldedListRow`, `ListSection`, `Menu`, `MenuItem`, `ProjectRows`, `RowLink`, `SessionItem` and 5 more; the hooks `useApplePlatform`, `useSectionMoves`, `useShortViewport`, `useUiTranslation`, `useWaitingRename`.
 
 Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [design-system.md](../../../docs/architecture/web-frontend/design-system.md), [information-architecture.md](../../../docs/architecture/web-frontend/information-architecture.md), [overview.md](../../../docs/architecture/web-frontend/overview.md), [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
 
@@ -2829,7 +2829,7 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 
 What stays of a folded list: the same button in the same place, then New chat.
 
-File: [`SidebarHead.tsx`](../../../packages/ui/ui/src/sidebar/SidebarHead.tsx). Imported by 3 files of the web app and 1 file elsewhere. Tested in `__tests__/SessionItem.renameAcrossPages.test.tsx`.
+File: [`SidebarHead.tsx`](../../../packages/ui/ui/src/sidebar/SidebarHead.tsx). Imported by 3 files of the web app and 1 file elsewhere. Tested in `__tests__/SessionItem.doublePress.test.tsx`.
 
 Used in: `features/code/CloudCodePage.tsx`, `features/code/components/CodeLoadingFrame.tsx`, `shared/components/layout/ServedListRow.tsx`, `packages/ui/ui/src/sidebar/Sidebar.tsx`.
 

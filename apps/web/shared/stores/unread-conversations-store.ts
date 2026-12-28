@@ -37,6 +37,7 @@ function writeStoredIds(ids: ReadonlySet<string>): void {
 interface UnreadConversationsState {
   ids: ReadonlySet<string>;
   toggle: (conversationId: string) => void;
+  markRead: (conversationId: string) => void;
   connect: () => () => void;
   /** Account and workspace cleanup: storage is cleared by the caller, so nothing is written here. */
   resetOnLogout: () => void;
@@ -60,6 +61,10 @@ export const useUnreadConversationsStore = create<UnreadConversationsState>()((s
     else next.add(conversationId);
     writeStoredIds(next);
     set({ ids: next });
+  },
+
+  markRead: (conversationId) => {
+    if (get().ids.has(conversationId)) get().toggle(conversationId);
   },
 
   resetOnLogout: () => set({ ids: NO_IDS }),

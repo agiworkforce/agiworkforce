@@ -81,7 +81,7 @@ beforeEach(() => {
 });
 
 describe('conversation optimistic concurrency', () => {
-  it('publishes the version as an ETag without adding it to the body', async () => {
+  it('publishes the version as an ETag and with the chat, as the list does', async () => {
     mocks.query.mockImplementation(async (sql: string) => {
       if (/count\(\*\)/.test(sql)) return [{ total: '0' }];
       if (/from web_messages/.test(sql)) return [];
@@ -95,7 +95,7 @@ describe('conversation optimistic concurrency', () => {
 
     expect(response.headers.get('etag')).toBe('"42"');
     const body = (await response.json()) as { conversation: Record<string, unknown> };
-    expect(body.conversation).toEqual(conversationRow);
+    expect(body.conversation).toEqual({ ...conversationRow, server_version: '42' });
   });
 
   it('updates unconditionally when no If-Match is sent', async () => {
@@ -105,8 +105,8 @@ describe('conversation optimistic concurrency', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('etag')).toBe('"43"');
-    expect(updateCall()?.[0]).toContain('server_version = $19::bigint');
-    expect(updateCall()?.[1][18]).toBeNull();
+    expect(updateCall()?.[0]).toContain('server_version = $18::bigint');
+    expect(updateCall()?.[1][17]).toBeNull();
   });
 
   it('applies the update only at the version the caller read', async () => {
@@ -115,7 +115,7 @@ describe('conversation optimistic concurrency', () => {
     const response = await PUT(put({ title: 'Mine' }, { 'If-Match': '"42"' }), context);
 
     expect(response.status).toBe(200);
-    expect(updateCall()?.[1][18]).toBe('42');
+    expect(updateCall()?.[1][17]).toBe('42');
   });
 
   it('refuses a stale write with 412 and the current conversation', async () => {
@@ -132,7 +132,7 @@ describe('conversation optimistic concurrency', () => {
       current: Record<string, unknown>;
     };
     expect(body.error.code).toBe('PRECONDITION_FAILED');
-    expect(body.current).toEqual(conversationRow);
+    expect(body.current).toEqual({ ...conversationRow, server_version: '44' });
   });
 
   it('still answers 404 when a conditional write targets a missing conversation', async () => {
@@ -149,8 +149,8 @@ describe('conversation optimistic concurrency', () => {
     const response = await PUT(put({ title: 'Auto', expectedTitle: 'New Chat' }), context);
 
     expect(response.status).toBe(200);
-    expect(updateCall()?.[0]).toContain('title = $22::text');
-    expect(updateCall()?.[1][21]).toBe('New Chat');
+    expect(updateCall()?.[0]).toContain('title = $21::text');
+    expect(updateCall()?.[1][20]).toBe('New Chat');
   });
 
   it('leaves a title the owner already set and answers with it', async () => {
@@ -175,7 +175,7 @@ describe('conversation optimistic concurrency', () => {
 
     await PUT(put({ title: 'Mine' }), context);
 
-    expect(updateCall()?.[1][21]).toBeNull();
+    expect(updateCall()?.[1][20]).toBeNull();
   });
 
   it('rejects an If-Match that is not a version', async () => {

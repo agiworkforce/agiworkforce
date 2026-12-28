@@ -406,8 +406,11 @@ describe('connected apps in the run journal', () => {
   });
 });
 
-describe('credits', () => {
-  it('stops searching when the credits left would not cover another round', async () => {
+describe('what is left to spend', () => {
+  it.each([
+    ['credits', 'credits left would not cover another round'],
+    ['plan', 'usage left would not cover another round'],
+  ] as const)('stops searching when the %s cannot pay for another round', async (short, said) => {
     streamRequestMock
       .mockResolvedValueOnce(planStream())
       .mockResolvedValueOnce(
@@ -421,7 +424,7 @@ describe('credits', () => {
 
     await collect(
       runResearchLoop(makeProcessed(), BILLING, {
-        hasCreditForNextRound: async () => false,
+        nextRoundShortfall: async () => short,
       }),
     );
 
@@ -429,9 +432,31 @@ describe('credits', () => {
     const synthesis = streamRequestMock.mock.calls[2]?.[2] as {
       messages: Array<{ content: unknown }>;
     };
-    expect(String(synthesis.messages.at(-1)?.content)).toContain(
-      'credits left would not cover another round',
-    );
+    expect(String(synthesis.messages.at(-1)?.content)).toContain(said);
+  });
+
+  it('goes on while the account can pay, and when that cannot be read', async () => {
+    for (const nextRoundShortfall of [
+      async () => null,
+      async () => Promise.reject(new Error('unreadable')),
+    ]) {
+      streamRequestMock.mockReset();
+      streamRequestMock
+        .mockResolvedValueOnce(planStream())
+        .mockResolvedValueOnce(
+          sseStream([
+            searchResults('https://a.example.org'),
+            content('notes\nCONTINUE_RESEARCH'),
+            finish(),
+          ]),
+        )
+        .mockResolvedValueOnce(
+          sseStream([searchResults('https://b.example.org'), content('done'), finish()]),
+        )
+        .mockResolvedValue(sseStream([content('report'), finish()]));
+      await collect(runResearchLoop(makeProcessed(), BILLING, { nextRoundShortfall }));
+      expect(streamRequestMock.mock.calls.length).toBeGreaterThan(3);
+    }
   });
 });
 

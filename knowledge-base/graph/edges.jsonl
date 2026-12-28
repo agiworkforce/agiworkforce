@@ -6217,7 +6217,6 @@
 {"from": "F005-01", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/ShellLayout.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/ShellLayout.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F005-01", "rel": "tested_by", "to": "test:packages/ui/ui/src/sidebar/__tests__/Sidebar.collapse.test.tsx", "evidence": ["packages/ui/ui/src/sidebar/__tests__/Sidebar.collapse.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F005-01", "rel": "tested_by", "to": "test:packages/ui/ui/src/sidebar/__tests__/Sidebar.layout.test.tsx", "evidence": ["packages/ui/ui/src/sidebar/__tests__/Sidebar.layout.test.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F005-01", "rel": "tested_by", "to": "test:packages/ui/ui/src/sidebar/__tests__/Sidebar.unreadRailDot.test.tsx", "evidence": ["packages/ui/ui/src/sidebar/__tests__/Sidebar.unreadRailDot.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F005-01", "rel": "tested_by", "to": "test:apps/mobile/src/features/shell/__tests__/drawerGestures.test.ts", "evidence": ["apps/mobile/src/features/shell/__tests__/drawerGestures.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F005-01", "rel": "tested_by", "to": "test:apps/mobile/src/features/shell/__tests__/useDrawerDismiss.test.tsx", "evidence": ["apps/mobile/src/features/shell/__tests__/useDrawerDismiss.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F005-01", "rel": "tested_by", "to": "test:apps/mobile/__tests__/DrawerButtonUnreadBadge.test.tsx", "evidence": ["apps/mobile/__tests__/DrawerButtonUnreadBadge.test.tsx"], "basis": "code", "source": "feature page"}
@@ -6494,7 +6493,6 @@
 {"from": "F005-05", "rel": "tested_by", "to": "test:packages/ui/ui/src/sidebar/__tests__/SessionItem.rowState.test.tsx", "evidence": ["packages/ui/ui/src/sidebar/__tests__/SessionItem.rowState.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F005-05", "rel": "tested_by", "to": "test:packages/ui/ui/src/sidebar/__tests__/Sidebar.runState.test.tsx", "evidence": ["packages/ui/ui/src/sidebar/__tests__/Sidebar.runState.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F005-05", "rel": "tested_by", "to": "test:packages/ui/ui/src/sidebar/__tests__/Sidebar.agiWorkBadge.test.tsx", "evidence": ["packages/ui/ui/src/sidebar/__tests__/Sidebar.agiWorkBadge.test.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F005-05", "rel": "tested_by", "to": "test:packages/ui/ui/src/sidebar/__tests__/Sidebar.unreadRailDot.test.tsx", "evidence": ["packages/ui/ui/src/sidebar/__tests__/Sidebar.unreadRailDot.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F005-05", "rel": "tested_by", "to": "test:apps/web/shared/stores/unread-conversations-store.test.ts", "evidence": ["apps/web/shared/stores/unread-conversations-store.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F005-05", "rel": "tested_by", "to": "test:apps/web/shared/hooks/use-unread-conversations.test.ts", "evidence": ["apps/web/shared/hooks/use-unread-conversations.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F005-05", "rel": "tested_by", "to": "test:apps/mobile/__tests__/DrawerContent.test.tsx", "evidence": ["apps/mobile/__tests__/DrawerContent.test.tsx"], "basis": "code", "source": "feature page"}
@@ -6824,11 +6822,9 @@
 {"from": "F005-10", "rel": "implemented_by", "to": "file:apps/mobile/lib/v1FeatureFlags.ts", "evidence": ["apps/mobile/lib/v1FeatureFlags.ts"], "basis": "code", "source": "feature page"}
 {"from": "F005-10", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/help/helpMenu.ts", "evidence": ["apps/extension-vscode/src/features/help/helpMenu.ts"], "basis": "code", "source": "feature page"}
 {"from": "F005-10", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts", "evidence": ["apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts"], "basis": "code", "source": "feature page"}
-{"from": "F005-10", "rel": "implemented_by", "to": "file:apps/web/features/chat/pages/__tests__/WebChatPage.header-upgrade-pill.test.tsx", "evidence": ["apps/web/features/chat/pages/__tests__/WebChatPage.header-upgrade-pill.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F005-10", "rel": "tested_by", "to": "test:apps/web/features/chat/__tests__/account-menu-shortcut-hint.test.ts", "evidence": ["apps/web/features/chat/__tests__/account-menu-shortcut-hint.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F005-10", "rel": "tested_by", "to": "test:apps/web/shared/components/layout/WebAppShell.test.tsx", "evidence": ["apps/web/shared/components/layout/WebAppShell.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F005-10", "rel": "tested_by", "to": "test:apps/web/shared/components/layout/__tests__/EmbeddedAccountView.test.tsx", "evidence": ["apps/web/shared/components/layout/__tests__/EmbeddedAccountView.test.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F005-10", "rel": "tested_by", "to": "test:apps/web/features/chat/pages/__tests__/WebChatPage.header-upgrade-pill.test.tsx", "evidence": ["apps/web/features/chat/pages/__tests__/WebChatPage.header-upgrade-pill.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F005-10", "rel": "tested_by", "to": "test:packages/contracts/types/src/__tests__/billing-catalog.test.ts", "evidence": ["packages/contracts/types/src/__tests__/billing-catalog.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F005-10", "rel": "depends_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F005-10", "rel": "depends_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "feature page"}
@@ -7825,7 +7821,6 @@
 {"from": "F007-02", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F007-02", "rel": "implemented_by", "to": "file:apps/mobile/app/(app)/_layout.tsx", "evidence": ["apps/mobile/app/(app)/_layout.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F007-02", "rel": "implemented_by", "to": "file:apps/mobile/src/shared/layout/contentColumn.ts", "evidence": ["apps/mobile/src/shared/layout/contentColumn.ts"], "basis": "code", "source": "capability ledger"}
-{"from": "F007-02", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/SidePanelResizeHandle.tsx", "evidence": ["apps/web/features/chat/components/SidePanelResizeHandle.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F007-02", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/stores/uiStore.ts", "evidence": ["packages/ui/unified-chat/src/stores/uiStore.ts"], "basis": "code", "source": "feature page"}
 {"from": "F007-02", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx", "evidence": ["apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F007-02", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/research/ResearchPanel.tsx", "evidence": ["apps/web/features/chat/components/research/ResearchPanel.tsx"], "basis": "code", "source": "feature page"}
@@ -7839,12 +7834,9 @@
 {"from": "F007-02", "rel": "implemented_by", "to": "file:apps/desktop/electron/windowState.ts", "evidence": ["apps/desktop/electron/windowState.ts"], "basis": "code", "source": "feature page"}
 {"from": "F007-02", "rel": "implemented_by", "to": "file:apps/desktop/electron/shellWindowStore.ts", "evidence": ["apps/desktop/electron/shellWindowStore.ts"], "basis": "code", "source": "feature page"}
 {"from": "F007-02", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/artifacts/artifactActions.ts", "evidence": ["apps/extension-vscode/src/features/artifacts/artifactActions.ts"], "basis": "code", "source": "feature page"}
-{"from": "F007-02", "rel": "implemented_by", "to": "file:apps/web/shared/components/layout/__tests__/SecondaryPanel.test.tsx", "evidence": ["apps/web/shared/components/layout/__tests__/SecondaryPanel.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F007-02", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/stores/__tests__/uiStore.panelWidth.test.ts", "evidence": ["packages/ui/unified-chat/src/stores/__tests__/uiStore.panelWidth.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F007-02", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/__tests__/ShellLayout.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/ShellLayout.test.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F007-02", "rel": "tested_by", "to": "test:apps/web/shared/components/layout/__tests__/SecondaryPanel.test.tsx", "evidence": ["apps/web/shared/components/layout/__tests__/SecondaryPanel.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F007-02", "rel": "tested_by", "to": "test:packages/ui/unified-chat/src/stores/__tests__/uiStore.panelWidth.test.ts", "evidence": ["packages/ui/unified-chat/src/stores/__tests__/uiStore.panelWidth.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F007-02", "rel": "tested_by", "to": "test:apps/web/features/chat/components/artifacts/ArtifactsPanel.mobileSheet.test.tsx", "evidence": ["apps/web/features/chat/components/artifacts/ArtifactsPanel.mobileSheet.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F007-02", "rel": "tested_by", "to": "test:apps/web/features/chat/pages/__tests__/web-chat-layout.test.ts", "evidence": ["apps/web/features/chat/pages/__tests__/web-chat-layout.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F007-02", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/ShellLayout.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/ShellLayout.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F007-02", "rel": "depends_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "feature page"}
@@ -9686,7 +9678,6 @@
 {"from": "F009-08", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/messages/InteractiveCardBlock.tsx", "evidence": ["apps/web/features/chat/components/messages/InteractiveCardBlock.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F009-08", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/InteractiveCardBlock.tsx", "evidence": ["apps/mobile/src/features/chat/components/InteractiveCardBlock.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F009-08", "rel": "implemented_by", "to": "file:apps/extension/src/features/side-panel/interactiveCards.ts", "evidence": ["apps/extension/src/features/side-panel/interactiveCards.ts"], "basis": "code", "source": "feature page"}
-{"from": "F009-08", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/SidePanelResizeHandle.tsx", "evidence": ["apps/web/features/chat/components/SidePanelResizeHandle.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F009-08", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/stores/uiStore.ts", "evidence": ["packages/ui/unified-chat/src/stores/uiStore.ts"], "basis": "code", "source": "feature page"}
 {"from": "F009-08", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx", "evidence": ["apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F009-08", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/ArtifactVersionHistorySheet.tsx", "evidence": ["apps/mobile/src/features/chat/components/ArtifactVersionHistorySheet.tsx"], "basis": "code", "source": "feature page"}
@@ -10949,7 +10940,6 @@
 {"from": "F011-02", "rel": "implemented_by", "to": "file:packages/ui/ui/src/sidebar/Menu.tsx", "evidence": ["packages/ui/ui/src/sidebar/Menu.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F011-02", "rel": "implemented_by", "to": "file:apps/web/shared/components/CommandPalette/CommandPaletteProvider.tsx", "evidence": ["apps/web/shared/components/CommandPalette/CommandPaletteProvider.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F011-02", "rel": "implemented_by", "to": "file:apps/web/shared/components/layout/AccountMenuItems.tsx", "evidence": ["apps/web/shared/components/layout/AccountMenuItems.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F011-02", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/SidePanelResizeHandle.tsx", "evidence": ["apps/web/features/chat/components/SidePanelResizeHandle.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F011-02", "rel": "implemented_by", "to": "file:apps/web/shared/components/layout/WebAppShell.tsx", "evidence": ["apps/web/shared/components/layout/WebAppShell.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F011-02", "rel": "implemented_by", "to": "file:apps/web/app/globals.css", "evidence": ["apps/web/app/globals.css"], "basis": "code", "source": "feature page"}
 {"from": "F011-02", "rel": "implemented_by", "to": "file:apps/desktop/src/features/v3/Sidebar.tsx", "evidence": ["apps/desktop/src/features/v3/Sidebar.tsx"], "basis": "code", "source": "feature page"}
@@ -11013,7 +11003,6 @@
 {"from": "F011-03", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/ToolCallCard.tsx", "evidence": ["packages/ui/unified-chat/src/components/ToolCallCard.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F011-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F011-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F011-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/SidePanelResizeHandle.tsx", "evidence": ["apps/web/features/chat/components/SidePanelResizeHandle.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F011-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx", "evidence": ["apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F011-03", "rel": "implemented_by", "to": "file:apps/desktop/src/features/v3/Sidebar.tsx", "evidence": ["apps/desktop/src/features/v3/Sidebar.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F011-03", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts", "evidence": ["apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts"], "basis": "code", "source": "feature page"}
@@ -11647,8 +11636,6 @@
 {"from": "F012-01", "rel": "implemented_by", "to": "file:apps/web/app/chat/page.tsx", "evidence": ["apps/web/app/chat/page.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F012-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/pages/WebChatPage.tsx", "evidence": ["apps/web/features/chat/pages/WebChatPage.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F012-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/GreetingBanner/GreetingBanner.tsx", "evidence": ["apps/web/features/chat/components/GreetingBanner/GreetingBanner.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F012-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/GreetingBanner/useGreeting.ts", "evidence": ["apps/web/features/chat/components/GreetingBanner/useGreeting.ts"], "basis": "code", "source": "feature page"}
-{"from": "F012-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/GreetingBanner/useNameOptedOut.ts", "evidence": ["apps/web/features/chat/components/GreetingBanner/useNameOptedOut.ts"], "basis": "code", "source": "feature page"}
 {"from": "F012-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/GreetingBanner/NewChatWorkspace.tsx", "evidence": ["apps/web/features/chat/components/GreetingBanner/NewChatWorkspace.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F012-01", "rel": "implemented_by", "to": "file:packages/platform/utils/src/greeting.ts", "evidence": ["packages/platform/utils/src/greeting.ts"], "basis": "code", "source": "feature page"}
 {"from": "F012-01", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/BrandedGreeting.tsx", "evidence": ["packages/ui/unified-chat/src/components/BrandedGreeting.tsx"], "basis": "code", "source": "feature page"}
@@ -11662,7 +11649,6 @@
 {"from": "F012-01", "rel": "implemented_by", "to": "file:apps/extension/src/features/cloud-bridge/capabilityDocument.ts", "evidence": ["apps/extension/src/features/cloud-bridge/capabilityDocument.ts"], "basis": "code", "source": "feature page"}
 {"from": "F012-01", "rel": "implemented_by", "to": "file:apps/desktop/src/features/v3/EmptyChat.tsx", "evidence": ["apps/desktop/src/features/v3/EmptyChat.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F012-01", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "feature page"}
-{"from": "F012-01", "rel": "tested_by", "to": "test:apps/web/features/chat/components/GreetingBanner/useGreeting.test.ts", "evidence": ["apps/web/features/chat/components/GreetingBanner/useGreeting.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F012-01", "rel": "tested_by", "to": "test:packages/platform/utils/src/__tests__/greeting.test.ts", "evidence": ["packages/platform/utils/src/__tests__/greeting.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F012-01", "rel": "tested_by", "to": "test:apps/mobile/src/features/chat/hooks/__tests__/useGreetingName.test.tsx", "evidence": ["apps/mobile/src/features/chat/hooks/__tests__/useGreetingName.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F012-01", "rel": "tested_by", "to": "test:apps/desktop/src/features/v3/__tests__/Gap195205255EmptyChat.test.tsx", "evidence": ["apps/desktop/src/features/v3/__tests__/Gap195205255EmptyChat.test.tsx"], "basis": "code", "source": "feature page"}
@@ -18654,7 +18640,6 @@
 {"from": "F022-08", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/messages/InteractiveCardBlock.tsx", "evidence": ["apps/web/features/chat/components/messages/InteractiveCardBlock.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F022-08", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/messages/cards/ClarifyCard.tsx", "evidence": ["apps/web/features/chat/components/messages/cards/ClarifyCard.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F022-08", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/approvals/ToolApprovalCard.tsx", "evidence": ["apps/web/features/chat/components/approvals/ToolApprovalCard.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F022-08", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/approvals/ApprovalInbox.tsx", "evidence": ["apps/web/features/chat/components/approvals/ApprovalInbox.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F022-08", "rel": "implemented_by", "to": "file:apps/web/app/api/interactive-cards/respond/route.ts", "evidence": ["apps/web/app/api/interactive-cards/respond/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F022-08", "rel": "implemented_by", "to": "file:apps/web/lib/services/clarify-tool-service.ts", "evidence": ["apps/web/lib/services/clarify-tool-service.ts"], "basis": "code", "source": "feature page"}
 {"from": "F022-08", "rel": "implemented_by", "to": "file:packages/contracts/cloud-contracts/src/interactive-cards.ts", "evidence": ["packages/contracts/cloud-contracts/src/interactive-cards.ts"], "basis": "code", "source": "feature page"}
@@ -20804,7 +20789,6 @@
 {"from": "F026-01", "rel": "tested_by", "to": "test:apps/web/features/chat/components/artifacts/InlineArtifactCards.test.tsx", "evidence": ["apps/web/features/chat/components/artifacts/InlineArtifactCards.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F026-01", "rel": "tested_by", "to": "test:apps/web/e2e/artifact-card-panel.spec.ts", "evidence": ["apps/web/e2e/artifact-card-panel.spec.ts"], "basis": "code", "source": "feature page"}
 {"from": "F026-01", "rel": "tested_by", "to": "test:apps/web/features/chat/components/artifacts/ArtifactsPanel.test.tsx", "evidence": ["apps/web/features/chat/components/artifacts/ArtifactsPanel.test.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F026-01", "rel": "tested_by", "to": "test:apps/web/features/chat/components/artifacts/ArtifactsPanel.mobileSheet.test.tsx", "evidence": ["apps/web/features/chat/components/artifacts/ArtifactsPanel.mobileSheet.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F026-01", "rel": "tested_by", "to": "test:apps/mobile/__tests__/InlineArtifactCardGeneratedFile.test.tsx", "evidence": ["apps/mobile/__tests__/InlineArtifactCardGeneratedFile.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F026-01", "rel": "tested_by", "to": "test:apps/mobile/__tests__/InlineArtifactCardDeck.test.tsx", "evidence": ["apps/mobile/__tests__/InlineArtifactCardDeck.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F026-01", "rel": "tested_by", "to": "test:apps/mobile/__tests__/LibraryArtifactOpen.test.tsx", "evidence": ["apps/mobile/__tests__/LibraryArtifactOpen.test.tsx"], "basis": "code", "source": "feature page"}
@@ -20930,7 +20914,6 @@
 {"from": "F026-03", "rel": "implemented_by", "to": "file:apps/cli/src/lib.rs", "evidence": ["apps/cli/src/lib.rs"], "basis": "code", "source": "capability ledger"}
 {"from": "F026-03", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/surfaces/index.ts", "evidence": ["apps/extension-vscode/src/features/surfaces/index.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F026-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx", "evidence": ["apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F026-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/SidePanelResizeHandle.tsx", "evidence": ["apps/web/features/chat/components/SidePanelResizeHandle.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F026-03", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/stores/uiStore.ts", "evidence": ["packages/ui/unified-chat/src/stores/uiStore.ts"], "basis": "code", "source": "feature page"}
 {"from": "F026-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/stores/artifacts-store.ts", "evidence": ["apps/web/features/chat/stores/artifacts-store.ts"], "basis": "code", "source": "feature page"}
 {"from": "F026-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/hooks/use-overlay-dialog.ts", "evidence": ["apps/web/features/chat/hooks/use-overlay-dialog.ts"], "basis": "code", "source": "feature page"}
@@ -20941,9 +20924,7 @@
 {"from": "F026-03", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/ArtifactSwitcher.tsx", "evidence": ["apps/mobile/src/features/chat/components/ArtifactSwitcher.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F026-03", "rel": "implemented_by", "to": "file:apps/extension/src/features/side-panel/artifactPanel.ts", "evidence": ["apps/extension/src/features/side-panel/artifactPanel.ts"], "basis": "code", "source": "feature page"}
 {"from": "F026-03", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/artifacts/artifactActions.ts", "evidence": ["apps/extension-vscode/src/features/artifacts/artifactActions.ts"], "basis": "code", "source": "feature page"}
-{"from": "F026-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/artifacts/ArtifactsPanel.mobileSheet.test.tsx", "evidence": ["apps/web/features/chat/components/artifacts/ArtifactsPanel.mobileSheet.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F026-03", "rel": "implemented_by", "to": "file:apps/web/e2e/artifact-card-panel.spec.ts", "evidence": ["apps/web/e2e/artifact-card-panel.spec.ts"], "basis": "code", "source": "feature page"}
-{"from": "F026-03", "rel": "tested_by", "to": "test:apps/web/features/chat/components/artifacts/ArtifactsPanel.mobileSheet.test.tsx", "evidence": ["apps/web/features/chat/components/artifacts/ArtifactsPanel.mobileSheet.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F026-03", "rel": "tested_by", "to": "test:apps/web/features/chat/components/artifacts/ArtifactsPanel.shortcut.test.tsx", "evidence": ["apps/web/features/chat/components/artifacts/ArtifactsPanel.shortcut.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F026-03", "rel": "tested_by", "to": "test:apps/web/e2e/artifact-card-panel.spec.ts", "evidence": ["apps/web/e2e/artifact-card-panel.spec.ts"], "basis": "code", "source": "feature page"}
 {"from": "F026-03", "rel": "tested_by", "to": "test:apps/web/features/chat/components/artifacts/ArtifactsPanel.test.tsx", "evidence": ["apps/web/features/chat/components/artifacts/ArtifactsPanel.test.tsx"], "basis": "code", "source": "feature page"}
@@ -27779,7 +27760,6 @@
 {"from": "F037-04", "rel": "implemented_by", "to": "file:apps/mobile/app/(app)/chat/[id].tsx", "evidence": ["apps/mobile/app/(app)/chat/[id].tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F037-04", "rel": "implemented_by", "to": "file:apps/mobile/src/features/projects/components/ProjectSourcesButton.tsx", "evidence": ["apps/mobile/src/features/projects/components/ProjectSourcesButton.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F037-04", "rel": "implemented_by", "to": "file:apps/web/features/projects/components/SourcesPanel.tsx", "evidence": ["apps/web/features/projects/components/SourcesPanel.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F037-04", "rel": "implemented_by", "to": "file:apps/web/features/projects/components/ProjectSourcesPanel.tsx", "evidence": ["apps/web/features/projects/components/ProjectSourcesPanel.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F037-04", "rel": "implemented_by", "to": "file:apps/web/features/chat/pages/WebChatPage.tsx", "evidence": ["apps/web/features/chat/pages/WebChatPage.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F037-04", "rel": "implemented_by", "to": "file:apps/web/features/projects/components/KnowledgeIndexStatus.tsx", "evidence": ["apps/web/features/projects/components/KnowledgeIndexStatus.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F037-04", "rel": "implemented_by", "to": "file:apps/web/features/projects/components/KnowledgeFilesPanel.tsx", "evidence": ["apps/web/features/projects/components/KnowledgeFilesPanel.tsx"], "basis": "code", "source": "feature page"}
@@ -35828,7 +35808,7 @@
 {"from": "F049-01", "rel": "implemented_by", "to": "file:apps/web/shared/stores/web-settings-store.ts", "evidence": ["apps/web/shared/stores/web-settings-store.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-01", "rel": "implemented_by", "to": "file:apps/desktop/electron/voiceDictation.ts", "evidence": ["apps/desktop/electron/voiceDictation.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-01", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts", "evidence": ["apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-01", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationElsewhere.ts", "evidence": ["apps/desktop/electron/dictationElsewhere.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-01", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/session.ts", "evidence": ["apps/desktop/electron/quickWrite/session.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/voice/components/VoiceInputButton.tsx", "evidence": ["apps/mobile/src/features/voice/components/VoiceInputButton.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F049-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/voice/services/voiceInput.ts", "evidence": ["apps/mobile/src/features/voice/services/voiceInput.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/ChatInput.tsx", "evidence": ["apps/mobile/src/features/chat/components/ChatInput.tsx"], "basis": "code", "source": "feature page"}
@@ -36267,7 +36247,7 @@
 {"from": "F049-09", "rel": "implemented_by", "to": "file:apps/cli/src/voice.rs", "evidence": ["apps/cli/src/voice.rs"], "basis": "code", "source": "feature page"}
 {"from": "F049-09", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/dictationCapturePage.ts", "evidence": ["apps/extension-vscode/src/features/sidebar-webview/dictationCapturePage.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-09", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-09", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/DesktopSettingsSection.tsx", "evidence": ["apps/web/features/desktop-host/components/DesktopSettingsSection.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F049-09", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/QuickWriteSettings.tsx", "evidence": ["apps/web/features/desktop-host/components/QuickWriteSettings.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F049-09", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/DictationStrip.tsx", "evidence": ["apps/web/features/chat/components/Composer/DictationStrip.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F049-09", "rel": "implemented_by", "to": "file:apps/web/features/chat/hooks/use-dictation.ts", "evidence": ["apps/web/features/chat/hooks/use-dictation.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-09", "rel": "implemented_by", "to": "file:apps/desktop/electron/permissionPolicy.ts", "evidence": ["apps/desktop/electron/permissionPolicy.ts"], "basis": "code", "source": "feature page"}
@@ -36307,61 +36287,74 @@
 {"from": "F049-10", "rel": "available_on", "to": "surface:chrome", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "missing", "ledger_status": "missing", "verification": "n/a"}
 {"from": "F049-10", "rel": "satisfies", "to": "S49.28", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "capability ledger"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationElsewhere.ts", "evidence": ["apps/desktop/electron/dictationElsewhere.ts"], "basis": "code", "source": "capability ledger"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/DesktopSettingsSection.tsx", "evidence": ["apps/web/features/desktop-host/components/DesktopSettingsSection.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationElsewhere.ts", "evidence": ["apps/desktop/electron/dictationElsewhere.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationBar.ts", "evidence": ["apps/desktop/electron/dictationBar.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/gestures.ts", "evidence": ["apps/desktop/electron/quickWrite/gestures.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/session.ts", "evidence": ["apps/desktop/electron/quickWrite/session.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/QuickWriteSettings.tsx", "evidence": ["apps/web/features/desktop-host/components/QuickWriteSettings.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/gestures.ts", "evidence": ["apps/desktop/electron/quickWrite/gestures.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/session.ts", "evidence": ["apps/desktop/electron/quickWrite/session.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/apps.ts", "evidence": ["apps/desktop/electron/quickWrite/apps.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/service.ts", "evidence": ["apps/desktop/electron/quickWrite/service.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/panel.ts", "evidence": ["apps/desktop/electron/quickWrite/panel.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/history.ts", "evidence": ["apps/desktop/electron/quickWrite/history.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/helper.ts", "evidence": ["apps/desktop/electron/quickWrite/helper.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/native/macos/agi-quick-write.swift", "evidence": ["apps/desktop/electron/native/macos/agi-quick-write.swift"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:packages/contracts/local-runtime/src/quick-write.ts", "evidence": ["packages/contracts/local-runtime/src/quick-write.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/app/quick-ask/write/page.tsx", "evidence": ["apps/web/app/quick-ask/write/page.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/QuickWritePanel.tsx", "evidence": ["apps/web/features/desktop-host/components/QuickWritePanel.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/hooks/use-quick-write.ts", "evidence": ["apps/web/features/desktop-host/hooks/use-quick-write.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/QuickWriteSettings.tsx", "evidence": ["apps/web/features/desktop-host/components/QuickWriteSettings.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/app/api/quick-write/route.ts", "evidence": ["apps/web/app/api/quick-write/route.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/lib/services/quick-write-service.ts", "evidence": ["apps/web/lib/services/quick-write-service.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/voiceDictation.ts", "evidence": ["apps/desktop/electron/voiceDictation.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/runtime/computerUseService.ts", "evidence": ["apps/desktop/electron/runtime/computerUseService.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/garnishCore.ts", "evidence": ["apps/desktop/electron/garnishCore.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:packages/contracts/local-runtime/src/host-bridge.ts", "evidence": ["packages/contracts/local-runtime/src/host-bridge.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/src/lib/tauri-electron/bridgeContract.ts", "evidence": ["apps/desktop/src/lib/tauri-electron/bridgeContract.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/preload.ts", "evidence": ["apps/desktop/electron/preload.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/DictationBar.tsx", "evidence": ["apps/web/features/desktop-host/components/DictationBar.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/app/quick-ask/dictate/page.tsx", "evidence": ["apps/web/app/quick-ask/dictate/page.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/DesktopSettingsSection.tsx", "evidence": ["apps/web/features/desktop-host/components/DesktopSettingsSection.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/features/chat/hooks/use-dictation.ts", "evidence": ["apps/web/features/chat/hooks/use-dictation.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/features/chat/stores/voice-input-store.ts", "evidence": ["apps/web/features/chat/stores/voice-input-store.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/app/api/voice/transcribe/route.ts", "evidence": ["apps/web/app/api/voice/transcribe/route.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts", "evidence": ["apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/permissionPolicy.ts", "evidence": ["apps/desktop/electron/permissionPolicy.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/src-tauri/src/features/speech/dictation/mod.rs", "evidence": ["apps/desktop/src-tauri/src/features/speech/dictation/mod.rs"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/dictationElsewhere.test.ts", "evidence": ["apps/desktop/electron/__tests__/dictationElsewhere.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/DictationBar.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/DictationBar.test.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/hostPreferences.test.ts", "evidence": ["apps/desktop/electron/__tests__/hostPreferences.test.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/quickWriteGestures.test.ts", "evidence": ["apps/desktop/electron/__tests__/quickWriteGestures.test.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/quickWriteSession.test.ts", "evidence": ["apps/desktop/electron/__tests__/quickWriteSession.test.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/quickWriteService.test.ts", "evidence": ["apps/desktop/electron/__tests__/quickWriteService.test.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/quickWriteText.test.ts", "evidence": ["apps/desktop/electron/__tests__/quickWriteText.test.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/QuickWritePanel.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/QuickWritePanel.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/QuickWriteSettings.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/QuickWriteSettings.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/QuickWriteListDialog.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/QuickWriteListDialog.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "tested_by", "to": "test:apps/web/app/api/quick-write/route.test.ts", "evidence": ["apps/web/app/api/quick-write/route.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/voiceDictation.test.ts", "evidence": ["apps/desktop/electron/__tests__/voiceDictation.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/shortcuts.test.ts", "evidence": ["apps/desktop/electron/__tests__/shortcuts.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "tested_by", "to": "test:apps/web/app/api/voice/transcribe/__tests__/route.kill-switch.test.ts", "evidence": ["apps/web/app/api/voice/transcribe/__tests__/route.kill-switch.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "depends_on", "to": "SYS-voice-and-media", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "depends_on", "to": "SYS-execution-boundaries", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "depends_on", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "depends_on", "to": "SYS-security-and-privacy", "evidence": [], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "depends_on", "to": "SYS-agents-tools-and-automation", "evidence": [], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "depends_on", "to": "SYS-model-catalog-and-routing", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "depends_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "depends_on", "to": "mode:cloud", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "depends_on", "to": "api:POST", "evidence": [], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "depends_on", "to": "api:POST", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "depends_on", "to": "F049-09", "evidence": [], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "depends_on", "to": "file:apps/desktop/electron/dictationElsewhere.ts", "evidence": [], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationElsewhere.ts", "evidence": ["createDictationElsewhere at line 83 area; exported controller."], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationBar.ts", "evidence": ["openDictationBar opens the non-focusable bar."], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "depends_on", "to": "api:POST /api/voice/transcribe", "evidence": ["Bar uses useDictation which posts to this endpoint (voice-input-store.ts:16)."], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "uses_provider", "to": "provider:openai", "evidence": ["Transcription route forwards to the openai endpoint (route.ts:722)."], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "configured_by", "to": "file:apps/web/features/desktop-host/components/DesktopSettingsSection.tsx", "evidence": ["Switch at lines 380-386."], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/dictationElsewhere.test.ts", "evidence": ["File exists with cases for guards and fallbacks."], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "available_on", "to": "surface:desktop", "evidence": ["macOS only (main.ts:1989-1991)."], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "governed_by_subscription", "to": "plan:free", "evidence": ["Free plan monthly free voice seconds apply to transcription (route.ts:594-600)."], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "depends_on", "to": "F049-09", "evidence": ["A native confirmation dialog serves as the consent step (main.ts:2078)."], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "blocked_by", "to": "SYS-local-inference", "evidence": ["No on-device transcription path for the bar found."], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "depends_on", "to": "file:apps/desktop/electron/quickWrite/session.ts", "evidence": [], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/session.ts", "evidence": ["createQuickWriteSession: one press."], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/panel.ts", "evidence": ["createQuickWritePanel: the floating window."], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "depends_on", "to": "api:POST /api/quick-write", "evidence": ["Clean-up and writing."], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "depends_on", "to": "api:POST /api/voice/transcribe", "evidence": ["Cloud speech, when the Mac does not recognise it."], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "configured_by", "to": "file:apps/web/features/desktop-host/components/QuickWriteSettings.tsx", "evidence": ["The Quick Write group in Settings."], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/quickWriteSession.test.ts", "evidence": ["Where text goes, limits, reading a window."], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "available_on", "to": "surface:desktop", "evidence": ["macOS only (main.ts, startQuickWrite)."], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "governed_by_subscription", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["Clean-up and writing reserve usage (quick-write-service.ts)."], "basis": "code", "source": "feature page"}
+{"from": "F049-10", "rel": "depends_on", "to": "F049-09", "evidence": ["A native confirmation serves as the consent step."], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "part_of", "to": "AREA-049", "evidence": [], "basis": "code", "source": "feature registry"}
 {"from": "F049-11", "rel": "available_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "missing", "ledger_status": "missing", "verification": "n/a"}
-{"from": "F049-11", "rel": "available_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "missing", "ledger_status": "missing", "verification": "n/a"}
+{"from": "F049-11", "rel": "available_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "built", "ledger_status": "built", "verification": "not seen by a person"}
 {"from": "F049-11", "rel": "available_on", "to": "surface:mobile", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "missing", "ledger_status": "missing", "verification": "n/a"}
 {"from": "F049-11", "rel": "available_on", "to": "surface:cli", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "missing", "ledger_status": "missing", "verification": "n/a"}
 {"from": "F049-11", "rel": "available_on", "to": "surface:vscode", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "missing", "ledger_status": "missing", "verification": "n/a"}
 {"from": "F049-11", "rel": "available_on", "to": "surface:chrome", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "missing", "ledger_status": "missing", "verification": "n/a"}
 {"from": "F049-11", "rel": "satisfies", "to": "S49.29", "evidence": [], "basis": "requirement", "source": "feature registry"}
+{"from": "F049-11", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/hooks/use-quick-write.ts", "evidence": ["apps/web/features/desktop-host/hooks/use-quick-write.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F049-11", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F049-11", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/session.ts", "evidence": ["apps/desktop/electron/quickWrite/session.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F049-11", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/gestures.ts", "evidence": ["apps/desktop/electron/quickWrite/gestures.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-11", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/session.ts", "evidence": ["apps/desktop/electron/quickWrite/session.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-11", "rel": "implemented_by", "to": "file:apps/desktop/electron/native/macos/agi-quick-write.swift", "evidence": ["apps/desktop/electron/native/macos/agi-quick-write.swift"], "basis": "code", "source": "feature page"}
+{"from": "F049-11", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/hooks/use-quick-write.ts", "evidence": ["apps/web/features/desktop-host/hooks/use-quick-write.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-11", "rel": "implemented_by", "to": "file:apps/web/app/api/quick-write/route.ts", "evidence": ["apps/web/app/api/quick-write/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "implemented_by", "to": "file:apps/web/features/chat/hooks/use-dictation.ts", "evidence": ["apps/web/features/chat/hooks/use-dictation.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "implemented_by", "to": "file:apps/web/features/chat/stores/voice-input-store.ts", "evidence": ["apps/web/features/chat/stores/voice-input-store.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "implemented_by", "to": "file:apps/web/app/api/voice/transcribe/route.ts", "evidence": ["apps/web/app/api/voice/transcribe/route.ts"], "basis": "code", "source": "feature page"}
@@ -36372,8 +36365,12 @@
 {"from": "F049-11", "rel": "implemented_by", "to": "file:apps/mobile/src/features/voice/services/voiceInput.ts", "evidence": ["apps/mobile/src/features/voice/services/voiceInput.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "implemented_by", "to": "file:packages/contracts/types/src/model-catalog.ts", "evidence": ["packages/contracts/types/src/model-catalog.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "implemented_by", "to": "file:knowledge-base/data/area-briefs/049-dictation-transcription-and-recording.md", "evidence": ["knowledge-base/data/area-briefs/049-dictation-transcription-and-recording.md"], "basis": "code", "source": "feature page"}
+{"from": "F049-11", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/quickWriteSession.test.ts", "evidence": ["apps/desktop/electron/__tests__/quickWriteSession.test.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-11", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/QuickWritePanel.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/QuickWritePanel.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "tested_by", "to": "test:apps/desktop/src/stores/__tests__/dictationCleanupRoute.test.ts", "evidence": ["apps/desktop/src/stores/__tests__/dictationCleanupRoute.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "tested_by", "to": "test:apps/extension/__tests__/voice-input.test.ts", "evidence": ["apps/extension/__tests__/voice-input.test.ts"], "basis": "code", "source": "feature page"}
+{"from": "F049-11", "rel": "depends_on", "to": "F049-10", "evidence": [], "basis": "code", "source": "feature page"}
+{"from": "F049-11", "rel": "depends_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "depends_on", "to": "SYS-voice-and-media", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "depends_on", "to": "SYS-chat-turn-pipeline", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "depends_on", "to": "SYS-model-catalog-and-routing", "evidence": [], "basis": "code", "source": "feature page"}
@@ -36382,11 +36379,13 @@
 {"from": "F049-11", "rel": "depends_on", "to": "F049-09", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "depends_on", "to": "api:POST", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "depends_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "feature page"}
+{"from": "F049-11", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/session.ts", "evidence": ["readSelection and insert."], "basis": "code", "source": "feature page"}
+{"from": "F049-11", "rel": "depends_on", "to": "F049-10", "evidence": ["It is the Speak key of Quick Write."], "basis": "code", "source": "feature page"}
+{"from": "F049-11", "rel": "available_on", "to": "surface:desktop", "evidence": ["macOS only."], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "depends_on", "to": "api:POST /api/voice/transcribe", "evidence": ["Would use it to turn the spoken instruction into text (apps/web/app/api/voice/transcribe/route.ts:29)."], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "depends_on", "to": "F049-09", "evidence": ["Spoken capture needs the same notice and consent."], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "depends_on", "to": "SYS-chat-turn-pipeline", "evidence": ["The rewrite itself would be a model turn. [inferred]"], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "uses_provider", "to": "provider:openai", "evidence": ["Transcription goes to the openai endpoint (apps/web/app/api/llm/v1/audio/transcriptions/route.ts:722)."], "basis": "code", "source": "feature page"}
-{"from": "F049-11", "rel": "available_on", "to": "surface:web", "evidence": ["Not available (area brief S49.29)."], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "available_on", "to": "surface:chrome", "evidence": ["Not available as voice. A typed rewrite exists (editableRewrite.ts)."], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "tested_by", "to": "test:apps/desktop/src/stores/__tests__/dictationCleanupRoute.test.ts", "evidence": ["Covers the adjacent cleanup, not this feature."], "basis": "code", "source": "feature page"}
 {"from": "F049-11", "rel": "governed_by_subscription", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["Transcription is metered (route.ts:594-596)."], "basis": "code", "source": "feature page"}
@@ -42344,14 +42343,14 @@
 {"from": "F058-02", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/surfaces/capabilityManagement.ts", "evidence": ["apps/extension-vscode/src/features/surfaces/capabilityManagement.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F058-02", "rel": "implemented_by", "to": "file:apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx", "evidence": ["apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F058-02", "rel": "implemented_by", "to": "file:apps/cli/src/mcp/registry.rs", "evidence": ["apps/cli/src/mcp/registry.rs"], "basis": "code", "source": "capability ledger"}
+{"from": "F058-02", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/LocalMcpSettings.tsx", "evidence": ["apps/web/features/desktop-host/components/LocalMcpSettings.tsx"], "basis": "code", "source": "capability ledger"}
+{"from": "F058-02", "rel": "implemented_by", "to": "file:apps/desktop/electron/runtime/developerSessionService.ts", "evidence": ["apps/desktop/electron/runtime/developerSessionService.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F058-02", "rel": "implemented_by", "to": "file:packages/ui/ui/src/settings-modal/SettingsModal.tsx", "evidence": ["packages/ui/ui/src/settings-modal/SettingsModal.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F058-02", "rel": "implemented_by", "to": "file:apps/web/app/api/connectors/custom/route.ts", "evidence": ["apps/web/app/api/connectors/custom/route.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F058-02", "rel": "implemented_by", "to": "file:packages/contracts/types/src/connector-release.ts", "evidence": ["packages/contracts/types/src/connector-release.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F058-02", "rel": "implemented_by", "to": "file:apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx", "evidence": ["apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F058-02", "rel": "implemented_by", "to": "file:apps/desktop/src/api/cloudConnectors.ts", "evidence": ["apps/desktop/src/api/cloudConnectors.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F058-02", "rel": "implemented_by", "to": "file:apps/mobile/src/features/settings/cloud-connectors/index.tsx", "evidence": ["apps/mobile/src/features/settings/cloud-connectors/index.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F058-02", "rel": "implemented_by", "to": "file:apps/mobile/src/features/settings/cloud-connectors/AddCustomConnectorModal.tsx", "evidence": ["apps/mobile/src/features/settings/cloud-connectors/AddCustomConnectorModal.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F058-02", "rel": "implemented_by", "to": "file:apps/mobile/services/connectors.ts", "evidence": ["apps/mobile/services/connectors.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F058-02", "rel": "implemented_by", "to": "file:apps/web/app/api/connectors/custom/route.ts", "evidence": ["apps/web/app/api/connectors/custom/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F058-02", "rel": "implemented_by", "to": "file:apps/web/lib/connectors/custom-connector-creation.ts", "evidence": ["apps/web/lib/connectors/custom-connector-creation.ts"], "basis": "code", "source": "feature page"}
 {"from": "F058-02", "rel": "implemented_by", "to": "file:apps/web/lib/mcp-url-validation.ts", "evidence": ["apps/web/lib/mcp-url-validation.ts"], "basis": "code", "source": "feature page"}
@@ -42917,7 +42916,7 @@
 {"from": "F059-01", "rel": "implemented_by", "to": "file:apps/extension/src/features/cloud-bridge/managedChatHandler.ts", "evidence": ["apps/extension/src/features/cloud-bridge/managedChatHandler.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F059-01", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/ToolCallCard.tsx", "evidence": ["packages/ui/unified-chat/src/components/ToolCallCard.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F059-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/approvals/ToolApprovalCard.tsx", "evidence": ["apps/web/features/chat/components/approvals/ToolApprovalCard.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F059-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/approvals/ApprovalInbox.tsx", "evidence": ["apps/web/features/chat/components/approvals/ApprovalInbox.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F059-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/approvals/ApprovalDock.tsx", "evidence": ["apps/web/features/chat/components/approvals/ApprovalDock.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F059-01", "rel": "implemented_by", "to": "file:apps/web/lib/hooks/useChatStream.ts", "evidence": ["apps/web/lib/hooks/useChatStream.ts"], "basis": "code", "source": "feature page"}
 {"from": "F059-01", "rel": "implemented_by", "to": "file:apps/web/app/api/llm/v1/chat/completions/approve/route.ts", "evidence": ["apps/web/app/api/llm/v1/chat/completions/approve/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F059-01", "rel": "implemented_by", "to": "file:apps/web/lib/services/cloud-agent-run-service.ts", "evidence": ["apps/web/lib/services/cloud-agent-run-service.ts"], "basis": "code", "source": "feature page"}
@@ -42939,7 +42938,7 @@
 {"from": "F059-01", "rel": "tested_by", "to": "test:apps/web/app/api/llm/v1/chat/completions/approve/route.test.ts", "evidence": ["apps/web/app/api/llm/v1/chat/completions/approve/route.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F059-01", "rel": "tested_by", "to": "test:apps/web/lib/hooks/useChatStream.approval.test.tsx", "evidence": ["apps/web/lib/hooks/useChatStream.approval.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F059-01", "rel": "tested_by", "to": "test:packages/ui/unified-chat/src/components/tasks/__tests__/TasksPage.approvals.test.tsx", "evidence": ["packages/ui/unified-chat/src/components/tasks/__tests__/TasksPage.approvals.test.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F059-01", "rel": "tested_by", "to": "test:apps/web/features/chat/components/approvals/ApprovalInbox.test.tsx", "evidence": ["apps/web/features/chat/components/approvals/ApprovalInbox.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F059-01", "rel": "tested_by", "to": "test:apps/web/features/chat/components/approvals/ApprovalDock.test.tsx", "evidence": ["apps/web/features/chat/components/approvals/ApprovalDock.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F059-01", "rel": "tested_by", "to": "test:apps/mobile/__tests__/DeclinedApprovalResume.test.ts", "evidence": ["apps/mobile/__tests__/DeclinedApprovalResume.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F059-01", "rel": "tested_by", "to": "test:apps/mobile/__tests__/cloud-tool-approval-expired.test.ts", "evidence": ["apps/mobile/__tests__/cloud-tool-approval-expired.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F059-01", "rel": "tested_by", "to": "test:apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts", "evidence": ["apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts"], "basis": "code", "source": "feature page"}
@@ -43333,7 +43332,7 @@
 {"from": "F059-07", "rel": "implemented_by", "to": "file:packages/contracts/cloud-contracts/src/tool-approval-resume.ts", "evidence": ["packages/contracts/cloud-contracts/src/tool-approval-resume.ts"], "basis": "code", "source": "feature page"}
 {"from": "F059-07", "rel": "implemented_by", "to": "file:apps/web/app/api/llm/v1/chat/completions/approve/route.ts", "evidence": ["apps/web/app/api/llm/v1/chat/completions/approve/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F059-07", "rel": "implemented_by", "to": "file:apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts", "evidence": ["apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts"], "basis": "code", "source": "feature page"}
-{"from": "F059-07", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/approvals/ApprovalInbox.tsx", "evidence": ["apps/web/features/chat/components/approvals/ApprovalInbox.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F059-07", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/approvals/ApprovalDock.tsx", "evidence": ["apps/web/features/chat/components/approvals/ApprovalDock.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F059-07", "rel": "implemented_by", "to": "file:apps/web/lib/hooks/useChatStream.ts", "evidence": ["apps/web/lib/hooks/useChatStream.ts"], "basis": "code", "source": "feature page"}
 {"from": "F059-07", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/tasks/TasksPage.tsx", "evidence": ["packages/ui/unified-chat/src/components/tasks/TasksPage.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F059-07", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/ToolCallCard.tsx", "evidence": ["packages/ui/unified-chat/src/components/ToolCallCard.tsx"], "basis": "code", "source": "feature page"}
@@ -43355,7 +43354,7 @@
 {"from": "F059-07", "rel": "implemented_by", "to": "file:apps/extension/src/features/cloud-bridge/managedChatHandler.ts", "evidence": ["apps/extension/src/features/cloud-bridge/managedChatHandler.ts"], "basis": "code", "source": "feature page"}
 {"from": "F059-07", "rel": "tested_by", "to": "test:packages/contracts/cloud-contracts/src/__tests__/tool-approval-resume.test.ts", "evidence": ["packages/contracts/cloud-contracts/src/__tests__/tool-approval-resume.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F059-07", "rel": "tested_by", "to": "test:apps/web/lib/hooks/useChatStream.approval.test.tsx", "evidence": ["apps/web/lib/hooks/useChatStream.approval.test.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F059-07", "rel": "tested_by", "to": "test:apps/web/features/chat/components/approvals/ApprovalInbox.test.tsx", "evidence": ["apps/web/features/chat/components/approvals/ApprovalInbox.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F059-07", "rel": "tested_by", "to": "test:apps/web/features/chat/components/approvals/pending-approvals.test.ts", "evidence": ["apps/web/features/chat/components/approvals/pending-approvals.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F059-07", "rel": "tested_by", "to": "test:packages/ui/unified-chat/src/components/tasks/__tests__/TasksPage.approvals.test.tsx", "evidence": ["packages/ui/unified-chat/src/components/tasks/__tests__/TasksPage.approvals.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F059-07", "rel": "tested_by", "to": "test:apps/web/app/api/llm/v1/chat/completions/approve/route.test.ts", "evidence": ["apps/web/app/api/llm/v1/chat/completions/approve/route.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F059-07", "rel": "tested_by", "to": "test:apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.resume.test.ts", "evidence": ["apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.resume.test.ts"], "basis": "code", "source": "feature page"}
@@ -43376,7 +43375,7 @@
 {"from": "F059-07", "rel": "implemented_by", "to": "file:apps/web/app/api/llm/v1/chat/completions/approve/route.ts", "evidence": ["route.ts:200-228,582"], "basis": "code", "source": "feature page"}
 {"from": "F059-07", "rel": "exposes_api", "to": "api:POST /api/llm/v1/chat/completions/approve", "evidence": ["route.ts:706"], "basis": "code", "source": "feature page"}
 {"from": "F059-07", "rel": "stores_data_in", "to": "table:cloud_agent_approval_checkpoints", "evidence": ["cloud-agent-run-service.ts:1908-1940"], "basis": "code", "source": "feature page"}
-{"from": "F059-07", "rel": "available_on", "to": "surface:web", "evidence": ["ApprovalInbox.tsx:116"], "basis": "code", "source": "feature page"}
+{"from": "F059-07", "rel": "available_on", "to": "surface:web", "evidence": ["ApprovalDock.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F059-07", "rel": "available_on", "to": "surface:mobile", "evidence": ["CloudToolApprovalControls.tsx:305"], "basis": "code", "source": "feature page"}
 {"from": "F059-07", "rel": "available_on", "to": "surface:cli", "evidence": ["approval_overlay.rs:130"], "basis": "code", "source": "feature page"}
 {"from": "F059-07", "rel": "available_on", "to": "surface:vscode", "evidence": ["webviewContent.ts:7188,7240"], "basis": "code", "source": "feature page"}
@@ -43433,7 +43432,7 @@
 {"from": "F059-08", "rel": "tested_by", "to": "test:apps/web/app/api/llm/v1/chat/completions/approve/route.test.ts", "evidence": ["apps/web/app/api/llm/v1/chat/completions/approve/route.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F059-08", "rel": "tested_by", "to": "test:apps/web/app/api/llm/v1/chat/completions/approve/route.degraded-transport.test.ts", "evidence": ["apps/web/app/api/llm/v1/chat/completions/approve/route.degraded-transport.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F059-08", "rel": "tested_by", "to": "test:apps/web/lib/hooks/useChatStream.approval.test.tsx", "evidence": ["apps/web/lib/hooks/useChatStream.approval.test.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F059-08", "rel": "tested_by", "to": "test:apps/web/features/chat/components/approvals/ApprovalInbox.test.tsx", "evidence": ["apps/web/features/chat/components/approvals/ApprovalInbox.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F059-08", "rel": "tested_by", "to": "test:apps/web/features/chat/components/approvals/ApprovalDock.expiry.test.tsx", "evidence": ["apps/web/features/chat/components/approvals/ApprovalDock.expiry.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F059-08", "rel": "tested_by", "to": "test:packages/ui/unified-chat/src/components/tasks/__tests__/TasksPage.approvals.test.tsx", "evidence": ["packages/ui/unified-chat/src/components/tasks/__tests__/TasksPage.approvals.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F059-08", "rel": "tested_by", "to": "test:apps/web/lib/services/__tests__/cloud-agent-device-checkpoint.test.ts", "evidence": ["apps/web/lib/services/__tests__/cloud-agent-device-checkpoint.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F059-08", "rel": "tested_by", "to": "test:apps/mobile/__tests__/cloud-tool-approval-expired.test.ts", "evidence": ["apps/mobile/__tests__/cloud-tool-approval-expired.test.ts"], "basis": "code", "source": "feature page"}
@@ -43454,7 +43453,7 @@
 {"from": "F059-08", "rel": "exposes_api", "to": "api:GET /api/mobile/agent-status", "evidence": ["agent-status/route.ts:15-66"], "basis": "code", "source": "feature page"}
 {"from": "F059-08", "rel": "implemented_by", "to": "file:apps/web/lib/services/cloud-agent-run-service.ts", "evidence": ["lines 457,1908,2000,2027"], "basis": "code", "source": "feature page"}
 {"from": "F059-08", "rel": "governed_by_subscription", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["route.ts:167-195"], "basis": "code", "source": "feature page"}
-{"from": "F059-08", "rel": "available_on", "to": "surface:web", "evidence": ["ApprovalInbox.tsx:224"], "basis": "code", "source": "feature page"}
+{"from": "F059-08", "rel": "available_on", "to": "surface:web", "evidence": ["ApprovalDock.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F059-08", "rel": "available_on", "to": "surface:mobile", "evidence": ["ToolCallTimeline.tsx:362"], "basis": "code", "source": "feature page"}
 {"from": "F059-08", "rel": "available_on", "to": "surface:cli", "evidence": ["tui_app.rs:8396"], "basis": "code", "source": "feature page"}
 {"from": "F059-08", "rel": "available_on", "to": "surface:vscode", "evidence": ["webviewContent.ts:7045"], "basis": "code", "source": "feature page"}
@@ -50395,7 +50394,6 @@
 {"from": "F070-02", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/tray.test.ts", "evidence": ["apps/desktop/electron/__tests__/tray.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-02", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F070-02", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/HostCommands.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/HostCommands.test.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F070-02", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/SideChatPane.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/SideChatPane.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F070-02", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/DesktopChatTabs.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/DesktopChatTabs.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F070-02", "rel": "depends_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F070-02", "rel": "depends_on", "to": "file:apps/desktop/electron/appMenu.ts", "evidence": [], "basis": "code", "source": "feature page"}
@@ -50434,7 +50432,7 @@
 {"from": "F070-03", "rel": "implemented_by", "to": "file:apps/web/app/quick-ask/page.tsx", "evidence": ["apps/web/app/quick-ask/page.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F070-03", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-03", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "feature page"}
-{"from": "F070-03", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationElsewhere.ts", "evidence": ["apps/desktop/electron/dictationElsewhere.ts"], "basis": "code", "source": "feature page"}
+{"from": "F070-03", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/service.ts", "evidence": ["apps/desktop/electron/quickWrite/service.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-03", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/DesktopSettingsSection.tsx", "evidence": ["apps/web/features/desktop-host/components/DesktopSettingsSection.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F070-03", "rel": "implemented_by", "to": "file:apps/desktop/electron/tray.ts", "evidence": ["apps/desktop/electron/tray.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-03", "rel": "implemented_by", "to": "file:apps/desktop/electron/settingsStore.ts", "evidence": ["apps/desktop/electron/settingsStore.ts"], "basis": "code", "source": "feature page"}
@@ -50880,18 +50878,24 @@
 {"from": "F070-11", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/storageService.test.ts", "evidence": ["File exists"], "basis": "code", "source": "feature page"}
 {"from": "F070-11", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/deepLinkQueue.test.ts", "evidence": ["File exists"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "part_of", "to": "AREA-070", "evidence": [], "basis": "code", "source": "feature registry"}
-{"from": "F070-12", "rel": "available_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "partial", "ledger_status": "missing", "verification": "n/a"}
+{"from": "F070-12", "rel": "available_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "partial", "ledger_status": "partial", "verification": "not seen by a person"}
 {"from": "F070-12", "rel": "satisfies", "to": "S70.16", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F070-12", "rel": "satisfies", "to": "S70.17", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F070-12", "rel": "satisfies", "to": "S70.18", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F070-12", "rel": "satisfies", "to": "S70.20", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F070-12", "rel": "satisfies", "to": "S70.23", "evidence": [], "basis": "requirement", "source": "feature registry"}
+{"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/session.ts", "evidence": ["apps/desktop/electron/quickWrite/session.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F070-12", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/LocalMcpSettings.tsx", "evidence": ["apps/web/features/desktop-host/components/LocalMcpSettings.tsx"], "basis": "code", "source": "capability ledger"}
+{"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/runtime/developerSessionService.ts", "evidence": ["apps/desktop/electron/runtime/developerSessionService.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F070-12", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/hooks/use-quick-write.ts", "evidence": ["apps/web/features/desktop-host/hooks/use-quick-write.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/gestures.ts", "evidence": ["apps/desktop/electron/quickWrite/gestures.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F070-12", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/QuickWriteSettings.tsx", "evidence": ["apps/web/features/desktop-host/components/QuickWriteSettings.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F070-12", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/LocalMcpSettings.tsx", "evidence": ["apps/web/features/desktop-host/components/LocalMcpSettings.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/runtime/dispatcher.ts", "evidence": ["apps/desktop/electron/runtime/dispatcher.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/runtime/developerSessionService.ts", "evidence": ["apps/desktop/electron/runtime/developerSessionService.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/runtime/mcpApprovalReview.ts", "evidence": ["apps/desktop/electron/runtime/mcpApprovalReview.ts"], "basis": "code", "source": "feature page"}
-{"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationElsewhere.ts", "evidence": ["apps/desktop/electron/dictationElsewhere.ts"], "basis": "code", "source": "feature page"}
-{"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationBar.ts", "evidence": ["apps/desktop/electron/dictationBar.ts"], "basis": "code", "source": "feature page"}
+{"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/session.ts", "evidence": ["apps/desktop/electron/quickWrite/session.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/voiceDictation.ts", "evidence": ["apps/desktop/electron/voiceDictation.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/runtime/computerUseService.ts", "evidence": ["apps/desktop/electron/runtime/computerUseService.ts"], "basis": "code", "source": "feature page"}
@@ -50904,9 +50908,9 @@
 {"from": "F070-12", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/LocalMcpSettings.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/LocalMcpSettings.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/mcpApprovalReview.test.ts", "evidence": ["apps/desktop/electron/__tests__/mcpApprovalReview.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/approvalReview.test.ts", "evidence": ["apps/desktop/electron/__tests__/approvalReview.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F070-12", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/dictationElsewhere.test.ts", "evidence": ["apps/desktop/electron/__tests__/dictationElsewhere.test.ts"], "basis": "code", "source": "feature page"}
+{"from": "F070-12", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/quickWriteSession.test.ts", "evidence": ["apps/desktop/electron/__tests__/quickWriteSession.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/voiceDictation.test.ts", "evidence": ["apps/desktop/electron/__tests__/voiceDictation.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F070-12", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/DictationBar.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/DictationBar.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F070-12", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/QuickWritePanel.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/QuickWritePanel.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/LocalModelsPanel.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/LocalModelsPanel.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/computerUseSession.test.ts", "evidence": ["apps/desktop/electron/__tests__/computerUseSession.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "depends_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "feature page"}
@@ -50916,15 +50920,16 @@
 {"from": "F070-12", "rel": "depends_on", "to": "SYS-agents-tools-and-automation", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "depends_on", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "depends_on", "to": "F070-07", "evidence": [], "basis": "code", "source": "feature page"}
+{"from": "F070-12", "rel": "depends_on", "to": "F049-10", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/LocalMcpSettings.tsx", "evidence": ["LocalMcpSettings.tsx:34"], "basis": "code", "source": "feature page"}
-{"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationElsewhere.ts", "evidence": ["dictationElsewhere.ts:45"], "basis": "code", "source": "feature page"}
+{"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/session.ts", "evidence": ["createQuickWriteSession"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "blocked_by", "to": "SYS-local-inference", "evidence": ["dispatcher.ts:3242 refuses local model commands"], "basis": "code", "source": "feature page"}
-{"from": "F070-12", "rel": "available_on", "to": "surface:desktop", "evidence": ["main.ts:1992 dictation macOS; dispatcher.ts:2862 MCP"], "basis": "code", "source": "feature page"}
+{"from": "F070-12", "rel": "available_on", "to": "surface:desktop", "evidence": ["main.ts, startQuickWrite (macOS); dispatcher.ts (MCP)"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "depends_on", "to": "SYS-connectors-plugins-and-skills", "evidence": ["MCP servers are tool connectors; docs/decisions/wire-or-cut.md:1065"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "governed_by_subscription", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["docs/product/definition.md:474-481 custom MCP on every cloud plan with Free's lower count; enforcement for local MCP unknown"], "basis": "code", "source": "feature page"}
-{"from": "F070-12", "rel": "depends_on", "to": "SYS-voice-and-media", "evidence": ["Dictation bar and shortcut"], "basis": "code", "source": "feature page"}
-{"from": "F070-12", "rel": "configured_by", "to": "file:apps/web/features/desktop-host/components/DesktopSettingsSection.tsx", "evidence": ["DesktopSettingsSection.tsx:57-59"], "basis": "code", "source": "feature page"}
-{"from": "F070-12", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/dictationElsewhere.test.ts", "evidence": ["File exists"], "basis": "code", "source": "feature page"}
+{"from": "F070-12", "rel": "depends_on", "to": "SYS-voice-and-media", "evidence": ["Quick Write speech"], "basis": "code", "source": "feature page"}
+{"from": "F070-12", "rel": "configured_by", "to": "file:apps/web/features/desktop-host/components/QuickWriteSettings.tsx", "evidence": ["The Quick Write group in Settings"], "basis": "code", "source": "feature page"}
+{"from": "F070-12", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/quickWriteSession.test.ts", "evidence": ["File exists"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/LocalMcpSettings.test.tsx", "evidence": ["File exists"], "basis": "code", "source": "feature page"}
 {"from": "F071-01", "rel": "part_of", "to": "AREA-071", "evidence": [], "basis": "code", "source": "feature registry"}
 {"from": "F071-01", "rel": "available_on", "to": "surface:mobile", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "built", "ledger_status": "built", "verification": "not seen by a person"}
@@ -53662,7 +53667,7 @@
 {"from": "F076-03", "rel": "implemented_by", "to": "file:apps/mobile/src/features/voice/services/liveVoiceAvailability.ts", "evidence": ["apps/mobile/src/features/voice/services/liveVoiceAvailability.ts"], "basis": "code", "source": "feature page"}
 {"from": "F076-03", "rel": "implemented_by", "to": "file:apps/cli/src/voice.rs", "evidence": ["apps/cli/src/voice.rs"], "basis": "code", "source": "feature page"}
 {"from": "F076-03", "rel": "implemented_by", "to": "file:crates/agiworkforce-llm/src/speech.rs", "evidence": ["crates/agiworkforce-llm/src/speech.rs"], "basis": "code", "source": "feature page"}
-{"from": "F076-03", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationBar.ts", "evidence": ["apps/desktop/electron/dictationBar.ts"], "basis": "code", "source": "feature page"}
+{"from": "F076-03", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/hooks/use-quick-write.ts", "evidence": ["apps/web/features/desktop-host/hooks/use-quick-write.ts"], "basis": "code", "source": "feature page"}
 {"from": "F076-03", "rel": "implemented_by", "to": "file:apps/web/app/api/llm/v1/models/route.ts", "evidence": ["apps/web/app/api/llm/v1/models/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F076-03", "rel": "tested_by", "to": "test:apps/web/app/api/llm/v1/audio/transcriptions/route.test.ts", "evidence": ["apps/web/app/api/llm/v1/audio/transcriptions/route.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F076-03", "rel": "tested_by", "to": "test:apps/web/__tests__/api/voice-transcribe.test.ts", "evidence": ["apps/web/__tests__/api/voice-transcribe.test.ts"], "basis": "code", "source": "feature page"}
@@ -61310,6 +61315,7 @@
 {"from": "F087-12", "rel": "depends_on", "to": "api:GET", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F087-12", "rel": "depends_on", "to": "api:POST", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F087-12", "rel": "depends_on", "to": "api:POST", "evidence": [], "basis": "code", "source": "feature page"}
+{"from": "F087-12", "rel": "depends_on", "to": "api:GET", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F087-12", "rel": "depends_on", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F087-12", "rel": "depends_on", "to": "SYS-data-model-and-migrations", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F087-12", "rel": "depends_on", "to": "SYS-security-and-privacy", "evidence": [], "basis": "code", "source": "feature page"}
@@ -74321,27 +74327,23 @@
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/mobile/app/_layout.tsx", "evidence": ["apps/mobile/app/_layout.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/voiceDictation.ts", "evidence": ["apps/desktop/electron/voiceDictation.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationElsewhere.ts", "evidence": ["apps/desktop/electron/dictationElsewhere.ts"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationBar.ts", "evidence": ["apps/desktop/electron/dictationBar.ts"], "basis": "code", "source": "feature page"}
+{"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/service.ts", "evidence": ["apps/desktop/electron/quickWrite/service.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickAsk.ts", "evidence": ["apps/desktop/electron/quickAsk.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/preload.ts", "evidence": ["apps/desktop/electron/preload.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts", "evidence": ["apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/DictationBar.tsx", "evidence": ["apps/web/features/desktop-host/components/DictationBar.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/features/chat/hooks/use-dictation.ts", "evidence": ["apps/web/features/chat/hooks/use-dictation.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/features/chat/stores/voice-input-store.ts", "evidence": ["apps/web/features/chat/stores/voice-input-store.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/app/api/voice/transcribe/route.ts", "evidence": ["apps/web/app/api/voice/transcribe/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/app/api/llm/v1/audio/transcriptions/route.ts", "evidence": ["apps/web/app/api/llm/v1/audio/transcriptions/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/app/quick-ask/dictate/page.tsx", "evidence": ["apps/web/app/quick-ask/dictate/page.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/mobile/app/_layout.tsx", "evidence": ["apps/mobile/app/_layout.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/mobile/app/(app)/voice.tsx", "evidence": ["apps/mobile/app/(app)/voice.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/mobile/src/features/voice/services/voiceInput.ts", "evidence": ["apps/mobile/src/features/voice/services/voiceInput.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/__tests__/voiceDictation.test.ts", "evidence": ["apps/desktop/electron/__tests__/voiceDictation.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/__tests__/dictationElsewhere.test.ts", "evidence": ["apps/desktop/electron/__tests__/dictationElsewhere.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/__tests__/DictationBar.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/DictationBar.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/__tests__/quickWriteSession.test.ts", "evidence": ["apps/desktop/electron/__tests__/quickWriteSession.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/voiceDictation.test.ts", "evidence": ["apps/desktop/electron/__tests__/voiceDictation.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/dictationElsewhere.test.ts", "evidence": ["apps/desktop/electron/__tests__/dictationElsewhere.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/DictationBar.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/DictationBar.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F109-04", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/quickWriteSession.test.ts", "evidence": ["apps/desktop/electron/__tests__/quickWriteSession.test.ts"], "basis": "code", "source": "feature page"}
+{"from": "F109-04", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/QuickWritePanel.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/QuickWritePanel.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/DesktopWindowHidden.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/DesktopWindowHidden.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "tested_by", "to": "test:apps/web/app/api/voice/transcribe/__tests__/route.kill-switch.test.ts", "evidence": ["apps/web/app/api/voice/transcribe/__tests__/route.kill-switch.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "tested_by", "to": "test:apps/web/app/api/llm/v1/audio/transcriptions/route.test.ts", "evidence": ["apps/web/app/api/llm/v1/audio/transcriptions/route.test.ts"], "basis": "code", "source": "feature page"}
@@ -74359,7 +74361,7 @@
 {"from": "F109-04", "rel": "depends_on", "to": "F109-03", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "depends_on", "to": "F109-05", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/voiceDictation.ts", "evidence": ["voiceDictation.ts:58-78"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationElsewhere.ts", "evidence": ["dictationElsewhere.ts:89-170"], "basis": "code", "source": "feature page"}
+{"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/service.ts", "evidence": ["toggle"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "exposes_api", "to": "api:POST /api/voice/transcribe", "evidence": ["apps/web/app/api/voice/transcribe/route.ts:36"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "uses_provider", "to": "provider:openai", "evidence": ["apps/web/app/api/llm/v1/audio/transcriptions/route.ts:495-503"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "governed_by_subscription", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["transcriptions/route.ts:574-601 voice_minutes allowance"], "basis": "code", "source": "feature page"}
@@ -74368,8 +74370,8 @@
 {"from": "F109-04", "rel": "depends_on", "to": "F109-03", "evidence": ["surfaceQuickAsk used as target: voiceDictation.ts:44"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "depends_on", "to": "F109-05", "evidence": ["mobile voice link comes from the widget"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/voiceDictation.test.ts", "evidence": ["9 cases"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/dictationElsewhere.test.ts", "evidence": ["file exists"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "blocked_by", "to": "mode:local", "evidence": ["no local transcription path found on the desktop route"], "basis": "code", "source": "feature page"}
+{"from": "F109-04", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/quickWriteSession.test.ts", "evidence": ["file exists"], "basis": "code", "source": "feature page"}
+{"from": "F109-04", "rel": "depends_on", "to": "F049-10", "evidence": ["Quick Write takes the press when it is on"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "configured_by", "to": "file:packages/contracts/local-runtime/src/host-bridge.ts", "evidence": ["host-bridge.ts:166"], "basis": "code", "source": "feature page"}
 {"from": "F109-05", "rel": "part_of", "to": "AREA-109", "evidence": [], "basis": "code", "source": "feature registry"}
 {"from": "F109-05", "rel": "available_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "missing", "ledger_status": "missing", "verification": "n/a"}
@@ -74768,7 +74770,7 @@
 {"from": "F109-11", "rel": "depends_on", "to": "F109-09", "evidence": ["Local runtime health decides when escalation would be offered"], "basis": "code", "source": "feature page"}
 {"from": "F109-12", "rel": "part_of", "to": "AREA-109", "evidence": [], "basis": "code", "source": "feature registry"}
 {"from": "F109-12", "rel": "available_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "partial", "ledger_status": "partial", "verification": "not seen by a person"}
-{"from": "F109-12", "rel": "available_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "missing", "ledger_status": "missing", "verification": "n/a"}
+{"from": "F109-12", "rel": "available_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "built", "ledger_status": "built", "verification": "not seen by a person"}
 {"from": "F109-12", "rel": "available_on", "to": "surface:mobile", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "missing", "ledger_status": "missing", "verification": "n/a"}
 {"from": "F109-12", "rel": "satisfies", "to": "S109.02", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F109-12", "rel": "satisfies", "to": "S109.08", "evidence": [], "basis": "requirement", "source": "feature registry"}
@@ -74776,6 +74778,10 @@
 {"from": "F109-12", "rel": "satisfies", "to": "S109.15", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F109-12", "rel": "satisfies", "to": "S109.16", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F109-12", "rel": "satisfies", "to": "S109.17", "evidence": [], "basis": "requirement", "source": "feature registry"}
+{"from": "F109-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F109-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/gestures.ts", "evidence": ["apps/desktop/electron/quickWrite/gestures.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F109-12", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/hooks/use-quick-write.ts", "evidence": ["apps/web/features/desktop-host/hooks/use-quick-write.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F109-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/session.ts", "evidence": ["apps/desktop/electron/quickWrite/session.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F109-12", "rel": "implemented_by", "to": "file:apps/web/app/api/github/webhook/route.ts", "evidence": ["apps/web/app/api/github/webhook/route.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F109-12", "rel": "implemented_by", "to": "file:apps/web/app/api/webhooks/slack/route.ts", "evidence": ["apps/web/app/api/webhooks/slack/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-12", "rel": "implemented_by", "to": "file:apps/web/lib/slack/slack-events.ts", "evidence": ["apps/web/lib/slack/slack-events.ts"], "basis": "code", "source": "feature page"}
@@ -74797,6 +74803,7 @@
 {"from": "F109-12", "rel": "implemented_by", "to": "file:docs/runbooks/connector-oauth-apps.md", "evidence": ["docs/runbooks/connector-oauth-apps.md"], "basis": "code", "source": "feature page"}
 {"from": "F109-12", "rel": "implemented_by", "to": "file:apps/web/lib/slack/slack-assistant.approval.test.ts", "evidence": ["apps/web/lib/slack/slack-assistant.approval.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-12", "rel": "implemented_by", "to": "file:apps/web/app/api/slack/__tests__/route.test.ts", "evidence": ["apps/web/app/api/slack/__tests__/route.test.ts"], "basis": "code", "source": "feature page"}
+{"from": "F109-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickWrite/session.ts", "evidence": ["apps/desktop/electron/quickWrite/session.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-12", "rel": "tested_by", "to": "test:apps/web/lib/slack/slack-assistant.approval.test.ts", "evidence": ["apps/web/lib/slack/slack-assistant.approval.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-12", "rel": "tested_by", "to": "test:apps/web/lib/slack/slack-channel-policies.test.ts", "evidence": ["apps/web/lib/slack/slack-channel-policies.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-12", "rel": "tested_by", "to": "test:apps/web/lib/slack/slack-interactions.test.ts", "evidence": ["apps/web/lib/slack/slack-interactions.test.ts"], "basis": "code", "source": "feature page"}
@@ -74808,6 +74815,7 @@
 {"from": "F109-12", "rel": "tested_by", "to": "test:apps/web/app/api/slack/oauth/callback/__tests__/route.test.ts", "evidence": ["apps/web/app/api/slack/oauth/callback/__tests__/route.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-12", "rel": "tested_by", "to": "test:apps/web/app/api/slack/link/__tests__/route.test.ts", "evidence": ["apps/web/app/api/slack/link/__tests__/route.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-12", "rel": "tested_by", "to": "test:apps/web/features/settings/sections/SlackSection.lifetime.test.tsx", "evidence": ["apps/web/features/settings/sections/SlackSection.lifetime.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F109-12", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/quickWriteSession.test.ts", "evidence": ["apps/desktop/electron/__tests__/quickWriteSession.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-12", "rel": "depends_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F109-12", "rel": "depends_on", "to": "surface:mobile", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F109-12", "rel": "depends_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "feature page"}
@@ -74842,6 +74850,7 @@
 {"from": "F109-12", "rel": "tested_by", "to": "test:apps/web/lib/slack/slack-assistant.approval.test.ts", "evidence": ["file exists"], "basis": "code", "source": "feature page"}
 {"from": "F109-12", "rel": "tested_by", "to": "test:apps/web/app/api/slack/install/__tests__/route.test.ts", "evidence": ["file exists"], "basis": "code", "source": "feature page"}
 {"from": "F109-12", "rel": "depends_on", "to": "SYS-model-catalog-and-routing", "evidence": ["Managed route admission in slack-assistant-turn.ts:334"], "basis": "code", "source": "feature page"}
+{"from": "F109-12", "rel": "depends_on", "to": "F049-10", "evidence": ["Selected-text rewrite is Quick Write."], "basis": "code", "source": "feature page"}
 {"from": "F109-99", "rel": "part_of", "to": "AREA-109", "evidence": [], "basis": "code", "source": "feature registry"}
 {"from": "F109-99", "rel": "satisfies", "to": "S109.06", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F109-99", "rel": "satisfies", "to": "S109.14", "evidence": [], "basis": "requirement", "source": "feature registry"}
@@ -78047,7 +78056,7 @@
 {"from": "CAP-voice-20", "rel": "traced_to", "to": "S48.12", "evidence": ["https://code.claude.com/docs/en/voice-dictation.md", "https://help.openai.com/en/articles/6825453-chatgpt-release-notes"], "basis": "competitor", "source": "competitor trace"}
 {"from": "CAP-voice-20", "rel": "traced_to", "to": "S49.01", "evidence": ["https://code.claude.com/docs/en/voice-dictation.md", "https://help.openai.com/en/articles/6825453-chatgpt-release-notes"], "basis": "competitor", "source": "competitor trace"}
 {"from": "CAP-voice-21", "rel": "traced_to", "to": "S49.29", "evidence": ["https://learn.chatgpt.com/docs/whats-new.md"], "basis": "competitor", "source": "competitor trace"}
-{"from": "CAP-voice-22", "rel": "traced_to", "to": "S49.28", "evidence": ["https://support.claude.com/en/articles/12626668-use-quick-entry-with-claude-desktop-on-mac", "https://learn.chatgpt.com/docs/features/voice.md"], "basis": "competitor", "source": "competitor trace"}
+{"from": "CAP-voice-22", "rel": "traced_to", "to": "S49.28", "evidence": ["https://support.claude.com/en/articles/12626668-use-quick-entry-with-claude-desktop-on-mac", "https://support.claude.com/en/articles/18981055", "https://learn.chatgpt.com/docs/features/voice.md"], "basis": "competitor", "source": "competitor trace"}
 {"from": "CAP-voice-23", "rel": "traced_to", "to": "S50.01", "evidence": ["https://help.openai.com/en/articles/8142208-using-the-chatgpt-mobile-app-classic-experience"], "basis": "competitor", "source": "competitor trace"}
 {"from": "CAP-voice-23", "rel": "traced_to", "to": "S50.02", "evidence": ["https://help.openai.com/en/articles/8142208-using-the-chatgpt-mobile-app-classic-experience"], "basis": "competitor", "source": "competitor trace"}
 {"from": "CAP-voice-23", "rel": "traced_to", "to": "S50.03", "evidence": ["https://help.openai.com/en/articles/8142208-using-the-chatgpt-mobile-app-classic-experience"], "basis": "competitor", "source": "competitor trace"}
@@ -81671,14 +81680,10 @@
 {"from": "F049-09", "rel": "blocked_by", "to": "GAP-F049-09-04", "evidence": ["not found"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F049-09", "rel": "blocked_by", "to": "GAP-F049-09-05", "evidence": ["VoiceOnboardingSheet.tsx:202"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F049-10", "rel": "blocked_by", "to": "GAP-F049-10-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
-{"from": "F049-10", "rel": "blocked_by", "to": "GAP-F049-10-01", "evidence": ["docs/product/experience-contract.md:667-674; audit/registers/known-flaws.md:235 versus the code in dictationElsewhere.ts"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F049-10", "rel": "blocked_by", "to": "GAP-F049-10-02", "evidence": ["S49.28 (area brief) versus main.ts:1896-1930"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F049-10", "rel": "blocked_by", "to": "GAP-F049-10-03", "evidence": ["computerUseService.ts:226-232"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F049-10", "rel": "blocked_by", "to": "GAP-F049-10-04", "evidence": ["DictationBar.tsx:39-46; voice-input-store.ts:16"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F049-10", "rel": "blocked_by", "to": "GAP-F049-10-05", "evidence": ["No result file found; only unit tests exist"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F049-10", "rel": "blocked_by", "to": "GAP-F049-10-06", "evidence": ["see F049-09"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F049-10", "rel": "blocked_by", "to": "GAP-F049-10-01", "evidence": ["audit/registers/capability-gaps.csv, CAP-111"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F049-10", "rel": "blocked_by", "to": "GAP-F049-10-02", "evidence": ["audit/registers/capability-gaps.csv, CAP-112"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F049-11", "rel": "blocked_by", "to": "GAP-F049-11-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
-{"from": "F049-11", "rel": "blocked_by", "to": "GAP-F049-11-01", "evidence": ["S49.29 missing in every app (area brief)"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F049-11", "rel": "blocked_by", "to": "GAP-F049-11-01", "evidence": ["S49.29"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F049-11", "rel": "blocked_by", "to": "GAP-F049-11-02", "evidence": ["apps/extension/src/features/side-panel/editableRewrite.ts exists"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F050-01", "rel": "blocked_by", "to": "GAP-F050-01-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
 {"from": "F050-01", "rel": "blocked_by", "to": "GAP-F050-01-01", "evidence": ["apps/extension/src/features/side-panel/bubbles.ts:627-629; brief S50.01"], "basis": "code", "source": "feature page (code reading)"}
@@ -82263,7 +82268,7 @@
 {"from": "F058-10", "rel": "blocked_by", "to": "GAP-F058-10-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
 {"from": "F058-10", "rel": "blocked_by", "to": "GAP-F058-10-01", "evidence": ["S58.26 in the brief; no code found"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F058-10", "rel": "blocked_by", "to": "GAP-F058-10-02", "evidence": ["docs/decisions/2026-09-27-founder-decisions.md covers the CLI only"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F059-01", "rel": "blocked_by", "to": "GAP-F059-01-01", "evidence": ["ToolCallCard.tsx:419, ApprovalInbox.tsx:264, tool-approval-presentation.ts:25, webviewContent.ts:7034"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F059-01", "rel": "blocked_by", "to": "GAP-F059-01-01", "evidence": ["ToolCallCard.tsx:419, DockedApproval.tsx, tool-approval-presentation.ts:25, webviewContent.ts:7034"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F059-01", "rel": "blocked_by", "to": "GAP-F059-01-02", "evidence": ["cloud-agent-run-service.ts:457, tui_app.rs:38"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F059-01", "rel": "blocked_by", "to": "GAP-F059-01-03", "evidence": ["tui_app.rs:850-900 is image attachment code"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F059-01", "rel": "blocked_by", "to": "GAP-F059-01-04", "evidence": ["apps/mobile/src/features/settings/tool-approvals/toolApprovalPolicyOwner.ts:86, search of toolApprovalPolicy consumers"], "basis": "code", "source": "feature page (code reading)"}
@@ -82942,7 +82947,6 @@
 {"from": "F070-02", "rel": "blocked_by", "to": "GAP-F070-02-03", "evidence": ["tray.ts:209-221"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F070-03", "rel": "blocked_by", "to": "GAP-F070-03-01", "evidence": ["garnishCore.ts:192-199, main.ts:2163-2172"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F070-03", "rel": "blocked_by", "to": "GAP-F070-03-02", "evidence": ["quick-ask page renders WebChatRoot only"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F070-03", "rel": "blocked_by", "to": "GAP-F070-03-03", "evidence": ["main.ts:1893-1930"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F070-04", "rel": "blocked_by", "to": "GAP-F070-04-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
 {"from": "F070-04", "rel": "blocked_by", "to": "GAP-F070-04-01", "evidence": ["grep of electron files found 'companion' only at quickAsk.ts:46"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F070-04", "rel": "blocked_by", "to": "GAP-F070-04-02", "evidence": ["panel-windows.ts:7, PanelWindow.tsx:39-41"], "basis": "code", "source": "feature page (code reading)"}
@@ -82975,9 +82979,10 @@
 {"from": "F070-11", "rel": "blocked_by", "to": "GAP-F070-11-01", "evidence": ["use-desktop-deep-links.ts:18-21"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F070-11", "rel": "blocked_by", "to": "GAP-F070-11-02", "evidence": ["storageService.ts:150-196 vs AGENTS.md section 9 (agent removals); these are user-initiated and confirmed"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F070-11", "rel": "blocked_by", "to": "GAP-F070-11-03", "evidence": ["storageService.test.ts only checks the session clear is called"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F070-12", "rel": "blocked_by", "to": "GAP-F070-12-01", "evidence": ["dispatcher.ts:2862, main.ts:1896, dispatcher.ts:3242"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F070-12", "rel": "blocked_by", "to": "GAP-F070-12-PARTLY", "evidence": [], "basis": "code", "source": "capability ledger"}
+{"from": "F070-12", "rel": "blocked_by", "to": "GAP-F070-12-01", "evidence": ["dispatcher.ts, main.ts"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F070-12", "rel": "blocked_by", "to": "GAP-F070-12-02", "evidence": ["LocalMcpSettings.tsx:35-36"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F070-12", "rel": "blocked_by", "to": "GAP-F070-12-03", "evidence": ["front-app reads only in computerUseService.ts and dictation"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F070-12", "rel": "blocked_by", "to": "GAP-F070-12-03", "evidence": ["apps/desktop/electron/quickWrite/session.ts, readWindow"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F070-12", "rel": "blocked_by", "to": "GAP-F070-12-04", "evidence": ["host.ts:45-48; host-bridge.ts:690"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F070-12", "rel": "blocked_by", "to": "GAP-F070-12-05", "evidence": ["docs/product/definition.md:449-481; no check in LocalMcpSettings.tsx"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F071-01", "rel": "blocked_by", "to": "GAP-F071-01-01", "evidence": ["apps/mobile/app.config.js:158; apps/mobile/src/shared/hooks/useLandscapeWhileOpen.ts:23-25; S71.27"], "basis": "code", "source": "feature page (code reading)"}
@@ -83752,7 +83757,7 @@
 {"from": "F087-11", "rel": "blocked_by", "to": "GAP-F087-11-05", "evidence": ["WorkspaceUsageAnalytics.tsx:240"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F087-11", "rel": "blocked_by", "to": "GAP-F087-11-06", "evidence": ["No code found"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F087-12", "rel": "blocked_by", "to": "GAP-F087-12-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
-{"from": "F087-12", "rel": "blocked_by", "to": "GAP-F087-12-01", "evidence": ["No workspace route or screen; DB read policy exists at 0229_support_access_grants.sql:163"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F087-12", "rel": "blocked_by", "to": "GAP-F087-12-01", "evidence": ["the list under Workspace, Audit is read-only; only operators decide (admin/support-access/route.ts)"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F087-12", "rel": "blocked_by", "to": "GAP-F087-12-02", "evidence": ["WorkspaceBillingSummary.tsx:149-165 links to Billing settings"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F087-12", "rel": "blocked_by", "to": "GAP-F087-12-03", "evidence": ["WorkspaceDataControls.tsx:386-387 vs legal-holds/route.ts:25"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F087-12", "rel": "blocked_by", "to": "GAP-F087-12-04", "evidence": ["export route is under legal-holds/[holdId]"], "basis": "code", "source": "feature page (code reading)"}
@@ -84750,11 +84755,10 @@
 {"from": "F109-03", "rel": "blocked_by", "to": "GAP-F109-03-02", "evidence": ["brief S109.05 status"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F109-03", "rel": "blocked_by", "to": "GAP-F109-03-03", "evidence": ["apps/desktop/electron/quickAsk.ts:9-10"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F109-04", "rel": "blocked_by", "to": "GAP-F109-04-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
-{"from": "F109-04", "rel": "blocked_by", "to": "GAP-F109-04-01", "evidence": ["docs/specs/desktop-global-voice/spec.md; docs/decisions/wire-or-cut.md:706 versus apps/desktop/electron/voiceDictation.ts:51-57"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F109-04", "rel": "blocked_by", "to": "GAP-F109-04-02", "evidence": ["apps/mobile/app/_layout.tsx:219-224"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F109-04", "rel": "blocked_by", "to": "GAP-F109-04-03", "evidence": ["apps/web/features/chat/stores/voice-input-store.ts:231"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F109-04", "rel": "blocked_by", "to": "GAP-F109-04-04", "evidence": ["brief S109.07"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F109-04", "rel": "blocked_by", "to": "GAP-F109-04-05", "evidence": ["apps/mobile/app/_layout.tsx:567-579 is app lock reset"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F109-04", "rel": "blocked_by", "to": "GAP-F109-04-01", "evidence": ["apps/mobile/app/_layout.tsx:219-224"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F109-04", "rel": "blocked_by", "to": "GAP-F109-04-02", "evidence": ["apps/web/features/chat/stores/voice-input-store.ts"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F109-04", "rel": "blocked_by", "to": "GAP-F109-04-03", "evidence": ["brief S109.07"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F109-04", "rel": "blocked_by", "to": "GAP-F109-04-04", "evidence": ["apps/mobile/app/_layout.tsx:567-579 is app lock reset"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F109-05", "rel": "blocked_by", "to": "GAP-F109-05-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
 {"from": "F109-05", "rel": "blocked_by", "to": "GAP-F109-05-01", "evidence": ["apps/mobile/native/ios/AGIWidgets/AGIWidgets.swift; AGIQuickActionsWidget.kt"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F109-05", "rel": "blocked_by", "to": "GAP-F109-05-02", "evidence": ["audit/registers/known-flaws.md:315"], "basis": "code", "source": "feature page (code reading)"}
@@ -84800,7 +84804,7 @@
 {"from": "F109-12", "rel": "blocked_by", "to": "GAP-F109-12-01", "evidence": ["area brief S109.16; docs/runbooks/connector-oauth-apps.md:296-320; slack-config.ts:62-70"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F109-12", "rel": "blocked_by", "to": "GAP-F109-12-02", "evidence": ["apps/web/app/api/github/webhook/route.ts:253"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F109-12", "rel": "blocked_by", "to": "GAP-F109-12-03", "evidence": ["no route found"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F109-12", "rel": "blocked_by", "to": "GAP-F109-12-04", "evidence": ["area brief S109.02, S109.08, S109.12, S109.15, S109.17"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F109-12", "rel": "blocked_by", "to": "GAP-F109-12-04", "evidence": ["S109.02, S109.12, S109.15, S109.17"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F109-12", "rel": "blocked_by", "to": "GAP-F109-12-05", "evidence": ["apps/mobile/native/ios/AGIWidgets/AGIWidgets.swift:77-87"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F109-99", "rel": "blocked_by", "to": "GAP-F109-99-01", "evidence": ["audit/registers/ui-gaps.csv:340"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F109-99", "rel": "blocked_by", "to": "GAP-F109-99-02", "evidence": ["audit/registers/capability-gaps.csv:3; doc: docs/research/claude-chatgpt-comparison-2026-11-18.md"], "basis": "code", "source": "feature page (code reading)"}
@@ -84989,7 +84993,7 @@
 {"from": "AREA-048", "rel": "blocked_by", "to": "GAP-AREA048-LW05", "evidence": ["apps/web/features/chat/lib/live-voice-session.ts:480-483; apps/web/features/chat/stores/voice-input-store.ts:282"], "basis": "code", "source": "area page (code reading)"}
 {"from": "AREA-048", "rel": "blocked_by", "to": "GAP-AREA048-LW06", "evidence": ["apps/mobile/src/features/voice/hooks/useLiveVoiceSession.ts:486-490; apps/web/features/chat/hooks/use-voice-session.ts:926"], "basis": "code", "source": "area page (code reading)"}
 {"from": "AREA-048", "rel": "blocked_by", "to": "GAP-AREA048-LW07", "evidence": ["apps/web/app/api/voice/live/sessions/route.ts:254-262"], "basis": "code", "source": "area page (code reading)"}
-{"from": "AREA-049", "rel": "blocked_by", "to": "GAP-AREA049-LW10", "evidence": ["apps/extension/src/features/side-panel/voice.ts:136-283 (click handler stops recognition; onresult appends text)"], "basis": "code", "source": "area page (code reading)"}
+{"from": "AREA-049", "rel": "blocked_by", "to": "GAP-AREA049-LW09", "evidence": ["apps/extension/src/features/side-panel/voice.ts:136-283 (click handler stops recognition; onresult appends text)"], "basis": "code", "source": "area page (code reading)"}
 {"from": "AREA-050", "rel": "blocked_by", "to": "GAP-AREA050-LW04", "evidence": ["apps/web/lib/hooks/useTTS.ts:360-362"], "basis": "code", "source": "area page (code reading)"}
 {"from": "AREA-050", "rel": "blocked_by", "to": "GAP-AREA050-LW06", "evidence": ["apps/web/app/api/voice/speech/route.ts:102-105"], "basis": "code", "source": "area page (code reading)"}
 {"from": "AREA-050", "rel": "blocked_by", "to": "GAP-AREA050-LW07", "evidence": ["apps/web/lib/hooks/useTTS.ts:116-139; apps/desktop/src/hooks/useTTS.ts:12-30"], "basis": "code", "source": "area page (code reading)"}
@@ -86830,14 +86834,11 @@
 {"from": "F087-06", "rel": "blocked_by", "to": "CMP-D148", "evidence": ["packages/contracts/types/src/enterprise/workspace-controls.ts:3-18; apps/web/features/workspace-console/components/WorkspaceFeatureControls.tsx:35-50; searched: voice, dictation in workspace-controls.ts"], "basis": "competitor", "source": "comparison of 2026-11-22"}
 {"from": "F087-09", "rel": "blocked_by", "to": "CMP-D140", "evidence": ["searched: managed policy, mdm, plist, Jamf, loginSso in apps/desktop, apps/web/features, docs"], "basis": "competitor", "source": "comparison of 2026-11-22"}
 {"from": "F059-06", "rel": "blocked_by", "to": "CMP-D157", "evidence": ["searched: wallet, standing instruction in apps/web/features, apps/web/app/api"], "basis": "competitor", "source": "comparison of 2026-11-22"}
-{"from": "F049-11", "rel": "blocked_by", "to": "CMP-D158", "evidence": ["apps/web/features/settings/sections/VoiceSection.tsx:128; searched: custom dictionary, vocabulary in apps/web/features, apps/web/app/api/voice"], "basis": "competitor", "source": "comparison of 2026-11-22"}
-{"from": "F049-01", "rel": "blocked_by", "to": "CMP-D159", "evidence": ["apps/desktop/electron/dictationElsewhere.ts:45 (10-minute limit); apps/web/features/desktop-host/components/DictationBar.tsx:19-21"], "basis": "competitor", "source": "comparison of 2026-11-22"}
-{"from": "F049-05", "rel": "blocked_by", "to": "CMP-D159", "evidence": ["apps/desktop/electron/dictationElsewhere.ts:45 (10-minute limit); apps/web/features/desktop-host/components/DictationBar.tsx:19-21"], "basis": "competitor", "source": "comparison of 2026-11-22"}
-{"from": "F049-03", "rel": "blocked_by", "to": "CMP-D160", "evidence": ["searched: record meeting, diariz, speaker label in apps/web/features, apps/desktop/electron; apps/desktop/electron/dictationBar.ts"], "basis": "competitor", "source": "comparison of 2026-11-22"}
-{"from": "F049-06", "rel": "blocked_by", "to": "CMP-D160", "evidence": ["searched: record meeting, diariz, speaker label in apps/web/features, apps/desktop/electron; apps/desktop/electron/dictationBar.ts"], "basis": "competitor", "source": "comparison of 2026-11-22"}
-{"from": "F049-07", "rel": "blocked_by", "to": "CMP-D160", "evidence": ["searched: record meeting, diariz, speaker label in apps/web/features, apps/desktop/electron; apps/desktop/electron/dictationBar.ts"], "basis": "competitor", "source": "comparison of 2026-11-22"}
+{"from": "F049-03", "rel": "blocked_by", "to": "CMP-D160", "evidence": ["searched: record meeting, diariz, speaker label in apps/web/features, apps/desktop/electron; apps/web/features/desktop-host/hooks/use-quick-write.ts"], "basis": "competitor", "source": "comparison of 2026-11-22"}
+{"from": "F049-06", "rel": "blocked_by", "to": "CMP-D160", "evidence": ["searched: record meeting, diariz, speaker label in apps/web/features, apps/desktop/electron; apps/web/features/desktop-host/hooks/use-quick-write.ts"], "basis": "competitor", "source": "comparison of 2026-11-22"}
+{"from": "F049-07", "rel": "blocked_by", "to": "CMP-D160", "evidence": ["searched: record meeting, diariz, speaker label in apps/web/features, apps/desktop/electron; apps/web/features/desktop-host/hooks/use-quick-write.ts"], "basis": "competitor", "source": "comparison of 2026-11-22"}
 {"from": "F048-11", "rel": "blocked_by", "to": "CMP-D161", "evidence": ["searched: appshot, screen context in apps/web/features/chat, apps/desktop/electron; apps/desktop/electron/garnishCore.ts:89"], "basis": "competitor", "source": "comparison of 2026-11-22"}
-{"from": "F048-11", "rel": "blocked_by", "to": "CMP-D162", "evidence": ["searched: work with apps in apps/desktop/electron, apps/web/features; apps/desktop/electron/dictationElsewhere.ts"], "basis": "competitor", "source": "comparison of 2026-11-22"}
+{"from": "F048-11", "rel": "blocked_by", "to": "CMP-D162", "evidence": ["searched: work with apps in apps/desktop/electron, apps/web/features; apps/desktop/electron/quickWrite/session.ts"], "basis": "competitor", "source": "comparison of 2026-11-22"}
 {"from": "F003-07", "rel": "blocked_by", "to": "CMP-M5", "evidence": ["searched: approve login, login approval, push approve in app, src, services"], "basis": "competitor", "source": "comparison of 2026-11-22"}
 {"from": "F086-03", "rel": "blocked_by", "to": "CMP-M5", "evidence": ["searched: approve login, login approval, push approve in app, src, services"], "basis": "competitor", "source": "comparison of 2026-11-22"}
 {"from": "F086-07", "rel": "blocked_by", "to": "CMP-M5", "evidence": ["searched: approve login, login approval, push approve in app, src, services"], "basis": "competitor", "source": "comparison of 2026-11-22"}
@@ -87806,6 +87807,9 @@
 {"from": "F049-10", "rel": "blocked_by", "to": "CMP-DP133", "evidence": ["apps/desktop/electron/voiceDictation.ts:52-78; apps/desktop/electron/main.ts:1899-1910; packages/contracts/local-runtime/src/host-bridge.ts:166"], "basis": "competitor", "source": "comparison of 2026-11-22"}
 {"from": "F048-12", "rel": "blocked_by", "to": "CMP-DP135", "evidence": ["apps/web/features/chat/components/Voice/VoiceModeSurface.tsx:140; apps/web/features/chat/lib/live-voice-session.ts:541"], "basis": "competitor", "source": "comparison of 2026-11-22"}
 {"from": "F048-12", "rel": "blocked_by", "to": "CMP-DP136", "evidence": ["apps/web/features/chat/lib/live-voice-session.ts:741; apps/web/lib/voice/live-voice-tools.ts:44"], "basis": "competitor", "source": "comparison of 2026-11-22"}
+{"from": "F049-11", "rel": "blocked_by", "to": "CMP-D158", "evidence": ["apps/web/features/desktop-host/components/QuickWriteSettings.tsx; apps/web/features/desktop-host/components/QuickWriteWords.tsx"], "basis": "competitor", "source": "comparison of 2026-11-22"}
+{"from": "F049-01", "rel": "blocked_by", "to": "CMP-D159", "evidence": ["apps/web/features/desktop-host/hooks/use-quick-write.ts; packages/contracts/local-runtime/src/quick-write.ts"], "basis": "competitor", "source": "comparison of 2026-11-22"}
+{"from": "F049-05", "rel": "blocked_by", "to": "CMP-D159", "evidence": ["apps/web/features/desktop-host/hooks/use-quick-write.ts; packages/contracts/local-runtime/src/quick-write.ts"], "basis": "competitor", "source": "comparison of 2026-11-22"}
 {"from": "F003-05", "rel": "blocked_by", "to": "CMP-MP1", "evidence": ["apps/mobile/eas.json:85; apps/mobile/eas.json:106; apps/mobile/src/features/auth/services/loginProviders.ts:21; apps/mobile/src/features/auth/components/MobileSignIn.tsx:46"], "basis": "competitor", "source": "comparison of 2026-11-22"}
 {"from": "F086-04", "rel": "blocked_by", "to": "CMP-MP2", "evidence": ["apps/mobile/src/features/settings/account-security/index.tsx:594"], "basis": "competitor", "source": "comparison of 2026-11-22"}
 {"from": "F003-06", "rel": "blocked_by", "to": "CMP-MP4", "evidence": ["apps/mobile/src/features/settings/account-security/PasskeysSection.tsx:264; apps/mobile/src/features/settings/account-security/index.tsx:638"], "basis": "competitor", "source": "comparison of 2026-11-22"}

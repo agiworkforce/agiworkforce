@@ -580,13 +580,13 @@ Built from: `Clause`, `ClauseTitle`, `NoticeDetails`, `PackageRow`.
 
 ### AuthEntryScreen
 
-File: [`AuthEntryScreen.tsx`](../../../apps/web/app/login/AuthEntryScreen.tsx). Imported by 2 files of the web app. No test imports it.
+File: [`AuthEntryScreen.tsx`](../../../apps/web/app/login/AuthEntryScreen.tsx). Imported by 2 files of the web app. Tested in `apps/web/app/__tests__/SignedOutNoticePages.test.tsx`.
 
 Used in: `app/login/page.tsx`, `app/signup/page.tsx`.
 
 Shown on: `/login`, `/signup`.
 
-Built from: `AuthFlow`, `AuthLayout`, `DesktopBrowserSignIn`, `OtherDevicesNotice`, `SessionEndedNotice`.
+Built from: `AuthFlow`, `AuthLayout`, `DesktopBrowserSignIn`, `OtherDevicesNotice`, `SessionEndedNotice`, `SignedOutNotice`.
 
 Described in: [information-architecture.md](../../../docs/architecture/web-frontend/information-architecture.md), [pages-account.md](../../../docs/architecture/web-frontend/pages-account.md).
 
@@ -600,7 +600,7 @@ Described in: [information-architecture.md](../../../docs/architecture/web-front
 
 A browser session the server rejects makes /login and /login/complete hand off to each other forever.
 
-File: [`StaleSessionRecovery.tsx`](../../../apps/web/app/login/complete/StaleSessionRecovery.tsx). Imported by 1 file of the web app. Tested in `StaleSessionRecovery.test.tsx`.
+File: [`StaleSessionRecovery.tsx`](../../../apps/web/app/login/complete/StaleSessionRecovery.tsx). Imported by 1 file of the web app. Tested in `StaleSessionRecovery.test.tsx`, `StaleSessionRecovery.unsent-work.test.tsx`.
 
 Used in: `app/login/complete/page.tsx`.
 

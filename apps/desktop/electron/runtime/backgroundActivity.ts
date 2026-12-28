@@ -9,8 +9,9 @@ import { pairingState } from '../browser/bridgeServer';
 import { remoteControlState, stopRemoteControl } from '../remote/remoteControlService';
 import { computerUsePhase, stopComputerUse } from './computerUseSession';
 import { stopDeveloperRuntime, type SpawnDeveloperRuntime } from './developerSessionService';
+import { leftCommands } from './leftCommands';
 import { cancelShellRun, listShellRuns } from './shellService';
-import { getRoot, listRoots } from './workspaceStore';
+import { getRoot, listRoots, worktreeRootIds } from './workspaceStore';
 
 const CODING_RUNTIME_SUBCOMMAND = 'app-server';
 
@@ -45,7 +46,10 @@ export function noteDeveloperSessionEvent(rootId: string, event: DeveloperSessio
 }
 
 export function readBackgroundActivity(): BackgroundActivity {
-  const roots = listRoots();
+  const roots = listRoots().flatMap((root) => [
+    root,
+    ...worktreeRootIds(root.id).flatMap((worktreeId) => getRoot(worktreeId) ?? []),
+  ]);
   const runtimes: BackgroundCodingRuntime[] = [];
   for (const [cwd, runtime] of codingRuntimes) {
     const root = roots.find((candidate) => candidate.path === cwd);
@@ -60,6 +64,7 @@ export function readBackgroundActivity(): BackgroundActivity {
   return {
     codingRuntimes: runtimes.sort((a, b) => a.startedAtMs - b.startedAtMs),
     commands: listShellRuns().sort((a, b) => a.startedAtMs - b.startedAtMs),
+    leftCommands: leftCommands(),
     computerUse: computerUsePhase(),
     remoteControl: remoteControlState().status,
     browserPaired: pairingState().paired,

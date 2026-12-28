@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { render } from '@testing-library/react';
@@ -71,7 +72,7 @@ describe('the list in the page the server sends', () => {
 
   it('is folded and as wide as this browser remembers, by a script that runs before the paint', () => {
     const root = document.documentElement;
-    const run = () => new Function(LIST_STATE_SCRIPT)();
+    const run = () => runInNewContext(LIST_STATE_SCRIPT, { document, localStorage, window });
     run();
     expect(root.hasAttribute('data-list-folded')).toBe(false);
 
