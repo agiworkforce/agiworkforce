@@ -2928,6 +2928,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         assistantMessageId?: string;
         /** Fires before provider egress once the exact user turn is durable. */
         onTurnCommitted?: () => void;
+        /** The page went away before the turn began, and the words and files went back. */
+        onGivenBack?: () => void;
         attachmentUploadAttemptId?: string;
       } = {},
     ): Promise<boolean> => {
@@ -3101,6 +3103,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       const giveBackOnLeaving = (conversationId: string | null, temporary: boolean) => () => {
         if (!authority?.isCurrent()) return;
         forgetWordsWhileUploading();
+        options.onGivenBack?.();
         if (temporary) return;
         const { session: owner } = authority;
         const back =
@@ -3708,24 +3711,52 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       }
 
       projectHandoffInFlightRef.current = handoff.id;
+      const { attachments } = handoff;
+      const meta: SendMeta = {
+        ...handoff.meta,
+        projectId: handoff.projectId,
+        skillName: handoff.skillId ?? handoff.meta.skillName,
+      };
+      const attachmentUploadAttemptId = attachments?.length ? crypto.randomUUID() : undefined;
+      if (attachmentUploadAttemptId && attachments) {
+        setAttachmentUploadAttempts((current) => [
+          ...current,
+          {
+            id: attachmentUploadAttemptId,
+            content: handoff.content,
+            files: attachments,
+            statuses: attachments.map(() => ({ phase: 'preparing' })),
+            meta,
+            ownerConversationId: displayedConversationIdRef.current,
+          },
+        ]);
+      }
       let committed = false;
+      let givenBack = false;
       void sendContent(handoff.content, {
         userMessageId: handoff.userMessageId,
         assistantMessageId: handoff.assistantMessageId,
-        attachments: handoff.attachments,
-        meta: {
-          ...handoff.meta,
-          projectId: handoff.projectId,
-          skillName: handoff.skillId ?? handoff.meta.skillName,
-        },
+        attachments,
+        attachmentUploadAttemptId,
+        meta,
         onTurnCommitted: () => {
           acknowledgeProjectChatHandoff(sessionStorage, handoff.id);
           committed = true;
         },
+        onGivenBack: () => {
+          acknowledgeProjectChatHandoff(sessionStorage, handoff.id);
+          givenBack = true;
+        },
       }).finally(() => {
         projectHandoffInFlightRef.current = null;
-        if (committed) return;
+        if (committed || givenBack) return;
         acknowledgeProjectChatHandoff(sessionStorage, handoff.id);
+        setAttachmentUploadAttempts((current) =>
+          current.filter(
+            ({ id, statuses }) =>
+              id !== attachmentUploadAttemptId || statuses.some(({ phase }) => phase === 'failed'),
+          ),
+        );
         setComposerPrefill(handoff.content);
         toast.error(PROJECT_TURN_NOT_STARTED_TOAST);
       });
@@ -8685,6 +8716,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   // ONE Sidebar wiring, rendered either as the desktop rail or inside the
   // narrow-viewport Sheet. The handlers that close the drawer stay handlers:
   // the drawer's dismissal is a consequence of the action, not a listener.
+  const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
   const handleSidebarNewChat = useCallback(() => {
     setMobileNavOpen(false);
     handleNewChat();
@@ -8734,7 +8766,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         t('chat:sidebar.loadFailed', "Couldn't load chats"),
       ),
     mode: 'cloud' as const,
-    headerSlot: <SidebarWordmark />,
+    headerSlot: <SidebarWordmark onPress={closeMobileNav} />,
     onNewChat: handleSidebarNewChat,
     onOpenCode: disabledFeatures.includes('code') ? undefined : handleSidebarOpenCode,
     onOpenSearch: handleSidebarOpenSearch,

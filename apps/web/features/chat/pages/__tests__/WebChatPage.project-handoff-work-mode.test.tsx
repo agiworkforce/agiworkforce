@@ -17,6 +17,7 @@ type ScanModule2 = typeof import('@/lib/hooks/useMediaGeneration');
 type ScanModule3 = typeof import('@agiworkforce/ui');
 type ScanModule4 = typeof import('@agiworkforce/unified-chat');
 type ScanModule5 = typeof import('../../components/ConversationTitleMenu');
+type AttachmentUploadModule = typeof import('@features/chat/services/chat-attachment-upload');
 
 type SendMessageOptions = {
   model?: string;
@@ -29,6 +30,7 @@ type HomeComposerProps = {
   prefillText?: string;
   conversationId?: string | null;
   toggleScope?: string;
+  attachmentUploadAttempt?: { files: File[]; statuses: Array<{ phase: string }> } | null;
   onSend: (content: string, attachments?: File[], skillId?: string, meta?: unknown) => unknown;
 };
 
@@ -40,6 +42,8 @@ const mocks = vi.hoisted(() => ({
     return true;
   }),
   toastError: vi.fn(),
+  toastInfo: vi.fn(),
+  uploadChatAttachments: vi.fn<(files: File[]) => Promise<unknown[]>>(async () => []),
   composerPrefill: vi.fn(),
   composerProps: vi.fn<(props: HomeComposerProps) => void>(),
   createConversation: vi.fn<(...args: unknown[]) => Promise<{ id: string } | undefined>>(
@@ -98,7 +102,13 @@ vi.mock('@/app/settings/_lib/preferences-client', async (importOriginal) => ({
   PREFERENCE_NAMESPACE_SAVED_EVENT: 'agi:preference-namespace-saved',
 }));
 
-vi.mock('sonner', () => ({ toast: { error: mocks.toastError, dismiss: vi.fn() } }));
+vi.mock('sonner', () => ({
+  toast: { error: mocks.toastError, info: mocks.toastInfo, dismiss: vi.fn() },
+}));
+vi.mock('@features/chat/services/chat-attachment-upload', async (importOriginal) => ({
+  ...(await importOriginal<AttachmentUploadModule>()),
+  uploadChatAttachments: mocks.uploadChatAttachments,
+}));
 
 vi.mock('@/lib/hooks/useConversations', async (importOriginal) => {
   const { useChatStore } = await import('@shared/stores/web-chat-store');
@@ -403,6 +413,39 @@ describe('the first message sent from a project page', () => {
       unauthenticated: false,
       error: null,
     });
+  });
+
+  it('shows its files on their way, and says once that it was not sent when the page is left', async () => {
+    mocks.toastInfo.mockClear();
+    mocks.composerProps.mockClear();
+    let endUpload!: (reason: Error) => void;
+    mocks.uploadChatAttachments.mockReturnValueOnce(
+      new Promise((_resolve, reject) => (endUpload = reject)),
+    );
+    signInOnPlan(WORK_TIER);
+    const picture = new File(['x'], 'picture.png', { type: 'image/png' });
+    arriveFromProjectPage({
+      content: PROJECT_DRAFT,
+      projectId: PROJECT_ID,
+      attachments: [picture],
+      meta: { workMode: 'auto', projectId: PROJECT_ID, memoryEnabled: true },
+    });
+
+    const page = render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    await waitFor(() => expect(mocks.uploadChatAttachments).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(mocks.composerProps.mock.lastCall?.[0].attachmentUploadAttempt).toMatchObject({
+        files: [picture],
+        statuses: [{ phase: 'preparing' }],
+      }),
+    );
+
+    page.unmount();
+    await act(async () => endUpload(new DOMException('The page went away.', 'AbortError')));
+    expect(mocks.toastInfo).toHaveBeenCalledTimes(1);
+    expect(mocks.toastError).not.toHaveBeenCalled();
+    expect(mocks.sendMessage).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(PROJECT_CHAT_HANDOFF_KEY)).toBeNull();
   });
 
   it('is sent as ordinary chat for a Free account, never as a task', async () => {

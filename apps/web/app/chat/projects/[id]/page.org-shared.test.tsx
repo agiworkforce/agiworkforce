@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type SessionSnapshotModule = typeof import('@/lib/identity/useSessionSnapshot');
 type ScanModule0 = typeof import('@/features/projects');
 
 const shared = vi.hoisted(() => ({
@@ -8,6 +9,10 @@ const shared = vi.hoisted(() => ({
   sharedAccess: null as 'read' | 'write' | null,
 }));
 
+vi.mock('@/lib/identity/useSessionSnapshot', async (importOriginal) => ({
+  ...(await importOriginal<SessionSnapshotModule>()),
+  useSessionSnapshot: () => () => null,
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   useParams: () => ({ id: 'project-1' }),

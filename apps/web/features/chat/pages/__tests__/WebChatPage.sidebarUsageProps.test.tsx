@@ -1,5 +1,5 @@
 import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { isValidElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -350,6 +350,23 @@ describe('the usage widget props WebChatPage hands the sidebar', () => {
       ]);
     } finally {
       mocks.projects.length = 0;
+    }
+  });
+
+  it('closes the list over a phone page when its name starts a new chat', async () => {
+    const { innerWidth } = window;
+    window.innerWidth = 390;
+    try {
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      await waitFor(() => expect(mocks.sidebarProps).not.toBeNull());
+      act(() => (mocks.sidebarProps?.['onToggleCollapse'] as () => void)());
+      expect(await screen.findByTestId('chat-mobile-nav-drawer')).toBeInTheDocument();
+
+      const name = mocks.sidebarProps?.['headerSlot'];
+      act(() => (isValidElement<{ onPress: () => void }>(name) ? name.props.onPress() : undefined));
+      await waitFor(() => expect(screen.queryByTestId('chat-mobile-nav-drawer')).toBeNull());
+    } finally {
+      window.innerWidth = innerWidth;
     }
   });
 
