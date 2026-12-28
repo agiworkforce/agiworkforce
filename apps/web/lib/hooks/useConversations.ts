@@ -354,6 +354,12 @@ function useConversationAuthHeaders() {
 }
 
 const changedConversations = createChangedRows<Conversation>();
+const namesOnTheirWay = new Set<Promise<boolean>>();
+
+/** Settles when the server has answered every chat name sent before. */
+export async function chatNamesAnswered(): Promise<void> {
+  await Promise.allSettled(namesOnTheirWay);
+}
 
 function showNewTitle(id: string, title: string): SentName {
   const store = useChatStore.getState();
@@ -1049,7 +1055,7 @@ export function useConversations(): UseConversationsReturn {
     [readConversation],
   );
 
-  const updateConversation = useCallback(
+  const sendConversationUpdate = useCallback(
     async (
       id: string,
       updates: {
@@ -1106,6 +1112,16 @@ export function useConversations(): UseConversationsReturn {
       }
     },
     [getAuthHeaders, updateConversationInStore],
+  );
+
+  const updateConversation = useCallback<UseConversationsReturn['updateConversation']>(
+    async (id, updates) => {
+      const answered = sendConversationUpdate(id, updates);
+      if (updates.title === undefined) return answered;
+      namesOnTheirWay.add(answered);
+      return answered.finally(() => namesOnTheirWay.delete(answered));
+    },
+    [sendConversationUpdate],
   );
 
   const deleteConversation = useCallback(
