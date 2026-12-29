@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F095-09 Download and export
 
-Download serves a Library file only to its owner in the active workspace, with safe headers and a monthly download allowance. Export data (web) builds a zip of account JSON plus library and project files for a 24-hour link; desktop and mobile export JSON only. Conversion has no endpoint; it is a LibreOffice command the model runs in a sandbox.
+Download serves a Library file only to its owner in the active workspace, with safe headers and a monthly download allowance. Export data (web) builds a zip of account JSON plus library and project files for a 24-hour link; mobile exports JSON only, and the retained Tauri desktop app opens the web privacy page. Conversion has no endpoint; it is a LibreOffice command the model runs in a sandbox.
 
 Area: [95. File and Library components](README.md). Requirement items: [S95.20](../../10-requirements/capabilities/095-file-and-library-components.md#s9520), [S95.21](../../10-requirements/capabilities/095-file-and-library-components.md#s9521), [S95.22](../../10-requirements/capabilities/095-file-and-library-components.md#s9522).
 
@@ -55,14 +55,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 - User clicks Download on a PDF in the Library.
 - User presses 'Export data' in settings and later opens the zip link or emailed link.
 - User asks the assistant to turn a Word file into a PDF; the model runs soffice in its sandbox.
-- User on Desktop exports Cloud account data as a JSON file.
+- User on the retained Tauri desktop app opens the web privacy page to request and download the export.
 
 ## 2. User experience
 
 **Where to find it**
 
 - surface:web: Library row action 'Download' (shared LibraryView handleDownload, packages/ui/unified-chat/src/components/library/LibraryView.tsx:559-600); Settings privacy section, row 'Export data' with button 'Export data' / 'Preparing…' (apps/web/features/settings/components/DataExportRow.tsx:275, :301; used by apps/web/features/settings/sections/PrivacySection.tsx:24).
-- surface:desktop: Settings privacy, 'Export Cloud account data' with button 'Export Cloud data'; saves a JSON file (apps/desktop/src/features/settings/Privacy/CloudDataSection.tsx:85, :104; apps/desktop/src/api/cloudAccountData.ts:4-6). Library download uses the shared view.
+- surface:desktop: Settings privacy, 'Export Cloud account data' opens the web privacy page in an account window (apps/desktop/src/features/settings/Privacy/CloudDataSection.tsx:18). Library download uses the shared view.
 - surface:mobile: cloud account screen button 'Export Cloud Data' (apps/mobile/src/features/settings/cloud-account/index.tsx:916); the client reads JSON from /api/user/export and shares it (apps/mobile/services/cloudDataExport.ts:49).
 - surface:cli, surface:vscode, surface:chrome: not found.
 - Conversion: no screen; it happens inside a chat turn.
@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Library: Download menu item; a row error 'This file is larger than the file downloads left this month.' for large uploads over the allowance (LibraryView.tsx:312, :562-566).
 - Export data row: description 'Download a copy of your account data and files.' status text, 'Check again' link, download links per volume (DataExportRow.tsx:277, :309, :329).
-- Desktop and mobile: a single export button with 'Exporting…' state.
+- Mobile: a single export button with 'Exporting…' state. Desktop: a button that opens the web privacy page, with 'Opening…'.
 
 **Journey**
 
@@ -94,7 +94,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - 413 'File exceeds the inline serving limit' for files over the serve cap (route.ts:121-125).
 - Plan limit message: '<Plan> includes <size> of file downloads a month, and this month's is used up...' (tier-unit-quota-service.ts:485-510).
 - Export: preparing, ready, failed and expired states; zip names agi-export-<date>[-part-N].zip (data-export-archive.ts:487-490).
-- Desktop and mobile: JSON file; mobile warns 'Your export is incomplete' when the server marks it partial (index.tsx:454-480).
+- Mobile: JSON file; it warns 'Your export is incomplete' when the server marks it partial (index.tsx:454-480).
 
 **Settings**
 
@@ -155,12 +155,12 @@ From reading the code. Not a test result.
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
 - Server-side conversion is intended to be done by the sandbox, not a separate service [inferred from the code found].
-- Desktop and mobile JSON export is intended to be partial compared with the web archive [inferred]; the brief says archive of files and metadata.
+- The mobile JSON export is intended to be partial compared with the web archive [inferred]; the brief says archive of files and metadata.
 
 **Proposed improvements** (suggestions, not requirements)
 
 - [proposed] Add a dedicated, metered convert action or at least record derivation 'conversion' lineage for sandbox outputs.
-- [proposed] Offer the file archive on Desktop and Mobile, or link to the web export.
+- [proposed] Offer the file archive on Mobile, or link to the web export.
 - [proposed] Correct the brief's code pointers for S95.22.
 
 ## 5. Implementation map
@@ -181,8 +181,7 @@ From reading the code. Not a test result.
 | job | data-export.build-archive, data-export.expire-archive, email.data-export-ready | `apps/web/lib/server/data-export-archive.ts` | Background jobs for the archive. |
 | config | data-export contracts | `packages/contracts/cloud-contracts/src/data-export.ts` | Paths, statuses, 24-hour lifetime, schemas. |
 | component | DataExportRow | `apps/web/features/settings/components/DataExportRow.tsx` | Web export UI with polling. |
-| component | CloudDataSection | `apps/desktop/src/features/settings/Privacy/CloudDataSection.tsx` | Desktop JSON export button. |
-| service | desktop cloudAccountData | `apps/desktop/src/api/cloudAccountData.ts` | Fetches /api/user/export?download=true. |
+| component | CloudDataSection | `apps/desktop/src/features/settings/Privacy/CloudDataSection.tsx` | Opens the web privacy page for the export. |
 | service | mobile cloudDataExport | `apps/mobile/services/cloudDataExport.ts` | Fetches export JSON and shares it. |
 | component | LibraryView handleDownload | `packages/ui/unified-chat/src/components/library/LibraryView.tsx` | Client download and allowance warning. |
 | config | e2b chat-template and execution-tools | `apps/web/lib/e2b/execution-tools.ts` | Office rendering note that tells the model how to convert. |

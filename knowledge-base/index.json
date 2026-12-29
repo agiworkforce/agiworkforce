@@ -12138,7 +12138,7 @@
    "type": "feature",
    "title": "Download and export",
    "path": "20-features/095-file-and-library-components/F095-09-download-and-export.md",
-   "words": 3480,
+   "words": 3491,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20618,7 +20618,7 @@
    "type": "gap-list",
    "title": "Gaps: File and Library components",
    "path": "80-gaps/by-area/095-file-and-library-components.md",
-   "words": 3401,
+   "words": 3397,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
