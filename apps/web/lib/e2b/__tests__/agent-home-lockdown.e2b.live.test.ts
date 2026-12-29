@@ -152,7 +152,7 @@ describe.skipIf(!live)('the in-home lockdown on a real agent home', () => {
       HOST,
       { qualifiedName: 'device_browser_navigate', args: { url } },
       deps(),
-      { toolApprovalPolicy: 'autonomous' },
+      { toolApprovalPolicy: 'autonomous', textMayReachSite: () => true },
     );
     expect(opened.isError).toBe(false);
     await new Promise((resolve) => setTimeout(resolve, 3_000));

@@ -56,6 +56,7 @@ import {
   toolApprovalActionHash,
   type ToolApprovalPausePoint,
 } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-action';
+import { CLOUD_COMPUTER_SITE_MAX_LENGTH } from '@/lib/device-steps/cloud-computer-approval';
 import { logger } from '@/lib/logger';
 import { releaseManagedTurnSlotsOf } from '@/lib/managed-turn-slots';
 import { OBSERVABILITY_ATTRIBUTE } from '@/lib/observability/attributes';
@@ -337,6 +338,7 @@ const PendingToolCallSchema = z.object({
     .optional(),
   /** What the cloud computer's page read as when this step asked (`cloud-host-safety.ts`). */
   cloudComputerAction: z.enum(CLOUD_COMPUTER_ACTION_CLASSES).optional(),
+  cloudComputerSite: z.string().min(1).max(CLOUD_COMPUTER_SITE_MAX_LENGTH).optional(),
 });
 
 const CheckpointStateSchema = z.enum(['pending', 'resuming', 'resolved', 'failed']);

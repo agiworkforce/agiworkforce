@@ -312,7 +312,9 @@ import {
   readConnectorInputPrompts,
   TOOL_DRAFT_PROGRESS_PREFIX,
 } from '@agiworkforce/client-runtime';
+import { CLOUD_COMPUTER_SITE_MAX_LENGTH } from '@/lib/device-steps/cloud-computer-approval';
 import { executeCloudHostStep } from '@/lib/device-steps/cloud-host-executor';
+import { cloudHostStepEntersText } from '@/lib/device-steps/cloud-host-steps';
 import {
   deviceClearanceProgressId,
   deviceStepWithdrawnMessage,
@@ -528,8 +530,10 @@ import {
   resolveToolMetadata,
   isDestructiveToolMetadata,
 } from './tool-metadata';
+import { fenceDeviceStepResult } from './device-result-fence';
 import {
   batchIntroducesUntrustedContent,
+  cloudTextMayReachSite,
   gateHeldForInjection,
   privateToolContentInContext,
   resolveToolCallGate,
@@ -816,6 +820,8 @@ export interface ResumeApproval {
    * class, so an approval binds what the step acts on, not just its coordinates.
    */
   cloudComputerActions?: Record<string, CloudComputerActionClass>;
+  /** The site each approved typing step was shown for, from the same checkpoint; it clears that site for the run. */
+  cloudComputerSites?: Record<string, string>;
   callerResults?: CallerToolResultWire[];
   callerObservations?: CallerToolObservation[];
   /** Responses to a prior MCP `input_required` (MRTR) pause, per paused call. */
@@ -1442,6 +1448,7 @@ function egressApprovalSummary(
   toolName: string,
   args: Record<string, unknown>,
   serverLabel?: string,
+  typingSite?: string | null,
 ): string {
   if (toolName === SAVE_MEMORY_TOOL_NAME) {
     return 'Could save text from outside content to your memory, which later chats would follow';
@@ -1452,6 +1459,10 @@ function egressApprovalSummary(
   if (isUrlFetchTool(toolName) || toolName === CLOUD_NAVIGATE_STEP) {
     const host = urlHostOf(args);
     return `Could send private data from this chat to ${host ?? 'a website'}`;
+  }
+  if (cloudHostStepEntersText(toolName, args)) {
+    const host = typingSite ? urlHostOf({ url: typingSite }) : null;
+    return `Could type private data from this chat into ${host ?? 'a website'}. If you allow it, typing there does not ask again in this task`;
   }
   if (isWebSearchTool(toolName)) {
     return 'Could send private data from this chat to a search engine';
@@ -5676,7 +5687,10 @@ export async function* runToolLoop(
           ?.annotations,
         args: toolCall.args,
         ...(cloudAssessments.has(toolCall.id)
-          ? { cloudComputerDisposition: cloudAssessments.get(toolCall.id)!.disposition }
+          ? {
+              cloudComputerDisposition: cloudAssessments.get(toolCall.id)!.disposition,
+              cloudComputerSite: cloudAssessments.get(toolCall.id)!.target?.origin ?? null,
+            }
           : {}),
       },
       {
@@ -8089,6 +8103,13 @@ export async function* runToolLoop(
             undefined,
             {
               ...cloudSafetyContext,
+              textMayReachSite: (origin) =>
+                cloudTextMayReachSite(origin, {
+                  sensitiveSourceAvailable,
+                  untrustedContentInContext: turnTrust.untrusted,
+                  untrustedEventInContext: turnTrust.event,
+                  siteClearingUrls: turnTrust.shownUrls,
+                }),
               ...(approvedCloudActions.has(tc.id)
                 ? { approvedAction: approvedCloudActions.get(tc.id)! }
                 : {}),
@@ -8536,6 +8557,7 @@ export async function* runToolLoop(
       backgroundTask,
       scriptCalls,
       retainedReference,
+      deviceScreenshot,
       untrustedContent: resultUntrustedContent,
     } of results) {
       for (const [index, call] of (scriptCalls ?? []).entries()) {
@@ -8730,7 +8752,12 @@ export async function* runToolLoop(
 
       addToolResult(messages, {
         role: 'tool',
-        content: policedContent,
+        content: deviceScreenshot
+          ? policedContent
+          : fenceDeviceStepResult(tc.qualifiedName, policedContent, {
+              turnId,
+              toolCallId: tc.id,
+            }),
         tool_call_id: tc.id,
         ...(retainedReference && policedContent === content
           ? { __retainedToolResultReference: retainedReference }
@@ -9324,7 +9351,14 @@ export async function* runToolLoop(
           yield encoder.encode(
             toolResultEvent(p.id, p.qualifiedName, content, deviceResult.isError, responseModel),
           );
-          addToolResult(messages, { role: 'tool', content, tool_call_id: p.id });
+          turnTrust.noteToolResult(p.qualifiedName, { isError: deviceResult.isError });
+          addToolResult(messages, {
+            role: 'tool',
+            content: deviceResult.image
+              ? content
+              : fenceDeviceStepResult(p.qualifiedName, content, { turnId, toolCallId: p.id }),
+            tool_call_id: p.id,
+          });
           if (deviceResult.image) {
             dropStaleDeviceScreenshots(messages);
             messages.push({
@@ -9402,6 +9436,8 @@ export async function* runToolLoop(
           const approvedClass = options.resume.cloudComputerActions?.[p.id];
           if (approvedClass) approvedCloudActions.set(p.id, approvedClass);
           if (p.qualifiedName === CLOUD_NAVIGATE_STEP) turnTrust.noteApprovedAddress(p.args['url']);
+          const approvedSite = options.resume.cloudComputerSites?.[p.id];
+          if (approvedSite) turnTrust.noteApprovedAddress(approvedSite);
           toRun.push(p);
         } else if (decision === 'approved') {
           if (searchRequired && isWebSearchTool(p.qualifiedName)) {
@@ -11039,7 +11075,12 @@ export async function* runToolLoop(
             category,
             summary:
               egressEscalation || gate.heldForOutsideContent
-                ? egressApprovalSummary(tc.qualifiedName, tc.args, serverLabel)
+                ? egressApprovalSummary(
+                    tc.qualifiedName,
+                    tc.args,
+                    serverLabel,
+                    cloudAssessments.get(tc.id)?.target?.origin,
+                  )
                 : canonicalApprovalSummary(tc.qualifiedName, category, serverLabel),
             input: toAgentEventJson(tc.args),
             ...(egressEscalation ? { riskLevel: 'high' as const } : {}),
@@ -11080,12 +11121,18 @@ export async function* runToolLoop(
                 ? connectorPermissions.permissionGenerationFor?.(connectorId)
                 : undefined;
             const cloudAction = cloudAssessments.get(call.id)?.actionClass;
+            const typingSite = cloudHostStepEntersText(call.qualifiedName, call.args)
+              ? cloudAssessments.get(call.id)?.target?.origin
+              : null;
             return {
               ...call,
               args: { ...call.args },
               approvalScopes,
               ...(permissionGeneration !== undefined ? { permissionGeneration } : {}),
               ...(cloudAction ? { cloudComputerAction: cloudAction } : {}),
+              ...(typingSite && typingSite.length <= CLOUD_COMPUTER_SITE_MAX_LENGTH
+                ? { cloudComputerSite: typingSite }
+                : {}),
             };
           }),
         });

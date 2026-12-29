@@ -224,14 +224,12 @@ answer before the work that depends on it can claim to be finished.
 
 Founder business decisions:
 
-33. **Screen steps under the trifecta (S-F62).** On the cloud computer, opening
-    an address nobody showed now asks once outside content and a private source
-    are both in the run, but typed text and the other screen steps still run
-    unasked (`docs/security/security.md`, 1.1 and 1.1e). Should screen steps such
-    as typing escalate under the trifecta? A screenshot is both untrusted and
-    private, so escalating every step after the first capture would ask on every
-    click; the page reading already asks before submissions, sends and payments.
-    The rule stays as it is until this is answered.
+33. **Screen steps under the trifecta (S-F62).** Settled 2026-12-29 by what
+    ChatGPT's and Claude's browser agents do, which is to ask per site and not
+    per keystroke. Entering text into a site nobody named asks once outside
+    content and a private source are both in the run, and the approval clears
+    that site for the rest of the run. Clicks, drags and scrolls keep the page
+    reading alone (`docs/security/security.md`, 1.1 and 1.1e).
 34. **Remote Control from a plain browser.** The pairing claim is now refused
     for a client that cannot name a registered device (`apps/web/app/api/pair/claim/route.ts`),
     and `DEVICE_SURFACES` has no `web` entry

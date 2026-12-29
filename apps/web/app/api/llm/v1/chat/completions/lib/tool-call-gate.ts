@@ -4,10 +4,11 @@
 import { isDeviceStepTool } from '@agiworkforce/local-runtime-contract';
 import type { CloudComputerDisposition } from '@agiworkforce/cloud-contracts';
 import {
+  cloudHostStepEntersText,
   cloudHostStepNeedsAssessment,
   cloudHostStepRunsUnasked,
 } from '@/lib/device-steps/cloud-host-steps';
-import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
+import { parseQualifiedToolName, type WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import type { ToolAnnotations } from './tool-metadata';
 import type { ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
 import type { ConnectorToolPermissionLevel } from './connector-tool-permissions';
@@ -122,6 +123,8 @@ export interface ToolCallGateRequest {
    * reads as a page that could not be read: the step asks.
    */
   cloudComputerDisposition?: CloudComputerDisposition;
+  /** The origin of that page. Absent or unreadable, it is a site nobody cleared. */
+  cloudComputerSite?: string | null;
 }
 
 export type ToolCallGateSubject = ToolCallGateContext &
@@ -175,7 +178,9 @@ export const TOOL_CALL_GATE_RANKS: readonly ToolCallGateRank[] = Object.freeze([
     applies: (subject) =>
       subject.cloudHostPresent &&
       isDeviceStepTool(subject.qualifiedName) &&
-      (cloudStepAsksForItsAction(subject) || navigationLeavesClearedSites(subject)),
+      (cloudStepAsksForItsAction(subject) ||
+        navigationLeavesClearedSites(subject) ||
+        textLeavesClearedSites(subject)),
   },
   {
     rank: 5,
@@ -335,7 +340,6 @@ function injectionLegsArmed(subject: GateSubjectLegs): boolean {
 // are armed: the address is model-built and its query string can carry what
 // the screen holds. A site the person named and a site they approved earlier
 // in the run stay unasked; a search result opens only at its exact address.
-// Typing into a page is not covered here (security.md 1.1e).
 function navigationLeavesClearedSites(subject: GateSubjectLegs): boolean {
   if (subject.qualifiedName !== 'device_browser_navigate' || !injectionLegsArmed(subject)) {
     return false;
@@ -343,12 +347,50 @@ function navigationLeavesClearedSites(subject: GateSubjectLegs): boolean {
   const target = normalizeContextUrl(subject.args?.['url']);
   if (target === null) return true;
   if (subject.knownUrls?.has(target) === true) return false;
-  const site = siteOf(target);
-  if (site === null) return true;
-  for (const cleared of subject.siteClearingUrls ?? []) {
-    if (siteOf(cleared) === site) return false;
+  return !siteIsCleared(target, subject.siteClearingUrls);
+}
+
+function siteIsCleared(url: string, cleared: ReadonlySet<string> | undefined): boolean {
+  const site = siteOf(url);
+  if (site === null) return false;
+  for (const clearing of cleared ?? []) {
+    if (siteOf(clearing) === site) return true;
   }
-  return true;
+  return false;
+}
+
+/**
+ * Whether text the model enters may reach the page in front unasked. What is
+ * typed leaves the computer with no submission, so once both legs are armed
+ * only a site the person named or approved takes it. The person is asked once
+ * per site, not per keystroke: the answer clears the site for the run. The
+ * executor asks this again about the page it is about to type into.
+ */
+export function cloudTextMayReachSite(
+  origin: string | null | undefined,
+  legs: Pick<
+    ToolCallGateContext,
+    | 'sensitiveSourceAvailable'
+    | 'untrustedContentInContext'
+    | 'untrustedEventInContext'
+    | 'siteClearingUrls'
+  >,
+): boolean {
+  const armed =
+    legs.sensitiveSourceAvailable &&
+    (legs.untrustedContentInContext || legs.untrustedEventInContext === true);
+  return !armed || (typeof origin === 'string' && siteIsCleared(origin, legs.siteClearingUrls));
+}
+
+function textLeavesClearedSites(subject: GateSubjectLegs): boolean {
+  return (
+    cloudHostStepEntersText(subject.qualifiedName, subject.args) &&
+    !cloudTextMayReachSite(subject.cloudComputerSite, {
+      ...subject,
+      untrustedContentInContext:
+        subject.untrustedContentInContext || subject.batchIntroducesUntrustedContent,
+    })
+  );
 }
 
 // A call that reaches outside the account: a send or post, a connector tool
@@ -451,12 +493,18 @@ export function batchIntroducesUntrustedContent(
 }
 
 // The U leg for a result this turn just produced. The executor's provenance verdict,
-// when it has one, outranks the tool's declared default; an error carries no content.
+// when it has one, outranks the tool's declared default. A failed call of our own tools says
+// only what we wrote; a failed device step still returns what the command printed or the page
+// showed, and a connector's error is its server's own text, so those two count.
 export function toolResultCarriesUntrustedContent(
   qualifiedName: string,
   result: { isError: boolean; untrustedContent?: boolean },
 ): boolean {
-  if (result.isError) return false;
+  if (result.isError) {
+    return isDeviceStepTool(qualifiedName)
+      ? toolAcceptsUntrustedContent(qualifiedName)
+      : parseQualifiedToolName(qualifiedName) !== null;
+  }
   return result.untrustedContent ?? toolAcceptsUntrustedContent(qualifiedName);
 }
 

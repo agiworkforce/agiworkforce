@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { FREE_FUNDING_CLASSES } from '@/lib/billing/funding-class';
+import { CLOUD_COMPUTER_SITE_MAX_LENGTH } from '@/lib/device-steps/cloud-computer-approval';
 import { FREE_USAGE_FEATURES } from '@/lib/early-access/free-usage-constants';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
@@ -421,6 +422,9 @@ const ResumeApprovalSchema = z
     approvals: z.array(ToolApprovalDecisionSchema).min(1).max(32).optional(),
     cloudComputerActions: z
       .record(z.string().min(1).max(256), z.enum(CLOUD_COMPUTER_ACTION_CLASSES))
+      .optional(),
+    cloudComputerSites: z
+      .record(z.string().min(1).max(256), z.string().min(1).max(CLOUD_COMPUTER_SITE_MAX_LENGTH))
       .optional(),
     inputResponses: z.array(ResumeInputResponseSchema).min(1).max(32).optional(),
     deviceResults: z.array(ResumeDeviceResultSchema).min(1).max(8).optional(),

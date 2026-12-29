@@ -180,13 +180,15 @@ describe('a failing tool call repeated with identical arguments', () => {
   });
 });
 
-const RENAME_TOOL = 'mcp__files__rename_file';
+// A documented read: a failed connector call puts its server's words in the run,
+// so the next call that can send would stop for an approval first.
+const READ_TOOL = 'mcp__notion__notion-search';
 
-const RENAME_TOOL_DEF: WebMcpToolDef = {
-  qualifiedName: RENAME_TOOL,
-  serverId: 'files',
-  toolName: 'rename_file',
-  description: 'rename_file',
+const READ_TOOL_DEF: WebMcpToolDef = {
+  qualifiedName: READ_TOOL,
+  serverId: 'notion',
+  toolName: 'notion-search',
+  description: 'notion-search',
   origin: 'connector',
   inputSchema: { type: 'object' },
 };
@@ -235,27 +237,27 @@ describe('a call to a tool already closed for the turn', () => {
       content: 'The file was not found.',
       isError: true,
     }));
-    const rename = { name: RENAME_TOOL, args: { path: 'notes.txt' } };
+    const search = { name: READ_TOOL, args: { query: 'notes' } };
     const office = { name: 'create_office_file', args: OFFICE_ARGUMENTS };
     provider.stream
-      .mockResolvedValueOnce(toolCalls({ id: 'call_1', ...rename }))
-      .mockResolvedValueOnce(toolCalls({ id: 'call_2', ...rename }))
+      .mockResolvedValueOnce(toolCalls({ id: 'call_1', ...search }))
+      .mockResolvedValueOnce(toolCalls({ id: 'call_2', ...search }))
       .mockResolvedValueOnce(toolCalls({ id: 'call_3', ...office }))
-      .mockResolvedValueOnce(toolCalls({ id: 'call_4', ...rename }, { id: 'call_5', ...office }))
+      .mockResolvedValueOnce(toolCalls({ id: 'call_4', ...search }, { id: 'call_5', ...office }))
       .mockResolvedValueOnce(finalStream());
 
     await drain(
       runToolLoop(makeProcessed(), {
         approvalMode: 'auto',
         userId: 'user-1',
-        mcpTools: [RENAME_TOOL_DEF],
+        mcpTools: [READ_TOOL_DEF],
         connectorExecutor,
       }),
     );
 
     expect(connectorExecutor).toHaveBeenCalledTimes(2);
     expect(persistence.persist).toHaveBeenCalledTimes(2);
-    expect(toolResult('call_2')).toContain('Repeated failure: mcp__files__rename_file');
+    expect(toolResult('call_2')).toContain('Repeated failure: mcp__notion__notion-search');
     expect(toolResult('call_3')).toBe(ATTACH_FAILURE);
     expect(toolResult('call_4')).toContain('is closed for this turn and was not run');
     expect(toolResult('call_5')).toContain(REPEATED_FAILURE);
