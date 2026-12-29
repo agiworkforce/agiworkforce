@@ -286,6 +286,21 @@ describe('reserveBackgroundUsage on Free', () => {
     );
   });
 
+  it('says a busy Free program is busy, not that the account is out', async () => {
+    mocks.begin.mockResolvedValue({
+      ok: false,
+      code: 'program_refused',
+      reason: 'capacity_busy',
+      resetAt: null,
+      feature: 'background',
+    });
+    await expect(lease('free')).rejects.toMatchObject({
+      status: 429,
+      code: 'free_capacity_unavailable',
+      retryAt: expect.any(String),
+    });
+  });
+
   it('refuses a call the Free windows cannot cover', async () => {
     mocks.begin.mockResolvedValue({ ok: false });
 

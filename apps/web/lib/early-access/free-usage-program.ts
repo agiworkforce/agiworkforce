@@ -8,6 +8,11 @@ import { logger } from '@/lib/logger';
 import { notifyIncident } from '@/lib/server/incident/dispatch';
 import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 
+import {
+  FREE_CAPACITY_RETRY_SECONDS,
+  FREE_CAPACITY_UNAVAILABLE_CODE,
+  FREE_CAPACITY_UNAVAILABLE_MESSAGE,
+} from './free-capacity-busy';
 import { FREE_USAGE_FEATURES, type FreeUsageFeature } from './free-usage-constants';
 
 export { FREE_USAGE_FEATURES, type FreeUsageFeature };
@@ -46,6 +51,7 @@ export const FREE_USAGE_REFUSAL_REASONS = [
   'budget_exhausted',
   'budget_unconfigured',
   'public_budget_exhausted',
+  'capacity_busy',
   'provisional_unconfigured',
   'provider_paused',
   'feature_paused',
@@ -137,6 +143,31 @@ export async function admitFreeUsage(
     [input.userId, input.provider, input.feature, input.routeClass, OUTSIDE_COHORT_DEFAULT_MODE],
   );
   return parseAdmissionRow(row);
+}
+
+/** The class whose budget lines a refusal is about; null when it is not about a budget line. */
+const BUDGET_REFUSAL_CLASS: Partial<Record<FreeUsageRefusalReason, FreeFundingClass>> = {
+  public_budget_exhausted: 'public_free',
+  budget_exhausted: 'early_access',
+};
+
+/**
+ * Whether a refusal for a full budget line lifts within seconds: the holds of turns in flight
+ * fill the line, and releasing them would leave at least `leastMicrousd` for this account. A hold
+ * is an upper bound and settles at a small part of itself, so such a line is busy, not spent.
+ */
+export async function freeCapacityIsBusy(
+  tx: Pick<DatabaseAdapter, 'query'>,
+  input: { reason: FreeUsageRefusalReason; provider: string; leastMicrousd: number },
+): Promise<boolean> {
+  const fundingClass = BUDGET_REFUSAL_CLASS[input.reason];
+  if (!fundingClass) return false;
+  const [row] = await tx.query<{ room: number | string | null }>(
+    'select public.free_usage_room_after_holds($1, $2) as room',
+    [fundingClass, input.provider],
+  );
+  const room = asMicrousd(row?.room ?? null);
+  return room !== null && room >= Math.max(1, input.leastMicrousd);
 }
 
 export interface FreeUsageHoldResult {
@@ -239,6 +270,14 @@ export async function previewFreeUsageStop(
     if (!first || rows.length !== input.providers.length) return null;
     if (rows.some((row) => row.decision !== 'refuse')) return null;
     const reason = asReason(first.reason);
+    // A busy line lifts before the reader could act on it: nothing to show.
+    const [firstProvider] = input.providers;
+    if (
+      firstProvider !== undefined &&
+      (await freeCapacityIsBusy(db, { reason, provider: firstProvider, leastMicrousd: 1 }))
+    ) {
+      return null;
+    }
     const at =
       first.reset_at instanceof Date
         ? first.reset_at.toISOString()
@@ -348,8 +387,9 @@ export function parseAdmissionRow(row: AdmissionRow | undefined): FreeUsageAdmis
 /**
  * Records that a global budget line refused a Free request for want of room,
  * so a stop that trips before its holds reach 100% is still paged. A refusal at
- * the account's own share of the line is not a trip and records nothing. It
- * locks the class's counters only for a state not recorded yet (0515).
+ * the account's own share of the line, or while open holds fill it, is not a
+ * trip and records nothing. It locks the class's counters only for a state not
+ * recorded yet (0515).
  */
 export async function recordFreeBudgetStop(
   tx: DatabaseAdapter,
@@ -375,9 +415,20 @@ export async function freeFeatureAdmission(
   },
 ): Promise<FreeUsageAdmission> {
   try {
-    return await db.transaction((tx) =>
-      admitFreeUsage(tx, { ...input, routeClass: input.routeClass ?? 'metered' }),
-    );
+    return await db.transaction(async (tx) => {
+      const admission = await admitFreeUsage(tx, {
+        ...input,
+        routeClass: input.routeClass ?? 'metered',
+      });
+      return !admission.admitted &&
+        (await freeCapacityIsBusy(tx, {
+          reason: admission.reason,
+          provider: input.provider,
+          leastMicrousd: 1,
+        }))
+        ? { admitted: false, reason: 'capacity_busy', resetAt: null }
+        : admission;
+    });
   } catch (error) {
     logger.error(
       { error, userId: input.userId, feature: input.feature },
@@ -438,6 +489,8 @@ export function freeUsageRefusalMessage(
       return `Early access testing has used its shared budget and is paused${untilMoment(at)}. Upgrade to keep going.`;
     case 'public_budget_exhausted':
       return `Free cloud usage has reached today's shared limit and is paused${untilMoment(at)}. Upgrade to keep going.`;
+    case 'capacity_busy':
+      return FREE_CAPACITY_UNAVAILABLE_MESSAGE;
     case 'cohort_ended':
       return `Early access ended${onDate(at)}. Upgrade to keep using cloud models.`;
     case 'member_expired':
@@ -479,18 +532,23 @@ export function freeUsageRefusalResetAt(
  * The one refusal every Free program entry point sends (chat, provider pools,
  * live voice). It keeps the Free limit code clients already know and adds the
  * reason, so a client can tell shared Free capacity being used up from its own
- * allowance and word that itself.
+ * allowance and word that itself. A busy line is no limit: it carries the
+ * free-capacity code and the time to try again instead.
  */
 export function freeUsageRefusalError(
   reason: FreeUsageRefusalReason,
   at: string | null,
   feature: FreeUsageFeature = 'chat',
 ): ManagedUsageRequestError {
+  const busy = reason === 'capacity_busy';
   const error = new ManagedUsageRequestError(
     freeUsageRefusalMessage(reason, at, feature),
     429,
-    FREE_USAGE_REFUSAL_CODE,
+    busy ? FREE_CAPACITY_UNAVAILABLE_CODE : FREE_USAGE_REFUSAL_CODE,
   );
+  if (busy) {
+    error.retryAt = new Date(Date.now() + FREE_CAPACITY_RETRY_SECONDS * 1_000).toISOString();
+  }
   error.freeReason = reason;
   error.limitContext = { resetsAt: freeUsageRefusalResetAt(reason, at), alternativeModel: null };
   return error;

@@ -48,9 +48,26 @@ describe('0515 the Free stop keeps room for every account', () => {
     expect(body(sql, 'free_usage_admit')).toContain('p_outside_default, true)');
   });
 
+  it('trips the line on spending alone, and changes nothing else in how use is counted', () => {
+    const apply = body(sql, 'free_usage_apply_to_lines');
+    expect(apply).toContain('if v_counter.spent_microusd >= v_limit then');
+    expect(
+      apply.replace(
+        'if v_counter.spent_microusd >= v_limit',
+        'if v_counter.held_microusd + v_counter.spent_microusd >= v_limit',
+      ),
+    ).toBe(body(before, 'free_usage_apply_to_lines'));
+  });
+
   it('puts back what it replaced', () => {
-    for (const name of ['free_usage_admit', 'free_usage_class_room']) {
-      expect(down).toContain(body(before, name));
+    const plain = (text: string) => text.replace('create or replace function', 'create function');
+    for (const name of [
+      'free_usage_admit',
+      'free_usage_class_room',
+      'free_usage_apply_to_lines',
+      'free_usage_record_stop',
+    ]) {
+      expect(plain(body(down, name)), name).toBe(plain(body(before, name)));
     }
     expect(down).toMatch(/drop column shared_reserve_pct/);
   });

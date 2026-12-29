@@ -51,6 +51,7 @@ import { getKeyValueStore } from '@/lib/server/key-value';
 import {
   admitFreeUsage,
   readStoredFreeWindows,
+  freeCapacityIsBusy,
   recordFreeBudgetStop,
   reserveFreeNetworkSpend,
   reserveFreeUsage,
@@ -1018,6 +1019,34 @@ export async function beginFreeTrialRequest(params: {
     feature,
   });
 
+  const requestedMicrousd =
+    params.estimatedMicrousd === undefined
+      ? null
+      : Math.max(1, chargeMicrousdForProviderCost(params.estimatedMicrousd));
+  const minimumMicrousd =
+    params.minimumMicrousd === undefined
+      ? null
+      : Math.max(1, chargeMicrousdForProviderCost(params.minimumMicrousd));
+
+  /**
+   * The busy answer when the holds of turns in flight are what refuses this
+   * one, null when the refusal stands.
+   */
+  const busyRefusal = async (
+    tx: DatabaseAdapter,
+    reason: FreeUsageRefusalReason,
+    leastMicrousd: number = minimumMicrousd ?? requestedMicrousd ?? 1,
+  ): Promise<ReserveResult | null> => {
+    if (!(await freeCapacityIsBusy(tx, { reason, provider: params.provider, leastMicrousd }))) {
+      return null;
+    }
+    logger.warn(
+      { event: 'free_usage_capacity_busy', reason, provider: params.provider, feature },
+      '[free-usage] open holds fill a shared Free budget line; the turn is asked to try again',
+    );
+    return programRefusal({ admitted: false, reason: 'capacity_busy', resetAt: null });
+  };
+
   let networkCapMicrousd: number | null = null;
   const userReservation = await db.transaction(async (tx): Promise<ReserveResult> => {
     await tx.execute('insert into public.profiles (id) values ($1) on conflict (id) do nothing', [
@@ -1077,7 +1106,9 @@ export async function beginFreeTrialRequest(params: {
       feature,
       routeClass,
     });
-    if (!admission.admitted) return programRefusal(admission);
+    if (!admission.admitted) {
+      return (await busyRefusal(tx, admission.reason)) ?? programRefusal(admission);
+    }
     networkCapMicrousd = admission.networkDailyMicrousd;
 
     const { fundingClass } = admission;
@@ -1094,15 +1125,6 @@ export async function beginFreeTrialRequest(params: {
 
     const windows = freeWindowsFor(snapshot, admission.windows);
     const accountRemaining = remainingFromSnapshot(snapshot, windows);
-    const requestedMicrousd =
-      params.estimatedMicrousd === undefined
-        ? null
-        : Math.max(1, chargeMicrousdForProviderCost(params.estimatedMicrousd));
-    const minimumMicrousd =
-      params.minimumMicrousd === undefined
-        ? null
-        : Math.max(1, chargeMicrousdForProviderCost(params.minimumMicrousd));
-
     const admitted = (
       by: Extract<FreeUsageAdmission, { admitted: true }>,
       reservedMicrousd: number,
@@ -1152,18 +1174,15 @@ export async function beginFreeTrialRequest(params: {
         by.ceilingMicrousd < Math.min(hold.wantedMicrousd, accountRemaining)
       ) {
         // The account still has room; the shared budget does not.
+        const reason =
+          by.fundingClass === 'public_free' ? 'public_budget_exhausted' : 'budget_exhausted';
+        const busy = await busyRefusal(tx, reason, hold.leastMicrousd);
+        if (busy) return busy;
         await recordFreeBudgetStop(tx, {
           fundingClass: by.fundingClass,
           provider: params.provider,
         });
-        return {
-          ok: false,
-          code: 'program_refused',
-          reason:
-            by.fundingClass === 'public_free' ? 'public_budget_exhausted' : 'budget_exhausted',
-          resetAt: by.resetAt,
-          feature,
-        };
+        return programRefusal({ admitted: false, reason, resetAt: by.resetAt });
       }
       return { ok: false, code: 'budget_reached', resetAt: bindingResetAt(snapshot, windows) };
     };
@@ -1202,7 +1221,9 @@ export async function beginFreeTrialRequest(params: {
       requestedMicrousd,
       leastMicrousd: minimumMicrousd,
     });
-    if (!held.admission.admitted) return programRefusal(held.admission);
+    if (!held.admission.admitted) {
+      return (await busyRefusal(tx, held.admission.reason)) ?? programRefusal(held.admission);
+    }
     networkCapMicrousd = held.admission.networkDailyMicrousd;
     if (held.reservedMicrousd === null) {
       return refused(

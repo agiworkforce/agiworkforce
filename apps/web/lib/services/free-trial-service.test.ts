@@ -941,6 +941,53 @@ describe('one Free hold against the shared daily stop', () => {
     expect(executed('free_usage_record_stop')).toHaveLength(1);
   });
 
+  /** What the account could take once every open hold of the class is released. */
+  function answerRoomAfterHolds(microusd: number) {
+    const base = tx.query.getMockImplementation();
+    tx.query.mockImplementation(async (sql: string, params: unknown[] = []) =>
+      sql.includes('free_usage_room_after_holds')
+        ? [{ room: String(microusd) }]
+        : base?.(sql, params),
+    );
+  }
+  const BUSY = {
+    ok: false,
+    code: 'program_refused',
+    reason: 'capacity_busy',
+    resetAt: null,
+    feature: 'chat',
+  };
+  const TURN = { ...BEGIN, estimatedMicrousd: 40_000, minimumMicrousd: 20_000 };
+
+  it('answers busy and records no stop when open holds, not spending, take the room', async () => {
+    admitPublicFree(10_000, 100_000);
+    answerRoomAfterHolds(20_000);
+    await expect(beginFreeTrialRequest(TURN)).resolves.toEqual(BUSY);
+
+    admitPublicFree(900_000, 100_000);
+    answerFreeReserve({ roomMicrousd: 10_000, holdCapMicrousd: 100_000, resetAt: STOP_RESET });
+    answerRoomAfterHolds(20_000);
+    await expect(beginFreeTrialRequest(TURN)).resolves.toEqual(BUSY);
+
+    vi.mocked(admitFreeUsage).mockResolvedValueOnce({
+      admitted: false,
+      reason: 'public_budget_exhausted',
+      resetAt: STOP_RESET,
+    });
+    await expect(beginFreeTrialRequest(TURN)).resolves.toEqual(BUSY);
+    expect(executed('free_usage_record_stop')).toHaveLength(0);
+  });
+
+  it('is spent, not busy, when the turn would not fit even without the open holds', async () => {
+    admitPublicFree(10_000, 100_000);
+    answerRoomAfterHolds(19_999);
+    await expect(beginFreeTrialRequest(TURN)).resolves.toMatchObject({
+      reason: 'public_budget_exhausted',
+      resetAt: STOP_RESET,
+    });
+    expect(executed('free_usage_record_stop')).toHaveLength(1);
+  });
+
   it('reads the cap in the snapshot statement', async () => {
     admitPublicFree(900_000, 100_000);
 

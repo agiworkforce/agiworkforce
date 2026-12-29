@@ -3,7 +3,8 @@
 --
 -- WHAT THIS COSTS: a few heavy accounts can again spend the whole shared daily
 -- stop and refuse Free to every other account until midnight UTC, and Free
--- requests queue on one row for four round trips each. The release code that
+-- requests queue on one row for four round trips each. A line filled by the
+-- holds of turns in flight is again recorded as spent. The release code that
 -- ships with 0515 calls free_usage_admission_decide and free_usage_reserve on
 -- every metered Free request, so roll that code back first: under it, every
 -- metered Free request is refused once this runs. Usage already recorded is
@@ -253,7 +254,78 @@ as $$
    limit 1;
 $$;
 
-drop function public.free_usage_account_committed(public.free_usage_budget_lines, date, text);
+drop function public.free_usage_room_after_holds(text, text);
+drop function public.free_usage_class_room_now(text, text, boolean);
+drop function public.free_usage_account_committed(public.free_usage_budget_lines, date, text, boolean);
+
+create or replace function public.free_usage_apply_to_lines(
+  p_class text,
+  p_provider text,
+  p_at timestamptz,
+  p_held_delta bigint,
+  p_spent_delta bigint
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_line public.free_usage_budget_lines%rowtype;
+  v_counter public.free_usage_budget_counters%rowtype;
+  v_limit bigint;
+  v_threshold integer;
+  v_thresholds integer[];
+begin
+  if p_held_delta = 0 and p_spent_delta = 0 then
+    return;
+  end if;
+  select alert_thresholds_pct into v_thresholds from public.free_usage_controls where id;
+  for v_line in
+    select * from public.free_usage_budget_lines line
+     where line.funding_class = p_class and line.active
+     order by line.id
+  loop
+    if not public.free_usage_line_covers(v_line, p_provider) then
+      continue;
+    end if;
+    update public.free_usage_budget_counters counter
+       set held_microusd = greatest(0, counter.held_microusd + p_held_delta),
+           spent_microusd = greatest(0, counter.spent_microusd + p_spent_delta),
+           updated_at = now()
+     where counter.line_id = v_line.id
+       and counter.period_start = public.free_usage_period_start(v_line.period, p_at)
+    returning * into v_counter;
+    if not found then
+      continue;
+    end if;
+    v_limit := public.free_usage_line_limit(v_line, v_counter.period_start, null);
+    if v_limit <= 0 then
+      continue;
+    end if;
+    for v_threshold in
+      select t from unnest(coalesce(v_thresholds, '{}'::integer[])) t
+       where t > v_counter.alerted_pct
+         and t < 100
+         and (v_counter.held_microusd + v_counter.spent_microusd) * 100
+             >= v_limit::numeric * t
+       order by t
+    loop
+      insert into public.free_usage_budget_alerts
+        (line_id, period_start, threshold_pct, committed_microusd, limit_microusd)
+      values (v_line.id, v_counter.period_start, v_threshold,
+              v_counter.held_microusd + v_counter.spent_microusd, v_limit)
+      on conflict do nothing;
+      update public.free_usage_budget_counters
+         set alerted_pct = v_threshold
+       where line_id = v_counter.line_id and period_start = v_counter.period_start;
+    end loop;
+    if v_counter.held_microusd + v_counter.spent_microusd >= v_limit then
+      perform public.free_usage_record_trip(v_line, v_counter, v_limit);
+    end if;
+  end loop;
+end;
+$$;
 
 drop index public.free_usage_external_spend_user_created;
 

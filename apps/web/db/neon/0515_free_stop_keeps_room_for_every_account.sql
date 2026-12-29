@@ -32,6 +32,15 @@
 --          free_usage_record_stop records a trip only when the line itself has
 --          too little room.
 --
+-- Busy   : a hold is an upper bound and settles seconds later at a small part
+--          of itself, so a line filled by the holds of turns in flight is busy,
+--          not spent. free_usage_room_after_holds says what the account could
+--          still take were every open hold released; the code answers "try
+--          again in a moment" when that covers the turn. Only spending, or a
+--          refusal that room after holds would not lift, records a trip. Holds
+--          still count in full at admission, so holds and spending together
+--          never pass the line's limit.
+--
 -- Lock   : free_usage_admission_decide is free_usage_admit's body with the lock
 --          as an argument, and a refusal for a spent line is decided without the
 --          lock either way. free_usage_reserve decides again under the lock and
@@ -48,8 +57,9 @@
 --          metered Free turn, because an unreadable admission fails closed.
 --
 -- Access : app_rls may execute the two new entry points, which refuse any
---          account but the session's. free_usage_account_committed is closed to
---          app_rls.
+--          account but the session's, and free_usage_room_after_holds, which
+--          answers for the session's account. free_usage_account_committed and
+--          free_usage_class_room_now are closed to app_rls.
 --
 -- Depends: 0440, 0462, 0463
 -- Reverse: down/0515_free_stop_keeps_room_for_every_account.down.sql
@@ -80,10 +90,12 @@ create index free_usage_external_spend_user_created
 
 -- What one account has committed to a line in the period starting
 -- p_period_start, attributed as free_usage_account_shares attributes it.
+-- Without p_with_holds its open holds are left out.
 create function public.free_usage_account_committed(
   p_line public.free_usage_budget_lines,
   p_period_start date,
-  p_user_id text
+  p_user_id text,
+  p_with_holds boolean
 )
 returns bigint
 language sql
@@ -96,7 +108,8 @@ as $$
       select sum(
                case
                  when reservation.settled_at is null then
-                   case when public.free_usage_line_covers(p_line, coalesce(reservation.provider, 'unknown'))
+                   case when p_with_holds
+                         and public.free_usage_line_covers(p_line, coalesce(reservation.provider, 'unknown'))
                         then reservation.reserved_microusd else 0 end
                  else
                    (case when public.free_usage_line_covers(p_line, coalesce(reservation.provider, 'unknown'))
@@ -125,16 +138,17 @@ as $$
   )::bigint;
 $$;
 
-revoke all on function public.free_usage_account_committed(public.free_usage_budget_lines, date, text) from public;
+revoke all on function public.free_usage_account_committed(public.free_usage_budget_lines, date, text, boolean) from public;
 
-comment on function public.free_usage_account_committed(public.free_usage_budget_lines, date, text) is
-  'What one account has committed to a Free budget line in one period: open holds, settled and absorbed spend, and spend with no reservation.';
+comment on function public.free_usage_account_committed(public.free_usage_budget_lines, date, text, boolean) is
+  'What one account has committed to a Free budget line in one period: open holds when asked for, settled and absorbed spend, and spend with no reservation.';
 
 -- 0462's body, with the account's own room on each line: all the line has left,
 -- or, on a line with a reserve, the open part of it, or what is left of the
 -- account's share when that is more. The account's use is read only once the
--- open part no longer covers a full share.
-create or replace function public.free_usage_class_room(p_class text, p_provider text)
+-- open part no longer covers a full share. Without p_with_holds every open hold
+-- is left out, the account's own too: the room there is once they are released.
+create function public.free_usage_class_room_now(p_class text, p_provider text, p_with_holds boolean)
 returns table(room_microusd bigint, binding_line text, binding_reset_at timestamptz)
 language sql
 stable
@@ -153,7 +167,8 @@ as $$
     select lines.line,
            lines.start_day,
            limits.line_limit,
-           coalesce(counter.held_microusd, 0) + coalesce(counter.spent_microusd, 0) as committed
+           case when p_with_holds then coalesce(counter.held_microusd, 0) else 0 end
+             + coalesce(counter.spent_microusd, 0) as committed
       from lines
       cross join lateral (
         select public.free_usage_line_limit(
@@ -179,7 +194,7 @@ as $$
                opened.open_room,
                (opened.line).per_active_account_microusd
                  - public.free_usage_account_committed(
-                     opened.line, opened.start_day, public.current_app_user_id()))
+                     opened.line, opened.start_day, public.current_app_user_id(), p_with_holds))
            end))::bigint,
          (opened.line).id,
          public.free_usage_period_end((opened.line).period, opened.start_day)
@@ -188,7 +203,35 @@ as $$
    limit 1;
 $$;
 
+revoke all on function public.free_usage_class_room_now(text, text, boolean) from public;
+
+create or replace function public.free_usage_class_room(p_class text, p_provider text)
+returns table(room_microusd bigint, binding_line text, binding_reset_at timestamptz)
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select * from public.free_usage_class_room_now(p_class, p_provider, true);
+$$;
+
 revoke all on function public.free_usage_class_room(text, text) from public;
+
+create function public.free_usage_room_after_holds(p_class text, p_provider text)
+returns bigint
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select room_microusd from public.free_usage_class_room_now(p_class, p_provider, false);
+$$;
+
+revoke all on function public.free_usage_room_after_holds(text, text) from public;
+grant execute on function public.free_usage_room_after_holds(text, text) to app_rls;
+
+comment on function public.free_usage_room_after_holds(text, text) is
+  'What the session''s account could still take from this class now were every open hold released. A refused turn that fits it met a busy line, not a spent one. Null when no line covers the provider.';
 
 -- free_usage_admit's body (0462), with the counter lock as an argument. A line
 -- that has no room for the account refuses before any lock is taken. With
@@ -491,8 +534,9 @@ comment on function public.free_usage_reserve(text, text, text, text, text, text
   'Admits one metered Free turn and inserts its hold in one statement, so the shared counters are locked only for that statement and the commit.';
 
 -- 0462's body, except that a refusal at the account's own share is not a trip
--- of the line, and that it takes the counter lock itself: its caller may now
--- have decided without it. A state already recorded returns before the lock, so
+-- of the line, nor is one while the line has a full hold's room once its open
+-- holds are released, and that it takes the counter lock itself: its caller may
+-- now have decided without it. A state already recorded returns before the lock, so
 -- refusals repeated while the line is closed never queue.
 create or replace function public.free_usage_record_stop(p_class text, p_provider text)
 returns void
@@ -525,6 +569,10 @@ begin
     if v_room.room_microusd < v_limit - v_counter.held_microusd - v_counter.spent_microusd then
       return;
     end if;
+    if v_counter.held_microusd > 0
+      and v_limit - v_counter.spent_microusd >= public.free_usage_hold_cap(p_class, p_provider) then
+      return;
+    end if;
     if exists (
       select 1 from public.free_usage_budget_alerts alert
        where alert.line_id = v_line.id
@@ -545,6 +593,78 @@ $$;
 revoke all on function public.free_usage_record_stop(text, text) from public;
 
 comment on function public.free_usage_record_stop(text, text) is
-  'Records the 100% alert of the line that refused a Free request for want of room, so a stop that trips below 100% is still paged. A refusal at the account''s own share records nothing.';
+  'Records the 100% alert of the line that refused a Free request for want of room, so a stop that trips below 100% is still paged. A refusal at the account''s own share, or while open holds fill the line, records nothing.';
+
+-- 0462's body, except that the line trips on what is spent, not on open holds.
+create or replace function public.free_usage_apply_to_lines(
+  p_class text,
+  p_provider text,
+  p_at timestamptz,
+  p_held_delta bigint,
+  p_spent_delta bigint
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_line public.free_usage_budget_lines%rowtype;
+  v_counter public.free_usage_budget_counters%rowtype;
+  v_limit bigint;
+  v_threshold integer;
+  v_thresholds integer[];
+begin
+  if p_held_delta = 0 and p_spent_delta = 0 then
+    return;
+  end if;
+  select alert_thresholds_pct into v_thresholds from public.free_usage_controls where id;
+  for v_line in
+    select * from public.free_usage_budget_lines line
+     where line.funding_class = p_class and line.active
+     order by line.id
+  loop
+    if not public.free_usage_line_covers(v_line, p_provider) then
+      continue;
+    end if;
+    update public.free_usage_budget_counters counter
+       set held_microusd = greatest(0, counter.held_microusd + p_held_delta),
+           spent_microusd = greatest(0, counter.spent_microusd + p_spent_delta),
+           updated_at = now()
+     where counter.line_id = v_line.id
+       and counter.period_start = public.free_usage_period_start(v_line.period, p_at)
+    returning * into v_counter;
+    if not found then
+      continue;
+    end if;
+    v_limit := public.free_usage_line_limit(v_line, v_counter.period_start, null);
+    if v_limit <= 0 then
+      continue;
+    end if;
+    for v_threshold in
+      select t from unnest(coalesce(v_thresholds, '{}'::integer[])) t
+       where t > v_counter.alerted_pct
+         and t < 100
+         and (v_counter.held_microusd + v_counter.spent_microusd) * 100
+             >= v_limit::numeric * t
+       order by t
+    loop
+      insert into public.free_usage_budget_alerts
+        (line_id, period_start, threshold_pct, committed_microusd, limit_microusd)
+      values (v_line.id, v_counter.period_start, v_threshold,
+              v_counter.held_microusd + v_counter.spent_microusd, v_limit)
+      on conflict do nothing;
+      update public.free_usage_budget_counters
+         set alerted_pct = v_threshold
+       where line_id = v_counter.line_id and period_start = v_counter.period_start;
+    end loop;
+    if v_counter.spent_microusd >= v_limit then
+      perform public.free_usage_record_trip(v_line, v_counter, v_limit);
+    end if;
+  end loop;
+end;
+$$;
+
+revoke all on function public.free_usage_apply_to_lines(text, text, timestamptz, bigint, bigint) from public;
 
 commit;

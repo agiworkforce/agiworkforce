@@ -109,6 +109,8 @@ export class ManagedUsageRequestError extends Error {
    * tell a spent personal allowance from shared Free capacity being used up.
    */
   freeReason: FreeUsageRefusalReason | null = null;
+  /** Set when the refusal is a wait of seconds, not a limit: when to try again, sent as `retry_at`. */
+  retryAt: string | null = null;
 
   constructor(
     message: string,
@@ -441,6 +443,7 @@ export function managedUsageRefusalFor(
   worded.limitContext = error.limitContext;
   worded.usageCredits = error.usageCredits;
   worded.freeReason = error.freeReason;
+  worded.retryAt = error.retryAt;
   return { error: worded, recovery: offer.recovery };
 }
 
@@ -452,9 +455,11 @@ export function createManagedUsageErrorBody(
   return {
     error: {
       message: error.message,
-      type,
+      // A quota type tells a client that waiting does not help, so a short wait never carries it.
+      type: error.retryAt ? 'rate_limit_error' : type,
       code: error.code,
       contract_version: error.contractVersion,
+      ...(error.retryAt ? { retry_at: error.retryAt } : {}),
       ...(error.limitContext?.resetsAt ? { resets_at: error.limitContext.resetsAt } : {}),
       ...(error.limitContext?.alternativeModel
         ? { alternative_model: error.limitContext.alternativeModel }
