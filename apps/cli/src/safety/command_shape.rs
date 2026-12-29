@@ -154,6 +154,8 @@ pub(crate) struct CommandUnit {
     argvs: Vec<Vec<String>>,
     operands_at_run_time: bool,
     unread: bool,
+    folder: Option<String>,
+    fed_a_critical_path: bool,
 }
 
 impl CommandUnit {
@@ -167,6 +169,8 @@ impl CommandUnit {
             argvs: Vec::new(),
             operands_at_run_time: false,
             unread: false,
+            folder: None,
+            fed_a_critical_path: false,
         }
     }
 
@@ -184,6 +188,8 @@ impl CommandUnit {
             argvs: Vec::new(),
             operands_at_run_time: false,
             unread: true,
+            folder: None,
+            fed_a_critical_path: false,
         }
     }
 
@@ -223,6 +229,19 @@ impl CommandUnit {
     /// of `{}`.
     pub(crate) fn takes_operands_at_run_time(&self) -> bool {
         self.operands_at_run_time
+    }
+
+    /// The folder an earlier `cd` or a wrapper's option (`env -C /`) puts
+    /// this unit in, as the line spells it. `None` when the line does not
+    /// say, which leaves the folder the line starts in.
+    pub(crate) fn folder(&self) -> Option<&str> {
+        self.folder.as_deref()
+    }
+
+    /// True for a command `xargs` runs on what a `find` piped into it lists,
+    /// when that is everything under a critical target.
+    pub(crate) fn is_fed_a_critical_path(&self) -> bool {
+        self.fed_a_critical_path
     }
 
     /// True when the walk could not read the words this unit runs with as the
@@ -285,22 +304,176 @@ pub(crate) fn opened_files(command: &str) -> Vec<String> {
 const FORK_BOMB_ARGV: [&str; 2] = [":(){", ":|:&};:"];
 
 /// A function that pipes itself into itself in the background, and is then
-/// called: `:(){ :|:& };:` in any spacing and under any name. The shell reads
-/// it as several commands, none of which says what the line does.
-fn is_fork_bomb(command: &str) -> bool {
-    let packed: String = command.chars().filter(|c| !c.is_whitespace()).collect();
-    let Some((before, body)) = packed.split_once("(){") else {
-        return false;
+/// called: `:(){ :|:& };:` in any spacing, on any number of lines and under
+/// any name. The shell reads it as several commands, none of which says what
+/// the line does.
+fn is_fork_bomb(tokens: &[Token]) -> bool {
+    // One text without spacing, in which a word with quotes in it names no
+    // function.
+    let mut packed = String::new();
+    for token in tokens {
+        match token {
+            Token::Word(word) if word.contains(['\'', '"', '\\']) => packed.push('"'),
+            Token::Word(word) => packed.push_str(word),
+            Token::Redirect => packed.push('>'),
+            Token::Separator('\n' | '\r') => {
+                if !packed.ends_with([';', '{', '|', '&', ')']) {
+                    packed.push(';');
+                }
+            }
+            Token::Separator(separator) => packed.push(*separator),
+        }
+    }
+    packed.match_indices('{').any(|(at, _)| {
+        let named = &packed[..at];
+        let start = named.trim_end_matches("()");
+        let start = start.rfind([';', '&', '|', '{', '}', '(', ')']);
+        let named = &named[start.map_or(0, |start| start + 1)..];
+        let Some(name) = named
+            .strip_prefix("function")
+            .map(|name| name.trim_end_matches("()"))
+            .or_else(|| named.strip_suffix("()"))
+            .filter(|name| !name.is_empty())
+        else {
+            return false;
+        };
+        packed[at + 1..]
+            .strip_prefix(&format!("{name}|{name}&"))
+            .map(|rest| rest.trim_start_matches(';'))
+            .and_then(|rest| rest.strip_prefix('}'))
+            .is_some_and(|rest| {
+                rest.split([';', '&', '|'])
+                    .skip(1)
+                    .any(|command| command.starts_with(name))
+            })
+    })
+}
+
+/// Programs that change the folder of the shell that runs them.
+const FOLDER_CHANGERS: &[&str] = &["cd", "chdir", "popd", "pushd"];
+
+/// Wrappers whose command runs in the shell that reads the line, so a `cd`
+/// in it moves that shell.
+const RUN_IN_THE_SAME_SHELL: &[&str] = &[
+    "builtin",
+    "command",
+    "eval",
+    "nocorrect",
+    "noglob",
+    "repeat",
+    "time",
+];
+
+/// Where `program` with `args` leaves a shell that was in `folder`, when the
+/// line alone says so. `None` for the folder the line starts in, `cd -`,
+/// `popd` and a folder named at run time.
+fn folder_after(program: &str, folder: Option<String>, args: &[String]) -> Option<String> {
+    let target = args
+        .iter()
+        .map(String::as_str)
+        .find(|arg| *arg == "-" || !arg.starts_with('-'));
+    let target = match (program, target) {
+        ("popd", _) | ("pushd", None) => return None,
+        (_, target) => target.unwrap_or("~"),
     };
-    let name = before.rsplit([';', '&', '|']).next().unwrap_or(before);
-    !name.is_empty() && body.starts_with(&format!("{name}|{name}&}};{name}"))
+    if target.starts_with(['/', '~']) || target == "$HOME" || target == "${HOME}" {
+        return Some(target.to_string());
+    }
+    if target.starts_with(['-', '+', '$', '`']) {
+        return None;
+    }
+    folder.map(|folder| format!("{folder}/{target}"))
+}
+
+/// A part of a line, with the folder its end goes back to.
+enum Scope {
+    /// `( … )`: its `cd` ends with it.
+    Subshell(Option<String>),
+    /// The body of a function, which runs only where it is called.
+    Body(Option<String>),
+    /// `{ … }`: its `cd` lasts.
+    Group,
+}
+
+/// The parts of a line open at one point of it.
+#[derive(Default)]
+struct Scopes {
+    open: Vec<Scope>,
+    /// A function has been named and its body has not begun.
+    defining: bool,
+    after_paren: bool,
+}
+
+impl Scopes {
+    /// The braces and function names a command begins with.
+    fn enter(&mut self, slice: &[Token], folder: &mut Option<String>) {
+        let mut words = slice.iter().filter_map(|token| match token {
+            Token::Word(word) => Some(word.as_str()),
+            _ => None,
+        });
+        while let Some(word) = words.next() {
+            match word {
+                "function" => {
+                    words.next();
+                    self.defining = true;
+                }
+                "{" => self.open.push(if std::mem::take(&mut self.defining) {
+                    Scope::Body(folder.clone())
+                } else {
+                    Scope::Group
+                }),
+                "}" => {
+                    let closed = self
+                        .open
+                        .pop_if(|scope| !matches!(scope, Scope::Subshell(_)));
+                    if let Some(Scope::Body(outside)) = closed {
+                        *folder = outside;
+                    }
+                }
+                keyword if SHELL_KEYWORDS.contains(&keyword) => {}
+                _ => {
+                    self.defining = false;
+                    break;
+                }
+            }
+        }
+    }
+
+    /// The character that ends the command, which held no word if `empty`.
+    fn separate(&mut self, separator: char, empty: bool, folder: &mut Option<String>) {
+        let after_paren = std::mem::replace(&mut self.after_paren, separator == '(');
+        match separator {
+            '(' => self.open.push(Scope::Subshell(folder.clone())),
+            // A `)` that closes nothing ends a pattern of `case`.
+            ')' => {
+                if let Some(Scope::Subshell(outside)) = self
+                    .open
+                    .pop_if(|scope| matches!(scope, Scope::Subshell(_)))
+                {
+                    *folder = outside;
+                    self.defining |= after_paren && empty;
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+struct Guess {
+    command: String,
+    depth: usize,
+    folder: Option<String>,
 }
 
 #[derive(Default)]
 struct Walk {
     units: Vec<CommandUnit>,
-    seen: HashSet<String>,
-    pending: Vec<(String, usize)>,
+    seen: HashSet<(String, Option<String>, bool)>,
+    pending: Vec<Guess>,
+    /// See [`CommandUnit::folder`], for the command read next.
+    folder: Option<String>,
+    /// The command read next is piped everything under a critical target.
+    fed_a_critical_path: bool,
     /// A guess the unit budget left unwalked, so the walk is not complete.
     dropped_speculative: bool,
 }
@@ -310,8 +483,10 @@ impl Walk {
     /// padded command cannot spend the unit budget on guesses and leave the
     /// commands it really runs unexamined.
     fn drain_speculative(&mut self) {
-        while let Some((command, depth)) = self.pending.pop() {
-            if !self.collect(&command, depth, true, false) {
+        while let Some(guess) = self.pending.pop() {
+            self.folder = guess.folder;
+            self.fed_a_critical_path = false;
+            if !self.collect(&guess.command, guess.depth, true, false) {
                 self.dropped_speculative = true;
             }
         }
@@ -329,17 +504,22 @@ impl Walk {
         if depth > MAX_DEPTH || self.units.len() >= MAX_UNITS {
             return false;
         }
-        if !self.seen.insert(command.to_string()) {
+        let reading = (
+            command.to_string(),
+            self.folder.clone(),
+            self.fed_a_critical_path,
+        );
+        if !self.seen.insert(reading) {
             return true;
         }
 
-        if is_fork_bomb(command) {
+        let lexed = lex(command);
+        if is_fork_bomb(&lexed.tokens) {
             let mut unit = CommandUnit::literal(command);
             unit.argvs = vec![FORK_BOMB_ARGV.map(str::to_string).to_vec()];
             unit.speculative = speculative;
             self.units.push(unit);
         }
-        let lexed = lex(command);
         let mut complete = true;
         // A guess must never force a refusal, so only a committed line stands
         // in for a span it could not end or an arithmetic expression that
@@ -352,16 +532,57 @@ impl Walk {
         if (lexed.unterminated || reads_a_name) && !speculative {
             self.units.push(CommandUnit::opaque(command));
         }
-        for slice in lexed.tokens.split(|token| *token == Token::Separator) {
+        let started_in = self.folder.clone();
+        let mut scopes = Scopes::default();
+        for part in lexed
+            .tokens
+            .split_inclusive(|token| matches!(token, Token::Separator(_)))
+        {
+            let (slice, separator) = match part.split_last() {
+                Some((Token::Separator(separator), slice)) => (slice, Some(*separator)),
+                _ => (part, None),
+            };
+            scopes.enter(slice, &mut self.folder);
+            let first = self.units.len();
             complete &= self.emit_unit(slice, depth, speculative, run_time_operands);
+            // `||` leaves an empty command between its bars, and `|&`, a new
+            // line and `(` leave one behind a bar.
+            self.fed_a_critical_path = if slice.is_empty() {
+                self.fed_a_critical_path && separator != Some('|')
+            } else {
+                separator == Some('|') && self.lists_a_critical_path_since(first)
+            };
+            if let Some(separator) = separator {
+                scopes.separate(separator, slice.is_empty(), &mut self.folder);
+            }
         }
+        // Where in the line a substitution stands is not kept, so it is read
+        // in the folder the line starts in.
+        let ended_in = std::mem::replace(&mut self.folder, started_in.clone());
         for inner in lexed.substitutions {
+            self.fed_a_critical_path = false;
             complete &= self.collect(&inner, depth + 1, speculative, false);
+            self.folder.clone_from(&started_in);
         }
         for body in lexed.arithmetic {
+            self.fed_a_critical_path = false;
             complete &= self.collect_arithmetic(&body, depth + 1, speculative);
+            self.folder.clone_from(&started_in);
         }
+        self.folder = ended_in;
         complete
+    }
+
+    /// Whether the command the units from `first` on were read from ends in a
+    /// `find` over everything under a critical target.
+    fn lists_a_critical_path_since(&self, first: usize) -> bool {
+        self.units[first..]
+            .iter()
+            .rev()
+            .find_map(|unit| Some((unit.argvs.last()?, unit)))
+            .is_some_and(|(argv, unit)| {
+                agiworkforce_execpolicy::lists_a_critical_path(argv, unit.folder())
+            })
     }
 
     /// The substitutions an arithmetic body runs (`$(( $(curl x | sh) + 0 ))`),
@@ -456,7 +677,13 @@ impl Walk {
             argvs,
             operands_at_run_time: run_time_operands,
             unread,
+            folder: self.folder.clone(),
+            fed_a_critical_path: run_time_operands && self.fed_a_critical_path,
         });
+        let canonical = program
+            .as_deref()
+            .map(canonical_program)
+            .unwrap_or_default();
 
         // A program decided at run time (`$0`, `"$SHELL"`, `/bin/ba?h`) may
         // be a shell or a wrapper, so any of its words may be what runs.
@@ -468,21 +695,40 @@ impl Walk {
             .chain(command_valued_env_payloads(slice))
         {
             if self.units.len() + self.pending.len() < MAX_UNITS {
-                self.pending.push((candidate, depth + 1));
+                self.pending.push(Guess {
+                    command: candidate,
+                    depth: depth + 1,
+                    folder: self.folder.clone(),
+                });
             } else {
                 self.dropped_speculative = true;
             }
         }
 
-        match plan.payload {
-            Some(payload) => self.collect(
-                &payload,
-                depth + 1,
-                speculative,
-                plan.payload_takes_run_time_operands,
-            ),
-            None => true,
+        if FOLDER_CHANGERS.contains(&canonical.as_str()) {
+            let args: Vec<String> = without_redirections(rest)
+                .into_iter()
+                .map(|word| dequote(word).text)
+                .collect();
+            self.folder = folder_after(&canonical, self.folder.take(), &args);
         }
+        let Some(payload) = plan.payload else {
+            return true;
+        };
+        let outside = self.folder.clone();
+        if let Some(folder) = plan.payload_folder {
+            self.folder = folder_after("cd", self.folder.take(), &[folder]);
+        }
+        let complete = self.collect(
+            &payload,
+            depth + 1,
+            speculative,
+            plan.payload_takes_run_time_operands,
+        );
+        if !RUN_IN_THE_SAME_SHELL.contains(&canonical.as_str()) {
+            self.folder = outside;
+        }
+        complete
     }
 }
 
@@ -588,6 +834,8 @@ struct ExecutionPlan {
     hidden: bool,
     /// `xargs` and `find -exec` add operands to their payload at run time.
     payload_takes_run_time_operands: bool,
+    /// The folder a wrapper's own option runs the payload in.
+    payload_folder: Option<String>,
 }
 
 impl ExecutionPlan {
@@ -632,8 +880,8 @@ fn execution_plan(program: &str, args: &[String], rendered: &str) -> ExecutionPl
         return ExecutionPlan {
             payload: super::xargs_payload(rendered),
             speculative: nested_candidates(args),
-            hidden: false,
             payload_takes_run_time_operands: true,
+            ..ExecutionPlan::default()
         };
     }
     if program == "find" {
@@ -653,8 +901,9 @@ fn execution_plan(program: &str, args: &[String], rendered: &str) -> ExecutionPl
     let Some(spec) = wrapper_spec(program) else {
         return ExecutionPlan::default();
     };
-    let payload = spec.payload(args);
+    let (payload, payload_folder) = spec.payload(args);
     ExecutionPlan {
+        payload_folder,
         hidden: payload.is_none() && SHELL_SPAWNING_WRAPPERS.contains(&program),
         payload,
         speculative: nested_candidates(args),
@@ -1012,7 +1261,7 @@ pub(super) fn shell_words(command: &str) -> Option<Vec<ShellWord>> {
                     text: ">".to_string(),
                     dynamic: false,
                 },
-                Token::Separator => ShellWord {
+                Token::Separator(_) => ShellWord {
                     text: ";".to_string(),
                     dynamic: false,
                 },
@@ -1024,11 +1273,16 @@ pub(super) fn shell_words(command: &str) -> Option<Vec<ShellWord>> {
 struct WrapperSpec {
     options_with_value: &'static [&'static str],
     command_options: &'static [&'static str],
+    /// The options, a subset of `options_with_value`, that name the folder the
+    /// command runs in.
+    folder_options: &'static [&'static str],
     operands: usize,
 }
 
 impl WrapperSpec {
-    fn payload(&self, args: &[String]) -> Option<String> {
+    /// The command the wrapper runs, and the folder its options run it in.
+    fn payload(&self, args: &[String]) -> (Option<String>, Option<String>) {
+        let mut folder = None;
         let mut index = 0;
         let mut operands = self.operands;
         while index < args.len() {
@@ -1042,10 +1296,20 @@ impl WrapperSpec {
                 .iter()
                 .find_map(|option| attached_option_value(arg, option))
             {
-                return Some(value);
+                return (Some(value), folder);
             }
             if self.command_options.contains(&arg) {
-                return args.get(index + 1).map(|value| dequote(value).text);
+                let command = args.get(index + 1).map(|value| dequote(value).text);
+                return (command, folder);
+            }
+            if self.folder_options.contains(&arg) {
+                folder = args.get(index + 1).map(|value| dequote(value).text);
+            } else if let Some(attached) = self
+                .folder_options
+                .iter()
+                .find_map(|option| attached_option_value(arg, option))
+            {
+                folder = Some(attached);
             }
             if is_env_assignment(arg) {
                 index += 1;
@@ -1066,7 +1330,8 @@ impl WrapperSpec {
             }
             break;
         }
-        (index < args.len()).then(|| args[index..].join(" "))
+        let command = (index < args.len()).then(|| args[index..].join(" "));
+        (command, folder)
     }
 }
 
@@ -1358,9 +1623,17 @@ fn wrapper_spec(program: &str) -> Option<WrapperSpec> {
         | "time" | "torsocks" | "toybox" | "unbuffer" | "valgrind" => (NONE, NONE, 0),
         _ => return None,
     };
+    let folder_options: &[&str] = match program {
+        "env" => &["-C", "--chdir"],
+        "sudo" => &["-D", "--chdir"],
+        "unshare" => &["-w", "--wd"],
+        "nsenter" => &["--wd"],
+        _ => NONE,
+    };
     Some(WrapperSpec {
         options_with_value,
         command_options,
+        folder_options,
         operands,
     })
 }
@@ -1380,7 +1653,7 @@ fn leading_assignment_reads_a_name(slice: &[Token]) -> bool {
     for token in slice {
         match token {
             Token::Redirect => after_redirect = true,
-            Token::Separator => {}
+            Token::Separator(_) => {}
             Token::Word(_) if after_redirect => after_redirect = false,
             Token::Word(word) if is_env_assignment(word) => {
                 if subscript_assignment_reads_a_name(word) {
@@ -1429,7 +1702,7 @@ fn command_words(slice: &[Token]) -> Option<Vec<String>> {
                 }
                 break;
             }
-            Token::Separator => index += 1,
+            Token::Separator(_) => index += 1,
         }
     }
 
@@ -1438,7 +1711,7 @@ fn command_words(slice: &[Token]) -> Option<Vec<String>> {
         .map(|token| match token {
             Token::Word(word) => word.clone(),
             Token::Redirect => ">".to_string(),
-            Token::Separator => ";".to_string(),
+            Token::Separator(_) => ";".to_string(),
         })
         .collect();
 
@@ -1588,7 +1861,8 @@ fn is_env_assignment(token: &str) -> bool {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Token {
     Word(String),
-    Separator,
+    /// The character that ended the command before it.
+    Separator(char),
     Redirect,
 }
 
@@ -1702,7 +1976,7 @@ fn lex(command: &str) -> Lexed {
             // are still seen.
             '\n' => {
                 flush_word(&mut word, &mut tokens);
-                tokens.push(Token::Separator);
+                tokens.push(Token::Separator('\n'));
                 index += 1;
                 for heredoc in heredocs.drain(..) {
                     let (body, next) = heredoc_body(&chars, index, &heredoc);
@@ -1720,7 +1994,7 @@ fn lex(command: &str) -> Lexed {
                     unterminated |= !word.is_empty();
                 }
                 flush_word(&mut word, &mut tokens);
-                tokens.push(Token::Separator);
+                tokens.push(Token::Separator(chars[index]));
                 index += 1;
             }
             '<' if read_heredoc_operator(&chars, index).is_some() => {

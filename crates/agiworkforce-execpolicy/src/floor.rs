@@ -30,7 +30,7 @@ pub fn never_run_policy() -> Policy {
 /// spelling: `rm` with a recursive flag in any cluster or order (`-r`, `-rf`,
 /// `-fr`, `-r -f`, `-Rf`, `--recursive`), with or without `--` and with or
 /// without force, against a [critical target](is_critical_target);
-/// `find` deleting everything under one; `dd` writing to a device
+/// `find` deleting everything under one, with `-delete` or through `rm`; `dd` writing to a device
 /// (`of=/dev/...`); or `mkfs.*`/`mkfs -t` on a device. The program is matched by its base name, case folded and without
 /// `.exe`.
 ///
@@ -38,6 +38,12 @@ pub fn never_run_policy() -> Policy {
 /// target decided at run time (`rm -rf "$DIR"`) or a spelling no reader
 /// resolves to this argv is not seen.
 pub fn is_never_run(argv: &[String]) -> bool {
+    is_never_run_in(argv, None)
+}
+
+/// [`is_never_run`] for a command that runs in `folder`, when that is known:
+/// in `/`, `rm -rf usr` is `rm -rf /usr`.
+pub fn is_never_run_in(argv: &[String], folder: Option<&str>) -> bool {
     let Some((program, args)) = argv.split_first() else {
         return false;
     };
@@ -53,8 +59,8 @@ pub fn is_never_run(argv: &[String]) -> bool {
         return true;
     }
     match name.as_str() {
-        "rm" => rm_removes_a_critical_path(args),
-        "find" => find_empties_a_critical_path(args),
+        "rm" => rm_removes_a_critical_path(args, folder),
+        "find" => read_find(args, folder).is_some_and(|find| find.critical && find.deletes),
         "dd" => args
             .iter()
             .any(|arg| arg.strip_prefix("of=").is_some_and(is_device)),
@@ -86,7 +92,7 @@ fn is_mkfs(name: &str) -> bool {
 /// prefix of a long option (`--rec`, `--force`).
 /// Force is not required: the agent's commands get no terminal to answer
 /// `rm`'s questions, so `rm -r ~` deletes as much as `rm -rf ~`.
-fn rm_removes_a_critical_path(args: &[String]) -> bool {
+fn rm_removes_a_critical_path(args: &[String], folder: Option<&str>) -> bool {
     let mut recursive = false;
     let mut operands = Vec::new();
     let mut options_ended = false;
@@ -112,23 +118,45 @@ fn rm_removes_a_critical_path(args: &[String]) -> bool {
         }
         operands.push(arg.as_str());
     }
-    recursive && operands.into_iter().any(is_critical_target)
+    recursive
+        && operands
+            .into_iter()
+            .any(|operand| named_paths(operand, folder).any(|path| is_critical_target(&path)))
+}
+
+/// The options `find` takes before its start points, alone or run together.
+const FIND_LEADING_OPTIONS: &str = "HLPEXDOdfsx-0123456789";
+
+/// What a `find` that keeps nothing back does.
+struct FindReading {
+    /// It starts at a critical target.
+    critical: bool,
+    deletes: bool,
 }
 
 /// `find ~ -delete` removes what `rm -rf ~` does. Only a search that keeps
-/// nothing back counts: any other test (`-name`, `-mtime`, `-empty`) picks
+/// nothing back is read: any other test (`-name`, `-mtime`, `-empty`) picks
 /// what goes, and is left to the approval prompt. `/tmp` is emptied this way
 /// every day.
-fn find_empties_a_critical_path(args: &[String]) -> bool {
+fn read_find(args: &[String], folder: Option<&str>) -> Option<FindReading> {
     let mut words = args
         .iter()
         .map(String::as_str)
-        .skip_while(|word| word.starts_with('-') && *word != "-delete")
+        .skip_while(|word| {
+            word.starts_with('-') && word.chars().all(|c| FIND_LEADING_OPTIONS.contains(c))
+        })
         .peekable();
-    let mut critical = false;
+    let mut starts = Vec::new();
     while let Some(start) = words.next_if(|word| !word.starts_with(['-', '(', '!'])) {
-        critical |= is_critical_target(start) && start.trim_end_matches('/') != "/tmp";
+        starts.push(start);
     }
+    if starts.is_empty() {
+        starts.push(".");
+    }
+    let critical = starts
+        .into_iter()
+        .flat_map(|start| named_paths(start, folder))
+        .any(|path| is_critical_target(&path) && !is_shared_temporary_folder(&path));
     let mut deletes = false;
     while let Some(word) = words.next() {
         match word {
@@ -141,10 +169,116 @@ fn find_empties_a_critical_path(args: &[String]) -> bool {
                 if words
                     .next()
                     .is_some_and(|kind| matches!(kind, "f" | "d" | "f,d")) => {}
-            _ => return false,
+            "-exec" | "-execdir" => {
+                let command: Vec<&str> = words
+                    .by_ref()
+                    .take_while(|word| !matches!(*word, ";" | "+"))
+                    .collect();
+                if !removes_what_is_found(&command) {
+                    return None;
+                }
+                deletes = true;
+            }
+            _ => return None,
         }
     }
-    critical && deletes
+    Some(FindReading { critical, deletes })
+}
+
+/// True for a `find` run in `folder` that hands on everything under a
+/// critical target, so a program that removes what it is handed (`find / |
+/// xargs rm -rf`) empties it.
+pub fn lists_a_critical_path(argv: &[String], folder: Option<&str>) -> bool {
+    argv.split_first().is_some_and(|(program, args)| {
+        base_name(program) == "find" && read_find(args, folder).is_some_and(|find| find.critical)
+    })
+}
+
+/// The programs whose `find -exec` hands each path on to the program after
+/// them.
+const FIND_EXEC_PREFIXES: &[&str] = &["sudo", "doas"];
+
+/// `rm` handed the path `find` found. It needs no `-r`: `find` hands it every
+/// file in turn.
+fn removes_what_is_found(command: &[&str]) -> bool {
+    let command = match command.split_first() {
+        Some((first, rest)) if FIND_EXEC_PREFIXES.contains(first) => rest,
+        _ => command,
+    };
+    command
+        .split_first()
+        .is_some_and(|(program, args)| base_name(program) == "rm" && args.contains(&"{}"))
+}
+
+/// The paths `operand` names for a command that runs in `folder`: one for
+/// each alternative of a brace list, and a relative one joined to the folder.
+fn named_paths(operand: &str, folder: Option<&str>) -> impl Iterator<Item = String> {
+    let folder = folder.map(str::to_string);
+    brace_alternatives(operand)
+        .into_iter()
+        .map(move |path| match &folder {
+            Some(folder) if !path.starts_with(['/', '~', '$']) => format!("{folder}/{path}"),
+            _ => path,
+        })
+}
+
+const MAX_BRACE_ALTERNATIVES: usize = 64;
+const MAX_BRACE_WORD: usize = 1024;
+
+/// The words a shell makes of `word`: `/{usr,etc}` is `/usr` and `/etc`.
+fn brace_alternatives(word: &str) -> Vec<String> {
+    let mut whole = Vec::new();
+    let mut unread = vec![word.to_string()];
+    while let Some(word) = unread.pop() {
+        match first_brace_list(&word) {
+            Some(parts)
+                if whole.len() + unread.len() + parts.len() <= MAX_BRACE_ALTERNATIVES
+                    && word.len() <= MAX_BRACE_WORD =>
+            {
+                unread.extend(parts);
+            }
+            _ => whole.push(word),
+        }
+    }
+    whole
+}
+
+/// `word` once for each part of its first brace list; `None` when it has
+/// none. `${NAME}` and `{}` are no lists.
+fn first_brace_list(word: &str) -> Option<Vec<String>> {
+    word.match_indices('{')
+        .filter(|(open, _)| !word[..*open].ends_with('$'))
+        .find_map(|(open, _)| {
+            let mut depth = 0usize;
+            let mut start = open + 1;
+            let mut parts = Vec::new();
+            for (offset, character) in word[open + 1..].char_indices() {
+                let at = open + 1 + offset;
+                match character {
+                    '{' => depth += 1,
+                    '}' if depth > 0 => depth -= 1,
+                    ',' if depth == 0 => {
+                        parts.push(&word[start..at]);
+                        start = at + 1;
+                    }
+                    '}' => {
+                        if parts.is_empty() {
+                            return None;
+                        }
+                        parts.push(&word[start..at]);
+                        let (before, after) = (&word[..open], &word[at + 1..]);
+                        return Some(
+                            parts
+                                .into_iter()
+                                .map(|part| format!("{before}{part}{after}"))
+                                .collect(),
+                        );
+                    }
+                    _ => {}
+                }
+            }
+            None
+        })
 }
 
 /// The parents of home directories: `/Users` on macOS, `/home` elsewhere.
@@ -161,13 +295,7 @@ const HOME_PARENTS: &[&str] = &["users", "home"];
 /// Home parents are compared case folded, as macOS's filesystem compares them.
 pub fn is_critical_target(operand: &str) -> bool {
     if let Some(rest) = operand.strip_prefix('/') {
-        let mut components = normalized_components(rest);
-        if let [private, "var" | "etc" | "tmp", ..] = components.as_slice()
-            && private.eq_ignore_ascii_case("private")
-        {
-            components.remove(0);
-        }
-        return match components.as_slice() {
+        return match system_components(rest).as_slice() {
             [] | [_] | ["root", "*"] | ["var", "root"] | ["var", "root", "*"] => true,
             [parent, _] | [parent, _, "*"] => is_home_parent(parent),
             _ => false,
@@ -186,6 +314,23 @@ pub fn is_critical_target(operand: &str) -> bool {
         let components = normalized_components(rest);
         components.is_empty() || components == ["*"]
     })
+}
+
+/// The components of an absolute path given without its first `/`, by the
+/// name every system has for it: macOS's `/private/etc` is `/etc`.
+fn system_components(rest: &str) -> Vec<&str> {
+    let mut components = normalized_components(rest);
+    if let [private, "var" | "etc" | "tmp", ..] = components.as_slice()
+        && private.eq_ignore_ascii_case("private")
+    {
+        components.remove(0);
+    }
+    components
+}
+
+fn is_shared_temporary_folder(path: &str) -> bool {
+    path.strip_prefix('/')
+        .is_some_and(|rest| system_components(rest) == ["tmp"])
 }
 
 fn is_home_parent(component: &str) -> bool {
@@ -328,6 +473,12 @@ mod tests {
             "find / -delete",
             "find -L ~ -type f -delete",
             "find . / -mindepth 1 -delete",
+            "find -LD tree / -delete",
+            "find / -exec rm -rf {} ;",
+            "find ~ -type f -exec /bin/rm {} +",
+            "find {/,/x/y} -delete",
+            "rm -rf {/a,/b}",
+            "rm -rf /{usr,{etc,x/y}}",
             "dd if=x of=/dev/shm/../sda",
             "dd if=x of=//dev/./sda",
         ] {
@@ -374,6 +525,12 @@ mod tests {
             "rm -rf /private/tmp/build",
             "rm -rf /private/build",
             "find /tmp -type f -delete",
+            "find /private/tmp -type f -delete",
+            "find / -exec grep rm {} + -delete",
+            "find ~ -name x -exec rm {} +",
+            "rm -rf /tmp/{a,b}",
+            "rm -rf ${X:-/a,/b}",
+            "rm -rf {/a",
             "find ~ -name .DS_Store -delete",
             "find ~ -type l -delete",
             "find ~/build -delete",
@@ -384,5 +541,34 @@ mod tests {
         ] {
             assert!(!is_never_run(&argv(command)), "`{command}`");
         }
+    }
+
+    #[test]
+    fn a_relative_target_is_judged_in_the_folder_the_command_runs_in() {
+        for (folder, command, never) in [
+            ("/", "rm -rf usr", true),
+            ("/", "rm -rf {usr,etc}", true),
+            ("/", "find usr -delete", true),
+            ("/", "find -type f -delete", true),
+            ("~", "rm -rf .", true),
+            ("~/proj", "rm -rf ..", true),
+            ("~/proj", "rm -rf build", false),
+            ("/tmp", "find . -delete", false),
+            ("/", "rm -rf /tmp/build", false),
+            ("/", "rm -rf $DIR", false),
+        ] {
+            assert_eq!(
+                is_never_run_in(&argv(command), Some(folder)),
+                never,
+                "`{command}` in {folder}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_word_of_many_brace_lists_is_read_within_a_bound() {
+        let word = "{a,b}".repeat(200);
+        assert!(brace_alternatives(&word).len() <= MAX_BRACE_ALTERNATIVES);
+        assert!(!is_never_run(&argv(&format!("rm -rf {word}"))));
     }
 }

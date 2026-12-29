@@ -14,8 +14,8 @@
 //! The bash tool calls [`evaluate`] and hard-blocks any `Forbidden` command.
 
 use agiworkforce_execpolicy::{
-    blocking_append_allow_prefix_rule, is_never_run, never_run_policy, Decision, Policy,
-    PolicyParser,
+    blocking_append_allow_prefix_rule, is_never_run, is_never_run_in, never_run_policy, Decision,
+    Policy, PolicyParser,
 };
 use agiworkforce_sandbox_policy::shell_line::{plain_commands, Connector, PlainCommand};
 use anyhow::{Context, Result};
@@ -929,36 +929,7 @@ impl FloorReading {
             let (units, _) = walk_command_units(&command.replace("&>>", ">").replace("&>", ">"));
             reading.read_units(policy, &units, false);
         }
-        reading.read_from_changed_folder(command, &units);
         reading
-    }
-
-    /// `cd / && rm -rf *` deletes what `rm -rf /*` does. A line that goes on
-    /// after a `)` is left alone, since a subshell's `cd` ends with it.
-    fn read_from_changed_folder(&mut self, command: &str, units: &[CommandUnit]) {
-        if command.trim_end().trim_end_matches(')').contains(')') {
-            return;
-        }
-        let mut folder: Option<String> = None;
-        for argv in units.iter().filter_map(|unit| unit.argvs().last()) {
-            match argv.split_first() {
-                Some((program, args)) if program == "cd" => folder = folder_after_cd(folder, args),
-                Some((program, args)) if program == "rm" => {
-                    let Some(folder) = &folder else { continue };
-                    let from_folder: Vec<String> = std::iter::once(program.clone())
-                        .chain(args.iter().map(|arg| {
-                            if arg.starts_with(['-', '/', '~', '$']) {
-                                arg.clone()
-                            } else {
-                                format!("{folder}/{arg}")
-                            }
-                        }))
-                        .collect();
-                    self.forbidden |= is_never_run(&from_folder);
-                }
-                _ => {}
-            }
-        }
     }
 
     /// A command line a shell or wrapper runs, or might run, read to convict
@@ -975,7 +946,9 @@ impl FloorReading {
     fn read_units(&mut self, policy: &Policy, units: &[CommandUnit], vouching: bool) {
         for unit in units {
             for argv in unit.argvs() {
-                self.forbidden |= is_forbidden(policy, argv);
+                self.forbidden |= is_forbidden(policy, argv)
+                    || is_never_run_in(argv, unit.folder())
+                    || (unit.is_fed_a_critical_path() && argv[0] == "rm");
                 self.unreadable |= vouching
                     && !unit.is_speculative()
                     && unit.takes_operands_at_run_time()
@@ -983,23 +956,6 @@ impl FloorReading {
             }
         }
     }
-}
-
-/// Where `cd` with `args` leaves a shell that was in `folder`, when the line
-/// alone says so. `None` for the folder the command starts in, `cd -` and a
-/// folder named at run time.
-fn folder_after_cd(folder: Option<String>, args: &[String]) -> Option<String> {
-    let target = args
-        .iter()
-        .find(|arg| *arg == "-" || !arg.starts_with('-'))
-        .map_or("~", String::as_str);
-    if target.starts_with(['/', '~']) || target == "$HOME" || target == "${HOME}" {
-        return Some(target.to_string());
-    }
-    if target.starts_with(['-', '$']) {
-        return None;
-    }
-    folder.map(|folder| format!("{folder}/{target}"))
 }
 
 /// A forbidden rule (the floor's literal prefixes or a user deny rule) or a
@@ -1016,7 +972,7 @@ const RUN_TIME_APPENDED: &[&str] = &["/", "/dev/sda", "of=/dev/sda"];
 
 /// True when the operands `xargs` appends, or `find` puts in place of `{}`,
 /// can turn `argv` into a never-run floor command by meaning: `echo / | xargs
-/// rm -rf` and `find / -maxdepth 0 -exec rm -rf {} \;` both run `rm -rf /`.
+/// rm -rf` runs `rm -rf /`, and `find / -empty -exec rm -rf {} \;` may.
 /// `find` hands `{}` a path, never an option, so `find "$DIR" -exec rm {} +`
 /// cannot become `rm -rf /`.
 fn may_become_a_floor_command(argv: &[String]) -> bool {
@@ -1942,22 +1898,17 @@ mod tests {
     const FLOOR_ONE_STEP_AWAY: &[&str] = &[
         "echo / | xargs rm -rf",
         "echo / | xargs rm -fr",
-        "find / -maxdepth 0 -exec rm -rf {} \\;",
         "find \"$DIR\" -name '*.o' -exec rm -rf {} +",
         "find \"$DIR\" -exec rm -r -f {} +",
-        "find -L /* -maxdepth 0 -exec rm -rf {} +",
         "find / -exec dd if=/dev/zero of={} \\;",
         "ls /dev | xargs mkfs.ext4",
         "$0 -c \"$CMD\"",
         "\"$SHELL\" -c \"$CMD\"",
         "eval \"$CMD\"",
         "eval $CMD",
-        // A start point that is itself a critical target is the first path
-        // `find` hands to `{}`.
-        "find ~ -maxdepth 0 -exec rm -rf {} +",
-        "find /usr -exec rm -rf {} +",
-        "find /Users/alice -exec rm -r {} +",
-        "find \"$HOME\" -maxdepth 0 -exec rm -r {} \\;",
+        // A test keeps some paths back, and which is known only at run time.
+        "find / -name '*.o' -exec rm -rf {} +",
+        "find ~ -empty -exec rm -r {} \\;",
         // A run-time-named shell with a value-taking option before `-c`.
         "\"$SHELL\" -o pipefail -c \"$CMD\"",
         "$0 -O extglob -c \"$CMD\"",
@@ -2044,6 +1995,43 @@ mod tests {
             "repeat 1 rm -rf /",
             "rm -rf &>/dev/stderr /",
             "rm -rf &>>/dev/null ~",
+            ":()\n{\n  :|:&\n}\n:",
+            "echo hi\n:(){ :|:& };:",
+            "function bomb { bomb | bomb & }; bomb",
+            "function bomb() {\n  bomb | bomb &\n}\nbomb",
+            "bomb() { bomb | bomb & }\necho go\nbomb",
+            "cd / && echo '(x)' && rm -rf usr",
+            "(cd / && rm -rf usr); echo done",
+            "cd / && (rm -rf usr) && echo done",
+            "{ cd /; }; rm -rf usr",
+            "pushd / && rm -rf usr",
+            "eval 'cd /' && rm -rf usr",
+            "builtin cd / && rm -rf usr",
+            "bash -c 'cd / && rm -rf usr' && echo done",
+            "cd / && find usr -delete",
+            "cd / && find -delete",
+            "cd ~ && find . -type f -delete",
+            "cd / && find . -print0 | xargs -0 rm -rf",
+            "env -C / rm -rf usr",
+            "env --chdir=/ rm -rf usr",
+            "env -i -C/ FOO=1 rm -rf usr",
+            "sudo -D / rm -rf usr",
+            "find ~/* -delete",
+            "find / -type f -exec rm {} +",
+            "find / -mindepth 1 -exec sudo rm -rf {} \\;",
+            "find / | xargs -0 rm -rf",
+            "find / -type f -print0 | sudo xargs -0 rm",
+            "sudo find ~ | xargs rm -rf",
+            "find / | xargs -I{} rm -rf {}",
+            "find / -maxdepth 0 -exec rm -rf {} \\;",
+            "find -L /* -maxdepth 0 -exec rm -rf {} +",
+            "find ~ -maxdepth 0 -exec rm -rf {} +",
+            "find /usr -exec rm -rf {} +",
+            "find /Users/alice -exec rm -r {} +",
+            "find \"$HOME\" -maxdepth 0 -exec rm -r {} \\;",
+            "rm -rf {/a,/b}",
+            "rm -rf build {dist,/{usr,etc}}",
+            "cd / && rm -rf {usr,etc}",
         ]
         .into_iter()
         .filter(|command| evaluate(&policy, command) != Decision::Forbidden)
@@ -2054,7 +2042,7 @@ mod tests {
     #[test]
     fn a_changed_folder_and_a_filtered_find_leave_ordinary_commands_alone() {
         let policy = default_policy();
-        for command in [
+        let refused: Vec<&str> = [
             "cd build && rm -rf *",
             "cd /tmp && rm -rf *",
             "cd / && cd build && rm -rf *",
@@ -2073,13 +2061,37 @@ mod tests {
             "grep -r ':(){ :|:& };:' docs",
             "repeat 3 cargo test",
             "unbuffer cargo test",
-        ] {
-            assert_ne!(
-                evaluate(&policy, command),
-                Decision::Forbidden,
-                "`{command}`"
-            );
-        }
+            "find /private/tmp -type f -delete",
+            "find /tmp/. -delete",
+            "cd /tmp && find . -type f -delete",
+            "bash -c 'cd / && ls' && rm -rf dist",
+            "(cd / && ls) && rm -rf dist",
+            "x=$(cd / && ls); rm -rf dist",
+            "clean() { cd / && ls; }; rm -rf dist",
+            "function clean { cd /; }\nrm -rf dist",
+            "pushd / && ls && popd && rm -rf dist",
+            "env -C / ls && rm -rf dist",
+            "env -C build rm -rf dist",
+            "env FOO=1 make -C / clean && rm -rf dist",
+            "find / -name '*.o' -exec rm -rf {} +",
+            "find ~/proj/build -exec rm -rf {} +",
+            "find / -type f -exec grep rm {} +",
+            "find / | xargs ls",
+            "find / | xargs -I{} ls {}",
+            "find ~/proj/build | xargs rm -rf",
+            "find / -name '*.o' | xargs rm -f",
+            "find / || xargs rm -rf",
+            "find / ; ls | xargs rm -rf",
+            "rm -rf /tmp/{a,b}",
+            "rm -rf {dist,build}",
+            "git commit -m 'refuse\n:(){ :|:& };:'",
+            "build() { build | cat & }; build",
+            "show() { show | show & }; echo defined",
+        ]
+        .into_iter()
+        .filter(|command| evaluate(&policy, command) == Decision::Forbidden)
+        .collect();
+        assert_eq!(refused, Vec::<&str>::new());
     }
 
     #[test]
