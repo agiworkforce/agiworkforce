@@ -118,6 +118,28 @@ describe('evaluateShellPolicy', () => {
     });
   });
 
+  it('asks about an allowed program that is pointed at a credential file', () => {
+    const allow = ['cat', 'node', 'sh', 'git'];
+    for (const command of [
+      'cat .env',
+      'cat config/.env.production',
+      '/bin/cat .env',
+      'node --env-file=.env server.js',
+      'sh -c "cat .env"',
+      'cat keys/server.pem',
+    ]) {
+      expect(evaluateShellPolicy({ allow, deny: [] }, command), command).toMatchObject({
+        decision: 'ask',
+        reason: 'names-credential-file',
+      });
+    }
+    for (const command of ['cat README.md', 'cat .env.example', 'git status --short', 'node a=b']) {
+      expect(evaluateShellPolicy({ allow, deny: [] }, command), command).toMatchObject({
+        decision: 'allow',
+      });
+    }
+  });
+
   it('denies wins over allow for the same program', () => {
     expect(
       evaluateShellPolicy({ allow: ['curl'], deny: ['curl'] }, 'curl example.com'),

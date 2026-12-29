@@ -315,8 +315,9 @@ a native dialog the page cannot draw or answer:
 - **A local command** is asked about in main for every command, unless its
   program is on the allowed list and a sandbox runs it, and even then when
   the step is marked for review because the turn could carry a file off this
-  computer. A long-running command is asked about the same way, as is a line
-  typed into it that the shell policy does not already allow. Adding a
+  computer, or when its arguments name a credential file such as `.env`. A
+  long-running command is asked about the same way, as is a line typed into
+  it that the shell policy does not already allow. Adding a
   program to that list is asked in main too, and only where local commands
   are already allowed in some folder. Where this computer has no sandbox,
   every command is asked.

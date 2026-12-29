@@ -1,3 +1,5 @@
+import { isCredentialPath } from './filesystem';
+
 export const SHELL_COMMANDS = [
   'shell_run',
   'shell_cancel',
@@ -70,6 +72,7 @@ export interface ShellPolicyVerdict {
     | 'denied-by-policy'
     | 'allowed-by-policy'
     | 'allowed-name-by-path'
+    | 'names-credential-file'
     | 'not-listed'
     | 'unparseable';
   message?: string;
@@ -228,11 +231,25 @@ function namesPath(program: string): boolean {
 }
 
 /**
+ * Whether an argument names a credential file, on its own, after an `=` as in
+ * `--env-file=.env`, or inside a script handed to a shell. A name is all this
+ * sees: a program that walks the folder reads what it finds there.
+ */
+function namesCredentialFile(args: readonly string[]): boolean {
+  return args
+    .flatMap((arg) => [arg, ...(parseCommandLine(arg) ?? [])])
+    .flatMap((word) => [word, word.slice(word.indexOf('=') + 1)])
+    .some(isCredentialPath);
+}
+
+/**
  * An allowed name covers the program PATH finds for it. A command that reaches
  * its program by a path may be starting any file with that name, so it is asked
  * about, as `allowed-name-by-path`, unless the host finds the path to be that
- * same program. A refusal matches on the name alone, however the program is
- * reached.
+ * same program. One that names a credential file is asked about too, as
+ * `names-credential-file`: this app's own file commands refuse that file, and
+ * what the program prints of it reaches the chat. A refusal matches on the
+ * name alone, however the program is reached.
  */
 export function evaluateShellPolicy(policy: ShellPolicy, command: string): ShellPolicyVerdict {
   const argv = parseCommandLine(command);
@@ -266,6 +283,9 @@ export function evaluateShellPolicy(policy: ShellPolicy, command: string): Shell
     };
   }
   if (normalized.allow.includes(program)) {
+    if (namesCredentialFile(argv.slice(1))) {
+      return { decision: 'ask', program, reason: 'names-credential-file' };
+    }
     return namesPath(raw)
       ? { decision: 'ask', program, reason: 'allowed-name-by-path' }
       : { decision: 'allow', program, reason: 'allowed-by-policy' };
