@@ -81,8 +81,9 @@ export const ARTIFACT_FRAME_CSP_CONTENT = "frame-src 'none'";
  * guarded from outside: a `srcdoc` child is given this script as its first
  * lines before it loads, and a child at a `javascript:` address is removed. The
  * parsers that make closed shadow roots out of markup are turned off, because a
- * frame inside one is seen by nobody. It keeps its own references to the built-ins it
- * calls, so an artifact that replaces them later cannot switch it off.
+ * frame inside one is seen by nobody, and a shadow root is made so that a clone of
+ * its host copies none of it, for the same reason. It keeps its own references to the
+ * built-ins it calls, so an artifact that replaces them later cannot switch it off.
  *
  * The renderer (`infrastructure/sandbox/index.html`) repeats this text line for
  * line; `artifact-csp.test.ts` keeps the two identical. It must never contain a
@@ -173,6 +174,13 @@ export const ARTIFACT_WEBRTC_GUARD_SOURCE = [
   '    interfacePrototype(root, "DocumentFragment"),',
   '    "querySelectorAll"',
   '  );',
+  '  var SHADOW_OPTIONS = [',
+  '    "mode",',
+  '    "delegatesFocus",',
+  '    "slotAssignment",',
+  '    "serializable",',
+  '    "customElementRegistry"',
+  '  ];',
   '  var SHADOW_NAME = "shadow" + "rootmode";',
   '  var SHADOW_NAME_UPPER = "SHADOW" + "ROOTMODE";',
   '  var childPrefix = "";',
@@ -418,8 +426,26 @@ export const ARTIFACT_WEBRTC_GUARD_SOURCE = [
   '  function sweepAfter(target) {',
   '    sweep(viewOfNode(target));',
   '  }',
-  '  function watchShadow(host, shadow) {',
-  '    watchFrames(shadow);',
+  '  function wrapAttachShadow(proto) {',
+  '    var original = nativeMethod(proto, "attachShadow");',
+  '    if (!original) return;',
+  '    defineProperty(proto, "attachShadow", {',
+  '      __proto__: null,',
+  '      configurable: true,',
+  '      enumerable: true,',
+  '      writable: true,',
+  '      value: function attachShadow(init) {',
+  '        if (init === null || typeof init !== "object") return apply(original, this, [init]);',
+  '        var asked = { __proto__: null, clonable: false };',
+  '        for (var index = 0; index < SHADOW_OPTIONS.length; index += 1) {',
+  '          var value = init[SHADOW_OPTIONS[index]];',
+  '          if (value !== undefined) asked[SHADOW_OPTIONS[index]] = value;',
+  '        }',
+  '        var shadow = apply(original, this, [asked]);',
+  '        watchFrames(shadow);',
+  '        return shadow;',
+  '      }',
+  '    });',
   '  }',
   '  function guardReturnedDocument(target, doc) {',
   '    guard(viewOfDocument(doc));',
@@ -493,7 +519,7 @@ export const ARTIFACT_WEBRTC_GUARD_SOURCE = [
   '      lockUnsafeParsers(win.Document);',
   '      wrapWrite(interfacePrototype(win, "Document"), "write");',
   '      wrapWrite(interfacePrototype(win, "Document"), "writeln");',
-  '      wrapMethod(interfacePrototype(win, "Element"), "attachShadow", watchShadow);',
+  '      wrapAttachShadow(interfacePrototype(win, "Element"));',
   '      watchFrames(win.document);',
   '    } catch (error) {',
   '      sweep(win);',

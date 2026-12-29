@@ -437,6 +437,38 @@ describe('a window an artifact makes inside itself (S-F50)', () => {
     expect(hidden.getAttribute('srcdoc')).toBe(`${GUARD_LINES}<p>three</p>`);
   });
 
+  it('makes no shadow root that a clone would copy, whatever the artifact asks', () => {
+    const asked: Array<ShadowRootInit & { clonable?: boolean }> = [];
+    const { window } = loadArtifactDocument('<body></body>', (own) => {
+      const elements = (own as unknown as { Element: typeof Element }).Element.prototype;
+      const native = elements.attachShadow;
+      elements.attachShadow = function (init) {
+        asked.push(init);
+        return native.call(this, init);
+      };
+    });
+    const attach = (init: unknown) =>
+      window.document.createElement('div').attachShadow(init as ShadowRootInit);
+
+    const shadow = attach({ mode: 'open', delegatesFocus: true, clonable: true });
+    let reads = 0;
+    attach({
+      mode: 'closed',
+      get clonable() {
+        reads += 1;
+        return true;
+      },
+    });
+
+    expect(shadow.mode).toBe('open');
+    expect(asked).toEqual([
+      { mode: 'open', delegatesFocus: true, clonable: false },
+      { mode: 'closed', clonable: false },
+    ]);
+    expect(reads).toBe(0);
+    expect(() => attach(undefined)).toThrow();
+  });
+
   it('removes a child at a script address and leaves an empty one alone', async () => {
     const { window } = loadArtifactDocument(
       '<body><iframe id="script" src="java&#10;script:void 0"></iframe><iframe id="empty"></iframe></body>',

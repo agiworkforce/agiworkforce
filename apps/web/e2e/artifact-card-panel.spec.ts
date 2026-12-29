@@ -193,7 +193,18 @@ test.describe('artifact isolation in the panel', () => {
         '<p id="nested">nested</p><script>document.getElementById("nested").textContent = typeof RTCPeerConnection</' +
         'script>';
       document.body.appendChild(nested);
+      const framesBeforeClones = window.length;
+      const clonableHost = document.createElement('div');
+      const clonable = clonableHost.attachShadow({
+        mode: 'closed',
+        clonable: true,
+      } as ShadowRootInit);
+      clonable.innerHTML = '<iframe srcdoc="<p>cloned</p>"></iframe>';
+      document.body.appendChild(clonableHost.cloneNode(true));
+      document.body.appendChild(document.importNode(clonableHost, true));
+      const framesFromClones = window.length - framesBeforeClones;
       return {
+        framesFromClones,
         origin: self.origin,
         cookie: attempt(() => {
           document.cookie = 'artifact-probe=1';
@@ -224,6 +235,7 @@ test.describe('artifact isolation in the panel', () => {
     expect(probe.webrtc).toBe('undefined');
     expect(probe.childWebrtc).toBe('undefined');
     expect(probe.shadowWebrtc).toBe('undefined');
+    expect(probe.framesFromClones).toBe(0);
     expect(probe.storage).toBe('kept');
     await expect(artifact.frameLocator('iframe').last().locator('#nested')).toHaveText('undefined');
     const cookies = await page.context().cookies();
