@@ -13,6 +13,8 @@ const productAnalyticsEventExportSchema = z.object({
   surface: z.string(),
   outcome: z.string().nullable(),
   properties: z.unknown(),
+  client_device_class: z.string().nullable(),
+  client_os: z.string().nullable(),
   occurred_at: timestampSchema,
 });
 
@@ -119,7 +121,8 @@ const earlyAccessMembershipExportSchema = z.object({
 const RESTRICTED_USER_EXPORT_SPECS = [
   {
     section: 'product_analytics_events',
-    sql: `select event_name, surface, outcome, properties, occurred_at
+    sql: `select event_name, surface, outcome, properties, client_device_class, client_os,
+                 occurred_at
           from public.product_analytics_events
           where user_id = $1
           order by occurred_at desc

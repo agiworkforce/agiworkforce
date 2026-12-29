@@ -31,7 +31,7 @@ export const CONSENT_PURPOSES: readonly ConsentPurpose[] = [
     id: 'product_analytics',
     label: 'Allow product analytics.',
     description:
-      'Aggregated page views on this site via Google Analytics 4, and product usage events from the AGI apps on web, desktop, mobile, Chrome, VS Code and the command line, recorded against your account: that a response was stopped or regenerated, or that a suggested edit was accepted or dismissed, with fixed labels such as your plan or the model provider. Never your messages, code, files or file names. Used to understand which parts of the product work. Off unless you turn it on, and a workspace administrator can turn it off for every member. This is the same choice as the analytics switch in the cookie banner.',
+      'Aggregated page views on this site via Google Analytics 4, and product usage events from the AGI apps on web, desktop, mobile, Chrome, VS Code and the command line, recorded against your account: signing up and your first steps, replies written, stopped or regenerated, files uploaded or processed, projects created, library items opened, connectors, skills and plugins added, sessions such as research or voice started and how some ended, tools and citations and whether they worked, suggested edits accepted or dismissed, and plan changes. Each can carry a few short labels, such as your plan, the model provider or the name of a tool. Never your messages, code, files or file names. Used to understand which parts of the product work. Off unless you turn it on, and a workspace administrator can turn it off for every member. This is the same choice as the analytics switch in the cookie banner.',
     necessaryForRequest: false,
   },
   {
