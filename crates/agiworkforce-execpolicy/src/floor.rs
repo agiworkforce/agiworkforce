@@ -162,10 +162,10 @@ const HOME_PARENTS: &[&str] = &["users", "home"];
 pub fn is_critical_target(operand: &str) -> bool {
     if let Some(rest) = operand.strip_prefix('/') {
         let mut components = normalized_components(rest);
-        if let [private, "var" | "etc" | "tmp", ..] = components.as_slice() {
-            if private.eq_ignore_ascii_case("private") {
-                components.remove(0);
-            }
+        if let [private, "var" | "etc" | "tmp", ..] = components.as_slice()
+            && private.eq_ignore_ascii_case("private")
+        {
+            components.remove(0);
         }
         return match components.as_slice() {
             [] | [_] | ["root", "*"] | ["var", "root"] | ["var", "root", "*"] => true,
