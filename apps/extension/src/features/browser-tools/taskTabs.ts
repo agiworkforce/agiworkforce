@@ -180,6 +180,8 @@ export class TaskTabs {
   // Tabs a click of the task opened, by where the page sent them. Nothing in one is read until the
   // task goes there, which needs the site's approval as any other move does.
   private readonly opened = new Map<number, string>();
+  // Tabs the task has or its page opened that it cannot work in, such as one in another window.
+  private readonly outOfReach = new Set<number>();
   private readonly selectedSnapshots = new Map<number, BrowserContextTabReference>();
   private readonly restoredSnapshots = new Map<number, TaskTabScope[number]>();
   private readonly plans = new WeakSet<TaskTabPlan>();
@@ -205,6 +207,11 @@ export class TaskTabs {
     }
   }
 
+  /** Every tab of the task, also one its page opened that it has not gone to or cannot work in. */
+  tabIds(): number[] {
+    return [...this.owned.keys(), ...this.opened.keys(), ...this.outOfReach];
+  }
+
   /**
    * Lets a tab the task's own click opened join the task. A tab in another window cannot: a task
    * works in one window.
@@ -214,7 +221,10 @@ export class TaskTabs {
     if (this.owned.has(tab.tabId)) return true;
     const current = await chrome.tabs.get(tab.tabId).catch(() => null);
     await this.assertCurrent();
-    if (!current || current.windowId !== this.context.windowId) return false;
+    if (!current || current.windowId !== this.context.windowId) {
+      this.outOfReach.add(tab.tabId);
+      return false;
+    }
     this.opened.set(tab.tabId, tab.url);
     await this.context.groupCreatedTab?.(tab.tabId).catch(() => undefined);
     await this.assertCurrent();
@@ -248,6 +258,7 @@ export class TaskTabs {
         if (!(error instanceof TaskTabUnavailableError) || tabId === this.context.currentTabId())
           throw error;
         this.owned.delete(tabId);
+        this.outOfReach.add(tabId);
         this.selectedSnapshots.delete(tabId);
         this.restoredSnapshots.delete(tabId);
       }
@@ -257,7 +268,10 @@ export class TaskTabs {
       await this.assertCurrent();
       if (current?.windowId === this.context.windowId)
         tabs.push({ tabId, url: addressForModel(url), closeable: true });
-      else this.opened.delete(tabId);
+      else {
+        this.opened.delete(tabId);
+        this.outOfReach.add(tabId);
+      }
     }
     await this.assertCurrent();
     return { tabId: this.context.currentTabId(), tabs };

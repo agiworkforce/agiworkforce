@@ -921,27 +921,51 @@ method attribute, a card or bank field by its name (a gift-card or account-numbe
 (`/checkout/#/cart` is a checkout step) and the "Confirm" verbs. (Full access, also listed here before, was folded into Auto by D-2026-12-12-01.)
 Each is over-asking that these reverts bring back, to be returned to once a record names the action routine and a narrower
 rule is written; `reverted-loosenings.test.ts` pins them with the step-12 decision as the expected value.
-Downloads, exactly what holds (D-2026-12-09-12; nothing here was seen in a running Chrome). `download_file`: a download the
+Downloads, exactly what holds (D-2026-12-09-12; the hold of a page's download was driven in Chromium 160 on 2026-12-29, the rest
+was not seen in a running Chrome). `download_file`: a download the
 person's own words did not ask for asks first; one they asked for proceeds, wherever its redirects end, unless the person blocked
 the site where they end or the organisation explicitly denied it; a file that can run code asks anyway, and the card names the
 file and the site the file comes from, not the page's. The person's words ask for a download only in a request ("download the
 statement", "please save the report", "can you export this"): a negation ("do not download anything"), a question ("is this a safe
 download?") and an explanation ("how to export the data") do not. Every download that arrives within ten seconds of a step that can
-start one (a click, a key, a tap, a typed line break, a navigation, a reload, history, a dropdown choice, a new tab) is the task's,
-whatever its referrer says (a page chooses its referrer; none, a blob address and another site's are all the task's): unless the
-click was approved as a download, or the person's words asked for it (which covers one file, not every file a page pushes), it is
+start one (a click, a key, a tap, a typed line break, a navigation, a reload, history, a dropdown choice, a new tab, a drag, a swipe, a tool the site registers) is the task's
+unless a page the person has open outside the task referred it, on a site that no page or frame of the task is on: that one is
+their own, and only a block applies to it. Where the task is on the site too, in a frame or a page of its own, the download counts
+as the task's, whatever address is named, because the page chooses both. The frames are read before the step and when the download
+arrives; when they cannot be read no download is the person's own, and neither is one the task's tab was seen to ask for. No
+referrer, a blob address and a page that is not open any more all count as the task's. A tab that came up during the step, one
+opened from a task's tab and one the task's page opened are never outside it. Chrome names the active tab as the opener of a plain
+new tab, so a tab the person opens while they look at the task's tab counts as the task's too, and its downloads are asked about.
+For the task's downloads: unless the
+click was approved as a download of that file, or the person's words asked for it (which covers one file, not every file a page pushes), it is
 paused the moment it is seen and put to the person on one card naming the file and the site. Yes resumes it. Only the deny button is
-a no and cancels it, in one notice that says so. A card that was dismissed, that expired, or whose task ended is no answer: the
-download stays paused and a notice says so (YOLO does not ask, so it stays paused too). A program or a script is asked about
+a no and cancels it, in one notice that says so. A task that completes leaves the card in its turn, for five minutes from the
+question, and the worker stays awake for the answer; the card then says what became of the file. A card that expired or was
+dismissed (the task was stopped or failed, the panel closed, another account) is no answer, and neither is YOLO, which does not
+ask: nothing is saved and a notice says so. A file with less than 1 MiB left to come (or of unknown
+size with less than that received) is cancelled, because Chrome can finish such a file by itself; a larger one stays paused. A click
+approved as a download is a yes to one file: the first that comes, when its name and its site are those of the approved address and
+it is no program the address did not name. An address that names no file is held to the site and the program check only, and one
+that names a script (`/download.php`) is asked about again. A program or a script is asked about
 regardless, found by the address, a query or fragment value, a content disposition, the final address, the name Chrome saved it
 under or its media type; for `download_file` the same card is shown when the file turns out to be one, and the receipt says it is
 paused. The types are a fixed list (the common executables, installers, scripts, shortcuts, help and macro files); it has not been
 checked against Chrome's own file-type list. A download from a blocked site is cancelled only while it is still coming in; one that
 had finished is never deleted, it is left where it is and the person is told so. What is not met: a click on a link known to
-download asks every time, even when the person asked for it; the question is asked after the pause, so a file that finishes first
-is only reported (a notice that it is there, unopened); the outcome reaches the person as a browser notice and, for `download_file`,
-in the receipt, but a click's result does not tell the model; the ten-second watch ends when the next step arms its own; a
-download the person starts themselves in another tab within the window is asked about too, and one from a blocked site is cancelled.
+download asks every time, even when the person asked for it; a small file is complete before a pause, so Chrome is kept from
+finishing it by leaving its name open while the question is. Chrome allows that for 15 seconds, so after 12 the file is cancelled
+while the card stays open, and a later yes requests the same address again with `chrome.downloads.download`: a GET only, judged by
+the block rules first and again where its redirects end. The yes was for one file: what comes is held by its name until it is checked,
+however long the site takes; another name, site or media type than the card said, and a program the card did not name, is a new
+question on a new card, and a page in place of a file is dropped. A Stop meanwhile drops it too. A blob address, a posted form, a private window and a failed request cannot be
+repeated: the person is told to press the button again. The method is known only for a request the task's tab was seen to make; any
+other is taken for a GET. When the worker ends while a name is held (a crash, or an update), Chrome waits its 15 seconds and
+then saves a small file without an answer; the next worker only clears the listener that was left, so that later downloads are not
+held up. Chrome allows one name listener per extension, so the watches share one (`downloadHold.ts`) and each
+download goes to one watch; if another part of the extension ever held it, a small file could only be reported. A small program that
+`download_file` fetches under a harmless address has no such hold: it can be complete before its card, and is then reported, unopened; the outcome reaches the person as a browser notice and, for `download_file`,
+in the receipt, and the results of the task's steps tell the model, also when the answer comes later; the ten-second watch ends when the next step arms its own; a
+download the person starts themselves within the window is asked about when Chrome names no page for it, and one from a blocked site is cancelled.
 Frames are asked where they are with `injectImmediately` and a 1.5 s limit; a Chrome error page has none to ask; a
 frame that could not be asked stops a step only when the person has blocked a site, and says so in its own words. Withdrawing an
 approval does not read the blocked-sites list.
@@ -964,9 +988,17 @@ ask when the focused control is a value control that cannot be read (a select, a
 somewhere unreadable; with nothing focused, Space and Enter only scroll or do nothing and need no card. What a page
 holds is reported live to the model, by every route it reads through (the content reader, the fallback script read, the
 native read and the result of typing): an ordinary field's current value, and for a withheld field only that it is
-"filled, value hidden" or "empty", so a filled field is not typed again. The fallback read withholds by the reader's own
+"filled, value hidden" or "empty", so a filled field is not typed again. A field named as a secret, a token or a
+recovery phrase is withheld too, in each of the 17 languages above (a PIN code is a postal code in India and is read and typed as
+one only when the field's own words name a part of a postal address, or its autocomplete is a postal code, and none of them speaks of
+a secret, a card, a payment or a confirmation, and the page is not Dutch; what stands beside the field is not asked, so "PIN code"
+beside a city stays private and is left to the person); text is shortened before the unbroken run of characters at the cut, so no half of a key is left there (a long page is
+read in parts that never end inside such a run, between a name and its value, or in a private key block; a run too long to show is
+left out and the model is told so, and each part ends after the place it was asked for); and a key or token inside any other value or page text is removed before the native
+read or a step's result goes to the model. The step list and the saved activity name no typed text. The fallback read withholds by the reader's own
 rules (autocomplete tokens, labels, values that are a card or an identity number); a test holds the two to the same
-decisions. A card does not outlive its turn: a new chat or the next message resolves each pending card as skipped.
+decisions. A card does not outlive its turn: a new chat or the next message resolves each pending card as skipped,
+except the question about a download a page started, which stays in its turn as said above.
 The grant buttons on a card are disabled, visibly, for the short arming delay that keeps the person's own typing
 from answering it. The debugger stays attached after an action that starts a navigation until the page's address
 is on record, so an ordinary site is not mistaken for a private one for want of an event.

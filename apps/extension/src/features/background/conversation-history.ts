@@ -10,6 +10,7 @@ import {
   type GeneratedFileWire,
   type ManagedCloudAgentRunReference,
   type ManagedCloudConversation,
+  ToolApprovalActionHashSchema,
 } from '@agiworkforce/cloud-contracts';
 import {
   TERMINAL_AGENT_TASK_STATES,
@@ -96,6 +97,7 @@ export interface HistoryMessage {
   browserReviewFrames?: BrowserReviewFrame[];
   cloudAgentRun?: ManagedCloudAgentRunReference;
   cloudApprovalDecisions?: Record<string, 'approved' | 'rejected'>;
+  cloudApprovalActions?: Record<string, string>;
   cloudApprovalError?: string;
   managedQuickMode?: boolean;
   agiWorkPlanDeclined?: boolean;
@@ -381,6 +383,15 @@ function normalizeHistoryMessage(
         >;
       }
     }
+    const actions = Object.entries((message['cloudApprovalActions'] ?? {}) as object).filter(
+      (entry): entry is [string, string] =>
+        entry[0].length > 0 &&
+        entry[0].length <= 256 &&
+        !containsControlCharacter(entry[0]) &&
+        ToolApprovalActionHashSchema.safeParse(entry[1]).success,
+    );
+    if (actions.length > 0 && actions.length <= 32)
+      normalized.cloudApprovalActions = Object.fromEntries(actions);
     if (
       typeof message['cloudApprovalError'] === 'string' &&
       message['cloudApprovalError'].length > 0 &&
@@ -2053,6 +2064,9 @@ function retainDeviceActivity(
       : {}),
     ...(message.cloudApprovalDecisions === undefined && local.cloudApprovalDecisions
       ? { cloudApprovalDecisions: local.cloudApprovalDecisions }
+      : {}),
+    ...(message.cloudApprovalActions === undefined && local.cloudApprovalActions
+      ? { cloudApprovalActions: local.cloudApprovalActions }
       : {}),
     ...(message.durationMs === undefined && local.durationMs !== undefined
       ? { durationMs: local.durationMs }

@@ -42,7 +42,7 @@ import {
   Terminal,
   X,
 } from '../../assets/icons';
-import { describeModelWait } from '../computer-use/browserTurnActivity';
+import { describeModelWait, pressesTypedCharacter } from '../computer-use/browserTurnActivity';
 import { getAuthToken } from '../computer-use/cloudAgentClient';
 import { USER_TAKEOVER_MAX_MINUTES } from '../computer-use/runOwnership';
 import { assistantHostWindowId } from '../surface/assistantPanel';
@@ -872,6 +872,11 @@ export type ComputerUseTaskSite =
 
 export type ComputerUseApprovalDecision = 'allow' | 'allow-for-task' | 'skip';
 
+export interface SettledCardWords {
+  readonly title: string;
+  readonly text: string;
+}
+
 export interface BrowserApprovalCardOptions {
   toolName: string;
   /** The question the person reads; a plain sentence naming the control and the site. */
@@ -882,6 +887,8 @@ export interface BrowserApprovalCardOptions {
   /** Technical detail of the target (the selector the step was given), shown folded under the card. */
   details?: string;
   canAllowForTask: boolean;
+  /** An answered card stays and says this; without it an answered card goes. A dismissed one goes. */
+  settled?: Record<'allowed' | 'denied' | 'expired', SettledCardWords>;
   upload?: { binding: BrowserUploadBinding; assertCurrent: () => void | Promise<void> };
   isCurrent: (binding: BrowserUploadBinding) => boolean;
   onSettled?: (restoreFocus: boolean) => void;
@@ -897,6 +904,8 @@ export interface BrowserApprovalCard {
   element: HTMLElement;
   dismiss: () => void;
   focus: () => void;
+  /** Says what came of an answered card, in its place. */
+  say: (words: SettledCardWords) => void;
 }
 
 let approvalCardSequence = 0;
@@ -984,6 +993,13 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
       allowBtn.disabled = selectedFiles.length === 0 || inspecting || settled;
     });
   }
+  const say = ({ title, text }: SettledCardWords): void => {
+    card.classList.add('expired');
+    card.setAttribute('role', 'status');
+    btns.remove();
+    cardTitle.textContent = title;
+    cardDesc.textContent = text;
+  };
   const expiry = setTimeout(() => {
     if (settled) return;
     const shouldRestoreFocus = card.contains(document.activeElement);
@@ -1005,6 +1021,7 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
     cardDesc.textContent = upload
       ? `This approval expired. No file was sent to the website.${inspectionStarted ? ' Files may already have reached AGI Cloud for inspection.' : ''}`
       : `No answer came within ${APPROVAL_TIMEOUT_MS / 60_000} minutes, so this action was skipped.`;
+    if (options.settled) say(options.settled.expired);
     if (shouldRestoreFocus) {
       card.tabIndex = -1;
       card.focus();
@@ -1033,6 +1050,12 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
       allowBtn.disabled = true;
       denyBtn.disabled = true;
       if (fileInput) fileInput.disabled = true;
+      if (shouldRestoreFocus) {
+        card.tabIndex = -1;
+        card.focus();
+      }
+    } else if (options.settled && (decision !== 'skip' || denied)) {
+      say(options.settled[denied ? 'denied' : 'allowed']);
       if (shouldRestoreFocus) {
         card.tabIndex = -1;
         card.focus();
@@ -1129,6 +1152,7 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
   return {
     element: card,
     dismiss,
+    say,
     focus: () => {
       card.tabIndex = -1;
       card.focus();
@@ -1144,6 +1168,8 @@ export interface ComputerUsePanelAPI {
   clearLog(): void;
   /** Resolve every approval card still waiting as skipped and remove it. */
   dismissApprovals(): void;
+  /** Puts a card of the task on top of its steps. */
+  showCard(card: HTMLElement): void;
   isAskBeforeActing(): boolean;
   showApprovalCard(
     toolName: string,
@@ -1960,8 +1986,14 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
     switch (step.kind) {
       case 'tool_call': {
         setStepIcon(iconEl, (step.toolName && TOOL_ICON[step.toolName]) || KIND_ICON['tool_call']);
-        titleEl.textContent = formatToolCallTitle(step.toolName ?? '', step.toolArgs);
-        if (step.toolName !== 'type' && step.toolArgs && Object.keys(step.toolArgs).length > 0) {
+        const typesText =
+          step.toolName === 'type' ||
+          (step.toolName === 'press_key' && pressesTypedCharacter(step.toolArgs));
+        titleEl.textContent = formatToolCallTitle(
+          typesText ? 'type' : (step.toolName ?? ''),
+          step.toolArgs,
+        );
+        if (!typesText && step.toolArgs && Object.keys(step.toolArgs).length > 0) {
           detailEl.textContent = formatArgs(step.toolArgs);
           makeExpandable();
         }
@@ -2178,10 +2210,14 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
       resolve,
     });
     pendingApprovals.add(card.dismiss);
-    setStepsOpen(true);
-    logEl.insertBefore(card.element, logEl.firstChild);
-    logEl.scrollTop = 0;
+    showCard(card.element);
     card.focus();
+  }
+
+  function showCard(card: HTMLElement): void {
+    setStepsOpen(true);
+    logEl.insertBefore(card, logEl.firstChild);
+    logEl.scrollTop = 0;
   }
 
   function onRunAutofill(handler: () => void): void {
@@ -2228,6 +2264,7 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
     isAskBeforeActing,
     showApprovalCard,
     dismissApprovals: dismissPendingApprovals,
+    showCard,
     onRunAutofill,
     onStartTask,
     onApproveSite,

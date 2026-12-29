@@ -1,7 +1,7 @@
 /**
  * A download a page starts that nobody asked for (D-2026-12-09-12): it is paused the moment it is seen
  * and put to the person on one card that names the file and the site. Yes resumes it, no cancels it and
- * says so, no answer leaves it paused and says so. One the person's words asked for proceeds, and so does
+ * says so, no answer saves nothing and says so. One the person's words asked for proceeds, and so does
  * one whose click they approved as a download; a program or a script asks anyway. Run through the real
  * watcher with a fake `chrome.downloads`.
  *
@@ -95,6 +95,13 @@ const OWNED = {
   referrer: PAGE,
 };
 
+const LARGE = {
+  id: 1,
+  state: 'in_progress',
+  bytesReceived: 5 * 1024 * 1024,
+  totalBytes: 50 * 1024 * 1024,
+};
+
 beforeEach(() => vi.clearAllMocks());
 
 describe('a download a page started that nobody asked for', () => {
@@ -134,8 +141,9 @@ describe('a download a page started that nobody asked for', () => {
     expect(outcome.mock.calls[0]?.[0]).toBe('declined');
   });
 
-  it('is left paused when nobody answers, and the person is told so', async () => {
+  it('is left paused when nobody answers and it is still coming in, and the person is told so', async () => {
     const fake = setup();
+    fake.api.search.mockResolvedValue([LARGE] as never);
     const { outcome } = watch(fake, {}, 'unanswered');
     fake.start(OWNED);
     await settle();
@@ -146,6 +154,7 @@ describe('a download a page started that nobody asked for', () => {
 
   it('is left paused, never downloaded, when there is no way to ask', async () => {
     const fake = setup();
+    fake.api.search.mockResolvedValue([LARGE] as never);
     const outcome = vi.fn();
     watchClickDownloads({
       ownerPageUrls: () => Promise.resolve([PAGE]),
@@ -191,7 +200,7 @@ describe('a download that needs no question', () => {
 
   it('proceeds when the click was approved as a download', async () => {
     const fake = setup();
-    const { ask } = watch(fake, { announced: true });
+    const { ask } = watch(fake, { approvedAddress: OWNED.url });
     fake.start(OWNED);
     await settle();
     expect(ask).not.toHaveBeenCalled();
@@ -261,7 +270,7 @@ describe('a program or a script asks anyway', () => {
 
   it('is not asked about again when the click was approved as that program', async () => {
     const fake = setup();
-    const { ask } = watch(fake, { announced: true, approvedCode: true });
+    const { ask } = watch(fake, { approvedAddress: 'https://invoices.example.com/setup.exe' });
     fake.start(OWNED);
     fake.change({ filename: { current: '/Users/someone/Downloads/setup.exe' } });
     await settle();

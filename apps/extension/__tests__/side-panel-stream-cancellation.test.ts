@@ -121,6 +121,8 @@ function harness() {
     cancelComposerBrowserTask: vi.fn(),
     dismissPendingSiteGrants: vi.fn(),
     dismissAllPendingApprovals: vi.fn(),
+    completedBrowserRuns: new Map(),
+    downloadCards: { dismiss: vi.fn() },
     confirmedIdentifiersByStream: new Map<string, Set<string>>(),
     stopManagedChatKeepalive: vi.fn(),
     startManagedChatKeepalive: vi.fn(),

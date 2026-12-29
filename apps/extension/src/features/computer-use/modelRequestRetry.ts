@@ -23,6 +23,34 @@ const LASTING_REFUSALS: ReadonlySet<string> = new Set([
   'provider_billing_exhausted',
 ]);
 
+const NO_MONEY_AT_PROVIDER = 'provider_billing_exhausted';
+
+// The model's provider failed, not the request. A refusal of the content is not one: it is never
+// taken to another provider.
+const PROVIDER_FAILURES: ReadonlySet<string> = new Set([
+  'provider_credentials_rejected',
+  NO_MONEY_AT_PROVIDER,
+  'provider_quota_exhausted',
+  'provider_rate_limited',
+  'provider_overloaded',
+  'provider_timeout',
+  'provider_unreachable',
+  'provider_error',
+  'model_not_found',
+]);
+
+/**
+ * Whether Auto may give the step to another provider's model. The code decides and not the status: a
+ * failure that arrives after the answer began has the status 200. As on the web, a provider account
+ * without money is left for another at most once.
+ */
+export function failedAtProvider(error: unknown, leftForMoney: boolean): 'money' | 'other' | null {
+  if (!(error instanceof CloudAgentGatewayError) || !PROVIDER_FAILURES.has(error.code ?? ''))
+    return null;
+  if (error.code !== NO_MONEY_AT_PROVIDER) return 'other';
+  return leftForMoney ? null : 'money';
+}
+
 function isPassingFailure(error: unknown): boolean {
   if (!(error instanceof CloudAgentGatewayError) || !error.canPass) return false;
   if (error.code && LASTING_REFUSALS.has(error.code)) return false;

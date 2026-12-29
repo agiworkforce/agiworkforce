@@ -18,6 +18,7 @@ import {
   blockedFrameAmong,
 } from '../src/features/computer-use/blockedFrames';
 import { readUserSiteBlocklist } from '../src/features/site-policy/userBlocklist';
+import { approvalRequirement } from '../src/features/computer-use/approvalPolicy';
 import { isCheckoutLikeAddress } from './fixtures/checkout-address';
 
 describe('what makes a page a payment page', () => {
@@ -59,6 +60,18 @@ describe('what makes an address a checkout', () => {
     'https://shop.example.com/cart',
     'https://shop.example.pl/koszyk/',
     'https://shop.example.id/keranjang',
+    'https://shop.example.com/order/confirm',
+    'https://shop.example.com/order/review/',
+    'https://shop.example.com/order/confirmation',
+    'https://shop.example.com/order/summary',
+    'https://shop.example.com/order/submit?step=3',
+    'https://shop.example.com/orders/confirm',
+    'https://shop.example.com/checkout-page',
+    'https://shop.example.com/checkoutpage/',
+    'https://shop.example.com/onepagecheckout',
+    'https://shop.example.com/one-page-checkout?step=2',
+    'https://shop.example.com/shop/quick-checkout',
+    'https://shop.example.com/guest_checkout',
   ])('%s is one', (url) => {
     expect(isCheckoutLikeAddress(url)).toBe(true);
   });
@@ -71,9 +84,36 @@ describe('what makes an address a checkout', () => {
     'https://www.apple.example/shop/buy-iphone/iphone-16-pro',
     'https://app.example.com/settings/billing',
     'https://example.com/help/payments/how-to-pay',
+    'https://shop.example.com/order/history',
+    'https://shop.example.com/orders',
+    'https://shop.example.com/orders/summary',
+    'https://shop.example.com/orders/confirmed',
+    'https://shop.example.com/orders/8123',
+    'https://shop.example.com/account/orders/summary',
+    'https://shop.example.com/blog-one-page-checkout-tips',
   ])('%s is not', (url) => {
     expect(isCheckoutLikeAddress(url)).toBe(false);
   });
+});
+
+describe('a button no word list names, on a step to confirm the order', () => {
+  it.each(['/order/confirm', '/order/summary', '/onepagecheckout', '/checkout-page'])(
+    'is left to the person on %s',
+    (path) => {
+      const decide = (pageUrl: string) =>
+        approvalRequirement({
+          toolName: 'click',
+          args: { index: 1 },
+          pageUrl,
+          targetSignature: 'button||button||Go on|Go on',
+        });
+      expect(decide(`https://shop.example.com${path}`)).toEqual({
+        alwaysAsk: true,
+        reason: 'purchase',
+      });
+      expect(decide('https://shop.example.com/products')).toEqual({ alwaysAsk: false });
+    },
+  );
 });
 
 describe('every frame of a tab, asked where it is now', () => {
@@ -186,7 +226,7 @@ function fakeDownloads() {
 }
 
 const settle = async (): Promise<void> => {
-  for (let turn = 0; turn < 12; turn++) await Promise.resolve();
+  for (let turn = 0; turn < 24; turn++) await Promise.resolve();
 };
 
 describe('the click download watch and the person’s own downloads', () => {
@@ -244,5 +284,25 @@ describe('the click download watch and the person’s own downloads', () => {
     await settle();
     expect(downloads.api.cancel).toHaveBeenCalledWith(3);
     expect(downloads.api.removeFile).not.toHaveBeenCalled();
+  });
+});
+
+// On a console, buying seats can end on /admin/order/summary: an address does not say who buys there.
+describe('an order page under an office or documentation address', () => {
+  it.each([
+    'console.example.com/admin/order/summary',
+    'console.example.com/en/admin/order/confirmation',
+    'shop.example.com/en/docs/order/summary',
+    'shop.example.com/admin/order/place',
+    'shop.example.com/admin/order/summary/payment',
+    'checkout.example.com/admin/order/summary',
+  ])('%s asks before a press', (address) => {
+    const decision = approvalRequirement({
+      toolName: 'click',
+      args: { index: 1 },
+      pageUrl: `https://${address}`,
+      targetSignature: 'button||button||Go on|Go on',
+    });
+    expect(decision.alwaysAsk).toBe(true);
   });
 });

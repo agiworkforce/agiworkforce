@@ -379,7 +379,7 @@ describe('a download that turns out to be a program or a script', () => {
       watchClickDownloads({
         ownerPageUrls: owner,
         downloads: api,
-        approvedCode,
+        ...(approvedCode ? { approvedAddress: 'https://invoices.example.com/setup.exe' } : {}),
         askedFor: true,
         ask: async () => 'unanswered',
         onOutcome: held,
@@ -396,7 +396,8 @@ describe('a download that turns out to be a program or a script', () => {
         approvedCode ? 0 : 1,
       );
       expect(held).toHaveBeenCalledTimes(approvedCode ? 0 : 1);
-      expect(api.cancel).not.toHaveBeenCalled();
+      // Nobody answered, and Chrome would save it by itself: it is cancelled, not left paused.
+      expect(api.cancel).toHaveBeenCalledTimes(approvedCode ? 0 : 1);
     }
   });
 

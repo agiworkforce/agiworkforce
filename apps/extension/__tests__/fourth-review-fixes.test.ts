@@ -242,6 +242,8 @@ describe('Low 1: the fallback read withholds what the content reader withholds',
       html: '<input aria-label="Reference">',
       value: '4242 4242 4242 4242',
     },
+    { label: 'client secret', html: '<input name="client_secret">', value: 'x91-plain' },
+    { label: 'Access token', html: '<input aria-label="Access token">', value: 'x91-plain' },
     { label: 'SSN by value', html: '<input aria-label="Notes">', value: '123-45-6789' },
   ];
 

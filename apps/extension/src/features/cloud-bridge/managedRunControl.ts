@@ -14,7 +14,12 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 import { TERMINAL_AGENT_TASK_STATES, messageKindForAgentEvent } from '@agiworkforce/types';
-import { FREE_TRIAL_GATEWAY, getAuthToken } from './freeTrialClient';
+import {
+  FREE_TRIAL_GATEWAY,
+  approvalActionsOfRun,
+  getAuthToken,
+  type ApprovalAction,
+} from './freeTrialClient';
 import {
   captureCloudRefusals,
   classifyCloudRefusal,
@@ -46,6 +51,7 @@ export interface ChromeManagedRunDependencies {
   fetchImpl?: RunControlFetch;
   onText?: (text: string) => void | Promise<void>;
   onAgentEvent?: (event: AgentEventEnvelope) => void | Promise<void>;
+  onApprovalActions?: (actions: ApprovalAction[]) => void | Promise<void>;
   onRunReference?: (run: ManagedCloudAgentRunReference) => void | Promise<void>;
   onCallerCheckpoint?: (checkpoint: CallerToolContinuation) => void | Promise<void>;
 }
@@ -299,6 +305,8 @@ export async function resumeChromeManagedRun(
           await publishRun({ lastSequence: envelope.sequence });
         },
         onSnapshot: async (snapshot) => {
+          const actions = approvalActionsOfRun(snapshot.run);
+          if (actions.length > 0) await resolvedDependencies.onApprovalActions?.(actions);
           await publishRun({
             lastSequence: snapshot.nextAfterSequence,
             state: snapshot.run.state,
