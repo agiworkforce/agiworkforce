@@ -133,7 +133,10 @@ import {
   isSelectableModelId,
 } from '@/src/features/model-picker/service';
 import { describeUnavailableAutoRoute } from '@agiworkforce/routing';
-import { resolveMobileCloudDispatch } from '@/src/features/chat/utils/cloudDispatchRouting';
+import {
+  managedChatModel,
+  resolveMobileCloudDispatch,
+} from '@/src/features/chat/utils/cloudDispatchRouting';
 import { useModelStore } from '@/src/features/model-picker/store';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import {
@@ -3618,7 +3621,11 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
               })),
             }
           : {
-              model: executionModel,
+              model: managedChatModel({
+                selection: requestedModel,
+                resolvedModel: executionModel,
+                subscriptionTier: useTierStore.getState().tier,
+              }),
               messages: historyMessages,
               stream: true,
               operationId: assistantMessageId,
@@ -5529,7 +5536,14 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       }
       await streamChat(
         {
-          model,
+          model: managedChatModel({
+            selection:
+              typeof answer.metadata?.requestedModel === 'string'
+                ? answer.metadata.requestedModel
+                : model,
+            resolvedModel: model,
+            subscriptionTier: useTierStore.getState().tier,
+          }),
           messages,
           stream: true,
           operationId,

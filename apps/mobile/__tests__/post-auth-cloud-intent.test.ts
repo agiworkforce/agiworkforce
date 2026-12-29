@@ -212,8 +212,8 @@ describe('post-auth Cloud intent', () => {
     useWaitlistStore.getState().setCloudAccess(true);
     const cloudDefault = getDefaultCloudModelIdForTier(useTierStore.getState().tier);
     expect(cloudDefault).toBeDefined();
-    if (cloudDefault) useModelStore.getState().setModel(cloudDefault);
     useChatAppModeStore.getState().setAppMode('cloud');
+    if (cloudDefault) useModelStore.getState().setModel(cloudDefault);
 
     resetPostAuthDestinationToLocal();
 

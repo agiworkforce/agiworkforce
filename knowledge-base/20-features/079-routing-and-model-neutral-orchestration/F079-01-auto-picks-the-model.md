@@ -121,7 +121,7 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- Mobile sends the already-chosen concrete model to the server (apps/mobile/stores/chat/chatExecutionStore.ts:3360-3379), and the on-device call passes no credit budget, no no-training flag, no zero-retention flag, no workspace policy and no region (cloudDispatchRouting.ts:82-96). [inferred] the server then treats it as a named model, so credit-aware dropping is not applied to Mobile Auto.
+- On Free, Mobile sends Auto and the server chooses; on a paid plan it sends the already-chosen concrete model (apps/mobile/stores/chat/chatExecutionStore.ts:3360-3379), and the on-device call passes no credit budget, no no-training flag, no zero-retention flag, no workspace policy and no region (cloudDispatchRouting.ts:82-96). [inferred] the server then treats it as a named model, so credit-aware dropping is not applied to Mobile Auto.
 - The Rust resolver used by the CLI for launch and own-key sessions has no budget, no no-training, no zero-retention and no workspace-policy fields (crates/agiworkforce-model-registry/src/lib.rs:122-139).
 - VS Code Auto picker rows lock by plan through isAutoReachableForTier (modelConstants.ts:67-79); the actual routing for VS Code runs in the developer session host, whose source was only partly read (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:5370-5413).
 

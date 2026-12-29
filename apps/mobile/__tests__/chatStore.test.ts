@@ -3142,8 +3142,9 @@ describe('chatStore, streaming state', () => {
       ]);
     });
 
-    it('resolves a Cloud Auto profile to a concrete admitted model and preserves provenance', async () => {
+    it('resolves a Cloud Auto profile on a paid plan to a concrete admitted model and preserves provenance', async () => {
       seedCloudConversation(AUTO_MODEL_ID);
+      useTierStore.setState({ tier: 'premium', billingTier: 'premium' });
       useWaitlistStore.setState({ cloudUnlocked: true });
       mockRemoteDisabledReason.mockReturnValue(null);
       let capturedBody: Parameters<typeof streamChat>[0] | null = null;

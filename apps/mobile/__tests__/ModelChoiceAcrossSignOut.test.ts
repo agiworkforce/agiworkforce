@@ -19,6 +19,7 @@ import { isAutoModeModelId } from '@agiworkforce/types';
 import {
   DEFAULT_LOCAL_MODEL_ID,
   canAccessCloudModelForTier,
+  DEFAULT_AUTO_MODE_ID,
   getDefaultCloudModelIdForTier,
 } from '../src/features/model-picker/service';
 import { useModelStore } from '../src/features/model-picker/store';
@@ -40,6 +41,11 @@ const PREMIUM_CHOICE_ID = requireMobileCloudModel(
     canAccessCloudModelForTier(model.id, 'premium') &&
     model.id !== getDefaultCloudModelIdForTier('premium'),
   'non-default Mobile Cloud model on the Premium plan',
+).id;
+
+const FREE_CHOICE_ID = requireMobileCloudModel(
+  (model) => !isAutoModeModelId(model.id) && canAccessCloudModelForTier(model.id, 'free'),
+  'named Mobile Cloud model on the Free plan',
 ).id;
 
 const mockAlert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
@@ -115,6 +121,18 @@ describe('the Cloud model choice across sign-out', () => {
     signInAs('person-a', 'max');
 
     expect(useModelStore.getState().selectedModel).toBe(MAX_ONLY_MODEL_ID);
+    expect(mockAlert).not.toHaveBeenCalled();
+  });
+
+  it('starts a new Free account on Auto, and keeps the named model a Free person chose', () => {
+    signInAs('person-free', 'free');
+    expect(useModelStore.getState().selectedModel).toBe(DEFAULT_AUTO_MODE_ID);
+
+    chooseInCloud(FREE_CHOICE_ID);
+    signOut();
+    signInAs('person-free', 'free');
+
+    expect(useModelStore.getState().selectedModel).toBe(FREE_CHOICE_ID);
     expect(mockAlert).not.toHaveBeenCalled();
   });
 

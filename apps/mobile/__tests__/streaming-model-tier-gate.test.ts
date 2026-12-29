@@ -1,4 +1,5 @@
-import { requireMobileCloudModel } from '../test-utils/modelFixtures';
+import { getDefaultModelFor, getModelMetadataById } from '@agiworkforce/types';
+import { requireAutoMode, requireMobileCloudModel } from '../test-utils/modelFixtures';
 
 const guardedFetchMock = jest.fn();
 const getAuthTokenMock = jest.fn();
@@ -60,6 +61,32 @@ describe('model-tier-gate 403 handling', () => {
     jest.dontMock('../services/llmGate');
     jest.dontMock('../services/remoteChatGate');
     jest.dontMock('@/src/features/waitlist/store');
+  });
+
+  it("sends Auto, asking leave for the provider of the Free plan's own model", async () => {
+    const { streamChat } = await loadStreamingService();
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { ensureLlmGateOpen } = require('../services/llmGate') as {
+      ensureLlmGateOpen: jest.Mock;
+    };
+    const auto = requireAutoMode().id;
+    guardedFetchMock.mockResolvedValue({ ok: false, status: 503, text: async () => '' });
+
+    await streamChat(
+      {
+        model: auto,
+        messages: [{ role: 'user', content: 'hi' }],
+        stream: true,
+        operationId: '0190a000-0000-7000-8000-000000000015',
+      },
+      makeCallbacks(),
+    );
+
+    expect(ensureLlmGateOpen).toHaveBeenCalledWith(
+      getModelMetadataById(getDefaultModelFor('free', 'chat'))!.provider,
+    );
+    const [, init] = guardedFetchMock.mock.calls[0]!;
+    expect(JSON.parse(String(init.body))).toMatchObject({ model: auto });
   });
 
   it('throws ApiPaywallError with feature="model_access" for a model_not_available 403', async () => {
