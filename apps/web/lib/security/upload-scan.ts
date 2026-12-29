@@ -118,6 +118,14 @@ function matchesMagic(bytes: Uint8Array, signature: MagicSignature): boolean {
   );
 }
 
+/** Whether the bytes begin as a raster image does, whatever anything says they are. */
+export function startsAsImage(bytes: Uint8Array): boolean {
+  return MAGIC_SIGNATURES.some(
+    (signature) =>
+      signature.mimes.some((mime) => mime.startsWith('image/')) && matchesMagic(bytes, signature),
+  );
+}
+
 function textPrefix(bytes: Uint8Array, limit = 64_000): string {
   return new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(0, limit));
 }

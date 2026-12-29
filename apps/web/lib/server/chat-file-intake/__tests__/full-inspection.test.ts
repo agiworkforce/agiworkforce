@@ -708,7 +708,9 @@ describe('the cells of a large notebook, read as preparation gives them to the m
   describe('a notebook with rendered pictures', () => {
     // A picture's base64 is one long random run, and by chance it can hold the letters a Google key starts with.
     const CHANCE_KEY = `AIza${'Sy9'.repeat(12)}`;
+    const PNG_START = Buffer.from('89504e470d0a1a0a0000000d', 'hex').toString('base64');
     const picture = (lines: number): string =>
+      PNG_START +
       Array.from({ length: lines }, (_, line) =>
         createHash('sha512').update(`picture-${line}`).digest('base64').replaceAll('=', 'A'),
       ).join('');

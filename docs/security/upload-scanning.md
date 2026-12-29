@@ -51,8 +51,11 @@ no new company receives a file.
    setting for sensitive data decides (`upload-data-policy.ts`). A personal account
    keeps the file; a workspace refuses it unless it chose to be warned only.
    A notebook is read as a document: the detectors that name a key format read its
-   bytes, and every detector reads its decoded cells, so a rendered picture's base64
-   is not taken for a credential.
+   bytes, and every detector reads all it says with JSON escapes decoded: cells,
+   outputs, tracebacks, metadata and unknown fields. Only a picture is left out, by
+   the signature of its decoded bytes, so its base64 is not taken for a credential and
+   text under a picture's name still is. A file only named as a notebook is held to
+   every detector.
 3. `runExternalScanner` posts the bytes to `UPLOAD_SCAN_WEBHOOK_URL` for
    signature-based malware detection. That URL is our own ClamAV service,
    `services/upload-scanner`, so user files never go to a third party.
