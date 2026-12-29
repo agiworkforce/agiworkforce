@@ -442,7 +442,9 @@ describe('canonical B export cell safety', () => {
       expect(response.status).toBe(200);
       expect(response.headers.get('cache-control')).toBe('no-store');
       expect(body).toContain(`# organization_id,${ORG}\n`);
-      expect(body).toContain(`'${memberKey},4,90,10,240`);
+      // A tab or a line break inside a cell also has to be quoted, or it ends the cell.
+      const cell = /[\t\r]/.test(memberKey) ? `"'${memberKey}"` : `'${memberKey}`;
+      expect(body).toContain(`${cell},4,90,10,240`);
       expect(body).not.toContain(SAVED_ORG);
     },
   );

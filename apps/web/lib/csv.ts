@@ -1,9 +1,8 @@
-export function csvCell(value: string | number): string {
-  const text = String(value);
-  const guarded = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-  return /["\r\n,]/.test(guarded) ? `"${guarded.replace(/"/g, '""')}"` : guarded;
-}
+import { toCsv as toGuardedCsv } from '@agiworkforce/unified-chat/tabular';
 
+/** Rows as a CSV file, through the shared spreadsheet guard, so no cell starts a formula. */
 export function toCsv(rows: readonly (readonly (string | number)[])[]): string {
-  return `${rows.map((row) => row.map(csvCell).join(',')).join('\n')}\n`;
+  const [columns = [], ...body] = rows.map((row) => row.map(String));
+  // The writer reads only columns and rows; the other fields describe parsed input.
+  return `${toGuardedCsv({ columns, rows: body, numericColumns: [], source: 'delimited' })}\n`;
 }

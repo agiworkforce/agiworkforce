@@ -5069,7 +5069,7 @@
       "id": "cloud-computer-navigation-hurdle",
       "section": "1.1e Cloud computer safety plane",
       "kind": "prose",
-      "sentence": "Opening an address and entering text ask only when outside content and a private source are both in the run and the site is one nobody showed, once per site (section 1.1).",
+      "sentence": "**Limits.** Opening an address and entering text ask only when outside content and a private source are both in the run and the site is one nobody showed, once per site (section 1.1).",
       "implementation": [
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#navigationLeavesClearedSites",
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#textLeavesClearedSites"

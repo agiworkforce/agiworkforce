@@ -116,6 +116,24 @@ describe('persistGeneratedFileBytes', () => {
     );
   });
 
+  it('stores a table without a cell a spreadsheet would run, whichever tool wrote it', async () => {
+    const outcome = await persistGeneratedFileBytes({
+      userId: 'user_1',
+      organizationId,
+      data: Buffer.from('name,change\n=1+1,-2\n', 'utf8'),
+      mimeType: 'text/csv',
+      filename: 'table.csv',
+      provider: 'e2b',
+      origin: 'e2b-execution',
+    });
+
+    const stored = storeMedia.mock.calls[0]?.[0].data as Buffer;
+    expect(stored.toString('utf8')).toBe("name,change\n'=1+1,-2\n");
+    expect(outcome.ok && outcome.file.checksum_sha256).toBe(
+      createHash('sha256').update(stored).digest('hex'),
+    );
+  });
+
   it('keeps admitted organization provenance across an async storage completion', async () => {
     const admittedOrganizationId = '11111111-1111-4111-8111-111111111111';
     const laterOrganizationId = '22222222-2222-4222-8222-222222222222';
