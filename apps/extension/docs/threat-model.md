@@ -931,7 +931,8 @@ download?") and an explanation ("how to export the data") do not. Every download
 start one (a click, a key, a tap, a typed line break, a navigation, a reload, history, a dropdown choice, a new tab, a drag, a swipe, a tool the site registers) is the task's
 unless a page the person has open outside the task referred it, on a site that no page or frame of the task is on: that one is
 their own, and only a block applies to it. Where the task is on the site too, in a frame or a page of its own, the download counts
-as the task's, whatever address is named, because the page chooses both. The frames are read before the step and when the download
+as the task's, whatever address is named, because the page chooses both. A download whose record Chrome does not give, or
+whose origin is not known within 2.5 seconds, is asked about, and without a record it is cancelled when nobody answers. The frames are read before the step and when the download
 arrives; when they cannot be read, or AGI does not hold access to every http and https site (Chrome then leaves
 frames out without a word), no download is the person's own, and neither is one the task's tab was seen to ask for. No
 referrer, a blob address and a page that is not open any more all count as the task's. A tab that came up during the step, one

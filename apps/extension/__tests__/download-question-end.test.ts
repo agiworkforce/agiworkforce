@@ -212,6 +212,15 @@ describe('a download of the person’s own while a step is watched', () => {
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
+  it('is asked about when what is open cannot be read in time', async () => {
+    const { fake, ask, watch } = setup({ openPages: () => new Promise(() => undefined) });
+    watch();
+    fake.start(MINE);
+    await pass(60_000);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(fake.saved()).toEqual([]);
+  });
+
   it('is still stopped when its site is blocked', async () => {
     const stopped = vi.fn();
     const { fake, watch } = setup({
@@ -225,6 +234,40 @@ describe('a download of the person’s own while a step is watched', () => {
     expect(fake.saved()).toEqual([]);
     expect(stopped).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('when Chrome’s own record of a download is missing', () => {
+  it.each<[string, () => Promise<chrome.downloads.DownloadItem[]>]>([
+    ['empty', async () => []],
+    ['never given', () => new Promise(() => undefined)],
+  ])('%s: the file is asked about, and nothing is saved unanswered', async (_what, search) => {
+    const { fake, ask, watch } = setup();
+    fake.api.search = search;
+    watch();
+    fake.start(REPORT);
+    await pass(60_000);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(fake.saved()).toEqual([]);
+  });
+
+  it.each([true, false])(
+    'the second fetch is still checked, with another watch open: %s',
+    async (watched) => {
+      const { fake, ask, watch, reply } = setup();
+      fake.second.answer = { name: 'other.csv' };
+      const stop = watch();
+      fake.start(REPORT);
+      await pass(40_000);
+      stop();
+      if (watched) watch({ takeAskedFor: () => true, askedFor: true });
+      fake.api.search = async () => [];
+      reply('allow');
+      await pass(60_000);
+      expect(fake.requested).toEqual([REPORT.url]);
+      expect(ask).toHaveBeenCalledTimes(2);
+      expect(fake.saved()).toEqual([]);
+    },
+  );
 });
 
 describe('a click the person approved as a download', () => {

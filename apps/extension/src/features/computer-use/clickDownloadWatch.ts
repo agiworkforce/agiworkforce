@@ -16,6 +16,7 @@ export type { DownloadAnswer, DownloadReply, DownloadQuestion };
 import { evaluateSiteAccess } from '../site-policy/store';
 import {
   downloadHoldOf,
+  withinLimit,
   type ClickDownloadApi,
   type DownloadHold,
   type HeldDownloadState,
@@ -256,7 +257,7 @@ function openWatch(
   const askers = new Map<number, (outcome: DownloadCardOutcome) => void>();
 
   const find = async (id: number): Promise<chrome.downloads.DownloadItem | undefined> =>
-    (await api.search({ id }).catch(() => []))[0];
+    (await withinLimit(api.search({ id }), []))[0];
 
   const settle = (id: number): void => {
     const listener = open.get(id);
@@ -368,10 +369,13 @@ function openWatch(
       return hostOf(known.finalUrl ?? known.url) || 'a file';
     };
 
-    /** Cancels a file Chrome would finish by itself. False when it is there already or still coming in. */
+    /**
+     * Cancels a file Chrome would finish by itself, or has no record of. False when it is there already
+     * or still coming in.
+     */
     const endUnlessComingIn = async (): Promise<boolean> => {
       const now = await find(item.id);
-      if (now === undefined || now.state !== 'in_progress' || stillComingIn(now)) return false;
+      if (now && (now.state !== 'in_progress' || stillComingIn(now))) return false;
       await cancel(item.id);
       return (await find(item.id))?.state !== 'complete';
     };
