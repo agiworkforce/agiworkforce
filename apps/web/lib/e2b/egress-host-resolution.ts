@@ -33,22 +33,33 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   });
 }
 
+/** The answers that say a name has no address of that family, which most hosts lack for IPv6. */
+const NO_SUCH_ADDRESS: ReadonlySet<unknown> = new Set([dns.NODATA, dns.NOTFOUND]);
+
+/** One family's addresses, none when the name has none. A lookup that failed says nothing and throws. */
+async function addressesOf(lookup: Promise<string[]>, timeoutMs: number): Promise<string[]> {
+  try {
+    return await withTimeout(lookup, timeoutMs);
+  } catch (error) {
+    if (NO_SUCH_ADDRESS.has((error as NodeJS.ErrnoException).code)) return [];
+    throw error;
+  }
+}
+
+/**
+ * Both families have to answer: the sandbox reaches a host over either, so a
+ * public address in one does not vouch for the other.
+ */
 async function resolveHostAddresses(
   hostname: string,
   resolver: EgressHostResolver,
   timeoutMs: number,
 ): Promise<string[]> {
-  const [ipv4, ipv6] = await Promise.allSettled([
-    withTimeout(resolver.resolve4(hostname), timeoutMs),
-    withTimeout(resolver.resolve6(hostname), timeoutMs),
+  const [ipv4, ipv6] = await Promise.all([
+    addressesOf(resolver.resolve4(hostname), timeoutMs),
+    addressesOf(resolver.resolve6(hostname), timeoutMs),
   ]);
-  if (ipv4.status === 'rejected' && ipv6.status === 'rejected') {
-    throw ipv4.reason instanceof Error ? ipv4.reason : new Error(String(ipv4.reason));
-  }
-  const addresses: string[] = [];
-  if (ipv4.status === 'fulfilled') addresses.push(...ipv4.value);
-  if (ipv6.status === 'fulfilled') addresses.push(...ipv6.value);
-  return addresses;
+  return [...ipv4, ...ipv6];
 }
 
 export async function assertExtraEgressHostsResolveSafely(

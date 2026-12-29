@@ -75,6 +75,22 @@ describe('assertExtraEgressHostsResolveSafely', () => {
     },
   );
 
+  it.each(['resolve4', 'resolve6'] as const)(
+    'refuses a host when %s fails, though the other family is public',
+    async (failing) => {
+      const resolver = {
+        resolve4: async () => ['93.184.216.34'],
+        resolve6: async () => ['2606:2800:220:1:248:1893:25c8:1946'],
+        [failing]: async () => {
+          throw Object.assign(new Error('queryA ESERVFAIL'), { code: 'ESERVFAIL' });
+        },
+      };
+      await expect(
+        assertExtraEgressHostsResolveSafely(['reports.example.com'], { resolver }),
+      ).rejects.toThrow('could not be resolved');
+    },
+  );
+
   it('leaves out of a reopened sandbox the hosts that moved, vanished or were wildcards', async () => {
     const resolver = fakeResolver({
       v4: { 'reports.example.com': ['93.184.216.34'], 'moved.example.com': ['169.254.169.254'] },

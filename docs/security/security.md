@@ -730,13 +730,15 @@ the account rows and tokens they had stored.
   internet (`full`), once its owner has accepted the warning
   (`fullNetworkAcknowledged` in `cloud-code-session-service.ts`).
 - Cloud Code sessions may add up to 10 extra egress hosts
-  (`apps/web/lib/e2b/egress-hosts.ts`). At session creation each host (and the
-  base domain of a leading wildcard) is resolved with `node:dns/promises` and
-  rejected if any A/AAAA answer is loopback, link-local, RFC1918/unique-local,
-  the cloud metadata address, or unresolvable
-  (`apps/web/lib/e2b/egress-host-resolution.ts`). This is a point-in-time
-  check: a host that later rebinds its DNS to a private or metadata address
-  after the session starts is not re-resolved server-side.
+  (`apps/web/lib/e2b/egress-hosts.ts`), exact names only: a wildcard is refused.
+  At session creation each host is resolved with `node:dns/promises` and
+  rejected if any A/AAAA answer is loopback, link-local, RFC1918/unique-local
+  or the cloud metadata address, if it has no address, or if either lookup
+  fails (`apps/web/lib/e2b/egress-host-resolution.ts`). The saved hosts are
+  looked up again each time a new sandbox is opened for the session, and one
+  that no longer passes is left out of its network. This is a point-in-time
+  check: a host that rebinds its DNS to a private or metadata address while a
+  sandbox runs is not re-resolved server-side.
 - **A raw managed provider key never enters a sandbox**, whatever the network
   preset. A coding harness is "proxy-covered" only when it has exactly one
   provider credential and a verified way to redirect its traffic through
@@ -768,15 +770,18 @@ the account rows and tokens they had stored.
   and a cap change clears it on the instance that made the change. A refused
   decision is never cached.
 - **A Code turn on the server's own loop answers to a revocation at its next
-  model call.** A session with no coding harness, including the coding tasks a
+  model call or command.** A session with no coding harness, including the coding tasks a
   GitHub mention starts, calls the model from the server rather than through
   the proxy. Between steps that loop re-reads the operator switches and
   reserves the plan's usage, and it asks `evaluateManagedComputeAccess` again
-  before a model call once its last allowed answer is 30 s old
+  before a model call and before each call that reaches the workspace, one the
+  user approved included, once its last allowed answer is 30 s old
   (`managedAccessGuard` in `apps/web/lib/services/cloud-code-agent-service.ts`);
   a GitHub task also asks before it commits or pushes. Turning Code or managed
   compute off, a billing hold or a spend limit therefore ends such a turn
-  before its next model call after that interval, with its finished work kept.
+  before its next step after that interval, with its finished work kept. A read
+  that fails is made once more after half a second, and a second failure ends
+  the turn. A harness turn is asked the same as each of its tools starts.
   A call already running ends first, and a spend limit can take the same extra
   60 s as above.
 - **Code work a GitHub event starts answers to the same gate.** A coding task

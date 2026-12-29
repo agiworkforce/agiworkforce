@@ -728,10 +728,24 @@
       ]
     },
     {
+      "id": "egress-host-wildcard-refused",
+      "section": "1.6 Sandbox limits",
+      "kind": "prose",
+      "sentence": "Cloud Code sessions may add up to 10 extra egress hosts (`apps/web/lib/e2b/egress-hosts.ts`), exact names only: a wildcard is refused.",
+      "implementation": ["apps/web/lib/e2b/egress-host-resolution.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/egress-host-resolution.test.ts",
+          "name": "leaves out of a reopened sandbox the hosts that moved, vanished or were wildcards"
+        }
+      ]
+    },
+    {
       "id": "egress-host-check-is-point-in-time",
       "section": "1.6 Sandbox limits",
       "kind": "prose",
-      "sentence": "This is a point-in-time check: a host that later rebinds its DNS to a private or metadata address after the session starts is not re-resolved server-side.",
+      "sentence": "This is a point-in-time check: a host that rebinds its DNS to a private or metadata address while a sandbox runs is not re-resolved server-side.",
       "implementation": ["apps/web/lib/e2b/egress-host-resolution.ts"],
       "proof": [
         {
