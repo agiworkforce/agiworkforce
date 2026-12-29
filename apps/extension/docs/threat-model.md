@@ -937,13 +937,16 @@ referrer, a blob address and a page that is not open any more all count as the t
 opened from a task's tab and one the task's page opened are never outside it. Chrome names the active tab as the opener of a plain
 new tab, so a tab the person opens while they look at the task's tab counts as the task's too, and its downloads are asked about.
 For the task's downloads: unless the
-click was approved as a download, or the person's words asked for it (which covers one file, not every file a page pushes), it is
+click was approved as a download of that file, or the person's words asked for it (which covers one file, not every file a page pushes), it is
 paused the moment it is seen and put to the person on one card naming the file and the site. Yes resumes it. Only the deny button is
 a no and cancels it, in one notice that says so. A task that completes leaves the card in its turn, for five minutes from the
 question, and the worker stays awake for the answer; the card then says what became of the file. A card that expired or was
 dismissed (the task was stopped or failed, the panel closed, another account) is no answer, and neither is YOLO, which does not
 ask: nothing is saved and a notice says so. A file with less than 1 MiB left to come (or of unknown
-size with less than that received) is cancelled, because Chrome can finish such a file by itself; a larger one stays paused. A program or a script is asked about
+size with less than that received) is cancelled, because Chrome can finish such a file by itself; a larger one stays paused. A click
+approved as a download is a yes to one file: the first that comes, when its name and its site are those of the approved address and
+it is no program the address did not name. An address that names no file is held to the site and the program check only, and one
+that names a script (`/download.php`) is asked about again. A program or a script is asked about
 regardless, found by the address, a query or fragment value, a content disposition, the final address, the name Chrome saved it
 under or its media type; for `download_file` the same card is shown when the file turns out to be one, and the receipt says it is
 paused. The types are a fixed list (the common executables, installers, scripts, shortcuts, help and macro files); it has not been

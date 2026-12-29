@@ -2490,7 +2490,7 @@ describe('step 13: what the loop does with a gesture, a line break and a tap on 
     // The person's words cover one file, not every file a page pushes during the task.
     expect(given?.takeAskedFor?.()).toBe(true);
     expect(given?.takeAskedFor?.()).toBe(false);
-    expect(given?.announced).toBe(false);
+    expect(given?.approvedAddress).toBeUndefined();
 
     const unasked = await runOne(
       '<button type="button">Details</button>',

@@ -114,6 +114,23 @@ describe('a click that starts a download', () => {
     expect(downloads.saved()).toEqual([]);
   });
 
+  it.each([
+    ['setup.exe', 0, ['setup.exe']],
+    ['malware.exe', 1, []],
+  ])('holds a click approved as a download of setup.exe to that: %s', async (name, asks, saved) => {
+    const page = run.page('<title>Tools</title><a href="/setup.exe" download>Get it</a>');
+    page.document.querySelector('a')!.addEventListener('click', (event) => {
+      event.preventDefault();
+      downloads.start({ url: new URL('/setup.exe', PAGE_URL).href, name, referrer: PAGE_URL });
+    });
+    run.model([{ calls: [click] }, { text: 'Done.' }]);
+    const ask = vi.fn(async (): Promise<DownloadAnswer> => 'decline');
+    await runAgentLoop('Look', 42, { onBeforeAction: async () => true, askAboutDownload: ask });
+    await vi.waitFor(() => expect(downloads.item(1).state).not.toBe('in_progress'));
+    expect(ask).toHaveBeenCalledTimes(asks);
+    expect(downloads.saved()).toEqual(saved);
+  });
+
   it('tells the model later what the person made of the card, and only once', async () => {
     pageWithReport();
     let answer: (value: DownloadAnswer) => void = () => undefined;

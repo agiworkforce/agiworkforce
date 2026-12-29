@@ -227,6 +227,56 @@ describe('a download of the person’s own while a step is watched', () => {
   });
 });
 
+describe('a click the person approved as a download', () => {
+  const SITE = 'https://reports.example.com';
+  const approve = (path: string) => setup({ approvedAddress: `${SITE}${path}` }, 'unanswered');
+
+  it.each<[string, string, Partial<FakeStart>]>([
+    ['the file it names', '/report.csv', {}],
+    ['the same file under Chrome’s number', '/report.csv', { name: 'report (2).csv' }],
+    ['a name written with codes', '/Q1%20report.csv', { name: 'Q1 report.csv' }],
+    ['the program it names', '/setup.exe', { name: 'setup.exe' }],
+    ['any harmless file when it names none', '/get?id=5', { name: 'anything.zip' }],
+    ['a program its question names', '/get?file=tool.exe', { name: 'tool.exe' }],
+  ])('saves %s without a card', async (_what, path, more) => {
+    const { fake, ask, watch } = approve(path);
+    watch();
+    fake.start({ ...REPORT, url: `${SITE}${path}`, ...more });
+    await pass(30_000);
+    expect(ask).not.toHaveBeenCalled();
+    expect(fake.saved()).toEqual([more.name ?? 'report.csv']);
+  });
+
+  it.each<[string, string, Partial<FakeStart>, boolean]>([
+    ['another program', '/setup.exe', { name: 'malware.exe' }, true],
+    ['another name', '/report.pdf', { name: 'payload.zip' }, false],
+    ['another site', '/report.csv', { finalUrl: 'https://other.example/report.csv' }, false],
+    ['another site, no file named', '/get?id=5', { finalUrl: 'https://other.example/x' }, false],
+    ['a program where no file is named', '/get?id=5', { name: 'setup.exe' }, true],
+    ['the type of a program', '/report.csv', { mime: 'application/x-msdownload' }, true],
+  ])('asks about %s, and saves nothing unanswered', async (_what, path, more, code) => {
+    const { fake, ask, watch } = approve(path);
+    watch();
+    fake.start({ ...REPORT, url: `${SITE}${path}`, ...more });
+    await pass(30_000);
+    expect(ask).toHaveBeenCalledTimes(1);
+    const card = expect.objectContaining({ name: more.name ?? 'report.csv', code });
+    expect(ask).toHaveBeenCalledWith(card, undefined);
+    expect(fake.saved()).toEqual([]);
+  });
+
+  it.each(['malware.exe', 'report.csv'])('is a yes to one file: %s after it asks', async (name) => {
+    const { fake, ask, watch } = approve('/report.csv');
+    watch();
+    fake.start({ ...REPORT, url: `${SITE}/report.csv` });
+    await pass(1_000);
+    fake.start({ ...REPORT, url: `${SITE}/${name}`, name });
+    await pass(30_000);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(fake.saved()).toEqual(['report.csv']);
+  });
+});
+
 describe('a small file nobody asked for', () => {
   it('is not saved while the person is asked, however long that takes', async () => {
     const { fake, ask, watch } = setup();

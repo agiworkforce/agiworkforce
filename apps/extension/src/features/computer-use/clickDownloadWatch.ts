@@ -1,6 +1,7 @@
 import { isUserBlockedSite } from '../site-policy/userBlocklist';
 import {
   isDangerousDownloadItem,
+  isDangerousDownloadUrl,
   notifyDownloadOutcome,
   notifyDownloadStopped,
   type DownloadAnswer,
@@ -45,10 +46,11 @@ export interface ClickDownloadWatchOptions {
   allowed?: (url: string) => Promise<boolean>;
   /** Told when a download was stopped because the site it came from is blocked. */
   onForeignStopped?: (url: string) => void;
-  /** The click was approved as the download of a program or a script: such a file is not held again. */
-  approvedCode?: boolean;
-  /** The click was approved as a download (the page announced it): it is not asked about a second time. */
-  announced?: boolean;
+  /**
+   * The address of the file when the click was approved as a download. The yes covers one file, by the
+   * name, site and kind this address gives; anything else is asked about.
+   */
+  approvedAddress?: string;
   /** The person's own words asked for downloads: a download the task starts proceeds, code excepted. */
   askedFor?: boolean;
   /**
@@ -81,13 +83,10 @@ export interface OpenPages {
 }
 
 /** A download AGI starts again after a yes that came too late for the first one. */
-interface FetchedAgain {
+interface FetchedAgain extends ApprovedFile {
   readonly url: string;
   readonly mime: string;
   readonly name: string;
-  readonly host: string;
-  /** The card said that it is a program or a script. */
-  readonly code: boolean;
   readonly reported: boolean;
   readonly onTaken: () => void;
   readonly tell: ((outcome: DownloadCardOutcome) => void) | undefined;
@@ -104,6 +103,29 @@ function mediaType(mime: string | undefined): string {
 /** The name without the number Chrome adds when the folder already has such a file. */
 function plainName(name: string): string {
   return (name.split(/[/\\]/u).pop() ?? '').replace(/ \(\d+\)(?=(?:\.[^.]*)?$)/u, '');
+}
+
+/** What the person said yes to; no name when the approved address does not give one. */
+interface ApprovedFile {
+  readonly name: string | undefined;
+  readonly host: string;
+  readonly mime?: string;
+  /** The question said that it is a program or a script. */
+  readonly code: boolean;
+}
+
+function fileAtAddress(address: string): ApprovedFile {
+  let name: string | undefined;
+  try {
+    name = decodeURIComponent(new URL(address).pathname.split('/').pop() ?? '');
+  } catch {
+    name = undefined;
+  }
+  return {
+    name: name && /[^.]\.[^.]+$/u.test(name) ? name : undefined,
+    host: hostOfAddress(address),
+    code: isDangerousDownloadUrl(address),
+  };
 }
 
 /** Whether a paused download really waits for more bytes, so that Chrome cannot finish it by itself. */
@@ -222,6 +244,8 @@ function openWatch(
   const open = new Map<number, Listener<[chrome.downloads.DownloadDelta]>>();
   // Downloads a block ended: they are not paused or asked about afterwards.
   const refused = new Set<number>();
+  // One yes to a click is a yes to one file: the first that comes takes it.
+  let approval = options.approvedAddress;
   // Who asked about a download, to be told what became of it.
   const askers = new Map<number, (outcome: DownloadCardOutcome) => void>();
 
@@ -302,8 +326,11 @@ function openWatch(
     // A download the page started that nobody asked for is paused the moment it is seen and put to the
     // person on one card that names the file and the site (a program or a script is asked about even
     // when the person asked for a download). Yes resumes it, no cancels it and says so, and no answer
-    // saves nothing and says so. A download the person asked for proceeds, and so does one whose
-    // click they approved as a download. Nothing is deleted, and nothing is cancelled unannounced.
+    // saves nothing and says so. A download the person asked for proceeds, and so does the file whose
+    // click they approved as a download, while it is the file its address named. Nothing is deleted, and
+    // nothing is cancelled unannounced.
+    const file = again ?? (approval === undefined ? undefined : fileAtAddress(approval));
+    approval = undefined;
     let ended = false;
     let approved = again !== undefined;
     if (again?.tell) askers.set(item.id, again.tell);
@@ -378,12 +405,16 @@ function openWatch(
       });
       const mime = mediaType(known.mime || item.mime);
       // Open until the site has answered, however long that takes: what comes is never left unchecked.
-      const stop = openWatch(
-        api,
-        hold,
-        { ...options, announced: true, approvedCode: false },
-        { url, mime, name, host, code, reported, onTaken, tell: askers.get(item.id) },
-      );
+      const stop = openWatch(api, hold, options, {
+        url,
+        mime,
+        name,
+        host,
+        code,
+        reported,
+        onTaken,
+        tell: askers.get(item.id),
+      });
       const sleepAgain = options.stayAwake?.();
       try {
         const id = await api.download({ url, conflictAction: 'uniquify' });
@@ -412,9 +443,7 @@ function openWatch(
         );
       const filename =
         known.filename || (await hold.nameWithin(item.id, NAME_WAIT_MS)) || item.filename;
-      const code =
-        asCode ||
-        (options.approvedCode !== true && isDangerousDownloadItem({ ...known, filename }));
+      const code = asCode || isDangerousDownloadItem({ ...known, filename });
       if (code) held = codeAsked = true;
       const name = nameOf({ ...item, ...known, filename });
       const host = hostOf(known.finalUrl ?? known.url ?? item.finalUrl ?? item.url);
@@ -478,7 +507,7 @@ function openWatch(
       queue = queue.then(() => ask(known, code)).catch(() => undefined);
     };
     const holdIfCode = (known: { filename?: string; finalUrl?: string; mime?: string }): void => {
-      if (held || options.approvedCode === true || !isDangerousDownloadItem(known)) return;
+      if (held || !isDangerousDownloadItem(known)) return;
       held = true;
       question(known, true);
     };
@@ -490,19 +519,19 @@ function openWatch(
       url?: string;
       mime?: string;
     }): void => {
-      if (!again || ended || askedAgain) return;
+      if (!file || ended || askedAgain) return;
       const kind = mediaType(known.mime);
       const code = isDangerousDownloadItem(known);
       const same =
-        (!known.filename || plainName(known.filename) === plainName(again.name)) &&
-        (!known.finalUrl || hostOf(known.finalUrl) === again.host) &&
-        (!kind || (again.mime ? kind === again.mime : kind !== 'text/html')) &&
-        (!code || again.code);
+        (!known.filename || !file.name || plainName(known.filename) === plainName(file.name)) &&
+        (!known.finalUrl || hostOfAddress(known.finalUrl) === file.host) &&
+        (!kind || !again || (again.mime ? kind === again.mime : kind !== 'text/html')) &&
+        (!code || file.code);
       if (same) return;
       askedAgain = true;
       question(known, code);
     };
-    const inspect = again ? holdIfAnotherFile : holdIfCode;
+    const inspect = file ? holdIfAnotherFile : holdIfCode;
     /** A page came back the second time instead of the file: an error or a sign-in page. */
     const endIfPage = async (mime: string | undefined): Promise<void> => {
       if (!again?.mime || again.mime === 'text/html' || mediaType(mime) !== 'text/html' || ended)
@@ -545,12 +574,9 @@ function openWatch(
       return;
     }
     await endIfPage(item.mime);
-    if (
-      options.announced !== true &&
-      !(options.takeAskedFor ? options.takeAskedFor() : options.askedFor === true)
-    ) {
+    if (!file && !(options.takeAskedFor ? options.takeAskedFor() : options.askedFor === true)) {
       // One that is plainly a program is asked about once, as a program.
-      const code = !held && options.approvedCode !== true && isDangerousDownloadItem(item);
+      const code = !held && isDangerousDownloadItem(item);
       if (code) held = true;
       question(item, code);
     }

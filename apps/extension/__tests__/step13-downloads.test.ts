@@ -379,7 +379,7 @@ describe('a download that turns out to be a program or a script', () => {
       watchClickDownloads({
         ownerPageUrls: owner,
         downloads: api,
-        approvedCode,
+        ...(approvedCode ? { approvedAddress: 'https://invoices.example.com/setup.exe' } : {}),
         askedFor: true,
         ask: async () => 'unanswered',
         onOutcome: held,

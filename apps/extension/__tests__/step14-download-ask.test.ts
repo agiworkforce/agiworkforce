@@ -200,7 +200,7 @@ describe('a download that needs no question', () => {
 
   it('proceeds when the click was approved as a download', async () => {
     const fake = setup();
-    const { ask } = watch(fake, { announced: true });
+    const { ask } = watch(fake, { approvedAddress: OWNED.url });
     fake.start(OWNED);
     await settle();
     expect(ask).not.toHaveBeenCalled();
@@ -270,7 +270,7 @@ describe('a program or a script asks anyway', () => {
 
   it('is not asked about again when the click was approved as that program', async () => {
     const fake = setup();
-    const { ask } = watch(fake, { announced: true, approvedCode: true });
+    const { ask } = watch(fake, { approvedAddress: 'https://invoices.example.com/setup.exe' });
     fake.start(OWNED);
     fake.change({ filename: { current: '/Users/someone/Downloads/setup.exe' } });
     await settle();

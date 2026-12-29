@@ -106,7 +106,6 @@ import {
   type DownloadReply,
   type OpenPages,
 } from './clickDownloadWatch';
-import { isDangerousDownloadUrl } from '../browser-tools/downloadKind';
 import {
   startAutomationAttempt,
   settleAutomationAttempt,
@@ -795,18 +794,15 @@ function armClickDownloadWatch(
   approved: ActionTargetSignatures | undefined,
 ): void {
   clickDownloadWatches.get(options)?.();
-  // A click the person approved as a download of a program or a script (the activation named it) is not
-  // held again; a file that turns out to be one without that is.
-  const approvedCode =
-    approved?.activation?.kind === 'download' && isDangerousDownloadUrl(approved.activation.url);
   const before = pagesBefore(tabsOfTask(tabId, options));
   clickDownloadWatches.set(
     options,
     watchClickDownloads({
       ownerPageUrls: async () => [approved?.documentUrl, await getTabUrl(tabId).catch(() => null)],
       openPages: () => openPages(tabId, options, before),
-      approvedCode,
-      announced: approved?.activation?.kind === 'download',
+      ...(approved?.activation?.kind === 'download' && approved.activation.url
+        ? { approvedAddress: approved.activation.url }
+        : {}),
       // The person's words cover one file, not every file a page pushes during the task.
       takeAskedFor: () => takeDownloadAskedFor(options),
       ...(options.askAboutDownload ? { ask: options.askAboutDownload } : {}),
