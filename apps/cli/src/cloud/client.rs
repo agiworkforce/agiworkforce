@@ -1061,15 +1061,6 @@ impl CloudClient {
         .await
     }
 
-    pub async fn download_to(
-        &self,
-        path: &str,
-        target: &std::path::Path,
-    ) -> Result<u64, CloudError> {
-        let response = self.download_response(path).await?;
-        write_body(response, target).await
-    }
-
     pub async fn download_into(
         &self,
         path: &str,

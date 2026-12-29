@@ -56,7 +56,7 @@ Top-level subcommands currently declared in `apps/cli/src/lib.rs`:
 | `shares`         | -             | List shared conversation links, or revoke one.                                          |
 | `connectors`     | -             | List the account's connectors, or disconnect one.                                       |
 | `council`        | -             | Ask a council of models one question; `follow`, `approve`, `resume`, `finish`, `stop`.  |
-| `export-data`    | -             | Request an account data export, or download the ready one.                              |
+| `export-data`    | -             | Request an account data export; when ready, link to the web page that downloads it.     |
 | `doctor`         | -             | Run local preflight diagnostics.                                                        |
 | `marketplace`    | -             | Browse and install marketplace plugins.                                                 |
 | `init`           | -             | Initialize the `~/.agiworkforce/` directory and project registration.                   |

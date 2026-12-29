@@ -176,6 +176,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 ## S10.47 Data-export request.
 
 - **Expected:** A data-export dialog requests a copy of the account's data and delivers it as a download.
-- **Code:** done. Evidence present: apps/cli/src/cloud/data_export.rs:45; apps/cli/src/cloud/data_export.rs:52; apps/cli/src/lib.rs:7410
+- **Code:** done. Evidence present: apps/cli/src/cloud/data_export.rs
 - **Where to find it:** Terminal: agi export-data (labels found in the code)
 - **Needs:** a signed-in account and time for the export to finish

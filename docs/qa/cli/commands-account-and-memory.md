@@ -50,7 +50,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, signed out 
 | 12 | Run `agi shares revoke ID` | "Revoke shared link" and "Anyone who has it can no longer open the conversation." and [y/N]. Answer `n`, see "Left the link on." | 30 s |
 | 13 | Run `agi connectors` | "Your account's connectors" with each state, or "None connected yet." | 30 s |
 | 14 | Run `agi connectors disconnect github` | "Disconnect github from your account?" and [y/N]. Answer `n`, see "Left github connected." | 30 s |
-| 15 | Run `agi export-data --out .` | "Your account export is being prepared." or "Saved" with a file `agi-export-` | 30 s |
+| 15 | Run `agi export-data` | "Your account export is being prepared." or "Your account export is ready.", each with a link that ends in `/settings/privacy`; no file is saved | 30 s |
 | 16 | Run `agi devices --json` | Your devices as JSON | 30 s |
 | 17 | Run `agi devices` | "Your devices (" and one row each, this computer among them | 30 s |
 

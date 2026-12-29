@@ -134,6 +134,20 @@ describe('GET /api/user/export/archives/[exportId]', () => {
     expect(mocks.resolveDataExportDownload).not.toHaveBeenCalled();
   });
 
+  // WEB-EXPORT-DEVICE-TOKEN-01
+  it('refuses a device token with the way to download, and signs no link', async () => {
+    mocks.getUserScopedDb.mockResolvedValue({ db, userId: 'user_1', surfaceClass: 'developer' });
+
+    const response = await GET(request(), context);
+
+    expect(response.status).toBe(403);
+    expect(JSON.stringify(await response.json())).toContain(
+      'Open Settings, then Privacy, on the web',
+    );
+    expect(mocks.resolveDataExportDownload).not.toHaveBeenCalled();
+    expect(mocks.getPresignedPrivateDownloadUrl).not.toHaveBeenCalled();
+  });
+
   it('rejects a volume that is not a positive integer', async () => {
     const response = await GET(request('?volume=0'), context);
 

@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page, type Request } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { injectMockCloudAuth } from './utils/mock-cloud-auth';
 import { expectCloudShellReady, mockCloudApi } from './utils/mock-cloud-api';
 
@@ -9,7 +9,6 @@ import { expectCloudShellReady, mockCloudApi } from './utils/mock-cloud-api';
 interface NativeCall {
   cmd: string;
   args: unknown;
-  headers?: Record<string, string>;
 }
 
 async function gotoShell(page: Page): Promise<void> {
@@ -38,38 +37,25 @@ async function openPrivacySettings(page: Page): Promise<Locator> {
 }
 
 /**
- * Answers the native dialog, file and window commands these controls make. It is installed
+ * Answers the native window commands these controls make. It is installed
  * after the shell has booted: the app reads its runtime once at start-up, so it stays in
  * browser mode and only the commands under test reach this host.
  */
-async function stubNativeHost(page: Page, savePath: string | null): Promise<void> {
-  await page.evaluate((chosenPath) => {
+async function stubNativeHost(page: Page): Promise<void> {
+  await page.evaluate(() => {
     const calls: NativeCall[] = [];
     const host = window as unknown as Record<string, unknown>;
     host['__gdprNativeCalls'] = calls;
     host['__TAURI_INTERNALS__'] = {
       transformCallback: () => 0,
-      invoke: async (
-        cmd: string,
-        args: unknown,
-        options?: { headers?: Record<string, string> },
-      ): Promise<unknown> => {
-        if (cmd === 'plugin:fs|write_text_file') {
-          calls.push({
-            cmd,
-            args: new TextDecoder().decode(args as Uint8Array),
-            headers: options?.headers,
-          });
-          return null;
-        }
+      invoke: async (cmd: string, args: unknown): Promise<unknown> => {
         calls.push({ cmd, args });
-        if (cmd === 'plugin:dialog|save') return chosenPath;
         if (cmd === 'plugin:window|get_all_windows') return [];
         if (cmd === 'plugin:webview|create_webview_window') return null;
         throw new Error(`Unexpected native command in the GDPR e2e: ${cmd}`);
       },
     };
-  }, savePath);
+  });
 }
 
 async function nativeCalls(page: Page): Promise<NativeCall[]> {
@@ -110,75 +96,40 @@ test.describe('GDPR privacy controls', () => {
     expect(retiredStores).toEqual([null, null]);
   });
 
-  test('Articles 15 and 20: Export Cloud data saves the authenticated account export', async ({
+  test('Articles 15 and 20: Export Cloud data opens the account privacy page to download', async ({
     page,
   }) => {
-    const exportBody = JSON.stringify({
-      export_date: '2026-12-10T00:00:00.000Z',
-      profile: { email: 'e2e@example.test' },
-      subscription: { plan: 'max' },
-    });
-    let exportRequest: Request | null = null;
+    const exportRequests: string[] = [];
     await page.route('**/api/user/export**', (route) => {
-      exportRequest = route.request();
-      return route.fulfill({
-        status: 200,
-        headers: { 'content-type': 'application/octet-stream' },
-        body: exportBody,
-      });
+      exportRequests.push(route.request().url());
+      return route.fulfill({ status: 403, body: '' });
     });
 
     const dialog = await openPrivacySettings(page);
-    await stubNativeHost(page, '/tmp/agi-cloud-export.json');
+    await stubNativeHost(page);
     await dialog.getByRole('button', { name: 'Export Cloud data' }).click();
 
-    await expect(dialog.getByText('Cloud data exported successfully.')).toBeVisible();
-
-    expect(exportRequest).not.toBeNull();
-    const request = exportRequest as unknown as Request;
-    expect(request.method()).toBe('GET');
-    expect(new URL(request.url()).searchParams.get('download')).toBe('true');
-    expect(await request.headerValue('authorization')).toMatch(/^Bearer \S+/);
-
-    const calls = await nativeCalls(page);
-    const saveCall = calls.find((call) => call.cmd === 'plugin:dialog|save');
-    expect(saveCall?.args).toMatchObject({
-      options: {
-        defaultPath: expect.stringMatching(/^agi-cloud-export-\d{4}-\d{2}-\d{2}\.json$/),
-      },
-    });
-    const writeCall = calls.find((call) => call.cmd === 'plugin:fs|write_text_file');
-    expect(writeCall?.args).toBe(exportBody);
-    expect(decodeURIComponent(writeCall?.headers?.['path'] ?? '')).toBe(
-      '/tmp/agi-cloud-export.json',
+    await expect
+      .poll(async () =>
+        (await nativeCalls(page)).some(
+          (call) => call.cmd === 'plugin:webview|create_webview_window',
+        ),
+      )
+      .toBe(true);
+    const createCall = (await nativeCalls(page)).find(
+      (call) => call.cmd === 'plugin:webview|create_webview_window',
     );
-  });
-
-  test('a failed Cloud export is reported and nothing is saved', async ({ page }) => {
-    await page.route('**/api/user/export**', (route) =>
-      route.fulfill({
-        status: 503,
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ error: 'Cloud export is temporarily unavailable.' }),
-      }),
-    );
-
-    const dialog = await openPrivacySettings(page);
-    await stubNativeHost(page, '/tmp/agi-cloud-export.json');
-    await dialog.getByRole('button', { name: 'Export Cloud data' }).click();
-
-    await expect(dialog.getByText('Cloud export is temporarily unavailable.')).toBeVisible();
-    await expect(dialog.getByText('Cloud data exported successfully.')).toBeHidden();
-    const commands = (await nativeCalls(page)).map((call) => call.cmd);
-    expect(commands).not.toContain('plugin:dialog|save');
-    expect(commands).not.toContain('plugin:fs|write_text_file');
+    const options = (createCall?.args as { options?: Record<string, unknown> } | undefined)
+      ?.options;
+    expect(new URL(String(options?.['url'])).pathname).toBe('/settings/privacy');
+    expect(exportRequests).toEqual([]);
   });
 
   test('Article 17: Manage Cloud privacy opens the account privacy page for deletion', async ({
     page,
   }) => {
     const dialog = await openPrivacySettings(page);
-    await stubNativeHost(page, null);
+    await stubNativeHost(page);
     await dialog.getByRole('button', { name: 'Manage Cloud privacy' }).click();
 
     await expect
