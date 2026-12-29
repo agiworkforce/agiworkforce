@@ -72,10 +72,11 @@ export function createFakeDownloads() {
       bytesReceived,
       totalBytes,
       fileSize: totalBytes,
-      ...(request.byExtensionId ? { byExtensionId: request.byExtensionId } : {}),
     } as Item;
     items.set(id, item);
     for (const listener of [...onCreated.listeners]) listener({ ...item });
+    // The event does not name the extension that started it; a search right after it does.
+    if (request.byExtensionId) item.byExtensionId = request.byExtensionId;
     let named = false;
     const settleName = (): void => {
       if (named || item.state !== 'in_progress') return;
@@ -95,7 +96,10 @@ export function createFakeDownloads() {
     onCreated,
     onChanged,
     onDeterminingFilename,
-    search: async ({ id }: { id: number }) => (items.has(id) ? [{ ...items.get(id)! }] : []),
+    search: async ({ id }: { id: number }) => {
+      await Promise.resolve();
+      return items.has(id) ? [{ ...items.get(id)! }] : [];
+    },
     cancel: async (id: number) => change(id, 'interrupted', 'USER_CANCELED'),
     pause: async (id: number) => {
       const item = items.get(id)!;

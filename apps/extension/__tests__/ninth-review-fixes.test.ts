@@ -226,7 +226,7 @@ function fakeDownloads() {
 }
 
 const settle = async (): Promise<void> => {
-  for (let turn = 0; turn < 12; turn++) await Promise.resolve();
+  for (let turn = 0; turn < 24; turn++) await Promise.resolve();
 };
 
 describe('the click download watch and the person’s own downloads', () => {

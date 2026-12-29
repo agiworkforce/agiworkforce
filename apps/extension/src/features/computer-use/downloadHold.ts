@@ -176,20 +176,31 @@ export class DownloadHold {
   private async arrived(item: chrome.downloads.DownloadItem): Promise<void> {
     if (this.seen.has(item.id)) return;
     remember(this.seen, item.id, true);
-    const ownId = typeof chrome === 'undefined' ? undefined : chrome.runtime?.id;
-    const own = item.byExtensionId !== undefined && item.byExtensionId === ownId;
+    const watching = [...this.holders];
+    // Held before anything is asked: Chrome settles the name of a small file within milliseconds.
+    if (this.listening) this.held.set(item.id, { onNamed: [] });
+    const own = await this.startedByAgi(item);
     // A download AGI started has its own checks; the one it fetches again after a yes is taken here.
-    const candidates = this.holders.filter((holder) =>
+    const candidates = watching.filter((holder) =>
       own ? holder.own === item.url : holder.own === undefined,
     );
-    if (candidates.length === 0) return;
-    if (this.listening) this.held.set(item.id, { onNamed: [] });
+    if (candidates.length === 0) return this.release(item.id);
     const newest = candidates[candidates.length - 1]!;
     if (candidates.every((holder) => holder.outside) && (await this.fromOutside(item, candidates)))
       return newest.take(item, 'person');
     for (const holder of [...candidates].reverse())
       if (await holder.owns(item).catch(() => false)) return holder.take(item, 'task');
     newest.take(item, 'unknown');
+  }
+
+  /** Chrome's event does not name the extension that began a download; its record right after it does. */
+  private async startedByAgi(item: chrome.downloads.DownloadItem): Promise<boolean> {
+    const ownId = typeof chrome === 'undefined' ? undefined : chrome.runtime?.id;
+    if (ownId === undefined) return false;
+    const [record] = item.byExtensionId
+      ? [item]
+      : await this.api.search({ id: item.id }).catch(() => []);
+    return record?.byExtensionId === ownId;
   }
 
   /** Only when it is outside every task being watched: a page of any of them makes it a task's. */
