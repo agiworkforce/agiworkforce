@@ -428,12 +428,14 @@ pub(super) async fn handle_slash_command(
             session.permission_mode = crate::cli_options::PermissionMode::Plan;
             session.plan_mode = true;
             session.plan_approved = false;
+            session.publish_team_governance();
             output::print_info(
                 "Plan mode ON. Ask the model to plan; then `/plan accept` or `/plan reject <feedback>`.",
             );
         }
         "/plan" if arg == "off" => {
             session.permission_mode = session.plan_exit_mode();
+            session.publish_team_governance();
             if session.permission_mode == crate::cli_options::PermissionMode::Plan {
                 if !session.plan_mode {
                     session.plan_approved = false;
@@ -1097,10 +1099,17 @@ mod tests {
             None,
         );
         session.permission_mode = PermissionMode::AcceptEdits;
+        session.enable_team_mode();
+        let team = session.team_manager.clone().expect("team mode");
         let mut config = crate::config::CliConfig::default();
 
         handle_slash_command("/plan", &mut session, &mut config).await;
         assert_eq!(session.permission_mode, PermissionMode::Plan);
+        assert_eq!(
+            team.lead_governance().map(|lead| lead.mode),
+            Some(PermissionMode::Plan),
+            "running teammates are held to plan mode at once"
+        );
         handle_slash_command("/plan on", &mut session, &mut config).await;
         handle_slash_command("/plan off", &mut session, &mut config).await;
         assert_eq!(session.permission_mode, PermissionMode::AcceptEdits);
