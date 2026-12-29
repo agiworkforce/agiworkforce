@@ -92,7 +92,7 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
       .replace(/([a-z])([A-Z])/gu, '$1 $2')
       .normalize('NFKD')
       .toLowerCase()
-      .replace(/[\u0640\u064b-\u0652]/gu, '')
+      .replace(/\u0640|[\u064b-\u0652]/gu, '')
       .normalize('NFC')
       .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ');
     const words = written

@@ -121,7 +121,7 @@ export async function readTabObservationByScript(
           .replace(/([a-z])([A-Z])/g, '$1 $2')
           .normalize('NFKD')
           .toLowerCase()
-          .replace(/[\u0640\u064b-\u0652]/g, '')
+          .replace(/\u0640|[\u064b-\u0652]/g, '')
           .normalize('NFC')
           .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ');
         const words = written
