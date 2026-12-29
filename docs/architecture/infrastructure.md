@@ -82,7 +82,8 @@ Three rules follow, and each is code:
 - A development or test process may open only a database on the same computer.
   `packages/platform/data-layer/src/environment-isolation.ts` refuses any other address, unless
   `AGI_ALLOW_REMOTE_DATABASE` holds a whole sentence that says so. It was written after a local server twice worked
-  on shared rows.
+  on shared rows. A file made by `vercel pull` does not lift the rule: a Vercel preview or production needs the
+  region that only a running function has, and a build needs `CI`.
 - A deployed process checks its settings at start (`apps/web/lib/validate-env.ts`) and does not start without the
   core ones. Preview refuses live Stripe keys.
 - `apps/web/lib/server/hosting.ts` answers which commit, region and deployment this is, on any host. New code

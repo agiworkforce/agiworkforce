@@ -121,13 +121,44 @@ describe('assertDatabaseEnvironmentIsolation', () => {
     ).not.toThrow();
   });
 
-  it('allows the production build on Vercel, where the region does not exist yet', () => {
+  it.each(['production', 'preview'])(
+    'allows the %s build on Vercel or a CI runner, where the region does not exist yet',
+    (claim) => {
+      expect(() =>
+        assertIn(
+          {
+            CI: '1',
+            NODE_ENV: 'production',
+            VERCEL_ENV: claim,
+            NEXT_PHASE: 'phase-production-build',
+          },
+          SHARED_DB,
+        ),
+      ).not.toThrow();
+    },
+  );
+
+  it.each(['production', 'preview'])(
+    'rejects a laptop build that reads a pulled %s file',
+    (claim) => {
+      const pulled = {
+        VERCEL: '1',
+        VERCEL_ENV: claim,
+        NODE_ENV: 'production',
+        NEXT_PHASE: 'phase-production-build',
+      };
+      expect(() => assertIn(pulled, SHARED_DB)).toThrow(DataLayerConfigError);
+      expect(() => assertIn(pulled, LOCAL_DB)).not.toThrow();
+    },
+  );
+
+  it('does not take a build machine for proof once the server runs', () => {
     expect(() =>
-      assertIn(
-        { NODE_ENV: 'production', VERCEL_ENV: 'production', NEXT_PHASE: 'phase-production-build' },
-        SHARED_DB,
-      ),
-    ).not.toThrow();
+      assertIn({ CI: '1', VERCEL_ENV: 'production', NODE_ENV: 'production' }, SHARED_DB),
+    ).toThrow(DataLayerConfigError);
+    expect(() =>
+      assertIn({ CI: '1', VERCEL_ENV: 'preview', NODE_ENV: 'production' }, SHARED_DB),
+    ).toThrow(DataLayerConfigError);
   });
 
   it('rejects a build that names no deployment, such as a laptop build with NODE_ENV alone', () => {
@@ -169,7 +200,27 @@ describe('assertDatabaseEnvironmentIsolation', () => {
 
   it('allows a preview deployment against its own remote database', () => {
     expect(() =>
-      assertIn({ NODE_ENV: 'production', VERCEL_ENV: 'preview' }, SHARED_DB),
+      assertIn(
+        { NODE_ENV: 'production', VERCEL_ENV: 'preview', VERCEL_REGION: 'platform-region' },
+        SHARED_DB,
+      ),
+    ).not.toThrow();
+    expect(() =>
+      assertIn({ NODE_ENV: 'production', AGI_DEPLOY_ENV: 'preview' }, SHARED_DB),
+    ).not.toThrow();
+  });
+
+  it('rejects a server started from a pulled preview env file without the region', () => {
+    const pulled = { VERCEL: '1', VERCEL_ENV: 'preview', NODE_ENV: 'production' };
+    expect(() => assertIn(pulled, SHARED_DB)).toThrow(DataLayerConfigError);
+    expect(() => assertIn({ ...pulled, VERCEL_REGION: '' }, SHARED_DB)).toThrow(
+      DataLayerConfigError,
+    );
+  });
+
+  it('leaves a local server that calls itself preview on its local database', () => {
+    expect(() =>
+      assertIn({ NODE_ENV: 'production', VERCEL_ENV: 'preview' }, LOCAL_DB),
     ).not.toThrow();
   });
 

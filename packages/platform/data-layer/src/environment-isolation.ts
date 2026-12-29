@@ -25,6 +25,7 @@
  */
 
 import {
+  DEPLOYMENT_ENV_VARS,
   resolveDeployment,
   resolveDeploymentEnvironment,
   type DeploymentEnvironment,
@@ -52,6 +53,9 @@ const DEPLOYED_ENVIRONMENTS: ReadonlySet<RuntimeEnvironment> = new Set<RuntimeEn
   'preview',
   'production',
 ]);
+
+/** Documented by Vercel as available at build time, and set by every CI runner. */
+const BUILD_MACHINE_VAR = 'CI';
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const LOOPBACK_IPV4_PREFIX = '127.';
@@ -96,15 +100,26 @@ export function isLoopbackConnectionString(connectionString: string): boolean {
 }
 
 /**
- * `next build` on Vercel runs before any runtime exists, so the region that
- * verifies a production claim is absent by the platform's design. The build
- * prerenders for the deployment it names, so a production claim made during
- * the build is honoured here, by the database guard alone: no runtime, and no
- * other guard, gains production from it.
+ * Whether the declared deployment could only have come from the platform.
+ *
+ * `vercel pull` writes `VERCEL_ENV` for preview and for production into a file
+ * beside the deployed credentials, so on Vercel the name alone proves nothing.
+ * A running function proves it with the region, which Vercel documents as set
+ * at runtime only. `next build` runs before any region exists and may prerender
+ * from the database, so a build proves it with `CI`, which the platform and the
+ * deploy workflow set while they build and a pulled file does not carry. This
+ * asks more of a preview than the shared resolver does, and only here: a local
+ * server that calls itself preview keeps its preview behaviour, against a
+ * loopback database.
  */
-function isUnverifiableProductionBuild(env: IsolationEnvironment): boolean {
-  const { buildPhase, unverifiedProductionClaim } = resolveDeployment(env);
-  return buildPhase && unverifiedProductionClaim;
+function deploymentIsProven(env: IsolationEnvironment): boolean {
+  const { environment, declaredBy, buildPhase, unverifiedProductionClaim } = resolveDeployment(env);
+  if (declaredBy === 'self-hosted') return DEPLOYED_ENVIRONMENTS.has(environment);
+
+  const claimsDeployment = unverifiedProductionClaim || DEPLOYED_ENVIRONMENTS.has(environment);
+  if (!claimsDeployment) return false;
+  if (readTrimmed(env, DEPLOYMENT_ENV_VARS.vercelRuntimeOnly) !== undefined) return true;
+  return buildPhase && readTrimmed(env, BUILD_MACHINE_VAR) !== undefined;
 }
 
 function overrideIsSet(env: IsolationEnvironment): boolean {
@@ -119,20 +134,18 @@ export interface DatabaseEnvironmentIsolationOptions {
 /**
  * Refuse a remote database when the runtime is not entitled to one.
  *
- * Allowed: development against loopback, test against loopback, and any
- * deployed environment against whatever it was given. Refused: development or
- * test against a host that anything else can also reach.
+ * Allowed: anything against loopback, and a proven deployment against whatever
+ * it was given. Refused: development, test, or a deployment named only by a file
+ * on disk, against a host that anything else can also reach.
  *
- * @throws DataLayerConfigError when a development or test runtime resolves a
- * non-loopback connection string without the explicit override.
+ * @throws DataLayerConfigError when a runtime that is not a proven deployment
+ * resolves a non-loopback connection string without the explicit override.
  */
 export function assertDatabaseEnvironmentIsolation({
   connectionString,
   env = process.env,
 }: DatabaseEnvironmentIsolationOptions): void {
-  const environment = resolveRuntimeEnvironment(env);
-  if (DEPLOYED_ENVIRONMENTS.has(environment)) return;
-  if (isUnverifiableProductionBuild(env)) return;
+  if (deploymentIsProven(env)) return;
   if (isLoopbackConnectionString(connectionString)) return;
   if (overrideIsSet(env)) return;
 
@@ -144,13 +157,15 @@ export function assertDatabaseEnvironmentIsolation({
   }
 
   throw new DataLayerConfigError(
-    `A ${environment} runtime resolved a database at "${host}", which is not a loopback ` +
-      'address. A development or test runtime must use a local database, because anything ' +
+    `A ${resolveRuntimeEnvironment(env)} runtime that no platform vouches for resolved a database ` +
+      `at "${host}", which is not a loopback ` +
+      'address. A program on a developer machine must use a local database, because anything ' +
       'else is shared with real users: its rows are theirs, and its transfer quota is spent ' +
       'on them. Point AGI_DATABASE_URL (or DATABASE_URL) at 127.0.0.1, or, if reaching this ' +
       `host is genuinely intended, set ${REMOTE_DATABASE_OVERRIDE_VAR}=` +
       `"${REMOTE_DATABASE_OVERRIDE_VALUE}". A deployed runtime is declared by VERCEL_ENV ` +
-      'beside the runtime-only VERCEL_REGION, or by AGI_DEPLOY_ENV off Vercel, never by NODE_ENV.',
+      'beside the runtime-only VERCEL_REGION (CI during a build), or by AGI_DEPLOY_ENV off ' +
+      'Vercel, never by NODE_ENV.',
   );
 }
 
