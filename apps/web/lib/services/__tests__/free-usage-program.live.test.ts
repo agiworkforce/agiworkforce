@@ -7,7 +7,7 @@ type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service
 
 /**
  * The Free funding path against PostgreSQL, through the real service code.
- * The database must hold the migration chain through 0516 and be a local
+ * The database must hold the migration chain through 0517 and be a local
  * disposable one whose name ends in _test; rows are committed (concurrency
  * needs separate connections), and each case truncates what it wrote.
  */
@@ -1133,6 +1133,39 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       `select count(*)::text as open from public.free_usage_budget_alerts where reported_at is null`,
     );
     expect(left?.open).toBe('0');
+    await raiseFreeUsageAlerts(serviceDb);
+    expect(notifyIncident).toHaveBeenCalledTimes(2);
+  });
+
+  it('raises a trip nobody received for 30 days, hourly after the first (0517)', async () => {
+    await openPublicFree({ ceiling: 25_000_000, perAccount: 1_000_000, floor: 1_000_000 });
+    const [account] = await makeAccounts('ea-public-unseen', 1, false);
+    expect((await begin(account!, 'unseen-0001', 1_000_000)).ok).toBe(true);
+    const crossedAgo = (age: string) =>
+      serviceDb.execute(
+        `update public.free_usage_budget_alerts
+            set crossed_at = now() - $1::interval, claimed_until = null`,
+        [age],
+      );
+
+    notifyIncident.mockReset();
+    notifyIncident.mockResolvedValue(UNDELIVERED);
+    await crossedAgo('3 days');
+    await raiseFreeUsageAlerts(serviceDb);
+    await raiseFreeUsageAlerts(serviceDb);
+    expect(notifyIncident).toHaveBeenCalledTimes(1);
+
+    await serviceDb.execute(
+      `update public.free_usage_budget_alerts set claimed_until = now() - interval '1 second'
+        where claimed_until <= now() + interval '1 hour'`,
+    );
+    notifyIncident.mockResolvedValue(DELIVERED);
+    await raiseFreeUsageAlerts(serviceDb);
+    await raiseFreeUsageAlerts(serviceDb);
+    expect(notifyIncident).toHaveBeenCalledTimes(2);
+
+    await serviceDb.execute(`update public.free_usage_budget_alerts set reported_at = null`);
+    await crossedAgo('31 days');
     await raiseFreeUsageAlerts(serviceDb);
     expect(notifyIncident).toHaveBeenCalledTimes(2);
   });

@@ -505,6 +505,8 @@ export interface FreeAlertRow {
   at_ceiling: boolean;
   committed_microusd: number | string;
   limit_microusd: number | string;
+  /** When the threshold was crossed; an undelivered trip is raised again for 30 days (0517). */
+  crossed_at: string | Date;
 }
 
 const MICROUSD_PER_USD = 1_000_000;
@@ -625,6 +627,7 @@ export async function pageFreeUsageStop(
         `Environment: ${environment}`,
         `Budget line: ${alert.line_id}`,
         `Period starting: ${alert.period_day} (UTC)`,
+        `Crossed: ${asIso(alert.crossed_at)}`,
         `Committed: ${usd(asMicrousd(alert.committed_microusd))} of ${usd(asMicrousd(alert.limit_microusd))}`,
         '',
         alert.at_ceiling
@@ -688,14 +691,15 @@ async function heavyAccountsFor(
  * which is what the operator alerting reads, and pages a spent line. Each Free
  * alert is claimed while it is raised and settled as reported only once it
  * reached someone, so a page that failed or reached no one is raised again on
- * the next sweep (migration 0462). Uses the unscoped handle: the alert tables
+ * the next sweep, and hourly after a day for up to 30 days (migrations 0462
+ * and 0517). Uses the unscoped handle: the alert tables
  * are closed to app_rls.
  */
 export async function raiseFreeUsageAlerts(db: DatabaseAdapter, limit = 50): Promise<number> {
   const [freeAlerts, breakerAlerts] = await Promise.all([
     db.query<FreeAlertRow>(
       `select line_id, period_start::text as period_day, threshold_pct, at_ceiling,
-              committed_microusd, limit_microusd
+              committed_microusd, limit_microusd, crossed_at
          from public.free_usage_take_alerts($1)`,
       [limit],
     ),
