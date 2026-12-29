@@ -423,7 +423,7 @@ describe('production browser approval of a download a page started', () => {
     expect(test.pending.size).toBe(0);
   });
 
-  it('is not asked in YOLO, which does not ask: the download stays paused', async () => {
+  it('is not asked in YOLO, which does not ask: that is no answer, never a yes', async () => {
     const test = harness('yolo');
     await expect(test.askAboutDownload(QUESTION)).resolves.toBe('unanswered');
     expect(test.sent).toHaveLength(0);

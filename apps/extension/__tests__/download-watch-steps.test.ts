@@ -1,28 +1,26 @@
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createScriptedAgentRun } from './fixtures/scripted-agent-run';
+import { createFakeDownloads, EXTENSION_ID } from './fixtures/fake-downloads';
+import { PAGE_URL } from './fixtures/scripted-agent-run';
 
 const run = await vi.hoisted(async () =>
   (await import('./fixtures/scripted-agent-run')).createScriptedAgentRun(),
 );
 
 import { runAgentLoop } from '../src/features/computer-use/agentLoop';
+import {
+  watchClickDownloads,
+  type DownloadAnswer,
+} from '../src/features/computer-use/clickDownloadWatch';
 
-type Scripted = ReturnType<typeof createScriptedAgentRun>;
-
-const watched = vi.fn();
+let downloads: ReturnType<typeof createFakeDownloads>;
 
 beforeEach(() => {
-  (run as Scripted).reset();
-  watched.mockClear();
-  Object.assign(run.chrome, {
-    downloads: {
-      onCreated: { addListener: watched, removeListener: () => undefined },
-      onChanged: { addListener: () => undefined, removeListener: () => undefined },
-      search: async () => [],
-    },
-  });
+  run.reset();
+  downloads = createFakeDownloads();
+  Object.assign(run.chrome, { downloads: downloads.api });
+  Object.assign(run.chrome.runtime, { id: EXTENSION_ID });
 });
 
 describe('a gesture that crosses a page can start a download', () => {
@@ -33,6 +31,28 @@ describe('a gesture that crosses a page can start a download', () => {
     run.page('<title>Slide</title><div>From</div><div>To</div>');
     run.model([{ calls: [[tool, args]] }, { text: 'Done.' }]);
     await runAgentLoop('Slide it', 42, { onBeforeAction: async () => true });
-    expect(watched).toHaveBeenCalledTimes(1);
+    expect(downloads.listeners.onCreated.size).toBe(1);
+  });
+});
+
+describe('a click that starts a download', () => {
+  const click = ['click', { index: 1, commits: 'none' }] as const;
+
+  function pageWithReport(): Window {
+    const page = run.page('<title>Reports</title><button type="button">Get report</button>');
+    page.document.querySelector('button')!.addEventListener('click', () => {
+      downloads.start({ url: `${PAGE_URL}/report`, name: 'report.csv', referrer: PAGE_URL });
+    });
+    return page;
+  }
+
+  it('still lands while the watch of another task is open', async () => {
+    watchClickDownloads({ ownerPageUrls: async () => ['https://elsewhere.example/'] });
+    pageWithReport();
+    run.model([{ calls: [click] }, { text: 'Done.' }]);
+    const ask = vi.fn(async (): Promise<DownloadAnswer> => 'allow');
+    await runAgentLoop('Look', 42, { onBeforeAction: async () => true, askAboutDownload: ask });
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(downloads.saved()).toEqual(['report.csv']);
   });
 });

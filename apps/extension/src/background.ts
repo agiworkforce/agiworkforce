@@ -8246,14 +8246,14 @@ async function handleMessageAsync(
 
       // One question about a download a page started that nobody asked for, or that is a program or a
       // script: a card that names the file and the site. The download is already paused when this is
-      // asked. Yes resumes it, no cancels it, and no answer (the question times out or the task ends)
-      // leaves it paused; the caller tells the person which. YOLO does not ask, so it stays paused.
+      // asked. Yes resumes it, no cancels it, and no answer (the question times out, the task ends, or
+      // YOLO, which does not ask) saves nothing; the caller tells the person which.
       const askAboutDownload = async (
         question: { name: string; host: string; code: boolean },
         signal?: AbortSignal,
       ): Promise<'allow' | 'decline' | 'unanswered'> => {
         if ((await liveMode.refresh()) === 'yolo') return 'unanswered';
-        // A task that has ended has no panel to show the card in: the download stays paused.
+        // A task that has ended has no panel to show the card in.
         if (!computerUseRuns.isCurrent(lease)) return 'unanswered';
         const requestId = `cu_approve_${crypto.randomUUID()}`;
         void notifyBrowserTask('needs-input', notificationTarget);
@@ -8265,8 +8265,8 @@ async function handleMessageAsync(
           title: `Download ${isolatedQuote(question.name)}${question.host ? ` from ${question.host}` : ''}?`,
           allowLabel: 'Download',
           description: question.code
-            ? 'This file is a program or a script, so it can run code once it is opened. It is paused and nothing is opened.'
-            : 'A page started this download and nothing asked for it. It is paused, and nothing is saved until you say yes.',
+            ? 'This file is a program or a script, so it can run code once it is opened. Nothing is saved until you say yes.'
+            : 'A page started this download and nothing asked for it. Nothing is saved until you say yes.',
           canAllowForTask: false,
         });
         return new Promise<'allow' | 'decline' | 'unanswered'>((resolve) => {
@@ -8304,7 +8304,7 @@ async function handleMessageAsync(
               (msg as Record<string, unknown>)['requestId'] === requestId
             )
               // Only the deny button is a no. A card that was dismissed (the task ended, the panel closed)
-              // or that expired answered nothing, and the download stays paused.
+              // or that expired answered nothing.
               finish(
                 (msg as Record<string, unknown>)['allowed'] === true
                   ? 'allow'

@@ -10,34 +10,19 @@ import {
 
 export type { DownloadAnswer, DownloadQuestion };
 import { evaluateSiteAccess } from '../site-policy/store';
+import { downloadHoldOf, type ClickDownloadApi, type DownloadHold } from './downloadHold';
+
+export type { ClickDownloadApi };
 
 export const CLICK_DOWNLOAD_WATCH_MS = 10_000;
-const NAME_RELEASE_SETTLE_MS = 500;
+const NAME_WAIT_MS = 500;
+/**
+ * Chrome finishes a paused download by itself once every byte it still needs is on this computer, and
+ * a little can be here before Chrome counts it. Less than this left to come is taken for that.
+ */
+const BYTES_CHROME_MAY_HOLD = 1024 * 1024;
 
 type Listener<Args extends unknown[]> = (...args: Args) => void;
-
-type NameListener = (item: chrome.downloads.DownloadItem, suggest: () => void) => true | undefined;
-
-interface DownloadEvent<Args extends unknown[]> {
-  addListener(listener: Listener<Args>): void;
-  removeListener(listener: Listener<Args>): void;
-}
-
-export interface ClickDownloadApi {
-  onCreated: DownloadEvent<[chrome.downloads.DownloadItem]>;
-  onChanged: DownloadEvent<[chrome.downloads.DownloadDelta]>;
-  /** Answered later: Chrome does not finish a download whose name is still open, for up to 15 seconds. */
-  onDeterminingFilename?: {
-    addListener(listener: NameListener): void;
-    removeListener(listener: NameListener): void;
-  };
-  search(query: { id: number }): Promise<chrome.downloads.DownloadItem[]>;
-  cancel(id: number): Promise<void>;
-  pause?(id: number): Promise<void>;
-  resume?(id: number): Promise<void>;
-  removeFile(id: number): Promise<void>;
-  erase(query: { id: number }): Promise<number[]>;
-}
 
 export interface ClickDownloadWatchOptions {
   /** Pages the task's tab is or was on; only a download one of them referred is judged. */
@@ -59,7 +44,8 @@ export interface ClickDownloadWatchOptions {
   takeAskedFor?: () => boolean;
   /**
    * Puts the question to the person: one card naming the file and the site. `allow` resumes the download,
-   * `decline` cancels it, `unanswered` (nobody answered, or the task ended) leaves it paused.
+   * `decline` cancels it, `unanswered` (nobody answered, or the task ended) saves nothing: what Chrome
+   * would finish by itself is cancelled, and what is still coming in stays paused.
    */
   ask?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadAnswer>;
   signal?: AbortSignal;
@@ -69,6 +55,33 @@ export interface ClickDownloadWatchOptions {
   windowMs?: number;
   /** Told the id of every download created while the watch is open, so its outcome can be reported. */
   onSeen?: (id: number) => void;
+  /** How the page asked for this address, when that was seen: only a GET can be fetched again. */
+  requestMethod?: (url: string) => string | undefined;
+}
+
+/** A download AGI starts again after a yes that came too late for the first one. */
+interface FetchedAgain {
+  readonly url: string;
+  readonly mime: string;
+  readonly name: string;
+  readonly host: string;
+  readonly reported: boolean;
+}
+
+function isHttpAddress(address: string | undefined): address is string {
+  return address !== undefined && /^https?:/iu.test(address);
+}
+
+function mediaType(mime: string | undefined): string {
+  return mime?.split(';')[0]?.trim().toLowerCase() ?? '';
+}
+
+/** Whether a paused download really waits for more bytes, so that Chrome cannot finish it by itself. */
+function stillComingIn(item: chrome.downloads.DownloadItem): boolean {
+  const received = item.bytesReceived ?? 0;
+  return item.totalBytes > 0
+    ? item.totalBytes - received > BYTES_CHROME_MAY_HOLD
+    : received > BYTES_CHROME_MAY_HOLD;
 }
 
 // Only a block ends a download: the person's block list, or an explicit organisation denial. A site that
@@ -135,58 +148,51 @@ function startedByOwnerPage(
  * file, a button that posts a form. For a short while after such an action, a
  * download created in that window is held to the same download rule that
  * download_file obeys, by every address it touches, and one the rule refuses
- * is cancelled and its file removed. Chrome does not say which tab began a
- * download, a download the task's page referred is judged by that page and by
- * its own addresses, and any other (one with no referrer, or one the person
- * started in another tab) by its own addresses alone: the person's block list
- * and the organisation's policy apply to every file that arrives meanwhile.
+ * is cancelled. Chrome does not say which tab began a download, so a download
+ * the task's page referred is judged by that page and by its own addresses,
+ * and any other (one with no referrer, or one the person started in another
+ * tab) by its own addresses alone: the person's block list and the
+ * organisation's policy apply to every file that arrives meanwhile.
+ *
+ * While the person is asked, the name stays open, which keeps Chrome from
+ * finishing a small file. Chrome allows that for a short time only: a file it
+ * would then finish is cancelled first, and a yes that comes later fetches the
+ * same address again.
  */
 export function watchClickDownloads(options: ClickDownloadWatchOptions): () => void {
   const api =
     options.downloads ??
     (typeof chrome === 'undefined' ? undefined : (chrome.downloads as unknown as ClickDownloadApi));
   if (!api?.onCreated) return () => undefined;
+  return openWatch(api, downloadHoldOf(api), options, undefined);
+}
+
+function openWatch(
+  api: ClickDownloadApi,
+  hold: DownloadHold,
+  options: ClickDownloadWatchOptions,
+  again: FetchedAgain | undefined,
+): () => void {
   const allowed = options.allowed ?? policyAllowsDownload;
   const foreignStopped = options.onForeignStopped ?? notifyDownloadStopped;
   const told = options.onOutcome ?? notifyDownloadOutcome;
   const open = new Map<number, Listener<[chrome.downloads.DownloadDelta]>>();
   // Downloads a block ended: they are not paused or asked about afterwards.
   const refused = new Set<number>();
-  let watching = true;
 
-  // A small file is complete before a pause can stop it, so its name is held back until the download
-  // is decided: Chrome does not finish it before then.
-  const heldNames = new Map<
-    number,
-    { name?: string; release?: () => void; decide?: (name: string) => void }
-  >();
-  const onNaming: NameListener = (item, suggest) => {
-    const held = heldNames.get(item.id);
-    if (!held) return undefined;
-    held.name = item.filename;
-    held.release = suggest;
-    held.decide?.(item.filename);
-    return true;
-  };
-  const releaseName = (id: number): void => {
-    const held = heldNames.get(id);
-    heldNames.delete(id);
-    try {
-      held?.release?.();
-    } catch {
-      // Chrome stopped waiting for the name, or the download ended.
-    }
-    stopNaming();
-  };
-  const stopNaming = (): void => {
-    if (!watching && heldNames.size === 0) api.onDeterminingFilename?.removeListener(onNaming);
-  };
+  const find = async (id: number): Promise<chrome.downloads.DownloadItem | undefined> =>
+    (await api.search({ id }).catch(() => []))[0];
 
   const settle = (id: number): void => {
     const listener = open.get(id);
     if (listener) api.onChanged.removeListener(listener);
     open.delete(id);
-    if (!heldNames.get(id)?.release) releaseName(id);
+  };
+
+  const cancel = async (id: number): Promise<void> => {
+    settle(id);
+    await api.cancel(id).catch(() => undefined);
+    hold.release(id);
   };
 
   const refuse = async (id: number, address: string): Promise<void> => {
@@ -195,181 +201,268 @@ export function watchClickDownloads(options: ClickDownloadWatchOptions): () => v
     // Only a site the person (or their organisation) blocked ends a download, and only one still coming
     // in is cancelled: a file that had already finished is left where it is (a completed download is
     // never deleted) and the person is told so, not told it was stopped.
-    const [item] = await api.search({ id }).catch(() => []);
-    if (item?.state === 'complete') {
+    if ((await find(id))?.state === 'complete') {
+      hold.release(id);
       told('kept', '', hostOfAddress(address));
       return;
     }
-    await api.cancel(id).catch(() => undefined);
-    releaseName(id);
+    await cancel(id);
+    hold.note(id, 'blocked');
     foreignStopped(address);
   };
 
-  const judge = async (id: number, addresses: ReadonlyArray<string | undefined>): Promise<void> => {
+  /** The first of these addresses the download rule refuses, or null. */
+  const refusedAmong = async (
+    addresses: ReadonlyArray<string | undefined>,
+  ): Promise<string | null> => {
     for (const address of addresses) {
       const judged = judgedAddress(address);
-      if (!judged) continue;
-      const permitted = await allowed(judged).catch(() => false);
-      if (!permitted) {
-        await refuse(id, judged);
-        return;
-      }
+      if (judged && !(await allowed(judged).catch(() => false))) return judged;
     }
+    return null;
   };
 
-  const onCreated = (item: chrome.downloads.DownloadItem): void => {
+  const judge = async (id: number, addresses: ReadonlyArray<string | undefined>): Promise<void> => {
+    const address = await refusedAmong(addresses);
+    if (address) await refuse(id, address);
+  };
+
+  const follow = async (item: chrome.downloads.DownloadItem, owned: boolean): Promise<void> => {
     // Every download created while the watch is open is the task's, whoever referred it: a link with
     // `rel=noreferrer`, a page under `Referrer-Policy: no-referrer`, a frame from another site and a
     // `blob:` address name no referrer the task's page matches, and a referrer is what a page chooses to
     // send. A file that arrives within the window and belongs to the person's own browsing is asked about
     // too: asking is the safe direction, and a block applies to every address the file touches.
-    if (api.onDeterminingFilename) heldNames.set(item.id, {});
-    void options
-      .ownerPageUrls()
-      .catch(() => [] as ReadonlyArray<string | null | undefined>)
-      .then(async (owners) => {
-        // Reported to the agent only when the task's own page referred it or its site served it
-        // (a blob: address carries its page's origin): a file the person began in another tab is
-        // still held to the rule above, but its name is not handed to the model.
-        if (startedByOwnerPage(item, owners)) options.onSeen?.(item.id);
-        // A download the page started that nobody asked for is paused the moment it is seen and put to the
-        // person on one card that names the file and the site (a program or a script is asked about even
-        // when the person asked for a download). Yes resumes it, no cancels it and says so, no answer
-        // leaves it paused and says so. A download the person asked for proceeds, and so does one whose
-        // click they approved as a download. Nothing is deleted, and nothing is cancelled unannounced.
-        let cancelled = false;
-        let held = false;
-        let queue: Promise<void> = Promise.resolve();
-        const hostOf = (address: string | undefined): string => {
-          try {
-            return address ? new URL(address).hostname : '';
-          } catch {
-            return '';
-          }
-        };
-        const nameOf = (known: { filename?: string; finalUrl?: string; url?: string }): string => {
-          const fromFile = known.filename?.split(/[/\\]/u).pop();
-          if (fromFile) return fromFile;
-          for (const address of [known.finalUrl, known.url]) {
-            try {
-              const last = address ? new URL(address).pathname.split('/').pop() : '';
-              if (last) return decodeURIComponent(last);
-            } catch {
-              // Try the next address.
-            }
-          }
-          return hostOf(known.finalUrl ?? known.url) || 'a file';
-        };
-        const question = (
-          known: { filename?: string; finalUrl?: string; url?: string },
-          code: boolean,
-        ): void => {
-          queue = queue
-            .then(async () => {
-              if (cancelled || refused.has(item.id)) return;
-              const paused = await Promise.resolve()
-                .then(() => api.pause?.(item.id) ?? Promise.reject(new Error('no pause')))
-                .then(
-                  () => true,
-                  () => false,
-                );
-              const filename = known.filename || heldNames.get(item.id)?.name || item.filename;
-              const name = nameOf({ ...item, ...known, filename });
-              const host = hostOf(known.finalUrl ?? known.url ?? item.finalUrl ?? item.url);
-              // A file that had already finished cannot be paused, so it cannot be asked about: the
-              // person is told it is there, unopened.
-              if (!paused) {
-                told(code ? 'found' : 'late', name, host);
-                return;
-              }
-              const answer = await (
-                options.ask?.({ name, host, code }, options.signal) ??
-                Promise.resolve<DownloadAnswer>('unanswered')
-              ).catch((): DownloadAnswer => 'unanswered');
-              if (answer === 'allow') {
-                await api.resume?.(item.id)?.catch(() => undefined);
-                return;
-              }
-              // Chrome waits 15 seconds for a name, and a small file is there once it stops: say so.
-              if (answer === 'unanswered' && heldNames.get(item.id)?.release) {
-                releaseName(item.id);
-                await new Promise((resolve) => setTimeout(resolve, NAME_RELEASE_SETTLE_MS));
-              }
-              const [now] = await api.search({ id: item.id }).catch(() => []);
-              if (now?.state === 'complete') {
-                told(code ? 'found' : 'late', name, host);
-                return;
-              }
-              if (answer === 'decline') {
-                cancelled = true;
-                settle(item.id);
-                await api.cancel(item.id).catch(() => undefined);
-                told('declined', name, host);
-              } else told('unanswered', name, host);
-            })
-            .catch(() => undefined);
-        };
-        const holdIfCode = async (known: {
-          filename?: string;
-          finalUrl?: string;
-          mime?: string;
-        }): Promise<void> => {
-          if (held || options.approvedCode === true || !isDangerousDownloadItem(known)) return;
-          held = true;
-          question(known, true);
-        };
-        const onChanged: Listener<[chrome.downloads.DownloadDelta]> = (delta) => {
-          if (delta.id !== item.id) return;
-          void holdIfCode({
-            filename: delta.filename?.current,
-            finalUrl: delta.finalUrl?.current,
-            mime: delta.mime?.current,
-          });
-          if (delta.finalUrl?.current) void judge(item.id, [delta.finalUrl.current]);
-          if (delta.state?.current !== undefined && delta.state.current !== 'in_progress')
-            settle(item.id);
-        };
-        open.set(item.id, onChanged);
-        api.onChanged.addListener(onChanged);
-        await judge(item.id, [item.referrer, item.url, item.finalUrl]);
-        if (
-          !refused.has(item.id) &&
-          options.announced !== true &&
-          !(options.takeAskedFor ? options.takeAskedFor() : options.askedFor === true)
-        ) {
-          // One that is plainly a program is asked about once, as a program.
-          if (!held && options.approvedCode !== true && isDangerousDownloadItem(item)) {
-            held = true;
-            question(item, true);
-          } else question(item, false);
+    // Reported to the agent only when the task's own page referred it or its site served it
+    // (a blob: address carries its page's origin): a file the person began in another tab is
+    // still held to the rule above, but its name is not handed to the model.
+    const reported = again ? again.reported : owned;
+    if (reported) options.onSeen?.(item.id);
+    // A download the page started that nobody asked for is paused the moment it is seen and put to the
+    // person on one card that names the file and the site (a program or a script is asked about even
+    // when the person asked for a download). Yes resumes it, no cancels it and says so, and no answer
+    // saves nothing and says so. A download the person asked for proceeds, and so does one whose
+    // click they approved as a download. Nothing is deleted, and nothing is cancelled unannounced.
+    let ended = false;
+    let held = false;
+    let codeAsked = false;
+    let queue: Promise<void> = Promise.resolve();
+    const hostOf = (address: string | undefined): string => {
+      try {
+        return address ? new URL(address).hostname : '';
+      } catch {
+        return '';
+      }
+    };
+    const nameOf = (known: { filename?: string; finalUrl?: string; url?: string }): string => {
+      const fromFile = known.filename?.split(/[/\\]/u).pop();
+      if (fromFile) return fromFile;
+      for (const address of [known.finalUrl, known.url]) {
+        try {
+          const last = address ? new URL(address).pathname.split('/').pop() : '';
+          if (last) return decodeURIComponent(last);
+        } catch {
+          // Try the next address.
         }
-        await holdIfCode(item);
-        // The name Chrome is about to save it under can show a program no address announced.
-        const decide = (name: string): void => {
-          void holdIfCode({ filename: name, mime: item.mime, finalUrl: item.finalUrl });
-          void queue.then(() => releaseName(item.id));
-        };
-        const naming = heldNames.get(item.id);
-        if (naming?.release) decide(naming.name ?? '');
-        else if (naming) naming.decide = decide;
-        const [current] = await api.search({ id: item.id });
-        if (current) await holdIfCode(current);
-        if (current?.state !== undefined && current.state !== 'in_progress') settle(item.id);
-        else if (current?.finalUrl) await judge(item.id, [current.finalUrl]);
-      })
-      .catch(() => releaseName(item.id));
+      }
+      return hostOf(known.finalUrl ?? known.url) || 'a file';
+    };
+
+    /** Cancels a file Chrome would finish by itself. False when it is there already or still coming in. */
+    const endUnlessComingIn = async (): Promise<boolean> => {
+      const now = await find(item.id);
+      if (now === undefined || now.state !== 'in_progress' || stillComingIn(now)) return false;
+      await cancel(item.id);
+      return (await find(item.id))?.state !== 'complete';
+    };
+
+    const fetchAgain = async (
+      known: { finalUrl?: string; mime?: string },
+      name: string,
+      host: string,
+      code: boolean,
+    ): Promise<void> => {
+      const finalUrl = known.finalUrl || item.finalUrl;
+      const url = [item.url, finalUrl].find(
+        (address) =>
+          isHttpAddress(address) &&
+          (options.requestMethod?.(address) ?? 'GET').toUpperCase() === 'GET',
+      );
+      const notAgain = (): void => {
+        hold.note(item.id, 'not-again');
+        told('not-again', name, host);
+      };
+      if (!url || !api.download || item.incognito === true) return notAgain();
+      const blocked = await refusedAmong([item.referrer, url, finalUrl]);
+      if (blocked) {
+        hold.note(item.id, 'blocked');
+        foreignStopped(blocked);
+        return;
+      }
+      const stop = openWatch(
+        api,
+        hold,
+        { ...options, announced: true, approvedCode: code || options.approvedCode === true },
+        { url, mime: mediaType(known.mime || item.mime), name, host, reported },
+      );
+      try {
+        await api.download({ url, conflictAction: 'uniquify' });
+        hold.note(item.id, 'fetched-again');
+      } catch {
+        stop();
+        notAgain();
+      }
+    };
+
+    const ask = async (
+      known: { filename?: string; finalUrl?: string; url?: string; mime?: string },
+      asCode: boolean,
+    ): Promise<void> => {
+      if (ended || refused.has(item.id) || (asCode && codeAsked)) return;
+      const paused = await Promise.resolve()
+        .then(() => api.pause?.(item.id) ?? Promise.reject(new Error('no pause')))
+        .then(
+          () => true,
+          () => false,
+        );
+      const filename =
+        known.filename || (await hold.nameWithin(item.id, NAME_WAIT_MS)) || item.filename;
+      const code =
+        asCode ||
+        (options.approvedCode !== true && isDangerousDownloadItem({ ...known, filename }));
+      if (code) held = codeAsked = true;
+      const name = nameOf({ ...item, ...known, filename });
+      const host = hostOf(known.finalUrl ?? known.url ?? item.finalUrl ?? item.url);
+      // A file that had already finished cannot be paused, so it cannot be asked about: the
+      // person is told it is there, unopened.
+      if (!paused) {
+        told(code ? 'found' : 'late', name, host);
+        return;
+      }
+      hold.note(item.id, 'waiting');
+      let ending: Promise<boolean> | undefined;
+      hold.atLimit(item.id, () => (ending ??= endUnlessComingIn()));
+      const answer = await (
+        options.ask?.({ name, host, code }, options.signal) ??
+        Promise.resolve<DownloadAnswer>('unanswered')
+      ).catch((): DownloadAnswer => 'unanswered');
+      hold.atLimit(item.id, undefined);
+      ended = (await ending) === true;
+      if (refused.has(item.id)) return;
+      const now = await find(item.id);
+      if (answer === 'allow') {
+        if (ended || now?.state === 'interrupted') {
+          ended = true;
+          return fetchAgain(known, name, host, code);
+        }
+        hold.note(item.id, undefined);
+        await api.resume?.(item.id)?.catch(() => undefined);
+        return;
+      }
+      if (!ended && now?.state === 'complete') {
+        hold.note(item.id, undefined);
+        told(code ? 'found' : 'late', name, host);
+        return;
+      }
+      if (answer === 'decline') {
+        if (!ended) await cancel(item.id);
+        ended = true;
+        hold.note(item.id, 'declined');
+        told('declined', name, host);
+        return;
+      }
+      ended ||= await endUnlessComingIn();
+      hold.note(item.id, 'unanswered');
+      told(ended ? 'dropped' : 'unanswered', name, host);
+    };
+    const question = (
+      known: { filename?: string; finalUrl?: string; url?: string; mime?: string },
+      code: boolean,
+    ): void => {
+      queue = queue.then(() => ask(known, code)).catch(() => undefined);
+    };
+    const holdIfCode = (known: { filename?: string; finalUrl?: string; mime?: string }): void => {
+      if (held || options.approvedCode === true || !isDangerousDownloadItem(known)) return;
+      held = true;
+      question(known, true);
+    };
+    /** What came back the second time is another kind of file: an error or a sign-in page, not the file. */
+    const endIfAnotherFile = async (mime: string | undefined): Promise<void> => {
+      if (!again?.mime || !mediaType(mime) || mediaType(mime) === again.mime || ended) return;
+      ended = true;
+      await cancel(item.id);
+      hold.note(item.id, 'not-again');
+      told('not-again', again.name, again.host);
+    };
+    const onChanged: Listener<[chrome.downloads.DownloadDelta]> = (delta) => {
+      if (delta.id !== item.id) return;
+      holdIfCode({
+        filename: delta.filename?.current,
+        finalUrl: delta.finalUrl?.current,
+        mime: delta.mime?.current,
+      });
+      void endIfAnotherFile(delta.mime?.current);
+      if (delta.finalUrl?.current) void judge(item.id, [delta.finalUrl.current]);
+      if (delta.state?.current === undefined || delta.state.current === 'in_progress') return;
+      settle(item.id);
+      hold.release(item.id);
+      if (delta.state.current !== 'interrupted' || !again || ended || refused.has(item.id)) return;
+      if (delta.error?.current === 'USER_CANCELED') return;
+      ended = true;
+      hold.note(item.id, 'not-again');
+      told('not-again', again.name, again.host);
+    };
+    open.set(item.id, onChanged);
+    api.onChanged.addListener(onChanged);
+    await judge(item.id, [item.referrer, item.url, item.finalUrl]);
+    if (refused.has(item.id)) return;
+    await endIfAnotherFile(item.mime);
+    if (
+      options.announced !== true &&
+      !(options.takeAskedFor ? options.takeAskedFor() : options.askedFor === true)
+    ) {
+      // One that is plainly a program is asked about once, as a program.
+      const code = !held && options.approvedCode !== true && isDangerousDownloadItem(item);
+      if (code) held = true;
+      question(item, code);
+    }
+    holdIfCode(item);
+    // The name Chrome is about to save it under can show a program no address announced.
+    hold.whenNamed(item.id, (name) => {
+      holdIfCode({ filename: name, mime: item.mime, finalUrl: item.finalUrl });
+      const letGo = async (): Promise<void> => {
+        const asked = queue;
+        await asked;
+        if (asked === queue) hold.release(item.id);
+        else await letGo();
+      };
+      void letGo();
+    });
+    const current = await find(item.id);
+    if (current) holdIfCode(current);
+    if (current?.state !== undefined && current.state !== 'in_progress') {
+      settle(item.id);
+      hold.release(item.id);
+    } else if (current?.finalUrl) await judge(item.id, [current.finalUrl]);
   };
 
-  const stop = (): void => {
-    if (!watching) return;
-    watching = false;
+  const close = hold.open({
+    ...(again ? { own: again.url } : {}),
+    owns: async (item) =>
+      startedByOwnerPage(
+        item,
+        await options.ownerPageUrls().catch(() => [] as ReadonlyArray<string | null | undefined>),
+      ),
+    take: (item, owned) => {
+      if (again) stop();
+      follow(item, owned).catch(() => hold.release(item.id));
+    },
+  });
+  const timer = setTimeout(close, options.windowMs ?? CLICK_DOWNLOAD_WATCH_MS);
+  function stop(): void {
     clearTimeout(timer);
-    api.onCreated.removeListener(onCreated);
-    stopNaming();
-  };
-  api.onCreated.addListener(onCreated);
-  api.onDeterminingFilename?.addListener(onNaming);
-  const timer = setTimeout(stop, options.windowMs ?? CLICK_DOWNLOAD_WATCH_MS);
+    close();
+  }
   return stop;
 }
 

@@ -1,0 +1,266 @@
+/**
+ * A file Chrome can finish by itself (EXT-DOWNLOAD-CLICK-APPROVAL-01): its name is held open while the
+ * person is asked, it is cancelled before Chrome stops waiting, and a later yes fetches it again. Run
+ * through the real watch against Chrome's rules in `fixtures/fake-downloads.ts`.
+ *
+ * @vitest-environment jsdom
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  watchClickDownloads,
+  type ClickDownloadWatchOptions,
+  type DownloadAnswer,
+} from '../src/features/computer-use/clickDownloadWatch';
+import { EXTENSION_ID, createFakeDownloads, type FakeStart } from './fixtures/fake-downloads';
+
+const PAGE = 'https://reports.example.com/page';
+const REPORT: FakeStart = {
+  url: 'https://reports.example.com/get?id=5',
+  name: 'report.csv',
+  referrer: PAGE,
+};
+const HOST = 'reports.example.com';
+
+function setup(extra: Partial<ClickDownloadWatchOptions> = {}, answer?: DownloadAnswer) {
+  const fake = createFakeDownloads();
+  let reply: (value: DownloadAnswer) => void = () => undefined;
+  const ask = vi.fn(
+    async (): Promise<DownloadAnswer> => answer ?? new Promise((resolve) => (reply = resolve)),
+  );
+  const outcome = vi.fn();
+  const seen: number[] = [];
+  const watch = (more: Partial<ClickDownloadWatchOptions> = {}) =>
+    watchClickDownloads({
+      ownerPageUrls: async () => [PAGE],
+      allowed: async () => true,
+      downloads: fake.api,
+      ask,
+      onOutcome: outcome,
+      onForeignStopped: vi.fn(),
+      onSeen: (id) => seen.push(id),
+      ...extra,
+      ...more,
+    });
+  return { fake, ask, outcome, seen, watch, reply: (value: DownloadAnswer) => reply(value) };
+}
+
+const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal('chrome', { runtime: { id: EXTENSION_ID } });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('several watches and the one name listener Chrome allows', () => {
+  it('lets a second watch open while the first is open, and ends both', () => {
+    const { fake, watch } = setup();
+    const stops = [watch(), watch()];
+    expect(fake.listeners.onNaming.size).toBe(1);
+    for (const stop of stops) stop();
+    expect(fake.listeners.onNaming.size).toBe(0);
+    expect(fake.listeners.onCreated.size).toBe(0);
+  });
+
+  it('lets the next step open a watch while an earlier card is still open', async () => {
+    const { fake, ask, watch } = setup();
+    const stop = watch();
+    fake.start(REPORT);
+    await pass(1);
+    stop();
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(watch).not.toThrow();
+    expect(fake.listeners.onNaming.size).toBe(1);
+  });
+
+  it('gives a download to the watch whose page started it, and asks once', async () => {
+    const { fake, ask, watch } = setup();
+    const other = vi.fn(async (): Promise<DownloadAnswer> => 'allow');
+    watch();
+    watch({ ownerPageUrls: async () => ['https://elsewhere.example/'], ask: other });
+    fake.start(REPORT);
+    await pass(1);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(other).not.toHaveBeenCalled();
+  });
+
+  it('leaves the person’s own downloads alone once the watch has ended', async () => {
+    const { fake, ask, watch } = setup();
+    watch();
+    await pass(10_000);
+    fake.start({ ...REPORT, url: 'https://mine.example/mine.pdf', name: 'mine.pdf' });
+    await pass(1);
+    expect(ask).not.toHaveBeenCalled();
+    expect(fake.saved()).toEqual(['mine.pdf']);
+  });
+
+  it('does not ask about a download AGI itself starts', async () => {
+    const { fake, ask, watch } = setup();
+    watch();
+    fake.start({ ...REPORT, byExtensionId: EXTENSION_ID });
+    await pass(1);
+    expect(ask).not.toHaveBeenCalled();
+    expect(fake.saved()).toEqual(['report.csv']);
+  });
+});
+
+describe('a small file nobody asked for', () => {
+  it('is not saved while the person is asked, however long that takes', async () => {
+    const { fake, ask, watch } = setup();
+    watch();
+    fake.start(REPORT);
+    await pass(60_000);
+    expect(ask).toHaveBeenCalledWith({ name: 'report.csv', host: HOST, code: false }, undefined);
+    expect(fake.saved()).toEqual([]);
+  });
+
+  it.each([
+    ['no answer', {}],
+    ['no answer about a program', { name: 'setup.exe' }],
+  ])('is not saved on %s, and the person is told so', async (_what, more) => {
+    const { fake, outcome, watch } = setup({}, 'unanswered');
+    watch();
+    fake.start({ ...REPORT, ...more });
+    await pass(60_000);
+    expect(fake.saved()).toEqual([]);
+    expect(outcome.mock.calls).toEqual([['dropped', more.name ?? 'report.csv', HOST]]);
+  });
+
+  it('is saved on a yes in time, and cancelled on a no', async () => {
+    for (const [answer, saved] of [
+      ['allow', ['report.csv']],
+      ['decline', []],
+    ] as const) {
+      const { fake, watch, reply } = setup();
+      watch();
+      fake.start(REPORT);
+      await pass(5_000);
+      reply(answer);
+      await pass(60_000);
+      expect(fake.saved()).toEqual(saved);
+      expect(fake.requested).toEqual([]);
+    }
+  });
+
+  it('is fetched again, once and without a second question, on a yes that comes late', async () => {
+    const { fake, ask, outcome, seen, watch, reply } = setup();
+    watch();
+    fake.start(REPORT);
+    await pass(40_000);
+    watch();
+    reply('allow');
+    await pass(1_000);
+    expect(fake.requested).toEqual([REPORT.url]);
+    expect(fake.saved()).toEqual(['report.csv']);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(outcome).not.toHaveBeenCalled();
+    expect(seen).toEqual([1, 2]);
+  });
+
+  it('is not fetched again on a late no', async () => {
+    const { fake, outcome, watch, reply } = setup();
+    watch();
+    fake.start(REPORT);
+    await pass(40_000);
+    reply('decline');
+    await pass(1_000);
+    expect(fake.requested).toEqual([]);
+    expect(outcome.mock.calls).toEqual([['declined', 'report.csv', HOST]]);
+  });
+
+  it.each<[string, Partial<FakeStart>, Partial<ClickDownloadWatchOptions>]>([
+    ['a file made in the page', { url: `blob:${new URL(PAGE).origin}/1-2` }, {}],
+    ['a posted form', {}, { requestMethod: () => 'POST' }],
+  ])('sends the person back to the button for %s', async (_what, more, options) => {
+    const { fake, outcome, watch, reply } = setup(options);
+    watch();
+    fake.start({ ...REPORT, ...more });
+    await pass(40_000);
+    reply('allow');
+    await pass(1_000);
+    expect(fake.requested).toEqual([]);
+    expect(outcome.mock.calls.map((call) => call[0])).toEqual(['not-again']);
+    expect(fake.saved()).toEqual([]);
+  });
+
+  it('is not replaced by an error page or a sign-in page, and a failed fetch is told', async () => {
+    for (const answer of [{ mime: 'text/html; charset=utf-8', name: 'get.html' }, null]) {
+      const { fake, outcome, watch, reply } = setup();
+      fake.second.answer = answer;
+      watch();
+      fake.start(REPORT);
+      await pass(40_000);
+      reply('allow');
+      await pass(1_000);
+      expect(fake.saved()).toEqual([]);
+      expect(outcome.mock.calls).toEqual([['not-again', 'report.csv', HOST]]);
+    }
+  });
+
+  it('is not fetched again from a site the person blocked meanwhile', async () => {
+    let blocked = false;
+    const stopped = vi.fn();
+    const { fake, watch, reply } = setup({
+      allowed: async () => !blocked,
+      onForeignStopped: stopped,
+    });
+    watch();
+    fake.start(REPORT);
+    await pass(40_000);
+    blocked = true;
+    reply('allow');
+    await pass(1_000);
+    expect(fake.requested).toEqual([]);
+    expect(stopped).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again when what is fetched the second time is a program', async () => {
+    const { fake, ask, watch, reply } = setup();
+    fake.second.answer = { name: 'setup.exe' };
+    watch();
+    fake.start(REPORT);
+    await pass(40_000);
+    reply('allow');
+    await pass(60_000);
+    expect(ask).toHaveBeenLastCalledWith({ name: 'setup.exe', host: HOST, code: true }, undefined);
+    expect(fake.saved()).toEqual([]);
+  });
+
+  it('is asked about as a program at once when only its name shows one', async () => {
+    const { fake, ask, watch } = setup({ askedFor: true }, 'decline');
+    watch();
+    fake.start({ ...REPORT, name: 'setup.exe' });
+    await pass(1_000);
+    expect(ask.mock.calls).toEqual([[{ name: 'setup.exe', host: HOST, code: true }, undefined]]);
+    expect(fake.saved()).toEqual([]);
+  });
+});
+
+describe('a large file that is still coming in', () => {
+  const LARGE: FakeStart = { ...REPORT, bytes: [2 * 1024 * 1024, 90 * 1024 * 1024] };
+
+  it('stays paused past the time Chrome waits for a name, and goes on at a late yes', async () => {
+    const { fake, watch, reply } = setup();
+    watch();
+    const id = fake.start(LARGE);
+    await pass(40_000);
+    expect(fake.item(id)).toMatchObject({ state: 'in_progress', paused: true });
+    reply('allow');
+    await pass(1);
+    expect(fake.item(id).paused).toBe(false);
+    expect(fake.requested).toEqual([]);
+  });
+
+  it('stays paused when nobody answers, and the person is told so', async () => {
+    const { fake, outcome, watch } = setup({}, 'unanswered');
+    watch();
+    const id = fake.start(LARGE);
+    await pass(40_000);
+    expect(fake.item(id)).toMatchObject({ state: 'in_progress', paused: true });
+    expect(outcome.mock.calls).toEqual([['unanswered', 'report.csv', HOST]]);
+  });
+});

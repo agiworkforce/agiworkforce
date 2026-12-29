@@ -279,7 +279,7 @@ function fakeDownloads(items: Record<number, Partial<chrome.downloads.DownloadIt
 }
 
 const settle = async (): Promise<void> => {
-  for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+  for (let turn = 0; turn < 20; turn++) await Promise.resolve();
 };
 
 describe('watchClickDownloads holds a click download to the download rule', () => {

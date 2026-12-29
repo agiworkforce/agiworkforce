@@ -932,17 +932,24 @@ start one (a click, a key, a tap, a typed line break, a navigation, a reload, hi
 whatever its referrer says (a page chooses its referrer; none, a blob address and another site's are all the task's): unless the
 click was approved as a download, or the person's words asked for it (which covers one file, not every file a page pushes), it is
 paused the moment it is seen and put to the person on one card naming the file and the site. Yes resumes it. Only the deny button is
-a no and cancels it, in one notice that says so. A card that was dismissed, that expired, or whose task ended is no answer: the
-download stays paused and a notice says so (YOLO does not ask, so it stays paused too). A program or a script is asked about
+a no and cancels it, in one notice that says so. A card that was dismissed, that expired, or whose task ended is no answer, and
+neither is YOLO, which does not ask: nothing is saved and a notice says so. A file with less than 1 MiB left to come (or of unknown
+size with less than that received) is cancelled, because Chrome can finish such a file by itself; a larger one stays paused. A program or a script is asked about
 regardless, found by the address, a query or fragment value, a content disposition, the final address, the name Chrome saved it
 under or its media type; for `download_file` the same card is shown when the file turns out to be one, and the receipt says it is
 paused. The types are a fixed list (the common executables, installers, scripts, shortcuts, help and macro files); it has not been
 checked against Chrome's own file-type list. A download from a blocked site is cancelled only while it is still coming in; one that
 had finished is never deleted, it is left where it is and the person is told so. What is not met: a click on a link known to
 download asks every time, even when the person asked for it; a small file is complete before a pause, so Chrome is kept from
-finishing it by leaving its name open while the question is, which Chrome allows for 15 seconds: a file whose question took longer
-is only reported (a notice that it is there, unopened); the outcome reaches the person as a browser notice and, for `download_file`,
-in the receipt, but a click's result does not tell the model; the ten-second watch ends when the next step arms its own; a
+finishing it by leaving its name open while the question is. Chrome allows that for 15 seconds, so after 12 the file is cancelled
+while the card stays open, and a later yes requests the same address again with `chrome.downloads.download`: a GET only, judged by
+the block rules first and again where its redirects end, asked about again if it is now a program, and dropped if it comes back as
+another media type (a sign-in or error page). A blob address, a posted form, a private window and a failed request cannot be
+repeated: the person is told to press the button again. The method is known only for a request the task's tab was seen to make; any
+other is taken for a GET. Chrome allows one name listener per extension, so the watches share one (`downloadHold.ts`) and each
+download goes to one watch; if another part of the extension ever held it, a small file could only be reported. A small program that
+`download_file` fetches under a harmless address has no such hold: it can be complete before its card, and is then reported, unopened; the outcome reaches the person as a browser notice and, for `download_file`,
+in the receipt, and the results of the task's steps tell the model, also when the answer comes later; the ten-second watch ends when the next step arms its own; a
 download the person starts themselves in another tab within the window is asked about too, and one from a blocked site is cancelled.
 Frames are asked where they are with `injectImmediately` and a 1.5 s limit; a Chrome error page has none to ask; a
 frame that could not be asked stops a step only when the person has blocked a site, and says so in its own words. Withdrawing an

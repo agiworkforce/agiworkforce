@@ -203,11 +203,14 @@ export function notifyDownloadStopped(url: string): void {
   });
 }
 
-export type DownloadOutcome = 'declined' | 'unanswered' | 'late' | 'found' | 'kept';
+export type DownloadOutcome =
+  'declined' | 'unanswered' | 'dropped' | 'not-again' | 'late' | 'found' | 'kept';
 
 /**
  * Tells the person what became of a download a page started that was paused to be asked about:
- * `declined` (they said no, so it was cancelled), `unanswered` (nobody answered, so it stays paused),
+ * `declined` (they said no, so it was cancelled), `unanswered` (nobody answered, so a large file stays
+ * paused), `dropped` (nobody answered, and it was cancelled because Chrome would have finished it),
+ * `not-again` (they said yes after that, and it could not be fetched a second time),
  * `late` (it finished before it could be paused, so it could not be asked about; it was not opened) and
  * `found` (a finished download turned out to be a program or a script; it was not opened) and `kept` (a
  * download from a blocked site had already finished: it is left where it is, never deleted, and not opened).
@@ -222,7 +225,11 @@ export function notifyDownloadOutcome(outcome: DownloadOutcome, name: string, ho
           ? { title: t('dlDeclinedTitle'), message: t('dlDeclinedBody', [name, host]) }
           : outcome === 'unanswered'
             ? { title: t('dlUnansweredTitle'), message: t('dlUnansweredBody', [name, host]) }
-            : { title: t('dlLateTitle'), message: t('dlLateBody', [name, host]) };
+            : outcome === 'dropped'
+              ? { title: t('dlDeclinedTitle'), message: t('dlDroppedBody', [name, host]) }
+              : outcome === 'not-again'
+                ? { title: t('dlNotAgainTitle'), message: t('dlNotAgainBody', [name, host]) }
+                : { title: t('dlLateTitle'), message: t('dlLateBody', [name, host]) };
   });
 }
 

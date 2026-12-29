@@ -424,24 +424,27 @@ export function guardFinalDownloadUrl(
     held = true;
     // A file that had already finished cannot be paused: the notice and the receipt then say it is
     // there, unopened, and not that it was paused.
-    const paused = await Promise.resolve()
-      .then(() => chrome.downloads.pause(id))
-      .then(
-        () => true,
-        () => false,
-      );
+    const finished = async (): Promise<boolean> =>
+      (await chrome.downloads.search({ id }).catch(() => []))[0]?.state === 'complete';
+    const paused =
+      (await Promise.resolve()
+        .then(() => chrome.downloads.pause(id))
+        .then(
+          () => true,
+          () => false,
+        )) && !(await finished());
     const name =
       latest.filename?.split(/[/\\]/u).pop() ||
       (latest.finalUrl ? new URL(latest.finalUrl).pathname.split('/').pop() : '') ||
       'a file';
     const host = latest.finalUrl ? new URL(latest.finalUrl).hostname : '';
-    if (!paused) {
+    const foundFinished = (): void => {
       note(
         `The file is a program or a script (${name}) and has finished downloading. It was not opened: ask the person before it is.`,
       );
       notifyDownloadOutcome('found', name, host);
-      return;
-    }
+    };
+    if (!paused) return foundFinished();
     note(`Paused: the file is a program or a script (${name}). The person is being asked.`);
     const answer = await (
       ask?.({ name, host, code: true }, signal) ?? Promise.resolve<DownloadAnswer>('unanswered')
@@ -451,6 +454,8 @@ export function guardFinalDownloadUrl(
         .then(() => chrome.downloads.resume(id))
         .catch(() => undefined);
       note('The person allowed this program or script; the download was resumed.');
+    } else if (await finished()) {
+      foundFinished();
     } else if (answer === 'decline') {
       settled = true;
       chrome.downloads.onChanged.removeListener(onChanged);

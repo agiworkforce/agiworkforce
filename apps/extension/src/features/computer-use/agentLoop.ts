@@ -51,7 +51,11 @@ import {
   readConsoleEntries,
   type ConsoleLevel,
 } from '../browser-tools/consoleCapture';
-import { formatNetworkEntries, readNetworkEntries } from '../browser-tools/networkCapture';
+import {
+  formatNetworkEntries,
+  lastRequestMethod,
+  readNetworkEntries,
+} from '../browser-tools/networkCapture';
 import {
   getPageWatch,
   startPageWatch,
@@ -177,7 +181,7 @@ export interface AgentLoopOptions {
   downloadsAskedFor?: () => boolean;
   /**
    * Puts one question to the person about a download a page started that nobody asked for, or that is a
-   * program or a script: the file and the site on one card. Without it such a download stays paused.
+   * program or a script: the file and the site on one card. Without it nothing is saved.
    */
   askAboutDownload?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadAnswer>;
   /** Whether the user approved this page's sensitive-class site, which answers only that rule. */
@@ -734,6 +738,7 @@ function armClickDownloadWatch(
       takeAskedFor: () => takeDownloadAskedFor(options),
       ...(options.askAboutDownload ? { ask: options.askAboutDownload } : {}),
       ...(options.signal ? { signal: options.signal } : {}),
+      requestMethod: (url) => lastRequestMethod(tabId, url),
       onSeen: (id) => {
         const pending = unreportedDownloads.get(options) ?? [];
         if (!pending.includes(id)) pending.push(id);

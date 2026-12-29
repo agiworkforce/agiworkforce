@@ -1,7 +1,7 @@
 /**
  * A download a page starts that nobody asked for (D-2026-12-09-12): it is paused the moment it is seen
  * and put to the person on one card that names the file and the site. Yes resumes it, no cancels it and
- * says so, no answer leaves it paused and says so. One the person's words asked for proceeds, and so does
+ * says so, no answer saves nothing and says so. One the person's words asked for proceeds, and so does
  * one whose click they approved as a download; a program or a script asks anyway. Run through the real
  * watcher with a fake `chrome.downloads`.
  *
@@ -95,6 +95,13 @@ const OWNED = {
   referrer: PAGE,
 };
 
+const LARGE = {
+  id: 1,
+  state: 'in_progress',
+  bytesReceived: 5 * 1024 * 1024,
+  totalBytes: 50 * 1024 * 1024,
+};
+
 beforeEach(() => vi.clearAllMocks());
 
 describe('a download a page started that nobody asked for', () => {
@@ -134,8 +141,9 @@ describe('a download a page started that nobody asked for', () => {
     expect(outcome.mock.calls[0]?.[0]).toBe('declined');
   });
 
-  it('is left paused when nobody answers, and the person is told so', async () => {
+  it('is left paused when nobody answers and it is still coming in, and the person is told so', async () => {
     const fake = setup();
+    fake.api.search.mockResolvedValue([LARGE] as never);
     const { outcome } = watch(fake, {}, 'unanswered');
     fake.start(OWNED);
     await settle();
@@ -146,6 +154,7 @@ describe('a download a page started that nobody asked for', () => {
 
   it('is left paused, never downloaded, when there is no way to ask', async () => {
     const fake = setup();
+    fake.api.search.mockResolvedValue([LARGE] as never);
     const outcome = vi.fn();
     watchClickDownloads({
       ownerPageUrls: () => Promise.resolve([PAGE]),
@@ -176,105 +185,6 @@ describe('a download a page started that nobody asked for', () => {
     await settle();
     expect(ask).not.toHaveBeenCalled();
     expect(fake.calls).toEqual(['cancel 1']);
-  });
-});
-
-describe('a small file, complete before a pause can stop it', () => {
-  /** Chrome 160 as measured: the file is complete as soon as its name is settled, paused or not. */
-  function chromeWithNames(fake: ReturnType<typeof setup>) {
-    const state = { current: 'in_progress' };
-    const listeners = new Set<(item: unknown, suggest: () => void) => unknown>();
-    Object.assign(fake.api, {
-      onDeterminingFilename: {
-        addListener: (l: never) => listeners.add(l),
-        removeListener: (l: never) => listeners.delete(l),
-      },
-      search: async ({ id }: { id: number }) => [{ id, state: state.current }],
-      cancel: async () => {
-        if (state.current === 'in_progress') state.current = 'interrupted';
-      },
-    });
-    const finish = (): void => {
-      if (state.current === 'in_progress') state.current = 'complete';
-    };
-    return {
-      state,
-      listeners,
-      name: (filename: string) => {
-        const held = [...listeners].some((l) => l({ id: 1, filename }, finish) === true);
-        if (!held) finish();
-      },
-    };
-  }
-
-  it('is not finished while the person is asked, and is cancelled on no', async () => {
-    const fake = setup();
-    const chrome160 = chromeWithNames(fake);
-    let answer: (value: DownloadAnswer) => void = () => undefined;
-    const { ask, outcome } = watch(fake, {}, new Promise((resolve) => (answer = resolve)));
-    fake.start(OWNED);
-    chrome160.name('invoice.pdf');
-    await settle();
-    expect(ask).toHaveBeenCalledWith(
-      { name: 'invoice.pdf', host: 'invoices.example.com', code: false },
-      undefined,
-    );
-    expect(chrome160.state.current).toBe('in_progress');
-    answer('decline');
-    await settle();
-    expect(chrome160.state.current).toBe('interrupted');
-    expect(outcome).toHaveBeenCalledWith('declined', 'invoice.pdf', 'invoices.example.com');
-  });
-
-  it('is finished on yes, and at once when the person asked for it', async () => {
-    for (const extra of [{}, { askedFor: true }]) {
-      const fake = setup();
-      const chrome160 = chromeWithNames(fake);
-      watch(fake, extra, 'allow');
-      fake.start(OWNED);
-      chrome160.name('invoice.pdf');
-      await settle();
-      expect(chrome160.state.current).toBe('complete');
-    }
-  });
-
-  it('is asked about as a program when only its name shows one', async () => {
-    const fake = setup();
-    const chrome160 = chromeWithNames(fake);
-    const { ask } = watch(fake, { askedFor: true }, 'decline');
-    fake.start(OWNED);
-    await settle();
-    chrome160.name('setup.exe');
-    await settle();
-    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ code: true }), undefined);
-    expect(chrome160.state.current).toBe('interrupted');
-  });
-
-  it('is not called paused or cancelled when it finished before the answer', async () => {
-    const fake = setup();
-    const chrome160 = chromeWithNames(fake);
-    let answer: (value: DownloadAnswer) => void = () => undefined;
-    const { outcome } = watch(fake, {}, new Promise((resolve) => (answer = resolve)));
-    fake.start(OWNED);
-    chrome160.name('invoice.pdf');
-    await settle();
-    chrome160.state.current = 'complete';
-    answer('decline');
-    await settle();
-    expect(outcome.mock.calls).toEqual([['late', 'invoice.pdf', 'invoices.example.com']]);
-  });
-
-  it('leaves the name of a download it did not see alone, and stops listening at the end', async () => {
-    const fake = setup();
-    const chrome160 = chromeWithNames(fake);
-    const stop = watchClickDownloads({
-      ownerPageUrls: () => Promise.resolve([PAGE]),
-      downloads: fake.api,
-    });
-    chrome160.name('mine.pdf');
-    expect(chrome160.state.current).toBe('complete');
-    stop();
-    expect(chrome160.listeners.size).toBe(0);
   });
 });
 
