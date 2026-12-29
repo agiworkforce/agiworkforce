@@ -41,7 +41,8 @@ const waitlistAccessMocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/billing/checkout-switch', () => ({ checkoutChargesEnabled: async () => true }));
+const checkoutSwitch = vi.hoisted(() => ({ checkoutChargesEnabled: vi.fn(async () => true) }));
+vi.mock('@/lib/billing/checkout-switch', () => checkoutSwitch);
 const adultEligibilityMock = vi.hoisted(() => ({
   readAdultEligibilityState: vi.fn(async () => 'confirmed'),
 }));
@@ -174,6 +175,17 @@ describe('POST /api/checkout', () => {
     const response = await POST(makeRequest('premium'));
 
     expect(response.status).toBe(503);
+    expect(stripeMocks.createCheckoutSession).not.toHaveBeenCalled();
+  });
+
+  it('sells nothing to a holder of an access code while checkout is closed', async () => {
+    checkoutSwitch.checkoutChargesEnabled.mockResolvedValueOnce(false);
+    waitlistAccessMocks.hasAccess.mockResolvedValue(true);
+
+    const response = await POST(makeRequest('premium'));
+
+    expect(response.status).toBe(400);
+    expect(stripeMocks.createCustomer).not.toHaveBeenCalled();
     expect(stripeMocks.createCheckoutSession).not.toHaveBeenCalled();
   });
 
