@@ -3724,7 +3724,9 @@ async function dispatchToolCall(
     } finally {
       releaseDialogs();
     }
-    execution = { ...execution, result: withoutSecrets(execution.result) };
+    // An image in text form can hold the letters of a key by chance and must stay whole.
+    if (!execution.screenshotBase64)
+      execution = { ...execution, result: withoutSecrets(execution.result) };
     if (OPENS_TABS.has(toolName)) {
       const opened = await openedTabsReport(tabId, startedAt, options);
       if (opened) execution = withResultLine(execution, opened);

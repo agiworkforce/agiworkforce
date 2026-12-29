@@ -52,6 +52,23 @@ describe('what the model reads of a field', () => {
     expect(sentToModel()).not.toContain(value);
   });
 
+  it('sends a screenshot whole, even when its text form holds the letters of a key', async () => {
+    const image = `iVBORw0KGgoAIza${'B7'.repeat(20)}`;
+    const send = run.chrome.debugger.sendCommand;
+    run.chrome.debugger.sendCommand = (target, method, params, callback) =>
+      method === 'Page.captureScreenshot'
+        ? callback({ data: image })
+        : send(target, method, params, callback);
+    try {
+      run.model([{ calls: [['screenshot', {}]] }, { text: 'Done.' }]);
+      await runAgentLoop('Look at the page', TAB);
+    } finally {
+      run.chrome.debugger.sendCommand = send;
+    }
+    expect(run.toolResults(run.requests.at(-1)!).join()).not.toContain('[REDACTED]');
+    expect(sentToModel()).toContain(image);
+  });
+
   it('still lets a credential the person asked for be typed', () => {
     document.body.innerHTML = '<input name="client_secret">';
     const field = document.querySelector('input')!;
