@@ -116,14 +116,18 @@ export async function readTabObservationByScript(
       );
       const phrases =
         /\b(?:social security|social insurance|national insurance number|national id(?:entity)?(?: number| card)?|identity number|id number|passport|driver s licen[cs]e|drivers licen[cs]e|driving licen[cs]e|licen[cs]e number|security code|verification code|one time code|one time password|recovery code|api key|private key|account number|routing number|sort code|swift code|bic code|tax id|card holder|cardholder|card number|credit card|debit card|expiry date|expiration date|date of birth|birth date|birthday|dob|bday|secrets?|passphrase|apikey|access key|(?:access|api|auth|bearer|refresh|session) token|seed phrase|recovery phrase|mnemonic|security answer)\b/;
-      const holdsText = (text: string): boolean => {
-        const written = text
+      const asWritten = (text: string): string =>
+        text
           .replace(/([a-z])([A-Z])/g, '$1 $2')
           .normalize('NFKD')
           .toLowerCase()
           .replace(/\u0640|[\u064b-\u0652]/g, '')
           .normalize('NFC')
           .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ');
+      const { postalPin } = labelPatterns;
+      const holdsText = (text: string, postal: boolean, italian: boolean): boolean => {
+        const whole = asWritten(text);
+        const written = postal ? whole.replace(new RegExp(postalPin.pair, 'gu'), ' ') : whole;
         const words = written
           .normalize('NFD')
           .replace(/[\u0300-\u036f]/g, '')
@@ -134,6 +138,7 @@ export async function readTabObservationByScript(
           phrases.test(words) ||
           labelPatterns.latin.some((source) => new RegExp(source, 'u').test(words)) ||
           labelPatterns.script.some((source) => new RegExp(source, 'u').test(written)) ||
+          (!italian && new RegExp(labelPatterns.loneParola, 'u').test(words)) ||
           words.split(' ').some((token) => nameTokens.has(token))
         );
       };
@@ -169,15 +174,30 @@ export async function readTabObservationByScript(
         const own = ['name', 'id', 'aria-label', 'placeholder', 'data-testid', 'title']
           .map((attribute) => element.getAttribute(attribute) ?? '')
           .join(' ');
-        if (holdsText(own)) return true;
-        for (const label of Array.from(element.labels ?? []).slice(0, 16))
-          if (holdsText(label.textContent ?? '')) return true;
+        const labels = Array.from(element.labels ?? [])
+          .slice(0, 16)
+          .map((label) => label.textContent ?? '');
         const referenced = (element.getAttribute('aria-labelledby') ?? '')
           .split(/\s+/)
           .slice(0, 16)
           .map((id) => (id ? (document.getElementById(id)?.textContent ?? '') : ''))
           .join(' ');
-        return holdsText(referenced) || looksProtected(element.value);
+        const all = asWritten([own, referenced, ...labels].join(' '));
+        const language = (element.closest('[lang]')?.getAttribute('lang') ?? '')
+          .toLowerCase()
+          .split('-')[0];
+        const says = (source: string): boolean => new RegExp(source, 'u').test(all);
+        const postal =
+          !says(postalPin.secret) &&
+          language !== 'nl' &&
+          (says(postalPin.oneWord) ||
+            says(postalPin.place) ||
+            /\bpostal-code\b/i.test(element.getAttribute('autocomplete') ?? '') ||
+            element.closest('form, fieldset')?.querySelector(postalPin.nearby) != null);
+        return (
+          [own, referenced, ...labels].some((text) => holdsText(text, postal, language === 'it')) ||
+          looksProtected(element.value)
+        );
       };
       const fields: Array<Record<string, unknown>> = [];
       const held: string[] = [];

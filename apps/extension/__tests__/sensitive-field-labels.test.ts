@@ -57,25 +57,44 @@ const LABELS: ReadonlyArray<readonly [string, readonly string[], readonly string
     ['Mot de passe', 'Clé privée', 'Numéro de sécurité sociale'],
     ['Phrase de récupération', 'Réponse secrète'],
   ],
-  ['hi', ['पासवर्ड', 'कार्ड नंबर'], ['जन्म तिथि', 'गुप्त वाक्यांश']],
+  ['hi', ['पासवर्ड', 'कार्ड नंबर', 'एटीएम पिन कोड'], ['जन्म तिथि', 'गुप्त वाक्यांश']],
   [
     'it',
     ['Codice di sicurezza', 'Numero della carta', 'Codice fiscale'],
     ['Frase di recupero', 'Data di nascita'],
   ],
   ['ja', ['パスワード', 'ﾊﾟｽﾜｰﾄﾞ', 'カード番号', '暗証番号'], ['リカバリーフレーズ', '生年月日']],
-  ['ko', ['비밀번호', '카드 번호', '주민등록번호'], ['복구 문구', '생년월일']],
+  ['ko', ['여권 번호', '비밀번호', '카드 번호', '주민등록번호'], ['복구 문구', '생년월일']],
   [
     'pt',
     ['Senha', 'Número do cartão', 'Código de segurança'],
     ['Frase de recuperação', 'Data de nascimento'],
   ],
-  ['ru', ['Пароль', 'Номер карты', 'ИНН'], ['Секретная фраза', 'Дата рождения']],
+  [
+    'ru',
+    ['Пароль', 'Номер карты', 'ИНН', 'Номер банковского счёта', 'Расчётный счет'],
+    ['Секретная фраза', 'Дата рождения', 'Номер счета'],
+  ],
   ['zh', ['密码', '密碼', '银行卡', '身份证号'], ['助记词', '恢复短语', '出生日期']],
   ['ar', ['كلمة المرور', 'رقم البطاقة', 'كَلِمَةُ السِّرّ'], ['عبارة الاسترداد', 'تاريخ الميلاد']],
-  ['nl', ['Wachtwoord', 'Rekeningnummer'], ['Herstelzin', 'Geboortedatum']],
+  [
+    'nl',
+    ['Wachtwoord', 'Rekeningnummer', 'Pincode van je bankpas (inloggen)'],
+    ['Herstelzin', 'Geboortedatum'],
+  ],
   ['pl', ['Hasło', 'Numer karty', 'Dowód osobisty'], ['Fraza odzyskiwania', 'Data urodzenia']],
-  ['tr', ['Şifreniz', 'Kart numarası', 'Güvenlik kodu'], ['Kurtarma ifadesi', 'Doğum tarihi']],
+  [
+    'tr',
+    [
+      'Şifreniz',
+      'Parola',
+      'Parola (tekrar)',
+      'Kullanıcı parolası',
+      'Kart numarası',
+      'Güvenlik kodu',
+    ],
+    ['Kurtarma ifadesi', 'Doğum tarihi'],
+  ],
   ['vi', ['Mật khẩu', 'Số thẻ', 'Mã xác minh'], ['Cụm từ khôi phục', 'Ngày sinh']],
   ['id', ['Kata sandi', 'Nomor kartu'], ['Frasa pemulihan', 'Tanggal lahir']],
 ];
@@ -100,6 +119,15 @@ describe('ordinary fields', () => {
     'Mot-clé',
     'Numéro de commande',
     'Parola da cercare',
+    'Parola chiave',
+    'Hasło reklamowe',
+    'Номер счета на оплату',
+    '참여권한',
+    '대여권한',
+    'Pincode',
+    'Delivery pincode',
+    'Delivery PIN code',
+    'पिन कोड',
     'Data de vencimento da tarefa',
     'Liczba dni',
     'Fälligkeitsdatum',
@@ -126,4 +154,54 @@ describe('ordinary fields', () => {
     expect(createDomElementReader().valueReport(input, 120)).toEqual({ value: VALUE });
     expect(await readWithoutContentScript()).toContain(VALUE);
   });
+});
+
+describe('a PIN code, which is a postal code in India', () => {
+  const read = async (html: string, lang = 'en') => {
+    document.documentElement.lang = lang;
+    document.body.innerHTML = html;
+    const input = document.querySelector<HTMLInputElement>('[data-it]')!;
+    input.value = '560001';
+    const reader = createDomElementReader();
+    const report = reader.valueReport(input, 120) ?? {};
+    const typed = !reader.isProtectedToType(input);
+    const fallback = await readWithoutContentScript();
+    document.documentElement.removeAttribute('lang');
+    expect(fallback.includes('560001')).toBe('value' in report);
+    expect(typed).toBe('value' in report);
+    return 'value' in report ? 'ordinary' : 'private';
+  };
+
+  it.each([
+    ['its name', '<input data-it name="shippingPincode">'],
+    ['its name and a label of two words', '<label>Pin Code<input data-it name="pincode"></label>'],
+    ['its autocomplete', '<input data-it name="pin_code" autocomplete="shipping postal-code">'],
+    [
+      'the address it stands in',
+      '<form><input name="city"><label>PIN Code<input data-it name="pin_code"></label></form>',
+    ],
+  ])('is ordinary by %s', async (_what, html) => {
+    expect(await read(html)).toBe('ordinary');
+  });
+
+  it.each([
+    ['is a password field', '<input data-it type="password" name="pincode">'],
+    ['speaks of a card', '<label>Card pincode<input data-it name="pincode"></label>'],
+    ['speaks of a sign-in', '<input data-it name="login_pincode">'],
+    ['says no more than PIN', '<label>PIN<input data-it name="x"></label>'],
+    ['has nothing of an address near it', '<label>PIN code<input data-it name="x"></label>'],
+  ])('is private when the field %s', async (_what, html) => {
+    expect(await read(html)).toBe('private');
+  });
+
+  it('is private on a Dutch page, where it is the number of a bank card', async () => {
+    expect(await read('<label>Pincode<input data-it></label>', 'nl-NL')).toBe('private');
+  });
+});
+
+it('reads an Italian field that is named for a word', () => {
+  document.documentElement.lang = 'it';
+  const input = field('Parola');
+  expect(createDomElementReader().valueReport(input, 120)).toEqual({ value: VALUE });
+  document.documentElement.removeAttribute('lang');
 });

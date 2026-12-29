@@ -49,13 +49,27 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
   // The same two kinds in the other languages the extension ships: the ones in Latin letters are
   // compared without their accents, as whole words, the rest as they are written.
   const latinLabelPhrases =
-    /(?<![a-z0-9])(?:\w*(?:passwort|kennwort)\w*|geheimzahl|(?:sicherheits|best(?:a|ae)tigungs|verifizierungs|einmal|wiederherstellungs)code|kartenpru?e?fnummer|pru?e?fziffer|kartennummer|kreditkarten?\w*|karteninhaber|ablaufdatum|kontonummer|bankleitzahl|personalausweis\w*|ausweisnummer|reisepass\w*|steuer(?:nummer| id\w*|identifikationsnummer)|sozialversicherungsnummer|(?:privater|geheimer|api) schlu?e?ssel|fu?e?hrerschein\w*|contrasenas?|codigo de (?:seguridad|verificacion|recuperacion|un solo uso)|numero de (?:la |su |tu )?(?:tarjeta|cuenta|pasaporte|identidad|identificacion|seguridad social|dni)|tarjeta de (?:credito|debito)|titular de la tarjeta|fecha de (?:caducidad|expiracion)|pasaporte|documento de identidad|(?:carne|licencia|permiso) de conducir|clave (?:privada|secreta|de acceso|(?:de )?api)|mots? de passe|mdp|code (?:de securite|de verification|de recuperation|secret|confidentiel|a usage unique)|cryptogramme|numero de (?:la |votre )?(?:carte|compte|passeport|securite sociale)|carte (?:de credit|de debit|bancaire|d identite)|titulaire de la carte|date d expiration|passeport|numero fiscal|permis de conduire|cle (?:privee|secrete|(?:d )?api)|codice (?:di sicurezza|di verifica|di recupero|segreto|fiscale)|numero (?:della |di |del )?(?:carta|conto|passaporto|patente)|carta di (?:credito|debito|identita)|(?:intestatario|titolare) della carta|data di scadenza della carta|passaporto|patente di guida|chiave (?:privata|segreta|di accesso|api)|senhas?|palavra passe|codigo de (?:seguranca|verificacao|recuperacao|uso unico)|numero (?:do |da |de )?(?:cartao|conta|passaporte|identidade)|cartao de (?:credito|debito|cidadao)|titular do cartao|data de (?:validade|expiracao)|passaporte|cpf|carteira de (?:motorista|identidade)|carta de conducao|chave (?:privada|secreta|de acesso|(?:de )?api)|wachtwoord\w*|pincode|(?:beveiligings|verificatie|herstel)code|eenmalige code|kaartnummer|creditcard\w*|kaarthouder|rekeningnummer|paspoort\w*|burgerservicenummer|bsn|rijbewijs\w*|identiteitskaart|(?:prive|geheime|api) ?sleutel|hasl[oa]|kod (?:zabezpieczajacy|bezpieczenstwa|weryfikacyjny|jednorazowy|odzyskiwania)|numer (?:karty|konta|rachunku|paszportu|dowodu)|kart[ay] (?:kredytow|debetow)\w+|posiadacz karty|data waznosci|pesel|paszport\w*|dowod osobisty|prawo jazdy|klucz (?:prywatny|tajny|dostepu|api)|sifre(?:niz|nizi|si|yi|m)?|parola(?:niz|nizi|si|yi|m)|(?:yeni|eski|mevcut) parola|(?:guvenlik|dogrulama|kurtarma) kodu|tek kullanimlik (?:kod|sifre)\w*|kart numarasi|(?:kredi|banka) karti\w*|kart sahibi\w*|son kullanma tarihi|hesap numarasi|pasaport\w*|kimlik (?:numarasi|no)|ehliyet\w*|(?:ozel|gizli|api) anahtar\w*|kata sandi|kode (?:keamanan|verifikasi|pemulihan|sekali pakai)|nomor (?:kartu|rekening|paspor|ktp|identitas)|kartu (?:kredit|debit)|pemegang kartu|paspor|ktp|kunci (?:pribadi|privat|rahasia|akses|api)|mat ?khau)(?![a-z0-9])/u;
+    /(?<![a-z0-9])(?:\w*(?:passwort|kennwort)\w*|geheimzahl|(?:sicherheits|best(?:a|ae)tigungs|verifizierungs|einmal|wiederherstellungs)code|kartenpru?e?fnummer|pru?e?fziffer|kartennummer|kreditkarten?\w*|karteninhaber|ablaufdatum|kontonummer|bankleitzahl|personalausweis\w*|ausweisnummer|reisepass\w*|steuer(?:nummer| id\w*|identifikationsnummer)|sozialversicherungsnummer|(?:privater|geheimer|api) schlu?e?ssel|fu?e?hrerschein\w*|contrasenas?|codigo de (?:seguridad|verificacion|recuperacion|un solo uso)|numero de (?:la |su |tu )?(?:tarjeta|cuenta|pasaporte|identidad|identificacion|seguridad social|dni)|tarjeta de (?:credito|debito)|titular de la tarjeta|fecha de (?:caducidad|expiracion)|pasaporte|documento de identidad|(?:carne|licencia|permiso) de conducir|clave (?:privada|secreta|de acceso|(?:de )?api)|mots? de passe|mdp|code (?:de securite|de verification|de recuperation|secret|confidentiel|a usage unique)|cryptogramme|numero de (?:la |votre )?(?:carte|compte|passeport|securite sociale)|carte (?:de credit|de debit|bancaire|d identite)|titulaire de la carte|date d expiration|passeport|numero fiscal|permis de conduire|cle (?:privee|secrete|(?:d )?api)|codice (?:di sicurezza|di verifica|di recupero|segreto|fiscale)|numero (?:della |di |del )?(?:carta|conto|passaporto|patente)|carta di (?:credito|debito|identita)|(?:intestatario|titolare) della carta|data di scadenza della carta|passaporto|patente di guida|chiave (?:privata|segreta|di accesso|api)|senhas?|palavra passe|codigo de (?:seguranca|verificacao|recuperacao|uso unico)|numero (?:do |da |de )?(?:cartao|conta|passaporte|identidade)|cartao de (?:credito|debito|cidadao)|titular do cartao|data de (?:validade|expiracao)|passaporte|cpf|carteira de (?:motorista|identidade)|carta de conducao|chave (?:privada|secreta|de acesso|(?:de )?api)|wachtwoord\w*|pincode|(?:beveiligings|verificatie|herstel)code|eenmalige code|kaartnummer|creditcard\w*|kaarthouder|rekeningnummer|paspoort\w*|burgerservicenummer|bsn|rijbewijs\w*|identiteitskaart|(?:prive|geheime|api) ?sleutel|hasl[oa](?! (?:reklamow|promocyjn|wyborcz)\w*)|kod (?:zabezpieczajacy|bezpieczenstwa|weryfikacyjny|jednorazowy|odzyskiwania)|numer (?:karty|konta|rachunku|paszportu|dowodu)|kart[ay] (?:kredytow|debetow)\w+|posiadacz karty|data waznosci|pesel|paszport\w*|dowod osobisty|prawo jazdy|klucz (?:prywatny|tajny|dostepu|api)|sifre(?:niz|nizi|si|yi|m)?|parola(?:niz|nizi|si|yi|m)|(?:yeni|eski|mevcut|guncel|giris|kullanici|hesap) parola|parola (?:tekrar|onay|dogrula|gir|olustur|belirle|degistir)\w*|(?:guvenlik|dogrulama|kurtarma) kodu|tek kullanimlik (?:kod|sifre)\w*|kart numarasi|(?:kredi|banka) karti\w*|kart sahibi\w*|son kullanma tarihi|hesap numarasi|pasaport\w*|kimlik (?:numarasi|no)|ehliyet\w*|(?:ozel|gizli|api) anahtar\w*|kata sandi|kode (?:keamanan|verifikasi|pemulihan|sekali pakai)|nomor (?:kartu|rekening|paspor|ktp|identitas)|kartu (?:kredit|debit)|pemegang kartu|paspor|ktp|kunci (?:pribadi|privat|rahasia|akses|api)|mat ?khau)(?![a-z0-9])/u;
   const latinPrivatePhrases =
     /(?<![a-z0-9])(?:geburts(?:datum|tag)|geheimnis|wiederherstellungs(?:phrase|satz|worter)|(?:zugriffs|zugangs)token|sicherheitsantwort|fecha de nacimiento|cumpleanos|frase (?:de recuperacion|de contrasena|semilla|secreta)|(?:token|clave) de acceso|respuesta (?:de seguridad|secreta)|secreto|(?<!palabras? |puntos? )clave|date de naissance|anniversaire|phrase (?:de recuperation|de passe|secrete)|jeton d acces|reponse (?:de securite|secrete)|data di nascita|compleanno|frase (?:di recupero|segreta)|parola d ordine|token di accesso|risposta (?:di sicurezza|segreta)|data de nascimento|aniversario|frase (?:de recuperacao|semente|senha)|token de acesso|resposta (?:de seguranca|secreta)|geboortedatum|verjaardag|herstelzin|geheim(?:e zin| antwoord)|toegangstoken|beveiligingsantwoord|data urodzenia|urodziny|fraza (?:odzyskiwania|tajna)|token dostepu|odpowiedz bezpieczenstwa|dogum (?:tarihi|gunu)|kurtarma (?:ifadesi|cumlesi|kelimeleri)|gizli (?:cevap|ifade)|erisim (?:belirteci|jetonu)|guvenlik (?:cevabi|yaniti)|tanggal lahir|ulang tahun|frasa (?:pemulihan|sandi|rahasia)|token akses|jawaban keamanan)(?![a-z0-9])/u;
+  // Turkish for a password and Italian for any word: private only as the field's whole name.
+  const loneParola = /^ ?(?:parola ?\d* ?)+$/u;
   const scriptLabelPhrases =
-    /парол|пин ?код|код (?:безопасности|подтверждения|проверки|восстановления)|одноразов\S* код|номер (?:карты|счета|счёта|паспорта)|(?:кредитн|дебетов|банковск)\S* карт|(?:держател|владел)\S* карты|срок действия карты|паспорт|снилс|(?<!\p{L})инн(?!\p{L})|водительск\S* удостоверени|(?:закрыт|приватн|секретн)\S* ключ|ключ api|api ключ|كلمة (?:ال)?(?:مرور|سر)|(?:ال)?رقم (?:ال)?سري|رمز (?:ال)?(?:أمان|تحقق|استرداد|مرور)|رقم (?:ال)?(?:بطاقة|حساب|جواز|هوية)|بطاقة (?:ال)?(?:ائتمان|خصم|هوية)|(?:حامل|صاحب) البطاقة|انتهاء (?:ال)?صلاحية|جواز (?:ال)?سفر|رخصة (?:ال)?قيادة|مفتاح (?:ال)?(?:خاص|سري)|पासवर्ड|(?:पिन|सुरक्षा|सत्यापन|रिकवरी|गुप्त) कोड|ओटीपी|कार्ड (?:नंबर|संख्या|धारक)|(?:क्रेडिट|डेबिट) कार्ड|(?:खाता|खाते|अकाउंट) (?:की )?(?:संख्या|नंबर)|पासपोर्ट|आधार (?:संख्या|नंबर|कार्ड)|ड्राइविंग लाइसेंस|(?:निजी|गुप्त|एपीआई) कुंजी|パスワード|暗証番号|(?:セキュリティ|認証|確認|検証|ワンタイム|リカバリー?|復旧) ?コード|カードの?番号|(?:クレジット|デビット) ?カード|カード名義|有効期限|口座番号|パスポート|旅券番号|マイナンバー|個人番号|運転免許|秘密鍵|(?:api|アクセス) ?キー|비밀 ?번호|암호(?!화)|패스워드|(?:보안|인증|복구) ?(?:코드|번호)|카드 ?번호|(?:신용|체크|직불) ?카드|카드 ?소유자|유효 ?기간|계좌 ?번호|여권|주민(?:등록)? ?번호|운전 ?면허|(?:개인|비밀|비공개|api) ?키(?!워드)|핀 ?번호|密[码碼]|(?:安全|[验驗][证證]|恢[复復]|[动動][态態]) ?(?:[码碼]|代[码碼])|卡[号號]|(?:信用|借[记記]|[银銀]行)卡|持卡人|有效期|[银銀]行[账帳賬][号號户戶]|[护護]照|身[份分][证證]|社[会會]保[障险險]|[税稅][号號]|[驾駕](?:[驶駛][证證執执]|照)|私[钥鑰]|密[钥鑰]|金鑰|mật khẩu|mã (?:pin|bảo mật|xác minh|xác thực|khôi phục)|số (?:thẻ|tài khoản|hộ chiếu|cccd|cmnd|căn cước)|thẻ (?:tín dụng|ghi nợ)|chủ thẻ|hộ chiếu|căn cước|(?:bằng|giấy phép) lái xe|kh(?:óa|oá) (?:riêng|bí mật|api|truy cập)/u;
+    /парол|пин ?код|код (?:безопасности|подтверждения|проверки|восстановления)|одноразов\S* код|номер (?:карты|паспорта)|(?:банковск|расч[её]тн|лицев)\S* сч[её]т|(?:кредитн|дебетов|банковск)\S* карт|(?:держател|владел)\S* карты|срок действия карты|паспорт|снилс|(?<!\p{L})инн(?!\p{L})|водительск\S* удостоверени|(?:закрыт|приватн|секретн)\S* ключ|ключ api|api ключ|كلمة (?:ال)?(?:مرور|سر)|(?:ال)?رقم (?:ال)?سري|رمز (?:ال)?(?:أمان|تحقق|استرداد|مرور)|رقم (?:ال)?(?:بطاقة|حساب|جواز|هوية)|بطاقة (?:ال)?(?:ائتمان|خصم|هوية)|(?:حامل|صاحب) البطاقة|انتهاء (?:ال)?صلاحية|جواز (?:ال)?سفر|رخصة (?:ال)?قيادة|مفتاح (?:ال)?(?:خاص|سري)|पासवर्ड|(?:पिन|सुरक्षा|सत्यापन|रिकवरी|गुप्त) कोड|ओटीपी|कार्ड (?:नंबर|संख्या|धारक)|(?:क्रेडिट|डेबिट) कार्ड|(?:खाता|खाते|अकाउंट) (?:की )?(?:संख्या|नंबर)|पासपोर्ट|आधार (?:संख्या|नंबर|कार्ड)|ड्राइविंग लाइसेंस|(?:निजी|गुप्त|एपीआई) कुंजी|パスワード|暗証番号|(?:セキュリティ|認証|確認|検証|ワンタイム|リカバリー?|復旧) ?コード|カードの?番号|(?:クレジット|デビット) ?カード|カード名義|有効期限|口座番号|パスポート|旅券番号|マイナンバー|個人番号|運転免許|秘密鍵|(?:api|アクセス) ?キー|비밀 ?번호|암호(?!화)|패스워드|(?:보안|인증|복구) ?(?:코드|번호)|카드 ?번호|(?:신용|체크|직불) ?카드|카드 ?소유자|유효 ?기간|계좌 ?번호|(?<![참대부수관기])여권(?!한)|주민(?:등록)? ?번호|운전 ?면허|(?:개인|비밀|비공개|api) ?키(?!워드)|핀 ?번호|密[码碼]|(?:安全|[验驗][证證]|恢[复復]|[动動][态態]) ?(?:[码碼]|代[码碼])|卡[号號]|(?:信用|借[记記]|[银銀]行)卡|持卡人|有效期|[银銀]行[账帳賬][号號户戶]|[护護]照|身[份分][证證]|社[会會]保[障险險]|[税稅][号號]|[驾駕](?:[驶駛][证證執执]|照)|私[钥鑰]|密[钥鑰]|金鑰|mật khẩu|mã (?:pin|bảo mật|xác minh|xác thực|khôi phục)|số (?:thẻ|tài khoản|hộ chiếu|cccd|cmnd|căn cước)|thẻ (?:tín dụng|ghi nợ)|chủ thẻ|hộ chiếu|căn cước|(?:bằng|giấy phép) lái xe|kh(?:óa|oá) (?:riêng|bí mật|api|truy cập)/u;
   const scriptPrivatePhrases =
-    /(?:дата|день) рождения|(?:секретн|парольн|сид|мнемоническ)\S* ?фраз|фраз\S* восстановления|токен|секретн\S* (?:ответ|вопрос|слов)|تاريخ (?:ال)?ميلاد|عيد (?:ال)?ميلاد|(?:عبارة|جملة) (?:ال)?(?:استرداد|استعادة|سرية|مرور)|رمز (?:ال)?وصول|(?:ال)?إجابة (?:ال)?(?:سرية|أمان)|जन्म ?(?:तिथि|तारीख|दिन)|(?:रिकवरी|गुप्त|सीड) (?:वाक्यांश|फ्रेज)|(?:एक्सेस|ऐक्सेस) टोकन|(?:सुरक्षा|गुप्त) उत्तर|生年月日|誕生日|(?:リカバリー?|復元|シード|シークレット|秘密の?) ?フレーズ|パスフレーズ|アクセス ?トークン|シークレット|秘密の(?:答え|質問)|생년월일|생일|(?:복구|시드|비밀) ?(?:문구|구문)|(?:액세스|접근) ?토큰|시크릿|보안 ?(?:답변|질문)|出生日期|生日|助[记記][词詞]|(?:恢[复復]|[种種]子) ?(?:短[语語]|片[语語])|[访訪][问問]令牌|存取權杖|安全[问問][题題]|ngày sinh|sinh nhật|cụm từ (?:khôi phục|bí mật)|mã (?:thông báo )?truy cập|câu trả lời bảo mật/u;
+    /(?:дата|день) рождения|номер сч[её]та(?! на оплату|\S*[ -]?фактур)|(?:секретн|парольн|сид|мнемоническ)\S* ?фраз|фраз\S* восстановления|токен|секретн\S* (?:ответ|вопрос|слов)|تاريخ (?:ال)?ميلاد|عيد (?:ال)?ميلاد|(?:عبارة|جملة) (?:ال)?(?:استرداد|استعادة|سرية|مرور)|رمز (?:ال)?وصول|(?:ال)?إجابة (?:ال)?(?:سرية|أمان)|जन्म ?(?:तिथि|तारीख|दिन)|(?:रिकवरी|गुप्त|सीड) (?:वाक्यांश|फ्रेज)|(?:एक्सेस|ऐक्सेस) टोकन|(?:सुरक्षा|गुप्त) उत्तर|生年月日|誕生日|(?:リカバリー?|復元|シード|シークレット|秘密の?) ?フレーズ|パスフレーズ|アクセス ?トークン|シークレット|秘密の(?:答え|質問)|생년월일|생일|(?:복구|시드|비밀) ?(?:문구|구문)|(?:액세스|접근) ?토큰|시크릿|보안 ?(?:답변|질문)|出生日期|生日|助[记記][词詞]|(?:恢[复復]|[种種]子) ?(?:短[语語]|片[语語])|[访訪][问問]令牌|存取權杖|安全[问問][题題]|ngày sinh|sinh nhật|cụm từ (?:khôi phục|bí mật)|mã (?:thông báo )?truy cập|câu trả lời bảo mật/u;
+  // A PIN code is a postal code in India. It is taken for one when nothing in the field's own words
+  // speaks of a card or a sign-in, and it is written as one word (or in Hindi), or an address is near.
+  const postalPin = {
+    pair: /(?<!\p{L})pin ?code(?!\p{L})|पिन ?कोड/gu,
+    oneWord: /(?<!\p{L})pincode(?!\p{L})|पिन ?कोड/u,
+    secret:
+      /(?<!\p{L})(?:card|atm|credit|debit|bank\p{L}*|log ?in|sign ?in|security|secret|password|account|sim|upi|mpin|otp|verification|unlock|kaart\p{L}*|inlog\p{L}*)(?!\p{L})|कार्ड|एटीएम|बैंक|लॉगिन|गुप्त|खाता|खाते|सुरक्षा|यूपीआई/u,
+    place:
+      /(?<!\p{L})(?:postal|zip|address|addr|delivery|shipping|city|town|district|area|locality|landmark|street)(?!\p{L})|पता|शहर|जिला|डाक/u,
+    nearby:
+      '[autocomplete*="address" i], [name*="address" i], [name*="city" i], [name*="district" i], [name*="landmark" i], [name*="street" i]',
+  };
   const maxAssociatedLabels = 16;
 
   function isInput(element: Element): element is HTMLInputElement {
@@ -87,14 +101,49 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     return ['textbox', 'searchbox', 'combobox'].includes(element.getAttribute('role') ?? '');
   }
 
-  function hasSensitiveLabel(text: string, forReading: boolean): boolean {
-    const written = text
+  function asWritten(text: string): string {
+    return text
       .replace(/([a-z])([A-Z])/gu, '$1 $2')
       .normalize('NFKD')
       .toLowerCase()
       .replace(/\u0640|[\u064b-\u0652]/gu, '')
       .normalize('NFC')
       .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ');
+  }
+
+  function pageIsIn(element: Element, language: string): boolean {
+    const declared = element.closest('[lang]')?.getAttribute('lang') ?? '';
+    return declared.toLowerCase().split('-')[0] === language;
+  }
+
+  function isPostalPin(element: Element): boolean {
+    const labels =
+      isInput(element) || isTextArea(element) || isSelect(element)
+        ? Array.from(element.labels ?? []).slice(0, maxAssociatedLabels)
+        : [];
+    const text = asWritten(
+      [
+        ...['name', 'id', 'aria-label', 'placeholder', 'data-testid', 'title'].map(
+          (attribute) => element.getAttribute(attribute) ?? '',
+        ),
+        ariaLabelReferenceText(element),
+        ...labels.map(labelTextWithoutControls),
+      ].join(' '),
+    );
+    // In Dutch the one word is the number of a bank card.
+    if (postalPin.secret.test(text) || pageIsIn(element, 'nl')) return false;
+    return (
+      postalPin.oneWord.test(text) ||
+      postalPin.place.test(text) ||
+      /\bpostal-code\b/iu.test(element.getAttribute('autocomplete') ?? '') ||
+      Boolean(element.closest('form, fieldset')?.querySelector(postalPin.nearby))
+    );
+  }
+
+  function hasSensitiveLabel(text: string, forReading: boolean, element: Element): boolean {
+    let written = asWritten(text);
+    if (written.search(postalPin.pair) >= 0 && isPostalPin(element))
+      written = written.replace(postalPin.pair, ' ');
     const words = written
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/gu, '')
@@ -104,6 +153,7 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     return (
       sensitiveLabelPhrases.test(words) ||
       latinLabelPhrases.test(words) ||
+      (loneParola.test(words) && !pageIsIn(element, 'it')) ||
       scriptLabelPhrases.test(written) ||
       (forReading &&
         (birthPhrases.test(words) ||
@@ -129,22 +179,24 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     const names = ['name', 'id', 'aria-label', 'placeholder', 'data-testid']
       .map((attribute) => element.getAttribute(attribute) ?? '')
       .join(' ');
-    if (hasSensitiveLabel(names, forReading)) return true;
+    if (hasSensitiveLabel(names, forReading, element)) return true;
     if (!isTextEntry(element)) return false;
-    if (hasSensitiveLabel(ariaLabelReferenceText(element), forReading)) return true;
-    if (hasSensitiveLabel(element.getAttribute('title') ?? '', forReading)) return true;
+    if (hasSensitiveLabel(ariaLabelReferenceText(element), forReading, element)) return true;
+    if (hasSensitiveLabel(element.getAttribute('title') ?? '', forReading, element)) return true;
 
     if (isInput(element) || isTextArea(element) || isSelect(element)) {
       const labels = element.labels;
       for (let index = 0; index < Math.min(labels?.length ?? 0, maxAssociatedLabels); index += 1) {
         const label = labels?.[index];
-        if (label && hasSensitiveLabel(labelTextWithoutControls(label), forReading)) return true;
+        if (label && hasSensitiveLabel(labelTextWithoutControls(label), forReading, element))
+          return true;
       }
       return false;
     }
     const wrappingLabel = element.closest('label');
     return Boolean(
-      wrappingLabel && hasSensitiveLabel(labelTextWithoutControls(wrappingLabel), forReading),
+      wrappingLabel &&
+      hasSensitiveLabel(labelTextWithoutControls(wrappingLabel), forReading, element),
     );
   }
 
@@ -539,6 +591,14 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     labelPatterns: {
       latin: [latinLabelPhrases.source, latinPrivatePhrases.source],
       script: [scriptLabelPhrases.source, scriptPrivatePhrases.source],
+      loneParola: loneParola.source,
+      postalPin: {
+        pair: postalPin.pair.source,
+        oneWord: postalPin.oneWord.source,
+        secret: postalPin.secret.source,
+        place: postalPin.place.source,
+        nearby: postalPin.nearby,
+      },
     },
   };
 }
