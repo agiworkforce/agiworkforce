@@ -16,6 +16,7 @@ import {
   AGI_CODE_ARCHIVE_ENV,
   agiCodeArchive,
   agiCodeNotices,
+  expectedAgiCode,
   stageAgiCode,
   verifyAgiCode,
 } from '../agiCodeBundle.mjs';
@@ -24,6 +25,8 @@ let root: string;
 let archives: string;
 let staging: string;
 let resources: string;
+
+const COMMIT = '1f'.repeat(20);
 
 const LICENSES = {
   schemaVersion: 1,
@@ -44,7 +47,7 @@ const LICENSES = {
   ],
 };
 
-function writeArchive(arch: string, program = '#!/bin/sh\nexit 0\n'): void {
+function writeArchive(arch: string, program = '#!/bin/sh\nexit 0\n', commit = COMMIT): void {
   const name = `t3-0.1.0-darwin-${arch}`;
   const content = path.join(root, 'made', name);
   rmSync(content, { recursive: true, force: true });
@@ -52,6 +55,7 @@ function writeArchive(arch: string, program = '#!/bin/sh\nexit 0\n'): void {
   mkdirSync(path.join(content, 'node_modules', 'undici'), { recursive: true });
   writeFileSync(path.join(content, 't3'), program);
   chmodSync(path.join(content, 't3'), 0o755);
+  writeFileSync(path.join(content, 'source.json'), JSON.stringify({ commit }));
   writeFileSync(
     path.join(content, 'client', 'third-party-licenses.json'),
     JSON.stringify(LICENSES),
@@ -69,7 +73,7 @@ function writeArchive(arch: string, program = '#!/bin/sh\nexit 0\n'): void {
 }
 
 const stage = (arch = 'arm64'): boolean =>
-  stageAgiCode(arch, staging, { [AGI_CODE_ARCHIVE_ENV]: archives });
+  stageAgiCode(arch, staging, { [AGI_CODE_ARCHIVE_ENV]: archives }, COMMIT);
 
 function pack(): void {
   cpSync(path.join(staging, 'agi-code'), path.join(resources, 'agi-code'), {
@@ -116,6 +120,19 @@ describe('the AGI Code a build of the app carries', () => {
     expect(() => stage('x64')).toThrow('holds 2');
   });
 
+  it.each(['0a'.repeat(20), `${COMMIT}-changed`])(
+    'ends the build when the archive is not the AGI Code the app is tested with (%s)',
+    (commit) => {
+      writeArchive('arm64', undefined, commit);
+      expect(() => stage()).toThrow(`holds AGI Code ${commit}`);
+      expect(existsSync(path.join(staging, 'agi-code'))).toBe(false);
+    },
+  );
+
+  it('is named in this repository by a full commit', () => {
+    expect(expectedAgiCode()).toMatch(/^[0-9a-f]{40}$/);
+  });
+
   it('brings its notices, the one of T3 Code included', () => {
     writeArchive('arm64');
     stage();
@@ -139,7 +156,13 @@ describe('the check of the packed AGI Code', () => {
 
   it('refuses one without its node_modules, which the packer leaves out without a word', () => {
     rmSync(path.join(resources, 'agi-code', 'node_modules'), { recursive: true });
-    expect(() => verify()).toThrow('lacks or changed 2 of 4 files');
+    expect(() => verify()).toThrow('lacks or changed 2 of 5 files');
+  });
+
+  it('refuses one with another content of the same size', () => {
+    const file = path.join(resources, 'agi-code', 'node_modules', 'undici', 'index.js');
+    writeFileSync(file, 'module.exports = [];');
+    expect(() => verify()).toThrow('index.js');
   });
 
   it('refuses one whose program lost the right to run', () => {

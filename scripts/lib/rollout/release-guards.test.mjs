@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createPublicKey } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
@@ -114,6 +114,19 @@ test('a literal allowed in one file is still a finding in every other', () => {
   assert.deepEqual(
     findings.map(({ file }) => path.basename(file)),
     ['shell.js'],
+  );
+});
+
+test('a shipped package is scanned for secrets, and may name a dev server in its docs', () => {
+  const root = fixtureDir();
+  const folder = path.join(root, 'node_modules', 'some-package');
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(path.join(folder, 'README.md'), 'open http://localhost:3000');
+  assert.deepEqual(scanArtifact(root, []), []);
+  writeFileSync(path.join(folder, 'index.js'), `const key = "ghp_${'d'.repeat(36)}";`);
+  assert.deepEqual(
+    scanArtifact(root, []).map(({ rule }) => rule),
+    ['github-token'],
   );
 });
 

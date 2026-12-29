@@ -36,6 +36,9 @@ export function agiCodeHome(environment: NodeJS.ProcessEnv): string {
   return chosen && path.isAbsolute(chosen) ? chosen : path.join(os.homedir(), DEFAULT_HOME);
 }
 
+/** Would run foreign code in our signed programs, as shellService keeps them from commands. */
+const LOADS_FOREIGN_CODE = /^(?:NODE_OPTIONS$|DYLD_|LD_)/;
+
 /**
  * What the server and the agents it starts inherit. Settings meant for a
  * server a person runs by hand stay out: they could move the port or the data
@@ -51,6 +54,7 @@ export function agiCodeEnvironment(
       !upper.startsWith('AGI_CODE_') &&
       !upper.startsWith('T3CODE_') &&
       !upper.startsWith('ELECTRON_') &&
+      !LOADS_FOREIGN_CODE.test(upper) &&
       upper !== DEVELOPMENT_PROGRAM_ENV
     );
   });

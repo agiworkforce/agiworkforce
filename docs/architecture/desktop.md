@@ -358,6 +358,9 @@ installer. The fonts are compressed already, so the viewers are what is left to 
 - AGI Code's own build signs its programs, because its Node needs rights that this app does not have,
   and `signIgnore` in `electron-builder.yml` keeps the packer from signing them again.
 - Its notices, that of T3 Code and the LGPL terms included, go into the one notices file the app opens.
+- `apps/desktop/electron/agiCodeSource.json` names the commit of AGI Code this app is tested with, and
+  a build takes no other. It also says whether the released apps carry AGI Code, today no, and the
+  release check holds both apps to that.
 - After packing, every file is compared with the archive, every program's signature is checked and the
   server is started once. `scripts/release/verify-desktop-mac-release.sh` asks for the company's
   signature, the hardened runtime and a timestamp on each of its programs.

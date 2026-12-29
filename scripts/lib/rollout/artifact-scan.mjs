@@ -67,9 +67,14 @@ function redact(value) {
   return `${value.slice(0, 6)}…${value.length} chars`;
 }
 
-export function scanText(text, file, allowlist = []) {
+export function scanText(
+  text,
+  file,
+  allowlist = [],
+  patterns = [...SECRET_PATTERNS, ...DEV_ENDPOINT_PATTERNS],
+) {
   const findings = [];
-  for (const { rule, re } of [...SECRET_PATTERNS, ...DEV_ENDPOINT_PATTERNS]) {
+  for (const { rule, re } of patterns) {
     re.lastIndex = 0;
     let match;
     while ((match = re.exec(text)) !== null) {

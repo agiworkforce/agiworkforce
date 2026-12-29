@@ -49,6 +49,13 @@ verify_agi_code() {
     fi
     checked=$((checked + 1))
   done < <(find "$folder" -type f -print0)
+  local expected_commit commit
+  expected_commit=$(node -p 'require("./apps/desktop/electron/agiCodeSource.json").commit')
+  commit=$(node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).commit' "${folder}/source.json")
+  if [ "$commit" != "$expected_commit" ]; then
+    echo "ERROR: ${folder} is AGI Code ${commit}, expected ${expected_commit}" >&2
+    exit 1
+  fi
   echo "AGI Code: ${checked} signed programs for ${expected_arch}"
 }
 
@@ -119,11 +126,17 @@ verify_app() {
 verify_app "$out/mac/AGI Desktop.app" x86_64
 verify_app "$out/mac-arm64/AGI Desktop.app" arm64
 
-carries_agi_code() { [ -d "$out/$1/AGI Desktop.app/Contents/Resources/agi-code" ] && echo yes || echo no; }
-if [ "$(carries_agi_code mac)" != "$(carries_agi_code mac-arm64)" ]; then
-  echo "ERROR: only one of the two apps carries AGI Code" >&2
-  exit 1
-fi
+# A forgotten archive would take the Code window away from people who have it.
+in_release=$(node -p 'require("./apps/desktop/electron/agiCodeSource.json").inRelease')
+for folder in mac mac-arm64; do
+  carried=false
+  if [ -d "$out/$folder/AGI Desktop.app/Contents/Resources/agi-code" ]; then carried=true; fi
+  if [ "$carried" != "$in_release" ]; then
+    echo "ERROR: ${folder} carries AGI Code: ${carried}, agiCodeSource.json says: ${in_release}" >&2
+    exit 1
+  fi
+done
+echo "The released apps carry AGI Code: ${in_release}"
 
 for dmg in "${dmgs[@]}"; do
   [ -s "$dmg" ] || { echo "ERROR: empty artifact $dmg" >&2; exit 1; }

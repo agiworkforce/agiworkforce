@@ -11,6 +11,7 @@ import { URL, fileURLToPath } from 'node:url';
 import { setTimeout } from 'node:timers';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { declaredProtocolVersion } from '../../../../scripts/release/verify-cli-protocol-handshake.mjs';
+import { giveSignInLinksBack } from './fixtures/give-links-back.mjs';
 
 // Explicitly invoked against an already built/signed bundle; never discovered
 // by unit tests. Launches the unchanged packaged entry point, not a test main.
@@ -400,6 +401,7 @@ try {
     ]);
     if (child.exitCode === null) child.kill('SIGKILL');
   }
+  giveSignInLinksBack(app);
   await new Promise((resolve) => server.close(resolve));
   fs.writeFileSync(
     path.join(reportDir, 'packaged-acceptance.json'),

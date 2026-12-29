@@ -25,6 +25,7 @@ import {
   prepareCodeUiProject,
   prepareScopedCli,
 } from './fixtures/code-ui.mjs';
+import { giveSignInLinksBack } from './fixtures/give-links-back.mjs';
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const req = createRequire(path.join(repo, 'package.json'));
 const browserOnly = process.argv.includes('--browser');
@@ -822,6 +823,7 @@ bootstrapOwnedNative(require('electron'), process.env, globalThis, require);
     throw error;
   } finally {
     if (app) await app.close();
+    if (packaged) giveSignInLinksBack(packaged);
     server.close();
     server.closeAllConnections();
     console.log('Acceptance reports:', reportDir);

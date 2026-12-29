@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   closeSync,
   existsSync,
@@ -15,6 +16,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
 /**
  * AGI Code is built in its own private project, so its server reaches a build of this app as an
@@ -27,6 +29,9 @@ const PROGRAM = 'agi-code-server';
 /** The name the archive gives the program, after the project AGI Code is built from. */
 const ARCHIVED_PROGRAM = 't3';
 const NOTICES = 'client/third-party-licenses.json';
+/** Names the commit an archive was built from. */
+const SOURCE = 'source.json';
+const EXPECTED = path.join(path.dirname(fileURLToPath(import.meta.url)), 'agiCodeSource.json');
 const RULE = '-'.repeat(80);
 
 const MACH_O_STARTS = new Set(['feedface', 'feedfacf', 'cefaedfe', 'cffaedfe', 'cafebabe']);
@@ -53,8 +58,12 @@ export function agiCodeArchive(folder, arch) {
   return path.join(folder, found[0]);
 }
 
+const commitIn = (file) => JSON.parse(readFileSync(file, 'utf8')).commit;
+
+export const expectedAgiCode = () => commitIn(EXPECTED);
+
 /** Unpacks the server for one architecture into the staging folder. False when the build is given none. */
-export function stageAgiCode(arch, staging, env = process.env) {
+export function stageAgiCode(arch, staging, env = process.env, expected = expectedAgiCode()) {
   const staged = path.join(staging, AGI_CODE_FOLDER);
   const unpacked = path.join(staging, `${AGI_CODE_FOLDER}-unpacked`);
   for (const earlier of [staged, unpacked]) rmSync(earlier, { recursive: true, force: true });
@@ -65,6 +74,13 @@ export function stageAgiCode(arch, staging, env = process.env) {
   run('tar', ['-xzf', archive, '-C', unpacked]);
   const [content, ...others] = readdirSync(unpacked);
   if (!content || others.length > 0) throw new Error(`${archive} is not one folder.`);
+  const named = path.join(unpacked, content, SOURCE);
+  const commit = existsSync(named) ? commitIn(named) : 'no commit';
+  if (commit !== expected) {
+    throw new Error(
+      `${archive} holds AGI Code ${commit}, and this app is tested with ${expected} (agiCodeSource.json).`,
+    );
+  }
   renameSync(path.join(unpacked, content), staged);
   rmSync(unpacked, { recursive: true });
   renameSync(path.join(staged, ARCHIVED_PROGRAM), path.join(staged, PROGRAM));
@@ -102,7 +118,8 @@ function filesIn(root, folder = '') {
 function describe(file) {
   const stats = lstatSync(file);
   if (stats.isSymbolicLink()) return `link to ${readlinkSync(file)}`;
-  return `${stats.size} bytes${stats.mode & 0o111 ? ', runs' : ''}`;
+  const content = createHash('sha256').update(readFileSync(file)).digest('hex');
+  return `${content}${stats.mode & 0o111 ? ', runs' : ''}`;
 }
 
 function isMachO(file) {
