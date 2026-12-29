@@ -6652,6 +6652,8 @@ function approveToolsAllowedForChat(assistantMessageId: string): void {
   const assistant = _ctx.messages.find(
     (message) => message.id === assistantMessageId && message.role === 'assistant',
   );
+  // A yes to an agent's step covers the one action it names, never the next one of the same tool.
+  if (assistant?.cloudApprovalActions) return;
   for (const entry of assistant?.agentActivity?.entries ?? []) {
     if (
       entry.kind !== 'tool' ||
@@ -7242,7 +7244,12 @@ function renderMessages(): void {
               approvalConversationId,
               approvalGeneration,
             ),
-          onApproveForChat: (_toolCallId, toolName) => approveToolForChat(msg.id, toolName),
+          ...(msg.cloudApprovalActions
+            ? {}
+            : {
+                onApproveForChat: (_toolCallId: string, toolName: string) =>
+                  approveToolForChat(msg.id, toolName),
+              }),
           onApprovalGuidanceChange: setApprovalGuidanceDraft,
           connectorInput: connectorInputBinding(msg),
           ...agiWorkPlanReviewOption(msg, i),

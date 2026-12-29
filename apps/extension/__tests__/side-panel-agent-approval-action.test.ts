@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('../src/features/cloud-bridge/clerkAuth');
 type ScanModule1 = typeof import('../src/features/cloud-bridge/freeTrialClient');
 type ScanModule2 = typeof import('../src/features/cloud-bridge/capabilityDocument');
@@ -325,10 +325,59 @@ function answerCard(index: number, allow: boolean): void {
   button.click();
 }
 
+let clientInstanceId: unknown;
+let sequence = 0;
+
+/** The run asks about these steps of one tool and pauses, as the server sends it. */
+function pauseOn(toolCallIds: string[], actions: Array<Array<[id: string, hash: string]>>): void {
+  const run = (state: string) =>
+    chunk(clientInstanceId, {
+      text: '',
+      cloudRun: {
+        runId: RUN_ID,
+        runPath: `/api/llm/v1/chat/completions/runs/${RUN_ID}`,
+        lastSequence: sequence,
+        state,
+      },
+    });
+  const event = (value: Record<string, unknown>) =>
+    chunk(clientInstanceId, { text: '', agentEvent: envelope((sequence += 1), value) });
+  run('running');
+  for (const named of actions)
+    chunk(clientInstanceId, {
+      text: '',
+      approvalActions: named.map(([toolCallId, actionHash]) => ({ toolCallId, actionHash })),
+    });
+  for (const toolCallId of toolCallIds)
+    event({
+      type: 'approval-requested',
+      approvalId: `approval-${toolCallId}`,
+      toolCallId,
+      name: 'write_file',
+      category: 'other',
+      summary: `Write file ${toolCallId}`,
+      input: { path: `notes-${toolCallId}.txt` },
+    });
+  event({
+    type: 'task-state-changed',
+    taskId: 'task-fixture',
+    previousState: 'running',
+    state: 'awaiting_input',
+  });
+  event({ type: 'lifecycle', phase: 'paused' });
+  run('awaiting_input');
+  chunk(clientInstanceId, { text: '', done: true });
+}
+
+const allowInChat = (): HTMLButtonElement[] =>
+  [...document.querySelectorAll<HTMLButtonElement>('.sp-agent-approval button')].filter(
+    (button) => button.textContent === 'Allow in this chat',
+  );
+
 // WEB-AGENT-APPROVAL-LEVEL-WIRING-01: the server refuses an Allow of an agent's step that does not
 // name the action it approves.
 describe('an answer to a step an agent asks about', () => {
-  it('names the action of the newest request with an Allow, and nothing with a Deny', async () => {
+  beforeAll(async () => {
     await saveActiveConversation(OWNER, [
       { role: 'user', content: 'save my notes', timestamp: 1_000, runtime: 'managed-cloud' },
       {
@@ -343,64 +392,46 @@ describe('an answer to a step an agent asks about', () => {
       Promise.resolve({ success: true, adopted: { id: 'stream-closed-panel', text: '' } });
     await import('../src/side_panel');
     await vi.waitFor(() => expect(adoptRequests()).toHaveLength(1));
-    const cid = adoptRequests()[0]!['clientInstanceId'];
-    chunk(cid, {
+    clientInstanceId = adoptRequests()[0]!['clientInstanceId'];
+  });
+
+  it('takes a yes for the whole chat only for a step that names no action', async () => {
+    pauseOn(['call-chat'], []);
+    await vi.waitFor(() => expect(allowInChat()).toHaveLength(1));
+    allowInChat()[0]!.click();
+    await vi.waitFor(() => expect(sentApprovals()).toHaveLength(1));
+    chunk(clientInstanceId, {
       text: '',
-      cloudRun: {
-        runId: RUN_ID,
-        runPath: `/api/llm/v1/chat/completions/runs/${RUN_ID}`,
-        lastSequence: 0,
-        state: 'running',
-      },
-    });
-    chunk(cid, {
-      text: '',
-      approvalActions: [
-        { toolCallId: 'call-0', actionHash: HASH },
-        { toolCallId: 'call-1', actionHash: HASH },
-      ],
-    });
-    chunk(cid, { text: '', approvalActions: [{ toolCallId: 'call-0', actionHash: NEWER_HASH }] });
-    for (const index of [0, 1])
-      chunk(cid, {
-        text: '',
-        agentEvent: envelope(index + 1, {
-          type: 'approval-requested',
-          approvalId: `approval-${index}`,
-          toolCallId: `call-${index}`,
-          name: 'write_file',
-          category: 'other',
-          summary: `Write file ${index}`,
-          input: { path: `notes-${index}.txt` },
-        }),
-      });
-    chunk(cid, {
-      text: '',
-      agentEvent: envelope(3, {
-        type: 'task-state-changed',
-        taskId: 'task-fixture',
-        previousState: 'running',
-        state: 'awaiting_input',
+      agentEvent: envelope((sequence += 1), {
+        type: 'approval-resolved',
+        approvalId: 'approval-call-chat',
+        toolCallId: 'call-chat',
+        decision: 'approved',
       }),
     });
-    chunk(cid, { text: '', agentEvent: envelope(4, { type: 'lifecycle', phase: 'paused' }) });
-    chunk(cid, {
-      text: '',
-      cloudRun: {
-        runId: RUN_ID,
-        runPath: `/api/llm/v1/chat/completions/runs/${RUN_ID}`,
-        lastSequence: 4,
-        state: 'awaiting_input',
-      },
-    });
-    chunk(cid, { text: '', done: true });
+  });
+
+  it('names the action of the newest request with an Allow, and nothing with a Deny', async () => {
+    pauseOn(
+      ['call-0', 'call-1'],
+      [
+        [
+          ['call-0', HASH],
+          ['call-1', HASH],
+        ],
+        [['call-0', NEWER_HASH]],
+      ],
+    );
     await vi.waitFor(() => expect(document.querySelectorAll('.sp-agent-approval')).toHaveLength(2));
+    // The same tool was allowed for the chat above: that yes answers neither of these.
+    expect(sentApprovals()).toHaveLength(1);
+    expect(allowInChat()).toEqual([]);
 
     answerCard(0, true);
     answerCard(1, false);
 
-    await vi.waitFor(() => expect(sentApprovals()).toHaveLength(1));
-    expect(sentApprovals()[0]).toEqual([
+    await vi.waitFor(() => expect(sentApprovals()).toHaveLength(2));
+    expect(sentApprovals()[1]).toEqual([
       { tool_call_id: 'call-0', decision: 'approved', action_hash: NEWER_HASH },
       { tool_call_id: 'call-1', decision: 'rejected' },
     ]);
