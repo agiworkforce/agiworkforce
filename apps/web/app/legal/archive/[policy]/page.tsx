@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ policy: s
   if (!history) return {};
   return buildMetadata({
     title: `${history.label}: version history`,
-    description: `Every dated version of the ${history.label.toLowerCase()}, what changed in each, and the text of earlier versions.`,
+    description: `Every dated version of the page ${history.label}, what changed in each, and the text of earlier versions.`,
     path: `/legal/archive/${history.slug}`,
     robots: { index: false, follow: true },
   });
@@ -76,9 +76,9 @@ export default async function PolicyHistoryPage({
         title="Version history."
         lede={
           <>
-            Every dated version of the{' '}
-            <Link href={history.route}>{history.label.toLowerCase()}</Link>, newest first, with what
-            changed in each and whether this site published it before a later version replaced it.
+            Every dated version of the page <Link href={history.route}>{history.label}</Link>,
+            newest first, with what changed in each and whether this site published it before a
+            later version replaced it.
           </>
         }
       />

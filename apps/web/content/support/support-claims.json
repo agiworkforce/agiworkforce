@@ -5698,7 +5698,7 @@
       "doc": "account-security",
       "section": "If you cannot sign in",
       "kind": "prose",
-      "sentence": "**Lost the authenticator and every backup code, or the email address.** Ask for account recovery at /recover.",
+      "sentence": "**Lost the authenticator and every backup code, or the email address.** Ask for account recovery at [/recover](https://agiworkforce.com/recover).",
       "implementation": [
         "apps/web/app/recover/page.tsx",
         "apps/web/lib/support/tickets/recovery.ts"
