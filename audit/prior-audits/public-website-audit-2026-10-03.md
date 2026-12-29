@@ -104,7 +104,7 @@ production.
 - **TC02** Closed in text. `/trust` and `/security` both say that an artifact is not fully network-isolated and name the pinned CDN hosts. The production sandbox origin is still an owner check.
 - **TC04** Closed in text. `/agent-permissions#connectors` says that a connector can be connected only where the directory shows Connect, as `/privacy#s-google` does. Vendor app registrations stay with the owner.
 - **HA01** Closed. `8fdafbe468`: `/help/connectors-and-mcp` now states the same defaults as `/help/tool-approvals` and `/agent-permissions`, each held to a test by the claims index. The three modes of Chrome are described at `/agent-permissions`.
-- **TC05** Open, one sentence. Recipients, the audit purge and MiniMax agree. `/privacy/india` section 05 still leaves out that a workspace owner can set a retention window, which `/privacy` section 05 says. For the legal lane.
+- **TC05** Closed. Recipients, the audit purge and MiniMax agree, and since `2eee3cff29` `/privacy/india` says, as `/privacy` does, that a workspace owner can set a retention window.
 - **TC08** Closed in text and code. `/referral-terms` says monthly billing only, `/subprocessors` lists trial mail, and `app/api/cron/remind-trials` and `app/trial/cancel` exist with tests. A run with a real test card has not been seen.
 - **TC03** Open, owner. The policies describe the storage as the code has it: new files private, profile pictures and older files possibly public. Whether older files are still in the public bucket needs someone with access to it.
 - **TC06** Open, lawyer. Grievance contact, notice languages and children are stated. `/legal/eu-representative` still says that the Article 27 duty is live and unmet.
@@ -127,7 +127,7 @@ production.
 - **TC11** Closed. `/privacy/requests` and `/privacy/india` say that consent given without an account is withdrawn by the request form, which works signed out.
 - **TC12** Closed. `/beta`: title and form start at the same height, with the first field at 211 px.
 - **TC14** Closed. `feecc26fc1`: the form says, as the policy does, that the publishing account is sent a copy.
-- **TC16** Open, legal lane. `/mobile/legal` still says that you grant no licence to your content and sends disputes to Texas courts; `/terms` says otherwise.
+- **TC16** Closed. `2eee3cff29`: `/mobile/legal` sends the licence in Cloud mode to section 05 and disputes to section 17 of `/terms`.
 - **PV01** Closed. The cards of `/web` are gone; no link on the page has a role that hides it.
 - **PV02** Closed. No text in the product pictures of `/web` and `/vscode-extension` is under 11 px; four window labels on `/desktop` measure 10 px.
 - **PV05** Closed. `/mobile` shows a different state for each feature and calls each one planned.
@@ -135,7 +135,7 @@ production.
 - **TC17** Closed. The contents of `/terms` scroll inside the window; the last entry can be reached and focused.
 - **TC18** Closed. `/careers`, `/contact-sales` and `/agent-permissions` no longer use three-card rows.
 - **TC19** Closed. The actions on `/careers` are an email about working here and the release notes.
-- **TC20** Open, legal lane. `/data-use` links the privacy policy without a section in most answers; `/legal/eu-representative` names sections of `/privacy` and `/dpa` and links the pages.
+- **TC20** Closed. `2eee3cff29`: `/data-use` and `/legal/eu-representative` link the section they name.
 - **RX-F01** Closed. The version list starts at 415 px.
 - **RX-F02** Closed. Version summaries are 15 px in a 629 px column.
 - **FV02** Closed. `8c626da0e8`: `/features/artifacts` opens with what an artifact is and how to revise and download it.

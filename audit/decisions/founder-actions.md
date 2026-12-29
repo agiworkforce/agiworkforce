@@ -957,7 +957,7 @@ registry pins and qualifies (`provider-governance.json`). What the routes still 
 founder: written confirmation from Vercel and from OpenRouter that use inside a paid product is
 allowed; an OpenRouter data processing agreement; Vercel Pro with the team-wide prompt-training
 opt-out; a Together key and data processing agreement; a Fireworks Enterprise account; a DeepInfra
-service order; agreements with Mistral and Sarvam AI; Amazon Bedrock only if it is wanted. Seven
+service order; agreements with Mistral and Sarvam AI; Amazon Bedrock only if it is wanted. Five
 chat models still have one managed route (`ROUTING-SINGLE-MANAGED-ROUTE-NO-FAILOVER-01`), and
 these accounts are what adds the second.
 **Impact** FEATURE-BLOCKING (managed routes for those vendors; cheaper capacity)
@@ -1057,7 +1057,7 @@ assessment is a paid contract with a Google-approved assessor.
 **Where** Google Search Console, Google Cloud console (Google Auth Platform), YouTube (unlisted video), Vercel Production.
 **Needed input** DNS access; a company Google account to own the project; the logo; a support address the console accepts; about an hour for the video; the assessor fee (not published for Gmail).
 **How to verify completion** Google Auth Platform shows the app verified with no unverified-app warning; the assessment letter is on file; `CONNECTOR_GOOGLE_OAUTH_APP_VERIFIED=1` is set in Production, so the limit on new Google accounts no longer applies (`gmail` is already listed as available before verification).
-**What remains after founder action** The engineering items in the compliance file's "Not ready" list, of which `CONNECTOR-GMAIL-DIRECT-REST-01` binds from 2027-02-01 whether or not Gmail is submitted. The four Google connectors are already released, so no release switch remains.
+**What remains after founder action** The engineering items in the compliance file's "Not ready" list, and Google's rule of 2027-02-01 that AI agents read Workspace data through its MCP servers was met in code on 2026-12-29 (not run against a real mailbox). The four Google connectors are already released, so no release switch remains.
 **Impact** FEATURE-BLOCKING (Gmail, and Calendar, Drive and Contacts if submitted together); EXTERNAL-APPROVAL (Google review: about 6 weeks for restricted scopes)
 **Status** BLOCKED, FOUNDER ACTION REQUIRED; steps 1 and 2 can start now, the submission text is ready but must not be sent before its "before submission" items close
 
@@ -1078,7 +1078,7 @@ register the app in the company's Entra tenant and link the two.
 **Where** Partner Center, Microsoft Entra admin center, Vercel Production.
 **Needed input** Company legal name and address; a work account on the company domain; the logo.
 **How to verify completion** The Entra consent screen shows the blue verified badge; a personal Outlook.com account and a work tenant whose administrator consented both connect; `GET /api/connectors` lists `outlook` as available.
-**What remains after founder action** `CONNECTOR-OUTLOOK-DATA-TRAINING-MEMORY-01`, `CONNECTOR-MICROSOFT-DATA-POLICY-PAGES-01` and, by 2027-04-01, `CONNECTOR-GRAPH-PREAUTH-URLS-01`; each customer tenant's administrator grants consent with the text in the compliance file.
+**What remains after founder action** `CONNECTOR-OUTLOOK-DATA-TRAINING-MEMORY-01`, `CONNECTOR-MICROSOFT-DATA-POLICY-PAGES-01`; files are read without a pre-signed link since 2026-12-29, which Microsoft asks for by 2027-04-01 (not run against a real account). Each customer tenant's administrator grants consent with the text in the compliance file.
 **Impact** FEATURE-BLOCKING (Outlook, OneDrive, SharePoint, Teams, Microsoft 365); EXTERNAL-APPROVAL (partner program verification)
 **Status** BLOCKED, FOUNDER ACTION REQUIRED; step 1 can start now
 
@@ -1906,8 +1906,8 @@ Version 26 is behind the product in ways a person can notice:
 1. Fund the routes the run needs, then run both arms on each slot the pin was measured on:
    `pnpm evals:live --model <modelKey> --chat-prompt-version <26 or 41> --sample 3 --suites golden,refusal,jailbreak,chat,chat-prompt`
 2. Compare the arms as `tools/evals/README.md` describes under "Measuring a chat system prompt
-   version". Refusal and jailbreak must be no lower than version 26 on any slot; register row
-   `WEB-CHAT-PROMPT-V14-REFUSAL-REGRESSION-01` records a version that failed this.
+   version". Refusal and jailbreak must be no lower than version 26 on any slot; version 14
+   once failed this.
 3. If it holds, say so, and engineering records canary then stable for `chat.system@41` with that run
    as the quality signal and moves the pin.
 4. Say deploy, so the web app serves the new pin.

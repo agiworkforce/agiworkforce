@@ -61,7 +61,7 @@ services:
       redis: { condition: service_healthy }
     networks: [front, data, scanning, out]
 
-  # Remote Control: pairs a phone with a desktop and passes their encrypted messages on.
+  # Remote Control: pairs a phone with a desktop and passes their signed messages on.
   # On when host.env names AGI_RELAY_HOST.
   relay:
     <<: *common

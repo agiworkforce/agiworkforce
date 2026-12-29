@@ -881,7 +881,8 @@ pub(crate) use super::user_prompt::check_user_prompt;
 /// Plugin authors who want a guaranteed pre-user position should use
 /// `matcher`/`if_condition` to scope their hook narrowly.
 ///
-/// Verifies file permissions on Unix (rejects group/other-readable files).
+/// On Unix it warns about a file that other users can read or change and loads it
+/// all the same; it refuses one that another user owns.
 ///
 /// IMPORTANT: every one of load_hooks()'s ~10 call sites across the CLI
 /// discards the `Err` via `.unwrap_or_default()` (hooks are optional, so a

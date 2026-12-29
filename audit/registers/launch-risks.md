@@ -22,16 +22,15 @@ LR-07, LR-08, LR-11 and LR-13 to LR-16 were read on 2026-12-26, the others on 20
 - Owner: Billing.
 - Rests on: Free is open to every account (D-2026-12-01-01) and stays at least as generous as Premium until
   2027-01-01 (D-2026-12-02-05), behind one shared daily stop (D-2026-12-02-08).
-  `BILLING-FREE-SHARED-STOP-MULTI-ACCOUNT-01` (High, `known-flaws.md`): a few accounts can empty the
-  stop. Spend that bypasses or overshoots it: `WEB-FREE-GROUNDING-NOT-SWITCHABLE-01`,
-  `BILLING-FREE-STOP-POSTED-AFTER-ADMISSION-01`. The per-network cap is unset and partial
+  Until migration 0515 is live a few accounts can empty the stop; 0515 keeps half of the day for accounts
+  below their own share. Spend that bypasses or overshoots it: `WEB-FREE-GROUNDING-NOT-SWITCHABLE-01`,
+  `BILLING-FREE-STOP-POSTED-AFTER-ADMISSION-01`. One network may use a quarter of the day once 0515 to 0517 are live, for chat only
   (`BILLING-FREE-NETWORK-CAP-PARTIAL-01`). Ordinary use against the ceiling is unmeasured
   (`BILLING-FREE-STOP-ORGANIC-TRIP-UNVERIFIED-01`). Rows are cited by ID in `known-flaws.md`.
 - Mitigation in place: the shared stop fails closed and raises an alert for the founder
   (D-2026-12-02-08). The hold cap (0463) is applied; the applied-migration record says production is through 0486 as of
-  2026-12-21 (`scripts/config/production-migrations-applied.json`). Open: the
-  founder's call on shared-stop abuse (that row's notes); delivering the alert, which needs a
-  configured incident channel (`BILLING-FREE-STOP-ALERT-RETRY-WINDOW-01`; F12).
+  2026-12-21 (`scripts/config/production-migrations-applied.json`). Open: delivering
+  the alert, which needs a configured incident channel (F12); with 0516 an alert is raised for 30 days.
 - Trigger: the shared stop trips before the end of a UTC day, or one account or network holds a
   large share of a day's Free spend.
 
@@ -39,9 +38,9 @@ LR-07, LR-08, LR-11 and LR-13 to LR-16 were read on 2026-12-26, the others on 20
 
 - Likelihood: Medium. Impact: High (Free requests queue and time out at the launch peak).
 - Owner: Billing, with Platform lead.
-- Rests on: `BILLING-FREE-DAY-COUNTER-SERIALISES-01` (`known-flaws.md`): every metered Free
-  admission locks one counter row. No load run sizes it (AGENTS.md section 8).
-- Mitigation: a sharded or batched counter sized by a load run (that row's notes).
+- Rests on: every metered Free admission writes one counter row. With 0515 the lock is held for less: on a Mac with
+  400 accounts at once, admissions went from 98 to 242 a second and refusals from 159 to 2,953.
+- Mitigation: that change, live with 0515. No load run on the production database sizes it (AGENTS.md section 8).
 - Trigger: Free admission latency rises with concurrent Free sessions, or lock waits appear on the
   day's counter row.
 
@@ -135,10 +134,10 @@ LR-07, LR-08, LR-11 and LR-13 to LR-16 were read on 2026-12-26, the others on 20
   table). Free's Auto falls back to the Anthropic everyday family when its first model fails
   (`tierFallbackSlots` in `routing-policies.json`; decided on 2026-12-02 in
   `docs/decisions/2026-12-01-free-and-plan-limits.md`). It is seen in tests and not against live providers,
-  and a client that sends the Free model by its id gets no fallback (`WEB-FREE-MODEL-ID-NO-FALLBACK-01`).
+  and only for a chat on Auto: a model somebody picked is not swapped.
   Provider-funded Free models depend on an unverified console switch (`founder-actions.md`, "Verify
-  provider-funded Free quota for launch"). The CLI treats an exhausted quota as a temporary rate limit (`CLI-QUOTA-429-AS-RATE-LIMIT-01`,
-  `known-flaws.md`).
+  provider-funded Free quota for launch"). The CLI tells an exhausted quota apart from
+  a rate limit since 2026-12-29.
 - Mitigation: a failover drill per route class; the QwenCloud attestation.
 - Trigger: a provider's 402, 429 or quota error rate rising, or a family with no serving route.
 

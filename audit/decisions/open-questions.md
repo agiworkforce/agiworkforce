@@ -126,7 +126,7 @@ Founder business decisions:
     January". The question returns before the launch.
 20. **Free shared-stop abuse.** A handful of Free accounts can empty the shared daily Free stop and
     refuse Free to everyone until it resets; 0463 (applied) caps one hold but does not close it
-    (`BILLING-FREE-SHARED-STOP-MULTI-ACCOUNT-01`, LR-01). Options: (A) accept the hold cap alone,
+    (LR-01). Options: (A) accept the hold cap alone,
     no added cost, with the risk that a few heavy accounts pause Free for a day; (B) turn on the
     per-network cap at launch, engineering work that can also refuse people who share one network
     (offices, universities); (C) add a per-account limit across reservation types, engineering
@@ -362,8 +362,8 @@ Founder business decisions:
 50. **Proof of ownership in account recovery.** What proves that a person who lost every way to sign
     in owns the account (`docs/runbooks/support-operations.md`, section 5)?
 51. **Retention of audit rows.** How long are staff money actions and suspensions kept
-    (`WEB-AUDIT-RETENTION-CLASS-IGNORED-01`), and how long are download records kept
-    (`WEB-DOWNLOAD-RECORDS-NO-EXPIRY-01`)?
+    (`WEB-AUDIT-RETENTION-CLASS-IGNORED-01`)? Download records are deleted after 90 days, as the database
+    always meant to (2026-12-29).
 52. **Checkout switches.** Do Operations and Engineering keep the power to turn checkout and credits
     without a plan on and off?
 53. **Spending without asking.** Is there an amount below which a role may buy something? Today

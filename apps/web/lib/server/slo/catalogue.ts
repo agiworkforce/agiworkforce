@@ -83,8 +83,8 @@ const ANALYTICS_COVERAGE =
 /**
  * The §90 service levels, each one either measured from a named production
  * table or declared with the instrument it is still missing. Nothing else may
- * state an objective: the public pages, the burn-rate alerting and the tests
- * all read this list, so a target cannot drift from what is measured.
+ * state an objective: the burn-rate alerting, the pages that speak of one and
+ * the tests all read this list, so a target cannot drift from what is measured.
  */
 export const SLO_CATALOGUE: readonly SloDefinition[] = [
   {
