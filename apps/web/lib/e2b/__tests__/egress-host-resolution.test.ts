@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('server-only', () => ({}));
 
 import { InvalidExtraEgressHostsError } from '../egress-hosts';
 import {
   assertExtraEgressHostsResolveSafely,
+  extraEgressHostsOpenNow,
   type EgressHostResolver,
 } from '../egress-host-resolution';
 
@@ -29,7 +32,7 @@ function fakeResolver(addresses: {
 
 describe('assertExtraEgressHostsResolveSafely', () => {
   it('allows a host that resolves only to public addresses', async () => {
-    const resolver = fakeResolver({ v4: { 'reports.example.com': ['203.0.113.10'] } });
+    const resolver = fakeResolver({ v4: { 'reports.example.com': ['93.184.216.34'] } });
     await expect(
       assertExtraEgressHostsResolveSafely(['reports.example.com'], { resolver }),
     ).resolves.toBeUndefined();
@@ -58,6 +61,33 @@ describe('assertExtraEgressHostsResolveSafely', () => {
     ).rejects.toThrow(InvalidExtraEgressHostsError);
   });
 
+  it.each(['100.64.0.10', '198.18.0.1', '192.0.0.192', '::ffff:10.0.0.5', '64:ff9b::a00:5'])(
+    'rejects a host at %s, which is not a public address either',
+    async (address) => {
+      const resolver = fakeResolver(
+        address.includes(':')
+          ? { v6: { 'inside.example.com': [address] } }
+          : { v4: { 'inside.example.com': [address] } },
+      );
+      await expect(
+        assertExtraEgressHostsResolveSafely(['inside.example.com'], { resolver }),
+      ).rejects.toThrow(InvalidExtraEgressHostsError);
+    },
+  );
+
+  it('leaves out of a reopened sandbox the hosts that moved, vanished or were wildcards', async () => {
+    const resolver = fakeResolver({
+      v4: { 'reports.example.com': ['93.184.216.34'], 'moved.example.com': ['169.254.169.254'] },
+      fail: new Set(['gone.example.com']),
+    });
+    await expect(
+      extraEgressHostsOpenNow(
+        ['reports.example.com', 'moved.example.com', 'gone.example.com', '*.example.com'],
+        { resolver },
+      ),
+    ).resolves.toEqual(['reports.example.com']);
+  });
+
   it('rejects a host that fails to resolve at all', async () => {
     const resolver = fakeResolver({ fail: new Set(['ghost.example.com']) });
     await expect(
@@ -78,7 +108,7 @@ describe('assertExtraEgressHostsResolveSafely', () => {
   it('refuses a wildcard host even when its apex resolves only to public addresses', async () => {
     let looked = false;
     const resolver = fakeResolver({
-      v4: { 'example.com': ['203.0.113.10'], 'internal.example.com': ['169.254.169.254'] },
+      v4: { 'example.com': ['93.184.216.34'], 'internal.example.com': ['169.254.169.254'] },
     });
     const watching: EgressHostResolver = {
       resolve4: (host) => ((looked = true), resolver.resolve4(host)),
@@ -92,7 +122,7 @@ describe('assertExtraEgressHostsResolveSafely', () => {
 
   it('refuses the whole list when one entry is a wildcard', async () => {
     const resolver = fakeResolver({
-      v4: { 'reports.example.com': ['203.0.113.10'], 'example.org': ['203.0.113.11'] },
+      v4: { 'reports.example.com': ['93.184.216.34'], 'example.org': ['93.184.216.35'] },
     });
     await expect(
       assertExtraEgressHostsResolveSafely(['reports.example.com', '*.example.org'], { resolver }),
@@ -116,7 +146,7 @@ describe('assertExtraEgressHostsResolveSafely', () => {
   });
 
   it('allows a host reachable only over IPv6 with a public address', async () => {
-    const resolver = fakeResolver({ v6: { 'v6only.example.com': ['2001:db8::1'] } });
+    const resolver = fakeResolver({ v6: { 'v6only.example.com': ['2606:4700::1111'] } });
     await expect(
       assertExtraEgressHostsResolveSafely(['v6only.example.com'], { resolver }),
     ).resolves.toBeUndefined();
