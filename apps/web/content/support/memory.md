@@ -4,7 +4,7 @@ title: What AGI remembers, and how to change it
 path: /features/memory
 category: chat
 tags: memory, remember, forget, persistent memory, past chats, memory settings, forget everything, import memory, project memory
-updated: 2026-12-25
+updated: 2026-12-29
 description: The memory switches in Settings, what memory is designed not to keep and how to clear it.
 scope: public
 ---
@@ -70,4 +70,4 @@ if a load error appears.
 ## Temporary chats
 
 A temporary chat neither reads memory nor writes to it. That is part of what
-makes it temporary; see the temporary chats article.
+makes it temporary; see [Temporary chats](https://agiworkforce.com/help/temporary-chats).

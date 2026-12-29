@@ -134,6 +134,7 @@ import {
   type IndividualPlanCard,
 } from '@features/billing/lib/plan-card-copy';
 import { formatBillingDate } from '@features/billing/lib/billing-format';
+import { announcePlanActivation } from '@features/billing/lib/plan-activation';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import {
@@ -1510,7 +1511,13 @@ export default function PricingPage() {
         onCancel={() => setUpgradeConfirm(null)}
         onConfirmed={() => {
           setUpgradeConfirm(null);
-          toast.success('Your plan has been upgraded.');
+          if (upgradeConfirm?.seatChange) {
+            toast.success(
+              'Your seat change went through. The new count can take a moment to show.',
+            );
+          } else if (upgradeConfirm) {
+            void announcePlanActivation(upgradeConfirm.plan);
+          }
           void settleUpgradedPlan();
         }}
       />

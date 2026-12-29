@@ -4,7 +4,7 @@ title: Export a copy of your data
 path: /privacy
 category: account
 tags: export, download my data, json export, gdpr, dsar, data request, consent record, correct my data, portability, backup conversations
-updated: 2026-10-06
+updated: 2026-12-29
 description: How to request an export of your account data, and what else you can ask for.
 scope: public
 ---
@@ -29,5 +29,6 @@ media are covered by the same rights path as conversations.
 
 ## Before you delete your account
 
-Export first. See the account deletion article for the timing and the
+Export first. See
+[Delete your account](https://agiworkforce.com/help/delete-your-account) for the timing and the
 cancellation window.

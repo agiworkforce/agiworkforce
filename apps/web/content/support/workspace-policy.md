@@ -4,7 +4,7 @@ title: Workspace policy: features, models and exceptions
 path: /workspace/policy
 category: administration
 tags: policy, workspace policy, feature controls, disable feature, model policy, connector policy, reasoning effort, allowed countries, surfaces, retention, exceptions, override
-updated: 2026-12-26
+updated: 2026-12-29
 description: What a workspace policy controls, including exceptions, retention, spend and audit.
 scope: public
 ---
@@ -28,11 +28,15 @@ providers are permitted, and which integrations are.
 
 ## Exceptions
 
-Policy can be overridden for a role, a directory group, or a single user, so one
-team can keep a capability the rest of the workspace does not have. Where
-several overrides apply to the same person, the most restrictive value wins:
-an exception cannot be used to widen access past what the workspace itself
-allows.
+Policy can be overridden for a role, a directory group, or a single user, and an
+override can only narrow what the workspace allows. Where several overrides apply
+to the same person, the most restrictive value wins: an exception cannot be used
+to widen access past what the workspace itself allows.
+
+If the workspace turns Work off, an override that turns it on for one team
+changes nothing: that team still has no Work. To let only one team use a feature,
+leave it on for the workspace and turn it off for the other roles, groups or
+people.
 
 ## Retention and legal holds
 

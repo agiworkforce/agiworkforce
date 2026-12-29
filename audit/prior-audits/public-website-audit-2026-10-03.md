@@ -1,10 +1,10 @@
 # AGI Workforce Public Website Audit, 2026-10-03
 
-> Checked 2026-12-12: still open work, owned by this file and the aggregate row `WEB-PUBLIC-SITE-AUDIT-2026-10-03` in `audit/registers/known-flaws.md`. The "State at 01bf81b433" column describes the 2026-10-03 production commit, not the current tree; no row was re-verified against current code in this pass. The table lists 54 rows while the register row says 57 open (12 P1, 33 P2, 12 P3); reconcile the count when the rows are next re-verified.
+> Rechecked 2026-12-29 on `fix/launch-public-site-2026-12-29`, against the code and against that code running locally (219 public pages opened at 1180 by 757, 1,120 internal links and anchors followed, ten forms submitted against a failing server). All 57 rows (12 P1, 33 P2, 12 P3) are judged in "State on 2026-12-29" below: 44 closed, 13 open. The earlier note that the table lists 54 rows was wrong. The "State at 01bf81b433" column describes the 2026-10-03 production commit.
 
 Status: Current
 Owner: Founder + web lead
-Last updated: 2026-10-04
+Last updated: 2026-12-29
 
 An external browser audit of the public website, dated 3 October 2026, covering
 184 public routes, with its main measurements taken at 1180 by 757 CSS pixels.
@@ -93,7 +93,78 @@ is not green: policy version drift for `privacy`, `referralTerms` and
 block complete verification. These checks do not resolve the whole public audit
 or replace its owner decisions and live acceptance requirements.
 
-## Open findings
+## State on 2026-12-29
+
+One line for each finding. Closed means closed in this repository; none of it has been seen in
+production.
+
+- **MA01** Closed. Every page reads `apps/web/lib/surface-status.ts`: Web, CLI, VS Code and Chrome available now, Desktop and Mobile coming soon. Pricing contradicted itself about connectors; repaired in `5b9a77f560`.
+- **MA03** Closed. The pictures were rebuilt in `2f78447927`; no product picture on `/desktop`, `/web`, `/chrome-extension` or `/agi-work` shows a Local answer.
+- **FR02** Closed. `apps/web/app/docs/doc-index.ts` links each article through `helpArticlePath`; no row leads to `/docs` or `/chat`.
+- **TC02** Closed in text. `/trust` and `/security` both say that an artifact is not fully network-isolated and name the pinned CDN hosts. The production sandbox origin is still an owner check.
+- **TC04** Closed in text. `/agent-permissions#connectors` says that a connector can be connected only where the directory shows Connect, as `/privacy#s-google` does. Vendor app registrations stay with the owner.
+- **HA01** Closed. `8fdafbe468`: `/help/connectors-and-mcp` now states the same defaults as `/help/tool-approvals` and `/agent-permissions`, each held to a test by the claims index. The three modes of Chrome are described at `/agent-permissions`.
+- **TC05** Open, one sentence. Recipients, the audit purge and MiniMax agree. `/privacy/india` section 05 still leaves out that a workspace owner can set a retention window, which `/privacy` section 05 says. For the legal lane.
+- **TC08** Closed in text and code. `/referral-terms` says monthly billing only, `/subprocessors` lists trial mail, and `app/api/cron/remind-trials` and `app/trial/cancel` exist with tests. A run with a real test card has not been seen.
+- **TC03** Open, owner. The policies describe the storage as the code has it: new files private, profile pictures and older files possibly public. Whether older files are still in the public bucket needs someone with access to it.
+- **TC06** Open, lawyer. Grievance contact, notice languages and children are stated. `/legal/eu-representative` still says that the Article 27 duty is live and unmet.
+- **TC07** Open, owner. The pages say that the in-product and public notices are not built, and `pnpm notify:affected` exists. No drill has been run: `audit/blockers/37-personal-data-breach-open-gaps.md`.
+- **FR09** Open, live check. The probe no longer fails on a retired price. Whether the live status page passes and a customer can pay was not checked.
+- **MA06** Closed by decision. `docs/decisions/2026-12-01-free-and-plan-limits.md` shows usage as a percentage and a reset time, not as a number. `/pricing` says which windows apply, which plan has none, and the 50% share of proprietary models.
+- **MA08** Closed. `/mobile`: headline at 225 px and Get notified at 619 px in a 757 px window.
+- **MA09** Closed. `apps/web/features/site/pricing/PlanComparisonTable.tsx` (`17273f6579`): five columns, no sideways scrolling, plan names stay in view.
+- **MA10** Closed. `/` names the product, who can use it and which apps are out on the first screen (`56a29ae145`).
+- **MA11** Closed. `/providers` defines each count, and `/about` and `/press` use the same catalog and provider figures.
+- **HA03** Closed. Tables render as tables; `e8a803693b` also takes their rule lines out of the docs search text.
+- **HA05** Closed. Search results land on the heading and long articles have contents; the last three references without a link were linked in the same commit.
+- **HA06** Closed. `6e12f704a0`: the help search is at 260 px, and title and body share one left edge.
+- **HA07** Closed. `8fdafbe468`: `/help/workspace-policy` answers the case of Work off for the workspace and on for one team: it stays off.
+- **FR05** Closed. `0111e08ac2`: `/agi-work` no longer promises a plan before every run.
+- **FR08** Closed. `/skills` lists 63 skills by title with one short description each, with search.
+- **FR10** Open, owner. The state, the failing check and its age come first now. No status mirror is configured, so the page goes down with the site.
+- **TC09** Open. 39 entries still say that no licence is recorded, and 63 say provider terms without a link to them. The model registry has to carry the licence and its address first.
+- **TC10** Closed. `/model-licenses` is a third of its old length and has contents by provider.
+- **TC11** Closed. `/privacy/requests` and `/privacy/india` say that consent given without an account is withdrawn by the request form, which works signed out.
+- **TC12** Closed. `/beta`: title and form start at the same height, with the first field at 211 px.
+- **TC14** Closed. `feecc26fc1`: the form says, as the policy does, that the publishing account is sent a copy.
+- **TC16** Open, legal lane. `/mobile/legal` still says that you grant no licence to your content and sends disputes to Texas courts; `/terms` says otherwise.
+- **PV01** Closed. The cards of `/web` are gone; no link on the page has a role that hides it.
+- **PV02** Closed. No text in the product pictures of `/web` and `/vscode-extension` is under 11 px; four window labels on `/desktop` measure 10 px.
+- **PV05** Closed. `/mobile` shows a different state for each feature and calls each one planned.
+- **PV07** Closed. `/vscode-extension` opens with Install for VS Code, which leads to the Marketplace.
+- **TC17** Closed. The contents of `/terms` scroll inside the window; the last entry can be reached and focused.
+- **TC18** Closed. `/careers`, `/contact-sales` and `/agent-permissions` no longer use three-card rows.
+- **TC19** Closed. The actions on `/careers` are an email about working here and the release notes.
+- **TC20** Open, legal lane. `/data-use` links the privacy policy without a section in most answers; `/legal/eu-representative` names sections of `/privacy` and `/dpa` and links the pages.
+- **RX-F01** Closed. The version list starts at 415 px.
+- **RX-F02** Closed. Version summaries are 15 px in a 629 px column.
+- **FV02** Closed. `8c626da0e8`: `/features/artifacts` opens with what an artifact is and how to revise and download it.
+- **FV04** Closed. `/docs`, `/api-docs`, `/status` and every policy archive have contents.
+- **FV05** Closed. `/get-started` opens with chat in the browser; the CLI, now available, comes later.
+- **ECO02** Closed. `/gallery`: the chosen collection has `aria-pressed`, seen changing in a browser.
+- **TD02** Closed. `/security` sets the three modes in equal columns.
+- **FR11** Closed. The broken phrases are gone from all 219 pages; the archive introductions were repaired in `e8a803693b`.
+- **FR12** Open, content. The gallery examples are still technical. It needs examples made with the product.
+- **TC15** Closed. `/sla` counts its unmeasured domains from the list itself.
+- **PV04** Open, editorial. `/chrome-extension` says three times that every step sends its screenshots to Cloud. True, but repeated.
+- **PV06** Closed. `/chrome-extension` links `/agent-permissions`; no repository path is shown.
+- **TC21** Closed. The instructions to an editor are gone from `/data-use`.
+- **TC22** Closed. The Chrome tools used through the desktop app are named so (`through AGI Desktop`).
+- **RX-F03** Open. A release page still links only its neighbours and the list. Its label names the apps, not where they stand today.
+- **ECO01** Closed. No broken picture on `/connectors/mcp-directory`.
+- **TD01** Closed. `/trust` is a third of its old length and puts current posture before the change record.
+- **JD03** Closed. `/sitemap-page` says that it lists the main public pages.
+- **PA04** Open, owner. An archived version does not name itself once its title has scrolled away. It needs a visible mark in the contents column, which changes the look.
+
+Changes this leaves for the legal pages, which this pass did not edit:
+
+- `/privacy/india` section 05: a workspace owner can set a retention window (TC05).
+- `/mobile/legal`: the content licence, the disputes clause and which document wins (TC16).
+- `/data-use` and `/legal/eu-representative`: link the section that each sentence names (TC20).
+- `/legal/eu-representative`: it sends the reader to section 06 of the privacy policy for rights,
+  which are in section 07.
+
+## Findings
 
 The work-package column carries the labels of the remediation plan's packages
 (`L06.1` is package 1 of lane 6) so a commit can cite them. The plan is a

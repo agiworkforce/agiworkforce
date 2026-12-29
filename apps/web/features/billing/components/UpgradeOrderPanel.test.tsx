@@ -195,6 +195,24 @@ describe('UpgradeOrderPanel', () => {
     );
   });
 
+  it('names the agreement and says why Subscribe is off until it is ticked', async () => {
+    renderPanel();
+    await waitFor(() => expect(screen.getByRole('checkbox')).toBeEnabled());
+
+    const agreement = screen.getByRole('checkbox', {
+      name: /You agree that AGI Workforce will charge .* You can cancel at any time/,
+    });
+    const subscribe = screen.getByRole('button', { name: /^Subscribe to/ });
+    const reason = `${subscribe.textContent} stays off until you tick the agreement.`;
+    expect(agreement).toHaveAccessibleDescription(reason);
+    expect(subscribe).toHaveAccessibleDescription(reason);
+
+    fireEvent.click(agreement);
+    await waitFor(() => expect(subscribe).toBeEnabled());
+    expect(agreement).not.toHaveAccessibleDescription();
+    expect(subscribe).not.toHaveAccessibleDescription();
+  });
+
   it('marks its untranslated terms as English, whatever language the page is in', async () => {
     document.documentElement.lang = 'es';
     renderPanel();

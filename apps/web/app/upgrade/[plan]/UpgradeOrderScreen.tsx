@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -9,6 +9,7 @@ import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { PlanOwnerNotice } from '@features/billing/components/PlanOwnerNotice';
 import { UpgradeOrderPanel } from '@features/billing/components/UpgradeOrderPanel';
+import { useRecheckWhile } from '@features/billing/hooks/use-recheck-while';
 import { PageTitle } from '@shared/components/PaneTitle';
 import type { SelfServeIndividualPlanTier } from '@agiworkforce/types';
 import {
@@ -17,13 +18,15 @@ import {
   planUsageComparisonLabel,
 } from '@features/billing/lib/plan-display';
 import { billedTierOf } from '@features/billing/lib/held-plan';
+import { accountHoldsPlan, waitForPlan } from '@features/billing/lib/plan-activation';
 import { isPlanManagedElsewhere } from '@features/billing/lib/subscription-owner-presentation';
 
 const MAX_CAPACITIES: readonly SelfServeIndividualPlanTier[] = ['max', 'ultra'];
 
 export function UpgradeOrderScreen({ plan }: { plan: SelfServeIndividualPlanTier }) {
   const [selected, setSelected] = useState<SelfServeIndividualPlanTier>(plan);
-  const [upgraded, setUpgraded] = useState(false);
+  const [paidPlan, setPaidPlan] = useState<SelfServeIndividualPlanTier | null>(null);
+  const [slow, setSlow] = useState(false);
   const queryClient = useQueryClient();
   const refreshBillingAccount = useBillingStore((s) => s.refreshUser);
   // Who looks after the plan decides whether anything is for sale here, so no price stands before it.
@@ -37,21 +40,41 @@ export function UpgradeOrderScreen({ plan }: { plan: SelfServeIndividualPlanTier
   const display = getBillingPlanDisplay(selected);
   const selectedUsage = planUsageComparisonLabel(selected);
 
-  async function handleUpgraded() {
-    setUpgraded(true);
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.billing.all() }),
-      refreshBillingAccount(),
-    ]);
-  }
+  const active = useBillingStore(
+    (s) => paidPlan !== null && accountHoldsPlan(s.subscription, paidPlan),
+  );
 
-  if (upgraded) {
+  useEffect(() => {
+    if (!paidPlan) return;
+    const wait = new AbortController();
+    void waitForPlan(paidPlan, wait.signal).then((held) => {
+      if (!wait.signal.aborted) setSlow(!held);
+    });
+    return () => wait.abort();
+  }, [paidPlan]);
+  useRecheckWhile(slow && !active, () => void refreshBillingAccount());
+
+  useEffect(() => {
+    if (active) void queryClient.invalidateQueries({ queryKey: queryKeys.billing.all() });
+  }, [active, queryClient]);
+
+  if (paidPlan) {
+    const label = getBillingPlanDisplay(paidPlan).pricing.label;
     return (
       <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-4 px-6 py-16 text-center">
-        <PageTitle>You&rsquo;re on {display.pricing.label}.</PageTitle>
-        <p className="text-sm text-muted-foreground">
-          Your new capacity is active. It can take a moment to appear everywhere.
+        <PageTitle>{active ? `You’re on ${label}.` : `Adding ${label} to your account`}</PageTitle>
+        <p role="status" className="text-sm text-muted-foreground">
+          {active
+            ? 'Your new capacity is active.'
+            : slow
+              ? `Your upgrade went through, but ${label} is not on your account yet. Do not pay again. This page keeps checking; if nothing changes in a few minutes, contact support.`
+              : 'Your upgrade went through. This usually takes a few seconds.'}
         </p>
+        {slow && !active ? (
+          <Link href="/support" className="underline underline-offset-2">
+            Contact support
+          </Link>
+        ) : null}
         <Link href="/chat" className="underline underline-offset-2">
           Back to chat
         </Link>
@@ -116,7 +139,7 @@ export function UpgradeOrderScreen({ plan }: { plan: SelfServeIndividualPlanTier
         <UpgradeOrderPanel
           plan={selected}
           returnPath={`/upgrade/${selected}`}
-          onUpgraded={() => void handleUpgraded()}
+          onUpgraded={() => setPaidPlan(selected)}
         />
       )}
     </div>
