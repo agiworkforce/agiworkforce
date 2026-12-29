@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0530: a disconnected connector remembers whether what it sent is gone
+-- Migration 0518: a disconnected connector remembers whether what it sent is gone
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running on any
 --                   shared or production database.
@@ -25,7 +25,7 @@
 --
 -- Order  : before the build that writes the column.
 -- Depends: 0097 (connector_oauth_grants)
--- Reverse: down/0530_disconnected_connector_results.down.sql
+-- Reverse: down/0518_disconnected_connector_results.down.sql
 -- =============================================================================
 
 begin;

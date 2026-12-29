@@ -513,13 +513,13 @@
     },
     {
       "file": "apps/web/lib/connectors/google-disconnect-results.ts",
-      "migration": 530,
-      "reason": "release-rollback.md applies 0530 before this code is promoted; without it the removal at a disconnect is caught and the daily pass reports a failure"
+      "migration": 518,
+      "reason": "release-rollback.md applies 0518 before this code is promoted; without it the removal at a disconnect is caught and the daily pass reports a failure"
     },
     {
       "file": "apps/web/lib/connectors/oauth-store.ts",
-      "migration": 530,
-      "reason": "release-rollback.md applies 0530 before this code is promoted; without it a disconnect fails and the connector stays connected"
+      "migration": 518,
+      "reason": "release-rollback.md applies 0518 before this code is promoted; without it a disconnect fails and the connector stays connected"
     },
     {
       "file": "apps/web/lib/early-access/free-usage-program.ts",

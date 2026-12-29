@@ -1,4 +1,4 @@
--- Reversal of 0530: an ended Google connection forgets whether what it sent is gone.
+-- Reversal of 0518: an ended Google connection forgets whether what it sent is gone.
 --
 -- WHAT THIS COSTS: only that note. Results that were removed stay removed, and
 -- nothing removes what is left of a connection until the column is back.
@@ -14,6 +14,6 @@ drop index if exists public.connector_oauth_grants_results_due_idx;
 alter table public.connector_oauth_grants drop column if exists results_erased_at;
 
 delete from public.schema_migrations
- where filename = '0530_disconnected_connector_results.sql';
+ where filename = '0518_disconnected_connector_results.sql';
 
 commit;

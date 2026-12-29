@@ -182,7 +182,7 @@ founder-action entry named.
   `/api/cron/renew-gmail-watches` until a pass at least an hour after the disconnect finds nothing
   left. That second look catches a turn that was still running, and connections ended before this
   change. It also clears the account's email address from those older rows. `results_erased_at` on
-  the grant row records it (migration 0530). The connection that ended first goes first, and one
+  the grant row records it (migration 0518). The connection that ended first goes first, and one
   account gets at most a minute of a pass. Every write checks again that the connection is still
   over: a person who connects again meanwhile keeps everything, until the next disconnect.
 - **Not removed at once.** Trimmed copies of large results and cached reads expire within a day.
@@ -690,7 +690,7 @@ Status of each paragraph on 2026-12-07:
   records that consent was not checked `[unknown]`.
 - **Retention and deletion:** the 30-day purge is **not true until**
   `SOFT_DELETED_RESOURCE_PURGE_ENABLED` is on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`); the
-  removal at disconnect is true once the release with migration 0530 is live, and was tested
+  removal at disconnect is true once the release with migration 0518 is live, and was tested
   without a real disconnect (N3). Disconnect
   removes the local grant and then attempts revocation at Google
   `[code: apps/web/lib/connectors/oauth-access.ts:443-462]`; revocation is best effort and revokes
