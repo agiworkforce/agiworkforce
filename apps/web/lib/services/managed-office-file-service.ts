@@ -45,6 +45,8 @@ import {
   recalculateManagedWorkbook,
   renderManagedOfficeFile,
   uncachedWorkbookFormulas,
+  withFormulasCalculatedOnOpen,
+  worksheetNamesByPart,
   verifyManagedOfficePackage,
   type ManagedOfficeVerification,
 } from './managed-office-preservation';
@@ -1558,16 +1560,17 @@ function invalidOfficeFileRequest(detail: string): ManagedOfficeFileGenerationFa
 }
 
 /**
- * The Office engine's recalculation of a generated workbook, or null when no execution
- * environment can run it. The server-built file stays deliverable then: its formulas are intact
- * and the spreadsheet program calculates them on open. An engine that calculates a formula to
- * an error gets the same outcome, so the request does not split on sandbox health: the evaluator
- * could not calculate that cell either, and without the sandbox it is delivered the same way. A
- * dropped formula and an abort still stop the call.
+ * The Office engine's recalculation of a workbook, or null when no execution environment can
+ * run it. The file stays deliverable then: its formulas are intact and the spreadsheet program
+ * calculates them on open. An engine that calculates a formula of a generated workbook to an
+ * error gets the same outcome, so the request does not split on sandbox health: the evaluator
+ * could not calculate that cell either, and without the sandbox it is delivered the same way. In
+ * an edited workbook that error, and in both a dropped formula and an abort, stop the call.
  */
 async function recalculateIfAvailable(
   data: Buffer,
   options: { executor?: () => Promise<E2BExecutor | null>; signal?: AbortSignal },
+  edited: boolean,
 ): Promise<Buffer | null> {
   let executor: E2BExecutor | null | undefined;
   try {
@@ -1584,7 +1587,7 @@ async function recalculateIfAvailable(
   try {
     return await recalculateManagedWorkbook(data, executor, options.signal);
   } catch (error) {
-    if (error instanceof ManagedWorkbookFormulaErrorVerdict) {
+    if (error instanceof ManagedWorkbookFormulaErrorVerdict && !edited) {
       options.signal?.throwIfAborted();
       logger.info(
         '[managed-office] engine calculated a formula to an error; formulas calculate on open',
@@ -1605,14 +1608,13 @@ const MAX_NOTICE_CELLS = 12;
 
 function calculatesOnOpenNotice(
   uncached: ReadonlyMap<string, readonly string[]>,
-  sheets: readonly { name: string }[],
+  sheetNames: ReadonlyMap<string, string>,
 ): string {
   // A bare address is ambiguous once the workbook has a second sheet, even if
   // only one sheet holds such formulas.
-  const named = sheets.length > 1;
+  const named = sheetNames.size > 1;
   const cells = [...uncached].flatMap(([part, addresses]) => {
-    const index = Number(/sheet(\d+)\.xml$/.exec(part)?.[1] ?? 0) - 1;
-    const sheet = sheets[index]?.name;
+    const sheet = sheetNames.get(part);
     return addresses.map((address) =>
       named && sheet ? `${sheetReference(sheet)}!${address}` : address,
     );
@@ -1786,25 +1788,22 @@ async function generateParsedOfficeFile(
         );
         let recalculation: ManagedOfficeVerification['recalculation'] | undefined;
         let notice: string | undefined;
-        if (formulas && edited) {
-          // An edited workbook keeps the cached values of the person's file, which the edit may
-          // have made stale, so it is written only after the Office engine recalculates it.
-          const executor = await options.executor?.();
-          if (!executor)
-            throw new ManagedOfficeProcessingError(
-              'Formulas in the edited workbook could not be recalculated here, so no file was written.',
-            );
-          data = await recalculateManagedWorkbook(data, executor, options.signal);
-        } else if (formulas) {
+        if (formulas) {
           await assertManagedWorkbookFormulas(data);
-          const uncached = await uncachedWorkbookFormulas(data);
-          if (uncached.size === 0) recalculation = 'calculated';
+          // An edited workbook keeps the results of the person's file, which the edit may have
+          // made wrong, so they count for nothing until the Office engine calculates them again.
+          if (!edited && (await uncachedWorkbookFormulas(data)).size === 0)
+            recalculation = 'calculated';
           else {
-            const recalculated = await recalculateIfAvailable(data, options);
+            const recalculated = await recalculateIfAvailable(data, options, edited !== null);
             if (recalculated) data = recalculated;
             else {
+              if (edited) data = await withFormulasCalculatedOnOpen(data);
               recalculation = 'on_open';
-              notice = calculatesOnOpenNotice(uncached, parsed.data.sheets ?? []);
+              notice = calculatesOnOpenNotice(
+                await uncachedWorkbookFormulas(data),
+                await worksheetNamesByPart(data),
+              );
             }
           }
         }
@@ -1813,7 +1812,12 @@ async function generateParsedOfficeFile(
         });
         if (recalculation) verification.recalculation = recalculation;
         if (edited)
-          Object.assign(verification, await workbookPreservationReceipt(edited.original, data));
+          Object.assign(
+            verification,
+            await workbookPreservationReceipt(edited.original, data, {
+              formulasCalculateOnOpen: recalculation === 'on_open',
+            }),
+          );
         if (parsed.data.verify_render) {
           const executor = await options.executor?.();
           if (!executor)

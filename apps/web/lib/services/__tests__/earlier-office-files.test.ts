@@ -342,7 +342,7 @@ describe('editing a workbook made earlier in the chat', () => {
 });
 
 describe('editing an earlier workbook that holds a formula', () => {
-  it('writes no file without the sandbox, and says so', async () => {
+  it('writes the file without the sandbox, and says which cell is calculated on open', async () => {
     const made = await generateManagedOfficeFile(
       {
         format: 'xlsx',
@@ -372,9 +372,11 @@ describe('editing an earlier workbook that holds a formula', () => {
       { earlierFiles, loadEarlierFile: (file) => loadEarlierOfficeFile(scope(db), file) },
     );
 
-    expect(edited.ok).toBe(false);
-    if (!edited.ok)
-      expect(edited.message).toMatch(/could not be recalculated here, so no file was written/u);
+    expect(edited).toMatchObject({
+      ok: true,
+      verification: { recalculation: 'on_open' },
+      notice: expect.stringMatching(/A4 .*calculated when the file is opened/u),
+    });
   });
 });
 
