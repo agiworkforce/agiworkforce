@@ -42,7 +42,8 @@ Disconnecting a Google connector also removes what it sent to your chats and
 routine runs, and this cannot be undone. It starts when you disconnect and a
 daily check removes anything left. Your messages and the answers stay, even
 where they quote a mail or a file, and so do Drive files you added to a project;
-delete the chat or the file to remove those.
+delete the chat or the file to remove those. Uninstalling a plugin disconnects
+the connectors it added, with the same effect.
 
 ## Custom MCP connections and plans
 

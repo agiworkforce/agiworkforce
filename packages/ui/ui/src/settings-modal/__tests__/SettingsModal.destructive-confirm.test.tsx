@@ -55,6 +55,9 @@ describe('connector disconnect confirmation', () => {
     expect(disconnectConnector).not.toHaveBeenCalled();
 
     const dialog = screen.getByRole('alertdialog', { name: 'Disconnect GitHub?' });
+    expect(dialog.textContent).toContain(
+      'What a Google connector sent to your chats is removed too and cannot be brought back.',
+    );
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disconnect' }));
 
     await waitFor(() => expect(disconnectConnector).toHaveBeenCalledWith('github'));
@@ -105,17 +108,13 @@ describe('plugin removal confirmation', () => {
     expect(removePlugin).not.toHaveBeenCalled();
 
     const dialog = screen.getByRole('alertdialog', { name: 'Remove plugin?' });
+    expect(dialog.textContent).toContain('connectors it added are disconnected');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(removePlugin).toHaveBeenCalledWith('research-pack'));
   });
-
 });
 
-const DESTRUCTIVE_ACTION_PANELS = [
-  'ConnectorsPanel',
-  'SkillsPanel',
-  'PluginsPanel',
-] as const;
+const DESTRUCTIVE_ACTION_PANELS = ['ConnectorsPanel', 'SkillsPanel', 'PluginsPanel'] as const;
 
 function topLevelFunctionSpans(source: string): Array<{ name: string; body: string }> {
   const starts = [...source.matchAll(/^(?:export )?function ([A-Za-z0-9_]+)/gmu)];
