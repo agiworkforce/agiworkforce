@@ -9,9 +9,10 @@ type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service
 
 /**
  * The Free funding path against PostgreSQL, through the real service code.
- * The database must hold the migration chain through 0516 and be a local
+ * The database must hold the migration chain through 0517 and be a local
  * disposable one whose name ends in _test; rows are committed (concurrency
- * needs separate connections), and each case truncates what it wrote.
+ * needs separate connections), each case clears the rows of its own accounts,
+ * and the run gives back the settings and totals it found.
  */
 const connectionString = process.env['AGI_EARLY_ACCESS_TEST_DATABASE_URL'];
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -216,22 +217,79 @@ async function openFreePlan(): Promise<void> {
   );
 }
 
+/** Every account the suite makes, and nobody else's. */
+const OWN_ACCOUNTS = 'ea-%';
+const OWN_ROWS = [
+  'managed_usage_plan_breaker_holds',
+  'managed_usage_plan_daily_accounts',
+  'subscriptions',
+  'managed_usage_requests',
+  'free_daily_usage_reservations',
+  'free_usage_external_spend',
+  'early_access_cohort_members',
+  'website_auto_economy_trial_usage',
+  'provider_cost_events',
+  'usage_events',
+];
+/** The invitation code the cohort case redeems, under a label only this suite uses. */
+const OWN_CODE_LABEL = 'free-usage-program.live.test';
+/** Settings and totals that belong to no account. The cases set them, so the run gives them back. */
+const SHARED_SETTINGS = [
+  'free_usage_controls',
+  'free_usage_budget_lines',
+  'managed_usage_plan_breakers',
+];
+const SHARED_TOTALS = [
+  'managed_usage_plan_daily_spend',
+  'managed_usage_plan_daily_spend_changes',
+  'managed_usage_plan_breaker_alerts',
+  'free_usage_budget_counters',
+  'free_usage_budget_alerts',
+];
+let sharedBefore: Array<{ table: string; rows: string }> = [];
+
+async function readShared(): Promise<typeof sharedBefore> {
+  const read = [];
+  for (const table of [...SHARED_SETTINGS, ...SHARED_TOTALS]) {
+    const [row] = await serviceDb.query<{ rows: string }>(
+      `select coalesce(jsonb_agg(to_jsonb(shared) order by to_jsonb(shared)::text), '[]')::text as rows
+         from public.${table} as shared`,
+    );
+    read.push({ table, rows: row!.rows });
+  }
+  return read;
+}
+
+async function clearOwnRows(): Promise<void> {
+  for (const table of OWN_ROWS) {
+    await serviceDb.execute(`delete from public.${table} where user_id like $1`, [OWN_ACCOUNTS]);
+  }
+  await serviceDb.execute(`delete from public.early_access_codes where label = $1`, [
+    OWN_CODE_LABEL,
+  ]);
+  for (const table of SHARED_TOTALS) await serviceDb.execute(`delete from public.${table}`);
+}
+
+/** Leaves the database as the run found it: its own accounts gone, everyone's settings and totals back. */
+async function giveBack(): Promise<void> {
+  await clearOwnRows();
+  await serviceDb.execute(`delete from public.profiles where id like $1`, [OWN_ACCOUNTS]);
+  await serviceDb.transaction(async (tx) => {
+    for (const { table } of [...sharedBefore].reverse()) {
+      await tx.execute(`delete from public.${table}`);
+    }
+    for (const { table, rows } of sharedBefore) {
+      await tx.execute(
+        `insert into public.${table} overriding system value
+         select * from jsonb_populate_recordset(null::public.${table}, $1::jsonb)`,
+        [rows],
+      );
+    }
+  });
+}
+
 async function resetFixture(): Promise<void> {
-  await serviceDb.execute(
-    `truncate public.managed_usage_plan_daily_spend, public.managed_usage_plan_daily_spend_changes,
-              public.managed_usage_plan_breaker_holds,
-              public.managed_usage_plan_daily_accounts, public.subscriptions,
-              public.managed_usage_requests,
-              public.managed_usage_plan_breaker_alerts,
-              public.free_daily_usage_reservations, public.free_usage_budget_counters,
-              public.free_usage_budget_alerts, public.free_usage_external_spend,
-              public.early_access_cohort_members, public.early_access_codes,
-              public.website_auto_economy_trial_usage cascade`,
-  );
-  await serviceDb.execute(
-    `delete from public.provider_cost_events
-      where source_ref like 'free_trial%' or user_id like 'ea-%'`,
-  );
+  await clearOwnRows();
   await serviceDb.execute(
     `update public.free_usage_controls
         set cohort_enabled = true, cohort_max_accounts = 20,
@@ -269,20 +327,68 @@ async function resetFixture(): Promise<void> {
   );
 }
 
-// llm-guardrail-allow: requires a local disposable _test database at 0515; each case truncates its rows.
+// llm-guardrail-allow: requires a local disposable _test database at 0517; each case clears its own rows.
 describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
-  beforeAll(() => {
+  beforeAll(async () => {
     serviceDb = createDatabaseClient({
       provider: 'postgres',
       connectionString: connectionString!,
       poolSize: 40,
       statementTimeoutMs: 30_000,
     });
+    sharedBefore = await readShared();
   });
   afterAll(async () => {
+    if (sharedBefore.length > 0) await giveBack();
     await serviceDb?.dispose();
   });
   beforeEach(resetFixture);
+
+  // INFRA-FREE-USAGE-LIVE-TEST-TRUNCATES-01
+  it("keeps other suites' rows between cases and gives the settings back at the end", async () => {
+    const OTHER = 'other-suite-0001';
+    const kept = async () => {
+      const [row] = await serviceDb.query<{ subscriptions: number; requests: number }>(
+        `select (select count(*)::int from public.subscriptions where user_id = $1) as subscriptions,
+                (select count(*)::int from public.managed_usage_requests where user_id = $1) as requests`,
+        [OTHER],
+      );
+      return row;
+    };
+    await serviceDb.execute(`insert into public.profiles (id) values ($1)`, [OTHER]);
+    try {
+      await serviceDb.execute(
+        `insert into public.subscriptions (user_id, plan_tier, status) values ($1, 'max', 'active')`,
+        [OTHER],
+      );
+      await serviceDb.execute(
+        `insert into public.managed_usage_requests
+           (user_id, idempotency_key, request_hash, provider, model, estimated_cost_cents,
+            lease_token, lease_expires_at, status, estimated_cost_microusd)
+         values ($1, 'other-suite-request', $2, 'openai', 'fixture', 1, 'lease',
+                 now() + interval '1 hour', 'reserved', 3000)`,
+        [OTHER, 'a'.repeat(64)],
+      );
+      expect((await begin(OLD_ACCOUNT, 'own-row-0001', 5_000)).ok).toBe(true);
+
+      await resetFixture();
+      expect(await kept()).toEqual({ subscriptions: 1, requests: 1 });
+
+      await giveBack();
+      expect(await kept()).toEqual({ subscriptions: 1, requests: 1 });
+      expect(await readShared()).toEqual(sharedBefore);
+      const [left] = await serviceDb.query<{ n: number }>(
+        `select count(*)::int as n from public.profiles where id like $1`,
+        [OWN_ACCOUNTS],
+      );
+      expect(left?.n).toBe(0);
+    } finally {
+      for (const table of ['managed_usage_requests', 'subscriptions']) {
+        await serviceDb.execute(`delete from public.${table} where user_id = $1`, [OTHER]);
+      }
+      await serviceDb.execute(`delete from public.profiles where id = $1`, [OTHER]);
+    }
+  });
 
   it('a turn that holds the whole window starves a concurrent title call', async () => {
     // The call shape request-processor used before the hold was sized.
@@ -404,8 +510,9 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
   it('fills the cohort cap exactly under concurrent code redemptions', async () => {
     const accounts = await makeAccounts('ea-invitee', 30, false);
     await serviceDb.execute(
-      `insert into public.early_access_codes (code_sha256, max_redemptions)
-       values (encode(sha256(convert_to('fixture-code', 'UTF8')), 'hex'), 100)`,
+      `insert into public.early_access_codes (code_sha256, max_redemptions, label)
+       values (encode(sha256(convert_to('fixture-code', 'UTF8')), 'hex'), 100, $1)`,
+      [OWN_CODE_LABEL],
     );
     const results = await Promise.all(
       accounts.map((userId) =>
@@ -419,7 +526,8 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     expect(enrolled).toBe(20);
     expect(results.filter(([row]) => row?.error === 'cohort_full').length).toBe(10);
     const [code] = await serviceDb.query<{ redemptions: number }>(
-      `select redemptions from public.early_access_codes`,
+      `select redemptions from public.early_access_codes where label = $1`,
+      [OWN_CODE_LABEL],
     );
     expect(code?.redemptions).toBe(20);
     await expect(
