@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { currentTurnMessages, currentTurnStart, earlierTurnMessages } from './turn-tool-history';
+import { trimToolResultHistory } from './tool-loop';
+import {
+  currentTurnMessages,
+  currentTurnStart,
+  earlierTurnMessages,
+  readTurnToolHistory,
+  type TurnMessage,
+} from './turn-tool-history';
 
 type Msg = { role: 'system' | 'user' | 'assistant' | 'tool'; content: string };
 
@@ -51,5 +58,44 @@ describe('the current turn boundary', () => {
       'Plan the work\n\nA directive.',
       'this turn result',
     ]);
+  });
+});
+
+describe('the numbers a turn already gave its sources', () => {
+  const call = (id: string, name: string): TurnMessage => ({
+    role: 'assistant',
+    content: '',
+    tool_calls: [{ id, type: 'function', function: { name, arguments: '{}' } }],
+  });
+
+  it('are still read after the results that printed them were cut from the thread', () => {
+    const messages: TurnMessage[] = [
+      { role: 'user', content: 'Compare the two phones.' },
+      call('call_search', 'web_search'),
+      {
+        role: 'tool',
+        tool_call_id: 'call_search',
+        content: `2. Specs\n   https://a.example/specs\n   ${'s'.repeat(4_000)}\n\n1. Review\n   https://b.example/review`,
+      },
+      call('call_page', 'url_fetch'),
+      {
+        role: 'tool',
+        tool_call_id: 'call_page',
+        content: `Source [3]\n<untrusted_web_content>\nFetched https://c.example/page\n${'p'.repeat(4_000)}`,
+      },
+    ];
+    const read = () =>
+      readTurnToolHistory(
+        messages,
+        (name) => name === 'web_search',
+        (name) => name === 'url_fetch',
+      ).deliveredSources;
+    const before = read();
+
+    expect(trimToolResultHistory(messages, 100, 0)).toBe(2);
+
+    expect(messages.every((message) => message.content.length < 500)).toBe(true);
+    expect(before.map((source) => source.position)).toEqual([2, 1, 3]);
+    expect(read()).toEqual(before);
   });
 });

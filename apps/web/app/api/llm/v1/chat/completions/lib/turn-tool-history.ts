@@ -75,6 +75,24 @@ function fetchedPageSources(content: string): DeliveredSource[] {
   return [{ url, ...(position !== undefined ? { position } : {}) }];
 }
 
+/**
+ * The numbered sources of a result, in the shape the readers above take, to put
+ * before the note that replaces a result cut to fit the context window. Without
+ * them a request that continues the turn gives those numbers out again, and an
+ * `[n]` already written opens another page.
+ */
+export function numberedSourceRecord(content: string): string {
+  const pageNumber = printedNumber(FETCHED_PAGE_NUMBER.exec(content));
+  if (pageNumber !== undefined) {
+    const url = FETCHED_PAGE_URL.exec(content)?.[1];
+    return url === undefined ? '' : `Source [${pageNumber}]\nFetched ${url}\n`;
+  }
+  return searchResultSources(content)
+    .filter(({ position }) => position !== undefined)
+    .map(({ url, position }) => `${position}. Source\n   ${url}\n`)
+    .join('');
+}
+
 function toolCallNames(messages: readonly TurnMessage[]): Map<string, string> {
   const names = new Map<string, string>();
   for (const message of messages) {

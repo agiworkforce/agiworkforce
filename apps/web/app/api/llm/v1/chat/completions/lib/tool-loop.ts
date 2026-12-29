@@ -471,6 +471,7 @@ import {
   continuesToolRound,
   currentTurnMessages,
   earlierTurnMessages,
+  numberedSourceRecord,
   readTurnToolHistory,
 } from './turn-tool-history';
 import {
@@ -2098,7 +2099,7 @@ function toolResultsToTrim(
   maxChars: number,
   keepRecent: number,
   replacementFor: (
-    message: { tool_call_id?: string; __retainedToolResultReference?: string },
+    message: { content?: unknown; tool_call_id?: string; __retainedToolResultReference?: string },
     index: number,
   ) => string,
 ): Map<number, string> {
@@ -2126,6 +2127,10 @@ function toolResultsToTrim(
   return selected;
 }
 
+function withNumberedSources(content: unknown, note: string): string {
+  return typeof content === 'string' ? `${numberedSourceRecord(content)}${note}` : note;
+}
+
 /**
  * Bound the total size of accumulated tool-RESULT content in-place so a long agentic loop
  * can't overflow the model context window mid-run. Preserves EVERY message, dropping a
@@ -2140,11 +2145,8 @@ export function trimToolResultHistory(
   maxChars: number = MAX_TOOL_RESULT_HISTORY_CHARS,
   keepRecent: number = KEEP_RECENT_TOOL_RESULTS,
 ): number {
-  const selected = toolResultsToTrim(
-    messages,
-    maxChars,
-    keepRecent,
-    () => TRUNCATED_TOOL_RESULT_MARKER,
+  const selected = toolResultsToTrim(messages, maxChars, keepRecent, ({ content }) =>
+    withNumberedSources(content, TRUNCATED_TOOL_RESULT_MARKER),
   );
   for (const [i, replacement] of selected) messages[i]!.content = replacement;
   return selected.size;
@@ -2167,9 +2169,9 @@ export async function trimToolResultHistoryKeepingReferences(
     const reference =
       existing && trimmedToolResultNotice(existing) ? existing : createToolResultReference();
     const notice = trimmedToolResultNotice(reference);
-    if (!notice) return TRUNCATED_TOOL_RESULT_MARKER;
+    if (!notice) return withNumberedSources(message.content, TRUNCATED_TOOL_RESULT_MARKER);
     references.set(index, reference);
-    return notice;
+    return withNumberedSources(message.content, notice);
   });
   await Promise.all(
     [...selected].map(async ([i, notice]) => {
@@ -2187,7 +2189,9 @@ export async function trimToolResultHistoryKeepingReferences(
               content: String(message.content),
             })));
       }
-      message.content = kept ? notice : TRUNCATED_TOOL_RESULT_MARKER;
+      message.content = kept
+        ? notice
+        : withNumberedSources(message.content, TRUNCATED_TOOL_RESULT_MARKER);
       if (kept && reference) message.__retainedToolResultReference = reference;
       else delete message.__retainedToolResultReference;
     }),
