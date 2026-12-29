@@ -81,7 +81,7 @@ the production high-water mark or waives this deployment gate.
 
 Read `scripts/config/production-migrations-applied.json` before promoting code that reads a migration newer
 than its `appliedThrough`; compare it with the newest file in `apps/web/db/neon`; on
-2026-12-26, 0487 to 0506 were waiting. A migration that code reads is applied
+2026-12-26, 0487 and later were waiting. A migration that code reads is applied
 before that code is promoted, never after.
 
 The recovery-batch store requires migration 0394, which is below the `appliedThrough` record and so

@@ -22,16 +22,16 @@ Read on 2026-12-26 through the GitHub API, `/api/version` and the repository. Th
 move to our own machine is decided and prepared, not done; a release there is `live.sh migrate <commit>`, then
 `live.sh update <commit>` (`docs/runbooks/self-host.md`).
 
-| Question                              | Answer                                                                                                                                                                                                                                    |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What does production serve?           | The merge of pull request 732 (2026-12-21). Pull request 735 and every later one are on `main` only                                                                                                                                       |
-| Its database                          | Migrated through 0486, recorded 2026-12-21 in `scripts/config/production-migrations-applied.json`, which owns that number. 0487 to 0506 are not applied. The database is recorded as paused until about 2027-01-01, so they cannot be now |
-| Workflows disabled by hand            | `deploy-production.yml`, `deploy-staging.yml`, `deploy-signaling-server.yml`, `release-desktop.yml` (the retained Tauri build) and `build-windows-release.yml`                                                                            |
-| Workflows that are active             | Every other one this file names, `release-cli.yml`, `release-desktop-cloud.yml` and `rollback-drill.yml` among them. Active does not mean it ever produced a release                                                                      |
-| Does a merge deploy?                  | No. `vercel.json` sets `git.deploymentEnabled` to false, and the deploy workflows are off. Web is deployed by hand (section 12)                                                                                                           |
-| Can `main` be deployed to Vercel now? | Not as production. The build stops while the legal pages say that the app runs on our own server (section 12, "When the build stops at the legal pages")                                                                                  |
-| What is published?                    | One GitHub release, `v-cli-0.0.1` (2026-11-21). Chrome 0.0.5 and VS Code 0.0.1 preview, uploaded by hand, were in their stores when last read on 2026-12-04 (`docs/runbooks/public-launch.md`)                                            |
-| How does `main` move?                 | Through the merge queue. The `main-protection` ruleset asks for a pull request with its threads resolved and the check `CI complete` (section 11)                                                                                         |
+| Question                              | Answer                                                                                                                                                                                                                                      |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What does production serve?           | The merge of pull request 732 (2026-12-21). Pull request 735 and every later one are on `main` only                                                                                                                                         |
+| Its database                          | Migrated through 0486, recorded 2026-12-21 in `scripts/config/production-migrations-applied.json`, which owns that number. 0487 and later are not applied. The database is recorded as paused until about 2027-01-01, so they cannot be now |
+| Workflows disabled by hand            | `deploy-production.yml`, `deploy-staging.yml`, `deploy-signaling-server.yml`, `release-desktop.yml` (the retained Tauri build) and `build-windows-release.yml`                                                                              |
+| Workflows that are active             | Every other one this file names, `release-cli.yml`, `release-desktop-cloud.yml` and `rollback-drill.yml` among them. Active does not mean it ever produced a release                                                                        |
+| Does a merge deploy?                  | No. `vercel.json` sets `git.deploymentEnabled` to false, and the deploy workflows are off. Web is deployed by hand (section 12)                                                                                                             |
+| Can `main` be deployed to Vercel now? | Not as production. The build stops while the legal pages say that the app runs on our own server (section 12, "When the build stops at the legal pages")                                                                                    |
+| What is published?                    | One GitHub release, `v-cli-0.0.1` (2026-11-21). Chrome 0.0.5 and VS Code 0.0.1 preview, uploaded by hand, were in their stores when last read on 2026-12-04 (`docs/runbooks/public-launch.md`)                                              |
+| How does `main` move?                 | Through the merge queue. The `main-protection` ruleset asks for a pull request with its threads resolved and the check `CI complete` (section 11)                                                                                           |
 
 Sections 1 to 4, 8 and 9 describe the contract the web workflows enforce when
 enabled, not the path production takes today; the `production-drift` alarm is a
@@ -64,7 +64,7 @@ A capability that passed all four is still not "seen working" until a run is rec
 
 Read in the code on 2026-12-26. "Default" is what a deployment without the setting or flag does; what production has
 set was not read. Everything merged after pull request 732 also waits for a deployment, and that deployment for
-migrations 0487 to 0506.
+migrations 0487 and later.
 
 | Capability                                                                                                     | Status                                                                                                         | The switch, and its owner file                                                                                                                                                                                                      | Default                                                                                                         | What opens it                                                                                                                                       |
 | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -115,7 +115,7 @@ The order follows from the gates. Dates, and whether the Free launch comes befor
 founder's: `docs/runbooks/public-launch.md`, "Dates and what they mean".
 
 1. **The database answers again.** Nothing below it can start.
-2. **Migrations 0487 to 0506,** in one run, after the candidate was built (R-03) and at a quiet time: 0490 builds an
+2. **Migrations 0487 and later,** in one run, after the candidate was built (R-03) and at a quiet time: 0490 builds an
    index on the table that model calls write their cost to, and 0495 one on the table with a row for every turn, and
    writes to those tables wait meanwhile. If the move comes first, they run on the Mac's copy with
    `live.sh migrate`, not on Neon.
@@ -419,7 +419,7 @@ fallback and not the rule. The migration steps are owned by
    Then `pnpm db:migrate -- apply --target production --confirm-production`, then
    `pnpm db:migrate -- verify`. `apply` refuses an address on this computer, and a database whose newest applied
    migration is not the one in `scripts/config/production-migrations-applied.json`; the runbook says when to add
-   `--record-differs`. Code that reads a migration's schema must not serve before this step. Today 0487 to 0506 are
+   `--record-differs`. Code that reads a migration's schema must not serve before this step. Today 0487 and later are
    waiting: without 0488, tool, task and Deep Research turns fail; without 0489 no feedback is stored; without 0490 no
    account deletion finishes; without 0494 a search of files fails; without 0496 live voice does not start. The whole
    list is in `docs/runbooks/release-rollback.md`. D-2026-12-03-02

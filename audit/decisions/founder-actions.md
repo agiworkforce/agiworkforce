@@ -68,11 +68,12 @@ code, as 0488 does. Without them no feedback is stored and no account deletion f
 1. Read the size of the cost table first:
    `select pg_size_pretty(pg_table_size('public.provider_cost_events'));`. 0490 builds an index on it,
    and model calls cannot write their cost there until the migration ends. Choose a quiet time.
-2. Run the command of the entry above once. It applies 0487 to 0506 in order. 0491, 0499 and 0503 build indexes
+2. Run the command of the entry above once. It applies 0487 and later in order. 0491, 0499 and 0503 build indexes
    without locking their tables and may take long; what to do when one fails is in
    `docs/runbooks/release-rollback.md`, "Deploying by hand: migrations first". A statement that takes
    longer than 120 seconds is stopped: that migration is undone, the ones before it stay, and the code
-   must wait until it is settled.
+   must wait until it is settled. In a practice run on 2026-12-29 (PostgreSQL 17, 1.1 GB of made-up data, reads
+   and writes going on) all of them took under 10 seconds, and no request waited longer than 0.8 seconds.
 3. Do not switch on "Product improvement agents" as part of this. That is a separate decision with its
    own conditions (`docs/runbooks/product-improvement.md`).
 
@@ -81,7 +82,8 @@ If the move to the Mac comes first, `live.sh migrate` applies them to the Mac's 
 
 **Where** Neon.
 **How to verify completion** `pnpm db:migrate -- verify` shows nothing pending, and `appliedThrough` in
-`scripts/config/production-migrations-applied.json` is 506.
+`scripts/config/production-migrations-applied.json` is the number of the newest file in
+`apps/web/db/neon`.
 **Impact** BLOCKING for the next production deploy.
 
 ## [Billing] The removed Basic plan: Stripe and the stores (2026-12-24)
@@ -127,16 +129,16 @@ price in live mode.
   /subprocessors, the /trust row and the India notice state them as a dated policy version.
 - Impact: NON-BLOCKING (the published rows are true without either answer).
 
-## [Free quota] Renew the terms review before 2026-12-31 (2026-12-05)
+## [Free quota] Renew the terms review before free quota models are switched on (2026-12-05)
 
 - The terms review recorded in `apps/web/config/free-pools.json` (`inventory.termsReview`) ends on
-  2026-12-31, the day before the launch target. When it lapses, every free quota model turns off at
-  once (`docs/runbooks/free-quota-models.md`, "Terms review"; `docs/runbooks/post-launch-maintenance.md`).
-  The reminder cron emails platform admins about 14 days ahead.
-- Action: reread the provider's current terms and ask for the renewal; it is a reviewed code change
-  plus a deploy, so it needs your request.
-- Verify: `termsReview.expiresAtMs` is later than the launch date in the deployed build, and a
-  free quota model still serves. Impact: FEATURE-BLOCKING (free quota models), timed to the launch.
+  2026-12-31. The lapse changes nothing at the launch: no free quota model serves today, because their
+  provider is held (`docs/runbooks/free-quota-models.md`, "Nothing serves today";
+  `POLICY-QWEN-LEGAL-PENDING-01`). Free runs on the plan's own model slots.
+- Action: nothing for the launch. If you lift the hold later, ask for the renewal in the same request:
+  it is a reviewed code change plus a deploy, after a new reading of the provider's terms.
+- Verify: `termsReview.expiresAtMs` is later than that day in the deployed build, and a free quota
+  model serves. Impact: none for the launch, FEATURE-BLOCKING for free quota models.
 
 ## [Security] Rotate the credentials printed on 2026-12-04 (SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01)
 

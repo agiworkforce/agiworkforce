@@ -304,7 +304,7 @@ Production apply requires `--confirm-production` (`pnpm db:migrate -- apply --ta
 `pnpm db:migrate -- status` against that target. `scripts/config/production-migrations-applied.json`
 is a recorded watermark that the guards read; it is a record, not a measurement, and has been
 behind production before. Compare its `appliedThrough` with the newest file in `apps/web/db/neon/` to
-see what is waiting. On 2026-12-26 twenty files are ahead of it, 0487 to 0506, all awaiting migration.
+see what is waiting. Today those are 0487 and every later file.
 They are applied before the code on `main` is promoted; what breaks when they are missing is in
 `docs/runbooks/release-rollback.md`, "Deploying by hand: migrations first". Four of them build an index on a
 table that is in use, and writes to it wait until that migration ends: 0488 on `credit_transactions`, 0489 on
