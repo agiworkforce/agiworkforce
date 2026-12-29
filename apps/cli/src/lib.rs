@@ -1108,12 +1108,8 @@ enum Command {
     },
     /// Ask a council: several models work on one question and give one answer. Very high cost.
     Council(cloud::council::command::CouncilArgs),
-    /// Export your account data: request an export, or download the one that is ready.
-    ExportData {
-        /// Directory to save the export in (defaults to the current directory).
-        #[arg(long)]
-        out: Option<std::path::PathBuf>,
-    },
+    /// Request an export of your account data, or see whether it is ready to download in your browser.
+    ExportData,
     /// Run local preflight diagnostics.
     Doctor {
         /// Emit the diagnostic report as JSON.
@@ -7603,43 +7599,13 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                 }
                 Ok(())
             }
-            Command::ExportData { out } => {
+            Command::ExportData => {
                 let client = cloud::CloudClient::connect(account_privacy_mode())
                     .map_err(|error| anyhow::anyhow!("{error}"))?;
-                let archive = cloud::data_export::current(&client)
+                let report = cloud::data_export::request_or_report(&client)
                     .await
                     .map_err(|error| anyhow::anyhow!("{error}"))?;
-                match archive {
-                    Some(archive) if archive.status == "ready" => {
-                        let directory = match out {
-                            Some(directory) => directory.clone(),
-                            None => std::env::current_dir()?,
-                        };
-                        let saved = cloud::data_export::download(&client, &archive, &directory)
-                            .await
-                            .map_err(|error| anyhow::anyhow!("{error}"))?;
-                        for path in &saved {
-                            println!("Saved {}", path.display());
-                        }
-                    }
-                    Some(archive) if archive.status == "preparing" => println!(
-                        "Your export requested at {} is still being prepared. Run `agi export-data` again later to download it.",
-                        terminal_text::sanitize_single_line(&archive.requested_at)
-                    ),
-                    _ => {
-                        let requested = cloud::data_export::request(&client)
-                            .await
-                            .map_err(|error| anyhow::anyhow!("{error}"))?;
-                        match requested {
-                            Some(archive) if archive.status == "ready" => println!(
-                                "Your export is ready. Run `agi export-data` again to download it."
-                            ),
-                            _ => println!(
-                                "Your account export is being prepared. Run `agi export-data` again later to download it."
-                            ),
-                        }
-                    }
-                }
+                println!("{report}");
                 Ok(())
             }
             Command::AuthStatus => {

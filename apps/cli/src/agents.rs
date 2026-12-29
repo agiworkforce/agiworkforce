@@ -184,6 +184,7 @@ impl AgentDefinition {
             session.plan_mode = true;
             session.plan_approved = false;
         }
+        session.publish_team_governance();
     }
 
     /// Apply a named agent to a model-spawned subagent without allowing the
@@ -2569,7 +2570,13 @@ You are a research specialist. Your job is to analyze topics deeply."#;
         assert_eq!(session.permission_mode, PermissionMode::AcceptEdits);
         assert!(session.auto_approve_safe);
 
+        session.enable_team_mode();
+        let team = session.team_manager.clone().expect("team mode");
         mode_agent("default").apply_to_session(&mut session);
+        assert_eq!(
+            team.lead_governance().map(|lead| lead.mode),
+            Some(PermissionMode::Default)
+        );
         assert_eq!(session.permission_mode, PermissionMode::Default);
         assert!(!session.auto_approve_safe);
 

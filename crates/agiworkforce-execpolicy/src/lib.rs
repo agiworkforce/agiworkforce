@@ -20,6 +20,8 @@ pub use error::TextRange;
 pub use floor::NEVER_RUN_FLOOR;
 pub use floor::is_critical_target;
 pub use floor::is_never_run;
+pub use floor::is_never_run_in;
+pub use floor::lists_a_critical_path;
 pub use floor::never_run_policy;
 pub use parser::PolicyParser;
 pub use policy::Evaluation;

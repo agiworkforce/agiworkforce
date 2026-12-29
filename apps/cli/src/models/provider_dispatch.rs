@@ -400,6 +400,20 @@ impl AccountRoute {
             .unwrap_or_else(|| Self::with(false, None))
     }
 
+    /// The model a session of this account starts on when nobody chose one: the
+    /// catalog's default when the plan runs it, otherwise the plan's own.
+    pub(crate) fn start_model(&self) -> &'static str {
+        let default = crate::model_catalog::default_model();
+        if self.runs_managed(default) {
+            return default;
+        }
+        self.tier
+            .as_ref()
+            .and_then(crate::tier_cache::UserTier::default_model_id)
+            .filter(|model| self.runs_managed(model))
+            .unwrap_or(default)
+    }
+
     /// The account as a label reads it: the plan last read on this machine
     /// however old. The fresh cache lasts five minutes, which is the wrong
     /// lifetime for a label that only hides a model the plan cannot run, so an

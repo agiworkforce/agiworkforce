@@ -10868,7 +10868,7 @@
    "type": "feature",
    "title": "Data export and history import",
    "path": "20-features/085-personalization-and-data-settings/F085-09-data-export-and-history-import.md",
-   "words": 2828,
+   "words": 2905,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -15938,7 +15938,7 @@
    "type": "test-plan",
    "title": "CLI \u00b7 10. Modal and dialog inventory",
    "path": "70-qa/test-plans/cli/010-modal-and-dialog-inventory.md",
-   "words": 1544,
+   "words": 1542,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16528,7 +16528,7 @@
    "type": "test-plan",
    "title": "CLI \u00b7 85. Personalization and data settings",
    "path": "70-qa/test-plans/cli/085-personalization-and-data-settings.md",
-   "words": 819,
+   "words": 832,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

@@ -1614,7 +1614,7 @@ describe('parity with the CLI seatbelt profile', () => {
     expect(DEPENDENCY_TREE_NAMES).toHaveLength(14);
     const fullRead = crateSource('full_read.rs');
     expect(rustList(fullRead, 'const CREDENTIAL_PATHS:')).toEqual([...HOME_CREDENTIAL_PATHS]);
-    expect(HOME_CREDENTIAL_PATHS).toHaveLength(118);
+    expect(HOME_CREDENTIAL_PATHS).toHaveLength(119);
     expect(fullRead).toContain(
       'CREDENTIAL_PATHS\n        .iter()\n        .map(|path| home.join(path))\n        .chain(credential_copies(home))',
     );

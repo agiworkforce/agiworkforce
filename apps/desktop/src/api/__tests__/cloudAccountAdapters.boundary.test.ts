@@ -19,7 +19,6 @@ vi.mock('../../services/managedCloudRequestContext', () => ({
   createManagedCloudRequestContext: mocks.createManagedCloudRequestContext,
 }));
 
-import { exportCloudAccountData } from '../cloudAccountData';
 import {
   listCloudSharedLinks,
   requestCloudAccountDeletion,
@@ -63,9 +62,8 @@ describe('Desktop Managed Cloud account adapter boundaries', () => {
     });
   });
 
-  it('uses a fresh pinned bearer context for export, memory, and skill reads', async () => {
+  it('uses a fresh pinned bearer context for memory and skill reads', async () => {
     mocks.fetch
-      .mockResolvedValueOnce(new Response('reviewed export', { status: 200 }))
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ memories: [] }), {
           status: 200,
@@ -79,12 +77,10 @@ describe('Desktop Managed Cloud account adapter boundaries', () => {
         }),
       );
 
-    await expect(exportCloudAccountData()).resolves.toBe('reviewed export');
     await expect(listCloudMemories()).resolves.toEqual([]);
     await expect(listCloudSkills()).resolves.toEqual([]);
 
     expect(mocks.createManagedCloudRequestContext.mock.calls.map(([label]) => label)).toEqual([
-      'Cloud account export',
       'Cloud memory',
       'Cloud skill catalog',
     ]);

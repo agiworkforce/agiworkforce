@@ -2,6 +2,7 @@ use anyhow::{bail, Context, Result};
 
 use crate::cli_options::PermissionMode;
 use crate::model_catalog;
+use crate::models::AccountRoute;
 use crate::project_scope::resolve_project_scope;
 use crate::terminal_style as ts;
 
@@ -57,6 +58,10 @@ struct ConnectionStep {
     /// The plan has no model to choose here.
     #[serde(default)]
     no_model_step: bool,
+    /// Turns go to AGI Cloud on the signed-in account, so its plan decides
+    /// which models the model question lists.
+    #[serde(default)]
+    managed: bool,
 }
 
 fn setup_dir() -> Option<std::path::PathBuf> {
@@ -722,6 +727,7 @@ struct ModelChoice {
     description: String,
     provider: String,
     has_reasoning: bool,
+    is_default: bool,
 }
 
 /// Providers shown in the default onboarding model picker, in display order.
@@ -729,63 +735,77 @@ const DEFAULT_ONBOARDING_PROVIDERS: &[&str] = &["anthropic", "openai", "google"]
 
 /// Build the onboarding model list from the bundled catalog.
 ///
-/// For each provider in ONBOARDING_PROVIDERS we select up to 3 models using this
-/// priority order:
+/// For each provider we select up to 3 models using this priority order:
 ///   1. qualityTier == "best"   → shown as the flagship option.
 ///   2. qualityTier == "balanced" → shown as the everyday option.
 ///   3. qualityTier == "fast"   → shown as the quick-answers option.
 ///
 /// Model descriptions are derived from qualityTier so they stay accurate as the
 /// catalog evolves, no hardcoded model IDs or descriptions.
-fn onboarding_models(providers: &[&str]) -> Vec<ModelChoice> {
-    let default_id = model_catalog::default_model();
+///
+/// With an `account`, turns go to AGI Cloud, so only models its plan runs are
+/// listed and the default is the one the plan starts on. A model saved here
+/// counts as chosen, so listing one the plan refuses would refuse every turn.
+fn onboarding_models(providers: &[&str], account: Option<&AccountRoute>) -> Vec<ModelChoice> {
+    let default_id = account.map_or_else(model_catalog::default_model, AccountRoute::start_model);
+    let choice = |model: &model_catalog::Model, description: &str| ModelChoice {
+        id: model.id.clone(),
+        label: if model.id == default_id {
+            format!("{} (default)", model.display_name)
+        } else {
+            model.display_name.clone()
+        },
+        description: description.to_string(),
+        provider: model.provider.clone(),
+        has_reasoning: model.supports_reasoning,
+        is_default: model.id == default_id,
+    };
     let mut choices: Vec<ModelChoice> = Vec::new();
 
     for &provider in providers {
         let mut provider_models = model_catalog::models_for(provider);
         // Exclude deprecated / inactive models.
-        provider_models.retain(|m| m.status == "active");
+        provider_models.retain(|m| {
+            m.status == "active" && account.is_none_or(|account| account.runs_managed(&m.id))
+        });
 
         for tier in ["best", "balanced", "fast"] {
-            // Find the first active model for this provider+tier from the catalog.
-            let candidate = provider_models.iter().find(|m| {
-                model_catalog::quality_tier_for_model(&m.id)
-                    .as_deref()
-                    .unwrap_or("")
-                    == tier
-            });
+            let of_tier = |m: &&model_catalog::Model| {
+                model_catalog::quality_tier_for_model(&m.id).as_deref() == Some(tier)
+            };
+            // The first active model for this provider and tier, or the default
+            // when it is one of them.
+            let candidate = provider_models
+                .iter()
+                .copied()
+                .filter(of_tier)
+                .find(|m| account.is_some() && m.id == default_id)
+                .or_else(|| provider_models.iter().copied().find(of_tier));
             if let Some(model) = candidate {
-                let description = match tier {
-                    "best" => "Most capable, complex work and research".to_string(),
-                    "fast" => "Fastest, quick answers and simple tasks".to_string(),
-                    _ => "Everyday tasks, quality and speed balanced".to_string(),
-                };
-                let label = if model.id == default_id {
-                    format!("{} (default)", model.display_name)
-                } else {
-                    model.display_name.clone()
-                };
-                choices.push(ModelChoice {
-                    id: model.id.clone(),
-                    label,
-                    description,
-                    provider: model.provider.clone(),
-                    has_reasoning: model.supports_reasoning,
-                });
+                choices.push(choice(
+                    model,
+                    match tier {
+                        "best" => "Most capable, complex work and research",
+                        "fast" => "Fastest, quick answers and simple tasks",
+                        _ => "Everyday tasks, quality and speed balanced",
+                    },
+                ));
             }
         }
         if choices.iter().all(|choice| choice.provider != provider) {
-            choices.extend(provider_models.iter().take(3).map(|model| ModelChoice {
-                id: model.id.clone(),
-                label: if model.id == default_id {
-                    format!("{} (default)", model.display_name)
-                } else {
-                    model.display_name.clone()
-                },
-                description: "Catalog model, provider-supplied metadata".to_string(),
-                provider: model.provider.clone(),
-                has_reasoning: model.supports_reasoning,
-            }));
+            choices.extend(
+                provider_models
+                    .iter()
+                    .take(3)
+                    .map(|model| choice(model, "Catalog model, provider-supplied metadata")),
+            );
+        }
+    }
+    if account.is_some_and(|account| account.runs_managed(default_id))
+        && !choices.iter().any(|choice| choice.is_default)
+    {
+        if let Some(model) = model_catalog::find(default_id) {
+            choices.insert(0, choice(model, "The model your plan starts on"));
         }
     }
     choices
@@ -821,13 +841,16 @@ fn is_catalog_provider(provider: &str) -> bool {
         .any(|known| known.eq_ignore_ascii_case(provider))
 }
 
-fn select_model_for_providers(providers: &[&str]) -> Result<(String, String, bool)> {
+fn select_model_for_providers(
+    providers: &[&str],
+    account: Option<&AccountRoute>,
+) -> Result<(String, String, bool)> {
     eprintln!("\n  {}", ts::brand_header("Select Model"));
     eprintln!(
         "  {}\n",
         ts::muted("Access other models by running /model or in your config.toml")
     );
-    let onboarding_models = onboarding_models(providers);
+    let onboarding_models = onboarding_models(providers, account);
     if let ([provider], true) = (providers, onboarding_models.is_empty()) {
         if let Some(named) = crate::models::provider_from_name(provider)
             .filter(crate::models::named::runs_named_models)
@@ -856,6 +879,11 @@ fn select_model_for_providers(providers: &[&str]) -> Result<(String, String, boo
     // Build display strings grouped by provider
     let mut items: Vec<String> = Vec::new();
     let mut current_provider = "";
+    let label_width = onboarding_models
+        .iter()
+        .map(|model| model.label.chars().count())
+        .max()
+        .unwrap_or(0);
 
     for m in &onboarding_models {
         if m.provider != current_provider {
@@ -863,7 +891,7 @@ fn select_model_for_providers(providers: &[&str]) -> Result<(String, String, boo
             // Provider header embedded in the item text
             items.push(provider_header(&m.provider));
         }
-        items.push(format!("  {}    {}", m.label, m.description));
+        items.push(format!("  {:<label_width$}    {}", m.label, m.description));
     }
 
     // Map display items back to model indices (skip headers)
@@ -877,8 +905,12 @@ fn select_model_for_providers(providers: &[&str]) -> Result<(String, String, boo
         index_to_model.push(Some(model_idx));
     }
 
-    // Find the first actual model item (skip header)
-    let default_idx = index_to_model.iter().position(|x| x.is_some()).unwrap_or(0);
+    // Start on the default, or on the first model (not its header).
+    let default_idx = index_to_model
+        .iter()
+        .position(|index| index.is_some_and(|index| onboarding_models[index].is_default))
+        .or_else(|| index_to_model.iter().position(Option::is_some))
+        .unwrap_or(0);
 
     loop {
         let selection = menu("  Choose your default model", &items, default_idx)
@@ -1193,12 +1225,19 @@ async fn connection_step() -> Option<(ConnectionStep, bool)> {
         // chosen, has no model to pick here: every one listed would be saved
         // with a vendor it holds no key for.
         no_model_step: plan_ended_cloud && matches!(auth_choice, AuthChoice::Skip),
+        managed: matches!(auth_choice, AuthChoice::SignedIn),
     };
     Some((step, !matches!(auth_choice, AuthChoice::SignInFailed)))
 }
 
 /// Choose the default model for the connection chosen before it.
 async fn model_step(connection: &ConnectionStep) {
+    let account = if connection.managed {
+        crate::tier_cache::ensure_plan_models_cached().await;
+        Some(AccountRoute::load_for_labels())
+    } else {
+        None
+    };
     let model_selection = if connection.no_model_step {
         Err(anyhow::anyhow!("no model is chosen for this plan here"))
     } else if connection.local {
@@ -1209,12 +1248,12 @@ async fn model_step(connection: &ConnectionStep) {
             .iter()
             .map(String::as_str)
             .collect();
-        select_model_for_providers(&providers)
+        select_model_for_providers(&providers, account.as_ref())
     };
     match model_selection {
         Ok((model_id, provider, has_reasoning)) => {
             let reasoning = if has_reasoning {
-                select_reasoning_effort(&model_id).ok()
+                select_reasoning_effort(&model_catalog::display_name(&model_id)).ok()
             } else {
                 None
             };
@@ -1229,7 +1268,7 @@ async fn model_step(connection: &ConnectionStep) {
                 eprintln!(
                     "\n  {} Using {} {}",
                     ts::success_header("✓"),
-                    ts::brand_header(&model_id),
+                    ts::brand_header(model_catalog::display_name(&model_id)),
                     ts::muted(
                         reasoning
                             .as_ref()
@@ -1257,7 +1296,11 @@ async fn model_step(connection: &ConnectionStep) {
             eprintln!(
                 "\n  {} Using default model ({}).",
                 ts::muted("→"),
-                model_catalog::default_model()
+                model_catalog::display_name(
+                    account
+                        .as_ref()
+                        .map_or_else(model_catalog::default_model, AccountRoute::start_model)
+                )
             );
         }
     }
@@ -1439,6 +1482,28 @@ pub async fn run_onboarding() -> Result<bool> {
 mod setup_progress_tests {
     use super::*;
 
+    // CLI-MANAGED-DEFAULT-MODEL-PLAN-01
+    #[test]
+    fn setup_lists_only_models_the_signed_in_plan_runs_and_starts_on_its_default() {
+        use crate::tier_cache::UserTier;
+        for tier in [UserTier::Premium, UserTier::Team, UserTier::Max] {
+            let account = AccountRoute::with(true, Some(tier.clone()));
+            let choices = onboarding_models(DEFAULT_ONBOARDING_PROVIDERS, Some(&account));
+            let refused: Vec<&str> = choices
+                .iter()
+                .filter(|choice| !account.runs_managed(&choice.id))
+                .map(|choice| choice.id.as_str())
+                .collect();
+            assert!(refused.is_empty(), "{tier:?} would be refused {refused:?}");
+            let defaults: Vec<&str> = choices
+                .iter()
+                .filter(|choice| choice.is_default)
+                .map(|choice| choice.id.as_str())
+                .collect();
+            assert_eq!(defaults, [account.start_model()], "{tier:?}");
+        }
+    }
+
     fn local_connection() -> ConnectionStep {
         ConnectionStep {
             summary: "Local model, no account needed".to_string(),
@@ -1446,6 +1511,7 @@ mod setup_progress_tests {
             local_provider: Some("lmstudio".to_string()),
             model_providers: Vec::new(),
             no_model_step: false,
+            managed: false,
         }
     }
 

@@ -44,6 +44,8 @@ function getRlsCapableDb(): DatabaseAdapter {
 export interface UserScopedDb {
   surface?: CloudChatSurface;
   readonly sessionIdentity?: AuthResult['sessionIdentity'];
+  /** Set when a long-lived device token made the request, not a signed-in session. */
+  readonly surfaceClass?: AuthResult['surfaceClass'];
   db: DatabaseAdapter;
   userId: string;
   organizationId: string | null;
@@ -99,6 +101,7 @@ async function scopeVerifiedBearer(
   bindAuthenticatedSurface(request, surface);
   return {
     surface,
+    ...(principal.surfaceClass ? { surfaceClass: principal.surfaceClass } : {}),
     db: isApiKeyToken(principal.token)
       ? createClaimedUserScopedDb(getNeonDb(), {
           userId: principal.userId,
@@ -182,6 +185,7 @@ function scopeAuthenticatedOrganization(auth: AuthResult, surface: CloudChatSurf
   return {
     surface,
     ...(sessionIdentity ? { sessionIdentity } : {}),
+    ...(auth.surfaceClass ? { surfaceClass: auth.surfaceClass } : {}),
     db,
     userId,
     organizationId,

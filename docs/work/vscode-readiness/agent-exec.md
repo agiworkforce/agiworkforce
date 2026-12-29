@@ -801,7 +801,17 @@ and stops after dispose (A4)`.
 - Not driven at all: hunk-level accept and reject in the diff editor, recovery after a reload
   mid-turn, Bypass mode cards, the `.zshrc`-only nvm launch case, and a real cloud handoff (no spend).
 
-### CLI-FILE-WRITE-TRUNCATES-FIRST-01 (High; analysed, not changed; decision with the lead)
+### CLI-FILE-WRITE-TRUNCATES-FIRST-01 (High; built 2026-12-29)
+
+Built as option B, with two changes to the plan below. The backup lies in the CLI's own home
+(`interrupted-saves/`), not beside the file, because a sandboxed command can write in the workspace and
+could plant a backup that the host would then write to a protected file. The record holds the new bytes
+too, so no commit marker is needed: a file that matches the new bytes is kept, and one edited since
+the crash is left alone. A file is known by its inode number and the time it was made, not by the
+device number, which a restart can change. Nothing is thrown away: before a repair the bytes it writes
+over are kept in the same folder, a doubtful case keeps both versions there, and `agi` says where. The
+write and edit tools now save the same way
+(`apps/cli/src/path_security/file_authority/interrupted.rs`). The analysis of 2026-12-13 follows.
 
 - Asked for: an atomic temp-and-rename save.
 - Not bounded, and it breaks guarded properties:

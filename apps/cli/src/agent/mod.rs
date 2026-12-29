@@ -1118,6 +1118,7 @@ impl AgentSession {
     /// Enable team mode.
     pub fn enable_team_mode(&mut self) {
         self.team_manager = Some(teams::TeamManager::new());
+        self.publish_team_governance();
     }
 
     pub fn approve_plan(&mut self) -> Result<(), &'static str> {
@@ -2882,6 +2883,7 @@ impl AgentSession {
             || matches!(mode, PermissionMode::AcceptEdits | PermissionMode::DontAsk);
         self.skip_permissions = self.pinned_permission_mode.is_none()
             && (launch.explicit_skip || mode == PermissionMode::BypassPermissions);
+        self.publish_team_governance();
     }
 
     /// Load a session another writer saved, or one picked inside this
@@ -2907,6 +2909,7 @@ impl AgentSession {
         self.permission_mode = mode;
         self.plan_mode = planning;
         self.plan_return_mode = kept_return_mode;
+        self.publish_team_governance();
         Ok(saved.filter(|saved| *saved != mode))
     }
 

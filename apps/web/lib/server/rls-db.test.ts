@@ -562,6 +562,22 @@ describe('authenticated surface carried by a scoped database', () => {
     },
   );
 
+  it.each(['developer' as const, undefined])(
+    'tells a route whether a device token made the request: %s',
+    async (surfaceClass) => {
+      const token = 'fixture-verified-token';
+      const request = new NextRequest('https://example.test/api/user/export/archives/exp_1', {
+        headers: { authorization: `Bearer ${token}` },
+      });
+      const scoped = await getVerifiedBearerUserScopedDb(request, {
+        userId: 'user_verified',
+        token,
+        ...(surfaceClass ? { surfaceClass } : {}),
+      });
+      expect(scoped.surfaceClass).toBe(surfaceClass);
+    },
+  );
+
   it('answers unknown for a request nothing has authenticated, whatever its header claims', () => {
     const request = new NextRequest('https://example.test/api/skills', {
       headers: { 'x-agi-surface': 'web' },

@@ -412,6 +412,7 @@ export const HOME_CREDENTIAL_PATHS: readonly string[] = [
   '.pip/pip.conf',
   '.config/pypoetry/auth.toml',
   'Library/Application Support/pypoetry/auth.toml',
+  '.local/share/uv/credentials',
   '.gem/credentials',
   '.m2/settings.xml',
   '.gradle/gradle.properties',

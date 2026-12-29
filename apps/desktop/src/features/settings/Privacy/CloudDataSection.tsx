@@ -1,70 +1,35 @@
 import { AgiMark } from '@agiworkforce/ui';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Download, ExternalLink, ShieldAlert, X } from 'lucide-react';
-import { save } from '@tauri-apps/plugin-dialog';
-import { writeTextFile } from '@tauri-apps/plugin-fs';
+import { useCallback, useState } from 'react';
+import { Download, ExternalLink, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { exportCloudAccountData } from '../../../api/cloudAccountData';
 import { openDesktopCloudAccountWindow } from '../../../services/desktopCloudAccountWindow';
 import { Button } from '@/ui/Button';
 import { useIsMounted } from '@/hooks/useIsMounted';
 
+type CloudAction = 'export' | 'manage';
+
+const PRIVACY_PAGE = '/settings/privacy';
+
 export function CloudDataSection() {
   const isMounted = useIsMounted();
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState<string | null>(null);
-  const [exportSuccess, setExportSuccess] = useState(false);
-  const [openingAccount, setOpeningAccount] = useState(false);
-  const successTimer = useRef<number | null>(null);
+  const [opening, setOpening] = useState<CloudAction | null>(null);
 
-  useEffect(
-    () => () => {
-      if (successTimer.current) window.clearTimeout(successTimer.current);
+  const openPrivacyPage = useCallback(
+    async (action: CloudAction, title: string) => {
+      setOpening(action);
+      try {
+        await openDesktopCloudAccountWindow(PRIVACY_PAGE, title);
+      } catch (cause) {
+        toast.error('Could not open Cloud privacy controls', {
+          description: cause instanceof Error ? cause.message : String(cause),
+        });
+      } finally {
+        if (isMounted.current) setOpening(null);
+      }
     },
-    [],
+    [isMounted],
   );
-
-  const handleExport = useCallback(async () => {
-    setExporting(true);
-    setExportError(null);
-    setExportSuccess(false);
-    try {
-      const json = await exportCloudAccountData();
-      const savePath = await save({
-        defaultPath: `agi-cloud-export-${new Date().toISOString().slice(0, 10)}.json`,
-        filters: [{ name: 'JSON', extensions: ['json'] }],
-      });
-      if (!savePath) return;
-      await writeTextFile(savePath, json);
-      if (!isMounted.current) return;
-      setExportSuccess(true);
-      if (successTimer.current) window.clearTimeout(successTimer.current);
-      successTimer.current = window.setTimeout(() => {
-        if (isMounted.current) setExportSuccess(false);
-      }, 5000);
-    } catch (cause) {
-      const message =
-        cause instanceof Error ? cause.message : 'Could not export your Cloud account data.';
-      if (isMounted.current) setExportError(message);
-      toast.error('Cloud export failed', { description: message });
-    } finally {
-      if (isMounted.current) setExporting(false);
-    }
-  }, [isMounted]);
-
-  const handleManageAccount = useCallback(async () => {
-    setOpeningAccount(true);
-    try {
-      await openDesktopCloudAccountWindow('/settings/privacy', 'Manage AGI Cloud privacy');
-    } catch (cause) {
-      toast.error('Could not open Cloud privacy controls', {
-        description: cause instanceof Error ? cause.message : String(cause),
-      });
-    } finally {
-      if (isMounted.current) setOpeningAccount(false);
-    }
-  }, [isMounted]);
 
   return (
     <div className="space-y-4">
@@ -84,39 +49,27 @@ export function CloudDataSection() {
           <div className="min-w-0 flex-1">
             <h4 className="font-semibold">Export Cloud account data</h4>
             <p className="mt-1 text-sm text-muted-foreground">
-              Download the reviewed, tenant-scoped JSON export for your profile, subscription,
-              billing records, managed usage summary, devices, and organization memberships.
+              Opens your Cloud privacy page, where you request and download a copy of your account
+              data and files. That page keeps its own web sign-in.
             </p>
             <Button
               size="sm"
               className="mt-3"
-              disabled={exporting}
-              onClick={() => void handleExport()}
+              disabled={opening !== null}
+              onClick={() => void openPrivacyPage('export', 'Export AGI Cloud data')}
             >
-              {exporting ? (
+              {opening === 'export' ? (
                 <>
                   <AgiMark spinning className="mr-2 h-4 w-4" />
-                  Exporting…
+                  Opening…
                 </>
               ) : (
                 <>
-                  <Download className="mr-2 h-4 w-4" />
+                  <ExternalLink className="mr-2 h-4 w-4" />
                   Export Cloud data
                 </>
               )}
             </Button>
-            {exportSuccess ? (
-              <p className="mt-3 flex items-center gap-2 text-sm text-success-text">
-                <Check className="h-4 w-4" />
-                Cloud data exported successfully.
-              </p>
-            ) : null}
-            {exportError ? (
-              <p className="mt-3 flex items-center gap-2 text-sm text-danger-text">
-                <X className="h-4 w-4" />
-                {exportError}
-              </p>
-            ) : null}
           </div>
         </div>
       </div>
@@ -136,10 +89,10 @@ export function CloudDataSection() {
               variant="outline"
               size="sm"
               className="mt-3"
-              disabled={openingAccount}
-              onClick={() => void handleManageAccount()}
+              disabled={opening !== null}
+              onClick={() => void openPrivacyPage('manage', 'Manage AGI Cloud privacy')}
             >
-              {openingAccount ? (
+              {opening === 'manage' ? (
                 <>
                   <AgiMark spinning className="mr-2 h-4 w-4" />
                   Opening…

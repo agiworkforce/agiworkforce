@@ -15,7 +15,7 @@ pub mod wrap;
 pub use full_read::{
     agiworkforce_home_secret_entries, credential_paths, full_read_program,
     full_read_program_guarding, full_read_program_protecting, FullReadSpec, ProtectedProgram,
-    CLOUD_ATTACHMENT_RECOVERY_DIRECTORY,
+    CLOUD_ATTACHMENT_RECOVERY_DIRECTORY, INTERRUPTED_SAVES_DIRECTORY,
 };
 pub use host_path::{sandbox_launcher, verify_writable_root};
 pub use launch_env::{

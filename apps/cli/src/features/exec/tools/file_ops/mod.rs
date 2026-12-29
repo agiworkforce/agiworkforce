@@ -8,6 +8,7 @@ use colored::Colorize;
 use tokio::io::AsyncReadExt;
 
 use crate::file_state::MAX_EDIT_FILE_BYTES;
+use crate::path_security::{held_bytes, save_in_place};
 use crate::permissions::FilePermissionOperation;
 use crate::secret_redaction::{placeholder_count, redact_tool_output};
 use crate::terminal_style as ts;
@@ -354,8 +355,8 @@ fn opened_where_approved(file: &std::fs::File, approved: &Path) -> bool {
 /// prompt, and the prompt can stay open for minutes: a link put at the name
 /// or on a folder above it in between would send the write wherever it
 /// points, such as a git hook. So the landing is compared again, the open
-/// refuses a link at the name, and the file is emptied and written only once
-/// the open file is known to be the approved one. Windows has no flag for
+/// refuses a link at the name, and the file is written only once the open file
+/// is known to be the approved one. Windows has no flag for
 /// the open and no way to ask the open file, and gets the comparison alone.
 async fn write_without_following(
     path: &Path,
@@ -366,19 +367,25 @@ async fn write_without_following(
     let approved = approved.to_path_buf();
     let contents = contents.to_vec();
     let written = tokio::task::spawn_blocking(move || {
-        use std::io::Write;
         let refused = |why: String| std::io::Error::new(std::io::ErrorKind::PermissionDenied, why);
         if let Some(moved) = moved_since_checked(&target, &approved) {
             return Err(refused(moved));
         }
         let mut options = std::fs::OpenOptions::new();
-        options.write(true).create(true);
+        options.read(true).write(true).create(true);
         #[cfg(unix)]
         {
             use std::os::unix::fs::OpenOptionsExt;
             options.custom_flags(nix::libc::O_NOFOLLOW);
         }
-        let mut file = options.open(&target)?;
+        // A file this user may write but not read is still written, with no
+        // previous content to put back.
+        let mut file = match options.open(&target) {
+            Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
+                options.read(false).open(&target)?
+            }
+            opened => opened?,
+        };
         #[cfg(unix)]
         {
             if !opened_where_approved(&file, &approved) {
@@ -388,8 +395,14 @@ async fn write_without_following(
                 )));
             }
         }
-        file.set_len(0)?;
-        file.write_all(&contents)
+        let previous = held_bytes(&mut file);
+        save_in_place(&mut file, &approved, previous.as_deref(), &contents, || {
+            Ok(())
+        })
+        .map_err(|error| match error.downcast::<std::io::Error>() {
+            Ok(error) => error,
+            Err(error) => std::io::Error::other(format!("{error:#}")),
+        })
     })
     .await
     .map_err(std::io::Error::other)?;
@@ -2283,6 +2296,47 @@ mod tests {
             .await
             .expect("replace");
         assert_eq!(std::fs::read_to_string(&plain).unwrap(), "2\n");
+    }
+
+    // CLI-FILE-WRITE-TRUNCATES-FIRST-01
+    #[tokio::test]
+    async fn a_failed_write_keeps_what_the_file_held() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let path = tmp
+            .path()
+            .canonicalize()
+            .expect("canonical")
+            .join("notes.txt");
+        std::fs::write(&path, "the longer content before\n").expect("seed");
+        let approved = landing_when_checked(&path);
+        crate::path_security::fail_next_save_of(&approved);
+        write_without_following(&path, &approved, b"after\n")
+            .await
+            .expect_err("the write fails");
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "the longer content before\n"
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_file_that_cannot_be_read_is_still_written() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let path = tmp
+            .path()
+            .canonicalize()
+            .expect("canonical")
+            .join("log.txt");
+        std::fs::write(&path, "before").expect("seed");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o200)).expect("mode");
+        let approved = landing_when_checked(&path);
+        write_without_following(&path, &approved, b"after")
+            .await
+            .expect("written");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).expect("mode");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "after");
     }
 
     #[cfg(unix)]

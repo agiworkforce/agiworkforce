@@ -61,6 +61,7 @@ vi.mock('../../../utils/navigation', () => ({
   openExternalUrl: vi.fn(),
 }));
 
+import { CloudDataSection } from '../Privacy/CloudDataSection';
 import { CloudBridgedSection } from '../cloud/CloudBridgedSection';
 import { CloudSharedLinksSection } from '../cloud/CloudSharedLinksSection';
 import { CloudArchivedChatsSection } from '../cloud/CloudArchivedChatsSection';
@@ -80,6 +81,20 @@ beforeEach(() => {
   mocks.listCloudApiKeys.mockResolvedValue([]);
   mocks.signOut.mockResolvedValue(undefined);
   mocks.fetchCloudActiveSessions.mockResolvedValue({ sessions: [], currentSessionKnown: false });
+});
+
+describe('CloudDataSection', () => {
+  // WEB-EXPORT-DEVICE-TOKEN-01
+  it('opens the web privacy page to export, because this sign-in cannot download the data', async () => {
+    render(<CloudDataSection />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Export Cloud data' }));
+
+    expect(mocks.openDesktopCloudAccountWindow).toHaveBeenCalledWith(
+      '/settings/privacy',
+      'Export AGI Cloud data',
+    );
+  });
 });
 
 describe('CloudBridgedSection', () => {

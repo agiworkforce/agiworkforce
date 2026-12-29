@@ -9,10 +9,14 @@ use std::sync::Arc;
 mod download;
 mod editor;
 mod instructions;
+mod interrupted;
 mod recovery;
 pub(crate) use download::DownloadDestination;
 #[cfg(unix)]
 pub(crate) use download::{ReviewedFile, ReviewedFileError};
+#[cfg(test)]
+pub(crate) use interrupted::fail_next_save_of;
+pub(crate) use interrupted::{held_bytes, save_in_place};
 
 #[derive(Clone, Debug)]
 pub(crate) struct DirectoryAuthority {
@@ -56,6 +60,22 @@ struct OperationHooks {
     #[cfg(unix)]
     before_directory_sync: std::sync::Mutex<Option<Box<dyn FnOnce(&File) + Send>>>,
     fail_directory_sync: std::sync::atomic::AtomicBool,
+}
+
+#[cfg(test)]
+impl OperationHooks {
+    fn interrupt_in_place_write(&self) -> std::io::Result<()> {
+        if let Some(action) = self.after_in_place_write.lock().unwrap().take() {
+            action();
+        }
+        if self
+            .fail_in_place_write
+            .swap(false, std::sync::atomic::Ordering::SeqCst)
+        {
+            return Err(std::io::Error::other("the write failed"));
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -364,39 +384,17 @@ impl DirectoryAuthority {
                 let opened = Metadata::from_file(&file)?;
                 validate_regular(&opened, u64::MAX)?;
                 validate_named_file(&parent, &leaf, &opened)?;
-                // The new bytes go over the old ones and the file is cut to
-                // length afterwards, so no moment leaves it empty; a failure
-                // puts the old bytes back. The file keeps its identity and
-                // mode, which a replacement by rename would not.
-                let written = (|| -> std::io::Result<()> {
-                    file.seek(SeekFrom::Start(0))?;
-                    file.write_all(bytes)?;
-                    #[cfg(test)]
-                    if let Some(action) = self.hooks.after_in_place_write.lock().unwrap().take() {
-                        action();
-                    }
-                    #[cfg(test)]
-                    if self
-                        .hooks
-                        .fail_in_place_write
-                        .swap(false, std::sync::atomic::Ordering::SeqCst)
-                    {
-                        return Err(std::io::Error::other("the write failed"));
-                    }
-                    file.set_len(bytes.len() as u64)?;
-                    file.sync_all()
-                })();
-                if let Err(error) = written {
-                    if let Some(previous) = &previous {
-                        let _ = (|| -> std::io::Result<()> {
-                            file.seek(SeekFrom::Start(0))?;
-                            file.write_all(previous)?;
-                            file.set_len(previous.len() as u64)?;
-                            file.sync_all()
-                        })();
-                    }
-                    return Err(error.into());
-                }
+                save_in_place(
+                    &mut file,
+                    &self.path.join(normal_relative(relative)?),
+                    previous.as_deref(),
+                    bytes,
+                    || {
+                        #[cfg(test)]
+                        self.hooks.interrupt_in_place_write()?;
+                        Ok(())
+                    },
+                )?;
                 validate_regular(&Metadata::from_file(&file)?, u64::MAX)?;
                 validate_named_file(&parent, &leaf, &opened)?;
                 return Ok(true);
@@ -519,8 +517,10 @@ impl DirectoryAuthority {
 
 impl WorkspaceFileAuthority {
     pub(crate) fn new(root: &Path) -> Result<Self> {
+        let root = DirectoryAuthority::open_workspace(root)?;
+        root.repair_interrupted_saves();
         Ok(Self {
-            root: DirectoryAuthority::open_workspace(root)?,
+            root,
             additional: Vec::new(),
         })
     }
@@ -560,6 +560,7 @@ impl WorkspaceFileAuthority {
                 "the existing additional directory grant has been replaced"
             );
         } else {
+            root.repair_interrupted_saves();
             self.additional.push(root.clone());
         }
         Ok(root.path)

@@ -9,6 +9,7 @@ import { withPrivateNoStore } from '@/lib/private-cache-policy';
 import { getIdentityProvider } from '@/lib/server/identity';
 import { getPresignedPrivateDownloadUrl } from '@/lib/server/object-storage';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { requireExportDownloadSignIn } from '@/lib/server/data-export-access';
 import {
   DATA_EXPORT_DOWNLOAD_URL_TTL_SECONDS,
   resolveDataExportDownload,
@@ -51,6 +52,7 @@ async function handleDownload(request: NextRequest, context: RouteContext): Prom
     }
     throw error;
   }
+  requireExportDownloadSignIn(scope.surfaceClass);
   const { db, userId } = scope;
 
   const rateLimitResponse = await withRateLimit(request, 'chat-conversation-read', userId);

@@ -1883,7 +1883,7 @@ impl ManagedSession {
         }
     }
 
-    fn developer_trust_mode(&self) -> DeveloperSessionTrustMode {
+    pub(super) fn developer_trust_mode(&self) -> DeveloperSessionTrustMode {
         match self
             .routing_authority
             .as_ref()

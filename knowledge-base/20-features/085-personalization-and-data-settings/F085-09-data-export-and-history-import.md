@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F085-09 Data export and history import
 
-A person can download a copy of their account data. On Web the server prepares a zip archive and the person downloads it; Mobile can fetch a JSON export of Cloud data and also export its own on-device data; the CLI requests and downloads the archive. Importing chat history from another assistant does not exist on any app.
+A person can download a copy of their account data. On Web the server prepares a zip archive and the person downloads it; Mobile can fetch a JSON export of Cloud data and also export its own on-device data; the CLI requests the archive, reports when it is ready and links to the web page that downloads it. Importing chat history from another assistant does not exist on any app.
 
 Area: [85. Personalization and data settings](README.md). Requirement items: [S85.20](../../10-requirements/capabilities/085-personalization-and-data-settings.md#s8520), [S85.21](../../10-requirements/capabilities/085-personalization-and-data-settings.md#s8521).
 
@@ -37,7 +37,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Produces a portable copy of the person's data: on Web a zip made by a background job (one or more volumes), on Mobile a JSON file shared through the phone's share sheet, on CLI zip files saved to a folder.
+**What it does.** Produces a portable copy of the person's data: on Web a zip made by a background job (one or more volumes), on Mobile a JSON file shared through the phone's share sheet, on CLI a request for the same zip, downloaded in the browser.
 
 **Why it exists.** Data rights (GDPR and India DPDP are named in the Mobile row text) and the product definition both require a data export path (apps/mobile/app/(app)/settings/storage.tsx:488; doc: docs/product/requirements.md:935).
 
@@ -54,7 +54,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: press Export data, leave the page, return to download.
 - Mobile: Settings > Cloud account > Export Cloud Data, share the JSON to Files.
 - Mobile: Settings > Storage > Export all my data for on-device chats, memory and settings.
-- CLI: run `agi export-data` twice, once to request and later to download.
+- CLI: run `agi export-data` to request, and again later to see whether it is ready; download it in the browser.
 
 ## 2. User experience
 
@@ -63,7 +63,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop: Settings > Privacy, row 'Export data' with text 'Download a copy of your account data and files.' (apps/web/features/settings/components/DataExportRow.tsx:264-277; PrivacySection.tsx:817).
 - Mobile Cloud: Cloud account screen, button 'Export Cloud Data' (label 'Exporting…' while running) (apps/mobile/src/features/settings/cloud-account/index.tsx:916-919); the data-controls screen has a row 'Export Cloud data' that opens that screen (apps/mobile/src/features/settings/data-controls/index.tsx:601-606).
 - Mobile on-device: Settings > Storage > Privacy card > 'Export all my data' with note 'GDPR / DPDP Act portable export' (apps/mobile/app/(app)/settings/storage.tsx:468-492).
-- CLI: `agi export-data [--out <dir>]` (apps/cli/src/lib.rs:1033-1038, :7410-7448).
+- CLI: `agi export-data` (apps/cli/src/lib.rs, `Command::ExportData`).
 - Chrome and VS Code: none (brief).
 
 **Before you start**
@@ -84,13 +84,13 @@ The first column was derived from this page's text by a second, cheaper pass and
 3. The page polls the archive status; return later if needed.
 4. When ready, press Download your export. The link works until the shown date.
 5. Mobile: press Export Cloud Data, wait up to 120 seconds, then pick where to save in the share sheet.
-6. CLI: first run requests, later run downloads to agi-export-<date>.zip.
+6. CLI: the first run requests; a later run says it is ready and prints the Settings > Privacy link.
 
 **What the person sees and gets**
 
 - Web statuses: preparing, ready, failed ('We couldn't prepare your export. Try again.'), expired ('The download link ... has expired. Request a new export...') (DataExportRow.tsx:377-390).
 - Mobile partial export dialog lists unavailable sections, truncated sections and skipped rows, then offers to save the partial file named agi_cloud_data_export_partial.json (apps/mobile/services/cloudDataExport.ts:73-131).
-- CLI prints 'Saved <path>' or tells the person to run again later (apps/cli/src/lib.rs:7421-7446).
+- CLI says the export is being prepared or ready, with the link to Settings > Privacy (apps/cli/src/cloud/data_export.rs).
 
 **Settings**
 
@@ -107,12 +107,12 @@ From reading the code. Not a test result.
 - GET /api/user/export returns the whole export as JSON with a completeness record that lists unavailable, truncated (row limit 1000 in some sections) and skipped parts (route.ts:759-807).
 - Mobile cloud export parses the response, refuses invalid or partial-without-metadata data, and only shares a partial file after the person reads what is missing (apps/mobile/services/cloudDataExport.ts:47-131).
 - Mobile on-device export writes agi_data_export.json containing conversations, memory, instructions, settings, installed model manifest, compliance ledger (apps/mobile/services/dsarExport.ts:395-427).
-- CLI request, status and download of archives (apps/cli/src/cloud/data_export.rs:1-75).
+- CLI request and status of archives (apps/cli/src/cloud/data_export.rs).
 
 **Incomplete**
 
 - Some export sections are capped at 1000 rows, so very large histories are partial (route.ts:762, :1674-1684).
-- The CLI treats any status other than ready or preparing as a cue to request a new export, including failed and expired (apps/cli/src/lib.rs:7433-7440).
+- The CLI treats any status other than ready or preparing as a cue to request a new export, including failed and expired (apps/cli/src/cloud/data_export.rs).
 
 **Present but disconnected or switched off**
 
@@ -130,7 +130,7 @@ From reading the code. Not a test result.
 - The user can download a copy of their account data (chats, memory, files, settings) from the surface. (source: S85.20 (brief))
 - The user can import chat history from another assistant (for example a ChatGPT or Claude export) into the conversation list. All six apps are missing. (source: S85.21 (brief))
 - Data export, delete and account paths must be present or clearly scoped; completion must be honest about incomplete exports. (source: docs/product/requirements.md:935; docs/product/competitive-guidance.md:338-342 (honest completion))
-- An export is an archive with volumes and a download path; the CLI reads its status and downloads it. (source: apps/cli/src/cloud/data_export.rs:1-75)
+- An export is an archive with volumes and a download path; the CLI reads its status. (source: apps/cli/src/cloud/data_export.rs)
 
 **Acceptance criteria**
 
@@ -139,7 +139,7 @@ From reading the code. Not a test result.
 3. An expired or failed archive says so and allows a new request.
 4. A partial Cloud export on Mobile is never saved without showing what is missing first, and the file name says partial.
 5. Mobile on-device export contains every local conversation and runs with no sign-in.
-6. CLI `agi export-data` saves files named agi-export-<date>[-part-N].zip in the chosen folder.
+6. CLI `agi export-data` saves nothing; it reports the state and links to the web page that downloads the archive. The server refuses a device token both downloads with 403 (apps/web/lib/server/data-export-access.ts).
 7. A signed-out person cannot export Cloud data on any app.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
@@ -166,8 +166,8 @@ From reading the code. Not a test result.
 | service | dsarExport | `apps/mobile/services/dsarExport.ts` | Mobile on-device export (exportAllUserData) and local wipe. |
 | screen | Mobile Cloud account | `apps/mobile/src/features/settings/cloud-account/index.tsx` | Export Cloud Data button and partial-export dialogs. |
 | screen | Mobile Storage | `apps/mobile/app/(app)/settings/storage.tsx` | Export all my data row. |
-| service | CLI data_export | `apps/cli/src/cloud/data_export.rs` | current, request, download. |
-| command | agi export-data | `apps/cli/src/lib.rs` | Command (lines 1033-1038, 7410-7448). |
+| service | CLI data_export | `apps/cli/src/cloud/data_export.rs` | request_or_report. |
+| command | agi export-data | `apps/cli/src/lib.rs` | Command. |
 | job | data-export.expire-archive | `apps/web/lib/server/data-export-archive.ts` | Background job name used to expire archives (line 46). |
 | table | background jobs table | `apps/web/lib/server/data-export-archive.ts` | Archive status is read from the job row (lines 405-430); table name not read. |
 | test | export tests | `apps/web/app/api/user/export/__tests__/route.archive-request.test.ts` | Archive request route. |
@@ -183,7 +183,7 @@ From reading the code. Not a test result.
 | Mobile calls GET /api/user/export (120 s timeout), validates the document and writes a temporary JSON file. | device and our servers | apps/mobile/services/cloudDataExport.ts:47-102 |
 | Phone share sheet hands the file to the person's chosen app; the temp file is cleaned up. | device | cloudDataExport.ts:81-101 |
 | Mobile on-device export reads local SQLite stores and writes the JSON file; no network. | device | apps/mobile/services/dsarExport.ts:395-427 |
-| CLI polls the archive status and downloads each volume to disk. | device and our servers | apps/cli/src/cloud/data_export.rs:34-75 |
+| CLI reads the archive status and prints the web page that downloads it. | device and our servers | apps/cli/src/cloud/data_export.rs |
 
 **Data**
 
@@ -200,7 +200,7 @@ From reading the code. Not a test result.
 | Rule | What the code does |
 |---|---|
 | Account | Cloud export needs a signed-in account (getClerkAuthUser at apps/web/app/api/user/export/route.ts:44). Mobile on-device export needs no account. |
-| Permissions | Only the account's own data is read (scoped DB; test route.scoped-db.test.ts). |
+| Permissions | Only the account's own data is read (scoped DB; test route.scoped-db.test.ts). A device token (CLI, VS Code, Chrome, device-flow desktop) may request an export and read its state but not download it (apps/web/lib/server/data-export-access.ts). |
 | Subscription | none found in the code. Export is not plan-gated. |
 | Limits and metering | Rate limit bucket 'user-data-export' on the GET route (route.ts:38). Row limit 1000 on some sections (route.ts:762). |
 | Feature flags | none found in the code. |
@@ -261,8 +261,8 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: JSON file offered in share sheet.
 - **CLI two-step**
   1. `agi export-data` (request).
-  2. Wait, run again with --out ./x.
-  - Expected: Saved ./x/agi-export-<date>.zip.
+  2. Wait, run again.
+  - Expected: ready, with a link that ends in /settings/privacy; no file is saved.
 - **History import**
   1. Look for an import control for chat history on each app.
   - Expected: None exists (current state).
@@ -285,7 +285,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Chat history import from other assistants does not exist anywhere.** Affects: People moving from ChatGPT or Claude, all six apps.. Evidence: Brief S85.21 missing on all apps; code search found only memory import.. Work needed: Design and build parsers, a create-conversation path and UI.
 - **Chrome and VS Code cannot start or download an export.** Affects: Chrome and VS Code users.. Evidence: Brief S85.20.. Work needed: Decide to link to web Settings or add a command.
 - **Large histories are truncated at 1000 rows in some sections.** Affects: Heavy users.. Evidence: apps/web/app/api/user/export/route.ts:762. Work needed: Page or stream those sections in the archive.
-- **CLI does not distinguish failed or expired archives from none.** Affects: CLI users.. Evidence: apps/cli/src/lib.rs:7433-7440. Work needed: Print the status and reason.
+- **CLI does not distinguish failed or expired archives from none.** Affects: CLI users.. Evidence: apps/cli/src/cloud/data_export.rs. Work needed: Print the status and reason.
 - Not built on: VS Code, Chrome (from the capability ledger).
 
 **Depends on**

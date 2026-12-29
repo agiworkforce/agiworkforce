@@ -456,7 +456,10 @@ pub fn default_base_url(provider: Provider) -> Option<&'static str> {
         Provider::DeepSeek => Some("https://api.deepseek.com/v1"),
         Provider::XAI => Some("https://api.x.ai/v1"),
         Provider::Perplexity => Some("https://api.perplexity.ai"),
-        Provider::Qwen => Some("https://dashscope.aliyuncs.com/compatible-mode/v1"),
+        // The international deployment, as in the hosted adapter
+        // (`packages/ai/providers/qwen/src/base-url.ts`) and the CLI: a key is
+        // issued for one of the two, and a mainland account sets its own URL.
+        Provider::Qwen => Some("https://dashscope-intl.aliyuncs.com/compatible-mode/v1"),
         Provider::Moonshot => Some("https://api.moonshot.ai/v1"),
         Provider::Minimax => Some("https://api.minimax.io/v1"),
         Provider::Zhipu => Some("https://open.bigmodel.cn/api/paas/v4"),
@@ -710,6 +713,14 @@ mod tests {
                 provider
             );
         }
+    }
+
+    #[test]
+    fn a_qwen_turn_goes_to_the_international_host_never_the_mainland_one() {
+        assert_eq!(
+            default_base_url(Provider::Qwen),
+            Some("https://dashscope-intl.aliyuncs.com/compatible-mode/v1")
+        );
     }
 
     #[test]
