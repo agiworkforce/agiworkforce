@@ -2,7 +2,19 @@
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
-import { loadKeyRing, openEnvelope, sealEnvelope } from '../apps/web/lib/crypto/envelope.ts';
+import {
+  deriveTenantKeyRing,
+  loadKeyRing,
+  openEnvelope,
+  sealEnvelope,
+} from '../apps/web/lib/crypto/envelope.ts';
+
+const CONNECTOR_KEY = {
+  keyEnv: 'CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY',
+  keyEncoding: 'hex',
+  legacyLayout: 'hex-triple',
+  versionedReaderReady: true,
+};
 
 export const REENCRYPT_TARGETS = {
   'connector-grants': {
@@ -51,12 +63,101 @@ export const REENCRYPT_TARGETS = {
     plaintextValue: /^[A-Z2-7]+$/,
     versionedReaderReady: true,
   },
+  // The targets below have no key-version column. The sweep opens every row and
+  // rewrites the ones that did not open under the active key.
+  'custom-connector-oauth-clients': {
+    ...CONNECTOR_KEY,
+    table: 'public.user_custom_connectors',
+    idColumn: 'id',
+    secretColumns: ['oauth_client_secret_enc'],
+    purposes: { oauth_client_secret_enc: 'oauth-client-secret' },
+  },
+  'mcp-oauth-clients': {
+    ...CONNECTOR_KEY,
+    table: 'public.mcp_oauth_clients',
+    idColumn: 'issuer',
+    secretColumns: ['client_secret_enc'],
+    purposes: { client_secret_enc: 'oauth-client-secret' },
+  },
+  'bank-accounts': {
+    ...CONNECTOR_KEY,
+    table: 'public.bank_account_items',
+    idColumn: 'id',
+    secretColumns: ['access_token_enc'],
+    purposes: { access_token_enc: 'plaid-access-token' },
+  },
+  'slack-installations': {
+    ...CONNECTOR_KEY,
+    table: 'public.slack_installations',
+    idColumn: 'id',
+    secretColumns: ['bot_token_enc'],
+    purposes: { bot_token_enc: 'slack-bot-token' },
+  },
+  // These two are sealed under a key derived per tenant and always carry their
+  // context. The derivation and the context are the sealing module's own.
+  'developer-webhooks': {
+    ...CONNECTOR_KEY,
+    table: 'public.developer_webhook_endpoints',
+    idColumn: 'id',
+    secretColumns: ['secret_enc'],
+    tenantColumn: 'user_id',
+    tenantKeyPrefix: 'developer-webhooks:',
+    contextPrefix: 'developer-webhook-endpoint:',
+  },
+  'audit-destinations': {
+    ...CONNECTOR_KEY,
+    table: 'public.organization_audit_destinations',
+    idColumn: 'organization_id',
+    secretColumns: ['secret_ciphertext'],
+    tenantColumn: 'organization_id',
+    tenantKeyPrefix: '',
+    contextPrefix: 'organization-audit-destination:',
+    // A workspace with its own key is moved by runOrganizationKeyRewrap.
+    rowFilter: `not exists (select 1 from public.organization_encryption_keys own_key
+                      where own_key.organization_id = organization_audit_destinations.organization_id)`,
+  },
 };
 
 const DEFAULT_BATCH_SIZE = 200;
 
 function isSkippableValue(target, value) {
   return Boolean(target.plaintextValue?.test(value));
+}
+
+function selectedColumns(target) {
+  const columns = [target.idColumn, target.keyVersionColumn, target.tenantColumn].filter(Boolean);
+  return [...new Set([...columns, ...target.secretColumns])].join(', ');
+}
+
+function rowsLeftToMove(target, afterCursor) {
+  const limitAt = target.keyVersionColumn ? 2 : 1;
+  const conditions = target.keyVersionColumn
+    ? [`${target.keyVersionColumn} <> $1`]
+    : [`(${target.secretColumns.map((column) => `${column} is not null`).join(' or ')})`];
+  if (target.rowFilter) conditions.push(target.rowFilter);
+  if (afterCursor) conditions.push(`${target.idColumn} > $${limitAt + 1}`);
+  return `select ${selectedColumns(target)}
+         from ${target.table}
+        where ${conditions.join('\n          and ')}
+        order by ${target.idColumn}
+        limit $${limitAt}`;
+}
+
+function sealingOf(target, ring, row, column) {
+  if (target.contextPrefix !== undefined) {
+    const context = `${target.contextPrefix}${row[target.idColumn]}`;
+    return {
+      ring: deriveTenantKeyRing(ring, `${target.tenantKeyPrefix}${row[target.tenantColumn]}`),
+      context,
+      openContext: { value: context, acceptUnbound: false },
+    };
+  }
+  const context = target.purposes?.[column];
+  return {
+    ring,
+    context,
+    openContext: context === undefined ? undefined : { value: context, acceptUnbound: true },
+  };
 }
 
 /**
@@ -76,6 +177,39 @@ export function resolveOperator(env = process.env) {
   return trimmed.slice(0, 200);
 }
 
+function openStored(target, ring, row, column) {
+  const sealing = sealingOf(target, ring, row, column);
+  const opened = openEnvelope(sealing.ring, row[column], target.legacyLayout, sealing.openContext);
+  return { opened, sealing };
+}
+
+/** Opens a random sample of the rows a finished sweep must have moved. */
+export async function sampleSweptRows({ target, ring, client, sampleSize }) {
+  const moved = target.keyVersionColumn ? `${target.keyVersionColumn} = $1` : null;
+  const conditions = [moved, target.rowFilter].filter(Boolean);
+  const rows = await client.query(
+    `select ${selectedColumns(target)} from ${target.table}` +
+      `${conditions.length > 0 ? ` where ${conditions.join(' and ')}` : ''}` +
+      ` order by random() limit $${moved ? 2 : 1}`,
+    moved ? [ring.active.id, sampleSize] : [sampleSize],
+  );
+
+  let checked = 0;
+  let failed = 0;
+  for (const row of rows) {
+    for (const column of target.secretColumns) {
+      if (!row[column]) continue;
+      checked += 1;
+      try {
+        if (openStored(target, ring, row, column).opened.keyId !== ring.active.id) failed += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+  }
+  return { checked, failed };
+}
+
 export async function reencryptTarget({
   target,
   ring,
@@ -87,21 +221,13 @@ export async function reencryptTarget({
 }) {
   const activeId = ring.active.id;
   const columns = target.secretColumns;
-  const selectList = [target.idColumn, target.keyVersionColumn, ...columns].join(', ');
-  const outcome = { scanned: 0, rewritten: 0, stamped: 0, plaintext: 0 };
+  const outcome = { scanned: 0, rewritten: 0, stamped: 0, plaintext: 0, changedMeanwhile: 0 };
 
   let cursor = null;
   for (;;) {
-    const params = cursor === null ? [activeId, batchSize] : [activeId, batchSize, cursor];
-    const rows = await client.query(
-      `select ${selectList}
-         from ${target.table}
-        where ${target.keyVersionColumn} <> $1
-          ${cursor === null ? '' : `and ${target.idColumn} > $3`}
-        order by ${target.idColumn}
-        limit $2`,
-      params,
-    );
+    const params = target.keyVersionColumn ? [activeId, batchSize] : [batchSize];
+    if (cursor !== null) params.push(cursor);
+    const rows = await client.query(rowsLeftToMove(target, cursor !== null), params);
     if (rows.length === 0) break;
     cursor = rows[rows.length - 1][target.idColumn];
 
@@ -117,28 +243,41 @@ export async function reencryptTarget({
       for (const column of columns) {
         const value = row[column];
         if (value === null || value === undefined || value === '') continue;
-        const purpose = target.purposes?.[column];
         // A row goes back with the binding it came with: binding a legacy row
         // is scripts/reseal-connector-secrets.mjs's job, not the rotation's.
-        const opened = openEnvelope(
-          ring,
-          value,
-          target.legacyLayout,
-          purpose === undefined ? undefined : { value: purpose, acceptUnbound: true },
-        );
+        const { opened, sealing } = openStored(target, ring, row, column);
         const layout = format === 'versioned' ? 'versioned' : opened.layout;
         if (opened.keyId === activeId && opened.layout === layout) continue;
-        const context = opened.contextBound ? purpose : undefined;
-        updates.push([column, sealEnvelope(ring, opened.plaintext, layout, context)]);
+        const context = opened.contextBound ? sealing.context : undefined;
+        updates.push([
+          column,
+          value,
+          sealEnvelope(sealing.ring, opened.plaintext, layout, context),
+        ]);
       }
+      if (updates.length === 0 && !target.keyVersionColumn) continue;
 
-      const assignments = updates.map(([column], index) => `${column} = $${index + 2}`);
-      assignments.push(`${target.keyVersionColumn} = $${updates.length + 2}`);
-      const sql =
-        `update ${target.table} set ${assignments.join(', ')} ` + `where ${target.idColumn} = $1`;
-      const values = [row[target.idColumn], ...updates.map(([, sealed]) => sealed), activeId];
+      const values = [row[target.idColumn]];
+      const bind = (value) => `$${values.push(value)}`;
+      const assignments = updates.map(([column, , sealed]) => `${column} = ${bind(sealed)}`);
+      if (target.keyVersionColumn) {
+        assignments.push(`${target.keyVersionColumn} = ${bind(activeId)}`);
+      }
+      // A token the product replaced since this row was read stays: writing the
+      // old one back would cut the connection off.
+      const unchanged = updates.map(([column, before]) => ` and ${column} = ${bind(before)}`);
 
-      if (apply) await client.query(sql, values);
+      if (apply) {
+        const written = await client.query(
+          `update ${target.table} set ${assignments.join(', ')} ` +
+            `where ${target.idColumn} = $1${unchanged.join('')} returning ${target.idColumn}`,
+          values,
+        );
+        if (written.length === 0) {
+          outcome.changedMeanwhile += 1;
+          continue;
+        }
+      }
       if (updates.length > 0) outcome.rewritten += 1;
       else outcome.stamped += 1;
     }
@@ -170,6 +309,7 @@ export async function recordKeyRotationAudit({
     stamped: outcome.stamped,
     scanned: outcome.scanned,
     plaintextSkipped: outcome.plaintext,
+    changedMeanwhile: outcome.changedMeanwhile ?? 0,
     operator,
     source: 'scripts/reencrypt.mjs',
   };
@@ -253,8 +393,12 @@ async function main(argv) {
     console.log(
       `${args.apply ? 'rotated' : 'would rotate'} ${name} -> key ${ring.active.id}: ` +
         `scanned=${outcome.scanned} rewritten=${outcome.rewritten} ` +
-        `stamped=${outcome.stamped} plaintext=${outcome.plaintext}`,
+        `stamped=${outcome.stamped} plaintext=${outcome.plaintext} ` +
+        `changedMeanwhile=${outcome.changedMeanwhile}`,
     );
+    if (outcome.changedMeanwhile > 0) {
+      console.log(`${name}: run it again, rows changed while it ran and were left alone.`);
+    }
   }
 
   if (!args.apply) {

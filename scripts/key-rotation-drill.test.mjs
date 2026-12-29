@@ -39,7 +39,7 @@ function buildFakeQuery({ target, row }) {
     if (text === 'select 1') return [{}];
     if (text.startsWith('update')) {
       applyUpdate(row, text, params);
-      return [];
+      return [{ id: row.id }];
     }
     if (text.includes(`${target.keyVersionColumn} <> $1`)) {
       const alreadyRotated = row[target.keyVersionColumn] === params[0];
@@ -76,7 +76,7 @@ test('runRotationDrill rotates a sample row and confirms it decrypts under the n
   const row = {
     id: 'row-1',
     token_key_version: '1',
-    access_token_enc: sealEnvelope(oldRing, 'access-secret', 'hex-triple'),
+    access_token_enc: sealEnvelope(oldRing, 'access-secret', 'hex-triple', 'oauth-access-token'),
     refresh_token_enc: sealEnvelope(oldRing, 'refresh-secret', 'hex-triple'),
   };
 

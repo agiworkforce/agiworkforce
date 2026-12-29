@@ -397,7 +397,7 @@ describe('scripts/reencrypt.mjs', () => {
           const column = assignment.split(' = ')[0] as string;
           if (row) row[column] = params[index + 1] as string;
         });
-        return [];
+        return row ? [{ id: params[0] }] : [];
       },
     };
   }
@@ -586,8 +586,9 @@ describe('scripts/reencrypt.mjs', () => {
 
     for (const target of Object.values(REENCRYPT_TARGETS) as Array<{
       table: string;
-      keyVersionColumn: string;
+      keyVersionColumn?: string;
     }>) {
+      if (!target.keyVersionColumn) continue; // swept by opening every row
       expect(migration).toContain(`alter table ${target.table}`);
       expect(migration).toContain(target.keyVersionColumn);
     }
