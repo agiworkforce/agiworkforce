@@ -274,6 +274,11 @@ function stringifyJsonCell(value: unknown): string {
 const CSV_FORMULA_LEAD_RE = /^\s*[=+\-@]/;
 const CSV_CONTROL_LEAD_RE = /^[\t\r]/;
 
+// digits, spaces, separators and brackets behind one sign: a phone number or an amount written
+// another way, `+49 30 123` or `-1.234,50`. With no letter and no second operator in the whole
+// cell there is no name, reference or call in it for a spreadsheet to run.
+const SIGNED_DIGITS_RE = /^ ?[-+](?=.*\d)[\d .,()%$€£₹]*$/;
+
 // the numeric exemption is only safe for a cell that is a number end to end. Anything a
 // number is glued to is attacker-chosen and the importer evaluates the whole cell it read:
 // "-1,2+cmd|'/c calc'!A0" is -1.2 plus a DDE reference to a european Excel, and the newline
@@ -282,7 +287,7 @@ function needsFormulaGuard(value: string, exemptNumeric = true): boolean {
   // a leading tab or CR is the injection vector itself, so it never earns the numeric exemption
   if (CSV_CONTROL_LEAD_RE.test(value)) return true;
   if (!CSV_FORMULA_LEAD_RE.test(value)) return false;
-  return !exemptNumeric || !isNumericCell(value);
+  return !exemptNumeric || !(isNumericCell(value) || SIGNED_DIGITS_RE.test(value));
 }
 
 export type SpreadsheetDelimiter = ',' | '\t' | ';';

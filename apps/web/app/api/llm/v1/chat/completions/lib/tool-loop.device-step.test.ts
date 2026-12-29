@@ -596,6 +596,8 @@ describe('runToolLoop, device step boundary', () => {
       expect(onDeviceCheckpoint.mock.calls[0]?.[0]).toMatchObject({
         turnTrust: { untrusted: true },
       });
+      // The answer is saved with this mark, which is how the next turn knows of the content.
+      expect(processed.untrustedContextPresent).toBe(true);
     },
   );
 

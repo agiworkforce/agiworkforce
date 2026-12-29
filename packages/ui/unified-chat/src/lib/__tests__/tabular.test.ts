@@ -215,6 +215,22 @@ describe('a number the attacker glues a payload to', () => {
     expect(toCsv(table(['a', 'b'], [['x', '-3.5']]))).toBe('a,b\nx,-3.5');
   });
 
+  it.each([
+    'name,phone\nAlice,+49 30 123\nBob,+49 (0)30 123456',
+    'name;amount\nAlice;-1.234,50\nBob;+1 234,50 €',
+    'name,amount\nAlice,"-1.234,50"',
+    'phone\n+1 415 555 2671',
+  ])('leaves a phone number and an amount in another format as they are: %j', (text) => {
+    expect(neutralizeSpreadsheetText(text)).toBe(text);
+  });
+
+  it.each(['+49 30 A1', '-1.234+5', '+1 cmd|0', '-1 -2', '+1(A1)', '+'])(
+    'guards %j, which holds more than a sign and digits',
+    (cell) => {
+      expect(neutralizeSpreadsheetText(`a\n${cell}`)).toBe(`a\n'${cell}`);
+    },
+  );
+
   // csvField has no record to judge, so it guards a signed number too: the caller can put
   // "2+cmd|'/c calc'!A0" in the next column and hand a european Excel one DDE formula
   it('guards a signed number at csvField, which never sees the row it lands in', () => {

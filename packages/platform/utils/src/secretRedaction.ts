@@ -65,6 +65,19 @@ const KEY_ON_ONE_LINE = String.raw`(?:\\+[nr]|[ \t])*(?:(?:Proc-Type|DEK-Info):[
  */
 const JWT_START = String.raw`eyJ(?<!eyJ[A-Za-z0-9_-]*?eyJ)`;
 
+/** `pass` alone is an ordinary word, so it counts as a name only straight before its separator. */
+const PASSWORD_NAME = String.raw`(password|passwd|passphrase|pwd|(?<![A-Za-z0-9])pass(?=\\*["'][ \t]{0,16}:|=|%(?:25){0,3}3D))(?:\\*["']|%(?:25){0,3}22)?`;
+/** What a message says of a password without naming one: "Password is required". */
+const SAID_OF_A_PASSWORD =
+  'an?|already|also|being|blank|changed|correct|disabled|empty|enabled|encrypted|expired|hashed|in|incorrect|invalid|less|longer|managed|missing|needed|never|no|not|null|only|optional|required|reset|same|set|shorter|still|stored|the|to|too|undefined|unset|weak|wrong';
+/** `=`, `:` or `=>`, plain or as a URL writes them, or the word "is" before anything but a remark. */
+const PASSWORD_SEPARATOR = String.raw`(?:[ \t]{0,16}(?:=>?|:|%(?:25){0,3}3[AD])[ \t]{0,16}|[ \t]{1,16}is[ \t]{1,16}(?!(?:${SAID_OF_A_PASSWORD})(?![A-Za-z0-9])))`;
+/**
+ * A quoted value ends at a quote behind as many backslashes as the one that opened it. A quote
+ * inside the value carries more, so it does not end it.
+ */
+const PASSWORD_VALUE = String.raw`(?:(\\*)(["'])(?:(?!(?<!\\)\2\3)[^\n])*(?:\2\3)?|[^\s,'"}&;]+)`;
+
 export const SECRET_PATTERN_RULES = Object.freeze({
   'private-key': {
     label: 'Private key block',
@@ -428,8 +441,10 @@ export const SECRET_PATTERN_RULES = Object.freeze({
   'password-value': {
     label: 'Password after its name',
     severity: 'critical',
-    pattern:
-      /(password|passwd|passphrase|pwd)(?:\\*["'])?[ \t]{0,16}[=:][ \t]{0,16}(?!\[REDACTED)(?:\\*"[^"\n]*"?|\\*'[^'\n]*'?|[^\s,'"}&;]+)/gi,
+    pattern: new RegExp(
+      `${PASSWORD_NAME}${PASSWORD_SEPARATOR}(?!\\[REDACTED)${PASSWORD_VALUE}`,
+      'gi',
+    ),
   },
   'password-line': {
     label: 'Password-bearing line',
