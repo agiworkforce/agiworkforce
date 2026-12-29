@@ -4498,7 +4498,7 @@
    "type": "area",
    "title": "Spreadsheet and data-analysis workspace",
    "path": "20-features/029-spreadsheet-and-data-analysis-workspace/README.md",
-   "words": 1871,
+   "words": 1910,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13958,7 +13958,7 @@
    "type": "system",
    "title": "Data model and migrations",
    "path": "40-systems/data-model-and-migrations.md",
-   "words": 5972,
+   "words": 5969,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -14518,7 +14518,7 @@
    "type": "engineering",
    "title": "Configuration",
    "path": "60-engineering/configuration.md",
-   "words": 5434,
+   "words": 5462,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

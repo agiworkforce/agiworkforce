@@ -108,13 +108,19 @@ function serveSwitches(rows: unknown[]): void {
   );
 }
 
-function run() {
+async function refusalMessage(response: Response): Promise<string> {
+  const body = (await response.json()) as { error: { code: string; message: string } };
+  expect(body.error.code).toBe('model_route_unavailable');
+  return body.error.message;
+}
+
+function run(model: string = MODEL_ID) {
   return processRequest(
     new NextRequest('https://agiworkforce.com/api/llm/v1/chat/completions', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'idempotency-key': 'kill-switch-request' },
       body: JSON.stringify({
-        model: MODEL_ID,
+        model,
         messages: [{ role: 'user', content: 'Summarize the agenda.' }],
         stream: false,
       }),
@@ -183,6 +189,9 @@ describe('chat admission under the model and provider kill switches', () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.response.status).toBe(422);
+    const message = await refusalMessage(result.response);
+    expect(message).toContain('a problem on our side, not with your request');
+    expect(message).toContain('choose Auto');
     expect(mocks.reserveManagedUsage).not.toHaveBeenCalled();
   });
 
@@ -194,6 +203,23 @@ describe('chat admission under the model and provider kill switches', () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.response.status).toBe(422);
+    const message = await refusalMessage(result.response);
+    expect(message).toContain('a problem on our side, not with your request');
+    expect(message).toContain('choose Auto');
+    expect(mocks.reserveManagedUsage).not.toHaveBeenCalled();
+  });
+
+  it('does not blame the plan when Auto has nothing left because of the switches', async () => {
+    const providers = new Set(Object.values(modelRegistry.routes).map((route) => route.provider));
+    serveSwitches([...providers].map((provider) => switchRow(`provider.${slug(provider)}`)));
+
+    const result = await run('auto');
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(await refusalMessage(result.response)).toContain(
+      'a problem on our side, not with your plan',
+    );
     expect(mocks.reserveManagedUsage).not.toHaveBeenCalled();
   });
 
