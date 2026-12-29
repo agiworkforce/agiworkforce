@@ -43,7 +43,7 @@ const SOURCES: Readonly<Record<string, string>> = {
   `,
   'app/api/owner-loaded-late/route.ts': `
     export async function GET() {
-      const { serviceDb } = await import('../../../lib/agents/service');
+      const { serviceDb } = await import('@/lib/agents/service');
       return serviceDb();
     }
   `,
