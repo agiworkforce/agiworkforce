@@ -12,8 +12,11 @@ export type { DownloadAnswer, DownloadQuestion };
 import { evaluateSiteAccess } from '../site-policy/store';
 
 export const CLICK_DOWNLOAD_WATCH_MS = 10_000;
+const NAME_RELEASE_SETTLE_MS = 500;
 
 type Listener<Args extends unknown[]> = (...args: Args) => void;
+
+type NameListener = (item: chrome.downloads.DownloadItem, suggest: () => void) => true | undefined;
 
 interface DownloadEvent<Args extends unknown[]> {
   addListener(listener: Listener<Args>): void;
@@ -23,6 +26,11 @@ interface DownloadEvent<Args extends unknown[]> {
 export interface ClickDownloadApi {
   onCreated: DownloadEvent<[chrome.downloads.DownloadItem]>;
   onChanged: DownloadEvent<[chrome.downloads.DownloadDelta]>;
+  /** Answered later: Chrome does not finish a download whose name is still open, for up to 15 seconds. */
+  onDeterminingFilename?: {
+    addListener(listener: NameListener): void;
+    removeListener(listener: NameListener): void;
+  };
   search(query: { id: number }): Promise<chrome.downloads.DownloadItem[]>;
   cancel(id: number): Promise<void>;
   pause?(id: number): Promise<void>;
@@ -146,10 +154,39 @@ export function watchClickDownloads(options: ClickDownloadWatchOptions): () => v
   const refused = new Set<number>();
   let watching = true;
 
+  // A small file is complete before a pause can stop it, so its name is held back until the download
+  // is decided: Chrome does not finish it before then.
+  const heldNames = new Map<
+    number,
+    { name?: string; release?: () => void; decide?: (name: string) => void }
+  >();
+  const onNaming: NameListener = (item, suggest) => {
+    const held = heldNames.get(item.id);
+    if (!held) return undefined;
+    held.name = item.filename;
+    held.release = suggest;
+    held.decide?.(item.filename);
+    return true;
+  };
+  const releaseName = (id: number): void => {
+    const held = heldNames.get(id);
+    heldNames.delete(id);
+    try {
+      held?.release?.();
+    } catch {
+      // Chrome stopped waiting for the name, or the download ended.
+    }
+    stopNaming();
+  };
+  const stopNaming = (): void => {
+    if (!watching && heldNames.size === 0) api.onDeterminingFilename?.removeListener(onNaming);
+  };
+
   const settle = (id: number): void => {
     const listener = open.get(id);
     if (listener) api.onChanged.removeListener(listener);
     open.delete(id);
+    if (!heldNames.get(id)?.release) releaseName(id);
   };
 
   const refuse = async (id: number, address: string): Promise<void> => {
@@ -164,6 +201,7 @@ export function watchClickDownloads(options: ClickDownloadWatchOptions): () => v
       return;
     }
     await api.cancel(id).catch(() => undefined);
+    releaseName(id);
     foreignStopped(address);
   };
 
@@ -185,6 +223,7 @@ export function watchClickDownloads(options: ClickDownloadWatchOptions): () => v
     // `blob:` address name no referrer the task's page matches, and a referrer is what a page chooses to
     // send. A file that arrives within the window and belongs to the person's own browsing is asked about
     // too: asking is the safe direction, and a block applies to every address the file touches.
+    if (api.onDeterminingFilename) heldNames.set(item.id, {});
     void options
       .ownerPageUrls()
       .catch(() => [] as ReadonlyArray<string | null | undefined>)
@@ -234,7 +273,8 @@ export function watchClickDownloads(options: ClickDownloadWatchOptions): () => v
                   () => true,
                   () => false,
                 );
-              const name = nameOf({ ...item, ...known });
+              const filename = known.filename || heldNames.get(item.id)?.name || item.filename;
+              const name = nameOf({ ...item, ...known, filename });
               const host = hostOf(known.finalUrl ?? known.url ?? item.finalUrl ?? item.url);
               // A file that had already finished cannot be paused, so it cannot be asked about: the
               // person is told it is there, unopened.
@@ -248,7 +288,19 @@ export function watchClickDownloads(options: ClickDownloadWatchOptions): () => v
               ).catch((): DownloadAnswer => 'unanswered');
               if (answer === 'allow') {
                 await api.resume?.(item.id)?.catch(() => undefined);
-              } else if (answer === 'decline') {
+                return;
+              }
+              // Chrome waits 15 seconds for a name, and a small file is there once it stops: say so.
+              if (answer === 'unanswered' && heldNames.get(item.id)?.release) {
+                releaseName(item.id);
+                await new Promise((resolve) => setTimeout(resolve, NAME_RELEASE_SETTLE_MS));
+              }
+              const [now] = await api.search({ id: item.id }).catch(() => []);
+              if (now?.state === 'complete') {
+                told(code ? 'found' : 'late', name, host);
+                return;
+              }
+              if (answer === 'decline') {
                 cancelled = true;
                 settle(item.id);
                 await api.cancel(item.id).catch(() => undefined);
@@ -292,12 +344,20 @@ export function watchClickDownloads(options: ClickDownloadWatchOptions): () => v
           } else question(item, false);
         }
         await holdIfCode(item);
+        // The name Chrome is about to save it under can show a program no address announced.
+        const decide = (name: string): void => {
+          void holdIfCode({ filename: name, mime: item.mime, finalUrl: item.finalUrl });
+          void queue.then(() => releaseName(item.id));
+        };
+        const naming = heldNames.get(item.id);
+        if (naming?.release) decide(naming.name ?? '');
+        else if (naming) naming.decide = decide;
         const [current] = await api.search({ id: item.id });
         if (current) await holdIfCode(current);
         if (current?.state !== undefined && current.state !== 'in_progress') settle(item.id);
         else if (current?.finalUrl) await judge(item.id, [current.finalUrl]);
       })
-      .catch(() => undefined);
+      .catch(() => releaseName(item.id));
   };
 
   const stop = (): void => {
@@ -305,8 +365,10 @@ export function watchClickDownloads(options: ClickDownloadWatchOptions): () => v
     watching = false;
     clearTimeout(timer);
     api.onCreated.removeListener(onCreated);
+    stopNaming();
   };
   api.onCreated.addListener(onCreated);
+  api.onDeterminingFilename?.addListener(onNaming);
   const timer = setTimeout(stop, options.windowMs ?? CLICK_DOWNLOAD_WATCH_MS);
   return stop;
 }

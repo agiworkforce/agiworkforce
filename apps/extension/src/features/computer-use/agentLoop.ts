@@ -792,6 +792,7 @@ async function executeTool(
     case 'call_site_tool': {
       if (!options.browserSiteTools || !approvedTargets?.siteToolPlan)
         throw new Error('There is no approved site-tool plan for this task.');
+      armClickDownloadWatch(tabId, options, approvedTargets);
       const result = await runOwnedOperation(options, () =>
         options.browserSiteTools!.execute(approvedTargets.siteToolPlan!),
       );
@@ -1168,6 +1169,7 @@ async function executeTool(
           options,
         );
       }
+      armClickDownloadWatch(tabId, options, approvedTargets);
       await runOwnedOperation(options, () =>
         cdp.drag(tabId, start, end, options.signal, approvedTargets),
       );
@@ -1210,6 +1212,7 @@ async function executeTool(
           options,
         );
       }
+      armClickDownloadWatch(tabId, options, approvedTargets);
       await runOwnedOperation(options, () => cdp.swipe(tabId, start, end, options.signal));
       return interactionReceipt(
         tabId,

@@ -921,13 +921,14 @@ method attribute, a card or bank field by its name (a gift-card or account-numbe
 (`/checkout/#/cart` is a checkout step) and the "Confirm" verbs. (Full access, also listed here before, was folded into Auto by D-2026-12-12-01.)
 Each is over-asking that these reverts bring back, to be returned to once a record names the action routine and a narrower
 rule is written; `reverted-loosenings.test.ts` pins them with the step-12 decision as the expected value.
-Downloads, exactly what holds (D-2026-12-09-12; nothing here was seen in a running Chrome). `download_file`: a download the
+Downloads, exactly what holds (D-2026-12-09-12; the hold of a page's download was driven in Chromium 160 on 2026-12-29, the rest
+was not seen in a running Chrome). `download_file`: a download the
 person's own words did not ask for asks first; one they asked for proceeds, wherever its redirects end, unless the person blocked
 the site where they end or the organisation explicitly denied it; a file that can run code asks anyway, and the card names the
 file and the site the file comes from, not the page's. The person's words ask for a download only in a request ("download the
 statement", "please save the report", "can you export this"): a negation ("do not download anything"), a question ("is this a safe
 download?") and an explanation ("how to export the data") do not. Every download that arrives within ten seconds of a step that can
-start one (a click, a key, a tap, a typed line break, a navigation, a reload, history, a dropdown choice, a new tab) is the task's,
+start one (a click, a key, a tap, a typed line break, a navigation, a reload, history, a dropdown choice, a new tab, a drag, a swipe, a tool the site registers) is the task's,
 whatever its referrer says (a page chooses its referrer; none, a blob address and another site's are all the task's): unless the
 click was approved as a download, or the person's words asked for it (which covers one file, not every file a page pushes), it is
 paused the moment it is seen and put to the person on one card naming the file and the site. Yes resumes it. Only the deny button is
@@ -938,7 +939,8 @@ under or its media type; for `download_file` the same card is shown when the fil
 paused. The types are a fixed list (the common executables, installers, scripts, shortcuts, help and macro files); it has not been
 checked against Chrome's own file-type list. A download from a blocked site is cancelled only while it is still coming in; one that
 had finished is never deleted, it is left where it is and the person is told so. What is not met: a click on a link known to
-download asks every time, even when the person asked for it; the question is asked after the pause, so a file that finishes first
+download asks every time, even when the person asked for it; a small file is complete before a pause, so Chrome is kept from
+finishing it by leaving its name open while the question is, which Chrome allows for 15 seconds: a file whose question took longer
 is only reported (a notice that it is there, unopened); the outcome reaches the person as a browser notice and, for `download_file`,
 in the receipt, but a click's result does not tell the model; the ten-second watch ends when the next step arms its own; a
 download the person starts themselves in another tab within the window is asked about too, and one from a blocked site is cancelled.
