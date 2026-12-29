@@ -238,8 +238,10 @@ by `electron/runtime/pathGuard.ts`. Local coding sessions are served by
 of its own, in a view apart from the hosted page. `electron/agiCode` starts that
 server, signs the view in and stops it; the app itself is another project, not in
 this repository. The setting `agiCode` is off by default and does not appear when
-the app carries no server program, which is every build today, because packaging
-is not written. To work on it, build the shell and name a server program:
+the app carries no server program. A build carries one when `AGI_CODE_ARCHIVE_DIR`
+names the folder with its archives (`docs/architecture/desktop.md`, "In a build of
+the app"); no released app does yet. To work on it, build the shell and name a
+server program:
 
 ```bash
 cd apps/desktop

@@ -342,14 +342,30 @@ Without source maps: Linux x64 on 2026-12-25, macOS arm64 on 2026-12-29.
 On the Mac Studio the server answers 1.1 seconds after its start, and its page shows about 2 seconds
 after the Code tab is pressed. After some turns the server holds about 350 MB of memory and `agi` 45 MB.
 
-The founder accepted about 130 MB more in the installer (2026-12-24), after two savings that are not
-made yet: compress the Office viewers and Asian fonts, and leave out the dictation parts, because
-Desktop has its own dictation.
+The installer grows from 129 MB to 285 MB with it (macOS arm64, 2026-12-29), and the app on disk from
+about 290 MB to 740 MB. The founder accepted about 130 MB more in the installer (2026-12-24), after two
+savings that are not made yet: compress the Office viewers and Asian fonts, and leave out the dictation
+parts, because Desktop has its own dictation. Leaving out the dictation parts saves about 15 MB of the
+installer. The fonts are compressed already, so the viewers are what is left to look at.
+
+### In a build of the app
+
+`apps/desktop/electron/agiCodeBundle.mjs` puts the server into a build that is given its archive:
+
+- `AGI_CODE_ARCHIVE_DIR` names a folder with one archive for each architecture that is built
+  (`t3-<version>-darwin-<arch>.tar.gz`, from `MAC-BUILD.md` in the AGI Code project). A missing one ends
+  the build. Without the variable the app carries no AGI Code.
+- AGI Code's own build signs its programs, because its Node needs rights that this app does not have,
+  and `signIgnore` in `electron-builder.yml` keeps the packer from signing them again.
+- Its notices, that of T3 Code and the LGPL terms included, go into the one notices file the app opens.
+- After packing, every file is compared with the archive, every program's signature is checked and the
+  server is started once. `scripts/release/verify-desktop-mac-release.sh` asks for the company's
+  signature, the hardened runtime and a timestamp on each of its programs.
 
 ### Not done
 
-- Packaging: the server in the installer, signed and notarized, with its licence notices. Until then
-  no installed app carries AGI Code, and the setting does not appear.
+- A signed and notarized app that carries the server. An unsigned one was built and used on macOS arm64
+  on 2026-12-29. No released app carries AGI Code yet, and without it the setting does not appear.
 - macOS: whether a drag area inside the view moves the window. The page under it drags nothing while
   the view is there, because buttons at the top of the view could otherwise not be pressed.
 - Windows: size, start time and memory. macOS and Windows: the acceptance run in the signed app.

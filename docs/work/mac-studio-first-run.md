@@ -89,16 +89,16 @@ Mac), `AGI` is this one. AGI Code needs Node 26.15.1 exactly.
 
 1. AGI Code itself for arm64: follow `MAC-BUILD.md` in its repository, first the unsigned archive for a
    trial. Done on 2026-12-29, unsigned: it builds, starts and works inside an unpackaged AGI Desktop.
-2. Packaging, none of it written yet:
-   - `apps/desktop/electron/bundleBinaries.mjs`: unpack the archive to `electron/dist/bin/<arch>/agi-code`, and rename its program from `t3` to `agi-code-server` (`.exe` on Windows). `agiCode/program.ts` looks for `Resources/agi-code/agi-code-server`.
-   - `apps/desktop/electron-builder.yml`, under `extraResources`: `- from: electron/dist/bin/${arch}/agi-code` with `to: agi-code`.
-   - Sign every Mach-O file under `Resources/agi-code` with our identity, hardened runtime and timestamp. AGI Code's own archive script already signs its files with its entitlements (`MAC-BUILD.md`) when it is given an identity; keep those entitlements if electron-builder signs them again. `verifyReleaseArtifact.mjs` must fail on any unsigned file there.
-   - Build Desktop with it for arm64, on this Mac only: `cd AGI && pnpm install --frozen-lockfile && cd apps/desktop && pnpm run dist:electron --mac --arm64 --publish never`. `beforePack` builds `agi` with cargo and the input helper with swiftc by itself. The app is in `apps/desktop/release/mac-arm64`.
-   - The release build is `scripts/release/build-desktop-mac-local.sh <version>`, from a clean commit, with the certificate in the login keychain and `~/.agi-release/notary.env` (mode 600). It always makes arm64 and x64, so the x64 archive of step 1 must be in place too. It publishes nothing.
-   - Check: `find "AGI Desktop.app/Contents/Resources/agi-code" -type f -exec sh -c 'file -b "$1" | grep -q Mach-O && ! codesign --verify --strict "$1" && echo "$1"' _ {} \;` prints nothing. Then `spctl -a -vv "AGI Desktop.app"` and `xcrun stapler validate "AGI Desktop.app"`.
-   - `runAsNode` stays false: `npx @electron/fuses read --app "AGI Desktop.app"`.
-   - Licence notices: AGI Code's THIRD_PARTY file, with the LGPL texts and source links, goes beside ours.
-   - `pnpm check:desktop-release-integrity && pnpm --filter @agiworkforce/desktop check:release-binary && pnpm --filter @agiworkforce/desktop check:no-devtools`
+2. Packaging is written, and seen working unsigned on macOS arm64 on 2026-12-29
+   (`docs/architecture/desktop.md`, "In a build of the app"). An unsigned app for this Mac, from `AGI/apps/desktop`:
+   `AGI_CODE_ARCHIVE_DIR=$HOME/agi-code/release-cli CSC_IDENTITY_AUTO_DISCOVERY=false pnpm run dist:electron --mac dmg:arm64 zip:arm64 --publish never --config.mac.identity=- --config.mac.hardenedRuntime=false --config.mac.notarize=false`.
+   Plain `--arm64` builds x64 too. To try a packed app, give it `HOME` and `CFFIXED_USER_HOME` of a folder of its own: without the
+   second it opens the settings of the AGI Desktop in use. Its start also makes it the app that opens sign-in links.
+   Still open:
+   - The x64 archive, and both archives signed (`MAC-BUILD.md` in the AGI Code project), with the certificate on this Mac.
+   - The release build, `scripts/release/build-desktop-mac-local.sh <version>` with `AGI_CODE_ARCHIVE_DIR`, and its own check of every signature. Then `spctl -a -vv "AGI Desktop.app"` and `xcrun stapler validate "AGI Desktop.app"`.
+   - The size: 156 MB more in the installer, and about 130 were accepted.
+   - Windows: the server as `agi-code-server.exe`, and a packer configuration for it.
 3. The same acceptance run as on Linux, on macOS and Windows. macOS, unpackaged, passes since 2026-12-29:
    43 checks with the real server and 48 with the stand-in.
    - `cd AGI/apps/desktop && pnpm build:electron && node electron/agiCode/__tests__/agi-code-acceptance.mjs --pictures /tmp/agi-code`
