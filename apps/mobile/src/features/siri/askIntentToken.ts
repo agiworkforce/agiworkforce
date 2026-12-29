@@ -26,6 +26,7 @@ import { useModelStore } from '@/src/features/model-picker/store';
 export const ASK_INTENT_KEYCHAIN_SERVICE = 'com.agiworkforce.app.ask-intent';
 export const ASK_INTENT_KEYCHAIN_KEY = 'ask_intent_token';
 const ENABLED_KEY = 'ask-from-siri-enabled-v1';
+const ENABLED_BY_KEY = 'ask-from-siri-enabled-by-v1';
 const TOKEN_ID_KEY = 'ask-from-siri-token-id-v1';
 const PENDING_REVOKE_KEY = 'ask-from-siri-pending-revoke-token-v1';
 const SIGN_OUT_REVOKE_ATTEMPTS = 3;
@@ -167,8 +168,15 @@ async function storeFreshToken(owner: OrdinaryOperationOwner): Promise<void> {
     assertOrdinaryOwnerCurrent(owner);
     storage.set(TOKEN_ID_KEY, response.tokenId);
     storage.delete(PENDING_REVOKE_KEY);
+    if (owner.account) storage.set(ENABLED_BY_KEY, owner.account.ownerId);
     storage.set(ENABLED_KEY, true);
   });
+}
+
+/** A session that ended without the sign-out here leaves its setting and token behind. */
+function enabledByAnotherAccount(owner: OrdinaryOperationOwner): boolean {
+  const enabledBy = readString(ENABLED_BY_KEY);
+  return enabledBy !== undefined && enabledBy !== owner.account?.ownerId;
 }
 
 /**
@@ -297,6 +305,10 @@ export async function settleAskIntentOnLaunch(): Promise<void> {
         storage.delete(PENDING_REVOKE_KEY);
       }
       if ((rotatedOwner && isOrdinaryOwnerCurrent(rotatedOwner)) || !isAskFromSiriEnabled()) {
+        return;
+      }
+      if (enabledByAnotherAccount(attempt)) {
+        await forgetLocalToken(() => isOrdinaryOwnerCurrent(attempt));
         return;
       }
       rotatedOwner = attempt;
