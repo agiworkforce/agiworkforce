@@ -52,6 +52,8 @@ JOBS_PAUSED="$VAR/jobs-paused"
 RESTORED_SETTINGS="$VAR/restored-settings"
 # The app's settings from before a change, until a version was well with the new ones.
 EARLIER_SETTINGS="$ETC/web.imported.env.previous"
+# Written once a version ran well here. Before that there are no settings worth going back to.
+WAS_WELL="$VAR/was-well"
 KEEP_REPLACED_DAYS=7
 POSTGRES_ID=999
 NODE_ID=1000
@@ -258,7 +260,7 @@ take_settings() { # what arrived, checked, in place of the ones here
   grep -q '^CLERK_SECRET_KEY=' "$ETC/web.imported.env.part" ||
     fail "the app's settings have no CLERK_SECRET_KEY, so nobody could sign in."
   # After several changes in a row, the ones the app last ran well with.
-  if [ -s "$ETC/web.imported.env" ] && [ ! -f "$EARLIER_SETTINGS" ]; then
+  if [ -f "$WAS_WELL" ] && [ -s "$ETC/web.imported.env" ] && [ ! -f "$EARLIER_SETTINGS" ]; then
     cp "$ETC/web.imported.env" "$EARLIER_SETTINGS"
   fi
   mv -f "$ETC/web.imported.env.part" "$ETC/web.imported.env"
@@ -629,6 +631,7 @@ bring_up() {
   fi
   compose_for "$1" up --detach --remove-orphans --wait --wait-timeout 240 && is_well "$1" || return 1
   rm -f "$EARLIER_SETTINGS"
+  : >"$WAS_WELL"
 }
 
 has_images() { # commit, and the checksum of the public settings the images must be built with
@@ -1330,7 +1333,8 @@ main() {
     secret) receive_secret "${1:-}" ;;
     setting-names) setting_names ;;
     apply-settings)
-      if [ -n "$(current)" ]; then activate "$(current)"; else say "It is used from the first update on."; fi
+      # One of several that are missing cannot be tried alone, so before the first good start none is.
+      if [ -f "$WAS_WELL" ]; then activate "$(current)"; else say "It is kept. The next update uses it: live.sh update <commit>"; fi
       ;;
     units) install_units ;;
     watch)
