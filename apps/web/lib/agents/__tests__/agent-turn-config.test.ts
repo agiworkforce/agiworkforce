@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS } from '@agiworkforce/compliance';
 import { DEFAULT_AGENT_THREAD_SETTINGS } from '@agiworkforce/cloud-contracts';
 import {
   canAccessModelForSubscriptionTier,
@@ -190,6 +191,24 @@ describe('loadAgentTurnConfig', () => {
       AGENT_CONTEXT_FILE_CHARS - 10,
       10,
     ]);
+  });
+
+  it("keeps a teammate on Auto when the builder's model is one each person turns on by name", async () => {
+    const isNamedOnly = (model: { provider: string }) =>
+      AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS.has(model.provider);
+    const models = getSelectableModels();
+    const namedOnly = models.find(isNamedOnly)!.id;
+    const ordinary = models.find((model) => !isNamedOnly(model))!.id;
+    const loadedModel = async (viewer: string, model: string) => {
+      readAgentRow.mockResolvedValue(
+        agentRow({ visibility: 'workspace', published_config: agentConfig({ model }) }, { model }),
+      );
+      const loaded = await loadAgentTurnConfig(db, viewer, AGENT_ID);
+      return loaded.ok ? loaded.turn.config.model : loaded.code;
+    };
+    expect(await loadedModel(TEAMMATE, namedOnly)).toBeNull();
+    expect(await loadedModel(TEAMMATE, ordinary)).toBe(ordinary);
+    expect(await loadedModel(OWNER, namedOnly)).toBe(namedOnly);
   });
 });
 

@@ -81,7 +81,11 @@ import {
   normalizeResearchDeliverable,
   requireBillingPlanTier,
 } from '@agiworkforce/types';
-import { DEFAULT_DATA_REGION, allowedDeveloperJurisdictions } from '@agiworkforce/compliance';
+import {
+  AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS,
+  DEFAULT_DATA_REGION,
+  allowedDeveloperJurisdictions,
+} from '@agiworkforce/compliance';
 import { ToolCallResponseArraySchema } from '@/lib/validations/tool-calls';
 import { modelSupportsResearch } from '@/features/chat/lib/research-capability-gate';
 import { offersDeepResearch } from './research-offer-decision';
@@ -4544,6 +4548,7 @@ export function workspaceFeaturesForChatRequest(
  * Puts the workspace's default model in place of Auto when the turn can run on it. A stored id
  * outlives the model and the policy: a retired one answers on its successor, and one that is not
  * live or that the policy refuses leaves the turn on Auto, or every member's Auto turn is refused.
+ * So does one from a provider each person must turn on by name: an admin's choice is not theirs.
  */
 export async function applyWorkspaceDefaultModel(
   chatRequest: Pick<ChatCompletionRequest, 'model'>,
@@ -4558,6 +4563,7 @@ export async function applyWorkspaceDefaultModel(
   const model = [defaultModelId, resolveRetiredModelSuccessor(defaultModelId)].find((id) => {
     const metadata = getModelMetadataById(id);
     if (!metadata || !isCurrentModel(metadata) || !isModelLive(metadata)) return false;
+    if (AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS.has(metadata.provider)) return false;
     return (
       !read.policy ||
       listManagedRoutesForModel(metadata.id).some(
