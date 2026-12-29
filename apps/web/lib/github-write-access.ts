@@ -41,11 +41,14 @@ export function assertRepositoryIsWritable(
   }
 }
 
-export type GitHubRepositoryAct = 'read' | 'comment' | 'review';
+export type GitHubRepositoryAct = 'read_issue' | 'read_pull_request' | 'comment' | 'review';
+
+const READING_ACTS: ReadonlySet<GitHubRepositoryAct> = new Set(['read_issue', 'read_pull_request']);
 
 /** GitHub refuses the whole token when the App lacks any one of these, so ask for nothing an act does not use. */
 const ACT_PERMISSIONS: Readonly<Record<GitHubRepositoryAct, GitHubTokenScope['permissions']>> = {
-  read: { issues: 'read' },
+  read_issue: { issues: 'read' },
+  read_pull_request: { pull_requests: 'read' },
   comment: { issues: 'write', pull_requests: 'write' },
   review: { pull_requests: 'write' },
 };
@@ -81,7 +84,7 @@ export async function resolveRepositoryToken(
   if (!first) return null;
 
   let link = first;
-  if (act !== 'read') {
+  if (!READING_ACTS.has(act)) {
     const writable = visible.find((candidate) => candidate.writableRepositories?.includes(key));
     if (!writable) {
       assertRepositoryIsWritable(first.installationId, first.writableRepositories, fullName);

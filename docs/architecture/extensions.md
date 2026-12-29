@@ -210,7 +210,8 @@ in security.md, section 1.2. In short:
 - **Leaving.** Disconnecting removes the grant, cancels its background tasks and asks the vendor to
   revoke access. The vendor is not asked while another connected app uses the same sign-in client
   (`releaseCapturedConnectorCredentials` in `apps/web/lib/connectors/oauth-access.ts`). What a Google
-  connector had returned is taken out of chats and runs too, and the daily job looks again
+  connector had returned is taken out of chats and runs too, unless the person has connected again by
+  then, and the daily job looks again
   (`apps/web/lib/connectors/google-disconnect-results.ts`); every other connector's results stay with
   the chat.
 

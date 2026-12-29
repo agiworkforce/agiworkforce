@@ -59,7 +59,11 @@ async function resolveRepository(
     );
   } catch (error) {
     if (error instanceof GitHubWriteAccessError) throw createError.forbidden(error.message);
-    const failure = describeGitHubTokenFailure(error, repo, act === 'read' ? 'read' : 'write');
+    const failure = describeGitHubTokenFailure(
+      error,
+      repo,
+      act === 'read_issue' ? 'read' : 'write',
+    );
     if (failure?.kind === 'refused') throw githubAccessRefusalError(failure.refusal);
     if (failure?.kind === 'temporary') throw gitHubTemporaryFailureError(failure.error);
     throw error;
@@ -93,7 +97,7 @@ async function handleList(request: NextRequest) {
     userId,
     query.get('owner') ?? '',
     query.get('repo') ?? '',
-    'read',
+    'read_issue',
   );
   const stateParam = query.get('state');
   const state = stateParam === 'closed' || stateParam === 'all' ? stateParam : 'open';

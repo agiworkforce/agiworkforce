@@ -45,9 +45,7 @@ vi.mock('@/lib/triggers/gmail-watch', () => ({
 
 vi.mock('@/lib/connectors/google-disconnect-results', () => ({
   CONNECTOR_RESULT_REMOVED_TEXT: 'removed',
-  checkpointMessagesWithoutResults: vi.fn(),
   connectorResultsNotice: vi.fn(),
-  messageMetadataWithoutResults: vi.fn(),
   removeDisconnectedGoogleResults: vi.fn(),
   sweepDisconnectedGoogleResults: mocks.sweepDisconnectedGoogleResults,
 }));
@@ -117,6 +115,14 @@ describe('/api/cron/renew-gmail-watches', () => {
     mocks.renewGmailWatches.mockRejectedValueOnce(new Error('provider down'));
     expect((await GET(request(`Bearer ${SECRET}`))).status).toBe(500);
     expect(mocks.sweepDisconnectedGoogleResults).toHaveBeenCalledTimes(2);
+  });
+
+  it('renews before the removal, which may use most of the time the route has', async () => {
+    mocks.renewGmailWatches.mockResolvedValueOnce({ renewed: 1, failed: 0, queued: 0 });
+    await GET(request(`Bearer ${SECRET}`));
+    expect(mocks.renewGmailWatches.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.sweepDisconnectedGoogleResults.mock.invocationCallOrder[0]!,
+    );
   });
 
   it('answers 500 without leaking the failure', async () => {

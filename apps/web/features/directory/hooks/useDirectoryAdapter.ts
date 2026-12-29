@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import {
   ConnectConflictResponseSchema,
   ConnectorErrorResponseSchema,
+  GOOGLE_CONNECTOR_DATA_NOTE,
   MANAGED_CLOUD_CONNECTORS_PATH,
   PLUGIN_CUSTOMIZE_PATH,
   PLUGIN_UPLOAD_ACKNOWLEDGED_SCAN_FIELD,
@@ -105,7 +106,10 @@ import {
   PLUGIN_REMOVE_TOGETHER_TITLE,
   PLUGIN_TURN_OFF_TOGETHER_LABEL,
   PLUGIN_TURN_OFF_TOGETHER_TITLE,
+  PLUGIN_UNINSTALL_CONFIRM_DESCRIPTION,
+  PLUGIN_UNINSTALL_CONFIRM_LABEL,
   PLUGIN_UNINSTALL_FAILED_COPY,
+  uninstallPluginConfirmTitle,
   PLUGIN_ENABLE_FAILED_COPY,
   CREATE_PLUGIN_DONE_TITLE,
   PLUGIN_AUTHORED_PATH,
@@ -247,6 +251,9 @@ import {
 } from '@/features/connectors/lib/open-connector-authorization';
 import { isDesktopHost } from '@/features/desktop-host/lib/host';
 import { downloadInWindow } from '@/features/desktop-host/lib/in-window-download';
+
+/** What the person has agreed to: nothing yet, this plugin, or it and the ones that need it. */
+type PluginRemovalAgreement = 'none' | 'plugin' | 'with-dependents';
 
 function initialSkillSection(): DirectorySection {
   return { entries: [], manage: { rows: [], loading: true } };
@@ -1441,7 +1448,7 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
   );
 
   const removePlugin = useCallback(
-    async (id: string, withDependents = false): Promise<void> => {
+    async (id: string, agreed: PluginRemovalAgreement = 'none'): Promise<void> => {
       if (findCommunityPlugin(id)) {
         await changeCommunityPlugin(id, { installed: false }, PLUGIN_UNINSTALL_FAILED_COPY);
         return;
@@ -1460,9 +1467,21 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
             ? { kind: 'installation', installationId: installation.id }
             : null;
       if (!target) throw new Error(PLUGIN_UNINSTALL_FAILED_COPY);
+      if (target.kind === 'installation' && agreed === 'none') {
+        throw new DirectoryActionConfirmation(
+          uninstallPluginConfirmTitle(record?.name ?? findUserEntry(id)?.name ?? id),
+          PLUGIN_UNINSTALL_CONFIRM_DESCRIPTION,
+          PLUGIN_UNINSTALL_CONFIRM_LABEL,
+          () => removePlugin(id, 'plugin'),
+        );
+      }
       let outcome: PluginUninstallOutcome;
       try {
-        outcome = await requestPluginUninstall(target, await getCsrfToken(), withDependents);
+        outcome = await requestPluginUninstall(
+          target,
+          await getCsrfToken(),
+          agreed === 'with-dependents',
+        );
       } catch (caught: unknown) {
         throw describeActionFailure(
           caught,
@@ -1473,9 +1492,9 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
         const names = dependentNames(outcome.dependents);
         throw new DirectoryActionConfirmation(
           PLUGIN_REMOVE_TOGETHER_TITLE,
-          `${outcome.message} Removing it together with ${names} deletes ${names} and their skills, and their connectors stop working. This cannot be undone.`,
+          `${outcome.message} Removing it together with ${names} deletes ${names} and their skills, and their connectors stop working. ${GOOGLE_CONNECTOR_DATA_NOTE} This cannot be undone.`,
           PLUGIN_REMOVE_TOGETHER_LABEL,
-          () => removePlugin(id, true),
+          () => removePlugin(id, 'with-dependents'),
         );
       }
       invalidateSkillsCatalog();
@@ -1488,6 +1507,7 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
       findWorkspacePlugin,
       changeWorkspacePlugin,
       findPluginRecord,
+      findUserEntry,
       refreshPluginInstalls,
     ],
   );

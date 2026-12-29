@@ -24,6 +24,7 @@ import {
   connectorCategoryToolName,
   connectorCredentialsPath,
   connectorDisconnectDataNote,
+  GOOGLE_CONNECTOR_DATA_NOTE,
   connectorRiskClass,
   isConnectorCategoryToolName,
   type ConnectorToolCategory,
@@ -672,10 +673,9 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
       `Disconnect ${connectorName}?`,
       [
         'This removes the connection and its saved tool permissions from your AGI Cloud account.',
-        // Only the server knows a custom connector's address, so its answer says what went.
-        ...(connection.source === 'custom'
-          ? []
-          : [connectorDisconnectDataNote(connectorName, { id: connection.connectorId })]),
+        connection.source === 'custom'
+          ? GOOGLE_CONNECTOR_DATA_NOTE
+          : connectorDisconnectDataNote(connectorName, { id: connection.connectorId }),
       ].join(' '),
       [
         { text: 'Cancel', style: 'cancel' },

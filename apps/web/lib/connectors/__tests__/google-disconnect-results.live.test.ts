@@ -30,10 +30,37 @@ afterAll(async () => {
 
 class RollBack extends Error {}
 
+interface Statement {
+  sql: string;
+  params: unknown[];
+}
+
+/** What the database was asked, and something to do right after the ended connections were listed. */
+const watched: { statements: Statement[]; afterListing: (() => Promise<void>) | null } = {
+  statements: [],
+  afterListing: null,
+};
+
 async function rolledBack(work: (db: DatabaseAdapter) => Promise<void>): Promise<void> {
+  watched.statements = [];
+  watched.afterListing = null;
   await pool!
     .transaction(async (tx) => {
       const db: DatabaseAdapter = Object.assign(Object.create(tx) as DatabaseAdapter, {
+        query: async <T>(sql: string, params: unknown[] = []): Promise<T[]> => {
+          watched.statements.push({ sql, params });
+          const rows = await tx.query<T>(sql, params);
+          const { afterListing } = watched;
+          if (afterListing && sql.includes('array_agg(ended.account_key)')) {
+            watched.afterListing = null;
+            await afterListing();
+          }
+          return rows;
+        },
+        execute: (sql: string, params: unknown[] = []): Promise<number> => {
+          watched.statements.push({ sql, params });
+          return tx.execute(sql, params);
+        },
         transaction: <T>(run: (inner: DatabaseAdapter) => Promise<T>) => run(db),
       });
       current.db = db;
@@ -162,11 +189,19 @@ async function seed(
     [randomUUID(), userId, tool.split('__')[1], JSON.stringify({ text: SECRET })],
   );
   await db.execute(
+    `insert into public.mcp_background_tasks
+       (user_id, organization_id, turn_id, tool_call_id, connector_id, tool_name, task_id, status,
+        result_text)
+     values ($1, $2::uuid, 't', 'c1', $3, 'search_threads', $4, 'completed', $5)`,
+    [userId, organizationId, tool.split('__')[1], randomUUID(), SECRET],
+  );
+  await db.execute(
     `insert into public.background_jobs
-       (user_id, queue, kind, payload, status, max_attempts)
-     values ($1, 'event-triggers', 'event-triggers.fire', $2::jsonb, 'succeeded', 3)`,
+       (user_id, organization_id, queue, kind, payload, status, max_attempts)
+     values ($1, $2::uuid, 'event-triggers', 'event-triggers.fire', $3::jsonb, 'succeeded', 3)`,
     [
       userId,
+      organizationId,
       JSON.stringify({ event: { source: 'gmail', type: 'message', data: { snippet: SECRET } } }),
     ],
   );
@@ -186,6 +221,8 @@ async function everythingStored(db: DatabaseAdapter, userId: string): Promise<st
           from public.cloud_agent_approval_checkpoints where user_id = $1),
        (select string_agg(tool_result::text, E'\\n')
           from public.mcp_app_payloads where user_id = $1),
+       (select string_agg(result_text, E'\\n')
+          from public.mcp_background_tasks where user_id = $1),
        (select string_agg(payload::text, E'\\n')
           from public.background_jobs where user_id = $1)) as stored`,
     [userId],
@@ -291,6 +328,7 @@ describe.skipIf(!live)('what a disconnected Google connector had returned', () =
         [userId],
       );
       expect(await removeDisconnectedGoogleResults(userId, 'custom-abc')).toBe('removed');
+      // The mail a Gmail trigger carried is not this server's.
       expect((await everythingStored(db, userId)).split(SECRET)).toHaveLength(2);
     });
   });
@@ -309,10 +347,22 @@ describe.skipIf(!live)('what a disconnected Google connector had returned', () =
         [organizationId, userId],
       );
       await seed(db, userId, GMAIL_TOOL, organizationId);
+      await db.execute(
+        `insert into public.organization_members (organization_id, user_id, role, status)
+         values ($1, $2, 'member', 'active') on conflict do nothing`,
+        [organizationId, userId],
+      );
       await grant(db, userId, 'gmail', { revokedMinutesAgo: 120 });
 
       expect(await removeDisconnectedGoogleResults(userId, 'gmail')).toBe('pending');
       expect(await everythingStored(db, userId)).toContain(SECRET);
+      const [held] = await db.query<{ views: number; mail: number }>(
+        `select (select count(*)::int from public.mcp_app_payloads where user_id = $1) as views,
+                (select count(*)::int from public.background_jobs
+                  where user_id = $1 and payload #>> '{event,data,snippet}' = $2) as mail`,
+        [userId, SECRET],
+      );
+      expect(held).toEqual({ views: 1, mail: 1 });
       await sweepDisconnectedGoogleResults(db);
       expect(await erasedAt(db, userId)).toBeNull();
 
@@ -348,6 +398,189 @@ describe.skipIf(!live)('what a disconnected Google connector had returned', () =
         [userId],
       );
       expect(row!.account_label).toBeNull();
+    });
+  });
+
+  it.each([
+    ['the disconnect', () => removeDisconnectedGoogleResults(userId, 'gmail')],
+    ['the daily pass', () => sweepDisconnectedGoogleResults(current.db as DatabaseAdapter)],
+  ])('stays whole when the person connects again during %s', async (_during, remove) => {
+    await rolledBack(async (db) => {
+      await grant(db, userId, 'gmail', { revokedMinutesAgo: 120 });
+      let fresh = '';
+      watched.afterListing = async () => {
+        await db.execute(
+          `update public.connector_oauth_grants
+              set revoked_at = null, access_token_enc = 'sealed' where user_id = $1`,
+          [userId],
+        );
+        await seed(db, userId);
+        fresh = await everythingStored(db, userId);
+      };
+      expect(await remove()).not.toBe('removed');
+      expect(fresh).toContain(SECRET);
+      expect(await everythingStored(db, userId)).toBe(fresh);
+      const [row] = await db.query<{ results_erased_at: string | null }>(
+        `select results_erased_at from public.connector_oauth_grants where user_id = $1`,
+        [userId],
+      );
+      expect(row!.results_erased_at).toBeNull();
+    });
+  });
+
+  it('goes from a message with a number JavaScript cannot hold, and the number stays', async () => {
+    await rolledBack(async (db) => {
+      const { messageId, runId } = await seed(db, userId);
+      await grant(db, userId, 'gmail', { revokedMinutesAgo: 0 });
+      await db.execute(
+        `update public.web_messages
+            set metadata = jsonb_set(metadata, '{tools,0,args,thread}', '9007199254740993')
+          where id = $1`,
+        [messageId],
+      );
+      await db.execute(
+        `update public.cloud_agent_approval_checkpoints
+            set messages = jsonb_set(messages, '{0,thread}', '9007199254740993') where run_id = $1`,
+        [runId],
+      );
+      expect(await removeDisconnectedGoogleResults(userId, 'gmail')).toBe('removed');
+      const stored = await everythingStored(db, userId);
+      expect(stored).not.toContain(SECRET);
+      expect(stored.split('9007199254740993')).toHaveLength(3);
+    });
+  });
+
+  it('goes with every copy of it, and what was asked and written stays', async () => {
+    await rolledBack(async (db) => {
+      const { messageId, runId } = await seed(db, userId);
+      await grant(db, userId, 'gmail', { revokedMinutesAgo: 0 });
+      const draft = { to: ['a@example.test'], body: 'Written by the person' };
+      const name = 'mcp__gmail__create_draft';
+      const page = { id: '3', name: 'web_search', status: 'completed', result: 'a page' };
+      const thought = { kind: 'reasoning', text: 'thinking' };
+      await db.execute(`update public.web_messages set metadata = $2::jsonb where id = $1`, [
+        messageId,
+        JSON.stringify({
+          model: 'm',
+          tools: [
+            {
+              id: '1',
+              name,
+              status: 'completed',
+              args: draft,
+              result: SECRET,
+              resultImage: SECRET,
+              inputRequests: { x: SECRET },
+              aFieldAddedLater: SECRET,
+            },
+            { id: '2', name: GMAIL_TOOL, status: 'running', args: {} },
+            { id: '4', name: 'search', connectorId: 'gmail', status: 'failed', result: SECRET },
+            page,
+            'not an object',
+          ],
+          agentActivity: {
+            status: 'done',
+            entries: [
+              {
+                kind: 'tool',
+                name,
+                input: draft,
+                output: SECRET,
+                sources: [SECRET],
+                error: SECRET,
+              },
+              thought,
+            ],
+          },
+        }),
+      ]);
+      const transcript = [
+        { role: 'user', content: 'hi' },
+        {
+          role: 'assistant',
+          tool_calls: [
+            { id: 'a', function: { name: GMAIL_TOOL } },
+            { id: 'b', function: { name: 'web_search' } },
+          ],
+        },
+        { role: 'tool', tool_call_id: 'a', content: SECRET, __retainedToolResultReference: 'r' },
+        { role: 'tool', tool_call_id: 'b', content: 'page' },
+      ];
+      await db.execute(
+        `update public.cloud_agent_approval_checkpoints set messages = $2::jsonb where run_id = $1`,
+        [runId, JSON.stringify(transcript)],
+      );
+
+      expect(await removeDisconnectedGoogleResults(userId, 'gmail')).toBe('removed');
+
+      const [message] = await db.query<{ metadata: unknown }>(
+        `select metadata from public.web_messages where id = $1`,
+        [messageId],
+      );
+      const result = CONNECTOR_RESULT_REMOVED_TEXT;
+      expect(message!.metadata).toEqual({
+        model: 'm',
+        tools: [
+          { id: '1', name, status: 'completed', args: draft, result },
+          { id: '2', name: GMAIL_TOOL, status: 'running', args: {} },
+          { id: '4', name: 'search', connectorId: 'gmail', status: 'failed', result },
+          page,
+          'not an object',
+        ],
+        agentActivity: { status: 'done', entries: [{ kind: 'tool', name, input: draft }, thought] },
+      });
+      const [checkpoint] = await db.query<{ messages: unknown }>(
+        `select messages from public.cloud_agent_approval_checkpoints where run_id = $1`,
+        [runId],
+      );
+      expect(checkpoint!.messages).toEqual([
+        transcript[0],
+        transcript[1],
+        { role: 'tool', tool_call_id: 'a', content: result },
+        transcript[3],
+      ]);
+    });
+  });
+
+  it('is looked for in the chats of that person only, all of them', async () => {
+    await rolledBack(async (db) => {
+      await seed(db, `${userId}-other`);
+      await seed(db, userId);
+      await db.execute(
+        `insert into public.web_conversations (user_id, title)
+         select $1, 'Empty' from generate_series(1, 450)`,
+        [userId],
+      );
+      await grant(db, userId, 'gmail', { revokedMinutesAgo: 0 });
+      const own = await db.query<{ id: string }>(
+        `select id::text as id from public.web_conversations where user_id = $1`,
+        [userId],
+      );
+      watched.statements = [];
+      expect(await removeDisconnectedGoogleResults(userId, 'gmail')).toBe('removed');
+      expect(await everythingStored(db, userId)).not.toContain(SECRET);
+
+      const looked = watched.statements
+        .filter(({ sql }) => sql.includes('count(*)') && sql.includes('from public.web_messages'))
+        .map(({ params }) => params[2] as string[]);
+      expect(looked).toHaveLength(3);
+      expect(new Set(looked.flat())).toEqual(new Set(own.map(({ id }) => id)));
+    });
+  });
+
+  it('goes first where the connection ended first', async () => {
+    await rolledBack(async (db) => {
+      const longest = `${userId}-longest`;
+      await seed(db, userId);
+      await grant(db, userId, 'gmail', { revokedMinutesAgo: 120 });
+      await seed(db, longest);
+      await grant(db, longest, 'gmail', { revokedMinutesAgo: 60_000 });
+      await sweepDisconnectedGoogleResults(db);
+      const finished = watched.statements
+        .filter(({ sql }) => sql.includes('set results_erased_at = now()'))
+        .map(({ params }) => params[0]);
+      expect(finished.indexOf(longest)).toBeLessThan(finished.indexOf(userId));
+      expect(finished).toContain(longest);
     });
   });
 });

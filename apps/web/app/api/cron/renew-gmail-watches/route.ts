@@ -17,13 +17,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   const db = getNeonDb();
-  // Each runs whatever the other does; either failing makes the run fail.
-  const [removed, watches] = [
-    await settled('removing results of disconnected connectors', () =>
-      sweepDisconnectedGoogleResults(db),
-    ),
-    await settled('renewing Gmail watches', () => renewGmailWatches(db)),
-  ];
+  // Each runs whatever the other does; either failing makes the run fail. The renewal is short and
+  // a watch that lapses loses mail, so it goes before the removal, which can use most of the time.
+  const watches = await settled('renewing Gmail watches', () => renewGmailWatches(db));
+  const removed = await settled('removing results of disconnected connectors', () =>
+    sweepDisconnectedGoogleResults(db),
+  );
   if (!removed || !watches) {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }

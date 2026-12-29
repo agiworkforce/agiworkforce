@@ -1,6 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 import { Alert } from 'react-native';
-import type { PluginDirectoryEntryWire } from '@agiworkforce/cloud-contracts';
+import {
+  GOOGLE_CONNECTOR_DATA_NOTE,
+  type PluginDirectoryEntryWire,
+} from '@agiworkforce/cloud-contracts';
 
 import { showToast } from '@/src/shared/components/Toast';
 import { confirmIrreversible } from '@/src/shared/components/cloud-screen';
@@ -105,7 +108,7 @@ export function usePluginActions({ onChanged, onFailure }: PluginActionsOptions)
     async (entry: PluginDirectoryEntryWire) => {
       const confirmed = await confirmIrreversible({
         title: `Remove ${entry.name}?`,
-        consequence: `Its skills and agents stop loading in your Cloud chats and its settings are cleared. You can install it again later.`,
+        consequence: `Its skills and agents stop loading in your Cloud chats and its settings are cleared. Connectors it added are disconnected. ${GOOGLE_CONNECTOR_DATA_NOTE} You can install the plugin again later.`,
         actionLabel: 'Remove',
       });
       if (!confirmed) return false;

@@ -493,7 +493,7 @@ export async function getUserGithubInstallations(userId: string): Promise<
 // What each declared GitHub tool does to the repository, which decides the
 // linked account's standing it needs there (github-write-access.ts).
 const GITHUB_TOOL_ACTS: ReadonlyMap<string, GitHubRepositoryAct> = new Map([
-  ['get_pull_request_diff', 'read'],
+  ['get_pull_request_diff', 'read_pull_request'],
   ['post_issue_comment', 'comment'],
   ['post_pull_request_review', 'review'],
 ]);
@@ -643,7 +643,11 @@ async function executeGithubTool(
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     logger.warn({ userId, toolName, error: msg }, '[user-connector] github tool execution failed');
-    const tokenFailure = describeGitHubTokenFailure(err, repo, act === 'read' ? 'read' : 'write');
+    const tokenFailure = describeGitHubTokenFailure(
+      err,
+      repo,
+      act === 'read_pull_request' ? 'read' : 'write',
+    );
     const shown =
       tokenFailure?.kind === 'refused'
         ? tokenFailure.refusal.message

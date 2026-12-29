@@ -864,7 +864,7 @@
           "ordinal": 3,
           "heading": "Removing a connector",
           "headingPath": "Connectors and MCP › Removing a connector",
-          "text": "Removing a connector deactivates it and clears the saved \"Always allow\" tool\npermissions at the same time, so a later reconnect starts from a clean approval\nstate. AGI asks the provider to revoke every account you connected through it,\nnot only the one AGI treated as the default, and deletes the credentials it held\nfor them."
+          "text": "Removing a connector deactivates it and clears the saved \"Always allow\" tool\npermissions at the same time, so a later reconnect starts from a clean approval\nstate. AGI asks the provider to revoke every account you connected through it,\nnot only the one AGI treated as the default, and deletes the credentials it held\nfor them.\n\nDisconnecting a Google connector also removes what it sent to your chats and\nroutine runs, and this cannot be undone. It starts when you disconnect and a\ndaily check removes anything left. Your messages and the answers stay, even\nwhere they quote a mail or a file, and so do Drive files you added to a project;\ndelete the chat or the file to remove those. Uninstalling a plugin disconnects\nthe connectors it added, with the same effect."
         },
         {
           "id": "connectors-and-mcp#4",
