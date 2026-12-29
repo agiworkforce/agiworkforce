@@ -2134,6 +2134,28 @@ describe('streamFreeChat, model routing', () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  it("passes on the name of the action an agent's step asks about, and only a valid one", async () => {
+    const ask = (tool_call_id: string, action_hash?: string) =>
+      JSON.stringify({
+        choices: [
+          {
+            delta: { x_tool_approval_request: { tool_call_id, name: 'write_file', action_hash } },
+            finish_reason: null,
+          },
+        ],
+      });
+    fetchMock.mockResolvedValueOnce(
+      makeStreamResponse([ask('call-1', 'a'.repeat(64)), ask('call-2', 'not a hash'), '[DONE]']),
+    );
+    const chunks = await collectChunks(
+      streamFreeChat(SAMPLE_MESSAGES, 'token', { model: FREE_TRIAL_MODEL }),
+    );
+    expect(chunks.filter((chunk) => chunk.type === 'approval-actions')).toEqual([
+      { type: 'approval-actions', actions: [{ toolCallId: 'call-1', actionHash: 'a'.repeat(64) }] },
+      { type: 'approval-actions', actions: [{ toolCallId: 'call-2' }] },
+    ]);
+  });
+
   it('emits the validated run handle and canonical activity event', async () => {
     const runId = '11111111-1111-4111-8111-111111111111';
     const envelope = {

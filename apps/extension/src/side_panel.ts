@@ -459,6 +459,7 @@ import {
   type SidePanelChatMessage,
   type SidePanelMessageAttachment,
   type SidePanelPageReference,
+  replyAwaitsPerson,
 } from './features/side-panel/chat-state';
 import {
   buildMicrophoneNotice,
@@ -632,6 +633,7 @@ import {
   type ContextHandoffPreviewController,
 } from './features/context-handoff';
 import {
+  type ApprovalAction,
   getManagedCloudAuthContext,
   getManagedCloudAuthContextOrThrow,
   getManagedModelAccess,
@@ -1204,6 +1206,7 @@ interface ChatChunk {
   /** The plan has no multi-step tasks, so the server answered this one in chat. */
   workWithheld?: true;
   agentEvent?: AgentEventEnvelope;
+  approvalActions?: ApprovalAction[];
   durableReplay?: true;
   cloudRun?: ManagedCloudAgentRunReference;
   generatedFiles?: GeneratedFileWire[];
@@ -1617,6 +1620,9 @@ function serializeMessageForHistory(message: ChatMessage) {
       : {}),
     ...(message.role === 'assistant' && message.cloudApprovalDecisions
       ? { cloudApprovalDecisions: message.cloudApprovalDecisions }
+      : {}),
+    ...(message.role === 'assistant' && message.cloudApprovalActions
+      ? { cloudApprovalActions: message.cloudApprovalActions }
       : {}),
     ...(message.role === 'assistant' && message.cloudApprovalError
       ? { cloudApprovalError: message.cloudApprovalError }
@@ -6727,10 +6733,15 @@ function resolveManagedToolApproval(
     return;
   }
 
-  const toolApprovals = pendingCalls.map((entry) => ({
-    tool_call_id: entry.toolCallId,
-    decision: assistant.cloudApprovalDecisions?.[entry.toolCallId] ?? ('rejected' as const),
-  }));
+  const toolApprovals = pendingCalls.map((entry) => {
+    const answer = assistant.cloudApprovalDecisions?.[entry.toolCallId] ?? ('rejected' as const);
+    const actionHash = assistant.cloudApprovalActions?.[entry.toolCallId];
+    return {
+      tool_call_id: entry.toolCallId,
+      decision: answer,
+      ...(answer === 'approved' && actionHash ? { action_hash: actionHash } : {}),
+    };
+  });
   const guidance = pendingCalls
     .flatMap((entry) => {
       const draft = approvalGuidanceDrafts.get(entry.toolCallId)?.trim();
@@ -9597,6 +9608,8 @@ function settleEndedReplyActivity(turn: ChatMessage): void {
   if (!activity || isAgentActivityTerminal(activity.status)) return;
   const stoppedByUser =
     turn.stopping === true || turn.stoppedByUser === true || stoppingStreamId === turn.id;
+  // The stream ends when AGI Cloud asks for an approval or an answer; the turn goes on from the card.
+  if (!stoppedByUser && !turn.error && replyAwaitsPerson(turn)) return;
   applyCanonicalAgentEvent(_ctx.messages, turn.id, {
     schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
     sessionId: activity.sessionId,
@@ -21240,6 +21253,19 @@ chrome.runtime.onMessage.addListener((msg: unknown) => {
     )
       saveMessages();
     else saveStreamCheckpoint();
+  }
+
+  if (chunk.approvalActions) {
+    const asked = _ctx.messages.find((message) => message.id === chunk.id);
+    if (asked) {
+      const actions = { ...asked.cloudApprovalActions };
+      for (const { toolCallId, actionHash } of chunk.approvalActions) {
+        if (actionHash) actions[toolCallId] = actionHash;
+        else delete actions[toolCallId];
+      }
+      asked.cloudApprovalActions = actions;
+      saveStreamCheckpoint();
+    }
   }
 
   if (chunk.agentEvent) {

@@ -10001,6 +10001,12 @@ async function handleChatMessage(
               agentEvent: chunk.envelope,
               ...(chunk.durableReplay ? { durableReplay: true } : {}),
             }),
+          onApprovalActions: (approvalActions) =>
+            publishManagedChatChunk(streamKey, activeStream, id, {
+              text: '',
+              done: false,
+              approvalActions,
+            }),
           onGeneratedFiles: (chunk) =>
             publishManagedChatChunk(streamKey, activeStream, id, {
               text: '',
@@ -10520,6 +10526,12 @@ async function resumeOwnedManagedRun(
               agentEvent,
               durableReplay: true,
             }),
+          onApprovalActions: (approvalActions) =>
+            publishManagedChatChunk(streamKey, activeStream, id, {
+              text: '',
+              done: false,
+              approvalActions,
+            }),
           onRunReference: (cloudRun) => {
             if (activeChatStreams.get(streamKey) !== activeStream) return;
             activeStream.cloudRun = { ...cloudRun };
@@ -10579,6 +10591,12 @@ async function resumeOwnedManagedRun(
                 done: false,
                 agentEvent: chunk.envelope,
                 ...(chunk.durableReplay ? { durableReplay: true } : {}),
+              }),
+            onApprovalActions: (approvalActions) =>
+              publishManagedChatChunk(streamKey, activeStream, id, {
+                text: '',
+                done: false,
+                approvalActions,
               }),
             onRunReference: (cloudRun) => {
               if (activeChatStreams.get(streamKey) !== activeStream) return;
@@ -10863,6 +10881,12 @@ async function handleResolveChatApproval(
           done: false,
           agentEvent: chunk.envelope,
           ...(chunk.durableReplay ? { durableReplay: true } : {}),
+        }),
+      onApprovalActions: (approvalActions) =>
+        publishManagedChatChunk(streamKey, activeStream, id, {
+          text: '',
+          done: false,
+          approvalActions,
         }),
       onGeneratedFiles: (chunk) =>
         publishManagedChatChunk(streamKey, activeStream, id, {
