@@ -69,7 +69,7 @@ vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
 
 import { CreditService } from '@/lib/services/credit-service';
 import type { AutoRoutingRequest } from '@agiworkforce/routing';
-import type { ModelAccessPolicy } from '@agiworkforce/types';
+import type { ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
 import { buildWebCloudAutoRoutingRequest } from '@/lib/server/managed-cloud-routing/routing-request';
 import { describeAutoRefusal } from './auto-refusal';
 import { processRequest, withProprietaryShareSpent } from './request-processor';

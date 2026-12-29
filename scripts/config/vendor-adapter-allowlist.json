@@ -102,6 +102,16 @@
           "path": "services/signaling-server/__tests__/fixtures/db-timeout-check.ts",
           "owner": false,
           "reason": "independently verifies the actual database driver through disposable PostgreSQL and transaction-pooled PgBouncer, including transport timeouts and pool cleanup; importing the service's configured client would initialize it before the local fixture is ready."
+        },
+        {
+          "path": "packages/platform/data-layer/src/__tests__/environment-isolation.test.ts",
+          "owner": false,
+          "reason": "asks the driver which host it will use for an address, so the isolation rule is checked against the driver and not against its own reading; it opens no connection."
+        },
+        {
+          "path": "services/signaling-server/__tests__/database-isolation.test.ts",
+          "owner": false,
+          "reason": "asks the driver which host it will use for an address, for the same reason as the data-layer test beside it; it opens no connection."
         }
       ]
     }

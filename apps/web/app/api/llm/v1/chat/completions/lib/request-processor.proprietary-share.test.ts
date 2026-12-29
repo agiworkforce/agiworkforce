@@ -1,12 +1,8 @@
 import { modelRegistry } from '@agiworkforce/model-registry';
 import { resolveAutoRoute, type RoutingTaskType } from '@agiworkforce/routing';
-import {
-  getMinimumRequiredTier,
-  getModelMetadataById,
-  isFlagshipModel,
-  type ModelAccessPolicy,
-} from '@agiworkforce/types';
+import { getMinimumRequiredTier, getModelMetadataById, isFlagshipModel } from '@agiworkforce/types';
 import { describe, expect, it, vi } from 'vitest';
+import type { ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
 
 type LoggerModule = typeof import('@/lib/logger');
 
@@ -21,7 +17,8 @@ import { buildWebCloudAutoRoutingRequest } from '@/lib/server/managed-cloud-rout
 const TASKS = Object.keys(modelRegistry.policies.auto.tasks) as RoutingTaskType[];
 const PAID_TIERS = ['premium', 'max', 'ultra', 'team'] as const;
 
-const policyBlocking = (provider: string): ModelAccessPolicy => ({
+type Developer = ModelAccessPolicy['blockedProviders'][number];
+const policyBlocking = (provider: Developer): ModelAccessPolicy => ({
   allowedProviders: [],
   blockedProviders: [provider],
   allowedModels: [],
@@ -73,7 +70,7 @@ describe('Auto past the proprietary share', () => {
   it.each(PAID_TIERS)(
     'on %s still answers when the workspace blocks the developer of the first everyday model',
     (tier) => {
-      const answerOf = (blocked: string | null, taskType: RoutingTaskType) =>
+      const answerOf = (blocked: Developer | null, taskType: RoutingTaskType) =>
         resolveAutoRoute({
           ...withProprietaryShareSpent(
             true,
