@@ -17,7 +17,11 @@ export const SECRET_PATTERNS = [
   { rule: 'github-fine-grained-token', re: /\bgithub_pat_[A-Za-z0-9_]{50,}/g },
   { rule: 'slack-token', re: /\bxox[baprs]-[A-Za-z0-9-]{12,}/g },
   { rule: 'npm-token', re: /\bnpm_[A-Za-z0-9]{36}\b/g },
-  { rule: 'private-key-block', re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----/g },
+  // Node carries the marks of a key with nothing between them, to write keys with.
+  {
+    rule: 'private-key-block',
+    re: /-----BEGIN ((?:RSA |EC |DSA |OPENSSH )?)PRIVATE KEY-----(?!\s*-----END \1PRIVATE KEY-----)/g,
+  },
 ];
 
 /**

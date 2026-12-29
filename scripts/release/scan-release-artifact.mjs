@@ -28,8 +28,11 @@ function readAllowlist() {
       if (typeof entry.value !== 'string' || typeof entry.why !== 'string' || entry.why === '') {
         throw new Error('every allowlist entry states the literal value and why it is public');
       }
+      if (entry.in !== undefined && (typeof entry.in !== 'string' || entry.in === '')) {
+        throw new Error('an allowlist entry for one file names a part of its path');
+      }
     }
-    return parsed.allowed.map((entry) => entry.value);
+    return parsed.allowed;
   } catch (error) {
     if (error.code === 'ENOENT') return [];
     throw error;
@@ -80,13 +83,22 @@ function scanLargeFile(file, allowlist) {
   });
 }
 
+/** An entry with `in` counts only for files whose path holds that part. */
+function allowedIn(file, allowlist) {
+  const name = file.split(path.sep).join('/');
+  return allowlist
+    .filter((entry) => entry.in === undefined || name.includes(entry.in))
+    .map((entry) => entry.value);
+}
+
 export function scanArtifact(root, allowlist) {
   const findings = [];
   for (const file of collectFiles(root)) {
+    const allowed = allowedIn(file, allowlist);
     findings.push(
       ...(statSync(file).size > WHOLE_FILE_LIMIT
-        ? scanLargeFile(file, allowlist)
-        : scanText(readableText(readFileSync(file)), file, allowlist)),
+        ? scanLargeFile(file, allowed)
+        : scanText(readableText(readFileSync(file)), file, allowed)),
     );
   }
   return findings;

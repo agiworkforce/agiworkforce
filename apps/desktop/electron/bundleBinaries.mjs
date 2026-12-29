@@ -1,9 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, mkdirSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import console from 'node:console';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { Arch } from 'electron-builder';
+import { AGI_CODE_ARCHIVE_ENV, agiCodeNotices, stageAgiCode } from './agiCodeBundle.mjs';
+import { NOTICES_FILE_NAME } from './openSourceNotices.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.join(__dirname, '..', '..', '..');
@@ -76,6 +79,13 @@ function bundleSwiftHelpers(target, staging) {
   }
 }
 
+/** One file for the whole app, since that is the one its menu opens. */
+function bundleNotices(staging, carriesAgiCode) {
+  const own = readFileSync(path.join(__dirname, 'dist', NOTICES_FILE_NAME), 'utf8').trimEnd();
+  const parts = carriesAgiCode ? [own, agiCodeNotices(staging)] : [`${own}\n`];
+  writeFileSync(path.join(staging, NOTICES_FILE_NAME), parts.join('\n\n\n'), 'utf8');
+}
+
 export default async function bundleBinaries(context) {
   const arch = Arch[context.arch];
   const target = TARGETS[context.electronPlatformName]?.[arch];
@@ -86,4 +96,9 @@ export default async function bundleBinaries(context) {
   mkdirSync(staging, { recursive: true });
   bundleCli(target.rust, staging);
   bundleSwiftHelpers(target.swift, staging);
+  const carriesAgiCode = stageAgiCode(arch, staging);
+  if (!carriesAgiCode) {
+    console.log(`  this build carries no AGI Code, because ${AGI_CODE_ARCHIVE_ENV} is not set`);
+  }
+  bundleNotices(staging, carriesAgiCode);
 }

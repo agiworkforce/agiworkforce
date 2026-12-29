@@ -26,6 +26,32 @@ if [ "${#zips[@]}" -ne 2 ]; then
   exit 1
 fi
 
+# AGI Code's build signs its own programs and electron-builder leaves them as
+# they are, so each one is looked at here by itself.
+verify_agi_code() {
+  local folder="$1" expected_arch="$2" checked=0 file signature
+  if [ ! -x "${folder}/agi-code-server" ]; then
+    echo "ERROR: ${folder} does not carry the AGI Code server" >&2
+    exit 1
+  fi
+  while IFS= read -r -d '' file; do
+    file -b "$file" | grep -q '^Mach-O' || continue
+    codesign --verify --strict "$file"
+    signature=$(codesign -d --verbose=4 "$file" 2>&1)
+    if ! grep -qF 'TeamIdentifier=D2PR62RLT4' <<<"$signature" ||
+      ! grep -qE 'flags=.*runtime' <<<"$signature" || ! grep -q '^Timestamp=' <<<"$signature"; then
+      echo "ERROR: ${file} is not signed for release by AGI AUTOMATION LLC" >&2
+      exit 1
+    fi
+    if ! lipo -archs "$file" | tr ' ' '\n' | grep -qx "$expected_arch"; then
+      echo "ERROR: ${file} is $(lipo -archs "$file"), expected ${expected_arch}" >&2
+      exit 1
+    fi
+    checked=$((checked + 1))
+  done < <(find "$folder" -type f -print0)
+  echo "AGI Code: ${checked} signed programs for ${expected_arch}"
+}
+
 verify_app() {
   local app_path="$1" expected_arch="$2"
   local plist="${app_path}/Contents/Info.plist"
@@ -82,6 +108,8 @@ verify_app() {
   cli_signature=$(codesign -d --verbose=4 "$cli" 2>&1)
   printf '%s\n' "$cli_signature" | grep -F 'TeamIdentifier=D2PR62RLT4'
   printf '%s\n' "$cli_signature" | grep -E 'flags=.*runtime'
+  local agi_code="${app_path}/Contents/Resources/agi-code"
+  if [ -d "$agi_code" ]; then verify_agi_code "$agi_code" "$expected_arch"; fi
   xcrun stapler validate "$app_path" || {
     xcrun stapler staple "$app_path"
     xcrun stapler validate "$app_path"
@@ -90,6 +118,12 @@ verify_app() {
 
 verify_app "$out/mac/AGI Desktop.app" x86_64
 verify_app "$out/mac-arm64/AGI Desktop.app" arm64
+
+carries_agi_code() { [ -d "$out/$1/AGI Desktop.app/Contents/Resources/agi-code" ] && echo yes || echo no; }
+if [ "$(carries_agi_code mac)" != "$(carries_agi_code mac-arm64)" ]; then
+  echo "ERROR: only one of the two apps carries AGI Code" >&2
+  exit 1
+fi
 
 for dmg in "${dmgs[@]}"; do
   [ -s "$dmg" ] || { echo "ERROR: empty artifact $dmg" >&2; exit 1; }

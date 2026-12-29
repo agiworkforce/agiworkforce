@@ -36,8 +36,15 @@ extraResources:
     to: agi-quick-write
   - from: electron/dist/bin/${arch}/agi
     to: agi-cli/agi
-  - from: electron/dist/THIRD_PARTY_NOTICES.txt
+  - from: electron/dist/bin/${arch}/THIRD_PARTY_NOTICES.txt
     to: THIRD_PARTY_NOTICES.txt
+  # The AGI Code server, in a build that was given its archive (agiCodeBundle.mjs).
+  # The packer skips a node_modules folder right under a source, so that one is
+  # named by itself.
+  - from: electron/dist/bin/${arch}/agi-code
+    to: agi-code
+  - from: electron/dist/bin/${arch}/agi-code/node_modules
+    to: agi-code/node_modules
 
 beforePack: ./electron/bundleBinaries.mjs
 afterPack: ./electron/verifyReleaseArtifact.mjs
@@ -89,6 +96,9 @@ mac:
   gatekeeperAssess: false
   entitlements: electron/entitlements.mac.plist
   entitlementsInherit: electron/entitlements.mac.plist
+  # AGI Code's build signs its own programs, with the rights its Node needs and
+  # this app does not have. Signing them again here would take those away.
+  signIgnore: /Contents/Resources/agi-code/
   extendInfo:
     NSMicrophoneUsageDescription: >-
       AGI uses your microphone to accept voice commands and transcribe speech

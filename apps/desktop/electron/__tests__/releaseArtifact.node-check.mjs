@@ -5,6 +5,7 @@ import path from 'node:path';
 import process from 'node:process';
 import test from 'node:test';
 import { URL } from 'node:url';
+import { Arch } from 'electron-builder';
 import verifyReleaseArtifact from '../verifyReleaseArtifact.mjs';
 
 const isMac = process.platform === 'darwin';
@@ -25,6 +26,8 @@ function ownedMacBundle(root, icon) {
 function verifyOwnedArtifact(root, platform) {
   return verifyReleaseArtifact({
     electronPlatformName: platform,
+    // No build stages anything for this one, so the check of AGI Code has nothing to compare.
+    arch: Arch.universal,
     appOutDir: root,
     packager: { appInfo: { productFilename: 'Owned' } },
   });

@@ -9,6 +9,9 @@
 # Notarization credentials come from AGI_RELEASE_ENV_FILE (default
 # ~/.agi-release/notary.env), which sets APPLE_API_KEY (path to the .p8),
 # APPLE_API_KEY_ID and APPLE_API_ISSUER. Keep that file outside the repository.
+#
+# AGI_CODE_ARCHIVE_DIR, when set, names a folder with the signed AGI Code
+# archives for arm64 and x64, and the apps then carry the AGI Code window.
 set -euo pipefail
 
 if [ "$#" -ne 1 ]; then

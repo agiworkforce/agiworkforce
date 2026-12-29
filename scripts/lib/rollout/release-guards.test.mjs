@@ -94,6 +94,29 @@ test('an allowlisted public literal is not a finding', () => {
   assert.deepEqual(scanText(key, 'a.js', [key]), []);
 });
 
+test('the empty marks of a key pass, and a key between them does not', () => {
+  for (const kind of ['', 'RSA ', 'EC ']) {
+    const [begin, end] = [`-----BEGIN ${kind}PRIVATE KEY-----`, `-----END ${kind}PRIVATE KEY-----`];
+    assert.deepEqual(scanText(`${begin}\n${end}`, 'node'), []);
+    for (const key of [`${begin}\nMIIEvQ\n${end}`, `${begin}MIIEvQ`, `${begin}\n`, begin]) {
+      assert.equal(scanText(key, 'node')[0]?.rule, 'private-key-block');
+    }
+  }
+});
+
+test('a literal allowed in one file is still a finding in every other', () => {
+  const root = fixtureDir();
+  const literal = 'http://localhost:5173';
+  for (const name of ['editor-a1.js', 'shell.js']) {
+    writeFileSync(path.join(root, name), `placeholder:"${literal}"`);
+  }
+  const findings = scanArtifact(root, [{ value: literal, in: '/editor-', why: 'example text' }]);
+  assert.deepEqual(
+    findings.map(({ file }) => path.basename(file)),
+    ['shell.js'],
+  );
+});
+
 test('a secret inside a binary is found through its printable strings', () => {
   const secret = `ghp_${'c'.repeat(36)}`;
   const binary = Buffer.concat([
@@ -115,7 +138,7 @@ test('the scan walks a built bundle and fails on what it finds there', () => {
   assert.equal(findings.length, 1);
   assert.equal(findings[0].rule, 'aws-access-key-id');
   assert.deepEqual(
-    scanArtifact(root, ['AKIAIOSFODNN7EXAMPLE']),
+    scanArtifact(root, [{ value: 'AKIAIOSFODNN7EXAMPLE', why: 'the example of the AWS docs' }]),
     [],
     'an allowlisted value clears the whole bundle scan',
   );
