@@ -588,8 +588,8 @@ Summarised; each line names its owner.
   one-click post `[code: apps/web/app/api/email/unsubscribe/route.test.ts:49,85]`; all product mail
   is transactional and one address at a time `[code: apps/web/app/subprocessors/page.tsx:163]`.
 - **Gaps:** no marketing sender, so footer, address and opt-out are untested; the D-2026-12-02-21
-  price-change mail needs a sender that reaches every subscriber, which the bulk primitive cannot do
-  without a caller `[code: docs/runbooks/personal-data-breach.md:233-237]`.
+  price-change mail needs a sender that reaches every subscriber; `pnpm notify:affected` mails a list
+  for a security incident only `[code: docs/runbooks/personal-data-breach.md, section 5]`.
 - **Evidence needed:** a test send with opt-out honoured end to end before the first campaign.
 - **Priority:** P1, and before any repricing, for the subscriber notice sender; P2 for marketing.
   **Status:** potentially applicable; gap identified.

@@ -107,11 +107,12 @@ per-document revision dates in `POLICY_LAST_UPDATED`, canonical routes in
    through the Resend wrappers in `apps/web/lib/support/handoff/resend-client.ts`
    and `apps/web/lib/services/notification-email-service.ts`. The wrappers call
    the Resend HTTP API over plain `fetch` with no email package, so a
-   dependency grep never found the mail path. `sendBulkTransactionalEmail` can
-   mail an arbitrary list and is tested, but no operator tool calls it and no
-   notice has been sent that way. The claim fails for the narrower true reason:
-   there is no broadcast tool or exercised procedure that reaches a set of
-   customers. Notice is the policy page plus `/changelog`. The original wording
+   dependency grep never found the mail path. `pnpm notify:affected` can
+   mail a list of people about a security incident
+   (`docs/runbooks/personal-data-breach.md`, section 5), but no notice has been
+   sent that way and it has not been drilled. The claim fails for the narrower true
+   reason: there is no exercised procedure that reaches a set of customers, and
+   nothing announces a policy change by mail. Notice is the policy page plus `/changelog`. The original wording
    was corrected on 2026-08-14 and is banned from every published page by
    `apps/web/app/__tests__/legal-policy-set.test.ts`.
 4. **Do not claim a certification.** There is no SOC 2 report, ISO 27001

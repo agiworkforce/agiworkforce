@@ -125,7 +125,7 @@ describe('legal policy set, prohibited claims', () => {
   const EMAILED_NOTICE =
     /\bby e-?mail at the address on the account\b|\bnotif(?:y|ies|ied)\b[^.]*\bby e-?mail\b|\bwe will e-?mail\b/i;
   const EMAILED_NOTICE_WHY =
-    'No operator procedure emails a set of affected customers (docs/runbooks/personal-data-breach.md, "do not promise an affected person an email"), so an incident or breach notice is promised in product and at a dated public address, never by email.';
+    'The command that emails affected people has never been drilled with real mail (docs/runbooks/personal-data-breach.md, "do not promise an affected person an email"), so an incident or breach notice is promised in product and at a dated public address, never by email.';
 
   const BANNED: { pattern: RegExp; why: string; files: string[] }[] = [
     {
@@ -144,7 +144,7 @@ describe('legal policy set, prohibited claims', () => {
     },
     {
       pattern: /announced via email|notify customers[^.]*30 days in advance/i,
-      why: 'No mailing path can reach an arbitrary list of customers, so a promise of emailed notice cannot be performed. (The product CAN send support-escalation and scheduled-task email, see the Resend guard below, but neither can do a broadcast.)',
+      why: 'No mailing path announces a policy change to every customer, so a promise of emailed notice cannot be performed. (The product CAN send support-escalation and scheduled-task email, see the Resend guard below, but neither can do a broadcast.)',
       files: ['privacy/page.tsx', 'terms/page.tsx', 'subprocessors/page.tsx', 'dpa/page.tsx'],
     },
     {
@@ -223,7 +223,7 @@ describe('legal policy set, prohibited claims', () => {
     expect(EMAILED_NOTICE.test(status), EMAILED_NOTICE_WHY).toBe(false);
     for (const copy of [status, privacy, india]) {
       expect(copy).toMatch(/an in-product message and at a dated public address/);
-      expect(copy).toMatch(/a person sends it by hand/);
+      expect(copy).toMatch(/we do not promise that email reaches you/i);
       expect(copy).toMatch(
         /Neither that in-product notice nor that public page exists as a built feature/,
       );

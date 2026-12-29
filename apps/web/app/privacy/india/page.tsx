@@ -483,13 +483,13 @@ export default function IndiaDpdpNoticePage() {
             <PageLink href={CANONICAL_POLICY_ROUTES.security}>/security</PageLink>. The internal
             procedure for a breach (who declares it, what goes in the Board notification, and what
             you would receive) is written down and runs against a 72-hour clock. It has not yet been
-            rehearsed. The product sends email to one account at a time, and no procedure for
-            emailing a set of affected users has been built or exercised, so a user-facing breach
-            notice would be delivered as an in-product message and at a dated public address rather
-            than by email, with direct email only where we hold your address and a person sends it
-            by hand. Neither that in-product notice nor that public page exists as a built feature
-            today; they would be put up during the incident. We would rather tell you that now than
-            discover it during an incident.
+            rehearsed. The product sends email to one account at a time. For an incident, our staff
+            also have a tool that emails every person on a list, which has not been used in an
+            incident or practised with real mail. So we do not promise that email reaches you: you
+            would find the notice as an in-product message and at a dated public address, with
+            direct email where we hold your address. Neither that in-product notice nor that public
+            page exists as a built feature today; they would be put up during the incident. We would
+            rather tell you that now than discover it during an incident.
           </p>
         </Clause>
 
