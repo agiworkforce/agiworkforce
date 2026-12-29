@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-26
+Last updated: 2026-12-29
 
 Until 2026-09-18 the only rollback in this repository was a step inside the job
 that deployed, and that step still exists. It fires on `failure()` of the same
@@ -145,12 +145,20 @@ column that 0511 adds whenever a chat is archived, starred, moved or given anoth
 indexes for the support desk; each holds new rows of its table (`feedback`, `support_handoff_sessions`) while
 it builds. 0510 closes a read of the support access records to suspended owners and admins and may come at any time.
 
-These migrations were practised on 2026-12-29 on PostgreSQL 17 with 1.1 GB of made-up data and six writers going
-on: 0487 to 0511 took 6 seconds together, 0494 the longest with 3, and no request waited longer than 0.8 seconds.
-The release that production serves then ran its database tests on the migrated copy. Only the rules of 0488 show
-in it: a finished call is charged what the period has left instead of only its hold, and a payment dispute opened
-in between takes back the plan's credits and not the bought ones. Neither touches Free. The time between the
-migration and the promotion is therefore safe, and still best kept short.
+Migrations 0512 to 0518 come before their code. 0515 is the hard one: without it every Free answer that is
+metered is refused. Without 0512 the sync of chats and the stream of the audit trail ask for a function that does
+not exist. Without 0514 the payer of a Team and an administrator who revoked an access cannot be erased, as today.
+Without 0518 disconnecting a Google account fails and the account stays connected. 0513 builds its index while the
+table takes writes. 0516 and 0517 replace functions only and may come at any time. After 0512 the first run of the
+audit stream sends the newest events of a workspace a second time; receivers tell them apart by their id.
+
+These migrations were practised on 2026-12-29 on PostgreSQL 17 with 1.2 GB of made-up data and six writers going
+on: 0487 to 0518 took 4.7 seconds together and no request waited longer than 0.1 seconds. They also pass for an
+owner without superuser rights, as the hosted database has. The release that production serves then ran its database
+tests on the copy at 0511. Only the rules of 0488 show in it: a finished call is charged what the period has left
+instead of only its hold, and a payment dispute opened in between takes back the plan's credits and not the bought
+ones. Neither touches Free. The time between the migration and the promotion is therefore safe, and still best kept
+short.
 
 Nothing refuses a deploy made in the wrong order. `pnpm check:migration-dependencies` fails in the
 repository, but an entry in its allowlist passes it, and a deploy by hand with the Vercel CLI runs

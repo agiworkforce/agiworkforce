@@ -17,6 +17,8 @@ export const ACCOUNT_SECURITY_HANDOFF_VERIFICATION_PATH =
   '/api/account-security/handoff/verification';
 export const ACCOUNT_SECURITY_HANDOFF_COMPLETION_PATH = '/api/account-security/handoff/completion';
 
+export const ACCOUNT_COMPROMISE_PATH = '/api/settings/security/compromise';
+
 export const ACCOUNT_SECURITY_VERIFY_PAGE_PATH = '/login/verify';
 export const ACCOUNT_SECURITY_UNDO_PAGE_PATH = '/login/not-me';
 export const ACCOUNT_SECURITY_SETTINGS_PATH = '/settings?section=security';
@@ -36,6 +38,23 @@ export function accountSecurityHandoffPageHref(handoff: string): string {
 export function accountSecurityUndoPageHref(token: string): string {
   return `${ACCOUNT_SECURITY_UNDO_PAGE_PATH}#${encodeURIComponent(token)}`;
 }
+
+/** An open answer to a possible takeover of the account, or none. */
+export const openAccountCompromiseSchema = z.object({
+  response: z
+    .object({ responseId: z.string().min(1), openedAt: z.string(), supportPath: z.string() })
+    .nullable(),
+});
+export type OpenAccountCompromise = NonNullable<
+  z.infer<typeof openAccountCompromiseSchema>['response']
+>;
+
+export const resolveAccountCompromiseBodySchema = z.object({
+  responseId: z.string().trim().min(1),
+});
+
+/** What still has to happen before the answer can be closed. */
+export const outstandingAccountCompromiseSchema = z.object({ outstanding: z.array(z.string()) });
 
 export const SESSION_TIMEOUT_OFF = 0;
 export const SESSION_TIMEOUT_OFF_KEY = 'session_timeout_off';

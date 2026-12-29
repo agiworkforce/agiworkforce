@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { useConfirmAction } from '@agiworkforce/ui';
+import {
+  ACCOUNT_COMPROMISE_PATH,
+  openAccountCompromiseSchema,
+  outstandingAccountCompromiseSchema,
+  type OpenAccountCompromise,
+} from '@agiworkforce/cloud-contracts/account-security';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { createRequestAuthority } from '@/lib/identity/request-authority';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
@@ -11,18 +17,9 @@ import { useStepUp } from '@features/settings/hooks/useStepUp';
 import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { toUserMessage } from '@/lib/user-error-message';
 
-const ENDPOINT = '/api/settings/security/compromise';
 const CLOSE_FAILED = 'This notice could not be closed. Try again.';
 const OUTSTANDING_STATUS = 409;
 
-const openSchema = z.object({
-  response: z
-    .object({ responseId: z.string().min(1), openedAt: z.string(), supportPath: z.string() })
-    .nullable(),
-});
-type OpenResponse = NonNullable<z.infer<typeof openSchema>['response']>;
-
-const outstandingSchema = z.object({ outstanding: z.array(z.string()) });
 const errorSchema = z.object({ error: z.object({ message: z.string().min(1) }) });
 
 const OUTSTANDING_MESSAGE: Record<string, string> = {
@@ -32,7 +29,7 @@ const OUTSTANDING_MESSAGE: Record<string, string> = {
 
 function refusalMessage(status: number, body: unknown): string {
   if (status === OUTSTANDING_STATUS) {
-    const parsed = outstandingSchema.safeParse(body);
+    const parsed = outstandingAccountCompromiseSchema.safeParse(body);
     const step = parsed.success ? parsed.data.outstanding[0] : undefined;
     return (step && OUTSTANDING_MESSAGE[step]) ?? CLOSE_FAILED;
   }
@@ -52,7 +49,7 @@ export function OpenTakeoverNotice() {
   const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
   const { withStepUp, dialog: stepUpDialog } = useStepUp();
   const captureSession = useSessionSnapshot();
-  const [open, setOpen] = useState<OpenResponse | null>(null);
+  const [open, setOpen] = useState<OpenAccountCompromise | null>(null);
   const [readFailed, setReadFailed] = useState(false);
   const [closing, setClosing] = useState(false);
   const [closed, setClosed] = useState(false);
@@ -64,9 +61,12 @@ export function OpenTakeoverNotice() {
     const controller = new AbortController();
     void (async () => {
       try {
-        const response = await fetch(ENDPOINT, { cache: 'no-store', signal: controller.signal });
+        const response = await fetch(ACCOUNT_COMPROMISE_PATH, {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
         if (!response.ok) throw new Error('The security notice could not be read.');
-        const { response: found } = openSchema.parse(await response.json());
+        const { response: found } = openAccountCompromiseSchema.parse(await response.json());
         if (!controller.signal.aborted) setOpen(found);
       } catch {
         if (!controller.signal.aborted) setReadFailed(true);
@@ -91,7 +91,7 @@ export function OpenTakeoverNotice() {
       try {
         const response = await withStepUp(
           async (stepUpHeaders) =>
-            fetch(ENDPOINT, {
+            fetch(ACCOUNT_COMPROMISE_PATH, {
               method: 'PATCH',
               headers: {
                 'content-type': 'application/json',

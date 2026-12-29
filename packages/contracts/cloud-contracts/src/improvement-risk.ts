@@ -70,7 +70,7 @@ const SENSITIVE_WORDS = new RegExp(
     signing signed hmac e2ee vault ssh pair pairing devices? emails?
     security secure safe safety sensitive guarded escape cors csp egress firewall proxy ipc iframe
     embed(s|ded)? artifact-(preview|thumbnail) deep-?links? sandbox(es|ing|ed)? isolation leaks?
-    trust(ed)? polic(y|ies) guards? guardrails? gates? boundar(y|ies) hitl approvals? approve abuse
+    takeovers? compromised? trust(ed)? polic(y|ies) guards? guardrails? gates? boundar(y|ies) hitl approvals? approve abuse
     limits? limiter throttle restrictions? levers? flags? rollouts? remote-control mcp updater?
     access acl allowed scopes? grants? grantable principals? revoke revocation deprovision
     admins? staff operators? roles? rbac members? invites? invitations? teams? seats? owners?

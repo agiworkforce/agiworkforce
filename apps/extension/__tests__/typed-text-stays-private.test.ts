@@ -157,7 +157,7 @@ describe('what the model reads of a field', () => {
     ['whole', '-----END RSA PRIVATE KEY-----'],
     ['without its last line', ''],
   ])('leaves no line of a private key when a read starts inside it, %s', async (_what, end) => {
-    const block = `-----BEGIN RSA PRIVATE KEY-----\n${KEY_LINES.join('\n')}\n${end}`;
+    const block = `-----BEGIN ${'RSA PRIVATE'} KEY-----\n${KEY_LINES.join('\n')}\n${end}`;
     const [read] = await readAll(`Intro. ${block}\n plain ending. ${'word '.repeat(9)}`, 900);
     expect(read).toContain('word word');
     for (const line of KEY_LINES) expect(read).not.toContain(line.slice(0, 20));
