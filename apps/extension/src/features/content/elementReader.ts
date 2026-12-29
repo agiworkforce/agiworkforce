@@ -43,6 +43,9 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     /\b(?:social security|social insurance|national insurance number|national id(?:entity)?(?: number| card)?|identity number|id number|passport|driver s licen[cs]e|drivers licen[cs]e|driving licen[cs]e|licen[cs]e number|security code|verification code|one time code|one time password|recovery code|api key|private key|account number|routing number|sort code|swift code|bic code|tax id|card holder|cardholder|card number|credit card|debit card|expiry date|expiration date)\b/u;
   // A date of birth is private to read and share, but the user may ask for it to be typed.
   const birthPhrases = /\b(?:date of birth|birth date|birthday|dob|bday)\b/u;
+  // A credential in a plain text field is private to read as well, and may be typed when asked.
+  const credentialPhrases =
+    /\b(?:secrets?|passphrase|apikey|access key|(?:access|api|auth|bearer|refresh|session) token|seed phrase|recovery phrase|mnemonic|security answer)\b/u;
   const maxAssociatedLabels = 16;
 
   function isInput(element: Element): element is HTMLInputElement {
@@ -74,19 +77,19 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     return ['textbox', 'searchbox', 'combobox'].includes(element.getAttribute('role') ?? '');
   }
 
-  function hasSensitiveLabel(text: string, includeBirth: boolean): boolean {
+  function hasSensitiveLabel(text: string, forReading: boolean): boolean {
     const words = text
       .replace(/([a-z])([A-Z])/gu, '$1 $2')
       .toLowerCase()
       .replace(/[^a-z0-9]+/gu, ' ');
     return (
       sensitiveLabelPhrases.test(words) ||
-      (includeBirth && birthPhrases.test(words)) ||
+      (forReading && (birthPhrases.test(words) || credentialPhrases.test(words))) ||
       words.split(' ').some((token) => sensitiveNameTokens.has(token))
     );
   }
 
-  function isSensitiveField(element: Element, includeBirth = true): boolean {
+  function isSensitiveField(element: Element, forReading = true): boolean {
     if (isInput(element) && element.type === 'password') return true;
     const autocompleteTokens = (element.getAttribute('autocomplete') ?? '')
       .toLowerCase()
@@ -97,27 +100,26 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
       )
     )
       return true;
-    if (includeBirth && autocompleteTokens.some((token) => /^bday(-.+)?$/u.test(token)))
-      return true;
+    if (forReading && autocompleteTokens.some((token) => /^bday(-.+)?$/u.test(token))) return true;
     const names = ['name', 'id', 'aria-label', 'placeholder', 'data-testid']
       .map((attribute) => element.getAttribute(attribute) ?? '')
       .join(' ');
-    if (hasSensitiveLabel(names, includeBirth)) return true;
+    if (hasSensitiveLabel(names, forReading)) return true;
     if (!isTextEntry(element)) return false;
-    if (hasSensitiveLabel(ariaLabelReferenceText(element), includeBirth)) return true;
-    if (hasSensitiveLabel(element.getAttribute('title') ?? '', includeBirth)) return true;
+    if (hasSensitiveLabel(ariaLabelReferenceText(element), forReading)) return true;
+    if (hasSensitiveLabel(element.getAttribute('title') ?? '', forReading)) return true;
 
     if (isInput(element) || isTextArea(element) || isSelect(element)) {
       const labels = element.labels;
       for (let index = 0; index < Math.min(labels?.length ?? 0, maxAssociatedLabels); index += 1) {
         const label = labels?.[index];
-        if (label && hasSensitiveLabel(labelTextWithoutControls(label), includeBirth)) return true;
+        if (label && hasSensitiveLabel(labelTextWithoutControls(label), forReading)) return true;
       }
       return false;
     }
     const wrappingLabel = element.closest('label');
     return Boolean(
-      wrappingLabel && hasSensitiveLabel(labelTextWithoutControls(wrappingLabel), includeBirth),
+      wrappingLabel && hasSensitiveLabel(labelTextWithoutControls(wrappingLabel), forReading),
     );
   }
 
@@ -135,7 +137,7 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
 
   /**
    * What the agent must hand to the user instead of typing: every sensitive field except a
-   * date of birth, and a field that cannot be identified on a page that has a password or
+   * date of birth and a credential in a plain text field, and a field that cannot be identified on a page that has a password or
    * payment field, where it may well be one.
    */
   function isProtectedToType(element: Element): boolean {

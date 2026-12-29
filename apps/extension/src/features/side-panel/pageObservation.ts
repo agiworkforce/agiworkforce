@@ -112,7 +112,7 @@ export async function readTabObservationByScript(
         ),
       );
       const phrases =
-        /\b(?:social security|social insurance|national insurance number|national id(?:entity)?(?: number| card)?|identity number|id number|passport|driver s licen[cs]e|drivers licen[cs]e|driving licen[cs]e|licen[cs]e number|security code|verification code|one time code|one time password|recovery code|api key|private key|account number|routing number|sort code|swift code|bic code|tax id|card holder|cardholder|card number|credit card|debit card|expiry date|expiration date|date of birth|birth date|birthday|dob|bday)\b/;
+        /\b(?:social security|social insurance|national insurance number|national id(?:entity)?(?: number| card)?|identity number|id number|passport|driver s licen[cs]e|drivers licen[cs]e|driving licen[cs]e|licen[cs]e number|security code|verification code|one time code|one time password|recovery code|api key|private key|account number|routing number|sort code|swift code|bic code|tax id|card holder|cardholder|card number|credit card|debit card|expiry date|expiration date|date of birth|birth date|birthday|dob|bday|secrets?|passphrase|apikey|access key|(?:access|api|auth|bearer|refresh|session) token|seed phrase|recovery phrase|mnemonic|security answer)\b/;
       const holdsText = (text: string): boolean => {
         const words = text
           .replace(/([a-z])([A-Z])/g, '$1 $2')

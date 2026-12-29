@@ -110,6 +110,7 @@ import {
   type AutomationVerification,
   getModelMetadataById,
 } from '@agiworkforce/types';
+import { redactWithPolicy } from '@agiworkforce/utils/secret-redaction';
 import { recordAutomationAction } from '../observability/automationAudit';
 import {
   pageChangedResult,
@@ -447,7 +448,12 @@ async function readGuardedPageContent(
     cdp.getPageContent(tabId, options.signal, request),
   );
   assertNoInjection(tabId, content);
-  return content;
+  return withoutSecrets(content);
+}
+
+/** Page text on its way to the model, without a key or token the page shows or a field holds. */
+function withoutSecrets(text: string): string {
+  return redactWithPolicy(text, 'model');
 }
 
 function assertNoInjection(tabId: number, content: string): void {
@@ -3695,6 +3701,7 @@ async function dispatchToolCall(
     } finally {
       releaseDialogs();
     }
+    execution = { ...execution, result: withoutSecrets(execution.result) };
     if (OPENS_TABS.has(toolName)) {
       const opened = await openedTabsReport(tabId, startedAt, options);
       if (opened) execution = { ...execution, result: `${execution.result}\n${opened}` };
