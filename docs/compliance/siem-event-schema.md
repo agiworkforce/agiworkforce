@@ -83,10 +83,16 @@ At least once, never fewer. Deduplicate on the event `id`.
   would exceed it is shortened, never trimmed of events: the remainder goes in
   the next delivery. A single event larger than the whole ceiling is sent alone
   rather than dropped.
-- **Cursor:** `(created_at, id)`, advanced only on a 2xx, and only as far as the
-  last event actually sent. Every other answer, including a network failure and
-  a timeout, holds it, so the same events are offered again on the next drain.
-  Nothing is discarded because delivery failed.
+- **Order and cursor:** events arrive in the order of their delivery position, a
+  number each event gets when it is written. Sort by `created_at` for the order
+  in which things happened: an event whose write took longer can arrive after a
+  later one. An event is offered only once every earlier position of the
+  workspace is committed, so none is passed over. The cursor advances only on a
+  2xx, and only as far as the last event actually sent. Every other answer,
+  including a network failure and a timeout, holds it, so the same events are
+  offered again on the next drain. Nothing is discarded because delivery failed.
+  Events written before migration 0512 have no position and are sent first, by
+  `(created_at, id)`.
 - **Timeout:** 10 seconds per attempt.
 - **Backlog:** what a down receiver is holding is reported by
   `auditStreamContinuity` and alerts after 60 minutes behind.

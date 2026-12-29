@@ -633,8 +633,9 @@ export default function DpaPage() {
             <Link href="/subprocessors">/subprocessors</Link> at least 30 days before the new
             sub-processor receives Customer Personal Data, and records it on{' '}
             <Link href="/release-notes">/changelog</Link>, which is the notice mechanism AGI can
-            actually operate today: no mailing path in the product can reach an arbitrary list of
-            customers, so this DPA does not promise emailed notice. The Customer may subscribe to
+            actually operate today: the product has no way to email every customer about a policy
+            change, and the one tool staff have for mailing a list of people is for security
+            incidents, so this DPA does not promise emailed notice. The Customer may subscribe to
             the changelog feed to receive changes. A Customer may object to a new sub-processor on
             reasonable data protection grounds by writing to {CONTACT_EMAIL} within 30 days of
             publication; if AGI cannot offer a reasonable alternative, the Customer may terminate

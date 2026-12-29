@@ -11,7 +11,11 @@
  * @vitest-environment jsdom
  */
 
-import { listCanonicalModels, thinkingOnByDefault } from '@agiworkforce/types';
+import {
+  getDefaultAutoRoutingProfile,
+  listCanonicalModels,
+  thinkingOnByDefault,
+} from '@agiworkforce/types';
 import { SURFACE_REQUEST_HEADER } from '@agiworkforce/cloud-contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import catalog from '../_locales/en/messages.json';
@@ -666,6 +670,17 @@ describe('streamFreeChat, network failure', () => {
     fetchMock.mockRejectedValueOnce(Object.assign(new Error('AbortError'), { name: 'AbortError' }));
     const chunks = await collectChunks(streamFreeChat(SAMPLE_MESSAGES, 'token'));
     expect(chunks[0]).toMatchObject({ type: 'error', code: 'server_error' });
+  });
+});
+
+describe('streamFreeChat, the model it asks for', () => {
+  it('asks for Auto when no model is given, so the server may answer with another one', async () => {
+    fetchMock.mockResolvedValueOnce(makeErrorResponse(500, 'down'));
+    await collectChunks(streamFreeChat(SAMPLE_MESSAGES, 'token'));
+    const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(options.body as string)).toMatchObject({
+      model: getDefaultAutoRoutingProfile().id,
+    });
   });
 });
 
@@ -2132,6 +2147,39 @@ describe('streamFreeChat, model routing', () => {
     expect(chunks.at(-1)).toEqual({ type: 'done' });
     expect(chunks.filter((chunk) => chunk.type === 'done')).toHaveLength(1);
     expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('passes on the name of the action a step asks about, only a valid one, and whether the chat asks', async () => {
+    const ask = (tool_call_id: string, action_hash: string, agent?: unknown) =>
+      JSON.stringify({
+        choices: [
+          {
+            delta: {
+              x_tool_approval_request: { tool_call_id, name: 'write_file', action_hash, agent },
+            },
+            finish_reason: null,
+          },
+        ],
+      });
+    fetchMock.mockResolvedValueOnce(
+      makeStreamResponse([
+        ask('call-1', 'a'.repeat(64)),
+        ask('call-2', 'not a hash', { id: 'agent-1', name: 'Notes' }),
+        ask('call-3', 'a'.repeat(64), { id: 7 }),
+        '[DONE]',
+      ]),
+    );
+    const chunks = await collectChunks(
+      streamFreeChat(SAMPLE_MESSAGES, 'token', { model: FREE_TRIAL_MODEL }),
+    );
+    expect(chunks.filter((chunk) => chunk.type === 'approval-actions')).toEqual([
+      {
+        type: 'approval-actions',
+        actions: [{ toolCallId: 'call-1', actionHash: 'a'.repeat(64), ofChat: true }],
+      },
+      { type: 'approval-actions', actions: [{ toolCallId: 'call-2' }] },
+      { type: 'approval-actions', actions: [{ toolCallId: 'call-3', actionHash: 'a'.repeat(64) }] },
+    ]);
   });
 
   it('emits the validated run handle and canonical activity event', async () => {

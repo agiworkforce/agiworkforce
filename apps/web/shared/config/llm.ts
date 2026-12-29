@@ -96,7 +96,17 @@ export function getAllowedAutoModesForTier(_tier: string | null | undefined): st
   return [getDefaultAutoRoutingProfile().id];
 }
 
-export function getBestAutoModeForTier(tier: string | null | undefined): string {
+/**
+ * What a send and a corrected selection name when the app, not the person,
+ * chooses: Auto on every plan. The plan's own model by its id would be a pick,
+ * and the server never moves a picked model past a provider outage.
+ */
+export function getBestAutoModeForTier(_tier: string | null | undefined): string {
+  return getDefaultAutoRoutingProfile().id;
+}
+
+/** The model whose name says what Auto answers with: on Free, Free's own model. */
+export function getAutoAnswerModelForTier(tier: string | null | undefined): string {
   return isFreeBillingPlanTier(normalizeSubscriptionTier(tier))
     ? FREE_TRIAL_MODEL
     : getDefaultAutoRoutingProfile().id;

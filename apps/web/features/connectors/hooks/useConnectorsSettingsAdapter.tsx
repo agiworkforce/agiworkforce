@@ -35,6 +35,7 @@ import {
   ListCustomConnectorsResponseSchema,
   MANAGED_CLOUD_CONNECTORS_PATH,
   SetConnectorAccountStateResponseSchema,
+  connectorDisconnectDataNote,
   connectorErrorMessage,
   type ConnectRequest,
   type SetConnectorAccountStateRequest,
@@ -122,9 +123,12 @@ export function disconnectConfirmTitle(name: string | null): string {
   return name ? `Disconnect ${name}?` : `Disconnect ${DISCONNECT_UNNAMED_CONNECTOR}?`;
 }
 
-export function disconnectConfirmDescription(name: string | null): string {
+export function disconnectConfirmDescription(
+  name: string | null,
+  connector: { id: string; url?: string | null },
+): string {
   const subject = name ?? DISCONNECT_UNNAMED_CONNECTOR;
-  return `The connection to ${subject} and the tool permissions you set for it are removed, and the permissions cannot be restored. Chats keep what it already fetched. Connecting again asks for your consent again.`;
+  return `The connection to ${subject} and the tool permissions you set for it are removed, and the permissions cannot be restored. ${connectorDisconnectDataNote(subject, connector)} Connecting again asks for your consent again.`;
 }
 
 class LoadFailure extends Error {
@@ -1176,13 +1180,12 @@ export function useConnectorsSettingsAdapter({
    */
   const disconnectConnector = useCallback(
     async (id: string): Promise<void> => {
-      const name = id.startsWith(CUSTOM_CONNECTOR_ID_PREFIX)
-        ? (customConnectors.find((c) => `${CUSTOM_CONNECTOR_ID_PREFIX}${c.id}` === id)?.name ??
-          null)
-        : (SETTINGS_CONNECTORS.find((c) => c.id === id)?.name ?? null);
+      const custom = customConnectors.find((c) => `${CUSTOM_CONNECTOR_ID_PREFIX}${c.id}` === id);
+      const name =
+        custom?.name ?? SETTINGS_CONNECTORS.find((connector) => connector.id === id)?.name ?? null;
       throw new DirectoryActionConfirmation(
         disconnectConfirmTitle(name),
-        disconnectConfirmDescription(name),
+        disconnectConfirmDescription(name, { id, url: custom?.signedIn ? custom.url : null }),
         DISCONNECT_CONFIRM_LABEL,
         async () => {
           await removeConnection(id);

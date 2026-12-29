@@ -10,6 +10,11 @@ import {
   type KnownInteractiveCardKind,
 } from '@agiworkforce/types';
 import type { ArtifactData } from '@features/chat/components/artifacts/ArtifactPreview';
+import {
+  SHARED_CARD_SUMMARIES_FIELD,
+  SHARED_CARDS_FIELD,
+  SHARED_PLACES_NOTICE,
+} from '@features/chat/lib/shared-card-fields';
 import { splitToolStepNotes } from '@features/chat/utils/tool-step-notes';
 
 type SnapshotArtifactType = ArtifactData['type'];
@@ -168,10 +173,7 @@ export function readSnapshotMessages(raw: unknown, maxContentChars: number): Sna
   });
 }
 
-/** Snapshot field holding the cards a share page draws with the chat's own components. */
-export const SHARED_CARDS_FIELD = 'interactive_cards';
-/** Snapshot field holding the headline and text of every other card. */
-export const SHARED_CARD_SUMMARIES_FIELD = 'card_summaries';
+export { SHARED_CARD_SUMMARIES_FIELD, SHARED_CARDS_FIELD, SHARED_PLACES_NOTICE };
 
 /**
  * Kinds a share page draws with the chat's own card. Each one renders from its
@@ -257,8 +259,6 @@ const PLACE_CARD_KINDS: ReadonlySet<string> = new Set<KnownInteractiveCardKind>(
   'places.v1',
   'itinerary.v1',
 ]);
-export const SHARED_PLACES_NOTICE =
-  'Place details from Google Maps are not shown on a shared chat.';
 
 function readCardSummaries(value: unknown): SharedCardSummary[] {
   if (!Array.isArray(value)) return [];

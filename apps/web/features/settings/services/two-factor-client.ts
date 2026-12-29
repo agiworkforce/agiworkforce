@@ -40,6 +40,7 @@ const status = z.object({
   enabled: z.boolean(),
   backup_codes_ready: z.boolean(),
   enrollment_available: z.boolean(),
+  earlier_enrollment: z.boolean().default(false),
 });
 const refusal = z.object({
   error: z.object({
@@ -68,6 +69,7 @@ export function parseTwoFactorStatus(body: unknown): TwoFactorStatus {
     enabled: value.enabled,
     backupCodesReady: value.backup_codes_ready,
     enrollmentAvailable: value.enrollment_available,
+    earlierEnrollment: value.earlier_enrollment,
   };
 }
 

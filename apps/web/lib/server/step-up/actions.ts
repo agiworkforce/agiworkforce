@@ -184,6 +184,10 @@ export type StepUpLevel = (typeof STEP_UP_LEVELS)[number];
 
 export const STEP_UP_VERIFICATION_REQUIRED = 'STEP_UP_VERIFICATION_REQUIRED';
 
+/** The sign-in is fresh, and an authenticator set up under the earlier scheme still has to agree. */
+export const STEP_UP_EARLIER_CODE_REQUIRED = 'STEP_UP_EARLIER_CODE_REQUIRED';
+export const STEP_UP_EARLIER_CODE_REJECTED = 'STEP_UP_EARLIER_CODE_REJECTED';
+
 export const STEP_UP_ACTION_IDS = Object.keys(STEP_UP_ACTIONS) as readonly StepUpAction[];
 
 export function stepUpActionSpec(action: StepUpAction): StepUpActionSpec {

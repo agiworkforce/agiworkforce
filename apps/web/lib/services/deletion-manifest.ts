@@ -28,6 +28,10 @@ import {
 } from '@/features/admin/lib/settings-definitions';
 import { MCP_TASK_MAXIMUM_AGE_DAYS } from '@/lib/connectors/mcp-background-task-retention';
 import { UNSAVED_CHAT_RUN_DAYS } from './cloud-agent-run-retention';
+import {
+  DEFAULT_ROLLOUT_EVALUATION_CONFIG,
+  ROLLOUT_EVALUATION_ENV,
+} from './model-rollout/rollout-evaluation-service';
 
 export type DataClass =
   'customer_content' | 'derived_content' | 'operational_record' | 'audit_trail' | 'telemetry';
@@ -540,7 +544,18 @@ const UNSAVED_CHAT_RUN_SWEEP_PATH =
   'lib/services/cloud-agent-run-reaper.ts deleteUnsavedChatRuns, run hourly by api/cron/reap-agent-runs, ' +
   `deletes a run that belongs to no chat, agent or task ${UNSAVED_CHAT_RUN_DAYS} days after it last changed`;
 
+/**
+ * A deployment can change this window by its environment, and nothing bounds what it sets, so the
+ * matrix states the default as the maximum age and names the variable in the deletion path.
+ */
+const ROUTING_TRACES_STORE = 'routing_decision_traces';
+const ROUTING_TRACE_PURGE_PATH =
+  'lib/services/model-rollout/rollout-evaluation-service.ts purgeExpiredRoutingTraces, run hourly by ' +
+  `api/cron/evaluate-model-rollout, deletes traces older than ${ROLLOUT_EVALUATION_ENV.traceRetentionDays} ` +
+  `(default ${DEFAULT_ROLLOUT_EVALUATION_CONFIG.traceRetentionDays}) days`;
+
 function maximumAgeDays(store: string): number | null {
+  if (store === ROUTING_TRACES_STORE) return DEFAULT_ROLLOUT_EVALUATION_CONFIG.traceRetentionDays;
   if (store === 'security_audit_logs') return SECURITY_AUDIT_LOG_RETENTION_DAYS;
   if (store === MCP_BACKGROUND_TASKS_STORE) return MCP_TASK_MAXIMUM_AGE_DAYS;
   if (store === SIGNALING_SESSIONS_STORE) return SIGNALING_SESSION_MAXIMUM_AGE_DAYS;
@@ -577,6 +592,7 @@ function deletionPath(entry: {
   else if (AD_THIRTY_DAY_STORES.has(entry.store)) paths.push(AD_PURGE_PATH);
   else if (entry.store === MCP_BACKGROUND_TASKS_STORE) paths.push(MCP_BACKGROUND_TASK_PRUNE_PATH);
   else if (entry.store === CLOUD_AGENT_RUNS_STORE) paths.push(UNSAVED_CHAT_RUN_SWEEP_PATH);
+  else if (entry.store === ROUTING_TRACES_STORE) paths.push(ROUTING_TRACE_PURGE_PATH);
   else if (entry.maximumAgeDays !== null) paths.push('lib/billing/financial-record-retention.ts');
   const sweep = SUPPORT_SWEEP_PATHS.get(entry.store);
   if (sweep) paths.push(sweep);

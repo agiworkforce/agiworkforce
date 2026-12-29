@@ -285,8 +285,10 @@ const run = (
   onBeforeAction: ReturnType<typeof vi.fn>,
   unattended = false,
   maxSteps = 4,
+  onProgress?: (step: unknown) => void,
 ) =>
   runAgentLoop(goal, 7, {
+    ...(onProgress ? { onProgress } : {}),
     runId: `dialog-run-${Math.random()}`,
     maxSteps,
     onBeforeAction,
@@ -391,6 +393,43 @@ describe('a page dialog raised by a step', () => {
     expect(results[0]).toContain('do not press it again');
     expect(results[1]).toContain(DIALOG_STEP_NOT_REPEATED);
   });
+
+  it.each([
+    ['succeeded', 'alert', false],
+    ['was refused', 'confirm', false],
+    ['failed', 'alert', true],
+  ] as const)(
+    'keeps a key the dialog shows from the model when the step %s',
+    async (how, type, fails) => {
+      const key = `ghp_${'a1B2c3D4e5F6'.repeat(3)}`;
+      harness.dialogsPerClick = [[{ type, message: `Delete the key ${key} now?` }]];
+      harness.targetSignature = 'button||submit|||Continue';
+      clicksThenFinish(1);
+      const click = (await import('../src/features/computer-use/cdpDriver')).click as ReturnType<
+        typeof vi.fn
+      >;
+      if (fails) {
+        const press = click.getMockImplementation()!;
+        click.mockImplementationOnce(async () => {
+          await press();
+          throw new Error(`The page answered with ${key}`);
+        });
+      }
+      const steps: unknown[] = [];
+      const result = await run(
+        'Open the contact and continue.',
+        vi.fn(async (tool: string) => tool !== PAGE_DIALOG_TOOL),
+        false,
+        4,
+        (step) => steps.push(step),
+      );
+      const told = toolResults(result.history)[0]!;
+      expect(told).toContain('Delete the key');
+      expect(told.startsWith('Tool error')).toBe(how === 'failed');
+      expect(told.includes('AGI answered Cancel')).toBe(how === 'was refused');
+      expect(JSON.stringify([result, steps])).not.toContain(key);
+    },
+  );
 
   it('never repeats a click whose confirm the browser or the person closed with Cancel', async () => {
     harness.dialogsPerClick = [[{ type: 'confirm', message: 'Delete Morgan Automation?' }], []];

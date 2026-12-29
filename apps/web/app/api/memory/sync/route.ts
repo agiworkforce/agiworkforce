@@ -16,6 +16,7 @@ import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { commitOrderCeiling, settledCursor } from '@/lib/server/commit-order';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { excludedMemoryMessage, partitionMemoryWrites } from '@/lib/services/memory-write-service';
 import {
@@ -54,6 +55,7 @@ async function handlePull(request: NextRequest, url: URL) {
   const since = parsedSince.data;
 
   try {
+    const ceiling = await commitOrderCeiling(db, 'cloud_sync', userId);
     const memories = await db.query<MemoryDelta>(
       `
         select m.id, m.content, m.category, m.source, m.pinned,
@@ -82,7 +84,7 @@ async function handlePull(request: NextRequest, url: URL) {
     );
 
     const saturated = memories.length >= MAX_MEMORIES_PULL;
-    const cursor = computeMemoryPullCursor(since, memories);
+    const cursor = settledCursor(since, computeMemoryPullCursor(since, memories), ceiling);
     const memoryEnabled = await loadMemoryWritePolicies(db, { userId, organizationId })
       .then((policies) => policies.organization.allowMemory && policies.user.enabled)
       .catch((error: unknown) => {
@@ -92,7 +94,7 @@ async function handlePull(request: NextRequest, url: URL) {
     return NextResponse.json({
       memories,
       cursor,
-      hasMore: saturated,
+      hasMore: saturated && cursor !== since,
       memoryEnabled,
       workspaceScope: organizationId ?? MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
     });

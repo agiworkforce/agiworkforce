@@ -495,6 +495,41 @@
       "file": "apps/web/lib/services/retention-service.ts",
       "migration": 511,
       "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0511 the retention sweep fails and deletes nothing until its next run"
+    },
+    {
+      "file": "apps/web/lib/server/commit-order.ts",
+      "migration": 512,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0512 every sync pull answers an error and moves no cursor, so nothing is skipped, and the next pull after the migration delivers it"
+    },
+    {
+      "file": "apps/web/lib/server/object-backup-queue.ts",
+      "migration": 512,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0512 the backup cron answers 500 and copies nothing, and an erasure logs that no queued copy could be dropped, of which there is none"
+    },
+    {
+      "file": "apps/web/lib/services/audit-streaming-service.ts",
+      "migration": 512,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0512 the audit stream delivers nothing and keeps its cursor, so every event is sent once the migration is applied"
+    },
+    {
+      "file": "apps/web/lib/connectors/google-disconnect-results.ts",
+      "migration": 518,
+      "reason": "release-rollback.md applies 0518 before this code is promoted; without it the removal at a disconnect is caught and the daily pass reports a failure"
+    },
+    {
+      "file": "apps/web/lib/connectors/oauth-store.ts",
+      "migration": 518,
+      "reason": "release-rollback.md applies 0518 before this code is promoted; without it a disconnect fails and the connector stays connected"
+    },
+    {
+      "file": "apps/web/lib/early-access/free-usage-program.ts",
+      "migration": 515,
+      "reason": "migration before code: release-rollback.md applies pending migrations before this code is promoted; without 0515 every metered Free turn is refused and nothing is charged, so 0515 has to be there first"
+    },
+    {
+      "file": "apps/web/lib/early-access/free-usage-program.ts",
+      "migration": 516,
+      "reason": "migration before code: release-rollback.md applies pending migrations before this code is promoted; 0516 replaces the bodies of functions that 0462 already made, so without it a trip nobody received is dropped after a day, as today"
     }
   ]
 }

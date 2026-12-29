@@ -4,6 +4,8 @@ const mocks = vi.hoisted(() => ({
   verifyCronRequest: vi.fn(),
   query: vi.fn(),
   enqueueJob: vi.fn(),
+  syncErasureLedger: vi.fn(),
+  ErasureLedgerMissingError: class extends Error {},
 }));
 
 vi.mock('server-only', () => ({}));
@@ -16,7 +18,8 @@ vi.mock('@/lib/server/neon-db', () => ({
 }));
 vi.mock('@/lib/jobs/job-service', () => ({ enqueueJob: mocks.enqueueJob }));
 vi.mock('@/lib/server/erasure-tombstones', () => ({
-  syncErasureLedger: vi.fn(async () => ({ recorded: 0, replayed: 0 })),
+  syncErasureLedger: mocks.syncErasureLedger,
+  ErasureLedgerMissingError: mocks.ErasureLedgerMissingError,
 }));
 
 import { GET } from './route';
@@ -45,6 +48,7 @@ function queuedJobs(): Array<Record<string, unknown>> {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.verifyCronRequest.mockReturnValue(true);
+  mocks.syncErasureLedger.mockResolvedValue({ recorded: 0, replayed: 0 });
   mocks.enqueueJob.mockResolvedValue({ id: 'job-1', status: 'queued', created: true });
 });
 
@@ -178,6 +182,26 @@ describe('GET /api/cron/purge-deleted-accounts', () => {
     const response = await GET(cronRequest());
 
     expect(response.status).toBe(500);
+  });
+
+  it('answers 500 when the list of erased accounts is gone, after it queued what it knows', async () => {
+    primeDb({ due: [{ id: 'user-1', deletion_scheduled_for: null }], tombstones: [] });
+    mocks.syncErasureLedger.mockRejectedValue(new mocks.ErasureLedgerMissingError('gone'));
+
+    const response = await GET(cronRequest());
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toMatchObject({ erasureListMissing: true, queued: 1 });
+  });
+
+  it('stays green while the backup bucket is not set up', async () => {
+    primeDb();
+    mocks.syncErasureLedger.mockRejectedValue(new Error('not configured'));
+
+    const response = await GET(cronRequest());
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ erasureListMissing: false, failed: 1 });
   });
 
   it('reports an account whose job could not be queued without failing the sweep', async () => {

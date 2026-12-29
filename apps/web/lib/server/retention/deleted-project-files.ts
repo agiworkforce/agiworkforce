@@ -4,6 +4,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { logger } from '@/lib/logger';
 import { resourceDeletionPolicy } from '@/lib/resources/deletion-policies';
 import { recordAuditEvent } from '@/lib/security-audit';
+import { deleteBackupCopies } from '@/lib/server/object-backup-erasure';
 import { objectKeyFromStorageUri } from '@/lib/server/object-storage';
 import { projectStorageUrisUnderHold } from '@/lib/server/project-deletion';
 import { deleteProjectKnowledgeObject } from '@/lib/server/project-knowledge-object-storage';
@@ -112,6 +113,7 @@ async function deleteUnreferencedObjects(
     if (!key) continue;
     try {
       await deleteObject(key);
+      await deleteBackupCopies([key]);
       tally.objectsDeleted += 1;
     } catch (error) {
       tally.objectsFailed += 1;

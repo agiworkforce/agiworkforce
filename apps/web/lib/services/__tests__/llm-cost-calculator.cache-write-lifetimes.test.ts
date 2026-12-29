@@ -65,3 +65,26 @@ describe('Anthropic cache writes are priced by lifetime', () => {
     expect(crossed).toBeCloseTo(expected, 12);
   });
 });
+
+describe('Gemini cache writes', () => {
+  const billed = listCanonicalModels().filter(
+    (model) => model.provider === 'google' && model.cached_write !== undefined,
+  );
+
+  it.each(billed.map((model) => [model.id, model] as const))(
+    '%s bills the written part of the prompt at its write rate, inside the prompt count',
+    (_id, model) => {
+      const cost = LLMCostCalculator.calculateCostDollars('google', model.id, {
+        promptTokens: 10_000,
+        completionTokens: 0,
+        totalTokens: 10_000,
+        cacheReadInputTokens: 6_000,
+        cacheCreationInputTokens: 4_000,
+      });
+      expect(cost).toBeCloseTo(
+        (6_000 * model.cached_input! + 4_000 * model.cached_write!) / PER_MILLION,
+        12,
+      );
+    },
+  );
+});

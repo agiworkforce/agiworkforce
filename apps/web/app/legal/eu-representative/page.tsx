@@ -68,13 +68,14 @@ export default function EuRepresentativePage() {
             {LEGAL_ENTITY} at <a href={contactMailto(CONTACT_SUBJECTS.privacy)}>{CONTACT_EMAIL}</a>{' '}
             with the subject line &ldquo;{CONTACT_SUBJECTS.privacy}&rdquo;, or by post to{' '}
             {LEGAL_ENTITY}, {NOTICE_ADDRESS}. We respond within 30 days. Export and account deletion
-            are also self-serve in the product. See section 06 of the{' '}
-            <Link href="/privacy">privacy policy</Link>.
+            are also self-serve in the product. Your rights are in{' '}
+            <Link href="/privacy#s-07">section 07 of the privacy policy</Link>, and the controls you
+            can use yourself are in <Link href="/privacy#s-06">section 06</Link>.
           </p>
           <p>
             You retain the right to lodge a complaint with your national supervisory authority, and
             you may bring a claim against us directly. The transfer mechanism for EU personal data
-            is set out in section 06 of the <Link href="/dpa">data processing addendum</Link>.
+            is set out in <Link href="/dpa#s-06">section 06 of the data processing addendum</Link>.
           </p>
           <DocActions>
             <DocAction href={contactMailto(CONTACT_SUBJECTS.privacy)}>

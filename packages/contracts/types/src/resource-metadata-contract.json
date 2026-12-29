@@ -369,6 +369,13 @@
   },
   "gaps": [
     {
+      "table": "cloud_agent_events",
+      "role": "updatedAt",
+      "standIn": "created_at",
+      "why": "an event is written once; the only later change takes out what a Google connector returned after its owner disconnected it, and connector_oauth_grants.results_erased_at records when that ended.",
+      "fix": "add updated_at if anything ever edits an event for another reason."
+    },
+    {
       "table": "shared_conversations",
       "role": "visibility",
       "standIn": "expires_at",

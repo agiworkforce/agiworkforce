@@ -481,6 +481,20 @@ jobs:
           lib/council/__tests__/council-promises.live.test.ts
           lib/council/__tests__/council-rules.live.test.ts
 
+      - name: Verify the shared Free day, its holds and what billing keeps (0515 to 0517)
+        # On the database migrated above, one after another: the Free file pauses and
+        # reopens chat on Free while it runs. Each file removes the rows it commits.
+        if: matrix.lane == 'web' && matrix.shard == 1
+        env:
+          AGI_EARLY_ACCESS_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/agiworkforce_test
+          AGI_LEDGER_CONCURRENCY_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/agiworkforce_test
+        run: >-
+          pnpm --filter @agiworkforce/web exec vitest run --no-file-parallelism
+          lib/services/__tests__/free-usage-program.live.test.ts
+          app/api/media/image/lib/managed-image-generation.live.test.ts
+          db/neon/unbooked-hold-leaves-nothing.live.test.ts
+          lib/billing/financial-record-retention.live.test.ts
+
       - name: Verify both database driver contracts
         if: matrix.lane == 'rest'
         env:

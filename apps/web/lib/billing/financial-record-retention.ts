@@ -6,7 +6,16 @@ export const SETTLEMENT_QUEUE_RETENTION_DAYS = 90;
 
 export const WEBHOOK_DEDUPE_RETENTION_DAYS = 180;
 
+/**
+ * The plan spend breaker reads the current UTC day only; the month after its
+ * week of context is for reconciling a trip against the cost ledger.
+ */
+export const PLAN_BREAKER_RETENTION_DAYS = 35;
+
 export const MAX_ROWS_PER_TABLE_PER_RUN = 5000;
+
+/** One row per paying account and day, so a day's rows can pass the usual bound. */
+const PLAN_BREAKER_ACCOUNT_ROWS_PER_RUN = 100_000;
 
 export type MinimisedValue = 'null' | "'{}'::jsonb";
 
@@ -17,10 +26,12 @@ export interface MinimisedColumn {
 
 interface BaseRule {
   readonly table: string;
-  readonly keyColumn: string;
+  /** The primary key: one column, or every column of a composite one. */
+  readonly keyColumn: string | readonly string[];
   readonly ageColumn: string;
   readonly afterDays: number;
   readonly restrictedTo?: string;
+  readonly maxRowsPerRun?: number;
   readonly basis: string;
 }
 
@@ -139,6 +150,34 @@ export const FINANCIAL_RETENTION_RULES: readonly FinancialRetentionRule[] = [
     basis:
       'Book of account for the organisation. Held for the full statutory record-keeping period, then removed.',
   },
+  {
+    action: 'purge',
+    table: 'managed_usage_plan_daily_accounts',
+    keyColumn: ['plan_tier', 'day', 'user_id'],
+    ageColumn: 'day',
+    afterDays: PLAN_BREAKER_RETENTION_DAYS,
+    maxRowsPerRun: PLAN_BREAKER_ACCOUNT_ROWS_PER_RUN,
+    basis:
+      "What each account could legitimately spend on one day, which only that day's plan spend breaker reads. Past the month kept for reconciling a trip it only holds a user id.",
+  },
+  {
+    action: 'purge',
+    table: 'managed_usage_plan_breaker_holds',
+    keyColumn: ['user_id', 'idempotency_key'],
+    ageColumn: 'day',
+    afterDays: PLAN_BREAKER_RETENTION_DAYS,
+    basis:
+      "An admission hold of a request that never settled, such as one lease recovery closed as unknown. Its day's breaker is long decided and the request row keeps the outcome.",
+  },
+  {
+    action: 'purge',
+    table: 'managed_usage_plan_daily_spend_changes',
+    keyColumn: 'id',
+    ageColumn: 'created_at',
+    afterDays: PLAN_BREAKER_RETENTION_DAYS,
+    basis:
+      "A change to a plan-day's total written after that day's last admission, so nothing folds it in. The cost ledger holds the spend itself.",
+  },
 ];
 
 export const FINANCIAL_TABLES_WITHOUT_MAXIMUM_AGE: readonly {
@@ -179,7 +218,9 @@ export interface RetentionStatement {
 
 export function financialRetentionStatement(rule: FinancialRetentionRule): RetentionStatement {
   const table = assertIdentifier(rule.table, 'table');
-  const key = assertIdentifier(rule.keyColumn, 'key column');
+  const keys = [rule.keyColumn].flat().map((column) => assertIdentifier(column, 'key column'));
+  const [firstKey] = keys;
+  if (firstKey === undefined) throw new Error(`No key column for ${table}`);
   const age = assertIdentifier(rule.ageColumn, 'age column');
 
   const conditions = [
@@ -191,16 +232,19 @@ export function financialRetentionStatement(rule: FinancialRetentionRule): Reten
       : []),
   ];
 
-  const due = `select ${key} as retention_key
+  const due = `select ${keys.join(', ')}
        from public.${table}
       where ${conditions.join('\n        and ')}
       order by ${age} asc
       limit $2`;
 
+  const isDue = keys.map((key) => `target.${key} = due.${key}`).join(' and ');
+  const params = [`${rule.afterDays} days`, rule.maxRowsPerRun ?? MAX_ROWS_PER_TABLE_PER_RUN];
+
   if (rule.action === 'purge') {
     return {
-      sql: `with due as (\n     ${due}\n   )\n   delete from public.${table} as target\n    using due\n    where target.${key} = due.retention_key\n   returning target.${key} as retention_key`,
-      params: [`${rule.afterDays} days`, MAX_ROWS_PER_TABLE_PER_RUN],
+      sql: `with due as (\n     ${due}\n   )\n   delete from public.${table} as target\n    using due\n    where ${isDue}\n   returning target.${firstKey}::text as retention_key`,
+      params,
     };
   }
 
@@ -209,7 +253,7 @@ export function financialRetentionStatement(rule: FinancialRetentionRule): Reten
     .join(', ');
 
   return {
-    sql: `with due as (\n     ${due}\n   )\n   update public.${table} as target\n      set ${assignments}\n     from due\n    where target.${key} = due.retention_key\n   returning target.${key} as retention_key`,
-    params: [`${rule.afterDays} days`, MAX_ROWS_PER_TABLE_PER_RUN],
+    sql: `with due as (\n     ${due}\n   )\n   update public.${table} as target\n      set ${assignments}\n     from due\n    where ${isDue}\n   returning target.${firstKey}::text as retention_key`,
+    params,
   };
 }

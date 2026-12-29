@@ -34,7 +34,7 @@ function settledActivity(activity: unknown): unknown {
 
 function declinedSentence(): string {
   if (!i18next.isInitialized) return SAFETY_DECLINED_ANSWER;
-  return i18next.t('turn.safetyDeclined', { ns: 'errors', defaultValue: SAFETY_DECLINED_ANSWER });
+  return i18next.t('errors:turn.safetyDeclined', { defaultValue: SAFETY_DECLINED_ANSWER });
 }
 
 const presented = new WeakMap<ChatMessage, ChatMessage>();

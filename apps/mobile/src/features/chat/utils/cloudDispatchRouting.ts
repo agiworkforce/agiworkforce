@@ -8,6 +8,7 @@ import {
   type SelectedAutoRoute,
   type UnavailableAutoRoute,
 } from '@agiworkforce/routing';
+import { isAutoModeModelId, isFreeBillingPlanTier } from '@agiworkforce/types';
 import {
   canAccessCloudModelForTier,
   isCloudManagedModelId,
@@ -30,6 +31,21 @@ export interface MobileCloudDispatchRequest {
 
 export type MobileCloudDispatchDecision =
   (SelectedAutoRoute & { dispatch: 'chat' | 'media' }) | UnavailableAutoRoute;
+
+/**
+ * The model id a chat request carries. On Free an Auto turn goes out as Auto:
+ * the server reads a named model as the person's pick, and never moves a pick
+ * to another provider when its own is down.
+ */
+export function managedChatModel(turn: {
+  selection: string;
+  resolvedModel: string;
+  subscriptionTier: string | null | undefined;
+}): string {
+  return isAutoModeModelId(turn.selection) && isFreeBillingPlanTier(turn.subscriptionTier)
+    ? turn.selection
+    : turn.resolvedModel;
+}
 
 export function resolveMobileCloudDispatch(
   request: MobileCloudDispatchRequest,

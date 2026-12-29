@@ -75,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web detail header: a 'Disconnect' button next to the Connected state (ConnectorDetailView.tsx:323).
 - Web fallback table panel only: a 'Disconnect' button that asks 'Disconnect <name>?' with the text 'The assistant will no longer be able to use <name>. You can connect it again later.' (packages/ui/ui/src/settings-modal/SettingsModal.tsx:1092-1099).
-- Mobile: native alert titled 'Disconnect <name>?' with 'Cancel' and 'Disconnect' (destructive), text 'This removes the connection and its saved tool permissions from your AGI Cloud account.' (ConnectorDetailScreen.tsx:670-676).
+- Mobile: native alert titled 'Disconnect <name>?' with 'Cancel' and 'Disconnect' (destructive), text 'This removes the connection and its saved tool permissions from your AGI Cloud account.' and whether the chats keep what the connector sent (ConnectorDetailScreen.tsx).
 - CLI: prompt 'Disconnect <id> from your account? Its saved sign-in and tool permissions are removed, and every surface loses it until you connect it again.' with --yes to skip (apps/cli/src/lib.rs:7394-7399).
 
 **Journey**
@@ -113,6 +113,7 @@ From reading the code. Not a test result.
 - Mobile: confirmation alert, then the shared client runtime DELETE (packages/client/client-runtime/src/connectors/runtime.ts:342-349; apps/mobile/services/connectors.ts:160).
 - CLI: agi connectors disconnect asks first, refuses to proceed non-interactively without --yes, and treats success false as an error (apps/cli/src/lib.rs:2573-2600, apps/cli/src/cloud/connectors.rs).
 - CLI agi mcp logout revokes the stored token at the provider with a 30 second limit, then deletes the local token (apps/cli/src/mcp/mod.rs:1331-1375, crates/agiworkforce-mcp/src/oauth/flow.rs:786).
+- What a Google connector returned is removed from chats, run logs, checkpoints, app views and finished trigger jobs at the disconnect and by the daily job; the person's messages and the answers stay, and other connectors' results stay with the chat (apps/web/lib/connectors/google-disconnect-results.ts).
 
 **Incomplete**
 

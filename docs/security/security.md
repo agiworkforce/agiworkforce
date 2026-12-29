@@ -1312,12 +1312,12 @@ revoking every connector grant and re-enrolling every 2FA user.
 | `user_custom_connectors.auth_header_enc`            | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | `auth_header_key_version`  |
 | `github_installations.access_token_enc`             | `GITHUB_TOKEN_ENCRYPTION_KEY`           | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | `access_token_key_version` |
 | `user_two_factor.totp_secret_enc`                   | `TOTP_ENCRYPTION_KEY`                   | ≥32 raw chars                          | base64(IV ‖ ciphertext ‖ tag) | `totp_secret_key_version`  |
-| `user_custom_connectors.oauth_client_secret_enc`    | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, not swept            |
-| `mcp_oauth_clients.client_secret_enc`               | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, not swept            |
-| `bank_account_items.access_token_enc`               | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, not swept            |
-| `slack_installations.bot_token_enc`                 | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, not swept            |
-| `developer_webhook_endpoints.secret_enc`            | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | HKDF per user                          | `v1.<keyId>.<iv>.<ct>.<tag>`  | none, not swept            |
-| `organization_audit_destinations.secret_ciphertext` | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | HKDF per workspace without its own key | `v1.<keyId>.<iv>.<ct>.<tag>`  | none, not swept            |
+| `user_custom_connectors.oauth_client_secret_enc`    | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, every row opened     |
+| `mcp_oauth_clients.client_secret_enc`               | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, every row opened     |
+| `bank_account_items.access_token_enc`               | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, every row opened     |
+| `slack_installations.bot_token_enc`                 | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, every row opened     |
+| `developer_webhook_endpoints.secret_enc`            | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | HKDF per user                          | `v1.<keyId>.<iv>.<ct>.<tag>`  | none, every row opened     |
+| `organization_audit_destinations.secret_ciphertext` | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | HKDF per workspace without its own key | `v1.<keyId>.<iv>.<ct>.<tag>`  | none, every row opened     |
 | `connector_oauth_authorizations.code_verifier_enc`  | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, expires in minutes   |
 | `github_install_authorizations.code_verifier_enc`   | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, expires in minutes   |
 
@@ -1325,17 +1325,16 @@ The two `code_verifier_enc` rows hold a minutes-lived value. Rotating its key st
 flows only: a user retries the connect and it works. It gets no bookkeeping
 column and the rotation sweep does not touch it.
 
-The rows marked "not swept" have no target in `scripts/reencrypt.mjs`, which
-finds the rows still to move by their `*_key_version` column. The four
-connector tables have no such column. The two HKDF rows are sealed under a ring
-derived from the connector key per user or per workspace, and re-sealing one
-needs that derived ring and the row's associated data, which the sweep does not
-build; `runOrganizationKeyRewrap` covers a workspace only once it has brought
-its own key. `scripts/reencrypt.test.mjs` names each unswept connector column
-and fails when a connector secret column has neither a target nor an entry
-there. Until a column has a target, a retired
-`CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` version has to stay on the ring (step 6
-of `Rotating a key`).
+The six rows marked "every row opened" have no `*_key_version` column. Their
+targets in `scripts/reencrypt.mjs` read the whole table, open each value, and
+rewrite the ones that did not open under the active key. The two HKDF rows are
+sealed under a ring derived from the connector key per user or per workspace;
+the sweep derives the same ring and binds the same associated data. A workspace
+that has brought its own key is left out of `audit-destinations`, because
+`runOrganizationKeyRewrap` moves its rows. `scripts/reencrypt.test.mjs` fails
+when a connector secret column has neither a target nor a recorded reason, and
+when a derived target no longer spells the ring or the context the way the
+module that seals the row does.
 
 `DEVICE_TOKEN_ENCRYPTION_KEY` seals nothing: no module reads it and
 `apps/web/lib/validate-env.ts` does not require it. `device_authorization_codes`
@@ -1372,7 +1371,7 @@ column's CHECK constraint enforces, and no id may appear twice in one ring.
 | `user_custom_connectors.auth_header_enc`            | `lib/custom-connector-crypto.ts`            | yes        |
 | `github_installations.access_token_enc`             | `lib/github-app.ts`                         | yes        |
 | `user_two_factor.totp_secret_enc`                   | `lib/crypto/totp-envelope.ts`               | yes        |
-| the four connector rows marked "not swept" above    | `lib/custom-connector-crypto.ts`            | yes        |
+| the other four connector rows above                 | `lib/custom-connector-crypto.ts`            | yes        |
 | `developer_webhook_endpoints.secret_enc`            | `lib/services/developer-webhook-service.ts` | yes        |
 | `organization_audit_destinations.secret_ciphertext` | `lib/services/audit-streaming-service.ts`   | yes        |
 
@@ -1398,11 +1397,11 @@ below runs the `Rotating a key` procedure end to end, with `scripts/reencrypt.mj
 sweep. Nothing here rotates itself; the date is a calendar obligation on the
 Owner named in the header.
 
-| Key env                                 | Interval  | Next due                        | Sweep target                                                                                      | Downtime                |
-| --------------------------------------- | --------- | ------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------- |
-| `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 12 months | 12 months after it is first set | `connector-grants`, `custom-connectors`; six columns not swept, retired version stays on the ring | none, ring-aware reader |
-| `GITHUB_TOKEN_ENCRYPTION_KEY`           | 12 months | 2027-08-17                      | `github-installations`                                                                            | none, ring-aware reader |
-| `TOTP_ENCRYPTION_KEY`                   | 12 months | 2027-08-17                      | `two-factor`                                                                                      | none, ring-aware reader |
+| Key env                                 | Interval  | Next due                        | Sweep target                                                | Downtime                |
+| --------------------------------------- | --------- | ------------------------------- | ----------------------------------------------------------- | ----------------------- |
+| `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 12 months | 12 months after it is first set | every target except `github-installations` and `two-factor` | none, ring-aware reader |
+| `GITHUB_TOKEN_ENCRYPTION_KEY`           | 12 months | 2027-08-17                      | `github-installations`                                      | none, ring-aware reader |
+| `TOTP_ENCRYPTION_KEY`                   | 12 months | 2027-08-17                      | `two-factor`                                                | none, ring-aware reader |
 
 Rotate ahead of the date, not on it, whenever a key could have been read by
 someone who should not have it: a leaked deployment env, a departing operator
@@ -1552,9 +1551,22 @@ the baseline and the guard refuses their return.
    ```
 
    Targets: `connector-grants`, `custom-connectors`, `github-installations`,
-   `two-factor`, or `all`. Interrupting the script is safe, it resumes from
-   the `*_key_version` column, so a re-run picks up exactly the rows it had not
-   reached. A completed target selects nothing on a second run.
+   `two-factor`, `custom-connector-oauth-clients`, `mcp-oauth-clients`,
+   `bank-accounts`, `slack-installations`, `developer-webhooks`,
+   `audit-destinations`, or `all`. Interrupting the script is safe: a re-run
+   picks up the rows it had not reached, from the `*_key_version` column where
+   there is one and by opening every row where there is none.
+
+   `changedMeanwhile=N` counts rows whose secret the product replaced between
+   the read and the write. The sweep leaves the newer value in place. Run it
+   again until the count is 0.
+
+   `unreadable=N` counts rows with a secret that opens under none of the
+   configured keys. Each one is named by table, column and id, never by its
+   content, and stays as it is; the sweep goes on with the other rows and
+   targets, and the command ends with exit code 1. The audit row of each target
+   carries the count. Find the missing key, or have the owner connect the
+   account again, before a key is retired.
 
    `plaintext=N` in the summary counts rows deliberately left alone:
    pre-encryption TOTP secrets still stored as plain Base32, which
@@ -1565,17 +1577,13 @@ the baseline and the guard refuses their return.
    its purpose as associated data is re-sealed with it, and a legacy unbound
    one stays unbound for `scripts/reseal-connector-secrets.mjs` to bind.
 
-6. **Drop `_RETIRED`** from the deployed env once the sweep reports `scanned=0`
-   for every target, and redeploy. Keep the old key in a sealed record until the
-   next rotation, it is the only way back if a restore predates the sweep.
-
-   Except for `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY`: leave its `_RETIRED` in
-   place. The rows marked "not swept" in the first table are still sealed under
-   the old version, and dropping it leaves every one of them unreadable, so
-   users would have to reconnect Slack, bank accounts, MCP clients and OAuth
-   connectors and re-create webhook and audit destination secrets. A rotation of
-   this key on suspected exposure therefore does not yet take the exposed key
-   out of service.
+6. **Drop `_RETIRED`** from the deployed env once a last dry run of `all`
+   reports `rewritten=0`, `stamped=0` and `unreadable=0` for every target, and redeploy. Wait
+   for the last instance that still seals with the old key to be gone before
+   that run, and ten minutes more for the two `code_verifier_enc` columns. Keep
+   the old key in a sealed record until the next rotation, it is the only way
+   back if a restore predates the sweep. On suspected exposure this is the step
+   that takes the exposed key out of service.
 
 7. **Verify** a live read of each rotated surface (connect a connector, load a
    GitHub PR review, complete a 2FA challenge) before ending the window.

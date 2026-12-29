@@ -69,6 +69,7 @@ import refunds_2026_12_04 from './refunds/2026-12-04.json';
 import refunds_2026_12_05 from './refunds/2026-12-05.json';
 import referralTerms_2026_09_27 from './referralTerms/2026-09-27.json';
 import referralTerms_2026_10_08 from './referralTerms/2026-10-08.json';
+import referralTerms_2026_11_21 from './referralTerms/2026-11-21.json';
 import accessibility_2026_08_05 from './accessibility/2026-08-05.json';
 import accessibility_2026_09_27 from './accessibility/2026-09-27.json';
 import accessibility_2026_10_08 from './accessibility/2026-10-08.json';
@@ -214,6 +215,7 @@ export const ARCHIVED_POLICY_TEXT = {
   referralTerms: {
     '2026-09-27': referralTerms_2026_09_27,
     '2026-10-08': referralTerms_2026_10_08,
+    '2026-11-21': referralTerms_2026_11_21,
   },
   accessibility: {
     '2026-08-05': accessibility_2026_08_05,

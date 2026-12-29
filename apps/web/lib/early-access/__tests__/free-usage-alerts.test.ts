@@ -25,6 +25,7 @@ const SPENT = {
   at_ceiling: false,
   committed_microusd: '12000000',
   limit_microusd: '12000000',
+  crossed_at: '2026-12-02T09:30:00.000Z',
 };
 const CROSSED_80 = { ...SPENT, threshold_pct: 80, committed_microusd: '9600000' };
 const HEAVY = {
@@ -103,6 +104,7 @@ describe('Free budget alerts', () => {
     });
     expect(notification.subject).toContain('Free budget stop tripped');
     expect(notification.subject).toContain('public_free_all_day');
+    expect(notification.text).toContain('Crossed: 2026-12-02T09:30:00.000Z');
     expect(notification.text).toContain('Committed: $12.00 of $12.00');
     expect(settled(execute)).toEqual([
       {

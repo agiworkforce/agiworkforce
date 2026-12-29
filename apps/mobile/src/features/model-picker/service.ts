@@ -11,6 +11,7 @@ import {
   getModelMetadataById,
   getMinimumRequiredTier,
   getProviderOffering,
+  isFreeBillingPlanTier,
   normalizeModelId,
   type EnvironmentAvailability,
   type ModelEnvironment,
@@ -235,7 +236,12 @@ export const LOCKED_CLOUD_MODELS: ModelDef[] = MOBILE_CLOUD_PROVIDER_IDS.map(
 export const MODEL_LIST: ModelDef[] = [...LOCAL_MODEL_LIST, ...LOCKED_CLOUD_MODELS];
 export const DEFAULT_CLOUD_MODEL_ID = getDefaultModelFor(undefined, 'chat');
 
+/**
+ * The Cloud selection a plan starts on. Free starts on Auto, which moves to
+ * another provider when one is down; a named model would end its turns there.
+ */
 export function getDefaultCloudModelIdForTier(subscriptionTier?: string): string | undefined {
+  if (isFreeBillingPlanTier(subscriptionTier)) return DEFAULT_AUTO_MODE_ID;
   const modelId = getDefaultModelFor(subscriptionTier, 'chat');
   return cloudModelSourceMap.has(modelId) ? modelId : DEFAULT_CLOUD_MODEL_ID;
 }

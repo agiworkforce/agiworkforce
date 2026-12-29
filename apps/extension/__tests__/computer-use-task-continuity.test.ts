@@ -451,7 +451,7 @@ describe('a click that opens a new tab', () => {
   }
   const tabsOfTask = (joins: boolean) => {
     const joinOpened = vi.fn(async () => joins);
-    return { taskTabs: { joinOpened } as unknown as TaskTabs, joinOpened };
+    return { taskTabs: { joinOpened, tabIds: () => [TAB] } as unknown as TaskTabs, joinOpened };
   };
   /** A result in two parts: what AGI says, and what it passes on as the page's own words. */
   const parts = () => {
@@ -560,6 +560,7 @@ describe('the addresses of the task\u2019s tabs', () => {
   it('come the same way with the receipt of a move', async () => {
     run.model([{ calls: [['switch_tab', { tabId: 77 }]] }, { text: 'Done.' }]);
     const taskTabs = {
+      tabIds: () => [TAB],
       addressOfOpened: async () => null,
       prepare: async () => ({ action: 'switch_tab', targetUrl: PLAIN, returnUrl: null }),
       execute: async () => ({

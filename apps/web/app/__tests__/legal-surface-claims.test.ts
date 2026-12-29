@@ -146,7 +146,10 @@ describe('/privacy gives the sandbox reclaim the clock the cron actually has', (
     const reclaim = readFileSync(path.join(WEB_DIR, 'lib', 'e2b', 'reclaim-schedule.ts'), 'utf8');
     expect(reclaim).toContain('export const SANDBOX_MAX_AGE_MS = 24 * 60 * 60 * 1000;');
     expect(reclaim).toContain('export const PAUSED_SANDBOX_MAX_AGE_MS = 2 * 60 * 60 * 1000;');
-    expect(flat('privacy')).toMatch(/paused gives its slot up after two hours/iu);
+    const copy = flat('privacy');
+    expect(copy).toMatch(/chat&rsquo;s sandbox that is paused gives its slot up after two hours/iu);
+    expect(copy).toMatch(/Code session&rsquo;s sandbox .* keeps the full 24 hours while/iu);
+    expect(copy).toContain('counted from the last start or resume');
   });
 });
 

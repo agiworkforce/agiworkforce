@@ -46,6 +46,7 @@ import {
   browserTaskOutcomeText,
   buildBrowserTaskToolResult,
 } from '../src/features/computer-use/browserTaskResult';
+import { DOWNLOAD_OUTCOME_MESSAGE, DownloadCards } from '../src/features/side-panel/downloadCards';
 import { buildBrowserApprovalCard } from '../src/features/side-panel/computerUsePanel';
 import { APPROVAL_ARMING_DELAY_MS } from '../src/features/side-panel/approvalArming';
 import { buildBrowserTurnControls } from '../src/features/side-panel/bubbles';
@@ -287,6 +288,9 @@ function harness(activePersistenceEntry?: {
     applyBrowserActivityEvent,
     buildBrowserTurnControls,
     buildBrowserApprovalCard,
+    DownloadCards,
+    DOWNLOAD_OUTCOME_MESSAGE,
+    downloadQuestionRuns: new Set<string>(),
     parseBrowserUploadBinding,
     isAutoModeModelId,
     getModelMetadataById,
@@ -1176,6 +1180,106 @@ describe('browser tasks from the real composer functions', () => {
     );
     expect(h.api.getRun()).toBeNull();
     expect(h.context.messages[1]?.browserActivity?.status).toBe('cancelled');
+  });
+
+  describe('a question about a download a page started', () => {
+    const ask = async (h: ReturnType<typeof harness>, requestId = 'dl-1', runId?: string) => {
+      h.api.applyComposerBrowserMessage({
+        type: 'AGI_CU_APPROVE_REQUEST',
+        question: 'download',
+        runId: runId ?? h.api.getRun()!.runId,
+        runGeneration: 2,
+        tabId: 7,
+        requestId,
+        toolName: 'download_file',
+        downloadName: 'report.csv',
+        title: 'Download report.csv from reports.example.com?',
+        allowLabel: 'Download',
+        description: 'A page started this download and nothing asked for it.',
+        canAllowForTask: false,
+      });
+      await settle();
+    };
+    const started = async () => {
+      const h = harness();
+      h.api.sendMessage('Fill the name field');
+      await settle();
+      const run = h.api.getRun()!;
+      const state = (status: string) =>
+        h.api.applyComposerBrowserMessage({
+          type: 'AGI_CU_STATE',
+          status,
+          runId: run.runId,
+          runGeneration: 2,
+        });
+      return { h, run, state, cards: () => run.controls.cards };
+    };
+    const responses = (h: ReturnType<typeof harness>) =>
+      h.send.mock.calls.map(([m]) => m).filter((m) => m.type === 'AGI_CU_APPROVE_RESPONSE');
+
+    it('stays in its turn when the task completes, and the yes is sent and its outcome shown', async () => {
+      const { h, run, state, cards } = await started();
+      await ask(h);
+      state('completed');
+      await settle();
+      expect(h.api.getRuns()).toHaveLength(0);
+      expect(responses(h)).toHaveLength(0);
+      const allow = cards().querySelector<HTMLButtonElement>('.sp-cu-approval-allow')!;
+      expect(cards().textContent).toContain('Download report.csv');
+      vi.advanceTimersByTime(APPROVAL_ARMING_DELAY_MS);
+      allow.click();
+      await settle();
+      expect(responses(h)).toEqual([
+        expect.objectContaining({ requestId: 'dl-1', runId: run.runId, tabId: 7, allowed: true }),
+      ]);
+      h.api.applyComposerBrowserMessage({
+        type: 'AGI_CU_DOWNLOAD_OUTCOME',
+        requestId: 'dl-1',
+        runId: run.runId,
+        outcome: 'saved',
+      });
+      expect(cards().textContent).toContain('Saved report.csv');
+      expect(cards().querySelector('button')).toBeNull();
+    });
+
+    it('is asked again after the task completed when the site sent something else', async () => {
+      const { h, run, state, cards } = await started();
+      state('completed');
+      await settle();
+      await ask(h, 'dl-2', run.runId);
+      expect(cards().querySelector('.sp-cu-approval-allow')).not.toBeNull();
+    });
+
+    it.each(['stopped', 'error'])('goes when the task ends as %s', async (status) => {
+      const { h, state, cards } = await started();
+      await ask(h);
+      state(status);
+      await settle();
+      expect(cards().querySelector('.sp-cu-approval')).toBeNull();
+      expect(responses(h)).toEqual([expect.objectContaining({ allowed: false })]);
+      expect(responses(h)[0]).not.toHaveProperty('denied');
+    });
+
+    it('comes back with its chat, and marks the chat as waiting meanwhile', async () => {
+      const { h, run, state, cards } = await started();
+      await ask(h);
+      state('completed');
+      await settle();
+      const turn = h.context.messages[1]!;
+      const row = {
+        id: 'conversation-a',
+        owner: h.context.managedCloudOwner,
+        messages: [{ ...turn }],
+      };
+      h.context.conversationId = 'conversation-b';
+      h.context.messages = [];
+      expect(h.api.browserTaskRowStatus(row)?.state).toBe('needs-you');
+      h.context.conversationId = 'conversation-a';
+      h.context.messages = [{ ...turn, id: 'read-from-history' }];
+      h.api.bringBrowserTasksOnScreen();
+      expect(h.context.messages[0]!.id).toBe(run.messageId);
+      expect(cards().querySelector('.sp-cu-approval-allow')).not.toBeNull();
+    });
   });
 
   it('refuses an approval for a run whose conversation is no longer open', async () => {

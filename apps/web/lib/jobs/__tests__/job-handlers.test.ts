@@ -3,6 +3,7 @@ type OriginalProjectKnowledgeObjectStorageModule =
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { JOB_KINDS } from '../job-queues';
+type ObjectStorageModule = typeof import('@/lib/server/object-storage');
 type ScanModule0 = typeof import('@/lib/device-steps/device-registry');
 type ScanModule1 = typeof import('../job-service');
 type ScheduleNotificationModule = typeof import('@/lib/services/schedule-notification-service');
@@ -19,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   eraseScheduledAccount: vi.fn(),
   reEraseTombstonedAccount: vi.fn(),
   deleteProjectKnowledgeObject: vi.fn(),
+  deletePrivateObject: vi.fn(),
   recordResearchReportSettledCost: vi.fn(),
   enqueueJob: vi.fn(),
   fireEventTriggerJob: vi.fn(),
@@ -59,6 +61,10 @@ vi.mock('@/lib/services/audit-streaming-service', () => ({
 vi.mock('@/lib/server/scheduled-account-erasure', () => ({
   eraseScheduledAccount: mocks.eraseScheduledAccount,
   reEraseTombstonedAccount: mocks.reEraseTombstonedAccount,
+}));
+vi.mock('@/lib/server/object-storage', async (importOriginal) => ({
+  ...(await importOriginal<ObjectStorageModule>()),
+  deletePrivateObject: mocks.deletePrivateObject,
 }));
 vi.mock('@/lib/server/project-knowledge-object-storage', async (importOriginal) => ({
   ...(await importOriginal<OriginalProjectKnowledgeObjectStorageModule>()),
@@ -600,6 +606,18 @@ describe('file-processing and research settlement', () => {
     await expect(
       handler(context({ objectKey, projectId: 'p1' }, { queue: 'file-processing' })),
     ).rejects.toBeInstanceOf(PermanentJobError);
+    expect(mocks.deleteProjectKnowledgeObject).not.toHaveBeenCalled();
+  });
+
+  it('deletes a chat file from the bucket chat files are in', async () => {
+    const handler = BACKGROUND_JOB_HANDLERS['file-processing.purge-upload-object']!;
+    mocks.deleteProjectKnowledgeObject.mockClear();
+
+    await handler(
+      context({ objectKey: 'chat-attachments/u1/file.sealed' }, { queue: 'file-processing' }),
+    );
+
+    expect(mocks.deletePrivateObject).toHaveBeenCalledWith('chat-attachments/u1/file.sealed');
     expect(mocks.deleteProjectKnowledgeObject).not.toHaveBeenCalled();
   });
 

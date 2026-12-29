@@ -1,3 +1,4 @@
+import { pageTextCuts } from './elementReader';
 import { MAX_PAGE_TEXT_CHARACTERS, PAGE_TEXT_EXCERPT_NOTICE } from './in-page-panel/pageActions';
 
 /**
@@ -18,6 +19,8 @@ export const MAX_FULL_PAGE_TEXT_CHARACTERS = 2_000_000;
 export const MAX_PAGE_FIND_CHARACTERS = 200;
 export const MAX_PAGE_FIND_MATCHES = 20;
 const FIND_CONTEXT_CHARACTERS = 300;
+/** What surrounds a match is cut around whole keys and runs, so it can be longer; to this at most. */
+const MAX_FIND_EXCERPT_CHARACTERS = 1_500;
 
 export interface PageTextWindowRequest {
   start?: number;
@@ -92,18 +95,29 @@ function findInPageText(text: string, phrase: string, maxCharacters: number): Pa
   const caseless = lowered.length === text.length;
   const haystack = caseless ? lowered : text;
   const needle = caseless ? phrase.toLowerCase() : phrase;
+  const cuts = pageTextCuts(text);
   const parts: string[] = [];
   let matchCount = 0;
   let budget = maxCharacters;
   let shownUntil = -1;
+  let full = false;
   for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, at + 1)) {
     matchCount += 1;
-    if (parts.length >= MAX_PAGE_FIND_MATCHES || at < shownUntil) continue;
-    const from = Math.max(0, at - FIND_CONTEXT_CHARACTERS);
-    const to = Math.min(totalLength, at + needle.length + FIND_CONTEXT_CHARACTERS);
-    const part = `[Match at character ${at}]\n${text.slice(from, to)}`;
-    if (part.length > budget) continue;
+    if (full || at < shownUntil) continue;
+    const matchEnd = at + needle.length;
+    let from = cuts.after(Math.max(0, at - FIND_CONTEXT_CHARACTERS));
+    if (from > at) from = cuts.before(at);
+    let to = cuts.before(Math.min(totalLength, matchEnd + FIND_CONTEXT_CHARACTERS));
+    if (to < matchEnd) to = cuts.after(matchEnd);
+    const around =
+      to - from > MAX_FIND_EXCERPT_CHARACTERS
+        ? `[inside ${to - from} characters that are a private key or have no space, left out]`
+        : text.slice(from, to);
+    const part = `[Match at character ${at}]\n${around}`;
+    full = part.length > budget;
+    if (full) continue;
     parts.push(part);
+    full = parts.length >= MAX_PAGE_FIND_MATCHES;
     budget -= part.length + 2;
     shownUntil = to;
   }

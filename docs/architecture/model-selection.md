@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Provider/platform
-Last updated: 2026-12-26
+Last updated: 2026-12-29
 
 What changes when a person changes the model, on each surface: provider and route, credentials,
 capabilities, context, conversation state, attachments, memory, tools, agents, usage and the Free
@@ -125,7 +125,7 @@ Dashed edges are not traced in code (**unknown**).
 flowchart TD
   Pick[Person changes the model] --> Client{Surface}
   Client -->|web and hosted desktop| WebStore[Web model store and conversation PATCH]
-  Client -->|mobile| MobileResolve[Phone runs the TS resolver and sends the chosen model]
+  Client -->|mobile| MobileResolve[Phone runs the TS resolver and sends the chosen model, or Auto on Free]
   Client -->|Chrome| ChromeResolve[Extension runs the TS resolver, Auto stays Auto]
   Client -->|VS Code| VsGuard[Trust boundary, plan lock and switch-loss checks]
   Client -->|CLI| CliSwitch[Session switch inside its trust mode]
@@ -248,8 +248,9 @@ does not cover it. Handler: `apps/web/lib/server/free-quota-turn.ts`. **code** u
 ### Mobile
 
 - The picker store persists locally and starts on a local model
-  (`DEFAULT_LOCAL_MODEL_ID` in `apps/mobile/src/features/model-picker/store.ts`). The default cloud
-  model for a plan is the plan's catalog default (`getDefaultCloudModelIdForTier` in
+  (`DEFAULT_LOCAL_MODEL_ID` in `apps/mobile/src/features/model-picker/store.ts`). A Free
+  account starts its Cloud chats on Auto and keeps a model the person picks; on another plan the
+  default is the plan's catalog default (`getDefaultCloudModelIdForTier` in
   `apps/mobile/src/features/model-picker/service.ts`). **code**
 - A conversation's mode fixes the boundary: a Cloud model in a Local chat, or a local model in a
   Cloud chat, is refused with an instruction to start a separate chat (`executionModeForConversation`
@@ -259,7 +260,8 @@ does not cover it. Handler: `apps/web/lib/server/free-quota-turn.ts`. **code** u
 - For any other Cloud turn the phone runs `resolveAutoRoute` itself with
   `fallbackToAutoForCapabilityMismatch: true` (`resolveMobileCloudDispatch` in
   `apps/mobile/src/features/chat/utils/cloudDispatchRouting.ts`) and sends the model it chose, for
-  Auto too (`executionModel` in `chatExecutionStore.ts`). The receipt says "Auto chose" with the
+  Auto too, except on Free, where an Auto turn and its continuation go out as Auto
+  (`managedChatModel` in the same file). The receipt says "Auto chose" with the
   reason, including "the model you picked cannot handle this request" (`autoRouteReceipt` in
   `apps/mobile/src/features/chat/components/MessageBubble.tsx`;
   `packages/contracts/types/src/auto-route-explanation.ts`). **code**
@@ -323,8 +325,9 @@ page named at the top.
 
 1. **Not every Free turn has a second model.** Auto on Free now has one (Implemented on main with tests,
    not deployed). A client that sends the Free default by its id is read as a pick and gets no other
-   route: web when it resets a choice that cannot be used (web step 5), Chrome when no model is given
-   (`WEB-FREE-MODEL-ID-NO-FALLBACK-01`), and mobile (gap 2). An Auto turn also keeps its model when
+   route. Web, Chrome and mobile now ask for Auto where they, not the person, choose
+   (`WEB-FREE-MODEL-ID-NO-FALLBACK-01`); a browser or phone that kept the id from an earlier version
+   still sends it until the person picks again. An Auto turn also keeps its model when
    its chat is pinned to a route, when its region or its training setting already moved it (`freeAuto`
    in `request-processor.ts`), when its prompt is long enough for the second model's higher price
    step (`pricingStepsUpForPrompt` in `packages/ai/routing/src/auto.ts`), when the call could cost
@@ -333,10 +336,9 @@ page named at the top.
    `apps/web/lib/early-access/free-usage-program.ts`). The Free lane is
    off unless `AGI_FREE_LANE_MODE` turns it on (`apps/web/lib/services/free-lane/mode.ts`); the
    deployed mode is **unknown**.
-2. **Mobile sends Auto as a pick.** The server then reads the turn as the person's choice: the
+2. **Mobile sends Auto as a pick on paid plans.** The server then reads the turn as the person's choice: the
    prompt says the user selected the model, proprietary-share narrowing is skipped, a costly turn
-   is refused instead of downgraded, failover never changes model, and on Free there is no failover at
-   all (**inferred** from `chat-system-prompt.ts`, `withProprietaryShareSpent` and `failoverRoutes`).
+   is refused instead of downgraded, and failover never changes model (**inferred** from `chat-system-prompt.ts`, `withProprietaryShareSpent` and `failoverRoutes`).
 3. **A named pick is replaced on mobile and Chrome** when it lacks a capability; web refuses it.
    D-2026-11-30-03 asks for the refusal (`CLIENTS-CLIENT-SIDE-MODEL-SUBSTITUTION-01`).
 4. **A named promoted model is replaced on the server** once the promotion does not cover the turn.

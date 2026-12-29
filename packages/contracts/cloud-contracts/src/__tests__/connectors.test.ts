@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   CONNECTOR_HEALTH_STATES,
+  GOOGLE_CONNECTOR_DATA_NOTE,
+  connectorDisconnectDataNote,
   ConnectorConnectionSchema,
   ListConnectorsResponseSchema,
   ConnectRequestSchema,
@@ -498,5 +500,23 @@ describe('conversation tool grants', () => {
       message: 'Create issue will ask for your approval again the next time this chat uses it.',
       confirmLabel: 'Stop allowing',
     });
+  });
+});
+
+describe('connectorDisconnectDataNote', () => {
+  it('says what goes, what stays, and the general rule where the address is not known', () => {
+    const google = 'https://drivemcp.googleapis.com/mcp';
+    expect(connectorDisconnectDataNote('Gmail', { id: 'gmail' })).toContain(
+      'cannot be brought back',
+    );
+    expect(connectorDisconnectDataNote('Mine', { id: 'custom-1', url: google })).toContain(
+      'What Mine sent to your chats is removed too',
+    );
+    expect(connectorDisconnectDataNote('Mine', { id: 'custom-1' })).toBe(
+      GOOGLE_CONNECTOR_DATA_NOTE,
+    );
+    for (const kept of [{ id: 'custom-1', url: null }, { id: 'notion' }]) {
+      expect(connectorDisconnectDataNote('Mine', kept)).toBe('Chats keep what it already fetched.');
+    }
   });
 });

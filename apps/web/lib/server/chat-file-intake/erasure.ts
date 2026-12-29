@@ -8,6 +8,7 @@ import {
   type ObjectStore,
   type PendingMultipartUpload,
 } from '@agiworkforce/object-storage';
+import { enqueueJob } from '@/lib/jobs/job-service';
 import { logger } from '@/lib/logger';
 import { sealedChatAttachmentPathname } from '@/lib/server/media-storage';
 import { isPrivateObjectStorageConfigured } from '@/lib/server/object-storage';
@@ -250,8 +251,42 @@ async function abortStrayUserUploads(
   return complete;
 }
 
+/** Longer than every attempt to copy the largest file, so a copy still on its way has landed. */
+const SEALED_COPY_LANDS_WITHIN_MS = 60 * 60 * 1_000;
+
+function mayHaveUnsealedCopy(row: IntakeObjectRow): boolean {
+  return row.sealing_entered_at !== null && row.state !== 'sealed';
+}
+
+/**
+ * Storage may finish a copy after the seal gave up on it, and the row that names it is about to
+ * go. So the copy is deleted once more later, by a job that names no person as its owner: the
+ * erasure deletes the person's own jobs.
+ */
+async function deleteSealedCopyAgainLater(
+  db: Pick<DatabaseAdapter, 'query'>,
+  row: IntakeObjectRow,
+): Promise<boolean> {
+  if (!mayHaveUnsealedCopy(row)) return true;
+  try {
+    await enqueueJob(db, {
+      kind: 'file-processing.purge-upload-object',
+      idempotencyKey: `sealed-copy-after-erasure:${row.id}`,
+      payload: { objectKey: sealedChatAttachmentPathname(row.staging_key) },
+      runAfter: new Date(Date.now() + SEALED_COPY_LANDS_WITHIN_MS),
+    });
+    return true;
+  } catch (error) {
+    logger.warn(
+      { intakeId: row.id, error: errorText(error) },
+      'The later deletion of a sealed copy could not be queued; the intake stays for the next run',
+    );
+    return false;
+  }
+}
+
 function intakeObjectKeys(row: IntakeObjectRow): string[] {
-  return row.sealing_entered_at !== null && row.state !== 'sealed'
+  return mayHaveUnsealedCopy(row)
     ? [row.staging_key, sealedChatAttachmentPathname(row.staging_key)]
     : [row.staging_key];
 }
@@ -462,7 +497,7 @@ export async function eraseChatFiles(
         () => userChatAttachmentPrefix(row.user_id),
         tally,
       );
-      return keysGone && uploadGone;
+      return keysGone && uploadGone && (await deleteSealedCopyAgainLater(db, row));
     },
     (row) => deleteUnchangedIntake(db, row, params),
   );

@@ -209,6 +209,13 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'no agent to hold it to its approval level',
   },
   {
+    match: /lib\/connectors\/google-disconnect-results\.ts$/,
+    reason:
+      'a Google connection belongs to the person and works in every workspace they use, so ending it ' +
+      'has to reach what it returned in each of them; every statement names the owner, and a ' +
+      'workspace predicate would leave the rest behind',
+  },
+  {
     match: /lib\/server\/account-erasure\.ts$/,
     reason:
       'erasure removes an account across every workspace it holds content in; a workspace ' +
@@ -2224,6 +2231,28 @@ const ALLOWLIST = [
       'platform sweep reached only from api/cron/replicate-object-backups: it asks whether anybody at all ' +
       'still lists a stored object before its backup copy is deleted, so a filter on one owner would lose ' +
       "everybody else's; it returns the object keys it was given and nothing of the rows",
+  },
+  {
+    match: /lib\/server\/object-backup-queue\.ts$/,
+    tables: [
+      'object_backup_queue',
+      'object_backup_backfills',
+      'media_assets',
+      'project_knowledge_files',
+    ],
+    functions: [
+      'storedBeforeTheQueueSql',
+      'queueFilesStoredBefore',
+      'dueObjectBackups',
+      'settleObjectBackup',
+      'postponeObjectBackup',
+      'forgetQueuedBackups',
+      'countUnreplicatedObjects',
+    ],
+    reason:
+      'platform queue of stored files that still need their backup copy (0512), worked by ' +
+      'api/cron/replicate-object-backups for every tenant; its rows carry an object key and no owner, ' +
+      'app_rls has no grant on it, and a purge or an erasure removes the keys it was given and no others',
   },
   {
     match: /lib\/services\/retrieval-index-service\.ts$/,

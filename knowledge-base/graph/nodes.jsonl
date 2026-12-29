@@ -21983,7 +21983,7 @@
 {"id": "GAP-F095-08-04", "type": "gap", "title": "CLI, VS Code and Chrome have no trash controls found.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F095-08-05", "type": "gap", "title": "The first draft cited a confirmation for permanent delete as unverified; it exists on the shared Library view.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F095-09-01", "type": "gap", "title": "No real server-side conversion feature; only a model prompt note and a sandbox template.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F095-09-02", "type": "gap", "title": "Desktop and mobile export JSON only and not the file archive.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F095-09-02", "type": "gap", "title": "Mobile exports JSON only and not the file archive.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F095-09-03", "type": "gap", "title": "Archive excludes trashed and temporary-chat files and superseded project versions.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F095-09-04", "type": "gap", "title": "Workspace members cannot download a file another member shared via a shared project through this route.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F095-09-05", "type": "gap", "title": "Download and conversion not covered for CLI, VS Code, Chrome.", "path": "80-gaps/gaps.jsonl"}

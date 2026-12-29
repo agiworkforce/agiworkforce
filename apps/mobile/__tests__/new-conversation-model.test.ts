@@ -1,5 +1,6 @@
 import { requireAutoMode, requireMobileCloudModel } from '../test-utils/modelFixtures';
 import {
+  DEFAULT_AUTO_MODE_ID,
   DEFAULT_LOCAL_MODEL_ID,
   getDefaultCloudModelIdForTier,
 } from '@/src/features/model-picker/service';
@@ -28,6 +29,17 @@ describe('new conversation model selection', () => {
         mode: 'cloud',
       }),
     ).toBe(getDefaultCloudModelIdForTier('premium'));
+  });
+
+  it('starts a Cloud session of a Free account on Auto', () => {
+    expect(
+      resolveNewConversationModel({
+        ...base,
+        subscriptionTier: 'free',
+        selectedModel: DEFAULT_LOCAL_MODEL_ID,
+        mode: 'cloud',
+      }),
+    ).toBe(DEFAULT_AUTO_MODE_ID);
   });
 
   it('retains a boundary-neutral Auto selection in either execution mode', () => {

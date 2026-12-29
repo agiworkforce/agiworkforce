@@ -99,5 +99,8 @@ describe('docs site content', () => {
     const hits = rankDocsSearch(entries, 'Idempotency-Key');
     expect(hits.length).toBeGreaterThan(0);
     expect(rankDocsSearch(entries, 'zzqx-not-a-word')).toEqual([]);
+    expect(
+      entries.filter((entry) => /[|]|---/u.test(entry.text)).map((entry) => entry.href),
+    ).toEqual([]);
   });
 });

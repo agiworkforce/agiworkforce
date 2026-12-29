@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BILLING_PLAN_CAPABILITY_LABELS,
   BILLING_PLAN_CAPABILITY_TIERS,
-  CONNECTORS_COMING_SOON_MESSAGE,
+  CONNECTORS_COMING_SOON_DETAIL,
   billingPlanCapabilityPlanLabels,
   PRIVACY_MODE_DISPLAY,
 } from '@agiworkforce/types';
@@ -55,7 +55,7 @@ describe('plan capability copy follows the release state', () => {
     expect(planCapabilityReleased('remote_control')).toBe(false);
     expect(planCapabilityReleased('remote_control', EVERYTHING_RELEASED)).toBe(true);
     expect(planCapabilityReleased('managed_chat', LAUNCH)).toBe(true);
-    expect(connectorFeatureNote(LAUNCH)).toBe(CONNECTORS_COMING_SOON_MESSAGE);
+    expect(connectorFeatureNote(LAUNCH)).toBe(CONNECTORS_COMING_SOON_DETAIL);
   });
 
   it('names only the developer surfaces that have shipped', () => {

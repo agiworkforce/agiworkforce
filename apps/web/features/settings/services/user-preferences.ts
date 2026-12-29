@@ -43,6 +43,8 @@ export interface TwoFactorStatus {
   enabled: boolean;
   backupCodesReady: boolean;
   enrollmentAvailable: boolean;
+  /** Set up under the earlier scheme and still protecting changes, though sign-in never asks for it. */
+  earlierEnrollment: boolean;
 }
 
 export interface UserProfile {
@@ -496,6 +498,7 @@ export {
   generateOTPAuthURL,
   generateTOTPCode,
   verifyTOTPCode,
+  verifyTOTPStep,
   generateBackupCodes,
   TOTP_CONFIG,
 };

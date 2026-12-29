@@ -230,11 +230,12 @@ fn brace_alternatives(word: &str) -> Vec<String> {
     let mut whole = Vec::new();
     let mut unread = vec![word.to_string()];
     while let Some(word) = unread.pop() {
-        match first_brace_list(&word) {
-            Some(parts)
-                if whole.len() + unread.len() + parts.len() <= MAX_BRACE_ALTERNATIVES
-                    && word.len() <= MAX_BRACE_WORD =>
-            {
+        // Looking for a list costs the square of the word's length.
+        let parts = (word.len() <= MAX_BRACE_WORD)
+            .then(|| first_brace_list(&word))
+            .flatten();
+        match parts {
+            Some(parts) if whole.len() + unread.len() + parts.len() <= MAX_BRACE_ALTERNATIVES => {
                 unread.extend(parts);
             }
             _ => whole.push(word),
@@ -570,5 +571,12 @@ mod tests {
         let word = "{a,b}".repeat(200);
         assert!(brace_alternatives(&word).len() <= MAX_BRACE_ALTERNATIVES);
         assert!(!is_never_run(&argv(&format!("rm -rf {word}"))));
+    }
+
+    #[test]
+    fn a_long_word_of_braces_is_judged_at_once() {
+        let started = std::time::Instant::now();
+        assert_eq!(brace_alternatives(&"{".repeat(200_000)).len(), 1);
+        assert!(started.elapsed() < std::time::Duration::from_secs(1));
     }
 }

@@ -40,10 +40,13 @@ import {
   planLimitSentence,
   readPlanLimitRefusal,
   readWorkWithheldSignal,
+  readToolApprovalRequestContext,
+  type CloudAgentRun,
 } from '@agiworkforce/cloud-contracts';
 import {
   classifyManagedQuotaErrorCode,
   entitledPlanTierOfUsageSummary,
+  getDefaultAutoRoutingProfile,
   getDefaultModelFor,
   IMAGE_CARD_KIND,
   FREE_ACCOUNT_CAP_REFUSAL_REASON,
@@ -775,10 +778,45 @@ export interface ManagedCodeExecution {
   errorCode?: string;
 }
 
+/**
+ * The server's name for the exact call an approval card shows. An Allow of an agent's step sends it
+ * back; a request that names none leaves it out, so an earlier name is not kept for it.
+ */
+export interface ApprovalAction {
+  toolCallId: string;
+  actionHash?: string;
+  /** The live request names no agent: a tool of the chat itself. A run's record cannot tell. */
+  ofChat?: true;
+}
+
+function parseApprovalActionDelta(value: unknown): ApprovalAction | null {
+  const toolCallId = (value as { tool_call_id?: unknown } | null | undefined)?.tool_call_id;
+  if (typeof toolCallId !== 'string' || !toolCallId) return null;
+  const { actionHash } = readToolApprovalRequestContext(value);
+  // Read from the request itself: an agent that is badly described is still an agent.
+  const agent = (value as { agent?: unknown }).agent ?? null;
+  return {
+    toolCallId,
+    ...(actionHash ? { actionHash } : {}),
+    ...(agent === null ? { ofChat: true as const } : {}),
+  };
+}
+
+/** The same names out of a run's own record: a replayed run has no live request to read them from. */
+export function approvalActionsOfRun(
+  run: Pick<CloudAgentRun, 'pendingApproval'>,
+): ApprovalAction[] {
+  return (run.pendingApproval?.toolCalls ?? []).map(({ toolCallId, actionHash }) => ({
+    toolCallId,
+    ...(actionHash ? { actionHash } : {}),
+  }));
+}
+
 export type FreeTrialChunk =
   | { type: 'text'; text: string }
   | { type: 'code-execution'; execution: ManagedCodeExecution }
   | { type: 'agent-event'; envelope: AgentEventEnvelope; durableReplay?: true }
+  | { type: 'approval-actions'; actions: ApprovalAction[] }
   | { type: 'generated-files'; files: GeneratedFileWire[] }
   | ({ type: 'sources' } & ManagedChatSourcesDelta)
   | { type: 'interactive-card'; card: InteractiveCard }
@@ -890,6 +928,7 @@ interface ParsedSseFrame {
   text?: string;
   codeExecution?: ManagedCodeExecution;
   agentEvent?: AgentEventEnvelope;
+  approvalAction?: ApprovalAction;
   generatedFiles?: GeneratedFileWire[];
   interactiveCard?: InteractiveCard;
   sources?: ManagedChatSourcesDelta;
@@ -1147,6 +1186,7 @@ function parseSseData(
   let deltaContent: unknown;
   let codeExecution: ManagedCodeExecution | null = null;
   let agentEvent: AgentEventEnvelope | null = null;
+  let approvalAction: ApprovalAction | null = null;
   let generatedFiles: GeneratedFileWire[] = [];
   let interactiveCard: InteractiveCard | null = null;
   let citations: ManagedChatSourceWire[] = [];
@@ -1175,6 +1215,7 @@ function parseSseData(
         );
         agentEvent = parseAgentEventDelta(deltaRecord['x_agent_event']);
         if (deltaRecord['x_agent_event'] != null && !agentEvent) return protocolError();
+        approvalAction = parseApprovalActionDelta(deltaRecord['x_tool_approval_request']);
         generatedFiles = parseGeneratedFilesDelta(deltaRecord['x_generated_files']);
         interactiveCard = parseInteractiveCardDelta(deltaRecord['x_interactive_card']);
         citations = parseCitationDelta(deltaRecord[WEB_SEARCH_CITATION_DELTA_KEY]);
@@ -1260,6 +1301,7 @@ function parseSseData(
           : undefined,
     ...(codeExecution ? { codeExecution } : {}),
     ...(agentEvent ? { agentEvent } : {}),
+    ...(approvalAction ? { approvalAction } : {}),
     ...(generatedFiles.length > 0 ? { generatedFiles } : {}),
     ...(interactiveCard ? { interactiveCard } : {}),
     ...(citations.length > 0 || searchResults.length > 0
@@ -1495,7 +1537,8 @@ export async function* streamFreeChat(
     }
     callerToolMaxSteps = parsed.data;
   }
-  const model = (options.model ?? FREE_TRIAL_MODEL).trim();
+  // Auto, never the plan's model by its id: a named model gets no other when its provider is down.
+  const model = (options.model ?? getDefaultAutoRoutingProfile().id).trim();
   const idempotencyKey = options.idempotencyKey?.trim() ?? `agi.chrome.chat.${crypto.randomUUID()}`;
   if (!MANAGED_CHAT_IDEMPOTENCY_KEY_PATTERN.test(idempotencyKey)) {
     yield {
@@ -1873,6 +1916,8 @@ export async function* streamFreeChat(
           }
           chunks.push(...publicTextChunks(contentSplitter.push(frame.text)));
         }
+        if (frame.approvalAction)
+          chunks.push({ type: 'approval-actions', actions: [frame.approvalAction] });
         if (frame.agentEvent) {
           callerReader.observe(frame.agentEvent);
           sawAgentActivity = true;
@@ -2014,6 +2059,8 @@ export async function* streamFreeChat(
           },
           onSnapshot: (snapshot) => {
             armInactivityWatchdog();
+            const actions = approvalActionsOfRun(snapshot.run);
+            if (actions.length > 0) publish({ type: 'approval-actions', actions });
             const runChunk = publishRunReference({
               lastSequence: snapshot.nextAfterSequence,
               state: snapshot.run.state,

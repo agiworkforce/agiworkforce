@@ -23,6 +23,7 @@ import { PasskeysPanel } from '@features/settings/components/Settings/PasskeysPa
 import { AdvancedAccountSecurityPanel } from '@/features/account-security/components/AdvancedAccountSecurityPanel';
 import { SignInMethodsPanel } from '@features/settings/components/Settings/SignInMethodsPanel';
 import { AuditLogPanel } from '@features/settings/components/AuditLogPanel';
+import { OpenTakeoverNotice } from '@features/settings/components/OpenTakeoverNotice';
 import { DeviceSignInToggle } from '@features/settings/components/DeviceSignInToggle';
 import { useMfaStatus } from '@features/settings/hooks/use-mfa-readers';
 import { useCurrentUser, useSessionEndCheck } from '@/lib/identity/client';
@@ -323,6 +324,8 @@ export function SecuritySection({
           <HelpArticleLink docId="account-security" label="How account security works" />
         </div>
       </div>
+
+      <OpenTakeoverNotice />
 
       <SignInMethodsPanel
         active={signInMethodsActive}

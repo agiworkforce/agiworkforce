@@ -30,6 +30,8 @@ vi.mock('@/lib/server/cron-auth', () => ({ verifyCronRequest: mockVerifyCron }))
 vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: mockGetNeonDb }));
 vi.mock('@/lib/early-access/free-usage-program', () => ({
   admitFreeUsage: vi.fn(),
+  freeCapacityIsBusy: vi.fn(async () => false),
+  reserveFreeUsage: vi.fn(),
   readStoredFreeWindows: vi.fn(),
   recordFreeBudgetStop: vi.fn(),
   reserveFreeNetworkSpend: vi.fn(),

@@ -471,6 +471,9 @@ describe('the message a Free account reads when its allowance is spent', () => {
     expect(freeUsageLimitMessage(refusalFor('public_budget_exhausted'), NOW)).toBe(
       `Free Cloud usage is used up for everyone for now, not only on your account. Try again in about 4 hours. ${LOCAL_MODE_KEEPS_WORKING}`,
     );
+    expect(freeUsageLimitMessage(refusalFor('network_limit'), NOW)).toBe(
+      `Free Cloud usage from your network has reached today's limit. Everyone on the same internet connection shares it. Try again in about 4 hours. ${LOCAL_MODE_KEEPS_WORKING}`,
+    );
     expect(freeUsageLimitMessage(refusalFor(undefined), NOW)).toBe(
       `You have reached the free usage limit on your account. Try again in about 4 hours. ${LOCAL_MODE_KEEPS_WORKING}`,
     );

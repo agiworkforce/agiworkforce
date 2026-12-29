@@ -7,6 +7,7 @@ import {
   UNATTENDED_RUN_DENIED_STATUSES,
   ownerMayRunUnattendedSql,
 } from '@/lib/auth/account-lifecycle';
+import { GMAIL_SERVER_GET_MESSAGE, gmailServerReply } from '@/lib/connectors/gmail-actions';
 import { resolveConnectorAccessToken } from '@/lib/connectors/oauth-access';
 import { canonicalConnectorScope } from '@/lib/connectors/oauth-scope-allowlist';
 import { logger } from '@/lib/logger';
@@ -15,6 +16,7 @@ import {
   ownerIsActiveWorkspaceMemberSql,
 } from '@/lib/server/workspace-scope';
 import { decodeHtmlEntities } from '@/lib/url-fetch/url-fetch-tool';
+import { callConnectorServerTool } from '@/lib/user-connector-tools';
 
 import { ingestTriggerEvent } from './trigger-ingest';
 import { mapTrigger, type TriggerRow } from './trigger-service';
@@ -23,6 +25,15 @@ import { GMAIL_TRIGGER_EVENT_TYPES, type EventTrigger } from './trigger-types';
 export const GMAIL_PUBSUB_TOPIC_ENV = 'GMAIL_PUBSUB_TOPIC';
 
 const GMAIL_CONNECTOR_ID = 'gmail';
+/**
+ * What stays on the REST API is the signal that mail arrived, never the mail: `profile` (whose
+ * mailbox this is), `watch`, `stop` and `history` (the ids of new messages). Google's Gmail MCP
+ * server has no tool for a mailbox watch or its history, and its search costs ten of the
+ * project's daily requests against one for a message
+ * (https://developers.google.com/workspace/gmail/api/guides/quotas, read 2026-12-29). Every message is
+ * read through the server, as Google requires of AI agents from 2027-02-01
+ * (CONNECTOR-GMAIL-DIRECT-REST-01).
+ */
 const GMAIL_USERS_API = 'https://gmail.googleapis.com/gmail/v1/users';
 const GMAIL_READ_SCOPES: ReadonlySet<string> = new Set([
   'https://mail.google.com/',
@@ -39,7 +50,9 @@ const MAX_WATCHES_PER_RENEWAL = 200;
 const RENEWAL_CONCURRENCY = 5;
 const MAX_HEADER_CHARS = 320;
 const MAX_SNIPPET_CHARS = 500;
-const MESSAGE_HEADERS = ['From', 'To', 'Subject'] as const;
+/** A tool error that says to come back, as Google's servers word it; any other is final. */
+const TRANSIENT_SERVER_ERROR_RE =
+  /\b(?:RESOURCE_EXHAUSTED|UNAVAILABLE|DEADLINE_EXCEEDED|INTERNAL|ABORTED)\b|[Qq]uota|[Rr]ate limit/;
 
 const OWNER_ACCOUNT_MAY_ACT = ownerMayRunUnattendedSql('trigger.user_id', 2);
 const OWNER_IS_A_MEMBER = ownerIsActiveWorkspaceMemberSql(
@@ -304,19 +317,76 @@ export async function releaseGmailWatch(
   }
 }
 
-function header(message: Record<string, unknown>, name: string): string | null {
-  const payload = message['payload'] as { headers?: Array<{ name?: unknown; value?: unknown }> };
-  const found = payload?.headers?.find(
-    (entry) => typeof entry.name === 'string' && entry.name.toLowerCase() === name.toLowerCase(),
-  );
-  return typeof found?.value === 'string' ? found.value.slice(0, MAX_HEADER_CHARS) : null;
+interface NewMessage {
+  id: string;
+  threadId: string | null;
 }
 
-function addedMessageIds(record: Record<string, unknown>): string[] {
+type MessageRead =
+  | { kind: 'read'; message: Record<string, unknown> }
+  | { kind: 'withheld' }
+  | { kind: 'retry' }
+  | { kind: 'authorization' };
+
+/**
+ * One message through Google's Gmail MCP server. A message the server will not show (deleted
+ * since, or held back by Google as spam, phishing or by a data policy) is `withheld`: asking
+ * again gives the same answer, and it must not hold up the mail that came after it.
+ */
+async function readMessage(userId: string, messageId: string): Promise<MessageRead> {
+  const outcome = await callConnectorServerTool(
+    userId,
+    GMAIL_CONNECTOR_ID,
+    GMAIL_SERVER_GET_MESSAGE,
+    { messageId, messageFormat: 'MINIMAL' },
+  );
+  if (outcome.kind === 'authorization') return { kind: 'authorization' };
+  if (outcome.kind !== 'result') return { kind: 'retry' };
+  if (outcome.result.isError === true) {
+    const detail = outcome.result.content
+      .flatMap((block) => (block.type === 'text' ? [block.text] : []))
+      .join('\n');
+    return { kind: TRANSIENT_SERVER_ERROR_RE.test(detail) ? 'retry' : 'withheld' };
+  }
+  const message = gmailServerReply(outcome);
+  return message ? { kind: 'read', message } : { kind: 'retry' };
+}
+
+function textField(message: Record<string, unknown>, key: string): string | null {
+  const value = message[key];
+  return typeof value === 'string' ? value : null;
+}
+
+/** Addresses as the message's own header showed them: `Name <address>` where it had a name. */
+function namedAddresses(message: Record<string, unknown>, addresses: unknown): string | null {
+  const names = new Map<string, string>();
+  const listed = message['addressDisplayNames'];
+  for (const entry of Array.isArray(listed) ? listed : []) {
+    const { emailAddress, displayName } = (entry ?? {}) as Record<string, unknown>;
+    if (typeof emailAddress === 'string' && typeof displayName === 'string' && displayName) {
+      names.set(emailAddress.toLowerCase(), displayName);
+    }
+  }
+  const shown = (Array.isArray(addresses) ? addresses : [addresses]).flatMap((address) => {
+    if (typeof address !== 'string' || !address) return [];
+    const name = names.get(address.toLowerCase());
+    return [name ? `${name} <${address}>` : address];
+  });
+  return shown.length > 0 ? shown.join(', ').slice(0, MAX_HEADER_CHARS) : null;
+}
+
+function receivedAt(message: Record<string, unknown>): string {
+  const received = Date.parse(textField(message, 'date') ?? '');
+  return new Date(Number.isFinite(received) ? received : Date.now()).toISOString();
+}
+
+function addedMessages(record: Record<string, unknown>): NewMessage[] {
   const added = Array.isArray(record['messagesAdded']) ? record['messagesAdded'] : [];
   return added.flatMap((entry) => {
-    const id = (entry as { message?: { id?: unknown } }).message?.id;
-    return typeof id === 'string' ? [id] : [];
+    const message = (entry as { message?: { id?: unknown; threadId?: unknown } }).message;
+    if (typeof message?.id !== 'string') return [];
+    const threadId = typeof message.threadId === 'string' ? message.threadId : null;
+    return [{ id: message.id, threadId }];
   });
 }
 
@@ -390,16 +460,18 @@ async function readTriggerMailbox(
   const records = Array.isArray(history.body['history'])
     ? (history.body['history'] as Record<string, unknown>[])
     : [];
-  const messageIds: string[] = [];
+  const newMessages: NewMessage[] = [];
   let readThrough: string | null = null;
   let capped = false;
   for (const record of records) {
-    const ids = addedMessageIds(record).filter((id) => !messageIds.includes(id));
-    if (messageIds.length > 0 && messageIds.length + ids.length > MAX_MESSAGES_PER_READ) {
+    const added = addedMessages(record).filter(
+      ({ id }) => !newMessages.some((message) => message.id === id),
+    );
+    if (newMessages.length > 0 && newMessages.length + added.length > MAX_MESSAGES_PER_READ) {
       capped = true;
       break;
     }
-    messageIds.push(...ids);
+    newMessages.push(...added);
     if (typeof record['id'] === 'string') readThrough = record['id'];
   }
   const currentHistoryId = history.body['historyId'];
@@ -411,23 +483,24 @@ async function readTriggerMailbox(
     readThrough = currentHistoryId;
   }
 
-  const messageQuery = new URLSearchParams({ format: 'metadata' });
-  for (const name of MESSAGE_HEADERS) messageQuery.append('metadataHeaders', name);
-  const messages = await Promise.all(
-    messageIds.map((id) =>
-      session.call(`messages/${encodeURIComponent(id)}?${messageQuery.toString()}`),
-    ),
-  );
-  if (messages.some((message) => !message.ok && message.status !== 404)) {
-    return { ...idle, retry: true };
+  const reads = await Promise.all(newMessages.map(({ id }) => readMessage(trigger.userId, id)));
+  if (reads.some((read) => read.kind === 'authorization')) {
+    await recordWatchError(db, trigger, WATCH_ERRORS.reconnect);
+    return idle;
   }
+  if (reads.some((read) => read.kind === 'retry')) return { ...idle, retry: true };
 
   const outcome: GmailReadOutcome = { ...idle };
-  for (const [index, message] of messages.entries()) {
-    if (!message.ok) continue;
-    const messageId = messageIds[index] as string;
-    const internalDate = Number(message.body['internalDate']);
-    const snippet = typeof message.body['snippet'] === 'string' ? message.body['snippet'] : '';
+  for (const [index, read] of reads.entries()) {
+    const { id: messageId, threadId } = newMessages[index] as NewMessage;
+    if (read.kind !== 'read') {
+      logger.warn(
+        { event: 'gmail_message_withheld', triggerId: trigger.id },
+        'Gmail did not show a new message to the trigger, so it starts no run',
+      );
+      continue;
+    }
+    const { message } = read;
     const outcomes = await ingestTriggerEvent(db, {
       source: 'gmail',
       type: GMAIL_TRIGGER_EVENT_TYPES[0],
@@ -435,18 +508,19 @@ async function readTriggerMailbox(
       account: null,
       triggerId: trigger.id,
       installationId: null,
-      occurredAt: Number.isFinite(internalDate)
-        ? new Date(internalDate).toISOString()
-        : new Date().toISOString(),
+      occurredAt: receivedAt(message),
       data: {
         mailbox: address,
         messageId,
-        threadId: typeof message.body['threadId'] === 'string' ? message.body['threadId'] : null,
-        from: header(message.body, 'From'),
-        to: header(message.body, 'To'),
-        subject: header(message.body, 'Subject'),
-        snippet: decodeHtmlEntities(snippet).slice(0, MAX_SNIPPET_CHARS),
-        labels: Array.isArray(message.body['labelIds']) ? message.body['labelIds'] : [],
+        threadId,
+        from: namedAddresses(message, message['sender']),
+        to: namedAddresses(message, message['toRecipients']),
+        subject: textField(message, 'subject')?.slice(0, MAX_HEADER_CHARS) ?? null,
+        snippet: decodeHtmlEntities(textField(message, 'snippet') ?? '').slice(
+          0,
+          MAX_SNIPPET_CHARS,
+        ),
+        labels: Array.isArray(message['labelIds']) ? message['labelIds'] : [],
       },
     });
     outcome.matched += outcomes.length;

@@ -10,6 +10,7 @@ import {
   expireDataExportArchive,
   sendDataExportReadyEmailJob,
 } from '@/lib/server/data-export-archive';
+import { deletePrivateObject } from '@/lib/server/object-storage';
 import {
   deleteProjectKnowledgeObject,
   isProjectKnowledgeUploadKey,
@@ -316,8 +317,16 @@ async function eraseAccountOnSchedule(
   return { mode, ...result };
 }
 
+const CHAT_ATTACHMENTS_PREFIX = 'chat-attachments/';
+
 async function purgeUploadObject(context: JobHandlerContext): Promise<Record<string, unknown>> {
   const objectKey = readString(context.job.payload, 'objectKey');
+  const isChatUpload =
+    context.job.payload['projectId'] === undefined && objectKey.startsWith(CHAT_ATTACHMENTS_PREFIX);
+  if (isChatUpload) {
+    await deletePrivateObject(objectKey);
+    return { objectKey, deleted: true };
+  }
   const projectId = readString(context.job.payload, 'projectId');
   // A sealed key holds bytes that stored rows reference, and another project's
   // upload is not this job's to remove.

@@ -9,6 +9,7 @@ import { createError } from '@/lib/errors';
 import { withRateLimit } from '@/lib/rate-limit';
 import { readValidatedJsonBody } from '@/lib/read-json-body';
 import { recordAuditEvent } from '@/lib/security-audit';
+import { getNeonDb } from '@/lib/server/neon-db';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import {
   DEVELOPER_PROJECT_CREDIT_LIMIT_MAX,
@@ -68,7 +69,7 @@ async function handleArchive(request: NextRequest, context: ProjectContext) {
 
   const projectId = await readProjectId(context);
   const { db, userId } = await getUserScopedDb(request);
-  const { project, revokedKeyIds } = await archiveDeveloperProject(db, userId, projectId);
+  const { project, revokedKeyIds } = await archiveDeveloperProject(getNeonDb(), userId, projectId);
 
   for (const keyId of revokedKeyIds) {
     await recordAuditEvent({

@@ -8,6 +8,11 @@ import { logger } from '@/lib/logger';
 import { notifyIncident } from '@/lib/server/incident/dispatch';
 import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 
+import {
+  FREE_CAPACITY_RETRY_SECONDS,
+  FREE_CAPACITY_UNAVAILABLE_CODE,
+  FREE_CAPACITY_UNAVAILABLE_MESSAGE,
+} from './free-capacity-busy';
 import { FREE_USAGE_FEATURES, type FreeUsageFeature } from './free-usage-constants';
 
 export { FREE_USAGE_FEATURES, type FreeUsageFeature };
@@ -46,6 +51,7 @@ export const FREE_USAGE_REFUSAL_REASONS = [
   'budget_exhausted',
   'budget_unconfigured',
   'public_budget_exhausted',
+  'capacity_busy',
   'provisional_unconfigured',
   'provider_paused',
   'feature_paused',
@@ -86,7 +92,7 @@ interface StoredWindowsRow {
   monthly_microusd: number | string | null;
 }
 
-interface AdmissionRow extends StoredWindowsRow {
+export interface AdmissionRow extends StoredWindowsRow {
   decision: string | null;
   reason: string | null;
   funding_class: string | null;
@@ -119,8 +125,9 @@ function asIso(value: string | Date | null): string | null {
 }
 
 /**
- * Decides one Free request. Call inside the reservation transaction, after
- * the per-user lock, and insert the hold before the transaction commits.
+ * What the program decides for one Free request now, reading only: it locks no
+ * shared counter, so any number of accounts can ask at once. A metered turn is
+ * decided again, under the lock, by `reserveFreeUsage`.
  */
 export async function admitFreeUsage(
   tx: DatabaseAdapter,
@@ -132,10 +139,95 @@ export async function admitFreeUsage(
   },
 ): Promise<FreeUsageAdmission> {
   const [row] = await tx.query<AdmissionRow>(
-    `select * from public.free_usage_admit($1, $2, $3, $4, $5)`,
+    `select * from public.free_usage_admission_decide($1, $2, $3, $4, $5, false)`,
     [input.userId, input.provider, input.feature, input.routeClass, OUTSIDE_COHORT_DEFAULT_MODE],
   );
   return parseAdmissionRow(row);
+}
+
+/** The class whose budget lines a refusal is about; null when it is not about a budget line. */
+const BUDGET_REFUSAL_CLASS: Partial<Record<FreeUsageRefusalReason, FreeFundingClass>> = {
+  public_budget_exhausted: 'public_free',
+  budget_exhausted: 'early_access',
+};
+
+/**
+ * Whether a refusal for a full budget line lifts within seconds: the holds of turns in flight
+ * fill the line, and releasing them would leave at least `leastMicrousd` for this account. A hold
+ * is an upper bound and settles at a small part of itself, so such a line is busy, not spent.
+ */
+export async function freeCapacityIsBusy(
+  tx: Pick<DatabaseAdapter, 'query'>,
+  input: { reason: FreeUsageRefusalReason; provider: string; leastMicrousd: number },
+): Promise<boolean> {
+  const fundingClass = BUDGET_REFUSAL_CLASS[input.reason];
+  if (!fundingClass) return false;
+  const [row] = await tx.query<{ room: number | string | null }>(
+    'select public.free_usage_room_after_holds($1, $2) as room',
+    [fundingClass, input.provider],
+  );
+  const room = asMicrousd(row?.room ?? null);
+  return room !== null && room >= Math.max(1, input.leastMicrousd);
+}
+
+export interface FreeUsageHoldResult {
+  admission: FreeUsageAdmission;
+  /** The most one hold may take (0463); null when no line caps it. */
+  holdCapMicrousd: number | null;
+  /** What was held; null when the turn was refused, for the reason the other fields give. */
+  reservedMicrousd: number | null;
+}
+
+/**
+ * Decides a metered Free turn and inserts its hold in one statement (0515), so
+ * the shared counters stay locked only for it and the commit. Call it last in
+ * the reservation transaction, after the per-user lock.
+ */
+export async function reserveFreeUsage(
+  tx: DatabaseAdapter,
+  input: {
+    userId: string;
+    requestId: string;
+    provider: string;
+    model: string;
+    feature: FreeUsageFeature;
+    conversationId?: string;
+    leaseSeconds: number;
+    /** What the account's own windows leave. */
+    accountRoomMicrousd: number;
+    /** Null holds all the room there is. */
+    requestedMicrousd: number | null;
+    /** The least worth holding when the request does not fit; null refuses it instead. */
+    leastMicrousd: number | null;
+  },
+): Promise<FreeUsageHoldResult> {
+  const [row] = await tx.query<
+    AdmissionRow & {
+      hold_cap_microusd: number | string | null;
+      reserved_microusd: number | string | null;
+    }
+  >(
+    `select * from public.free_usage_reserve(
+       $1, $2, $3, $4, $5, $6, $7::uuid, $8, $9::bigint, $10::bigint, $11::bigint)`,
+    [
+      input.userId,
+      input.requestId,
+      input.provider,
+      input.model,
+      input.feature,
+      OUTSIDE_COHORT_DEFAULT_MODE,
+      input.conversationId ?? null,
+      input.leaseSeconds,
+      input.accountRoomMicrousd,
+      input.requestedMicrousd,
+      input.leastMicrousd,
+    ],
+  );
+  return {
+    admission: parseAdmissionRow(row),
+    holdCapMicrousd: asMicrousd(row?.hold_cap_microusd ?? null),
+    reservedMicrousd: asMicrousd(row?.reserved_microusd ?? null),
+  };
 }
 
 /** One row per provider asked about, in the order asked: the first names the stop that is shown. */
@@ -155,7 +247,7 @@ export interface FreeUsageStop {
  * providers, read without admitting it (0485, free_usage_admission_preview: no counter lock, no
  * enrolment, no write) in one statement. Null when a provider would admit the turn, or when the
  * preview cannot be read: this only informs what the client shows, and the turn itself is still
- * decided, fail-closed, by free_usage_admit. The function answers only for the account `db` is
+ * decided, fail-closed, by free_usage_reserve. The function answers only for the account `db` is
  * claimed for; the caller chooses that connection.
  */
 export async function previewFreeUsageStop(
@@ -178,6 +270,14 @@ export async function previewFreeUsageStop(
     if (!first || rows.length !== input.providers.length) return null;
     if (rows.some((row) => row.decision !== 'refuse')) return null;
     const reason = asReason(first.reason);
+    // A busy line lifts before the reader could act on it: nothing to show.
+    const [firstProvider] = input.providers;
+    if (
+      firstProvider !== undefined &&
+      (await freeCapacityIsBusy(db, { reason, provider: firstProvider, leastMicrousd: 1 }))
+    ) {
+      return null;
+    }
     const at =
       first.reset_at instanceof Date
         ? first.reset_at.toISOString()
@@ -205,7 +305,7 @@ function storedWindowsOf(row: StoredWindowsRow): FreeUsageWindows | null {
 }
 
 /**
- * The windows `free_usage_admit` hands this account, for the readers that show
+ * The windows `free_usage_admission_decide` hands this account, for the readers that show
  * its usage without admitting a turn. Null when none apply: none are stored, or
  * the account is a current member of an open cohort. `db` is the unscoped
  * handle, because app_rls cannot read the controls row.
@@ -286,9 +386,10 @@ export function parseAdmissionRow(row: AdmissionRow | undefined): FreeUsageAdmis
 
 /**
  * Records that a global budget line refused a Free request for want of room,
- * so a stop that trips before its holds reach 100% is still paged. Call inside
- * the admission transaction that refused, which holds the class's counter
- * locks (migration 0462).
+ * so a stop that trips before its holds reach 100% is still paged. A refusal at
+ * the account's own share of the line, or while open holds fill it, is not a
+ * trip and records nothing. It locks the class's counters only for a state not
+ * recorded yet (0515).
  */
 export async function recordFreeBudgetStop(
   tx: DatabaseAdapter,
@@ -314,9 +415,20 @@ export async function freeFeatureAdmission(
   },
 ): Promise<FreeUsageAdmission> {
   try {
-    return await db.transaction((tx) =>
-      admitFreeUsage(tx, { ...input, routeClass: input.routeClass ?? 'metered' }),
-    );
+    return await db.transaction(async (tx) => {
+      const admission = await admitFreeUsage(tx, {
+        ...input,
+        routeClass: input.routeClass ?? 'metered',
+      });
+      return !admission.admitted &&
+        (await freeCapacityIsBusy(tx, {
+          reason: admission.reason,
+          provider: input.provider,
+          leastMicrousd: 1,
+        }))
+        ? { admitted: false, reason: 'capacity_busy', resetAt: null }
+        : admission;
+    });
   } catch (error) {
     logger.error(
       { error, userId: input.userId, feature: input.feature },
@@ -377,6 +489,8 @@ export function freeUsageRefusalMessage(
       return `Early access testing has used its shared budget and is paused${untilMoment(at)}. Upgrade to keep going.`;
     case 'public_budget_exhausted':
       return `Free cloud usage has reached today's shared limit and is paused${untilMoment(at)}. Upgrade to keep going.`;
+    case 'capacity_busy':
+      return FREE_CAPACITY_UNAVAILABLE_MESSAGE;
     case 'cohort_ended':
       return `Early access ended${onDate(at)}. Upgrade to keep using cloud models.`;
     case 'member_expired':
@@ -389,7 +503,7 @@ export function freeUsageRefusalMessage(
     case 'provider_paused':
       return 'This model is paused on the Free plan for now. Try another model or upgrade.';
     case 'network_limit':
-      return `Free cloud usage from this network has reached today's limit${untilMoment(at)}. Upgrade to keep going.`;
+      return `Free cloud usage from your network has reached today's limit and is paused${untilMoment(at)}. Everyone on the same internet connection shares it. Upgrade to keep going.`;
     case 'waitlist':
     case 'provisional_unconfigured':
       return 'Cloud models on the Free plan are open by invitation for now. Upgrade to use them today.';
@@ -418,18 +532,23 @@ export function freeUsageRefusalResetAt(
  * The one refusal every Free program entry point sends (chat, provider pools,
  * live voice). It keeps the Free limit code clients already know and adds the
  * reason, so a client can tell shared Free capacity being used up from its own
- * allowance and word that itself.
+ * allowance and word that itself. A busy line is no limit: it carries the
+ * free-capacity code and the time to try again instead.
  */
 export function freeUsageRefusalError(
   reason: FreeUsageRefusalReason,
   at: string | null,
   feature: FreeUsageFeature = 'chat',
 ): ManagedUsageRequestError {
+  const busy = reason === 'capacity_busy';
   const error = new ManagedUsageRequestError(
     freeUsageRefusalMessage(reason, at, feature),
     429,
-    FREE_USAGE_REFUSAL_CODE,
+    busy ? FREE_CAPACITY_UNAVAILABLE_CODE : FREE_USAGE_REFUSAL_CODE,
   );
+  if (busy) {
+    error.retryAt = new Date(Date.now() + FREE_CAPACITY_RETRY_SECONDS * 1_000).toISOString();
+  }
   error.freeReason = reason;
   error.limitContext = { resetsAt: freeUsageRefusalResetAt(reason, at), alternativeModel: null };
   return error;
@@ -444,6 +563,8 @@ export interface FreeAlertRow {
   at_ceiling: boolean;
   committed_microusd: number | string;
   limit_microusd: number | string;
+  /** When the threshold was crossed; an undelivered trip is raised again for 30 days (0516). */
+  crossed_at: string | Date;
 }
 
 const MICROUSD_PER_USD = 1_000_000;
@@ -564,6 +685,7 @@ export async function pageFreeUsageStop(
         `Environment: ${environment}`,
         `Budget line: ${alert.line_id}`,
         `Period starting: ${alert.period_day} (UTC)`,
+        `Crossed: ${asIso(alert.crossed_at)}`,
         `Committed: ${usd(asMicrousd(alert.committed_microusd))} of ${usd(asMicrousd(alert.limit_microusd))}`,
         '',
         alert.at_ceiling
@@ -627,14 +749,15 @@ async function heavyAccountsFor(
  * which is what the operator alerting reads, and pages a spent line. Each Free
  * alert is claimed while it is raised and settled as reported only once it
  * reached someone, so a page that failed or reached no one is raised again on
- * the next sweep (migration 0462). Uses the unscoped handle: the alert tables
+ * the next sweep, and hourly after a day for up to 30 days (migrations 0462
+ * and 0516). Uses the unscoped handle: the alert tables
  * are closed to app_rls.
  */
 export async function raiseFreeUsageAlerts(db: DatabaseAdapter, limit = 50): Promise<number> {
   const [freeAlerts, breakerAlerts] = await Promise.all([
     db.query<FreeAlertRow>(
       `select line_id, period_start::text as period_day, threshold_pct, at_ceiling,
-              committed_microusd, limit_microusd
+              committed_microusd, limit_microusd, crossed_at
          from public.free_usage_take_alerts($1)`,
       [limit],
     ),
@@ -808,49 +931,4 @@ export async function flagFreeUsageCostOutliers(
     );
   }
   return shareOutliers.length + rows.length;
-}
-
-const NETWORK_SPEND_KEY_PREFIX = 'free-usage:network-spend:';
-/** Two days, so a key outlives its UTC day; the day is in the key. */
-const NETWORK_SPEND_TTL_SECONDS = 2 * 24 * 60 * 60;
-
-export interface FreeNetworkSpendStore {
-  increment(key: string, amount: number): Promise<number>;
-  expire(key: string, seconds: number): Promise<unknown>;
-}
-
-/**
- * Cross-account Free spend from one network in a UTC day, on the guest chat
- * pattern: a short-lived rate-limiting counter keyed by the request's network,
- * which the privacy policy covers as rate-limiting state. Counted at the hold,
- * never refunded, so it errs toward refusing. A store that cannot count
- * refuses.
- */
-export async function reserveFreeNetworkSpend(input: {
-  store: FreeNetworkSpendStore | null;
-  networkId: string;
-  amountMicrousd: number;
-  capMicrousd: number;
-  now?: Date;
-}): Promise<{ ok: true } | { ok: false; resetAt: string }> {
-  const now = input.now ?? new Date();
-  const day = now.toISOString().slice(0, 10);
-  const resetAt = new Date(`${day}T00:00:00.000Z`);
-  resetAt.setUTCDate(resetAt.getUTCDate() + 1);
-  const refused = { ok: false as const, resetAt: resetAt.toISOString() };
-  if (!input.store) return refused;
-  const amount = Math.max(0, Math.ceil(input.amountMicrousd));
-  const key = `${NETWORK_SPEND_KEY_PREFIX}${day}:${input.networkId}`;
-  try {
-    const total = await input.store.increment(key, amount);
-    await input.store.expire(key, NETWORK_SPEND_TTL_SECONDS);
-    if (total > input.capMicrousd) {
-      await input.store.increment(key, -amount);
-      return refused;
-    }
-    return { ok: true };
-  } catch (error) {
-    logger.warn({ error }, '[free-usage] network spend could not be counted; refusing');
-    return refused;
-  }
 }

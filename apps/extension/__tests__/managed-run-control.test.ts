@@ -64,6 +64,39 @@ function completedRun() {
 afterEach(() => vi.useRealTimers());
 
 describe('Chrome managed run control', () => {
+  it('names the actions a replayed run waits for, from the record of the run', async () => {
+    const onApprovalActions = vi.fn();
+    const run = {
+      ...completedRun(),
+      state: 'awaiting_input' as const,
+      completedAt: null,
+      pendingApproval: {
+        requestedAt: '2026-07-17T19:30:00.000Z',
+        toolCalls: [
+          { toolCallId: 'call-1', name: 'write', argsPreview: '{}', actionHash: 'a'.repeat(64) },
+        ],
+      },
+    };
+    const client: ManagedCloudAgentRunClient = {
+      listRuns: vi.fn(),
+      getRun: vi.fn(),
+      cancelRun: vi.fn(),
+      followRun: vi.fn(async (_id, options) => {
+        await options?.onSnapshot?.({ run, events: [], nextAfterSequence: 3 });
+        return { run, lastSequence: 3 };
+      }),
+    };
+
+    await resumeChromeManagedRun(
+      { run: reference, alreadyVisibleText: '' },
+      { ...dependencies(client), onApprovalActions },
+    );
+
+    expect(onApprovalActions).toHaveBeenCalledWith([
+      { toolCallId: 'call-1', actionHash: 'a'.repeat(64) },
+    ]);
+  });
+
   it.each(['completed', 'awaiting_input'] as const)(
     'distinguishes %s from a pending canonical caller boundary',
     async (state) => {

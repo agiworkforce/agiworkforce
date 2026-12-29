@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { connectorDisconnectDataNote } from '@agiworkforce/cloud-contracts';
 import { z } from 'zod';
 
 import type { StepUpAction } from '@/lib/server/step-up/actions';
@@ -83,10 +84,11 @@ export const SUPPORT_ACTIONS: Readonly<{
       effects: [
         `“${params.connectorId}” stops being offered to the assistant in chat.`,
         'Any “Always allow” permissions you saved for its tools are cleared.',
+        connectorDisconnectDataNote(`“${params.connectorId}”`, { id: params.connectorId }),
         'Nothing in that service is deleted or changed.',
       ],
       reversibleNote:
-        'You can reconnect it any time from Settings → Connections. Reconnecting starts from your account’s default tool-approval setting, not from the permissions you just cleared.',
+        'You can connect it again from Settings → Connections. That does not bring back anything removed from your chats. Reconnecting starts from your account’s default tool-approval setting, not from the permissions you just cleared.',
     }),
     resolveAvailability: (): SupportActionAvailability => ({ available: true }),
     perDayLimit: 20,

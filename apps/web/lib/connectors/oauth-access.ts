@@ -11,6 +11,7 @@ import {
   ConnectorGrantDecryptionError,
   ConnectorGrantLockTimeoutError,
   getConnectorOAuthGrant,
+  listConnectorAccounts,
   listRevocableConnectorTokens,
   listOtherLiveConnectorOAuthGrants,
   cancelPendingConnectorAuthorizations,
@@ -26,6 +27,12 @@ import {
   getConnectorOAuthProvider,
   type ConnectorOAuthProvider,
 } from '@/lib/connectors/oauth-registry';
+import { mcpAuthorizationContext } from '@/lib/connectors/mcp-runtime-cache';
+import {
+  connectorResultsNotice,
+  removeDisconnectedGoogleResults,
+  type ConnectorResultsRemoval,
+} from '@/lib/connectors/google-disconnect-results';
 import { getMcpEndpoint } from '@/lib/connectors/mcp-endpoints';
 import { removeBankAccountsItem } from '@/lib/connectors/bank-accounts';
 import { BANK_ACCOUNTS_CONNECTOR_ID } from '@/lib/connectors/plaid-config';
@@ -306,6 +313,8 @@ export type ConnectorVendorRevocation =
 export interface ConnectorDisconnectOutcome {
   disconnected: boolean;
   vendorRevocation: ConnectorVendorRevocation;
+  /** Set when a Google connector ended: whether what it had returned is gone already. */
+  googleResults?: ConnectorResultsRemoval;
 }
 
 type CredentialRevocation = Exclude<
@@ -490,6 +499,24 @@ async function connectedConnectorsSharingClient(
   }
 }
 
+/**
+ * Every context a connector's responses were cached under, for `purgeMcpResponseCachePartitions`.
+ * Read it before the disconnect: afterwards the accounts it names are gone.
+ */
+export async function connectorOAuthCacheContexts(
+  userId: string,
+  connectorId: string,
+): Promise<string[]> {
+  const accounts = await listConnectorAccounts(userId, connectorId);
+  return [
+    mcpAuthorizationContext.userOauthConnector(userId, connectorId),
+    ...accounts.map((account) =>
+      mcpAuthorizationContext.userOauthConnector(userId, connectorId, account.accountKey),
+    ),
+    mcpAuthorizationContext.operatorConnector(connectorId),
+  ];
+}
+
 /** Capture and remove local grants atomically before best-effort provider revocation. */
 export async function disconnectConnectorOAuthGrant(
   userId: string,
@@ -504,9 +531,14 @@ export async function disconnectConnectorOAuthGrant(
   await cancelMcpBackgroundTasksForConnector(userId, connectorId);
   await cancelPendingConnectorAuthorizations(userId, connectorId, accountKey);
   const captured = await captureAndRevokeConnectorOAuthGrants(userId, connectorId, accountKey);
+  const [vendorRevocation, googleResults] = await Promise.all([
+    releaseCapturedConnectorCredentials(userId, connectorId, captured),
+    captured.disconnected ? removeDisconnectedGoogleResults(userId, connectorId) : null,
+  ]);
   return {
     disconnected: captured.disconnected,
-    vendorRevocation: await releaseCapturedConnectorCredentials(userId, connectorId, captured),
+    vendorRevocation,
+    ...(googleResults ? { googleResults } : {}),
   };
 }
 
@@ -573,6 +605,19 @@ export function vendorRevocationNotice(
     ? `at ${revocation.manageUrl}`
     : `in your ${label} account settings`;
   return `Disconnected here, but ${cause}, so access may remain until you remove it ${where}.`;
+}
+
+/** What the person is told after a disconnect, or null when there is nothing left to say. */
+export function disconnectNotice(
+  label: string,
+  outcome: ConnectorDisconnectOutcome,
+  surface: string | null | undefined,
+): string | null {
+  const parts = [
+    vendorRevocationNotice(label, outcome.vendorRevocation),
+    connectorResultsNotice(label, outcome.googleResults, surface === 'web'),
+  ].filter((part) => part !== null);
+  return parts.length > 0 ? parts.join(' ') : null;
 }
 
 export function vendorRevocationAuditStatus(revocation: ConnectorVendorRevocation): string {

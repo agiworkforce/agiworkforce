@@ -22,7 +22,7 @@ import {
   resolveActiveOrganizationId,
   resolveOrganizationMembershipId,
 } from '@/lib/services/active-workspace-service';
-import { createDeadline, credentialedFetch } from '@/lib/url-fetch/guarded-fetch';
+import { createDeadline, credentialedFetch, readBodyCapped } from '@/lib/url-fetch/guarded-fetch';
 import type {
   ConnectorServerToolCall,
   ConnectorServerToolOutcome,
@@ -36,17 +36,20 @@ export const GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION = 'create_draft_with_att
 export const GMAIL_SEND_COMPOSED_EMAIL_ACTION = 'send_composed_email';
 
 /**
- * Only read_attachments still calls the REST API: the Gmail MCP server's get_message returns
- * attachment metadata, not content, and the server has no attachment-download tool
- * (CONNECTOR-GMAIL-DIRECT-REST-01). Every other action here calls the server's own tools.
+ * Every action here calls the Gmail MCP server's own tools. One REST method is left, because the
+ * server returns what is attached but not the bytes and Google sends its MCP callers there: "use
+ * the Gmail API users.messages.attachments.get method to get message attachments"
+ * (https://developers.google.com/workspace/gmail/release-notes, 2026-12-01, read 2026-12-29;
+ * CONNECTOR-GMAIL-DIRECT-REST-01).
  */
 const GMAIL_API_BASE = 'https://gmail.googleapis.com/gmail/v1/users/me';
 const REQUEST_TIMEOUT_MS = 20_000;
 const MAX_ATTACHMENTS = 5;
 const MAX_ATTACHMENT_BYTES = 10_485_760;
+/** The same file as base64 inside the JSON reply, with room for the reply's other fields. */
+const MAX_ATTACHMENT_REPLY_BYTES = Math.ceil((MAX_ATTACHMENT_BYTES * 4) / 3) + 4_096;
 const MAX_ATTACHMENT_TEXT_CHARS = 20_000;
 const PDF_MIME_TYPE = 'application/pdf';
-const INSUFFICIENT_SCOPE_STATUS = 403;
 const UNAUTHORIZED_STATUS = 401;
 const MAX_DRAFT_ATTACHMENTS = 5;
 const MAX_DRAFT_ATTACHMENT_TOTAL_BYTES = 20_971_520;
@@ -71,10 +74,12 @@ const SERVER_SEND_MESSAGE = 'send_message';
 const SERVER_CREATE_DRAFT = 'create_draft';
 const SERVER_UPDATE_DRAFT = 'update_draft';
 const SERVER_GET_DRAFT = 'get_draft';
+export const GMAIL_SERVER_GET_MESSAGE = 'get_message';
 const SERVER_ID_RE = /^[A-Za-z0-9_-]{1,200}$/;
 const SERVER_NOT_FOUND_RE = /\bNOT_FOUND\b|\bnot found\b/i;
 const DRAFT_UNVERIFIED_MESSAGE =
   'The Gmail draft could not be checked against the email you approved, so nothing was sent.';
+const MESSAGE_UNANSWERED_MESSAGE = 'Gmail did not answer, so the message was not read. Try again.';
 const DRAFT_UNANSWERED_MESSAGE = 'Gmail did not answer about the draft, so nothing was sent.';
 /** Calls that leave something behind when they run, so a lost reply must not read as a failure. */
 const SERVER_TOOLS_WITH_EFFECT: ReadonlySet<string> = new Set([
@@ -168,11 +173,10 @@ interface GmailActionResult {
   outcomeUnknown?: true;
 }
 
-interface MessagePart {
-  mimeType?: string;
-  filename?: string;
-  body?: { attachmentId?: string; size?: number; data?: string };
-  parts?: MessagePart[];
+interface MessageAttachment {
+  id: string | null;
+  fileName: string;
+  mimeType: string;
 }
 
 const DraftArgs = z.object({ draft_id: z.string().trim().min(1).max(200) });
@@ -224,42 +228,49 @@ function authorizationRequired(
   };
 }
 
-async function gmailRequest(
-  accessToken: string,
-  tokenType: string,
-  path: string,
-  init: { method: string; body?: string },
-): Promise<unknown> {
+/** One attachment's bytes, or null when it is over the size this reads. */
+async function downloadAttachment(
+  token: { accessToken: string; tokenType: string },
+  messageId: string,
+  attachmentId: string,
+): Promise<Buffer | null> {
   const deadline = createDeadline(REQUEST_TIMEOUT_MS);
   try {
-    const outcome = await credentialedFetch(new URL(`${GMAIL_API_BASE}${path}`), {
+    const url = `${GMAIL_API_BASE}/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}`;
+    const outcome = await credentialedFetch(new URL(url), {
       deadline,
       redirects: 'refuse',
-      method: init.method,
       headers: {
-        Authorization: `${tokenType || 'Bearer'} ${accessToken}`,
+        Authorization: `${token.tokenType || 'Bearer'} ${token.accessToken}`,
         Accept: 'application/json',
-        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
       },
-      ...(init.body ? { body: init.body } : {}),
     });
     if (!outcome.ok) throw new Error(outcome.detail);
     if (!outcome.response.ok) throw new GmailApiError(outcome.response.status);
-    return await outcome.response.json();
+    const reply = await readBodyCapped(outcome.response, MAX_ATTACHMENT_REPLY_BYTES);
+    if (!reply) return null;
+    const { data } = JSON.parse(Buffer.from(reply).toString('utf8')) as { data?: unknown };
+    const bytes = Buffer.from(typeof data === 'string' ? data : '', 'base64url');
+    return bytes.byteLength > MAX_ATTACHMENT_BYTES ? null : bytes;
   } finally {
     deadline.release();
   }
 }
 
-function base64UrlBytes(data: string): Buffer {
-  return Buffer.from(data, 'base64url');
-}
-
-function attachmentParts(part: MessagePart | undefined, found: MessagePart[] = []): MessagePart[] {
-  if (!part) return found;
-  if (part.filename && (part.body?.attachmentId || part.body?.data)) found.push(part);
-  for (const child of part.parts ?? []) attachmentParts(child, found);
-  return found;
+function messageAttachments(record: Record<string, unknown> | null): MessageAttachment[] {
+  const listed = record?.['attachments'];
+  if (!Array.isArray(listed)) return [];
+  return listed.flatMap((entry) => {
+    if (!entry || typeof entry !== 'object') return [];
+    const { id, filename, mimeType } = entry as Record<string, unknown>;
+    return [
+      {
+        id: typeof id === 'string' && id ? id : null,
+        fileName: typeof filename === 'string' && filename ? filename : 'attachment',
+        mimeType: typeof mimeType === 'string' ? mimeType.toLowerCase() : '',
+      },
+    ];
+  });
 }
 
 async function attachmentText(
@@ -293,7 +304,9 @@ type ServerReply =
  * The server's reply as data: `structuredContent` when it sent one, otherwise the JSON in its
  * first text block. Only ids are read out of it, and each must look like a Gmail id.
  */
-function replyRecord(outcome: Extract<ConnectorServerToolOutcome, { kind: 'result' }>) {
+export function gmailServerReply(
+  outcome: Extract<ConnectorServerToolOutcome, { kind: 'result' }>,
+): Record<string, unknown> | null {
   const structured = outcome.result.structuredContent;
   if (structured && typeof structured === 'object' && !Array.isArray(structured)) {
     return structured as Record<string, unknown>;
@@ -342,7 +355,13 @@ async function callServer(
     if (outcomeUnknown && !SERVER_TOOLS_WITH_EFFECT.has(serverTool)) {
       return {
         ok: false,
-        failure: { content: DRAFT_UNANSWERED_MESSAGE, isError: true },
+        failure: {
+          content:
+            serverTool === GMAIL_SERVER_GET_MESSAGE
+              ? MESSAGE_UNANSWERED_MESSAGE
+              : DRAFT_UNANSWERED_MESSAGE,
+          isError: true,
+        },
         notFound: false,
       };
     }
@@ -365,7 +384,7 @@ async function callServer(
       notFound: SERVER_NOT_FOUND_RE.test(detail),
     };
   }
-  return { ok: true, record: replyRecord(outcome) };
+  return { ok: true, record: gmailServerReply(outcome) };
 }
 
 /** Addresses as the Gmail MCP server lists them: plain strings or `{ email }` objects. */
@@ -630,58 +649,59 @@ async function sendDraft(
   };
 }
 
-async function readAttachments(
-  args: Record<string, unknown>,
+async function attachmentSection(
   token: { accessToken: string; tokenType: string },
+  messageId: string,
+  attachment: MessageAttachment,
+): Promise<string> {
+  const { id, fileName, mimeType } = attachment;
+  const label = `${fileName} (${mimeType || 'unknown type'})`;
+  if (!id) return `${label}: Gmail did not offer this file for download.`;
+  const bytes = await downloadAttachment(token, messageId, id);
+  if (!bytes) return `${label}: too large to read.`;
+  const text = await attachmentText(bytes, fileName, mimeType).catch(() => null);
+  return text?.trim()
+    ? `${label}:\n${text.trim().slice(0, MAX_ATTACHMENT_TEXT_CHARS)}`
+    : `${label}, ${bytes.byteLength} bytes: no readable text.`;
+}
+
+async function readAttachments(
+  userId: string,
+  args: Record<string, unknown>,
+  call: ConnectorServerToolCall,
 ): Promise<GmailActionResult> {
   const parsed = MessageArgs.safeParse(args);
   if (!parsed.success) {
     return { content: `${GMAIL_READ_ATTACHMENTS_ACTION} needs a message_id.`, isError: true };
   }
-  const messageId = encodeURIComponent(parsed.data.message_id);
-  const message = (await gmailRequest(
-    token.accessToken,
-    token.tokenType,
-    `/messages/${messageId}?format=full`,
-    { method: 'GET' },
-  )) as { payload?: MessagePart };
-  const parts = attachmentParts(message.payload);
-  if (parts.length === 0) {
+  const messageId = parsed.data.message_id;
+  const message = await callServer(call, GMAIL_READ_ATTACHMENTS_ACTION, GMAIL_SERVER_GET_MESSAGE, {
+    messageId,
+    messageFormat: 'PLAIN_TEXT',
+  });
+  if (!message.ok) return message.failure;
+  const attachments = messageAttachments(message.record);
+  if (attachments.length === 0) {
     return { content: 'This message has no attachments.', isError: false };
   }
 
-  const sections: string[] = [];
-  for (const part of parts.slice(0, MAX_ATTACHMENTS)) {
-    const fileName = part.filename ?? 'attachment';
-    const mimeType = (part.mimeType ?? '').toLowerCase();
-    const size = part.body?.size ?? 0;
-    if (size > MAX_ATTACHMENT_BYTES) {
-      sections.push(
-        `${fileName} (${mimeType || 'unknown type'}, ${size} bytes): too large to read.`,
-      );
-      continue;
-    }
-    const data =
-      part.body?.data ??
-      (
-        (await gmailRequest(
-          token.accessToken,
-          token.tokenType,
-          `/messages/${messageId}/attachments/${encodeURIComponent(part.body?.attachmentId ?? '')}`,
-          { method: 'GET' },
-        )) as { data?: string }
-      ).data;
-    const text = data
-      ? await attachmentText(base64UrlBytes(data), fileName, mimeType).catch(() => null)
-      : null;
-    sections.push(
-      text?.trim()
-        ? `${fileName} (${mimeType || 'unknown type'}):\n${text.trim().slice(0, MAX_ATTACHMENT_TEXT_CHARS)}`
-        : `${fileName} (${mimeType || 'unknown type'}, ${size} bytes): no readable text.`,
+  const access = await resolveConnectorAccessToken(userId, GMAIL_CONNECTOR_ID);
+  if (access.status === 'unreachable') {
+    return { content: connectorUnreachableMessage(GMAIL_LABEL), isError: true };
+  }
+  if (access.status !== 'ready') {
+    return authorizationRequired(
+      GMAIL_READ_ATTACHMENTS_ACTION,
+      access.status === 'not-connected' ? 'not_connected' : 'authorization_expired',
     );
   }
-  if (parts.length > MAX_ATTACHMENTS) {
-    sections.push(`${parts.length - MAX_ATTACHMENTS} more attachment(s) were not read.`);
+
+  const sections: string[] = [];
+  for (const attachment of attachments.slice(0, MAX_ATTACHMENTS)) {
+    sections.push(await attachmentSection(access, messageId, attachment));
+  }
+  if (attachments.length > MAX_ATTACHMENTS) {
+    sections.push(`${attachments.length - MAX_ATTACHMENTS} more attachment(s) were not read.`);
   }
   return {
     content: fenceUntrustedContent(
@@ -704,45 +724,16 @@ export async function executeGmailAction(
   organizationId: string | null | undefined,
   callServerTool: ConnectorServerToolCall,
 ): Promise<GmailActionResult> {
-  if (toolName === GMAIL_READ_ATTACHMENTS_ACTION || !GMAIL_ACTIONS.has(toolName)) {
-    return readAttachmentsOverRest(userId, toolName, args);
-  }
   try {
     if (toolName === GMAIL_SEND_DRAFT_ACTION) return await sendDraft(args, callServerTool);
     if (toolName === GMAIL_SEND_COMPOSED_EMAIL_ACTION) {
       return await sendComposedEmail(args, callServerTool);
     }
-    return await createDraftWithAttachments(userId, args, callServerTool, organizationId);
-  } catch (error) {
-    return {
-      content: error instanceof Error ? error.message : 'The Gmail request failed.',
-      isError: true,
-    };
-  }
-}
-
-async function readAttachmentsOverRest(
-  userId: string,
-  toolName: string,
-  args: Record<string, unknown>,
-): Promise<GmailActionResult> {
-  const access = await resolveConnectorAccessToken(userId, GMAIL_CONNECTOR_ID);
-  if (access.status === 'unreachable') {
-    return { content: connectorUnreachableMessage(GMAIL_LABEL), isError: true };
-  }
-  if (access.status !== 'ready') {
-    return authorizationRequired(
-      toolName,
-      access.status === 'not-connected' ? 'not_connected' : 'authorization_expired',
-    );
-  }
-  const token = { accessToken: access.accessToken, tokenType: access.tokenType };
-  try {
-    return await readAttachments(args, token);
-  } catch (error) {
-    if (error instanceof GmailApiError && error.status === INSUFFICIENT_SCOPE_STATUS) {
-      return { content: error.message, isError: true };
+    if (toolName === GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION) {
+      return await createDraftWithAttachments(userId, args, callServerTool, organizationId);
     }
+    return await readAttachments(userId, args, callServerTool);
+  } catch (error) {
     if (error instanceof GmailApiError && error.status === UNAUTHORIZED_STATUS) {
       return authorizationRequired(toolName, 'authorization_expired');
     }

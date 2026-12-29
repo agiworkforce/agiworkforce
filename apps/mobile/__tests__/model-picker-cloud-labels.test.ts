@@ -94,6 +94,10 @@ describe('mobile cloud model labels', () => {
   it('keeps every tier default visible and selectable in that tier picker', () => {
     for (const tier of [undefined, 'free', 'premium', 'max', 'team', 'enterprise'] as const) {
       const defaultId = getDefaultCloudModelIdForTier(tier);
+      if (tier === 'free') {
+        expect(AUTO_MODES.map((mode) => mode.id)).toContain(defaultId);
+        continue;
+      }
       expect(defaultId).toBe(getDefaultModelFor(tier, 'chat'));
       const browsable = getModelListForCloudAccess(true, tier).filter(
         (model) => model.surface === 'cloud_managed',

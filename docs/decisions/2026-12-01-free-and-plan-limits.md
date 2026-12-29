@@ -75,6 +75,9 @@ and `packages/contracts/types/src/billing-catalog.ts` (feature counts, capabilit
   signaling relay behind Remote Control and pairing, and Enterprise SSO on a paid identity tier,
   are labelled Coming soon on every surface and refused by the server
   (`packages/contracts/types/src/remote-control-release.ts`). Per-use services stay live.
+  Note of 2026-12-29: for SSO the server refuses switching a connection on. A workspace may prepare
+  one and verify its domain, because directory provisioning needs a verified domain and the leaders
+  do not tie that to single sign-on. Verifying costs nothing: the paid provider is not called.
 
 ## Settled later
 

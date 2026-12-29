@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   evict: vi.fn(),
   clearPermissions: vi.fn(),
   deleteInstallation: vi.fn(),
+  cacheContexts: vi.fn(),
+  purge: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -25,6 +27,11 @@ vi.mock('@/lib/connectors/mcp-custom-connections', async (importOriginal) => ({
 vi.mock('@/lib/connectors/oauth-access', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule2>()),
   disconnectConnectorOAuthGrant: (...args: unknown[]) => mocks.disconnect(...args),
+  connectorOAuthCacheContexts: (...args: unknown[]) => mocks.cacheContexts(...args),
+}));
+vi.mock('@/lib/connectors/mcp-runtime-cache', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModule6>()),
+  purgeMcpResponseCachePartitions: (...args: unknown[]) => mocks.purge(...args),
 }));
 vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule1>()),
@@ -68,6 +75,8 @@ beforeEach(() => {
   mocks.evict.mockResolvedValue(undefined);
   mocks.clearPermissions.mockResolvedValue(true);
   mocks.deleteInstallation.mockResolvedValue({ status: 'deleted' });
+  mocks.cacheContexts.mockResolvedValue(['user:user_a:oauth:linear']);
+  mocks.purge.mockResolvedValue(1);
 });
 
 describe('support action revoke_connector', () => {
@@ -106,7 +115,42 @@ describe('support action revoke_connector', () => {
     expect(mocks.deleteInstallation).toHaveBeenCalledWith(41);
     if (result.kind === 'completed') expect(result.message).not.toContain('stays installed');
     expect(String(execute.mock.calls[0]?.[0])).toContain('delete from github_installations');
-    expect(mocks.disconnect).not.toHaveBeenCalled();
+  });
+
+  it('ends a GitHub sign-in too, but only once the App is off the account', async () => {
+    const { db } = dbWith([{ installation_id: '41', ...OWNED }]);
+
+    await executeRevokeConnector({ db, userId: USER, connectorId: 'github' });
+
+    expect(mocks.disconnect).toHaveBeenCalledWith(USER, 'github');
+    expect(mocks.deleteInstallation.mock.invocationCallOrder[0]!).toBeLessThan(
+      mocks.disconnect.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('says so when the provider did not confirm that it ended access', async () => {
+    mocks.disconnect.mockResolvedValue({
+      disconnected: true,
+      vendorRevocation: { status: 'not-revoked', reason: 'failed' },
+    });
+    const { db } = dbWith();
+
+    const result = await executeRevokeConnector({ db, userId: USER, connectorId: 'linear' });
+
+    expect(result).toMatchObject({
+      message: expect.stringContaining('Linear did not confirm that it revoked access'),
+    });
+  });
+
+  it('deletes the answers it had stored from the connector, found before the disconnect', async () => {
+    const { db } = dbWith();
+
+    await executeRevokeConnector({ db, userId: USER, connectorId: 'linear' });
+
+    expect(mocks.purge).toHaveBeenCalledWith(['user:user_a:oauth:linear']);
+    expect(mocks.cacheContexts.mock.invocationCallOrder[0]!).toBeLessThan(
+      mocks.disconnect.mock.invocationCallOrder[0]!,
+    );
   });
 
   it.each([
@@ -161,11 +205,13 @@ describe('support action revoke_connector', () => {
       expect(refusal).toBeInstanceOf(SupportActionRefusal);
       expect((refusal as SupportActionRefusal).status).toBe(httpStatus);
       expect(execute).not.toHaveBeenCalled();
+      expect(mocks.disconnect).not.toHaveBeenCalled();
       expect(mocks.clearPermissions).not.toHaveBeenCalled();
     },
   );
 });
 
+type ImportedModule6 = typeof import('@/lib/connectors/mcp-runtime-cache');
 type ImportedModule5 = typeof import('@/lib/logger');
 type ImportedModule4 = typeof import('../../account/context-resolver');
 type ImportedModule3 = typeof import('@/lib/connectors/mcp-custom-connections');

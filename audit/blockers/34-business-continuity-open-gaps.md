@@ -7,4 +7,4 @@ Lifted on 2026-09-27, rechecked 2026-12-12 against origin/main `241fadb64b` (the
 - **Putting a stored backup straight into Neon was never rehearsed.** `copy-to-neon` does it when the machine is dead and there is no other one (`docs/runbooks/self-host.md`, "Going back to Vercel"); it has run only against a stand-in.
 - **No second region and no second provider for serving.** A provider-wide outage is an outage, and the trust ledger says so.
 - **No 24/7 on-call rotation.** Response is best effort during working hours, as `/status` states. See `32-incident-response-open-gaps.md`.
-- **Object replication is bounded per run.** It runs daily until launch, at most 200 new objects a run, and does nothing until the backup bucket is configured.
+- **File copies are bounded per run.** The job copies from a queue for 200 seconds, daily until launch and hourly after, and does nothing until the backup bucket is configured.

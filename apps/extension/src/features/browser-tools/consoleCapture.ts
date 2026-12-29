@@ -1,3 +1,4 @@
+import { shortenPageText } from '../content/elementReader';
 import { sanitizePageText } from '../../background/policy';
 import { summarizeRequestUrl } from './networkCapture';
 
@@ -101,7 +102,7 @@ function buildEntry(
   at: number,
   location: { url?: string; line?: number },
 ): ConsoleEntry | null {
-  const text = sanitizePageText(rawText).trim().slice(0, CONSOLE_TEXT_MAX_CHARS);
+  const text = shortenPageText(sanitizePageText(rawText).trim(), CONSOLE_TEXT_MAX_CHARS);
   if (!text) return null;
   const url = location.url ? summarizeRequestUrl(location.url) : '';
   return {
