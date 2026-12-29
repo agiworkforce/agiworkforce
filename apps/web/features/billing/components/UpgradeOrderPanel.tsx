@@ -359,6 +359,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
 
   const shownTerms = previewing ? null : shownTermsOf(plan, amountDue, checkoutRequired);
   const agreed = shownTerms !== null && agreedTerms === shownTerms;
+  const agreementMissing = shownTerms !== null && !agreed;
 
   async function handleSubscribe() {
     if (!agreed) return;
@@ -671,7 +672,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
           <label className="flex items-start gap-3 text-sm">
             <input
               type="checkbox"
-              aria-describedby={agreed ? undefined : agreementHintId}
+              aria-describedby={agreementMissing ? agreementHintId : undefined}
               checked={agreed}
               disabled={shownTerms === null || promotionPending || confirming}
               onChange={(event) => {
@@ -701,17 +702,17 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
             </span>
           </label>
 
-          {agreed ? null : (
+          {agreementMissing ? (
             <span id={agreementHintId} className="sr-only">
               {`${orderLabel} stays off until you tick the agreement.`}
             </span>
-          )}
+          ) : null}
 
           <Button
             size="lg"
             onClick={() => void handleSubscribe()}
             disabled={previewing || confirming || promotionPending || !agreed}
-            aria-describedby={agreed ? undefined : agreementHintId}
+            aria-describedby={agreementMissing ? agreementHintId : undefined}
           >
             {confirming ? 'Subscribing…' : orderLabel}
           </Button>

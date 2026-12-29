@@ -1022,12 +1022,8 @@ export default function PricingPage() {
           (plan) => connectorsCell(plan, t, comingSoon),
           connectorFeatureNote(),
         ),
-        comparisonRow(
-          'customMcp',
-          t('compareRowCustomMcp'),
-          (plan) =>
-            connectorLimitCell(getBillingPlanProductLimits(plan)?.customMcpServers, t, comingSoon),
-          connectorFeatureNote(),
+        comparisonRow('customMcp', t('compareRowCustomMcp'), (plan) =>
+          connectorLimitCell(getBillingPlanProductLimits(plan)?.customMcpServers, t, comingSoon),
         ),
         comparisonRow('scheduledTasks', t('compareRowScheduledTasks'), (plan) =>
           countCell(getBillingPlanProductLimits(plan)?.maxScheduledTasks, t),

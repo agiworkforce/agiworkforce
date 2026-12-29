@@ -362,8 +362,9 @@ export function CopyrightNoticeForm({
           }}
         />
         <p className={form['hint']}>
-          Your name, address, phone, and email are part of the notice. We send the account that
-          published the material a copy of it, so send only what you are willing to have passed on.
+          Your name, address, phone, and email are part of the notice. If we disable the material, a
+          person sends the account that published it a copy, so include only what you are willing to
+          have passed on.
         </p>
       </div>
 

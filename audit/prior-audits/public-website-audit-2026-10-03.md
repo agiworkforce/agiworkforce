@@ -152,7 +152,7 @@ production.
 - **TC22** Closed. The Chrome tools used through the desktop app are named so (`through AGI Desktop`).
 - **RX-F03** Open. A release page still links only its neighbours and the list. Its label names the apps, not where they stand today.
 - **ECO01** Closed. No broken picture on `/connectors/mcp-directory`.
-- **TD01** Closed. `/trust` is a third of its old length and puts current posture before the change record.
+- **TD01** Closed. `/trust` puts current posture first and folds the older change record away; the text itself did not get shorter.
 - **JD03** Closed. `/sitemap-page` says that it lists the main public pages.
 - **PA04** Open, owner. An archived version does not name itself once its title has scrolled away. It needs a visible mark in the contents column, which changes the look.
 

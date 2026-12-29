@@ -43,7 +43,7 @@ export async function announcePlanActivation(plan: SelfServePaidPlanTier): Promi
     return;
   }
   toast.message(
-    `Your upgrade went through, but ${label} is not on your account yet. Do not pay again. It appears here once it is added.`,
-    { id },
+    `Your upgrade went through, but ${label} is not on your account yet. Do not pay again. Reload this page in a few minutes, and contact support if it is still missing.`,
+    { id, duration: Infinity },
   );
 }
