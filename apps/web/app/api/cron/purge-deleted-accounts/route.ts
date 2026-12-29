@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { enqueueJob } from '@/lib/jobs/job-service';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
-import { syncErasureLedger } from '@/lib/server/erasure-tombstones';
+import { ErasureLedgerMissingError, syncErasureLedger } from '@/lib/server/erasure-tombstones';
 import { getNeonDb } from '@/lib/server/neon-db';
 import {
   sweepExpiredMcpDiscoveryCache,
@@ -172,28 +172,35 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  let erasureListMissing = false;
   let erasureLedger: Awaited<ReturnType<typeof syncErasureLedger>> | null = null;
   try {
     erasureLedger = await syncErasureLedger(db);
   } catch (error) {
     failed += 1;
+    erasureListMissing = error instanceof ErasureLedgerMissingError;
     logger.error(
       { error: error instanceof Error ? error.message : String(error) },
       'Erasure ledger could not be synced after the purge sweep',
     );
   }
 
-  return NextResponse.json({
-    message: 'Deleted account erasures queued',
-    candidates: due.length,
-    queued,
-    alreadyQueued,
-    failed,
-    deferred: Math.max(0, due.length - MAX_ACCOUNTS_PER_RUN),
-    tombstoneCandidates: tombstones.length,
-    resurrected,
-    resweepsQueued,
-    connectorCacheRowsExpired,
-    erasureLedger,
-  });
+  return NextResponse.json(
+    {
+      message: 'Deleted account erasures queued',
+      candidates: due.length,
+      queued,
+      alreadyQueued,
+      failed,
+      deferred: Math.max(0, due.length - MAX_ACCOUNTS_PER_RUN),
+      tombstoneCandidates: tombstones.length,
+      resurrected,
+      resweepsQueued,
+      connectorCacheRowsExpired,
+      erasureLedger,
+      erasureListMissing,
+    },
+    // Accounts erased before a restore may be back, and this run could not look for them.
+    { status: erasureListMissing ? 500 : 200 },
+  );
 }

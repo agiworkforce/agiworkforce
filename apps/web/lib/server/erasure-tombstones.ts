@@ -34,6 +34,14 @@ export class ErasureLedgerUnavailableError extends Error {
   }
 }
 
+/** The list was there before and is not now: what a restore brought back cannot be told. */
+export class ErasureLedgerMissingError extends ErasureLedgerUnavailableError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ErasureLedgerMissingError';
+  }
+}
+
 function sortEntries(entries: ErasureLedgerEntry[]): ErasureLedgerEntry[] {
   return [...entries].sort((a, b) => a.userId.localeCompare(b.userId));
 }
@@ -162,6 +170,17 @@ export interface ErasureLedgerSyncReport {
 
 export const ERASURE_REPLAY_ACTOR = 'cron/purge-deleted-accounts';
 
+/**
+ * Any row of evidence proves a list was written once. The row is in the database and the list is in
+ * the bucket, so losing the bucket, or naming a new one, does not take both.
+ */
+async function ledgerWasWrittenBefore(db: DatabaseAdapter): Promise<boolean> {
+  const [row] = await db.query<{ written: boolean }>(
+    'select exists (select 1 from public.erasure_ledger_replays) as written',
+  );
+  return row?.written === true;
+}
+
 // Mirrors tombstones into the bucket and re-arms what the database lost. An
 // entry with no tombstone can only be a restore: nothing ever deletes one.
 export async function syncErasureLedger(
@@ -173,7 +192,16 @@ export async function syncErasureLedger(
 
   let ledger: ErasureLedgerEntry[] = [];
   const stored = await target.store.get(target.bucket, ERASURE_LEDGER_KEY);
-  if (stored) ledger = parseErasureLedger(new TextDecoder().decode(stored.data));
+  const writtenBefore = await ledgerWasWrittenBefore(db);
+  if (stored) {
+    ledger = parseErasureLedger(new TextDecoder().decode(stored.data));
+  } else if (writtenBefore) {
+    // A new list made from this database would leave out every erasure a restore rolled back.
+    throw new ErasureLedgerMissingError(
+      `The erasure list at ${ERASURE_LEDGER_KEY} in ${target.bucket} is gone, although one was ` +
+        'written before. Put it back, or upload an empty one if the database was not restored since.',
+    );
+  }
 
   const known = new Map(ledger.map((entry) => [entry.userId, entry]));
   const added: string[] = [];
@@ -207,6 +235,13 @@ export async function syncErasureLedger(
         report: replay,
       })
     : null;
+  if (!writtenBefore && replayId === null && (stored || changed)) {
+    await recordErasureReplay(db, {
+      restorePoint: null,
+      performedBy: options.performedBy ?? ERASURE_REPLAY_ACTOR,
+      report: replay,
+    });
+  }
   const replicasRequeued = restored ? await requeueReplicasAfterRestore() : 0;
 
   return {
