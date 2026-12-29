@@ -61,13 +61,14 @@ const ITEM_KEYS: readonly string[] = [
 const MAX_LISTED_VALUES = 6;
 const MAX_VALUE_CHARS = 160;
 
-function humanizeKey(key: string): string {
+/** An argument's name in the words a person reads: `event_id` is "Event id". */
+export function toolApprovalFieldLabel(key: string): string {
   const words = key
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .replace(/[_-]+/g, ' ')
     .trim()
     .toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : key;
 }
 
 function scalarText(value: unknown): string | null {
@@ -114,7 +115,7 @@ function collect(
   for (const key of keys) {
     if (!(key in args)) continue;
     const value = valueText(args[key]);
-    if (value) stakes.push({ kind, label: humanizeKey(key), value });
+    if (value) stakes.push({ kind, label: toolApprovalFieldLabel(key), value });
   }
   return stakes;
 }

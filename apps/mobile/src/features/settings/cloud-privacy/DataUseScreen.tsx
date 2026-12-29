@@ -12,6 +12,7 @@ import { openWebContentPage } from '@/src/platform/webContentPage';
 import { PRIVACY_CENTER_ROUTE } from './ChatPrivacyScreen';
 import { PrivacyCenterSection } from './PrivacyCenterSection';
 import { openOrAlert } from './privacyCenterLinks';
+import { liveVoiceDestinationLabel } from '@/src/features/voice/services/liveVoiceDestination';
 import { serverReadAloudServed } from '@/src/features/voice/services/serverReadAloud';
 
 interface ProcessingLocation {
@@ -56,8 +57,7 @@ const PROCESSING_LOCATIONS: readonly ProcessingLocation[] = [
   },
   {
     feature: 'Voice mode',
-    where:
-      'AGI Cloud sets up the call, then your audio streams directly between this device and OpenAI.',
+    where: `AGI Cloud sets up the call, then your audio streams directly between this device and ${liveVoiceDestinationLabel()}.`,
   },
   {
     feature: 'Ask from Siri',

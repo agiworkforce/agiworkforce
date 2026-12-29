@@ -2136,6 +2136,10 @@ export function shellApprovalDialog({
     `The command a page asked for. ${NOT_THIS_APP}`,
     `Command: $ ${shownValue(command, SHELL_COMMAND_SHOWN)}`,
   ].join('\n\n');
+  const whyAsked =
+    verdict.reason === 'names-credential-file'
+      ? `You are asked although ${program} is on the allowed list, because the name of a file that usually holds keys or passwords is in the command. What the command prints of it is sent to the chat.`
+      : `Add ${program} to the allowed list in Settings if you want it to run without asking.`;
   return sandboxed
     ? {
         type: 'warning',
@@ -2144,7 +2148,7 @@ export function shellApprovalDialog({
         cancelId: 0,
         title: 'Run a local command?',
         message: `Run ${program} in this folder?`,
-        detail: `This starts a real program with your account, inside a sandbox that lets it change files only in this folder. ${earlierVersionsSentence(named)} The sandbox also blocks the network unless you allow it below; with it allowed, the command can send anything it can read to a server elsewhere. Add ${program} to the allowed list in Settings if you want it to run without asking.\n\n${asked}`,
+        detail: `This starts a real program with your account, inside a sandbox that lets it change files only in this folder. ${earlierVersionsSentence(named)} The sandbox also blocks the network unless you allow it below; with it allowed, the command can send anything it can read to a server elsewhere. ${whyAsked}\n\n${asked}`,
         checkboxLabel: ALLOW_NETWORK_LABEL,
         checkboxChecked: false,
         noLink: true,

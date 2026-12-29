@@ -67,7 +67,7 @@ describe('CloudToolApprovalControls reads the server review', () => {
 
   it('lists every parameter as a row, with the raw JSON behind a disclosure, and the risk tier', () => {
     const view = renderControls();
-    expect(view.getByText('repo')).toBeTruthy();
+    expect(view.getByText('Repo')).toBeTruthy();
     expect(view.getByText('agi/web')).toBeTruthy();
     expect(view.getByText('["bug"]')).toBeTruthy();
     expect(view.getByText('Check it first')).toBeTruthy();
@@ -77,6 +77,13 @@ describe('CloudToolApprovalControls reads the server review', () => {
     expect(view.getByTestId('tool-approval.raw-json').props.children).toBe(
       JSON.stringify(PARAMETERS, null, 2),
     );
+  });
+
+  it('names each parameter in words, never by its raw key', () => {
+    const view = renderControls({ args: { event_id: 'evt_1', sendUpdates: 'all' } });
+    expect(view.getByText('Event id')).toBeTruthy();
+    expect(view.getByText('Send updates')).toBeTruthy();
+    expect(view.queryByText('event_id')).toBeNull();
   });
 
   it.each([

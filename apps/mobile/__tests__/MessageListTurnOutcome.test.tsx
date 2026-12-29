@@ -69,6 +69,7 @@ import {
   WEB_SEARCH_NOT_PERFORMED_CODE,
 } from '@agiworkforce/cloud-contracts';
 import { MessageList, turnOutcomeAnnouncement } from '../src/features/chat/components/MessageList';
+import { hasMessageStreamError } from '../src/features/chat/utils/messageStreamError';
 import type { ChatMessage } from '../types/chat';
 
 const DENIAL = 'The user denied permission to run this tool.';
@@ -156,6 +157,52 @@ describe('turnOutcomeAnnouncement', () => {
       'Tool "web_search" is not available and was not executed.',
     );
     expect(turnOutcomeAnnouncement(answer(unavailable))).toBe('Response failed');
+  });
+});
+
+describe('MessageList and a request the provider blocked', () => {
+  beforeEach(() => mockBubble.mockClear());
+
+  const blocked = {
+    ...answer(searchTurn('denied', DENIAL)),
+    status: 'error',
+    metadata: {
+      finishReason: 'error',
+      truncated: true,
+      streamError: { code: 'content_blocked', message: 'The provider blocked this request.' },
+    },
+  } as ChatMessage;
+  const shown = () => (mockBubble.mock.calls.at(-1)?.[0] as { message: ChatMessage }).message;
+
+  it('shows an answer saved as a failure as the declined sentence, with no failure on it', () => {
+    render(<MessageList messages={[blocked]} />);
+    expect(shown().content).toBe("I can't help with that request.");
+    expect(hasMessageStreamError(shown())).toBe(false);
+    expect(shown().status).toBeUndefined();
+    expect(turnOutcomeAnnouncement(shown())).toBe('Response complete');
+    expect(blocked.content).toBe('');
+  });
+
+  it('gives the row the same object on every draw, so the list does not redraw it', () => {
+    const { rerender } = render(<MessageList messages={[blocked]} />);
+    const first = shown();
+    rerender(<MessageList messages={[blocked]} inTemporaryChat />);
+    expect(shown()).toBe(first);
+  });
+
+  it.each([
+    ['a failure the server only guessed was a block', { streamError: { code: 'content_filter' } }],
+    ['an ordinary failure', { streamError: { code: 'provider_error' } }],
+  ])('leaves %s as it is', (_name, metadata) => {
+    const message = { ...blocked, metadata } as ChatMessage;
+    render(<MessageList messages={[message]} />);
+    expect(shown()).toBe(message);
+  });
+
+  it('leaves a blocked answer that had already written text as it is', () => {
+    const message = { ...blocked, content: 'Part of an answer' } as ChatMessage;
+    render(<MessageList messages={[message]} />);
+    expect(shown()).toBe(message);
   });
 });
 

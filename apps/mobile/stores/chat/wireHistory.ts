@@ -1,5 +1,10 @@
 import { readPersistedInteractiveCards } from '@agiworkforce/cloud-contracts';
-import { isAutoModeModelId, replayedReplyEffort, type Effort } from '@agiworkforce/types';
+import {
+  SAFETY_DECLINED_ANSWER,
+  isAutoModeModelId,
+  replayedReplyEffort,
+  type Effort,
+} from '@agiworkforce/types';
 import {
   replayAssistantReply,
   type ReplayedToolCall,
@@ -9,6 +14,7 @@ import {
   getMessageStreamErrorCode,
   hasMessageStreamError,
 } from '@/src/features/chat/utils/messageStreamError';
+import { isSafetyDeclinedTurn } from '@/src/features/chat/utils/safetyDeclinedTurn';
 import { settledClarifyTurn } from '@/src/features/chat/utils/clarifyCard';
 import type { ConversationExecutionMode } from '@/src/features/chat/utils/conversationMode';
 import { councilReferenceOf, isOpenCouncil } from '@/src/features/council/presentation';
@@ -225,7 +231,8 @@ export function wireHistory(
     const leftOut = left ? (m.attachments ?? []).filter((a) => left.has(a)) : [];
     const turnText = [
       ...(documentContext ?? []),
-      m.content,
+      // The request was answered with a no, so a later turn never reads it as left open.
+      isSafetyDeclinedTurn(m) ? SAFETY_DECLINED_ANSWER : m.content,
       ...(leftOut.length > 0 ? [refusedAttachmentsNote(leftOut)] : []),
     ]
       .filter(Boolean)
