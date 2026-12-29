@@ -308,6 +308,9 @@ function primeDb(fixture: ErasureFixture = {}): void {
       ? answerChatFileStatement(fixture.chatFiles, sql, params)
       : undefined;
     if (chatFileAnswer !== undefined) return chatFileAnswer;
+    if (sql.includes('insert into public.background_jobs')) {
+      return [{ id: 'job-1', status: 'queued' }];
+    }
     if (sql.includes('public.legal_holds')) {
       if (fixture.legalHoldError) throw fixture.legalHoldError;
       return [{ held: fixture.underLegalHold ?? false }];
@@ -823,8 +826,21 @@ describe('eraseUserAccountData', () => {
     expect(report.profileRetained).toBe(true);
   });
 
-  it('ends and settles an open live voice call before it deletes the voice session rows', async () => {
+  /** One open call, which `finishes` in the reconcile or does not. */
+  function primeOpenVoiceCall(finishes: boolean): void {
     primeDb({});
+    const base = mocks.query.getMockImplementation()!;
+    let reads = 0;
+    mocks.query.mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (!sql.includes('from public.voice_sessions') || !sql.includes('provider_ended_at is null'))
+        return base(sql, params);
+      reads += 1;
+      return reads > 1 && finishes ? [] : [{ id: 'voice-1', user_id: 'user-1' }];
+    });
+  }
+
+  it('ends and settles an open live voice call before it deletes the voice session rows', async () => {
+    primeOpenVoiceCall(true);
     const seenByReconcile: string[][] = [];
     mocks.reconcileVoiceSessions.mockImplementationOnce(async () => {
       seenByReconcile.push(executedStatements());
@@ -834,7 +850,7 @@ describe('eraseUserAccountData', () => {
     const report = await eraseUserAccountData('user-1');
 
     expect(mocks.reconcileVoiceSessions).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 'user-1', claimOwner: true }),
+      expect.objectContaining({ userId: 'user-1', voiceSessionId: 'voice-1', claimOwner: true }),
     );
     const beforeReconcile = seenByReconcile[0] ?? [];
     expect(
@@ -852,27 +868,30 @@ describe('eraseUserAccountData', () => {
     expect(report.complete).toBe(true);
   });
 
-  it('keeps the voice session rows, and the account, while a call is still unfinished', async () => {
-    primeDb({});
-    const base = mocks.query.getMockImplementation()!;
-    mocks.query.mockImplementation(async (sql: string, params?: unknown[]) =>
-      sql.includes('from public.voice_sessions') && sql.includes('provider_ended_at is null')
-        ? [{ id: 'voice-1' }]
-        : base(sql, params),
-    );
+  it('keeps what an unfinished call is settled with, and erases the rest', async () => {
+    primeOpenVoiceCall(false);
 
     const report = await eraseUserAccountData('user-1');
 
-    expect(report.tables['voice_sessions']).toEqual({ deleted: false, retainedForRetry: true });
-    expect(
-      executedStatements().some((sql) => sql.includes('delete from public.voice_sessions')),
-    ).toBe(false);
+    for (const table of [
+      'voice_sessions',
+      'managed_usage_requests',
+      'usage_events',
+      'token_credits',
+      'subscriptions',
+    ]) {
+      expect(report.tables[table]).toEqual({ deleted: false, retainedForRetry: true });
+      expect(executedStatements().some((sql) => sql.includes(`delete from public.${table} `))).toBe(
+        false,
+      );
+    }
+    expect(report.tables['web_conversations']).toEqual({ deleted: true });
     expect(report.complete).toBe(false);
     expect(report.profileRetained).toBe(true);
   });
 
   it('keeps the voice session rows when finishing the calls fails', async () => {
-    primeDb({});
+    primeOpenVoiceCall(false);
     mocks.reconcileVoiceSessions.mockRejectedValueOnce(new Error('voice provider unreachable'));
 
     const report = await eraseUserAccountData('user-1');

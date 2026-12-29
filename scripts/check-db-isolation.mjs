@@ -2215,6 +2215,28 @@ const ALLOWLIST = [
       "everybody else's; it returns the object keys it was given and nothing of the rows",
   },
   {
+    match: /lib\/server\/object-backup-queue\.ts$/,
+    tables: [
+      'object_backup_queue',
+      'object_backup_backfills',
+      'media_assets',
+      'project_knowledge_files',
+    ],
+    functions: [
+      'storedBeforeTheQueueSql',
+      'queueFilesStoredBefore',
+      'dueObjectBackups',
+      'settleObjectBackup',
+      'postponeObjectBackup',
+      'forgetQueuedBackups',
+      'countUnreplicatedObjects',
+    ],
+    reason:
+      'platform queue of stored files that still need their backup copy (0512), worked by ' +
+      'api/cron/replicate-object-backups for every tenant; its rows carry an object key and no owner, ' +
+      'app_rls has no grant on it, and a purge or an erasure removes the keys it was given and no others',
+  },
+  {
     match: /lib\/services\/retrieval-index-service\.ts$/,
     tables: ['retrieval_documents'],
     functions: ['claimRetrievalDocument', 'reserveDueRetrievalDocuments'],

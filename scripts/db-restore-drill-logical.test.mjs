@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { seedDrillFixtures } from './lib/restore-drill-seed.mjs';
+import { assertErasureReplay } from './lib/restore-drill-erasure.mjs';
+import {
+  DRILL_ERASED_BEFORE_THE_DUMP,
+  DRILL_FIXTURE_USER,
+  seedDrillFixtures,
+} from './lib/restore-drill-seed.mjs';
 import {
   MAX_SECONDS_ENV,
   PG_BIN_DIR_ENV,
@@ -56,6 +61,27 @@ function makeDataQueryImpl({ counts, presentTables, fingerprints = {} }) {
     }
     const table = text.slice(text.lastIndexOf('from ') + 'from '.length);
     return [{ count: counts[table] ?? 0 }];
+  };
+}
+
+/** A restored copy whose erased account is back, and a replay that does what `rearms` says. */
+function restoredCopy({ rearms = true, report = {} } = {}) {
+  const subject = { profile: true, marked: false, due: false };
+  return {
+    query: async () => [{ ...subject }],
+    replay: async ({ ledger }) => {
+      assert.deepEqual(
+        ledger.split('\n').map((line) => JSON.parse(line).userId),
+        [DRILL_ERASED_BEFORE_THE_DUMP, DRILL_FIXTURE_USER],
+      );
+      if (rearms) Object.assign(subject, { marked: true, due: true });
+      return {
+        reArmed: rearms ? [DRILL_FIXTURE_USER] : [],
+        present: [DRILL_ERASED_BEFORE_THE_DUMP],
+        safeToPromote: !rearms,
+        ...report,
+      };
+    },
   };
 }
 
@@ -425,7 +451,11 @@ test('runLogicalRestoreDrill seeds a loopback source before the dump', async () 
   const queryImpl = makeDataQueryImpl({ counts, presentTables: new Set(CORE_TABLES) });
   const adminClient = makeFakeClient(async () => [], adminCalls);
   const sourceClient = makeFakeClient(queryImpl, sourceCalls);
-  const scratchClient = makeFakeClient(queryImpl, scratchCalls);
+  const copy = restoredCopy();
+  const scratchClient = makeFakeClient(
+    (text, params) => (text.includes('as due') ? copy.query() : queryImpl(text, params)),
+    scratchCalls,
+  );
 
   const report = await runLogicalRestoreDrill({
     sourceUrl: localSource,
@@ -438,8 +468,10 @@ test('runLogicalRestoreDrill seeds a loopback source before the dump', async () 
     spawnImpl: makeSpawnImpl({ calls: spawnCalls }),
     removeFile: async () => {},
     seed: true,
+    replayErasures: copy.replay,
   });
 
+  assert.equal(report.erasureReplay.pass, true);
   assert.equal(report.seeded, true);
   assert.equal(report.pass, true);
   assert.ok(
@@ -447,6 +479,26 @@ test('runLogicalRestoreDrill seeds a loopback source before the dump', async () 
       (call) => typeof call === 'object' && call.text.includes('insert into public.profiles'),
     ),
   );
+});
+
+test('the drill fails when a restored account is not marked for erasure again', async () => {
+  assert.equal((await assertErasureReplay({ scratchUrl: '', ...restoredCopy() })).pass, true);
+
+  const forgotten = await assertErasureReplay({
+    scratchUrl: '',
+    ...restoredCopy({ rearms: false }),
+  });
+  assert.equal(forgotten.pass, false);
+  assert.equal(forgotten.checks.accountIsDueAgain, false);
+  assert.equal(forgotten.checks.databaseIsHeldBack, false);
+
+  const erasedTwice = await assertErasureReplay({
+    scratchUrl: '',
+    ...restoredCopy({
+      report: { reArmed: [DRILL_FIXTURE_USER, DRILL_ERASED_BEFORE_THE_DUMP], present: [] },
+    }),
+  });
+  assert.equal(erasedTwice.checks.finishedErasureIsLeftAlone, false);
 });
 
 test('runLogicalRestoreDrill fails a restore that took longer than its budget', async () => {

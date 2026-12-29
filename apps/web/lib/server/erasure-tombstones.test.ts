@@ -15,6 +15,7 @@ vi.mock('./object-backup', async (importOriginal) => ({
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   ERASURE_LEDGER_KEY,
+  ErasureLedgerMissingError,
   ErasureLedgerUnavailableError,
   erasureLedgerDigest,
   isSafeToPromote,
@@ -58,7 +59,10 @@ function bucket(initial: string | null) {
   };
 }
 
-function database(tombstones: Array<{ user_id: string; erased_at: string | null }>) {
+function database(
+  tombstones: Array<{ user_id: string; erased_at: string | null }>,
+  writtenBefore = true,
+) {
   const inserts: unknown[][] = [];
   const db = {
     query: vi.fn(async (sql: string, params: unknown[] = []) => {
@@ -69,6 +73,7 @@ function database(tombstones: Array<{ user_id: string; erased_at: string | null 
           erased_at: row.erased_at,
         }));
       }
+      if (/select exists .*erasure_ledger_replays/.test(sql)) return [{ written: writtenBefore }];
       if (/insert into public\.erasure_ledger_replays/.test(sql)) {
         inserts.push(params);
         return [{ id: 'replay-1' }];
@@ -120,6 +125,46 @@ describe('reading the ledger fails closed', () => {
 });
 
 describe('syncErasureLedger', () => {
+  it('refuses a list that was written once and is gone, and writes no new one', async () => {
+    const backup = bucket(null);
+    const { db } = database([{ user_id: 'ann', erased_at: null }]);
+
+    await expect(syncErasureLedger(db, { target: backup.target })).rejects.toThrow(
+      ErasureLedgerMissingError,
+    );
+    expect(backup.read()).toBeNull();
+  });
+
+  it('writes the first list, and records that there is one', async () => {
+    const backup = bucket(null);
+    const { db, inserts } = database([{ user_id: 'ann', erased_at: null }], false);
+
+    const report = await syncErasureLedger(db, { target: backup.target });
+
+    expect(report.written).toBe(true);
+    expect(backup.read()).toContain('ann');
+    expect(inserts).toHaveLength(1);
+  });
+
+  it('records no list on a run that had nobody to put on one', async () => {
+    const backup = bucket(null);
+    const { db, inserts } = database([], false);
+
+    await syncErasureLedger(db, { target: backup.target });
+
+    expect(backup.read()).toBeNull();
+    expect(inserts).toEqual([]);
+  });
+
+  it('takes an empty list an operator uploaded as the start of a new one', async () => {
+    const backup = bucket('');
+    const { db } = database([{ user_id: 'ann', erased_at: null }]);
+
+    const report = await syncErasureLedger(db, { target: backup.target });
+
+    expect(report.added).toEqual(['ann']);
+  });
+
   it('mirrors a tombstone the ledger has never seen', async () => {
     const backup = bucket('');
     const { db } = database([{ user_id: 'ann', erased_at: '2026-08-01T00:00:00.000Z' }]);

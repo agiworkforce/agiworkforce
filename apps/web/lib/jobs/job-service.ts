@@ -229,7 +229,7 @@ export interface EnqueuedJob {
 }
 
 export async function enqueueJob(
-  db: DatabaseAdapter,
+  db: Pick<DatabaseAdapter, 'query'>,
   input: EnqueueJobInput,
 ): Promise<EnqueuedJob> {
   const queue = queueForJobKind(input.kind);

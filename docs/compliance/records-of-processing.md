@@ -112,7 +112,7 @@ These exist in the code. The privacy page mentions most of them and gives them n
 | Copyright and impersonation notices     | Contacts, the account named   | Name, email address and organisation of the person who reports, a description and statement, three confirmations                                                                | `copyright_notices`                                                        | Resend, for the message to us                                                                         | Not stated                                                                                                                                      |
 | Remembering that an account was erased  | Former account holders        | The internal number and the day, without name or content                                                                                                                        | `erasure_tombstones`; after the move also a keyed hash beside the backups  | Cloudflare, after the move, for the hash                                                              | Not stated. The page explains why it is kept                                                                                                    |
 | Staff access to a workspace             | Members, other people         | What the grant allows, its ticket and reason, and a record of each read. When a member's consent is the purpose, also that member's account id                                  | `support_access_grants`, `support_access_events`                           | Nobody                                                                                                | Not stated. The page describes the grant                                                                                                        |
-| Backups                                 | Everybody in the database     | A copy of the whole database                                                                                                                                                    | Neon's own history today; encrypted copies in Cloudflare R2 after the move | Neon today; Cloudflare after the move                                                                 | Not stated                                                                                                                                      |
+| Backups                                 | Everybody in the database     | A copy of the whole database. Where a backup bucket is set up, also a copy of stored files, deleted with the file                                                               | Neon's own history today; encrypted copies in Cloudflare R2 after the move | Neon today; Cloudflare after the move                                                                 | Not stated                                                                                                                                      |
 | Advertising trial                       | Account holders               | Which answer could carry a sponsored card, and what was shown or hidden                                                                                                         | `ad_turn_facts`, `ad_decisions`, `ad_events`, `ad_preferences`             | Nobody outside: the only source is our own catalogue. The topic check uses the provider that answered | Not stated. The page says we run no advertising. The feature is switched off ([`docs/specs/ads-pilot/README.md`](../specs/ads-pilot/README.md)) |
 
 ## How long data stays
@@ -148,9 +148,9 @@ facts to know before you quote either:
   that Mac, and the app opens only the signed-in account's. The feature is not released.
 - A legal hold stops deletion ([`legal-hold-and-ediscovery.md`](legal-hold-and-ediscovery.md)).
 
-`release_downloads` has no row in the matrix, because it names no account. The database has a function that
-would delete its rows after 90 days, `cleanup_old_download_records`, and nothing calls it
-(`apps/web/db/neon/0136_release_download_ip_pepper.sql` says the same). So its rows have no maximum age today.
+`release_downloads` has no row in the matrix, because it names no account. Its rows are deleted after 90 days by
+`cleanup_old_download_records`, which `/api/cron/purge-security-audit-logs` calls every night
+(`apps/web/lib/server/release-download-retention.ts`).
 
 ## Transfers to other countries
 
@@ -192,8 +192,5 @@ a year together with the vendor review, and on the day of the move to our own ma
 1. Should each activity marked "not stated" get a published basis, or be covered by an existing row?
 2. Is a data protection impact assessment needed? None is in the repository (`compliance-matrix.md`, CM-02).
 3. Who signs this record, and where is the signed copy kept?
-4. Which maximum age should `release_downloads` have? The page also says its address hash uses a fixed salt.
-   The code uses a secret key since migration 0136 (`apps/web/lib/server/ip-hash.ts`), so that sentence needs
-   a correction.
-5. The advertising trial is switched off and the page says we run no advertising. The page must change before
+4. The advertising trial is switched off and the page says we run no advertising. The page must change before
    the trial is switched on.

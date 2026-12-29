@@ -480,6 +480,21 @@
           "date": "2026-12-25",
           "digest": "4b988c3128fae0a6",
           "note": "Editorial, recorded 2026-12-29. Staff can now email a list of people about a security incident with `pnpm notify:affected` (apps/web/scripts/affected-people-mail). The text said nothing of the kind existed; it now says the tool exists, has never been used or practised with real mail, and that no email is promised. No right, duty or promise changes, so the date stays."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "9d52aec814a6fe34",
+          "note": "Substantive, section 05 (retention ledger) and section 01 (what a download records), recorded 2026-12-29. A new row says that download records are kept 90 days and are deleted by the nightly job /api/cron/purge-security-audit-logs, which now calls cleanup_old_download_records (apps/web/db/neon/0020_functions.sql) through apps/web/lib/server/release-download-retention.ts; until this change nothing called it and the records had no maximum age. It must ship together with that code. The sentence that the address hash uses a fixed salt was wrong since 0136_release_download_ip_pepper.sql: the hash is made with a secret key (apps/web/lib/server/ip-hash.ts), so it is still pseudonymous. No recipient is added and nothing is kept longer than before. The last publications record, of 2026-12-25, shows production printing the 2026-12-21 version, so by that record the 2026-12-25 version has not been published; this change belongs to it and the date moves to the day it ships. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "80262d8620b7fe00",
+          "note": "Same version, recorded 2026-12-29, before it was published. Section 05 (retention ledger), row Deleted files: one sentence says that a file can have a backup copy in separate storage and that the copy is deleted together with the file. Evidence: apps/web/lib/server/object-backup-erasure.ts, called by apps/web/lib/server/media-storage.ts, project-knowledge-cleanup.ts and retention/deleted-project-files.ts; no backup bucket is configured in production yet, so no copy exists today. It must ship together with that code. No recipient is added and nothing is kept longer than before. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "56d69dfad3c5f0aa",
+          "note": "Same version, recorded 2026-12-29, before it was published. The text after two branches were joined: the sentence about the tool for emailing people about a security incident (digest 4b988c3128fae0a6) and the rows about download records and backup copies (9d52aec814a6fe34, 80262d8620b7fe00). Nothing else changed. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
     },

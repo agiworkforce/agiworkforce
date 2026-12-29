@@ -1,10 +1,14 @@
+type ObjectBackupQueueModule = typeof import('@/lib/server/object-backup-queue');
 type OriginalObjectStorageModule = typeof import('@/lib/server/object-storage');
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   verifyCronRequest: vi.fn(),
-  query: vi.fn(),
-  getKeyValueStore: vi.fn(),
+  queueFilesStoredBefore: vi.fn(),
+  dueObjectBackups: vi.fn(),
+  settleObjectBackup: vi.fn(),
+  postponeObjectBackup: vi.fn(),
+  countUnreplicatedObjects: vi.fn(),
   objectBackupReadiness: vi.fn(),
   isCrossRegionBackup: vi.fn(),
   replicateObject: vi.fn(),
@@ -19,8 +23,14 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/cron-auth', () => ({ verifyCronRequest: mocks.verifyCronRequest }));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => ({ query: mocks.query }) }));
-vi.mock('@/lib/server/key-value', () => ({ getKeyValueStore: mocks.getKeyValueStore }));
+vi.mock('@/lib/server/object-backup-queue', async (importOriginal) => ({
+  ...(await importOriginal<ObjectBackupQueueModule>()),
+  queueFilesStoredBefore: mocks.queueFilesStoredBefore,
+  dueObjectBackups: mocks.dueObjectBackups,
+  settleObjectBackup: mocks.settleObjectBackup,
+  postponeObjectBackup: mocks.postponeObjectBackup,
+  countUnreplicatedObjects: mocks.countUnreplicatedObjects,
+}));
 vi.mock('@/lib/server/object-backup', () => ({
   objectBackupReadiness: mocks.objectBackupReadiness,
   isCrossRegionBackup: mocks.isCrossRegionBackup,
@@ -44,7 +54,7 @@ vi.mock('@/lib/logger', () => ({
 
 import { NextRequest } from 'next/server';
 
-import { GET } from './route';
+import { GET, maxDuration } from './route';
 
 const ROUTE = '/api/cron/replicate-object-backups';
 
@@ -52,34 +62,20 @@ function request(): NextRequest {
   return new NextRequest(`https://agiworkforce.com${ROUTE}`);
 }
 
-const NIL_UUID = '00000000-0000-0000-0000-000000000000';
-
 const ASSETS = [
-  {
-    object_reference: 'private-media/image/a/1.png',
-    row_id: '11111111-1111-4111-8111-111111111111',
-    cursor_at: '2026-09-16T10:00:00.000000Z',
-  },
-  {
-    object_reference: 'private-media/image/a/2.png',
-    row_id: '22222222-2222-4222-8222-222222222222',
-    cursor_at: '2026-09-16T11:00:00.000000Z',
-  },
+  { source: 'media', reference: 'private-media/image/a/1.png', revision: '1' },
+  { source: 'media', reference: 'private-media/image/a/2.png', revision: '2' },
 ];
 
-const KNOWLEDGE = [
-  {
-    object_reference: 'project-knowledge/p1/brief.pdf',
-    row_id: '33333333-3333-4333-8333-333333333333',
-    cursor_at: '2026-09-16T12:00:00.000000Z',
-  },
-];
+const KNOWLEDGE = {
+  source: 'project-knowledge',
+  reference: 'project-knowledge/p1/brief.pdf',
+  revision: '3',
+};
+
+const QUEUED = [...ASSETS, KNOWLEDGE];
 
 const TARGET = { store: {}, bucket: 'agi-backup', region: 'us-west-1', endpoint: 'https://backup' };
-
-function rowsFor(sql: string) {
-  return sql.includes('project_knowledge_files') ? KNOWLEDGE : ASSETS;
-}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -91,7 +87,11 @@ beforeEach(() => {
     independentCredential: true,
   });
   mocks.isCrossRegionBackup.mockReturnValue(true);
-  mocks.query.mockImplementation(async (sql: string) => rowsFor(sql));
+  mocks.queueFilesStoredBefore.mockResolvedValue(true);
+  mocks.dueObjectBackups.mockResolvedValue(QUEUED);
+  mocks.settleObjectBackup.mockResolvedValue(undefined);
+  mocks.postponeObjectBackup.mockResolvedValue(undefined);
+  mocks.countUnreplicatedObjects.mockResolvedValue(0);
   mocks.objectKeyFromStorageUri.mockImplementation((value: string) => value);
   mocks.replicateObject.mockResolvedValue({ outcome: 'replicated', bytes: 1_024 });
   mocks.resolveObjectBackupTarget.mockReturnValue(TARGET);
@@ -108,7 +108,6 @@ beforeEach(() => {
     newestReplicatedAt: '2026-09-16T11:00:00.000Z',
     oldestVerifiedAt: '2026-09-16T10:00:00.000Z',
   });
-  mocks.getKeyValueStore.mockReturnValue(null);
 });
 
 describe(`GET ${ROUTE}`, () => {
@@ -118,7 +117,7 @@ describe(`GET ${ROUTE}`, () => {
     const response = await GET(request());
 
     expect(response.status).toBe(401);
-    expect(mocks.query).not.toHaveBeenCalled();
+    expect(mocks.dueObjectBackups).not.toHaveBeenCalled();
   });
 
   it('fails the run and names the unset variables when no backup is configured', async () => {
@@ -176,25 +175,25 @@ describe(`GET ${ROUTE}`, () => {
     const response = await GET(request());
 
     expect(mocks.replicateObject).toHaveBeenCalledTimes(3);
-    expect(mocks.replicateObject).toHaveBeenCalledWith(ASSETS[0]?.object_reference);
+    expect(mocks.replicateObject).toHaveBeenCalledWith(ASSETS[0]?.reference);
     await expect(response.json()).resolves.toMatchObject({
       scanned: 3,
       replicated: 3,
       crossRegion: true,
-      cursors: {
-        media: `2026-09-16T11:00:00.000000Z|${ASSETS[1]?.row_id}`,
-        'project-knowledge': `2026-09-16T12:00:00.000000Z|${KNOWLEDGE[0]?.row_id}`,
-      },
+      unreplicated: 0,
+      backfillFinished: true,
     });
+    expect(mocks.settleObjectBackup.mock.calls.map(([item]) => item)).toEqual(QUEUED);
   });
 
-  it('backs up project knowledge files, not only media assets', async () => {
-    await GET(request());
+  it('queues the older files of both sources before it copies', async () => {
+    mocks.queueFilesStoredBefore.mockImplementation(async (source: string) => source === 'media');
 
-    const scanned = mocks.query.mock.calls.map(([sql]) => sql as string);
-    expect(scanned.some((sql) => sql.includes('public.media_assets'))).toBe(true);
-    expect(scanned.some((sql) => sql.includes('public.project_knowledge_files'))).toBe(true);
-    expect(mocks.replicateObject).toHaveBeenCalledWith(KNOWLEDGE[0]?.object_reference);
+    const response = await GET(request());
+
+    expect(mocks.queueFilesStoredBefore).toHaveBeenCalledWith('media');
+    expect(mocks.queueFilesStoredBefore).toHaveBeenCalledWith('project-knowledge');
+    await expect(response.json()).resolves.toMatchObject({ backfillFinished: false });
   });
 
   it('skips a stored reference that resolves to no object key and counts it', async () => {
@@ -211,7 +210,7 @@ describe(`GET ${ROUTE}`, () => {
 
     expect(mocks.recordBackupReplica).toHaveBeenCalledTimes(3);
     expect(mocks.recordBackupReplica).toHaveBeenCalledWith(
-      ASSETS[0]?.object_reference,
+      ASSETS[0]?.reference,
       1_024,
       TARGET.bucket,
     );
@@ -241,8 +240,11 @@ describe(`GET ${ROUTE}`, () => {
 
     expect(mocks.reconcileBackupDeletions).toHaveBeenCalledWith(
       expect.any(Number),
-      expect.objectContaining({ target: TARGET }),
+      expect.objectContaining({ target: TARGET, until: expect.any(Number) }),
     );
+    const { until } = mocks.reconcileBackupDeletions.mock.calls[0]?.[1] as { until: number };
+    expect(until - Date.now()).toBeGreaterThan(240_000);
+    expect(until - Date.now()).toBeLessThan(maxDuration * 1_000);
     await expect(response.json()).resolves.toMatchObject({
       reconciled: 5,
       backupDeletesPropagated: 2,
@@ -286,79 +288,39 @@ describe(`GET ${ROUTE}`, () => {
     });
   });
 
-  it('keeps a cursor per source so one scan cannot skip the other', async () => {
-    const store = {
-      get: vi.fn(async () => '2026-09-16T09:00:00.000Z'),
-      set: vi.fn(async () => true),
-    };
-    mocks.getKeyValueStore.mockReturnValue(store);
-
-    await GET(request());
-
-    expect(mocks.query).toHaveBeenCalledWith(expect.any(String), [
-      '2026-09-16T09:00:00.000Z',
-      NIL_UUID,
-    ]);
-    expect(store.set).toHaveBeenCalledWith(
-      'agi-object-backup:cursor',
-      `2026-09-16T11:00:00.000000Z|${ASSETS[1]?.row_id}`,
-      expect.objectContaining({ ttlSeconds: expect.any(Number) }),
-    );
-    expect(store.set).toHaveBeenCalledWith(
-      'agi-object-backup:knowledge-cursor',
-      `2026-09-16T12:00:00.000000Z|${KNOWLEDGE[0]?.row_id}`,
-      expect.objectContaining({ ttlSeconds: expect.any(Number) }),
-    );
-  });
-
-  it('resumes after the last row it replicated, so rows sharing its timestamp are not skipped', async () => {
-    const store = {
-      get: vi.fn(async () => `2026-09-16T09:00:00.000000Z|${ASSETS[0]?.row_id}`),
-      set: vi.fn(async () => true),
-    };
-    mocks.getKeyValueStore.mockReturnValue(store);
-
-    await GET(request());
-
-    expect(mocks.query).toHaveBeenCalledWith(expect.stringContaining('(created_at, id) >'), [
-      '2026-09-16T09:00:00.000000Z',
-      ASSETS[0]?.row_id,
-    ]);
-  });
-
-  it('does not scan from the fallback window when a saved cursor cannot be read', async () => {
-    const store = {
-      get: vi.fn(async () => {
-        throw new Error('kv unavailable');
-      }),
-      set: vi.fn(async () => true),
-    };
-    mocks.getKeyValueStore.mockReturnValue(store);
+  it('keeps a file it could not copy yet in the queue, with the reason', async () => {
+    mocks.replicateObject
+      .mockResolvedValueOnce({ outcome: 'too-large', bytes: 0 })
+      .mockResolvedValueOnce({ outcome: 'missing-source', bytes: 0 })
+      .mockResolvedValueOnce({ outcome: 'replicated', bytes: 10 });
+    mocks.countUnreplicatedObjects.mockResolvedValue(2);
 
     const response = await GET(request());
 
-    expect(mocks.query).not.toHaveBeenCalled();
-    expect(mocks.replicateObject).not.toHaveBeenCalled();
-    expect(store.set).not.toHaveBeenCalled();
-    expect(response.status).toBe(500);
-    await expect(response.json()).resolves.toMatchObject({ cursorUnreadable: 2, scanned: 0 });
+    expect(mocks.postponeObjectBackup).toHaveBeenCalledWith(ASSETS[0], 'too-large');
+    expect(mocks.postponeObjectBackup).toHaveBeenCalledWith(ASSETS[1], 'missing-source');
+    expect(mocks.settleObjectBackup).toHaveBeenCalledTimes(1);
+    await expect(response.json()).resolves.toMatchObject({ unreplicated: 2 });
   });
 
-  it('starts from the fallback window only when there is no saved cursor', async () => {
-    const store = { get: vi.fn(async () => null), set: vi.fn(async () => true) };
-    mocks.getKeyValueStore.mockReturnValue(store);
+  it('goes on until the queue has nothing due', async () => {
+    const full = Array.from({ length: 50 }, (_, index) => ({
+      source: 'media',
+      reference: `private-media/image/a/${index}.png`,
+      revision: String(index),
+    }));
+    mocks.dueObjectBackups.mockResolvedValueOnce(full).mockResolvedValueOnce(QUEUED);
 
     const response = await GET(request());
 
-    expect(response.status).toBe(200);
-    expect(mocks.query).toHaveBeenCalledTimes(2);
+    await expect(response.json()).resolves.toMatchObject({ scanned: 53, replicated: 53 });
   });
 
   it('lets only the knowledge source fall back to the legacy public bucket', async () => {
     await GET(request());
 
     expect(mocks.legacyFallback).toHaveBeenCalledTimes(1);
-    expect(mocks.legacyFallback).toHaveBeenCalledWith(KNOWLEDGE[0]?.object_reference);
+    expect(mocks.legacyFallback).toHaveBeenCalledWith(KNOWLEDGE.reference);
   });
 
   it('reports failed as zero when no object throws', async () => {
@@ -368,147 +330,51 @@ describe(`GET ${ROUTE}`, () => {
     await expect(response.json()).resolves.toMatchObject({ failed: 0 });
   });
 
-  describe('object failures', () => {
-    const THREE_ASSETS = [
-      ...ASSETS,
-      {
-        object_reference: 'private-media/image/a/3.png',
-        row_id: '44444444-4444-4444-8444-444444444444',
-        cursor_at: '2026-09-16T11:30:00.000000Z',
-      },
-    ];
-
-    function keyValue(initial: Record<string, string> = {}) {
-      const values = new Map(Object.entries(initial));
-      return {
-        values,
-        get: vi.fn(async (key: string) => values.get(key) ?? null),
-        set: vi.fn(async (key: string, value: string) => {
-          values.set(key, value);
-          return true;
-        }),
-      };
-    }
-
-    function afterCursor(rows: typeof THREE_ASSETS, params: unknown[]) {
-      const [at, id] = params as [string, string];
-      const index = rows.findIndex((row) => row.cursor_at === at && row.row_id === id);
-      return index === -1 ? rows : rows.slice(index + 1);
-    }
-
-    it('a throwing object is counted, the cursor stops before it, the next run retries it, and the knowledge source still runs', async () => {
-      const store = keyValue();
-      mocks.getKeyValueStore.mockReturnValue(store);
-      mocks.query.mockImplementation(async (sql: string, params: unknown[]) =>
-        afterCursor(sql.includes('project_knowledge_files') ? KNOWLEDGE : THREE_ASSETS, params),
-      );
-      mocks.replicateObject.mockImplementation(async (key: string) => {
-        if (key === THREE_ASSETS[1]?.object_reference) throw new Error('storage timeout');
-        return { outcome: 'replicated', bytes: 1_024 };
-      });
-
-      const first = await GET(request());
-      const firstBody = await first.json();
-
-      expect(first.status).toBe(500);
-      expect(firstBody.failed).toBe(1);
-      expect(mocks.error).toHaveBeenCalledWith(
-        expect.objectContaining({ objectKey: THREE_ASSETS[1]?.object_reference }),
-        expect.any(String),
-      );
-      const firstCursor = `${THREE_ASSETS[0]?.cursor_at}|${THREE_ASSETS[0]?.row_id}`;
-      expect(store.values.get('agi-object-backup:cursor')).toBe(firstCursor);
-      expect(firstBody.cursors.media).toBe(firstCursor);
-      expect(mocks.replicateObject).not.toHaveBeenCalledWith(THREE_ASSETS[2]?.object_reference);
-      expect(mocks.replicateObject).toHaveBeenCalledWith(KNOWLEDGE[0]?.object_reference);
-      expect(store.values.get('agi-object-backup:knowledge-cursor')).toBe(
-        `${KNOWLEDGE[0]?.cursor_at}|${KNOWLEDGE[0]?.row_id}`,
-      );
-
-      mocks.replicateObject.mockClear();
-      mocks.replicateObject.mockResolvedValue({ outcome: 'replicated', bytes: 1_024 });
-
-      const second = await GET(request());
-
-      expect(second.status).toBe(200);
-      expect(mocks.query).toHaveBeenLastCalledWith(
-        expect.stringContaining('project_knowledge_files'),
-        expect.any(Array),
-      );
-      expect(mocks.replicateObject.mock.calls.map(([key]) => key)).toEqual([
-        THREE_ASSETS[1]?.object_reference,
-        THREE_ASSETS[2]?.object_reference,
-      ]);
-      expect(store.values.get('agi-object-backup:cursor')).toBe(
-        `${THREE_ASSETS[2]?.cursor_at}|${THREE_ASSETS[2]?.row_id}`,
-      );
+  it('counts a throwing object, keeps it queued and copies the rest', async () => {
+    mocks.replicateObject.mockImplementation(async (key: string) => {
+      if (key === ASSETS[0]?.reference) throw new Error('storage timeout');
+      return { outcome: 'replicated', bytes: 1_024 };
     });
 
-    it('a throw on the first row leaves the stored cursor unchanged', async () => {
-      const stored = `2026-09-16T09:00:00.000000Z|${NIL_UUID}`;
-      const store = keyValue({ 'agi-object-backup:cursor': stored });
-      mocks.getKeyValueStore.mockReturnValue(store);
-      mocks.replicateObject.mockImplementation(async (key: string) => {
-        if (key === ASSETS[0]?.object_reference) throw new Error('storage timeout');
-        return { outcome: 'replicated', bytes: 1_024 };
-      });
+    const response = await GET(request());
 
-      const response = await GET(request());
-      const body = await response.json();
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toMatchObject({ failed: 1, replicated: 2 });
+    expect(mocks.postponeObjectBackup).toHaveBeenCalledWith(ASSETS[0], 'failed');
+    expect(mocks.settleObjectBackup).not.toHaveBeenCalledWith(ASSETS[0]);
+    expect(mocks.error).toHaveBeenCalledWith(
+      expect.objectContaining({ objectKey: ASSETS[0]?.reference }),
+      expect.any(String),
+    );
+  });
 
-      expect(response.status).toBe(500);
-      expect(body.failed).toBe(1);
-      expect(body.cursors.media).toBe(stored);
-      expect(store.set).not.toHaveBeenCalledWith(
-        'agi-object-backup:cursor',
-        expect.anything(),
-        expect.anything(),
-      );
-      expect(mocks.replicateObject).not.toHaveBeenCalledWith(ASSETS[1]?.object_reference);
-      expect(mocks.replicateObject).toHaveBeenCalledWith(KNOWLEDGE[0]?.object_reference);
-    });
+  it('keeps a file queued when its copy could not be recorded', async () => {
+    mocks.recordBackupReplica.mockRejectedValueOnce(new Error('database unavailable'));
 
-    it('a failing replica record stops the source before that row', async () => {
-      const store = keyValue();
-      mocks.getKeyValueStore.mockReturnValue(store);
-      mocks.recordBackupReplica.mockImplementation(async (key: string) => {
-        if (key === ASSETS[1]?.object_reference) throw new Error('database unavailable');
-      });
+    const response = await GET(request());
 
-      const response = await GET(request());
-      const body = await response.json();
+    expect(response.status).toBe(500);
+    expect(mocks.settleObjectBackup).not.toHaveBeenCalledWith(ASSETS[0]);
+  });
 
-      expect(response.status).toBe(500);
-      expect(body.failed).toBe(1);
-      expect(store.values.get('agi-object-backup:cursor')).toBe(
-        `${ASSETS[0]?.cursor_at}|${ASSETS[0]?.row_id}`,
-      );
-    });
+  it('stops asking a backup store that refuses one object after another', async () => {
+    mocks.dueObjectBackups.mockResolvedValue(
+      Array.from({ length: 50 }, (_, index) => ({
+        source: 'media',
+        reference: `private-media/image/a/${index}.png`,
+        revision: String(index),
+      })),
+    );
+    mocks.replicateObject.mockRejectedValue(new Error('bucket refused'));
 
-    it('an unreadable row completes and moves the cursor past it', async () => {
-      const store = keyValue();
-      mocks.getKeyValueStore.mockReturnValue(store);
-      mocks.query.mockImplementation(async (sql: string) =>
-        sql.includes('project_knowledge_files')
-          ? []
-          : ASSETS.map((row) => ({ ...row, object_reference: null })),
-      );
-      mocks.replicateObject.mockRejectedValue(new Error('storage timeout'));
+    const response = await GET(request());
 
-      const response = await GET(request());
-      const body = await response.json();
-
-      expect(response.status).toBe(200);
-      expect(body).toMatchObject({ unreadable: 2, failed: 0 });
-      expect(mocks.replicateObject).not.toHaveBeenCalled();
-      expect(store.values.get('agi-object-backup:cursor')).toBe(
-        `${ASSETS[1]?.cursor_at}|${ASSETS[1]?.row_id}`,
-      );
-    });
+    expect(response.status).toBe(500);
+    expect(mocks.replicateObject).toHaveBeenCalledTimes(5);
   });
 
   it('answers 500 without leaking the failure to the scheduler body', async () => {
-    mocks.query.mockRejectedValue(new Error('connection terminated'));
+    mocks.dueObjectBackups.mockRejectedValue(new Error('connection terminated'));
 
     const response = await GET(request());
 

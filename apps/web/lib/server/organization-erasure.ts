@@ -7,6 +7,10 @@ import { logger } from '@/lib/logger';
 import { cancelLiveStripeSubscriptionsNow } from '@/lib/server/payments/stripe-provider';
 import { deleteStoredMediaObjects } from '@/lib/server/media-storage';
 import { eraseBackupCopies } from '@/lib/server/object-backup-erasure';
+import {
+  finishVoiceSessionsForErasure,
+  waitsForVoiceSettlement,
+} from '@/lib/server/voice-session-erasure';
 import { chatFileTableOutcome, eraseChatFiles } from '@/lib/server/chat-file-intake/erasure';
 import { invalidateActiveOrganizationCache } from '@/lib/server/request-context-cache';
 import { hasLiveBillingRelationship } from '@/lib/services/subscription-access-policy';
@@ -553,6 +557,7 @@ export async function eraseOrganizationData(
   const media = await eraseOrganizationMedia(organizationId);
   await eraseSharedConnectorResponseCache(db, organizationId);
   await destroyCloudComputersOfWorkspace(db, organizationId);
+  const voiceSessionsUnfinished = await finishVoiceSessionsForErasure(db, { organizationId });
   const tables: OrganizationErasureReport['tables'] = {};
   const anonymized: OrganizationErasureReport['anonymized'] = {};
 
@@ -567,6 +572,10 @@ export async function eraseOrganizationData(
     const chatFileTable = chatFileTableOutcome(chatFiles, table);
     if (chatFileTable !== undefined) {
       tables[table] = chatFileTable;
+      continue;
+    }
+    if (waitsForVoiceSettlement(table, voiceSessionsUnfinished)) {
+      tables[table] = { deleted: false, retainedForRetry: true };
       continue;
     }
     if (table === 'organization_members') {
