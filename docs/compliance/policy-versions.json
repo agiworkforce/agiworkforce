@@ -1888,9 +1888,9 @@
         },
         {
           "date": "2026-12-25",
-          "digest": "e3782d88ef3c44dc",
+          "digest": "7cdf9bedc4877075",
           "copySources": ["apps/web/lib/consent-purposes.ts"],
-          "note": "Editorial, recorded 2026-12-29. The consent purpose of the notify form named the Chrome and VS Code extensions as still waiting for an installer, though both are released. It now says an app that is not out yet, which is what the form asks for. What is collected, why and for how long is unchanged, and an earlier consent covers the same email. A consent given on the published site names the notice of its day, whose archived text keeps the earlier wording."
+          "note": "Editorial, recorded 2026-12-29. The consent purpose of the notify form named the Chrome and VS Code extensions as still waiting for an installer, though both are released. It now names Mobile alone, the one app that the form still waits for. What is collected, why and for how long is unchanged, and an earlier consent covers the same email. A consent given on the published site names the notice of its day, whose archived text keeps the earlier wording."
         }
       ]
     },

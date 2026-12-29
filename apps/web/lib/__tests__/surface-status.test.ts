@@ -154,14 +154,14 @@ describe('the action offered for a surface', () => {
     }
   });
 
-  it('offers the notify list exactly where its consent text names the surface', () => {
+  it('asks consent to write about exactly the apps the notify list still waits for', () => {
     const consent = CONSENT_PURPOSES.find(
       (purpose) => purpose.id === 'platform_availability_waitlist',
     );
     expect(consent).toBeDefined();
 
     for (const surface of INSTALLABLE_SURFACES) {
-      const offersNotifyList = surfaceCta(surface, ONLY_WEB_RELEASED) === NOTIFY_CTA;
+      const offersNotifyList = surfaceCta(surface) === NOTIFY_CTA;
       expect(offersNotifyList, surface).toBe(
         consent?.description.includes(SURFACE_NAMES[surface]) ?? false,
       );
