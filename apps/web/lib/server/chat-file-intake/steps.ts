@@ -35,6 +35,7 @@ import {
   credentialScanContinuesAfterHead,
   credentialScanMimeType,
   firstCursorAfterHead,
+  firstCursorFromStart,
   mergeInspectionFindings,
   openPrivateObjectRange,
   scanCredentialRange,
@@ -177,12 +178,15 @@ function mimeEssence(value: string | undefined): string | undefined {
   return value?.split(';', 1)[0]?.trim().toLowerCase();
 }
 
+/** A type the credential detectors read nothing of: a notebook's head is read with the rest of it. */
+const NO_CREDENTIAL_TEXT_TYPE = 'application/octet-stream';
+
 function inspectHead(row: ChatFileIntakeRow, head: Uint8Array): UploadScanResult {
   return inspectUploadHead(
     head,
     row.mimeType,
     row.fileName,
-    credentialScanMimeType(row),
+    notebookScanApplies(row) ? NO_CREDENTIAL_TEXT_TYPE : credentialScanMimeType(row),
     pdfScanApplies(row),
   );
 }
@@ -341,6 +345,7 @@ async function continueInspection(
     byteCount: row.byteCount,
     ownedFrom: cursor.ownedFrom,
     ownedTo,
+    readsDocument: notebookScanApplies(row),
   });
   const finished = scanned.kind === 'read' && !scanned.rejected && ownedTo === row.byteCount;
   const head = finished
@@ -587,6 +592,9 @@ async function inspectStep(
   if (!inspection.ok) return refuseInspected(ctx, row, inspection.findings);
   if (packageScanApplies(row)) return { next: 'inspect', cursor: firstPackageCursor(before.etag) };
   if (pdfScan) return settlePdfStep(ctx, row, before.etag, pdfScan, head, inspection);
+  if (notebookScanApplies(row)) {
+    return { next: 'inspect', cursor: firstCursorFromStart(before.etag) };
+  }
   if (credentialScanContinuesAfterHead(row)) {
     return { next: 'inspect', cursor: firstCursorAfterHead(before.etag) };
   }

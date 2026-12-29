@@ -164,6 +164,7 @@ function holdsMoreContainersThan(data: Uint8Array, maxContainers: number): boole
 export function extractNotebookCellText(
   data: Uint8Array,
   limits: { maxContainers: number },
+  options: { withRawCells?: boolean } = {},
 ): string {
   if (holdsMoreContainersThan(data, limits.maxContainers)) {
     throw new PreparationRefusedError('over_kind_limit');
@@ -183,7 +184,7 @@ export function extractNotebookCellText(
     if (!rawCell || typeof rawCell !== 'object') continue;
     const cell = rawCell as { cell_type?: unknown; source?: unknown; outputs?: unknown };
     const source = joinNotebookSource(cell.source).trim();
-    if (cell.cell_type === 'markdown') {
+    if (cell.cell_type === 'markdown' || (options.withRawCells && cell.cell_type !== 'code')) {
       if (source) parts.push(source);
       continue;
     }

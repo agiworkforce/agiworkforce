@@ -47,6 +47,9 @@ no new company receives a file.
    (`unsafe_filename`), a name that is itself a credential file
    (`sensitive_filename`), and high-confidence secrets in textual content
    (`credential_material`). Low-confidence entropy hits are logged, not refused.
+   A notebook is read as a document: the detectors that name a key format read its
+   bytes, and every detector reads its decoded cells, so a rendered picture's base64
+   is not taken for a credential.
 3. `runExternalScanner` posts the bytes to `UPLOAD_SCAN_WEBHOOK_URL` for
    signature-based malware detection. That URL is our own ClamAV service,
    `services/upload-scanner`, so user files never go to a third party.

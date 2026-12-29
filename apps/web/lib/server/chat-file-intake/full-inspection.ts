@@ -82,6 +82,11 @@ export function credentialScanContinuesAfterHead(row: {
   );
 }
 
+/** The scan of a file whose head no credential detector has read. */
+export function firstCursorFromStart(etag: string): TextInspectionCursor {
+  return { etag, ownedFrom: 0, findings: [] };
+}
+
 export function firstCursorAfterHead(etag: string): TextInspectionCursor {
   return { etag, ownedFrom: UPLOAD_INSPECTION_BYTES - CREDENTIAL_SCAN_GUARD_BYTES, findings: [] };
 }
@@ -155,8 +160,12 @@ export interface CredentialRangeRequest {
   readsDocument?: boolean;
 }
 
-const KEY_PREFIX = [0x73, 0x6b, 0x2d] as const;
-const KEY_PREFIX_STAND_IN = 0x78;
+/** The key prefixes whose detectors have no left edge, and a letter of the same case that breaks them. */
+const UNEDGED_KEY_PREFIXES = [
+  { prefix: [0x73, 0x6b, 0x2d], standIn: 0x78 },
+  { prefix: [0x41, 0x49, 0x7a, 0x61], standIn: 0x42 },
+] as const;
+const BACKSLASH = 0x5c;
 
 function isWordByte(byte: number): boolean {
   return (
@@ -168,22 +177,26 @@ function isWordByte(byte: number): boolean {
   );
 }
 
+/** A letter that ends an escape such as `\n` is the end of a character, not of a word. */
+function followsWord(bytes: Uint8Array, at: number): boolean {
+  return isWordByte(bytes[at - 1]!) && bytes[at - 2] !== BACKSLASH;
+}
+
 /**
- * The `sk-` key detector has no left edge, so over a document it reads the
- * slug of a printed or linked URL, `risk-management-and-internal-control`, as
- * a key. In a document a key starts a word: an `sk-` inside one has its `s`
- * set to `x`, a lowercase letter every other detector's character classes
- * read exactly as they read `s`, so no other detection is lost or made.
+ * The `sk-` and `AIza` key detectors have no left edge, so over a document the
+ * first reads the slug of a printed or linked URL,
+ * `risk-management-and-internal-control`, as a key, and the second matches by
+ * chance inside the base64 of a picture. In a document a key starts a word: a
+ * prefix inside one has its first letter set to another of the same case,
+ * which every other detector's character classes read exactly as they read
+ * the first, so no other detection is lost or made.
  */
 function unglueKeyPrefixes(bytes: Uint8Array): void {
-  for (let at = 1; at + KEY_PREFIX.length <= bytes.byteLength; at += 1) {
-    if (
-      bytes[at] === KEY_PREFIX[0] &&
-      bytes[at + 1] === KEY_PREFIX[1] &&
-      bytes[at + 2] === KEY_PREFIX[2] &&
-      isWordByte(bytes[at - 1]!)
-    ) {
-      bytes[at] = KEY_PREFIX_STAND_IN;
+  for (let at = 1; at < bytes.byteLength; at += 1) {
+    for (const { prefix, standIn } of UNEDGED_KEY_PREFIXES) {
+      if (prefix.every((byte, index) => bytes[at + index] === byte) && followsWord(bytes, at)) {
+        bytes[at] = standIn;
+      }
     }
   }
 }

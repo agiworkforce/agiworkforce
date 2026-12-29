@@ -8,7 +8,9 @@ import { mergeInspectionFindings, openBytesRange, scanCredentialRange } from './
 
 /**
  * How far the credential scan of a notebook's cells has got. The file's own
- * bytes are scanned first, as text; this pass reads the cells as preparation
+ * bytes are scanned first, as a document's are: by the detectors that name a
+ * format, because the base64 of a rendered picture reads as a random string to
+ * the others. This pass reads the cells with every detector, as preparation
  * gives them to the model, where JSON escapes are decoded and the lines of a
  * cell are joined, so text the product derives is never text no scan read. It
  * holds an offset into that text and detector names only, and moves only
@@ -48,15 +50,18 @@ export function isNotebookCursor(cursor: { scan?: unknown }): cursor is Notebook
 }
 
 /**
- * A file preparation refuses, as unreadable or as holding more containers than
- * its kind allows, gives the model no cell text, and its bytes were already
- * scanned, so there is nothing more to read.
+ * The cells as preparation reads them, and the raw cells it leaves out. A file
+ * preparation refuses, as unreadable or as holding more containers than its
+ * kind allows, has no cells to read, so its bytes are read as they are: a file
+ * only named as a notebook is held to every detector.
  */
-function cellText(data: Uint8Array, policy: ChatLargeFilePolicy): string | null {
+function cellBytes(data: Uint8Array, policy: ChatLargeFilePolicy): Uint8Array {
   try {
-    return extractNotebookCellText(data, policy.kinds.notebook);
+    return encoder.encode(
+      extractNotebookCellText(data, policy.kinds.notebook, { withRawCells: true }),
+    );
   } catch (error) {
-    if (error instanceof PreparationRefusedError) return null;
+    if (error instanceof PreparationRefusedError) return data;
     throw error;
   }
 }
@@ -71,9 +76,8 @@ export async function scanNotebookStep(input: {
   policy: ChatLargeFilePolicy;
 }): Promise<NotebookScanOutcome> {
   const { cursor } = input;
-  const text = cellText(input.data, input.policy);
-  const bytes = text === null ? null : encoder.encode(text);
-  if (bytes === null || cursor.ownedFrom >= bytes.byteLength) {
+  const bytes = cellBytes(input.data, input.policy);
+  if (cursor.ownedFrom >= bytes.byteLength) {
     return { kind: 'finished', findings: cursor.findings };
   }
 

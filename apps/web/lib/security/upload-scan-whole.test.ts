@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
@@ -86,6 +87,43 @@ describe('the whole-file upload scan', () => {
     ).resolves.toMatchObject({ ok: true });
     await expect(whole(data, file)).resolves.toMatchObject({ ok: false });
   });
+
+  // WEB-LARGE-FILE-NOTEBOOK-IMAGE-OUTPUT-REFUSAL-01: a rendered chart is not a credential.
+  it.each(['application/x-ipynb+json', 'application/json', ''])(
+    'finds nothing in the pictures of a notebook declared as "%s", and still reads its cells',
+    async (mimeType) => {
+      const picture = Array.from({ length: 200 }, (_, line) =>
+        createHash('sha512').update(`${line}`).digest('base64').replaceAll('=', 'A'),
+      ).join(`AIza${'Sy9'.repeat(12)}`);
+      const withPicture = (source: string) =>
+        encoder.encode(
+          JSON.stringify({
+            cells: [
+              {
+                cell_type: 'code',
+                source: [source],
+                outputs: [{ output_type: 'display_data', data: { 'image/png': picture } }],
+              },
+            ],
+            metadata: {},
+            nbformat: 4,
+            nbformat_minor: 5,
+          }),
+        );
+      const file = { fileName: 'charts.ipynb', mimeType };
+
+      await expect(whole(withPicture('plot(sales)'), file)).resolves.toEqual({
+        ok: true,
+        findings: [],
+      });
+      await expect(whole(withPicture(SECRET), file)).resolves.toMatchObject({ ok: false });
+      const unnamed = await whole(
+        withPicture('value = "Xk7pQ2vLm9RtZa4YbW3CnH8sJfE6dU1gOiPy5N0qBx"'),
+        file,
+      );
+      expect(unnamed.findings.map((finding) => finding.code)).toContain('credential_material');
+    },
+  );
 
   it('keeps an ordinary notebook and text file', async () => {
     await expect(

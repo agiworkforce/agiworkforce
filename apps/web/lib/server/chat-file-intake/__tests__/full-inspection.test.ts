@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash } from 'node:crypto';
 import { createMemoryKeyValueStore } from '@agiworkforce/key-value';
 import type { SecretHandlingMode } from '@agiworkforce/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -703,6 +704,73 @@ describe('the cells of a large notebook, read as preparation gives them to the m
       expect(decided).toEqual(['refused', 'accepted']);
     },
   );
+
+  describe('a notebook with rendered pictures', () => {
+    // A picture's base64 is one long random run, and by chance it can hold the letters a Google key starts with.
+    const CHANCE_KEY = `AIza${'Sy9'.repeat(12)}`;
+    const picture = (lines: number): string =>
+      Array.from({ length: lines }, (_, line) =>
+        createHash('sha512').update(`picture-${line}`).digest('base64').replaceAll('=', 'A'),
+      ).join('');
+    const pictureCell = (body: string): string =>
+      codeCell(
+        '["plot(sales)\\n"]',
+        JSON.stringify([
+          {
+            output_type: 'display_data',
+            data: { 'image/png': `${body}\n`, 'text/plain': ['<Figure size 640x480>'] },
+          },
+        ]),
+      );
+
+    it.each([
+      ['in the head', 40],
+      ['past the head', 9_000],
+    ])('accepts it under every policy when the picture lies %s', async (_where, lines) => {
+      for (const mode of ['block', 'redact', 'warn'] as const) {
+        stubMemoryObjectStorage();
+        const body = `${picture(lines)}${CHANCE_KEY}${picture(2)}`;
+        const cells = [pictureCell(body)];
+        const bytes = lines === 40 ? pictureFirst(cells) : notebook(cells);
+        const { outcome } = await largeOutcome(
+          bytes,
+          { inspectContent: policyInspector(mode) },
+          NOTEBOOK,
+        );
+        expect(outcome).toBe('accepted');
+      }
+    });
+
+    it.each([
+      ['a named key', `["client = connect('${LIVE_KEY}')\\n"]`],
+      ['a token no detector names', `["${UNRECOGNISED_TOKEN.replaceAll('"', '\\"')}\\n"]`],
+    ])('still refuses it when a cell holds %s', async (_what, source) => {
+      const { outcome } = await notebookOutcome([pictureCell(picture(9_000)), codeCell(source)]);
+
+      expect(outcome).toBe('refused');
+    });
+
+    it('still refuses a Google key written in a web page output', async () => {
+      const key = `AIza${'B7k'.repeat(11)}Q2`;
+      const { outcome } = await notebookOutcome([
+        pictureCell(picture(40)),
+        codeCell(
+          '["show()\\n"]',
+          JSON.stringify([
+            { output_type: 'display_data', data: { 'text/html': [`<script>\n${key}</script>`] } },
+          ]),
+        ),
+      ]);
+
+      expect(outcome).toBe('refused');
+    });
+
+    function pictureFirst(cells: readonly string[]): Uint8Array {
+      return encoder.encode(
+        `{"cells":[${[...cells, PROSE_CELL].join(',')}],"metadata":{},"nbformat":4,"nbformat_minor":5}`,
+      );
+    }
+  });
 
   it('seals a notebook whose cells hold escapes and no credential', async () => {
     const { outcome, harness } = await notebookOutcome([
