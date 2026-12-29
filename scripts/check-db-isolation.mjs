@@ -2234,7 +2234,7 @@ const ALLOWLIST = [
     reason:
       'platform queue of stored files that still need their backup copy (0512), worked by ' +
       'api/cron/replicate-object-backups for every tenant; its rows carry an object key and no owner, ' +
-      'app_rls has no grant on it, and an erasure removes the keys it was given and no others',
+      'app_rls has no grant on it, and a purge or an erasure removes the keys it was given and no others',
   },
   {
     match: /lib\/services\/retrieval-index-service\.ts$/,

@@ -54,7 +54,7 @@ vi.mock('@/lib/logger', () => ({
 
 import { NextRequest } from 'next/server';
 
-import { GET } from './route';
+import { GET, maxDuration } from './route';
 
 const ROUTE = '/api/cron/replicate-object-backups';
 
@@ -240,8 +240,11 @@ describe(`GET ${ROUTE}`, () => {
 
     expect(mocks.reconcileBackupDeletions).toHaveBeenCalledWith(
       expect.any(Number),
-      expect.objectContaining({ target: TARGET }),
+      expect.objectContaining({ target: TARGET, until: expect.any(Number) }),
     );
+    const { until } = mocks.reconcileBackupDeletions.mock.calls[0]?.[1] as { until: number };
+    expect(until - Date.now()).toBeGreaterThan(240_000);
+    expect(until - Date.now()).toBeLessThan(maxDuration * 1_000);
     await expect(response.json()).resolves.toMatchObject({
       reconciled: 5,
       backupDeletesPropagated: 2,

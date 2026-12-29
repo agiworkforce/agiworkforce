@@ -887,8 +887,9 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
         <strong>Retention:</strong> 30 days in the recently-deleted bin, then the bytes are removed.
         <br />
         <strong>Enforced by:</strong> a daily scheduled job hard-deletes the records and deletes the
-        underlying objects from storage. If an object deletion fails, the record survives and the
-        next run retries it.
+        underlying objects from storage. A file can have a backup copy in separate storage, and that
+        copy is deleted together with the file. If an object deletion fails, the record survives and
+        the next run retries it.
       </>
     ),
   },

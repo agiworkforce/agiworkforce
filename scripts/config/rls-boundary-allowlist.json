@@ -83,7 +83,7 @@
     },
     {
       "path": "apps/web/lib/server/object-backup-queue.ts",
-      "reason": "platform sweep reached only from api/cron/replicate-object-backups behind verifyCronRequest: it queues every tenant's stored files for their backup copy by design and has no caller identity to scope to; it returns object keys and nothing else of the rows"
+      "reason": "platform sweep reached only from api/cron/replicate-object-backups behind verifyCronRequest: it queues every tenant's stored files for their backup copy by design and has no caller identity to scope to; it returns object keys and nothing else of the rows. A purge or an erasure that has just deleted files also removes exactly their keys from the queue"
     },
     {
       "path": "apps/web/app/api/cron/reset-credits/route.ts",

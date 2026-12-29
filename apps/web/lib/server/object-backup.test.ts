@@ -338,6 +338,50 @@ describe('reconcileBackupDeletions', () => {
     ]);
   });
 
+  it('goes on page after page while there is time, and past keys that fail', async () => {
+    const store = backupStore();
+    store.head.mockImplementation(async (_bucket: string, key: string) => {
+      if (key === 'k0') throw new Error('backup HEAD refused');
+      return { contentLength: 10 };
+    });
+    const source = { head: vi.fn(async () => null) };
+    const tracked = Array.from({ length: 5 }, (_, index) => ({
+      object_key: `k${index}`,
+      verified_at: `2026-01-0${index + 1} 00:00:00+00`,
+    }));
+    mocks.query.mockImplementation(async (sql: string, params: unknown[]) => {
+      if (sql.includes('media_assets') || sql.startsWith('delete from')) return [];
+      const start = tracked.findIndex((row) => row.object_key === params[3]) + 1;
+      return tracked.slice(start, start + Number(params[0]));
+    });
+    const sweep = (until?: number) =>
+      reconcileBackupDeletions(2, { target: target(store), source: source as never, until });
+
+    await expect(sweep(Date.now() + 60_000)).resolves.toMatchObject({
+      checked: 5,
+      deleted: 4,
+      failed: 1,
+    });
+    await expect(sweep()).resolves.toMatchObject({ checked: 2, deleted: 1, failed: 1 });
+  });
+
+  it('stops when a whole page fails, because the store is down', async () => {
+    const source = {
+      head: vi.fn(async () => {
+        throw new Error('timeout');
+      }),
+    };
+    trackedKeys(['a.png', 'b.png']);
+
+    const result = await reconcileBackupDeletions(2, {
+      target: target(backupStore()),
+      source: source as never,
+      until: Date.now() + 60_000,
+    });
+
+    expect(result).toMatchObject({ checked: 2, failed: 2 });
+  });
+
   it('does nothing when no backup is configured', async () => {
     await expect(reconcileBackupDeletions(10, { target: null })).resolves.toEqual({
       checked: 0,

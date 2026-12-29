@@ -32,10 +32,11 @@ export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 const COPY_BUDGET_MS = 200_000;
+const RECONCILE_BUDGET_MS = 270_000;
 const OBJECTS_PER_CLAIM = 50;
 const MAX_FAILURES_IN_A_ROW = 5;
 const BACKFILL_PAGES_PER_RUN = 5;
-const MAX_RECONCILED_PER_RUN = 200;
+const RECONCILED_PER_PAGE = 200;
 
 interface BackupSource {
   toKey: (reference: string) => string | null;
@@ -93,7 +94,7 @@ async function copyOne(item: QueuedObjectBackup, tally: CopyTally): Promise<void
 }
 
 /** Copies what is due until the queue, the time or the backup store gives out. */
-async function copyDueObjects(): Promise<CopyTally> {
+async function copyDueObjects(deadline: number): Promise<CopyTally> {
   const tally: CopyTally = {
     scanned: 0,
     unreadable: 0,
@@ -107,7 +108,6 @@ async function copyDueObjects(): Promise<CopyTally> {
       'too-large': 0,
     },
   };
-  const deadline = Date.now() + COPY_BUDGET_MS;
   let failuresInARow = 0;
 
   while (Date.now() < deadline) {
@@ -162,12 +162,18 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     );
   }
 
+  const startedAt = Date.now();
   try {
     const target = resolveObjectBackupTarget();
     const backfillFinished = await queueOlderFiles();
-    const { scanned, unreadable, failed, bytes, counts } = await copyDueObjects();
+    const { scanned, unreadable, failed, bytes, counts } = await copyDueObjects(
+      startedAt + COPY_BUDGET_MS,
+    );
 
-    const reconciled = await reconcileBackupDeletions(MAX_RECONCILED_PER_RUN, { target });
+    const reconciled = await reconcileBackupDeletions(RECONCILED_PER_PAGE, {
+      target,
+      until: startedAt + RECONCILE_BUDGET_MS,
+    });
     const summary = await backupReplicaSummary();
     const unreplicated = await countUnreplicatedObjects();
 

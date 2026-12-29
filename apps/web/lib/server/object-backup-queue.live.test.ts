@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { PostgresDatabaseAdapter, type DatabaseAdapter } from '@agiworkforce/data-layer';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { BackupTarget } from './object-backup';
+
 const liveDatabaseUrl = process.env['AGI_LIVE_DATABASE_URL'] ?? '';
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -33,6 +35,8 @@ const {
   queueFilesStoredBefore,
   settleObjectBackup,
 } = await import('./object-backup-queue');
+const { queueBackupDeletions, reconcileBackupDeletions, recordBackupReplica } =
+  await import('./object-backup');
 
 // llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; it removes what it made.
 describe.skipIf(!live)('the queue of files waiting for their backup copy (0512)', () => {
@@ -54,7 +58,13 @@ describe.skipIf(!live)('the queue of files waiting for their backup copy (0512)'
     ]);
   });
 
+  const forgetCopies = () =>
+    database!.execute('delete from public.object_backup_replicas where object_key like $1', [
+      `private-media/image/${account}/%`,
+    ]);
+
   beforeEach(async () => {
+    await forgetCopies();
     await database!.execute('delete from public.media_assets where user_id = $1', [account]);
     await database!.execute('delete from public.object_backup_queue');
   });
@@ -63,6 +73,7 @@ describe.skipIf(!live)('the queue of files waiting for their backup copy (0512)'
     if (!database) return;
     await database.execute('delete from public.media_assets where user_id = $1', [account]);
     await database.execute('delete from public.object_backup_queue');
+    await forgetCopies();
     await database.execute('delete from public.profiles where id = $1', [account]);
     await database.dispose();
   });
@@ -138,9 +149,6 @@ describe.skipIf(!live)('the queue of files waiting for their backup copy (0512)'
     await database!.execute('delete from public.object_backup_queue');
     expect(await queueFilesStoredBefore('media')).toBe(true);
     expect(await waiting()).toEqual([]);
-    await database!.execute('delete from public.object_backup_replicas where object_key = $1', [
-      older[0],
-    ]);
   });
 
   it('takes a file that failed before only after every file that did not', async () => {
@@ -158,6 +166,34 @@ describe.skipIf(!live)('the queue of files waiting for their backup copy (0512)'
       `select indexdef from pg_indexes where indexname = 'idx_object_backup_queue_due'`,
     );
     expect(index?.indexdef).toContain('(attempts, next_attempt_at)');
+  });
+
+  it('deletes a copy the store refused at the head of the next sweep', async () => {
+    const [refused, unrecorded, fresh] = [newKey(), newKey(), newKey()];
+    await recordBackupReplica(refused, 5, 'backup');
+    await recordBackupReplica(fresh, 5, 'backup');
+    await queueBackupDeletions([refused, unrecorded], 'backup');
+    const copies = {
+      head: vi.fn(async () => ({ contentLength: 5 })),
+      delete: vi.fn(async (_bucket: string, _key: string) => undefined),
+    };
+
+    const swept = await reconcileBackupDeletions(1, {
+      source: { head: async () => null } as never,
+      sourceBucket: 'main',
+      target: { store: copies, bucket: 'backup' } as unknown as BackupTarget,
+      until: Date.now() + 5_000,
+    });
+
+    expect(copies.delete.mock.calls.map(([, key]) => key).sort()).toEqual(
+      [refused, unrecorded].sort(),
+    );
+    expect(swept).toMatchObject({ checked: 2, deleted: 2, failed: 0 });
+    const left = await database!.query<{ object_key: string }>(
+      'select object_key from public.object_backup_replicas where object_key = any($1)',
+      [[refused, unrecorded, fresh]],
+    );
+    expect(left.map((row) => row.object_key)).toEqual([fresh]);
   });
 
   it('puts a refused file off, drops a missing one after five tries and forgets an erased one', async () => {
