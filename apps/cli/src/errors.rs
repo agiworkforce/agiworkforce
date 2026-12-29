@@ -1092,6 +1092,10 @@ impl CliError {
             CliError::Paywall { feature, .. } if feature == crate::plans::DEVELOPER_SURFACES => {
                 (TurnFailureCode::PlanExcludesModel, None)
             }
+            // The reader's own account at the provider, which no plan window
+            // reopens. The protocol has no member for it, so the message below
+            // carries the remedy, as for a refused account.
+            quota if quota.is_spent_provider_quota() => (TurnFailureCode::InvalidRequest, None),
             CliError::Paywall { .. } | CliError::UsageLimit { .. } => {
                 (TurnFailureCode::UsageLimitReached, None)
             }
@@ -1155,7 +1159,16 @@ impl CliError {
         } else {
             code
         };
-        let failure = TurnFailure::new(code, self.detail());
+        let failure = if self.is_spent_provider_quota() {
+            let mut failure = TurnFailure::new(
+                code,
+                format!("{} {SPENT_PROVIDER_QUOTA_REMEDY}", self.detail().trim()),
+            );
+            failure.action = TurnFailureAction::None;
+            failure
+        } else {
+            TurnFailure::new(code, self.detail())
+        };
         // Only a figure the provider itself sent in `Retry-After` ever becomes
         // a wait a surface states.
         let failure = match self {
@@ -1432,6 +1445,11 @@ fn turn_failure_code_for_gateway_code(code: &str) -> Option<TurnFailureCode> {
 // ---------------------------------------------------------------------------
 // Retry logic
 // ---------------------------------------------------------------------------
+
+/// What a client says after the provider's own sentence for a spent quota.
+/// It names no command, because editors and the desktop show it too.
+const SPENT_PROVIDER_QUOTA_REMEDY: &str = "This is your account with the provider, not your \
+     AGI plan. Add credit or raise the limit with the provider, or choose another model.";
 
 /// Default retry delay when no explicit `retry_after` is available.
 const DEFAULT_RETRY_DELAY_SECS: u64 = 2;
@@ -2496,6 +2514,28 @@ mod tests {
         let hint = err.hint();
         assert!(hint.contains("quota or billing is used up"), "{hint}");
         assert!(!hint.contains("agi usage"), "{hint}");
+    }
+
+    // CLI-QUOTA-429-AS-RATE-LIMIT-01
+    #[test]
+    fn a_spent_provider_quota_never_reaches_a_client_as_a_plan_limit() {
+        let failure = CliError::usage_limit(
+            agiworkforce_llm::error::PROVIDER_QUOTA_EXHAUSTED_CODE,
+            "You exceeded your current quota.",
+            None,
+            None,
+        )
+        .turn_failure();
+        assert_eq!(failure.code, TurnFailureCode::InvalidRequest);
+        assert_eq!(failure.action, TurnFailureAction::None);
+        assert!(!failure.retryable);
+        // A client shows this code's message as it stands only without one.
+        assert_eq!(failure.provider, None);
+        assert_eq!(
+            failure.message,
+            "You exceeded your current quota. This is your account with the provider, not your \
+             AGI plan. Add credit or raise the limit with the provider, or choose another model."
+        );
     }
 
     #[test]
