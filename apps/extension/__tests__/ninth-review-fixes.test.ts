@@ -18,6 +18,7 @@ import {
   blockedFrameAmong,
 } from '../src/features/computer-use/blockedFrames';
 import { readUserSiteBlocklist } from '../src/features/site-policy/userBlocklist';
+import { approvalRequirement } from '../src/features/computer-use/approvalPolicy';
 import { isCheckoutLikeAddress } from './fixtures/checkout-address';
 
 describe('what makes a page a payment page', () => {
@@ -59,6 +60,12 @@ describe('what makes an address a checkout', () => {
     'https://shop.example.com/cart',
     'https://shop.example.pl/koszyk/',
     'https://shop.example.id/keranjang',
+    'https://shop.example.com/order/confirm',
+    'https://shop.example.com/order/review/',
+    'https://shop.example.com/onepagecheckout',
+    'https://shop.example.com/one-page-checkout?step=2',
+    'https://shop.example.com/shop/quick-checkout',
+    'https://shop.example.com/guest_checkout',
   ])('%s is one', (url) => {
     expect(isCheckoutLikeAddress(url)).toBe(true);
   });
@@ -71,8 +78,27 @@ describe('what makes an address a checkout', () => {
     'https://www.apple.example/shop/buy-iphone/iphone-16-pro',
     'https://app.example.com/settings/billing',
     'https://example.com/help/payments/how-to-pay',
+    'https://shop.example.com/order/history',
+    'https://shop.example.com/blog-one-page-checkout-tips',
   ])('%s is not', (url) => {
     expect(isCheckoutLikeAddress(url)).toBe(false);
+  });
+});
+
+describe('a button no word list names, on a step to confirm the order', () => {
+  it.each(['/order/confirm', '/onepagecheckout'])('is left to the person on %s', (path) => {
+    const decide = (pageUrl: string) =>
+      approvalRequirement({
+        toolName: 'click',
+        args: { index: 1 },
+        pageUrl,
+        targetSignature: 'button||button||Go on|Go on',
+      });
+    expect(decide(`https://shop.example.com${path}`)).toEqual({
+      alwaysAsk: true,
+      reason: 'purchase',
+    });
+    expect(decide('https://shop.example.com/products')).toEqual({ alwaysAsk: false });
   });
 });
 

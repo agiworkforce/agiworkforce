@@ -1478,6 +1478,14 @@ const CHECKOUT_SEGMENTS = [
   ...new Set(COMMIT_LOCALES.flatMap((locale) => COMMIT_WORDS[locale].paths)),
 ];
 
+// Steps an address names in more than one word: "/order-review", "/order/confirm", "/onepagecheckout".
+const CHECKOUT_COMPOUNDS = [
+  'order[-_]?(?:review|confirm\\w*|summary|place)',
+  'order\\/(?:place|confirm|review)',
+  'place[-_]?order',
+  '(?:(?:one|single)[-_]?(?:page|step|click)|fast|quick|express|guest|secure)[-_]?check[-_]?out',
+].join('|');
+
 /**
  * The path of a checkout or payment step in any shipped language (`/kasse`, `/commande`, `/pedido`,
  * `/zhifu`): a whole path segment, so `/pay-as-you-go` and `/payments-guide` are not one, and not a
@@ -1485,7 +1493,7 @@ const CHECKOUT_SEGMENTS = [
  * excluded by their host or first segment in `DOCUMENTATION_ADDRESS`.
  */
 export const CHECKOUT_PATH_PATTERN = new RegExp(
-  `\\/(?:${CHECKOUT_SEGMENTS.join('|')}|order[-_]?(?:review|confirm\\w*|summary|place)|order\\/place|place[-_]?order)(?:\\/|$|\\.|\\?)`,
+  `\\/(?:${CHECKOUT_SEGMENTS.join('|')}|${CHECKOUT_COMPOUNDS})(?:\\/|$|\\.|\\?)`,
   'i',
 );
 
@@ -1839,7 +1847,7 @@ export const RECURRING_HINT =
  * `/cart` has none. A cart page holds no unlisted-control rule; a page with one of these does.
  */
 export const PAYMENT_STEP_PATH_PATTERN = new RegExp(
-  `\\/(?:${CHECKOUT_SEGMENTS.filter((segment) => !CART_PATH_PATTERN.test(`/${segment}/`)).join('|')}|order[-_]?(?:review|confirm\\w*|summary|place)|order\\/place|place[-_]?order)(?:\\/|$|\\.|\\?)`,
+  `\\/(?:${CHECKOUT_SEGMENTS.filter((segment) => !CART_PATH_PATTERN.test(`/${segment}/`)).join('|')}|${CHECKOUT_COMPOUNDS})(?:\\/|$|\\.|\\?)`,
   'i',
 );
 
