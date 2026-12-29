@@ -166,7 +166,7 @@ export class DownloadCards {
     this.cards.delete(requestId);
     entry.card.say({
       title: `Not approved: ${entry.name}`,
-      text: `AGI could not take your answer any more. ${PRESS_AGAIN}`,
+      text: 'AGI could not take your answer any more. Look in your downloads before you press the button on the page again.',
     });
   }
 }

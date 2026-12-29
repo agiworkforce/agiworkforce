@@ -1,6 +1,8 @@
 /** Chrome waits 15 seconds for a name; what must not be saved is ended well before that. */
 export const NAME_HOLD_LIMIT_MS = 12_000;
 const REMEMBERED_DOWNLOADS = 100;
+/** Long enough for the event that woke the worker to arrive. */
+const LEFTOVER_ANSWERED_MS = 1_000;
 
 type Listener<Args extends unknown[]> = (...args: Args) => void;
 
@@ -89,16 +91,19 @@ export class DownloadHold {
       this.api.onCreated.removeListener(created);
       this.stopListening();
     };
-    if (!this.listening && this.api.onDeterminingFilename) {
-      try {
-        this.api.onDeterminingFilename.addListener(this.onNaming);
-        this.listening = true;
-      } catch {
-        // Without the listener a download is still paused and asked about; only a small one is quicker.
-      }
-    }
+    this.startListening();
     this.api.onCreated.addListener(created);
     return close;
+  }
+
+  /**
+   * Called as the worker starts. Chrome keeps the listener of a worker that ended while it held a name:
+   * it wakes this one for every later download and waits 15 seconds for an answer nobody gives. The
+   * listener is there at once to let that name go, and taking it away again ends the old registration.
+   */
+  dropLeftover(): void {
+    this.startListening();
+    setTimeout(() => this.stopListening(), LEFTOVER_ANSWERED_MS);
   }
 
   /** Calls back with the name Chrome chose, at once when it is known. */
@@ -195,6 +200,16 @@ export class DownloadHold {
     for (const holder of holders)
       if (!(await holder.outside?.(item).catch(() => false))) return false;
     return true;
+  }
+
+  private startListening(): void {
+    if (this.listening || !this.api.onDeterminingFilename) return;
+    try {
+      this.api.onDeterminingFilename.addListener(this.onNaming);
+      this.listening = true;
+    } catch {
+      // Without the listener a download is still paused and asked about; only a small one is quicker.
+    }
   }
 
   private stopListening(): void {

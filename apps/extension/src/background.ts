@@ -75,6 +75,7 @@ import {
   labelFromSignature,
 } from './features/computer-use/approvalWording';
 import type { DownloadAnswer, DownloadReply } from './features/computer-use/clickDownloadWatch';
+import { downloadHoldOf } from './features/computer-use/downloadHold';
 import { openAssistantPanel, sidePanelAvailable } from './features/surface/assistantPanel';
 import {
   FOCUS_COMPOSER_MESSAGE,
@@ -1421,6 +1422,7 @@ function sendComputerUseLifecycle(message: Record<string, unknown>): void {
 }
 
 initDownloadLedger();
+if (chrome.downloads) downloadHoldOf(chrome.downloads).dropLeftover();
 
 function broadcastComputerUseForCurrentRun(
   lease: ComputerUseRunLease,

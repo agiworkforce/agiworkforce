@@ -5,6 +5,9 @@
  *
  * @vitest-environment jsdom
  */
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -13,6 +16,7 @@ import {
   type ClickDownloadWatchOptions,
   type DownloadAnswer,
 } from '../src/features/computer-use/clickDownloadWatch';
+import { downloadHoldOf } from '../src/features/computer-use/downloadHold';
 import type { DownloadCardOutcome } from '../src/features/browser-tools/downloadKind';
 import { EXTENSION_ID, createFakeDownloads, type FakeStart } from './fixtures/fake-downloads';
 
@@ -97,6 +101,40 @@ describe('several watches and the one name listener Chrome allows', () => {
     await pass(1);
     expect(ask).not.toHaveBeenCalled();
     expect(fake.saved()).toEqual(['report.csv']);
+  });
+});
+
+describe('a listener that a worker left behind when it ended', () => {
+  it('lets a name go at once when the worker starts, and is gone after that', async () => {
+    const { fake } = setup();
+    downloadHoldOf(fake.api).dropLeftover();
+    expect(fake.listeners.onNaming.size).toBe(1);
+    fake.start({ ...REPORT, name: 'mine.csv' });
+    expect(fake.saved()).toEqual(['mine.csv']);
+    await pass(1_000);
+    expect(fake.listeners.onNaming.size).toBe(0);
+  });
+
+  it('stays while a step is watched, and still holds what that step starts', async () => {
+    const { fake, ask, watch } = setup();
+    downloadHoldOf(fake.api).dropLeftover();
+    const stop = watch();
+    await pass(1_500);
+    fake.start(REPORT);
+    await pass(100);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(fake.saved()).toEqual([]);
+    stop();
+  });
+
+  it('is asked for as the worker starts, before anything is awaited', () => {
+    const worker = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), '../src/background.ts'),
+      'utf8',
+    );
+    expect(worker).toMatch(
+      /^if \(chrome\.downloads\) downloadHoldOf\(chrome\.downloads\)\.dropLeftover\(\);$/mu,
+    );
   });
 });
 

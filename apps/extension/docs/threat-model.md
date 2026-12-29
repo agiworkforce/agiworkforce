@@ -952,7 +952,9 @@ the block rules first and again where its redirects end. The yes was for one fil
 however long the site takes; another name, site or media type than the card said, and a program the card did not name, is a new
 question on a new card, and a page in place of a file is dropped. A Stop meanwhile drops it too. A blob address, a posted form, a private window and a failed request cannot be
 repeated: the person is told to press the button again. The method is known only for a request the task's tab was seen to make; any
-other is taken for a GET. Chrome allows one name listener per extension, so the watches share one (`downloadHold.ts`) and each
+other is taken for a GET. When the worker ends while a name is held (a crash, or an update), Chrome waits its 15 seconds and
+then saves a small file without an answer; the next worker only clears the listener that was left, so that later downloads are not
+held up. Chrome allows one name listener per extension, so the watches share one (`downloadHold.ts`) and each
 download goes to one watch; if another part of the extension ever held it, a small file could only be reported. A small program that
 `download_file` fetches under a harmless address has no such hold: it can be complete before its card, and is then reported, unopened; the outcome reaches the person as a browser notice and, for `download_file`,
 in the receipt, and the results of the task's steps tell the model, also when the answer comes later; the ten-second watch ends when the next step arms its own; a
