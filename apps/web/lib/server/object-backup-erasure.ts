@@ -6,6 +6,7 @@ import {
   forgetBackupReplicas,
   resolveObjectBackupTarget,
 } from '@/lib/server/object-backup';
+import { forgetQueuedBackups } from '@/lib/server/object-backup-queue';
 
 /**
  * The backup bucket is a copy of what existed, and an erasure that stops at the
@@ -18,6 +19,12 @@ export async function eraseBackupCopies(
 ): Promise<{ deleted: number; failedKeys: string[] }> {
   if (keys.length === 0) return { deleted: 0, failedKeys: [] };
   const target = resolveObjectBackupTarget();
+  // Before the copies go: a queued key would be copied again, and names the person.
+  try {
+    await forgetQueuedBackups(keys);
+  } catch (error) {
+    logger.warn({ error }, 'Erased objects stayed queued for backup; the next run drops them');
+  }
   if (!target) return { deleted: 0, failedKeys: [] };
 
   const removed: string[] = [];
