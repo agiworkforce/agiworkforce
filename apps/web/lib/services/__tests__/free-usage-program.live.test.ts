@@ -63,6 +63,7 @@ const {
   FREE_TRIAL_INTERNAL_USAGE_POLICY,
   beginFreeTrialRequest,
   settleFreeTrialRequest,
+  transferFreeTrialHold,
   releaseExpiredFreeTrialReservations,
   estimateFreeTurnHoldMicrousd,
   getFreeTrialPublicUsage,
@@ -1809,6 +1810,13 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
         };
         return { total: await read('total'), spent: await read('spent') };
       };
+      const waitUntil = async (holds: () => Promise<boolean>) => {
+        for (let attempt = 0; attempt < 200; attempt += 1) {
+          if (await holds()) return;
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        throw new Error('the awaited state never came');
+      };
       const finish = async (
         turn: Awaited<ReturnType<typeof onNetwork>>,
         tokenMicrousd: number,
@@ -1876,6 +1884,50 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
         expect(await onNetwork(waiting, 'flight-wait', '203.0.113.7')).toMatchObject({ ok: true });
       });
 
+      it('gives the network its hold back when the reservation cannot be written', async () => {
+        const [userId] = await makeAccounts('ea-net-throws', 1, false);
+        await expect(
+          onNetwork(userId!, 'net-throws', '203.0.113.7', HOLD, { conversationId: 'no uuid' }),
+        ).rejects.toThrow();
+        expect(await counted()).toEqual({ total: 0, spent: 0 });
+      });
+
+      it('gives the network its hold back when the day fills before the reservation is written', async () => {
+        const [userId] = await makeAccounts('ea-net-late', 1, false);
+        let late: ReturnType<typeof onNetwork> | undefined;
+        await serviceDb.transaction(async (tx) => {
+          await tx.query(`select public.free_usage_lock_counters('public_free', now())`);
+          late = onNetwork(userId!, 'net-late', '203.0.113.7');
+          await waitUntil(async () => (await counted()).total === HOLD);
+          await tx.execute(
+            `insert into public.free_usage_budget_counters (line_id, period_start, held_microusd, spent_microusd)
+             values ('public_free_all_day', (now() at time zone 'UTC')::date, 0, 25000000)
+             on conflict (line_id, period_start) do update set spent_microusd = 25000000`,
+          );
+        });
+        expect(await late).toMatchObject({ ok: false, reason: 'public_budget_exhausted' });
+        expect(await counted()).toEqual({ total: 0, spent: 0 });
+      });
+
+      it('counts a sandbox that outlives its turn against the network of the turn', async () => {
+        const SANDBOX = 40_000;
+        const [userId] = await makeAccounts('ea-net-box', 1, false);
+        const turn = await onNetwork(userId!, 'net-box', '203.0.113.7');
+        if (!turn.ok) throw new Error('turn refused');
+        const sandbox = await transferFreeTrialHold({
+          parent: turn.reservation,
+          requestId: 'net-box-sandbox',
+          reservedMicrousd: SANDBOX,
+          leaseSeconds: 60,
+          provider: 'e2b',
+          model: 'e2b',
+        });
+        await finish(turn, 1_000);
+        expect(await counted()).toEqual({ total: SANDBOX + 1_000, spent: 1_000 });
+        await finish({ ok: true, reservation: sandbox! }, 2_000);
+        expect(await counted()).toEqual({ total: 3_000, spent: 3_000 });
+      });
+
       it('charges the network for turns nobody finished what the shared day is charged: nothing', async () => {
         const [last, ...left] = await makeAccounts('ea-net-left', 60, false);
         const turns = await Promise.all(
@@ -1906,6 +1958,40 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
         expect(await counted()).toEqual({ total: HOLD, spent: 0 });
         await new Promise((resolve) => setTimeout(resolve, 1_100));
         await releaseExpiredFreeTrialReservations(serviceDb, 500);
+        expect(await counted()).toEqual({ total: 1_000, spent: 1_000 });
+      });
+
+      it('books a turn whose request is sent again while it settles', async () => {
+        const [userId] = await makeAccounts('ea-net-again', 1, false);
+        const turn = await onNetwork(userId!, 'net-again', '203.0.113.7');
+        if (!turn.ok) throw new Error('turn refused');
+        const waiting = (n: number) => async () => {
+          const [row] = await serviceDb.query<{ n: number }>(
+            `select count(*)::int as n from pg_stat_activity
+              where datname = current_database() and wait_event_type = 'Lock'`,
+          );
+          return row!.n >= n;
+        };
+        let again: ReturnType<typeof onNetwork> | undefined;
+        let settled: ReturnType<typeof settleFreeTrialRequest> | undefined;
+        await serviceDb.transaction(async (tx) => {
+          await tx.query(
+            `select 1 from public.website_auto_economy_trial_usage where user_id = $1 for update`,
+            [userId],
+          );
+          again = onNetwork(userId!, 'net-again', '203.0.113.7');
+          again.catch(() => undefined);
+          await waitUntil(waiting(1));
+          settled = settleFreeTrialRequest({
+            reservation: turn.reservation,
+            outcome: 'completed',
+            cost: { tokenMicrousd: 1_000, toolMicrousd: 0 },
+          });
+          await waitUntil(waiting(2));
+        });
+        expect(await settled).toBe(1_000);
+        expect(await again).toMatchObject({ ok: false, repeated: 'in_progress' });
+        expect((await counters())['public_free_all_day']).toEqual({ held: 0, spent: 1_000 });
         expect(await counted()).toEqual({ total: 1_000, spent: 1_000 });
       });
     });

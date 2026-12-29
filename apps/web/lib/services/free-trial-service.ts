@@ -1496,6 +1496,15 @@ export async function settleFreeTrialRequest(params: {
 
   try {
     await db.transaction(async (tx) => {
+      // The usage row first, as admission and the sandbox transfer take it: the
+      // same request sent again while it settles would otherwise deadlock here.
+      await tx.query(
+        `select user_id
+         from public.website_auto_economy_trial_usage
+         where user_id = $1
+         for update`,
+        [params.reservation.userId],
+      );
       const [reservation] = await tx.query<FreeTrialReservationRow>(
         `select window_started_at, reserved_microusd, settled_at, funding_class
          from public.free_daily_usage_reservations
