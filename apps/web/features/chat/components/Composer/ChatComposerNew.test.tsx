@@ -26,7 +26,7 @@ import {
 } from '@agiworkforce/types';
 import {
   getAllowedAutoModesForTier,
-  getBestAutoModeForTier,
+  getAutoAnswerModelForTier,
   getSelectableModels,
   isAutoModeModelId,
 } from '@shared/config/llm';
@@ -1083,7 +1083,7 @@ describe('ChatComposerNew', () => {
     const [visionModel] = freeQuotaOfferings.find(
       ([, offering]) => offering.quotaChatImageInput === true,
     )!;
-    const freeAutoName = getModelMetadataById(getBestAutoModeForTier('free'))!.name;
+    const freeAutoName = getModelMetadataById(getAutoAnswerModelForTier('free'))!.name;
 
     function selectFreeModel(modelId = textModel, flags: { search: boolean } = { search: true }) {
       useBillingStore.setState({

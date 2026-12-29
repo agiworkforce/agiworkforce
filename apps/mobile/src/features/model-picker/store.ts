@@ -423,7 +423,8 @@ function revalidateSelectedModelForTier(tier: string): void {
 
   const preferredDefault = getDefaultCloudModelIdForTier(tier);
   const cloudFallbackId =
-    preferredDefault && canAccessCloudModelForTier(preferredDefault, tier)
+    preferredDefault &&
+    (isAutoMode(preferredDefault) || canAccessCloudModelForTier(preferredDefault, tier))
       ? preferredDefault
       : null;
   const fallbackId = cloudFallbackId ?? DEFAULT_LOCAL_MODEL_ID;

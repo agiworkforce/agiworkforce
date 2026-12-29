@@ -520,6 +520,16 @@
       "file": "apps/web/lib/connectors/oauth-store.ts",
       "migration": 530,
       "reason": "release-rollback.md applies 0530 before this code is promoted; without it a disconnect fails and the connector stays connected"
+    },
+    {
+      "file": "apps/web/lib/early-access/free-usage-program.ts",
+      "migration": 515,
+      "reason": "migration before code: release-rollback.md applies pending migrations before this code is promoted; without 0515 every metered Free turn is refused and nothing is charged, so 0515 has to be there first"
+    },
+    {
+      "file": "apps/web/lib/early-access/free-usage-program.ts",
+      "migration": 516,
+      "reason": "migration before code: release-rollback.md applies pending migrations before this code is promoted; 0516 replaces the bodies of functions that 0462 already made, so without it a trip nobody received is dropped after a day, as today"
     }
   ]
 }

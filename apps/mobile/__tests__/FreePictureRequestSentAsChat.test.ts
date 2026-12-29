@@ -122,6 +122,42 @@ beforeEach(() => {
   useChatAppModeStore.getState().setAppMode('local');
 });
 
+describe('what an Auto turn asks the server for', () => {
+  const ANSWER = 'The plan has two parts, and the first of them';
+
+  async function sentModels(tier: 'free' | 'premium'): Promise<string[]> {
+    useTierStore.setState({ tier, billingTier: tier, capabilityHandshakeReceived: true });
+    const auto = requireAutoMode().id;
+    seedConversation(auto);
+    mockStreamChat.mockImplementation(async (_body, callbacks: StreamCallbacks) => {
+      callbacks.onDelta({ content: ANSWER });
+      callbacks.onDelta({ finish_reason: 'length' });
+      callbacks.onDone?.();
+    });
+
+    await useChatExecutionStore.getState().sendMessage(CONV_ID, 'Plan the week for me', auto);
+    const answer = (useChatCloudMessageStore.getState().messages[CONV_ID] ?? []).find(
+      (message) => message.role === 'assistant',
+    );
+    await useChatExecutionStore.getState().continueCloudAnswer(CONV_ID, answer!.id);
+
+    return mockStreamChat.mock.calls.map(([body]) => body.model);
+  }
+
+  it('says Auto on Free, for the turn and its continuation, so the server may move it past an outage', async () => {
+    const auto = requireAutoMode().id;
+
+    expect(await sentModels('free')).toEqual([auto, auto]);
+  });
+
+  it('still names the model the phone resolved on a paid plan', async () => {
+    const asked = await sentModels('premium');
+
+    expect(asked).toHaveLength(2);
+    expect(asked).not.toContain(requireAutoMode().id);
+  });
+});
+
 describe('a typed picture request on a plan without image generation', () => {
   it('goes to the Cloud chat route as an ordinary turn on Free', async () => {
     useTierStore.setState({ tier: 'free', billingTier: 'free', capabilityHandshakeReceived: true });

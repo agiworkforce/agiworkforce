@@ -3,7 +3,7 @@ import { act, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { FREE_MODEL_PROMOTION_PATH } from '@agiworkforce/cloud-contracts';
-import { MODEL_FAMILY_REGISTRY } from '@agiworkforce/types';
+import { MODEL_FAMILY_REGISTRY, getDefaultAutoRoutingProfile } from '@agiworkforce/types';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
 type ScanModule2 = typeof import('@/lib/hooks/useMediaGeneration');
@@ -412,9 +412,9 @@ describe('a Free account on the chat page while the free model promotion runs', 
     }
   });
 
-  it('still sends a paid model on the Free model', async () => {
+  it('sends Auto, not the Free model by its id, in place of a paid model', async () => {
     expect(PAID_MODEL).toBeDefined();
 
-    expect(await sentModelAfterSelecting(PAID_MODEL!)).toBe(FREE_TRIAL_MODEL);
+    expect(await sentModelAfterSelecting(PAID_MODEL!)).toBe(getDefaultAutoRoutingProfile().id);
   });
 });

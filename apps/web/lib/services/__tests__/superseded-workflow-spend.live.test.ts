@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
+import { getProviderPurchaseRates } from '@agiworkforce/model-registry';
 import { setPlanBreakerAllowance } from '@/test/plan-breaker-allowance';
 
 type UsageLimitPromotionServiceModule =
@@ -216,7 +217,7 @@ describe.skipIf(!connectionString)('a replaced durable step books what it spent'
         source_ref: `absorbed_managed_usage:${USER}:${KEY}:${HASH}:superseded:${WORKFLOW_RUN}`,
         charged: '0',
         reason: 'superseded_execution',
-        cost: String(granted),
+        cost: String(granted + Math.round(granted * getProviderPurchaseRates('openai').salesTax)),
       });
 
       // A retried step finds the run already booked.

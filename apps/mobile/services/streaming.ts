@@ -9,8 +9,10 @@ import {
 } from '@agiworkforce/client-runtime';
 import {
   APPLIED_EFFORT_HEADER,
+  getDefaultModelFor,
   getModelMetadataById,
   getProviderOffering,
+  isAutoModeModelId,
   isEffort,
   messageKindForAgentEvent,
   MOVED_FROM_MODEL_HEADER,
@@ -990,7 +992,10 @@ export async function streamFreeQuotaChat(
 }
 
 function resolveProviderFromModel(modelId: string | undefined): Provider {
-  const metadata = getModelMetadataById(modelId);
+  // Only a Free turn goes out as Auto, and Free's own model is what answers it.
+  const metadata = getModelMetadataById(
+    isAutoModeModelId(modelId) ? getDefaultModelFor('free', 'chat') : modelId,
+  );
   if (!metadata) {
     throw new Error(`Unsupported model: ${modelId ?? 'missing model'}`);
   }

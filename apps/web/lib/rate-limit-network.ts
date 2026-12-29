@@ -35,3 +35,13 @@ export function networkOf(ip: string): string {
     .map((group) => group.replace(/^0+(?=.)/, ''))
     .join(':')}::/64`;
 }
+
+/**
+ * The network a Free request comes from, for the cap its accounts share: an
+ * IPv4 address, or an IPv6 /64. Undefined when the address is unknown, since
+ * every such request would otherwise share one cap.
+ */
+export function clientNetworkIdentifier(request: NextRequest): string | undefined {
+  const ip = clientIpRateLimitIdentifier(request)?.replace(/^ip:/, '');
+  return ip && ip !== 'unknown' ? networkOf(ip) : undefined;
+}

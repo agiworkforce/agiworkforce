@@ -17,7 +17,8 @@ import {
 import { logger } from '@/lib/logger';
 import { createGooglePlacesProvider } from '@/lib/places/google-places-provider';
 import { holdPlacePhoto, PLACE_PHOTO_FEATURE } from '@/lib/places/place-photo-budget';
-import { clientIpRateLimitIdentifier, withRateLimit } from '@/lib/rate-limit';
+import { withRateLimit } from '@/lib/rate-limit';
+import { clientNetworkIdentifier } from '@/lib/rate-limit-network';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
@@ -109,7 +110,7 @@ async function handleGetPlacePhoto(request: NextRequest): Promise<NextResponse> 
     userId,
     provider: provider.id,
     microusd: providerCostMicrousd,
-    networkId: clientIpRateLimitIdentifier(request),
+    networkId: clientNetworkIdentifier(request),
   });
   if (!hold) {
     return NextResponse.json({ error: 'Usage limit reached.' }, { status: 429 });

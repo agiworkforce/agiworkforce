@@ -39,7 +39,7 @@ export async function holdPlacePhoto(input: {
   userId: string;
   provider: string;
   microusd: number;
-  networkId: string;
+  networkId: string | undefined;
 }): Promise<PlacePhotoHold | null> {
   if (!isFreePlanTier(await resolveEntitledPlanTier(input.db, input.userId))) return NOT_HELD;
   const begun = await beginFreeTrialRequest({
@@ -50,7 +50,7 @@ export async function holdPlacePhoto(input: {
     provider: input.provider,
     model: PLACE_PHOTO_FEATURE,
     feature: 'places',
-    networkId: input.networkId,
+    ...(input.networkId ? { networkId: input.networkId } : {}),
   });
   if (!begun.ok) return null;
   const { reservation } = begun;

@@ -4,6 +4,7 @@ import { isFlagshipModel } from '@agiworkforce/types';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import type { UsageAttribution } from '@/lib/billing/usage-attribution';
+import { freeUsageRefusalError } from '@/lib/early-access/free-usage-program';
 
 import {
   beginFreeTrialRequest,
@@ -160,6 +161,10 @@ export async function reserveBackgroundUsage(input: {
           409,
           'idempotency_replay',
         );
+      }
+      // A Free program refusal is not the account's own limit, and says which it is.
+      if (begun.code === 'program_refused') {
+        throw freeUsageRefusalError(begun.reason, begun.resetAt, begun.feature);
       }
       throw new ManagedUsageRequestError(
         'The Free usage windows cannot cover this call.',

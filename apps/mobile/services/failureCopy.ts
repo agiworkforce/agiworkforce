@@ -79,7 +79,7 @@ function freeProgramRefusalSentence(reason: string, when: string): string {
     case 'budget_exhausted':
       return `Free Cloud usage is used up for everyone for now, not only on your account. ${when}`;
     case 'network_limit':
-      return `Free Cloud usage from this network has reached today's limit. ${when}`;
+      return `Free Cloud usage from your network has reached today's limit. Everyone on the same internet connection shares it. ${when}`;
     case 'waitlist':
     case 'provisional_unconfigured':
       return 'Cloud models on the Free plan are open by invitation for now.';

@@ -11,6 +11,7 @@ jest.mock('../lib/mmkv', () => ({
 import { Alert } from 'react-native';
 import {
   canAccessCloudModelForTier,
+  DEFAULT_AUTO_MODE_ID,
   getDefaultCloudModelIdForTier,
   getDisplayName,
 } from '../src/features/model-picker/service';
@@ -47,6 +48,13 @@ describe('MOBILE-072, a plan downgrade never swaps the model in silence', () => 
     expect(alertBody()).toContain(getDisplayName(MAX_ONLY_MODEL_ID));
     expect(alertBody()).toContain(getDisplayName(useModelStore.getState().selectedModel));
     expect(useModelStore.getState().selectedModel).not.toBe(MAX_ONLY_MODEL_ID);
+  });
+
+  it('lands on Auto in the Cloud, not on the local model, when the plan ends', () => {
+    useTierStore.setState({ tier: 'free', billingTier: 'free' });
+
+    expect(useModelStore.getState().selectedModel).toBe(DEFAULT_AUTO_MODE_ID);
+    expect(alertBody()).toContain(getDisplayName(DEFAULT_AUTO_MODE_ID));
   });
 
   it('stays quiet when the plan changes but the model is still included', () => {

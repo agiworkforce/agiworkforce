@@ -46,6 +46,7 @@ import {
 import {
   classifyManagedQuotaErrorCode,
   entitledPlanTierOfUsageSummary,
+  getDefaultAutoRoutingProfile,
   getDefaultModelFor,
   IMAGE_CARD_KIND,
   FREE_ACCOUNT_CAP_REFUSAL_REASON,
@@ -1536,7 +1537,8 @@ export async function* streamFreeChat(
     }
     callerToolMaxSteps = parsed.data;
   }
-  const model = (options.model ?? FREE_TRIAL_MODEL).trim();
+  // Auto, never the plan's model by its id: a named model gets no other when its provider is down.
+  const model = (options.model ?? getDefaultAutoRoutingProfile().id).trim();
   const idempotencyKey = options.idempotencyKey?.trim() ?? `agi.chrome.chat.${crypto.randomUUID()}`;
   if (!MANAGED_CHAT_IDEMPOTENCY_KEY_PATTERN.test(idempotencyKey)) {
     yield {

@@ -46,7 +46,10 @@ numbers live in `packages/contracts/types/src/managed-usage-limits.ts` and
 
 - Every account gets Free, counted per account; a shared daily stop that scales
   with active Free accounts is an emergency brake only (D-2026-12-01-01,
-  D-2026-12-02-08).
+  D-2026-12-02-08). Half of it is kept for accounts below their own share of the day,
+  so a few heavy accounts cannot close Free for everyone. Only spending closes it: while
+  the holds of turns in flight fill it, a person is asked to try again in a moment.
+  The accounts behind one network share at most a quarter of its ceiling (open question 20).
 - Free's short window is a rolling 24 hours, not five hours: up to 75% of its
   month in any 24 hours and 90% in any week (D-2026-12-01-02), until 2027-01-01. From then on it is a fifth of Premium in every window (D-2026-12-24-06, `docs/architecture/credits.md`).
 - Free gets the everyday model class and one open-weight family it can pick;

@@ -14,6 +14,7 @@ import {
   MANAGED_USAGE_LIMITS,
   microusdFromCredits,
   shortWindowHoursFor,
+  type ProductAnalyticsSurface,
 } from '@agiworkforce/types';
 import { FREE_TRIAL_MODELS } from '@/lib/free-trial-config';
 import { eventAllowsModel } from '@/lib/server/event-access';
@@ -30,7 +31,10 @@ import {
   toPublicUsagePercentage,
 } from '@/lib/server/managed-usage-policy';
 import { LLMCostCalculator, type TokenUsage } from '@/lib/services/llm-cost-calculator';
-import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
+import {
+  recordSettledProviderCost,
+  type CogsTaskOutcome,
+} from '@/lib/services/cogs-ledger-service';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import {
   attemptErrorClass,
@@ -51,13 +55,20 @@ import { getKeyValueStore } from '@/lib/server/key-value';
 import {
   admitFreeUsage,
   readStoredFreeWindows,
+  freeCapacityIsBusy,
   recordFreeBudgetStop,
-  reserveFreeNetworkSpend,
+  reserveFreeUsage,
   type FreeRouteClass,
+  type FreeUsageAdmission,
   type FreeUsageFeature,
   type FreeUsageRefusalReason,
   type FreeUsageWindows,
 } from '@/lib/early-access/free-usage-program';
+import {
+  reserveFreeNetworkSpend,
+  settleFreeNetworkSpend,
+  shareFreeNetworkHold,
+} from '@/lib/early-access/free-network-spend';
 
 export const FREE_TRIAL_INTERNAL_USAGE_POLICY = Object.freeze({
   get fiveHourBudgetMicrousd() {
@@ -157,6 +168,8 @@ export type FreeTrialReservation = {
   disabledFeatures?: readonly FreeUsageFeature[];
   /** The chat the turn served, carried onto its cost row. A call with no chat has none. */
   conversationId?: string;
+  /** The app a chat turn came from, carried onto its cost row, which the turn's product event is derived from. */
+  surface?: ProductAnalyticsSurface;
   /**
    * The hold was cut to 0463's per-hold cap while the account's windows and
    * the shared stop both had more room, so running out of it says nothing
@@ -167,6 +180,13 @@ export type FreeTrialReservation = {
 };
 
 type FreeTrialSettlementOutcome = 'completed' | 'failed' | 'cancelled';
+
+/** As the paid ledger records them: a turn its person stopped is neither delivered nor AGI's loss. */
+const TASK_OUTCOMES = {
+  completed: 'delivered',
+  cancelled: 'stopped',
+  failed: 'undelivered',
+} as const satisfies Record<FreeTrialSettlementOutcome, CogsTaskOutcome>;
 
 export const FREE_BUDGET_REACHED_ERROR_CLASS = 'free_trial_token_budget_reached';
 
@@ -348,9 +368,8 @@ const FREE_USAGE_SNAPSHOT_SQL = `
 /**
  * The admission snapshot of a turn a budget line meters: the account's
  * windows and, in the same statement, the most one hold may take
- * (`free_usage_hold_cap`, 0463, NULL when no line caps it). One round trip,
- * because admission runs it while holding the class's counter locks; $5 and
- * $6 are the funding class and the provider.
+ * (`free_usage_hold_cap`, 0463, NULL when no line caps it). $5 and $6 are the
+ * funding class and the provider.
  */
 const FREE_ADMISSION_SNAPSHOT_SQL = `
   select snapshot.*, public.free_usage_hold_cap($5, $6) as hold_cap_microusd
@@ -933,6 +952,43 @@ async function insertFreeReservation(
   if (reserved !== 1) throw new Error('Free-tier usage reservation failed');
 }
 
+interface FreeHoldChoice {
+  /** What to hold; null when the request does not fit. */
+  reservedMicrousd: number | null;
+  /** What the turn asked for, or all the room there was. */
+  wantedMicrousd: number;
+  /** The least that would have been worth holding. */
+  leastMicrousd: number;
+}
+
+/** The rule free_usage_reserve (0515) applies under the lock, here for a quote and for a refusal's reason. */
+function chooseFreeHold(input: {
+  accountRemaining: number;
+  ceilingMicrousd: number | null;
+  holdCapMicrousd: number | null;
+  /** Null holds all the room there is. */
+  requestedMicrousd: number | null;
+  /** The least worth holding when the request does not fit; null refuses it instead. */
+  minimumMicrousd: number | null;
+}): FreeHoldChoice {
+  const remaining = Math.min(
+    input.accountRemaining,
+    input.ceilingMicrousd ?? Number.MAX_SAFE_INTEGER,
+    input.holdCapMicrousd ?? Number.MAX_SAFE_INTEGER,
+  );
+  const requested = input.requestedMicrousd ?? remaining;
+  const least = input.minimumMicrousd ?? requested;
+  const wanted =
+    input.minimumMicrousd !== null && requested > remaining && remaining >= least
+      ? remaining
+      : requested;
+  return {
+    reservedMicrousd: remaining === 0 || wanted > remaining ? null : wanted,
+    wantedMicrousd: wanted,
+    leastMicrousd: least,
+  };
+}
+
 export async function beginFreeTrialRequest(params: {
   userId: string;
   requestId: string;
@@ -950,8 +1006,10 @@ export async function beginFreeTrialRequest(params: {
   conversationId?: string;
   /** The Free entry point, for the per-feature kill switch and attribution. Defaults to chat. */
   feature?: FreeUsageFeature;
-  /** The request's network (rate-limit identifier), for the provisional Free per-network cap. */
-  networkId?: string;
+  /** The app the turn came from. A call no person asked for, such as a title, names none. */
+  surface?: ProductAnalyticsSurface | undefined;
+  /** The request's network (`clientNetworkIdentifier`), for the Free per-network cap. */
+  networkId?: string | undefined;
 }): Promise<ReserveResult> {
   const feature: FreeUsageFeature = params.feature ?? 'chat';
   // Event-promoted turns are founder-funded: the event ceiling bounds them,
@@ -970,8 +1028,55 @@ export async function beginFreeTrialRequest(params: {
     params.freePoolRoute === true || params.promotion ? { unmetered: true as const } : {};
   const promotion = params.promotion ? { promotion: params.promotion } : {};
 
-  let networkCapMicrousd: number | null = null;
-  const userReservation = await db.transaction(async (tx): Promise<ReserveResult> => {
+  const programRefusal = (
+    admission: Extract<FreeUsageAdmission, { admitted: false }>,
+  ): ReserveResult => ({
+    ok: false,
+    code: 'program_refused',
+    reason: admission.reason,
+    resetAt: admission.resetAt,
+    feature,
+  });
+
+  const requestedMicrousd =
+    params.estimatedMicrousd === undefined
+      ? null
+      : Math.max(1, chargeMicrousdForProviderCost(params.estimatedMicrousd));
+  const minimumMicrousd =
+    params.minimumMicrousd === undefined
+      ? null
+      : Math.max(1, chargeMicrousdForProviderCost(params.minimumMicrousd));
+
+  /**
+   * The busy answer when the holds of turns in flight are what refuses this
+   * one, null when the refusal stands.
+   */
+  const busyRefusal = async (
+    tx: DatabaseAdapter,
+    reason: FreeUsageRefusalReason,
+    leastMicrousd: number = minimumMicrousd ?? requestedMicrousd ?? 1,
+  ): Promise<ReserveResult | null> => {
+    if (!(await freeCapacityIsBusy(tx, { reason, provider: params.provider, leastMicrousd }))) {
+      return null;
+    }
+    logger.warn(
+      { event: 'free_usage_capacity_busy', reason, provider: params.provider, feature },
+      '[free-usage] open holds fill a shared Free budget line; the turn is asked to try again',
+    );
+    return programRefusal({ admitted: false, reason: 'capacity_busy', resetAt: null });
+  };
+
+  let networkHeld = false;
+  const releaseNetworkHold = async () => {
+    if (!networkHeld) return;
+    await settleFreeNetworkSpend({
+      store: getKeyValueStore(),
+      userId: params.userId,
+      requestId: params.requestId,
+      usedMicrousd: 0,
+    });
+  };
+  const reserve = async (tx: DatabaseAdapter): Promise<ReserveResult> => {
     await tx.execute('insert into public.profiles (id) values ($1) on conflict (id) do nothing', [
       params.userId,
     ]);
@@ -1019,8 +1124,10 @@ export async function beginFreeTrialRequest(params: {
 
     // Cohort, outside-cohort mode, kill switches and the global budget, all
     // before the free-pool and promotion branch below, which would otherwise
-    // admit a turn with nothing left. The counter rows it locks stay locked
-    // until this transaction inserts the hold.
+    // admit a turn with nothing left. Nothing shared is locked yet: every Free
+    // request in the world meets on the class's counters, so a turn that will
+    // be refused never waits there, and one that fits takes the lock in the
+    // last statement only (reserveFreeUsage).
     const admission = await admitFreeUsage(tx, {
       userId: params.userId,
       provider: params.provider,
@@ -1028,24 +1135,10 @@ export async function beginFreeTrialRequest(params: {
       routeClass,
     });
     if (!admission.admitted) {
-      return {
-        ok: false,
-        code: 'program_refused',
-        reason: admission.reason,
-        resetAt: admission.resetAt,
-        feature,
-      };
+      return (await busyRefusal(tx, admission.reason)) ?? programRefusal(admission);
     }
-    const fundingClass = admission.fundingClass;
-    networkCapMicrousd = admission.networkDailyMicrousd;
-    const reservationParams = { ...params, fundingClass, feature };
-    const funded = {
-      fundingClass,
-      ...(admission.disabledFeatures.length > 0
-        ? { disabledFeatures: admission.disabledFeatures }
-        : {}),
-    };
 
+    const { fundingClass } = admission;
     // Only a turn a budget line meters has a ceiling, and only such a turn
     // reads 0463's per-hold cap.
     const snapshot =
@@ -1059,123 +1152,160 @@ export async function beginFreeTrialRequest(params: {
 
     const windows = freeWindowsFor(snapshot, admission.windows);
     const accountRemaining = remainingFromSnapshot(snapshot, windows);
-    const roomMicrousd = Math.min(
-      accountRemaining,
-      admission.ceilingMicrousd ?? Number.MAX_SAFE_INTEGER,
-    );
-    // One hold may take only a share of the shared stop (0463), kept apart
-    // from the stop's room: a turn too large for the cap is refused as too
-    // large for Free, never recorded as a trip of the stop.
-    const holdCapMicrousd = holdCapFrom(snapshot);
-    const remainingMicrousd = Math.min(roomMicrousd, holdCapMicrousd ?? Number.MAX_SAFE_INTEGER);
-    const requestedMicrousd =
-      params.estimatedMicrousd === undefined
-        ? remainingMicrousd
-        : Math.max(1, chargeMicrousdForProviderCost(params.estimatedMicrousd));
-    const leastMicrousd =
-      params.minimumMicrousd === undefined
-        ? requestedMicrousd
-        : Math.max(1, chargeMicrousdForProviderCost(params.minimumMicrousd));
-    const reserveMicrousd =
-      params.minimumMicrousd !== undefined &&
-      requestedMicrousd > remainingMicrousd &&
-      remainingMicrousd >= leastMicrousd
-        ? remainingMicrousd
-        : requestedMicrousd;
-    if (remainingMicrousd === 0 || reserveMicrousd > remainingMicrousd) {
-      if (params.freePoolRoute !== true && !params.promotion) {
-        if (holdCapMicrousd !== null && holdCapMicrousd < leastMicrousd) {
-          // Too large for one Free hold whatever the stop and the windows
-          // hold, so no reset would admit it: plain Free-limit wording, no
-          // reset time, and no trip recorded.
-          return { ok: false, code: 'budget_reached', resetAt: null };
-        }
-        if (
-          admission.ceilingMicrousd !== null &&
-          admission.ceilingMicrousd < Math.min(reserveMicrousd, accountRemaining)
-        ) {
-          // The account still has room; the shared budget does not.
-          await recordFreeBudgetStop(tx, { fundingClass, provider: params.provider });
-          return {
-            ok: false,
-            code: 'program_refused',
-            reason: fundingClass === 'public_free' ? 'public_budget_exhausted' : 'budget_exhausted',
-            resetAt: admission.resetAt,
-            feature,
-          };
-        }
-        return { ok: false, code: 'budget_reached', resetAt: bindingResetAt(snapshot, windows) };
-      }
-      await insertFreeReservation(tx, reservationParams, 0);
-      return {
-        ok: true,
-        reservation: {
-          kind: 'free_trial',
-          userId: params.userId,
-          requestId: params.requestId,
-          reservedMicrousd: 0,
-          ...unmetered,
-          ...promotion,
-          ...funded,
-          ...(params.conversationId ? { conversationId: params.conversationId } : {}),
-        },
-      };
-    }
-
-    await insertFreeReservation(tx, reservationParams, reserveMicrousd);
-
-    // Cut by the cap alone: the turn asked for more, and the windows and the
-    // stop would have held more.
-    const heldAtCap =
-      holdCapMicrousd !== null &&
-      reserveMicrousd === holdCapMicrousd &&
-      holdCapMicrousd < roomMicrousd &&
-      (params.estimatedMicrousd === undefined || requestedMicrousd > holdCapMicrousd);
-
-    return {
+    const admitted = (
+      by: Extract<FreeUsageAdmission, { admitted: true }>,
+      reservedMicrousd: number,
+      heldAtCap: boolean,
+    ): ReserveResult => ({
       ok: true,
       reservation: {
         kind: 'free_trial',
         userId: params.userId,
         requestId: params.requestId,
-        reservedMicrousd: reserveMicrousd,
+        reservedMicrousd,
         ...unmetered,
         ...promotion,
-        ...funded,
+        fundingClass: by.fundingClass,
+        ...(by.disabledFeatures.length > 0 ? { disabledFeatures: by.disabledFeatures } : {}),
         ...(params.conversationId ? { conversationId: params.conversationId } : {}),
+        ...(params.surface ? { surface: params.surface } : {}),
         ...(heldAtCap ? { heldAtCap: true as const } : {}),
       },
-    };
-  });
-
-  if (
-    userReservation.ok &&
-    networkCapMicrousd !== null &&
-    params.networkId !== undefined &&
-    userReservation.reservation.fundingClass === 'public_free' &&
-    userReservation.reservation.reservedMicrousd > 0
-  ) {
-    const network = await reserveFreeNetworkSpend({
-      store: getKeyValueStore(),
-      networkId: params.networkId,
-      amountMicrousd: userReservation.reservation.reservedMicrousd,
-      capMicrousd: networkCapMicrousd,
     });
-    if (!network.ok) {
-      await settleFreeTrialRequest({
-        reservation: userReservation.reservation,
-        outcome: 'failed',
-        attempt: { outcome: 'failed', errorClass: FREE_BUDGET_REACHED_ERROR_CLASS },
+
+    if (params.freePoolRoute === true || params.promotion) {
+      const hold = chooseFreeHold({
+        accountRemaining,
+        ceilingMicrousd: admission.ceilingMicrousd,
+        holdCapMicrousd: null,
+        requestedMicrousd,
+        minimumMicrousd,
       });
-      return {
-        ok: false,
-        code: 'program_refused',
-        reason: 'network_limit',
-        resetAt: network.resetAt,
-        feature,
-      };
+      const reservedMicrousd = hold.reservedMicrousd ?? 0;
+      await insertFreeReservation(tx, { ...params, fundingClass, feature }, reservedMicrousd);
+      return admitted(admission, reservedMicrousd, false);
     }
-  }
+
+    const refused = async (
+      by: Extract<FreeUsageAdmission, { admitted: true }>,
+      hold: FreeHoldChoice,
+      holdCapMicrousd: number | null,
+    ): Promise<ReserveResult> => {
+      if (holdCapMicrousd !== null && holdCapMicrousd < hold.leastMicrousd) {
+        // Too large for one Free hold whatever the stop and the windows
+        // hold, so no reset would admit it: plain Free-limit wording, no
+        // reset time, and no trip recorded.
+        return { ok: false, code: 'budget_reached', resetAt: null };
+      }
+      if (
+        by.ceilingMicrousd !== null &&
+        by.ceilingMicrousd < Math.min(hold.wantedMicrousd, accountRemaining)
+      ) {
+        // The account still has room; the shared budget does not.
+        const reason =
+          by.fundingClass === 'public_free' ? 'public_budget_exhausted' : 'budget_exhausted';
+        const busy = await busyRefusal(tx, reason, hold.leastMicrousd);
+        if (busy) return busy;
+        await recordFreeBudgetStop(tx, {
+          fundingClass: by.fundingClass,
+          provider: params.provider,
+        });
+        return programRefusal({ admitted: false, reason, resetAt: by.resetAt });
+      }
+      return { ok: false, code: 'budget_reached', resetAt: bindingResetAt(snapshot, windows) };
+    };
+
+    // One hold may take only a share of the shared stop (0463), kept apart
+    // from the stop's room: a turn too large for the cap is refused as too
+    // large for Free, never recorded as a trip of the stop.
+    const quotedCapMicrousd = holdCapFrom(snapshot);
+    const quoted = chooseFreeHold({
+      accountRemaining,
+      ceilingMicrousd: admission.ceilingMicrousd,
+      holdCapMicrousd: quotedCapMicrousd,
+      requestedMicrousd,
+      minimumMicrousd,
+    });
+    if (quoted.reservedMicrousd === null) return refused(admission, quoted, quotedCapMicrousd);
+
+    // Before the hold is written, so a turn refused here leaves no reservation
+    // and the same request can come again, and before the shared counters lock.
+    if (
+      admission.networkDailyMicrousd !== null &&
+      params.networkId !== undefined &&
+      fundingClass === 'public_free'
+    ) {
+      const network = await reserveFreeNetworkSpend({
+        store: getKeyValueStore(),
+        userId: params.userId,
+        requestId: params.requestId,
+        networkId: params.networkId,
+        amountMicrousd: quoted.reservedMicrousd,
+        capMicrousd: admission.networkDailyMicrousd,
+      });
+      if (!network.ok) {
+        return programRefusal({
+          admitted: false,
+          reason: network.reason,
+          resetAt: network.resetAt,
+        });
+      }
+      networkHeld = true;
+    }
+
+    if (admission.ceilingMicrousd === null) {
+      await insertFreeReservation(
+        tx,
+        { ...params, fundingClass, feature },
+        quoted.reservedMicrousd,
+      );
+      return admitted(admission, quoted.reservedMicrousd, false);
+    }
+
+    const held = await reserveFreeUsage(tx, {
+      userId: params.userId,
+      requestId: params.requestId,
+      provider: params.provider,
+      model: params.model,
+      feature,
+      ...(params.conversationId ? { conversationId: params.conversationId } : {}),
+      leaseSeconds: params.leaseSeconds,
+      accountRoomMicrousd: accountRemaining,
+      requestedMicrousd,
+      leastMicrousd: minimumMicrousd,
+    });
+    if (!held.admission.admitted) {
+      return (await busyRefusal(tx, held.admission.reason)) ?? programRefusal(held.admission);
+    }
+    if (held.reservedMicrousd === null) {
+      return refused(
+        held.admission,
+        chooseFreeHold({
+          accountRemaining,
+          ceilingMicrousd: held.admission.ceilingMicrousd,
+          holdCapMicrousd: held.holdCapMicrousd,
+          requestedMicrousd,
+          minimumMicrousd,
+        }),
+        held.holdCapMicrousd,
+      );
+    }
+
+    // Cut by the cap alone: the turn asked for more, and the windows and the
+    // stop would have held more.
+    const heldAtCap =
+      held.holdCapMicrousd !== null &&
+      held.reservedMicrousd === held.holdCapMicrousd &&
+      held.holdCapMicrousd <
+        Math.min(accountRemaining, held.admission.ceilingMicrousd ?? Number.MAX_SAFE_INTEGER) &&
+      (requestedMicrousd === null || requestedMicrousd > held.holdCapMicrousd);
+    return admitted(held.admission, held.reservedMicrousd, heldAtCap);
+  };
+  const userReservation = await db.transaction(reserve).catch(async (error: unknown) => {
+    await releaseNetworkHold();
+    throw error;
+  });
+  if (!userReservation.ok) await releaseNetworkHold();
 
   if (
     !userReservation.ok ||
@@ -1216,7 +1346,7 @@ export async function transferFreeTrialHold(params: {
   const amount = Math.max(1, Math.ceil(params.reservedMicrousd));
   const userId = params.parent.userId;
   const db = createClaimedUserScopedDb(getNeonDb(), { userId, organizationId: null });
-  return db.transaction(async (tx): Promise<FreeTrialReservation | null> => {
+  const moved = await db.transaction(async (tx): Promise<FreeTrialReservation | null> => {
     const [lockedUsage] = await tx.query<{ user_id: string }>(
       `select user_id
        from public.website_auto_economy_trial_usage
@@ -1225,14 +1355,14 @@ export async function transferFreeTrialHold(params: {
       [userId],
     );
     if (!lockedUsage) return null;
-    const moved = await tx.execute(
+    const updated = await tx.execute(
       `update public.free_daily_usage_reservations
           set reserved_microusd = reserved_microusd - $3
         where user_id = $1 and request_id = $2
           and settled_at is null and reserved_microusd >= $3`,
       [userId, params.parent.requestId, amount],
     );
-    if (moved !== 1) return null;
+    if (updated !== 1) return null;
     await insertFreeReservation(
       tx,
       {
@@ -1256,6 +1386,15 @@ export async function transferFreeTrialHold(params: {
       ...(params.parent.fundingClass ? { fundingClass: params.parent.fundingClass } : {}),
     };
   });
+  if (moved) {
+    await shareFreeNetworkHold({
+      store: getKeyValueStore(),
+      parent: { userId, requestId: params.parent.requestId },
+      child: { userId, requestId: params.requestId },
+      amountMicrousd: amount,
+    });
+  }
+  return moved;
 }
 
 async function settleUnmeteredFreeTurn(
@@ -1438,6 +1577,14 @@ export async function settleFreeTrialRequest(params: {
   if (params.reservation.promotion && settledCostMicrousd !== null) {
     await settlePromotion(params.reservation, params);
   }
+  if (settledCostMicrousd !== null) {
+    await settleFreeNetworkSpend({
+      store: getKeyValueStore(),
+      userId: params.reservation.userId,
+      requestId: params.reservation.requestId,
+      usedMicrousd: settledCostMicrousd + absorbedMicrousd,
+    });
+  }
   if (settledCostMicrousd !== null && params.usage && params.provider) {
     await recordFreeTurnProviderCost({
       reservation: params.reservation,
@@ -1448,7 +1595,7 @@ export async function settleFreeTrialRequest(params: {
       tokenMicrousd: params.reservation.unmetered
         ? 0
         : nonNegativeMicrousd(cost.tokenMicrousd) + absorbedMicrousd,
-      delivered: params.outcome === 'completed',
+      outcome: params.outcome,
     });
   }
   return settledCostMicrousd;
@@ -1467,7 +1614,7 @@ async function recordFreeTurnProviderCost(input: {
   model: string | null;
   usage: TokenUsage;
   tokenMicrousd: number;
-  delivered: boolean;
+  outcome: FreeTrialSettlementOutcome;
 }): Promise<void> {
   const tokenMicrousd = Math.max(0, Math.ceil(input.tokenMicrousd));
   await recordSettledProviderCost({
@@ -1481,8 +1628,9 @@ async function recordFreeTurnProviderCost(input: {
     billedCents: 0,
     fundingClass: input.fundingClass,
     sourceRef: `free_trial:${input.reservation.userId}:${input.reservation.requestId}`,
-    taskOutcome: input.delivered ? 'delivered' : 'undelivered',
+    taskOutcome: TASK_OUTCOMES[input.outcome],
     taskRef: input.reservation.requestId,
+    surface: input.reservation.surface ?? null,
     ...(input.reservation.conversationId ? { sessionId: input.reservation.conversationId } : {}),
     usage: { ...input.usage, operation: 'chat' },
   });
@@ -1569,6 +1717,12 @@ export async function releaseExpiredFreeTrialReservations(
     const reservedMicrousd = toNonNegativeInteger(row.reserved_microusd);
     if (reservedMicrousd === 0) continue;
     absorbedMicrousd += reservedMicrousd;
+    await settleFreeNetworkSpend({
+      store: getKeyValueStore(),
+      userId: row.user_id,
+      requestId: row.request_id,
+      usedMicrousd: reservedMicrousd,
+    });
     await recordSettledProviderCost({
       userId: row.user_id,
       organizationId: null,
