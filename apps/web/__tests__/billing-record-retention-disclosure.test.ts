@@ -152,12 +152,26 @@ describe('BILL-35 financial-record retention schedule', () => {
     for (const rule of FINANCIAL_RETENTION_RULES) {
       const statement = financialRetentionStatement(rule);
 
-      expect(statement.params).toEqual([`${rule.afterDays} days`, MAX_ROWS_PER_TABLE_PER_RUN]);
+      expect(statement.params).toEqual([
+        `${rule.afterDays} days`,
+        rule.maxRowsPerRun ?? MAX_ROWS_PER_TABLE_PER_RUN,
+      ]);
       expect(statement.sql).toContain('$1::interval');
       expect(statement.sql).toContain('limit $2');
       expect(statement.sql).toContain(`public.${rule.table}`);
       expect(statement.sql).toMatch(rule.action === 'purge' ? /^with due as/ : /update public\./);
       expect(statement.sql).not.toMatch(/\d+ days/);
+    }
+  });
+
+  it('gives the plan breaker rows a maximum age of 35 days', () => {
+    for (const table of [
+      'managed_usage_plan_daily_accounts',
+      'managed_usage_plan_breaker_holds',
+      'managed_usage_plan_daily_spend_changes',
+    ]) {
+      const rules = FINANCIAL_RETENTION_RULES.filter((rule) => rule.table === table);
+      expect(rules.map((rule) => [rule.action, rule.afterDays])).toEqual([['purge', 35]]);
     }
   });
 
