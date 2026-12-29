@@ -83,6 +83,7 @@ import {
   AGENT_EVENT_SCHEMA_VERSION,
   MANAGED_CLOUD_AGENT_RUNS_BASE_PATH,
 } from '@agiworkforce/cloud-contracts';
+import { listChatModels } from '@agiworkforce/types';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 import { CONTINUE_GENERATION_INSTRUCTION } from '@agiworkforce/unified-chat/continue-generation';
 import { apiFetch } from '../services/api';
@@ -97,7 +98,7 @@ import { useChatCloudMessageStore } from '../stores/chat/chatCloudMessageStore';
 import { useCloudSyncStateStore } from '../stores/chat/cloudSyncStateStore';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { useChatMessageStore } from '../stores/chat/chatMessageStore';
-import { requireFreeMobileCloudModel } from '../test-utils/modelFixtures';
+import { requireAutoMode, requireFreeMobileCloudModel } from '../test-utils/modelFixtures';
 import {
   __resetCloudAccountSessionForTests,
   activateCloudAccount,
@@ -350,6 +351,39 @@ describe('continuing a cut-off cloud answer', () => {
       { role: 'user', content: CONTINUE_GENERATION_INSTRUCTION },
     ]);
     expect(useChatExecutionStore.getState().streamingConversationIds).toEqual([]);
+  });
+
+  it('continues an Auto answer on Auto and names the model that wrote the rest', async () => {
+    const auto = requireAutoMode().id;
+    const answerId = await sendCutOffAnswer();
+    const later = listChatModels().find(({ id }) => id !== CLOUD_MODEL)!.id;
+    useChatCloudMessageStore.setState((s) => ({
+      messages: {
+        ...s.messages,
+        [CONV_ID]: (s.messages[CONV_ID] ?? []).map((m) =>
+          m.id === answerId
+            ? {
+                ...m,
+                metadata: { ...m.metadata, requestedModel: auto, resolvedModel: CLOUD_MODEL },
+              }
+            : m,
+        ),
+      },
+    }));
+    mockStreamChat.mockImplementationOnce(async (_body, callbacks: StreamCallbacks) => {
+      callbacks.onServedModel?.(later);
+      callbacks.onDelta({ content: REST });
+      callbacks.onDone();
+    });
+
+    await expect(continueAnswer(answerId)).resolves.toBe(true);
+
+    expect(mockStreamChat.mock.calls[1]?.[0].model).toBe(auto);
+    expect(answers()[0]).toMatchObject({
+      content: SEED + REST,
+      model: later,
+      metadata: { resolvedModel: later },
+    });
   });
 
   it('queues the merged answer for sync so other devices get all of it', async () => {

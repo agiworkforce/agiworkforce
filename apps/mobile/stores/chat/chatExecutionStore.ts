@@ -5541,9 +5541,11 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           ...workspaceOfChat(conversationId),
         });
       }
+      const askedFor = answer.metadata?.requestedModel;
+      const continuesAuto = typeof askedFor === 'string' && isAutoModeModelId(askedFor);
       await streamChat(
         {
-          model,
+          model: continuesAuto ? askedFor : model,
           messages,
           stream: true,
           operationId,
@@ -5563,6 +5565,15 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         },
         {
           onReconnecting: () => markReconnecting(set, assistantMessageId, true),
+          onServedModel: (servedModel) => {
+            const answering = continuesAuto ? getModelMetadataById(servedModel)?.id : undefined;
+            if (!answering || controller.signal.aborted || !isAccountCurrent()) return;
+            patchAnswer((m) => ({
+              ...m,
+              model: answering,
+              metadata: { ...m.metadata, resolvedModel: answering },
+            }));
+          },
           onRunReference: (reference) => {
             if (controller.signal.aborted || !isAccountCurrent()) return;
             const run = {
