@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-27
+Last updated: 2026-12-29
 
 What the session on the founder's Mac tests, what it found and what is left. Defects live in
 `audit/registers/known-flaws.md`, results in `audit/ledger/verification-records.jsonl`; this page only
@@ -55,8 +55,10 @@ tests of CI, 1,092 passed on `be6ceea946` and one ran out of time.
 - Answers of a real Claude model on the joined commit, but for one account of the chat tester: the runs
   above used the test model.
 - The repair of a broken web page in an answer: the test model cannot write one.
-- CLI flows file by file (9 files), Desktop local code (7), Mobile (31) and AGI Code (21, which needs its
-  own repository on this Mac).
+- CLI flows file by file (9 files), Desktop local code (7), Mobile (31) and AGI Code (21). AGI Code itself is
+  on this Mac since 2026-12-29 (`~/agi-code`), and its main journey was seen inside AGI Desktop; the 21 files
+  were written from an older copy, so their list of screens is taken again first
+  (`node scripts/qa/inventory.mjs --snapshot-agi-code`).
 
 ## Cannot be settled on this Mac without the founder
 

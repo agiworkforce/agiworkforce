@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform + security
-Last updated: 2026-12-27
+Last updated: 2026-12-29
 
 Every defect this repository knows about and has not fixed, one section per surface,
 open rows only. Check it before reporting a bug as new.
@@ -636,6 +636,8 @@ restating it.
 
 ## Desktop
 
+| DESKTOP-NATIVE-ACCEPTANCE-REAL-PROFILE-01 | Medium | The packaged mode of the native acceptance run opens and changes the settings of the AGI Desktop a person uses on that computer, and can end its sign-in. It passes `--user-data-dir`, but the app names its data folder itself, and a packaged app ignores `AGI_DESKTOP_USER_DATA_DIR` | `apps/desktop/electron/__tests__/native-acceptance.mjs`; `apps/desktop/electron/userDataLocation.ts` | 2026-12-29 | Desktop | Read in the source. The same fault was seen on macOS in the AGI Code acceptance run, unpackaged, and is repaired there with a check of the folder before the first step. Do not run the packaged mode on a computer with a used AGI Desktop until it has a folder of its own. |
+| DESKTOP-AGI-CODE-STOPPED-TURN-WORDS-01 | Low | After Quit and Stop All the chat in AGI Code says "Cancelled because the server shut down before the provider work completed", in the server's words and not as a stop the person chose | `apps/server/src/orchestration-v2` in the AGI Code project | 2026-12-29 | AGI Code | Seen live on 2026-12-29. The turn itself stays stopped. |
 | DESKTOP-ELECTRON-WORKSPACE-TERMINAL-WIRE-01 | Medium | Installed Electron builds fall back to command mode on the current interactive workspace terminal protocol | `apps/desktop/electron/runtime/developerSessionService.ts`; `apps/desktop/electron/runtime/workspaceTerminalFrame.ts`; `apps/cli/src/app_server/workspace_terminal.rs` | 2026-11-24 | Desktop Electron and CLI maintainers | Current source consumes the workspace capability, validates the folder and plan, requests native approval before start, sends ordered input and renders snapshots. Isolated Electron acceptance required the interactive path, verified `pwd` in the approved folder, scrolled back and returned to live output, and edited and saved a fixture with `vi` in the alternate screen. Installed build cutover remains open. |
 | DESKTOP-TAURI-LIKE-ESCAPE-01 | Medium | Tauri desktop memory search builds LIKE patterns from user text without escaping, and deleting settings by prefix uses an unescaped prefix LIKE, so a \"_\" in the prefix can delete other keys. | `apps/desktop/src-tauri/src/core/agi/project_memory.rs:268-275`, `core/agi/memory_manager.rs:384-392`, `data/settings/repository.rs:105,124` | 2026-12-13 | Desktop (Tauri) | Same root cause as the web fix of 2026-12-13 (apps/web/lib/server/sql-like-pattern.ts). Escape and add an ESCAPE clause. |
 | DESKTOP-SCHEDULE-CAP-COUNTS-ALL-ROWS-01 | Medium | The Tauri desktop blocks creating a schedule once the list length reaches the plan limit, counting paused, completed and expired schedules that the server no longer counts. | `apps/desktop/src/features/schedules/DesktopCloudSchedules.tsx:556-557` | 2026-12-13 | Desktop (Tauri) | The server counts only active schedules since 2026-12-13; the client should rely on the server refusal or the same count. |
