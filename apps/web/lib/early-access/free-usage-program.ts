@@ -148,7 +148,7 @@ export interface FreeUsageHoldResult {
 }
 
 /**
- * Decides a metered Free turn and inserts its hold in one statement (0516), so
+ * Decides a metered Free turn and inserts its hold in one statement (0515), so
  * the shared counters stay locked only for it and the commit. Call it last in
  * the reservation transaction, after the per-user lock.
  */
@@ -349,7 +349,7 @@ export function parseAdmissionRow(row: AdmissionRow | undefined): FreeUsageAdmis
  * Records that a global budget line refused a Free request for want of room,
  * so a stop that trips before its holds reach 100% is still paged. A refusal at
  * the account's own share of the line is not a trip and records nothing. It
- * locks the class's counters only for a state not recorded yet (0516).
+ * locks the class's counters only for a state not recorded yet (0515).
  */
 export async function recordFreeBudgetStop(
   tx: DatabaseAdapter,
@@ -505,7 +505,7 @@ export interface FreeAlertRow {
   at_ceiling: boolean;
   committed_microusd: number | string;
   limit_microusd: number | string;
-  /** When the threshold was crossed; an undelivered trip is raised again for 30 days (0517). */
+  /** When the threshold was crossed; an undelivered trip is raised again for 30 days (0516). */
   crossed_at: string | Date;
 }
 
@@ -692,7 +692,7 @@ async function heavyAccountsFor(
  * alert is claimed while it is raised and settled as reported only once it
  * reached someone, so a page that failed or reached no one is raised again on
  * the next sweep, and hourly after a day for up to 30 days (migrations 0462
- * and 0517). Uses the unscoped handle: the alert tables
+ * and 0516). Uses the unscoped handle: the alert tables
  * are closed to app_rls.
  */
 export async function raiseFreeUsageAlerts(db: DatabaseAdapter, limit = 50): Promise<number> {

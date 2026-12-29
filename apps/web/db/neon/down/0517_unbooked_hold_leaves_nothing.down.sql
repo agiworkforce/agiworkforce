@@ -1,4 +1,4 @@
--- Reversal of 0518: a hold whose deduction met a retryable failure is again
+-- Reversal of 0517: a hold whose deduction met a retryable failure is again
 -- answered as 'unavailable' and stays 'reserving' beside a queued settlement.
 --
 -- WHAT THIS COSTS: such a turn or provider step never runs, yet the settlement
@@ -617,6 +617,6 @@ begin
 end;
 $$;
 
-delete from public.schema_migrations where filename = '0518_unbooked_hold_leaves_nothing.sql';
+delete from public.schema_migrations where filename = '0517_unbooked_hold_leaves_nothing.sql';
 
 commit;

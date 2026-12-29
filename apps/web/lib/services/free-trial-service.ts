@@ -943,7 +943,7 @@ interface FreeHoldChoice {
   leastMicrousd: number;
 }
 
-/** The rule free_usage_reserve (0516) applies under the lock, here for a quote and for a refusal's reason. */
+/** The rule free_usage_reserve (0515) applies under the lock, here for a quote and for a refusal's reason. */
 function chooseFreeHold(input: {
   accountRemaining: number;
   ceilingMicrousd: number | null;

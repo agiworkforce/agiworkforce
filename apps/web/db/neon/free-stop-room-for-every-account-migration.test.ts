@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const FILE = '0516_free_stop_keeps_room_for_every_account';
+const FILE = '0515_free_stop_keeps_room_for_every_account';
 const sql = readFileSync(join(__dirname, `${FILE}.sql`), 'utf8');
 const down = readFileSync(join(__dirname, 'down', `${FILE}.down.sql`), 'utf8');
 const before = readFileSync(join(__dirname, '0462_free_plan_open_to_every_account.sql'), 'utf8');
@@ -15,7 +15,7 @@ function body(source: string, name: string): string {
   );
 }
 
-describe('0516 the Free stop keeps room for every account', () => {
+describe('0515 the Free stop keeps room for every account', () => {
   it('keeps half of the public Free day and changes no limit, share or window', () => {
     expect(sql).toMatch(/set shared_reserve_pct = 50,[\s\S]*?where id = 'public_free_all_day';/);
     expect(sql).not.toMatch(/set (?:limit|floor|per_active_account|provisional_\w+)_microusd/);

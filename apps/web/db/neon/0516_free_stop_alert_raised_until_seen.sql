@@ -1,7 +1,24 @@
--- Reversal of 0517: an alert that reached no one is raised for one day only.
+-- =============================================================================
+-- Migration 0516: a tripped Free stop is raised until someone is reached
 --
--- WHAT THIS COSTS: a tripped Free stop whose alert nobody received within a day
--- is never raised again. No row changes, and the release code runs either way.
+-- NOT YET APPLIED : draft only, pending explicit approval before running on any
+--                   shared or production database.
+--
+-- Why    : BILLING-FREE-STOP-ALERT-RETRY-WINDOW-01. An alert that reached no
+--          incident channel was raised again for one day only, so a trip during
+--          a longer channel outage, or before any channel was configured, was
+--          never seen by anyone.
+--
+-- Change : a trip (threshold 100) is raised for 30 days after it crossed: on
+--          every sweep for the first day, as before, then at most once an hour.
+--          The lower thresholds are only logged and keep their one day.
+--
+-- Order  : both functions keep their signatures and grants, so the release code
+--          before and after this migration runs on either version. If the code
+--          comes first, a trip is still dropped after one day, as today.
+--
+-- Locks  : none on a table; two functions are replaced.
+-- =============================================================================
 
 begin;
 set local lock_timeout = '5s';
@@ -25,7 +42,10 @@ as $$
       from public.free_usage_budget_alerts alert
      where alert.reported_at is null
        and (alert.claimed_until is null or alert.claimed_until < now())
-       and alert.crossed_at > now() - interval '1 day'
+       and alert.crossed_at > now() - case
+             when alert.threshold_pct >= 100 then interval '30 days'
+             else interval '1 day'
+           end
      order by alert.crossed_at
      limit greatest(1, p_limit)
      for update skip locked
@@ -55,14 +75,15 @@ set search_path = public, pg_temp
 as $$
   update public.free_usage_budget_alerts alert
      set reported_at = case when p_delivered then now() else alert.reported_at end,
-         claimed_until = null
+         claimed_until = case
+           when not p_delivered and alert.crossed_at <= now() - interval '1 day'
+             then now() + interval '1 hour'
+         end
    where alert.line_id = p_line_id
      and alert.period_start = p_period_start
      and alert.threshold_pct = p_threshold_pct
      and alert.at_ceiling = p_at_ceiling
      and alert.reported_at is null;
 $$;
-
-delete from public.schema_migrations where filename = '0517_free_stop_alert_raised_until_seen.sql';
 
 commit;

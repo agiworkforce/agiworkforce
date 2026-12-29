@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0516: a few Free accounts can no longer close Free for everyone,
+-- Migration 0515: a few Free accounts can no longer close Free for everyone,
 -- and a Free admission holds the shared counter for one statement only
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running on any
@@ -52,7 +52,7 @@
 --          app_rls.
 --
 -- Depends: 0440, 0462, 0463
--- Reverse: down/0516_free_stop_keeps_room_for_every_account.down.sql
+-- Reverse: down/0515_free_stop_keeps_room_for_every_account.down.sql
 -- =============================================================================
 
 begin;

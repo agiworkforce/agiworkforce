@@ -242,7 +242,7 @@ function storedReservation(requestId: string, reserved: number, settledAt: strin
   stored.set(requestId, { reserved, settledAt });
 }
 
-/** The locked reservation as 0516's free_usage_reserve decides it; the real one runs in free-usage-program.live.test.ts. */
+/** The locked reservation as 0515's free_usage_reserve decides it; the real one runs in free-usage-program.live.test.ts. */
 function answerFreeReserve(line: {
   roomMicrousd: number;
   holdCapMicrousd: number | null;

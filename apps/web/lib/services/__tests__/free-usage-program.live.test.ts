@@ -7,7 +7,7 @@ type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service
 
 /**
  * The Free funding path against PostgreSQL, through the real service code.
- * The database must hold the migration chain through 0517 and be a local
+ * The database must hold the migration chain through 0516 and be a local
  * disposable one whose name ends in _test; rows are committed (concurrency
  * needs separate connections), and each case truncates what it wrote.
  */
@@ -246,7 +246,7 @@ async function resetFixture(): Promise<void> {
   );
 }
 
-// llm-guardrail-allow: requires a local disposable _test database at 0516; each case truncates its rows.
+// llm-guardrail-allow: requires a local disposable _test database at 0515; each case truncates its rows.
 describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
   beforeAll(() => {
     serviceDb = createDatabaseClient({
@@ -1137,7 +1137,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     expect(notifyIncident).toHaveBeenCalledTimes(2);
   });
 
-  it('raises a trip nobody received for 30 days, hourly after the first (0517)', async () => {
+  it('raises a trip nobody received for 30 days, hourly after the first (0516)', async () => {
     await openPublicFree({ ceiling: 25_000_000, perAccount: 1_000_000, floor: 1_000_000 });
     const [account] = await makeAccounts('ea-public-unseen', 1, false);
     expect((await begin(account!, 'unseen-0001', 1_000_000)).ok).toBe(true);
@@ -1409,7 +1409,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     });
   });
 
-  describe('the part of the stop kept for accounts below their share (0516)', () => {
+  describe('the part of the stop kept for accounts below their share (0515)', () => {
     const SHARE = 250_000;
     const STOP = 10_000_000;
     const chat = (userId: string, requestId: string, estimate = 1_000_000, least = 100_000) =>
@@ -1455,9 +1455,9 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       }),
     );
 
-    it('is what migration 0516 sets on the public Free day', async () => {
+    it('is what migration 0515 sets on the public Free day', async () => {
       const sql = readFileSync(
-        join(process.cwd(), 'db/neon/0516_free_stop_keeps_room_for_every_account.sql'),
+        join(process.cwd(), 'db/neon/0515_free_stop_keeps_room_for_every_account.sql'),
         'utf8',
       );
       expect(sql).toMatch(/set shared_reserve_pct = 50,[\s\S]*?where id = 'public_free_all_day';/);

@@ -4,7 +4,7 @@ import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-l
 import { setPlanBreakerAllowance } from '@/test/plan-breaker-allowance';
 
 /**
- * 0518 against PostgreSQL. A trigger makes the deduction fail as a deadlock
+ * 0517 against PostgreSQL. A trigger makes the deduction fail as a deadlock
  * does; every case rolls back.
  */
 const connectionString = process.env['AGI_LEDGER_CONCURRENCY_TEST_DATABASE_URL'];
@@ -108,8 +108,8 @@ async function leftovers(tx: DatabaseAdapter) {
   return row;
 }
 
-// llm-guardrail-allow: needs AGI_LEDGER_CONCURRENCY_TEST_DATABASE_URL at a disposable local Postgres holding the migration chain through 0518; every case rolls back.
-describe.skipIf(!connectionString)('a hold whose deduction met a deadlock (0518)', () => {
+// llm-guardrail-allow: needs AGI_LEDGER_CONCURRENCY_TEST_DATABASE_URL at a disposable local Postgres holding the migration chain through 0517; every case rolls back.
+describe.skipIf(!connectionString)('a hold whose deduction met a deadlock (0517)', () => {
   it('leaves no request, no queued charge and no breaker hold, and the same key works after', async () => {
     await inRolledBackAccount(async (tx) => {
       await failDeductions(tx);

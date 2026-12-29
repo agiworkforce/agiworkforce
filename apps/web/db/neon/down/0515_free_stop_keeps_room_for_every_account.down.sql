@@ -1,10 +1,10 @@
--- Reversal of 0516: no part of a Free budget line is kept for accounts below
+-- Reversal of 0515: no part of a Free budget line is kept for accounts below
 -- their share, and admission locks the shared counters from its first read.
 --
 -- WHAT THIS COSTS: a few heavy accounts can again spend the whole shared daily
 -- stop and refuse Free to every other account until midnight UTC, and Free
 -- requests queue on one row for four round trips each. The release code that
--- ships with 0516 calls free_usage_admission_decide and free_usage_reserve on
+-- ships with 0515 calls free_usage_admission_decide and free_usage_reserve on
 -- every metered Free request, so roll that code back first: under it, every
 -- metered Free request is refused once this runs. Usage already recorded is
 -- unchanged.
@@ -261,6 +261,6 @@ alter table public.free_usage_budget_lines
   drop constraint free_usage_budget_lines_shared_reserve_pct_range,
   drop column shared_reserve_pct;
 
-delete from public.schema_migrations where filename = '0516_free_stop_keeps_room_for_every_account.sql';
+delete from public.schema_migrations where filename = '0515_free_stop_keeps_room_for_every_account.sql';
 
 commit;

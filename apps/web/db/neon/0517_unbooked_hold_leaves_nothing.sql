@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0518: a hold that was not booked leaves nothing behind to charge
+-- Migration 0517: a hold that was not booked leaves nothing behind to charge
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running on any
 --                   shared or production database.
