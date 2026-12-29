@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
+import { PRODUCT_ANALYTICS_NOTICE_VERSION } from '@agiworkforce/types';
 import { createMemoryKeyValueStore } from '@agiworkforce/key-value';
 import { getProviderPurchaseRates } from '@agiworkforce/model-registry';
 type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service');
@@ -230,6 +231,8 @@ const OWN_ROWS = [
   'website_auto_economy_trial_usage',
   'provider_cost_events',
   'usage_events',
+  'consent_records',
+  'product_analytics_events',
 ];
 /** The invitation code the cohort case redeems, under a label only this suite uses. */
 const OWN_CODE_LABEL = 'free-usage-program.live.test';
@@ -1041,6 +1044,57 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     expect(await planCommitted()).toBe(String(ourCost(700)));
     await costRow(`absorbed_managed_usage:${payer}:turn-failed:${'e'.repeat(64)}`, 300, false);
     expect(await planCommitted()).toBe(String(ourCost(700) + ourCost(300)));
+  });
+
+  // ANALYTICS-FREE-TURN-NO-SURFACE-01
+  it('counts a Free turn as the first chat of a person who allowed analytics, and of nobody else', async () => {
+    const [agreed, silent] = await makeAccounts('ea-analytics', 2, true);
+    await serviceDb.execute(
+      `insert into public.consent_records (user_id, purpose, granted, notice_version, surface)
+       values ($1, 'product_analytics', true, $2, 'web')`,
+      [agreed, PRODUCT_ANALYTICS_NOTICE_VERSION],
+    );
+    for (const userId of [silent!, agreed!]) {
+      const turn = await beginFreeTrialRequest({
+        userId,
+        requestId: `analytics-${userId}`,
+        estimatedMicrousd: 5_000,
+        leaseSeconds: 60,
+        provider: PROVIDER,
+        model: MODEL,
+        surface: 'mobile',
+      });
+      if (!turn.ok) throw new Error('turn refused');
+      await settleFreeTrialRequest({
+        reservation: turn.reservation,
+        outcome: 'completed',
+        provider: PROVIDER,
+        model: MODEL,
+        usage: { promptTokens: 100, completionTokens: 10, totalTokens: 110 },
+        cost: { tokenMicrousd: 150, toolMicrousd: 0 },
+      });
+    }
+    const events = () =>
+      serviceDb.query<{ user_id: string; event_name: string; surface: string }>(
+        `select user_id, event_name, surface from public.product_analytics_events
+          where user_id = any($1::text[]) order by event_name`,
+        [[agreed, silent]],
+      );
+    await vi.waitFor(async () => {
+      expect(await events()).toEqual(
+        ['assistant_response', 'first_chat', 'first_useful_response'].map((event_name) => ({
+          user_id: agreed,
+          event_name,
+          surface: 'mobile',
+        })),
+      );
+    });
+    const [row] = await serviceDb.query<{ surfaces: string[] }>(
+      `select array_agg(surface) as surfaces from public.provider_cost_events
+        where user_id = any($1::text[])`,
+      [[agreed, silent]],
+    );
+    expect(row?.surfaces).toEqual(['mobile', 'mobile']);
   });
 
   it('counts what AGI absorbs for a failed Free turn against the budget and the cost ledger', async () => {

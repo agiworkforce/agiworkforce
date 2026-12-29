@@ -566,6 +566,7 @@ describe('cloud agent workflow input', () => {
       fundingClass: 'early_access',
       disabledFeatures: ['search'],
       conversationId: 'conversation-1',
+      surface: 'mobile',
       heldAtCap: true,
     };
     const processed = makeProcessed();

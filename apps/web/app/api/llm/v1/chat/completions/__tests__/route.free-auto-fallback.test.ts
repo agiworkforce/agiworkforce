@@ -299,6 +299,7 @@ describe('Free Auto when OpenAI cannot answer', () => {
     expect(account.begin.mock.calls[0]![0]).toMatchObject({
       provider: 'anthropic',
       model: FALLBACK_MODEL,
+      surface: 'web',
     });
     expect(account.settle).toHaveBeenCalledTimes(1);
     expect(response.headers.get('X-AGI-Resolved-Model')).toBe(FALLBACK_MODEL);

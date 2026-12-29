@@ -14,6 +14,7 @@ import {
   MANAGED_USAGE_LIMITS,
   microusdFromCredits,
   shortWindowHoursFor,
+  type ProductAnalyticsSurface,
 } from '@agiworkforce/types';
 import { FREE_TRIAL_MODELS } from '@/lib/free-trial-config';
 import { eventAllowsModel } from '@/lib/server/event-access';
@@ -30,7 +31,10 @@ import {
   toPublicUsagePercentage,
 } from '@/lib/server/managed-usage-policy';
 import { LLMCostCalculator, type TokenUsage } from '@/lib/services/llm-cost-calculator';
-import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
+import {
+  recordSettledProviderCost,
+  type CogsTaskOutcome,
+} from '@/lib/services/cogs-ledger-service';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import {
   attemptErrorClass,
@@ -164,6 +168,8 @@ export type FreeTrialReservation = {
   disabledFeatures?: readonly FreeUsageFeature[];
   /** The chat the turn served, carried onto its cost row. A call with no chat has none. */
   conversationId?: string;
+  /** The app a chat turn came from, carried onto its cost row, which the turn's product event is derived from. */
+  surface?: ProductAnalyticsSurface;
   /**
    * The hold was cut to 0463's per-hold cap while the account's windows and
    * the shared stop both had more room, so running out of it says nothing
@@ -174,6 +180,13 @@ export type FreeTrialReservation = {
 };
 
 type FreeTrialSettlementOutcome = 'completed' | 'failed' | 'cancelled';
+
+/** As the paid ledger records them: a turn its person stopped is neither delivered nor AGI's loss. */
+const TASK_OUTCOMES = {
+  completed: 'delivered',
+  cancelled: 'stopped',
+  failed: 'undelivered',
+} as const satisfies Record<FreeTrialSettlementOutcome, CogsTaskOutcome>;
 
 export const FREE_BUDGET_REACHED_ERROR_CLASS = 'free_trial_token_budget_reached';
 
@@ -993,6 +1006,8 @@ export async function beginFreeTrialRequest(params: {
   conversationId?: string;
   /** The Free entry point, for the per-feature kill switch and attribution. Defaults to chat. */
   feature?: FreeUsageFeature;
+  /** The app the turn came from. A call no person asked for, such as a title, names none. */
+  surface?: ProductAnalyticsSurface | undefined;
   /** The request's network (`clientNetworkIdentifier`), for the Free per-network cap. */
   networkId?: string | undefined;
 }): Promise<ReserveResult> {
@@ -1153,6 +1168,7 @@ export async function beginFreeTrialRequest(params: {
         fundingClass: by.fundingClass,
         ...(by.disabledFeatures.length > 0 ? { disabledFeatures: by.disabledFeatures } : {}),
         ...(params.conversationId ? { conversationId: params.conversationId } : {}),
+        ...(params.surface ? { surface: params.surface } : {}),
         ...(heldAtCap ? { heldAtCap: true as const } : {}),
       },
     });
@@ -1579,7 +1595,7 @@ export async function settleFreeTrialRequest(params: {
       tokenMicrousd: params.reservation.unmetered
         ? 0
         : nonNegativeMicrousd(cost.tokenMicrousd) + absorbedMicrousd,
-      delivered: params.outcome === 'completed',
+      outcome: params.outcome,
     });
   }
   return settledCostMicrousd;
@@ -1598,7 +1614,7 @@ async function recordFreeTurnProviderCost(input: {
   model: string | null;
   usage: TokenUsage;
   tokenMicrousd: number;
-  delivered: boolean;
+  outcome: FreeTrialSettlementOutcome;
 }): Promise<void> {
   const tokenMicrousd = Math.max(0, Math.ceil(input.tokenMicrousd));
   await recordSettledProviderCost({
@@ -1612,8 +1628,9 @@ async function recordFreeTurnProviderCost(input: {
     billedCents: 0,
     fundingClass: input.fundingClass,
     sourceRef: `free_trial:${input.reservation.userId}:${input.reservation.requestId}`,
-    taskOutcome: input.delivered ? 'delivered' : 'undelivered',
+    taskOutcome: TASK_OUTCOMES[input.outcome],
     taskRef: input.reservation.requestId,
+    surface: input.reservation.surface ?? null,
     ...(input.reservation.conversationId ? { sessionId: input.reservation.conversationId } : {}),
     usage: { ...input.usage, operation: 'chat' },
   });

@@ -23,6 +23,7 @@ import type {
 import {
   isEffort,
   isResearchStep,
+  PRODUCT_ANALYTICS_SURFACES,
   type Effort,
   type PromptCachePrivacyClass,
   type PromptCacheScope,
@@ -287,6 +288,8 @@ const FreeTrialBillingSchema = z
     disabledFeatures: z.array(z.enum(FREE_USAGE_FEATURES)).readonly().optional(),
     // The chat the turn served, so a durable turn's cost row still joins to it.
     conversationId: z.string().min(1).optional(),
+    // The app the turn came from, for its cost row and product event.
+    surface: z.enum(PRODUCT_ANALYTICS_SURFACES).optional(),
     // A hold cut to 0463's per-hold cap stays marked, so a durable turn that
     // runs out of it is not told the account's reset time.
     heldAtCap: z.literal(true).optional(),

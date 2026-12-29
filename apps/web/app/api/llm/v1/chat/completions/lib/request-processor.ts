@@ -9161,6 +9161,7 @@ async function processAdmittedRequest(
       model: chatRequest.model,
       ...(chatRequest.conversation_id ? { conversationId: chatRequest.conversation_id } : {}),
       feature: 'chat',
+      surface: chatSurface === 'unknown' ? undefined : chatSurface,
       networkId: clientNetworkIdentifier(request),
     });
     if (!trialReservationResult.ok) {

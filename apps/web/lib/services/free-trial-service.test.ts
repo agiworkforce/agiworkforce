@@ -1161,6 +1161,34 @@ describe('settleFreeTrialRequest', () => {
     expect(recordSettledProviderCost.mock.calls[1]?.[0]).not.toHaveProperty('sessionId');
   });
 
+  it('names the app and the end of a Free turn on its cost row, and no app for a call nobody asked for', async () => {
+    const ends = { completed: 'delivered', cancelled: 'stopped', failed: 'undelivered' } as const;
+    for (const outcome of ['completed', 'cancelled', 'failed'] as const) {
+      storedReservation(outcome, 25_000);
+      await settleFreeTrialRequest({
+        reservation: reservation({
+          requestId: outcome,
+          ...(outcome === 'failed' ? {} : { surface: 'mobile' }),
+        }),
+        outcome,
+        provider: 'anthropic',
+        model: 'turn-model',
+        usage: { promptTokens: 100, completionTokens: 20, totalTokens: 120 },
+        cost: { tokenMicrousd: 1_234, toolMicrousd: 0 },
+      });
+      expect(recordSettledProviderCost.mock.calls.at(-1)?.[0]).toMatchObject({
+        taskOutcome: ends[outcome],
+        surface: outcome === 'failed' ? null : 'mobile',
+      });
+    }
+  });
+
+  it('keeps the app a turn came from on its reservation', async () => {
+    await expect(
+      beginFreeTrialRequest({ ...BEGIN, estimatedMicrousd: 2_000, surface: 'vscode' }),
+    ).resolves.toMatchObject({ ok: true, reservation: { surface: 'vscode' } });
+  });
+
   it('never charges past what the turn reserved', async () => {
     storedReservation('request-1', 2_000);
 
