@@ -45,9 +45,6 @@ export const FROZEN_PENDING_CI = {
     'apps/web/db/neon/chat-file-intakes-migration.live.test.ts',
     'apps/web/lib/server/chat-file-intake/__tests__/store.live.test.ts',
   ],
-  AGI_EARLY_ACCESS_TEST_DATABASE_URL: [
-    'apps/web/lib/services/__tests__/free-usage-program.live.test.ts',
-  ],
   AGI_FENCE_EDIT_TEST_DATABASE_URL: [
     'apps/web/lib/server/assistant-content-edits.concurrency.live.test.ts',
   ],

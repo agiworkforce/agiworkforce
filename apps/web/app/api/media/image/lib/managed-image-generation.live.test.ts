@@ -18,7 +18,8 @@ if (connectionString) {
 
 let serviceDb: DatabaseAdapter;
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/server/neon-db', () => ({
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/neon-db')>()),
   getNeonDb: () => serviceDb,
   getNeonChatDb: () => serviceDb,
 }));
