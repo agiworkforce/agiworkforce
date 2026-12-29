@@ -1085,7 +1085,8 @@ export const getE2BExecutor = tracedCodeAction(
         );
         if (reserved.error.status === 402 || reserved.error.status === 429) {
           budgetRefusal = reserved.error;
-          return 'over-quota';
+          // The Free program's own refusal, a busy day above all, is no limit of this account.
+          return reserved.error.freeReason ? 'provider-error' : 'over-quota';
         }
         return 'provider-error';
       }

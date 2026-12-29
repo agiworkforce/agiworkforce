@@ -19,6 +19,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { SANDBOX_COMPUTE_QUOTA_FEATURE } from '@/lib/services/usage-aggregation';
+import { freeUsageRefusalError } from '@/lib/early-access/free-usage-program';
 import {
   FREE_BUDGET_REACHED_ERROR_CLASS,
   beginFreeTrialRequest,
@@ -225,6 +226,10 @@ async function holdFreeWindows(input: {
       ...(input.networkId ? { networkId: input.networkId } : {}),
       feature: 'sandbox',
     });
+    // A Free program refusal is not the account's own limit, and says which it is.
+    if (!begun.ok && begun.code === 'program_refused') {
+      throw freeUsageRefusalError(begun.reason, begun.resetAt, begun.feature);
+    }
     return begun.ok ? begun.reservation : null;
   }
   const funded = Math.min(

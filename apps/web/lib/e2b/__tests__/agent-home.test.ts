@@ -150,6 +150,18 @@ describe('waking the agent home', () => {
     expect(desktop.create).not.toHaveBeenCalled();
   });
 
+  it('asks to try again shortly on a busy Free day, not for more usage', async () => {
+    metering.reserve.mockResolvedValue({
+      outcome: 'refused',
+      error: { status: 429, code: 'free_capacity_unavailable', freeReason: 'capacity_busy' },
+    });
+    expect(await wakeAgentHome(OWNER)).toMatchObject({
+      ok: false,
+      reason: 'billing',
+      message: expect.stringContaining('Try again shortly'),
+    });
+  });
+
   it('gives back the reservation and kills a new home whose lockdown did not pass', async () => {
     lockdown.mockResolvedValueOnce({ ok: false, failed: ['x_refuses_agent'] });
     const woken = await wakeAgentHome(OWNER);

@@ -677,6 +677,34 @@ describe('reserveSandboxComputeInterval', () => {
     expect(reserveManagedUsageRequest).not.toHaveBeenCalled();
   });
 
+  it('words a busy Free day as busy, with a time to try again, not as this account’s own limit', async () => {
+    const mod = await loadModule();
+    const { FREE_CAPACITY_UNAVAILABLE_CODE, FREE_CAPACITY_UNAVAILABLE_MESSAGE } =
+      await import('@/lib/early-access/free-capacity-busy');
+    beginFreeTrialRequest.mockResolvedValue({
+      ok: false,
+      code: 'program_refused',
+      reason: 'capacity_busy',
+      resetAt: null,
+      feature: 'sandbox',
+    });
+    const outcome = await mod.reserveSandboxComputeInterval({
+      ...reserveInput,
+      planTier: 'free',
+      ttlMs: 600_000,
+    });
+    expect(outcome).toMatchObject({
+      outcome: 'refused',
+      error: {
+        status: 429,
+        code: FREE_CAPACITY_UNAVAILABLE_CODE,
+        message: FREE_CAPACITY_UNAVAILABLE_MESSAGE,
+        retryAt: expect.any(String),
+        freeReason: 'capacity_busy',
+      },
+    });
+  });
+
   it('takes a sandbox started inside a Free turn out of that turn’s window hold', async () => {
     const mod = await loadModule();
     const parent = {
