@@ -454,10 +454,14 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
     value: (
       <>
         <strong>Examples:</strong> server logs with bearer tokens redacted, plus an append-only
-        security audit log of account-lifecycle and administrative events.
+        security audit log of account-lifecycle and administrative events. On the Free plan, also a
+        one-way hash of the network you connect from, with a count of what that network has used
+        that day.
         <br />
         <strong>Why, and how it is protected:</strong> debugging, abuse prevention, and incident
-        investigation.
+        investigation. The count keeps one network from using up the Free plan for everybody. The
+        hash and the count are deleted two days after their last use; your account id stands beside
+        them only until the cost of an answer is settled.
       </>
     ),
   },

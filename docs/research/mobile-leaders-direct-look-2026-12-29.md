@@ -11,7 +11,7 @@ still pictures a few seconds apart, so they are rough. No private chat, title or
 
 It completes [mobile-leaders-2026-12-27.md](mobile-leaders-2026-12-27.md), which nobody had checked in a
 running app. Not seen: the subscriber version of ChatGPT (the phone has Free;
-read from OpenAI's pages in [chatgpt-subscriber-look-2026-12-29.md](chatgpt-subscriber-look-2026-12-29.md)), voice, a tablet, Android, and
+read from OpenAI's pages in [chatgpt-subscriber-look-2026-12-29.md](chatgpt-subscriber-look-2026-12-29.md)), a tablet, Android, and
 anything that moves.
 
 ## 1. What each app looks like today
