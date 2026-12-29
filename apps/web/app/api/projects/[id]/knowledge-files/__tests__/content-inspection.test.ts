@@ -320,7 +320,7 @@ describe('POST /api/projects/[id]/knowledge-files, content inspection', () => {
     ['a package registry token', `${'npm'}_${dense}`],
     ['a code host token', `${'glpat'}-${dense}`],
     ['a signed token', `eyJ${dense}.${dense}.${dense}`],
-    ['a private key', '-----BEGIN PRIVATE KEY-----\nMIIE\n-----END PRIVATE KEY-----'],
+    ['a private key', `-----BEGIN ${'PRIVATE'} KEY-----\nMIIE\n-----END ${'PRIVATE'} KEY-----`],
   ])('refuses %s in a workspace that redacts', async (_what, text) => {
     mockSecretHandling.mockResolvedValue({ mode: 'redact', organizationId: 'org-1' });
 
