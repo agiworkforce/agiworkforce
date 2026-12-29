@@ -57,8 +57,8 @@ const DEPLOYED_ENVIRONMENTS: ReadonlySet<RuntimeEnvironment> = new Set<RuntimeEn
 /** Documented by Vercel as available at build time, and set by every CI runner. */
 const BUILD_MACHINE_VAR = 'CI';
 
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
-const LOOPBACK_IPV4_PREFIX = '127.';
+const LOOPBACK_HOSTS = new Set(['localhost', '::1']);
+const LOOPBACK_IPV4 = /^127(?:\.\d{1,3}){3}$/u;
 const LOOPBACK_SUFFIX = '.localhost';
 
 function readTrimmed(env: IsolationEnvironment, name: string): string | undefined {
@@ -84,19 +84,54 @@ function normalizeHostname(hostname: string): string {
   return unbracketed.toLowerCase();
 }
 
+function isLoopbackHost(host: string): boolean {
+  const hostname = normalizeHostname(host);
+  return (
+    LOOPBACK_HOSTS.has(hostname) ||
+    LOOPBACK_IPV4.test(hostname) ||
+    hostname.endsWith(LOOPBACK_SUFFIX)
+  );
+}
+
+/** Whether a web address stays on this computer. For a database use `remoteDatabaseHost`. */
 export function isLoopbackConnectionString(connectionString: string): boolean {
-  let url: URL;
   try {
-    url = new URL(connectionString);
+    return isLoopbackHost(new URL(connectionString).hostname);
   } catch {
     return false;
   }
-  const hostname = normalizeHostname(url.hostname);
-  return (
-    LOOPBACK_HOSTS.has(hostname) ||
-    hostname.startsWith(LOOPBACK_IPV4_PREFIX) ||
-    hostname.endsWith(LOOPBACK_SUFFIX)
-  );
+}
+
+/** Read as `pg` reads it: an address may leave the host out in front of the path. */
+function readDatabaseUrl(connectionString: string): URL {
+  try {
+    return new URL(connectionString, 'postgres://localhost');
+  } catch {
+    return new URL(connectionString.replace('@/', '@localhost/'), 'postgres://localhost');
+  }
+}
+
+/**
+ * The first server this address could reach that is not this computer, or null when there is none.
+ * `pg` lets a `host` in the query replace the one in front of it, falls back to PGHOST when neither
+ * is there, and reads a path as a local socket. Another driver may take the other host, so each one
+ * named has to be local. An address nothing can read counts as remote.
+ */
+export function remoteDatabaseHost(
+  connectionString: string,
+  env: IsolationEnvironment = process.env,
+): string | null {
+  if (connectionString.startsWith('/')) return null;
+  let named: string[];
+  try {
+    const url = readDatabaseUrl(connectionString);
+    if (url.protocol === 'socket:') return null;
+    named = [decodeURIComponent(url.hostname), ...url.searchParams.getAll('host')].filter(Boolean);
+  } catch {
+    return 'an address that cannot be read';
+  }
+  if (named.length === 0) named = [env['PGHOST']?.trim() ?? ''].filter(Boolean);
+  return named.find((host) => !host.startsWith('/') && !isLoopbackHost(host)) ?? null;
 }
 
 /**
@@ -146,15 +181,9 @@ export function assertDatabaseEnvironmentIsolation({
   env = process.env,
 }: DatabaseEnvironmentIsolationOptions): void {
   if (deploymentIsProven(env)) return;
-  if (isLoopbackConnectionString(connectionString)) return;
+  const host = remoteDatabaseHost(connectionString, env);
+  if (host === null) return;
   if (overrideIsSet(env)) return;
-
-  let host: string;
-  try {
-    host = new URL(connectionString).host;
-  } catch {
-    return;
-  }
 
   throw new DataLayerConfigError(
     `A ${resolveRuntimeEnvironment(env)} runtime that no platform vouches for resolved a database ` +

@@ -29,11 +29,49 @@ function deploymentIsProven(env: ServiceEnvironment): boolean {
 function isLoopback(hostname: string): boolean {
   const name = hostname.replace(/^\[|\]$/g, '').toLowerCase();
   return (
-    name === 'localhost' || name === '::1' || name.startsWith('127.') || name.endsWith('.localhost')
+    name === 'localhost' ||
+    name === '::1' ||
+    /^127(\.\d{1,3}){3}$/.test(name) ||
+    name.endsWith('.localhost')
   );
 }
 
-/** Refuses a database other people share, unless a deployment or the written override allows it. */
+/** Read as `pg` reads it: an address may leave the host out in front of the path. */
+function readDatabaseUrl(connectionString: string): URL {
+  try {
+    return new URL(connectionString, 'postgres://localhost');
+  } catch {
+    return new URL(connectionString.replace('@/', '@localhost/'), 'postgres://localhost');
+  }
+}
+
+/**
+ * The first server this address could reach that is not this computer, or null when there is none.
+ * `pg` lets a `host` in the query replace the one in front of it, falls back to PGHOST when neither
+ * is there, and reads a path as a local socket. Another driver may take the other host, so each one
+ * named has to be local. An address nothing can read counts as remote.
+ */
+export function remoteDatabaseHost(
+  connectionString: string,
+  env: ServiceEnvironment = process.env,
+): string | null {
+  if (connectionString.startsWith('/')) return null;
+  let named: string[];
+  try {
+    const url = readDatabaseUrl(connectionString);
+    if (url.protocol === 'socket:') return null;
+    named = [decodeURIComponent(url.hostname), ...url.searchParams.getAll('host')].filter(Boolean);
+  } catch {
+    return 'an address that cannot be read';
+  }
+  if (named.length === 0) named = [env['PGHOST']?.trim() ?? ''].filter(Boolean);
+  return named.find((host) => !host.startsWith('/') && !isLoopback(host)) ?? null;
+}
+
+/**
+ * Refuses a database on another computer, unless a deployment or the written override allows it.
+ * That is all it decides: it reads no setting of the database and not the role the relay signs in with.
+ */
 export function assertDatabaseIsolation(
   connectionString: string,
   env: ServiceEnvironment = process.env,
@@ -41,16 +79,11 @@ export function assertDatabaseIsolation(
   if (deploymentIsProven(env)) return;
   if (env[REMOTE_DATABASE_OVERRIDE_VAR]?.trim() === REMOTE_DATABASE_OVERRIDE_VALUE) return;
 
-  let url: URL;
-  try {
-    url = new URL(connectionString);
-  } catch {
-    return;
-  }
-  if (isLoopback(url.hostname)) return;
+  const remoteHost = remoteDatabaseHost(connectionString, env);
+  if (remoteHost === null) return;
 
   throw new Error(
-    `The signaling server was pointed at a database at "${url.host}" by a runtime that no ` +
+    `The signaling server was pointed at a database at "${remoteHost}" by a runtime that no ` +
       'platform vouches for. On a developer machine use a local database: set NEON_DATABASE_URL ' +
       '(or DATABASE_URL) to 127.0.0.1. A deployment is recognised by its Fly machine, its Railway ' +
       'deployment, or AGI_DEPLOY_ENV on our own machine, never by NODE_ENV. If reaching this host ' +

@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { enforcesProductionSafeguards } from '@agiworkforce/utils/deployment-environment';
-import { describe, expect, it } from 'vitest';
+import pg from 'pg';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   assertDatabaseEnvironmentIsolation,
@@ -11,6 +12,7 @@ import {
   deployedValueViolations,
   DEPLOYED_VALUE_RULES,
   isLoopbackConnectionString,
+  remoteDatabaseHost,
   RUNTIME_ENVIRONMENTS,
   resolveRuntimeEnvironment,
   REMOTE_DATABASE_OVERRIDE_VALUE,
@@ -591,5 +593,57 @@ describe('the self-hosted web image build', () => {
     );
     expect(resolveRuntimeEnvironment({ ...build, AGI_DEPLOY_ENV: 'preview' })).toBe('preview');
     expect(() => assertIn({ ...build, AGI_DEPLOY_ENV: 'preview' }, SHARED_DB)).not.toThrow();
+  });
+});
+
+describe('the host the driver will use', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const REMOTE_ADDRESSES = [
+    ['a host in the query', 'postgresql://u:p@127.0.0.1/db?host=db.example.com'],
+    ['the last of two hosts', 'postgresql://u:p@127.0.0.1/db?host=localhost&host=db.example.com'],
+    ['only a host in the query', 'postgresql://u:p@/db?host=db.example.com'],
+    ['a name that starts like a loopback address', 'postgresql://u:p@127.example.com/db'],
+    ['an encoded name', 'postgresql://u:p@db%2Eexample%2Ecom/db'],
+  ] as const;
+  const LOCAL_ADDRESSES = [
+    ['a local host in the query', 'postgresql://u:p@localhost/db?host=127.0.0.1'],
+    ['a socket folder', 'postgresql://u:p@/db?host=/var/run/postgresql'],
+    ['an encoded socket folder', 'postgresql://%2Fvar%2Frun%2Fpostgresql/db'],
+    ['a socket path', '/var/run/postgresql db'],
+  ] as const;
+
+  it.each(REMOTE_ADDRESSES)('refuses %s', (_name, address) => {
+    const host = new pg.Client({ connectionString: address }).host;
+    expect(host).toMatch(/example\.com$/);
+    expect(remoteDatabaseHost(address, {})).toBe(host);
+    expect(() => assertIn({ NODE_ENV: 'development' }, address)).toThrow(/example\.com/);
+  });
+
+  it.each(LOCAL_ADDRESSES)('allows %s', (_name, address) => {
+    expect(new pg.Client({ connectionString: address }).host).toMatch(/^(127\.0\.0\.1|\/var)/);
+    expect(() => assertIn({ NODE_ENV: 'development' }, address)).not.toThrow();
+  });
+
+  it('reads PGHOST when the address names no host', () => {
+    vi.stubEnv('PGHOST', 'db.example.com');
+    const address = 'postgresql:///db';
+    expect(new pg.Client({ connectionString: address }).host).toBe('db.example.com');
+    expect(remoteDatabaseHost(address)).toBe('db.example.com');
+    expect(remoteDatabaseHost(address, {})).toBeNull();
+  });
+
+  it('refuses a remote host in front although this driver takes the local one', () => {
+    expect(remoteDatabaseHost('postgresql://u:p@db.example.com/db?host=127.0.0.1', {})).toBe(
+      'db.example.com',
+    );
+  });
+
+  it('refuses an address nothing can read', () => {
+    expect(() => assertIn({ NODE_ENV: 'development' }, 'postgresql://u:p@[bad/db')).toThrow(
+      /cannot be read/,
+    );
   });
 });

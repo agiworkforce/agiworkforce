@@ -1,8 +1,12 @@
+import { readFileSync } from 'node:fs';
+
+import pg from 'pg';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   REMOTE_DATABASE_OVERRIDE_VALUE,
   assertDatabaseIsolation,
+  remoteDatabaseHost,
 } from '../src/database-isolation.js';
 
 const REMOTE = 'postgresql://user:pass@db.example.com/relay';
@@ -46,6 +50,21 @@ describe('the pairing database a runtime may open', () => {
   });
 });
 
+describe('docker-compose.yml', () => {
+  it('declares the deployment its remote database needs', () => {
+    const compose = readFileSync(new URL('../docker-compose.yml', import.meta.url), 'utf8');
+    const block = /^ {4}environment:\n((?: {6}.*\n)+)/m.exec(compose)?.[1] ?? '';
+    const env = Object.fromEntries(
+      [...block.matchAll(/^ {6}([A-Z_]+): '?([^'\n]*)'?$/gm)].map(([, name, value]) => [
+        name,
+        value,
+      ]),
+    );
+    expect(env).toHaveProperty('NEON_DATABASE_URL');
+    expect(() => assertDatabaseIsolation(REMOTE, env)).not.toThrow();
+  });
+});
+
 describe('db.ts', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -66,5 +85,55 @@ describe('db.ts', () => {
     vi.stubEnv('NEON_DATABASE_URL', REMOTE);
     vi.resetModules();
     await expect(vi.importActual('../src/db.js')).rejects.toThrow(/db\.example\.com/);
+  });
+});
+
+describe('the host the driver will use', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const REMOTE_ADDRESSES = [
+    ['a host in the query', 'postgresql://u:p@127.0.0.1/db?host=db.example.com'],
+    ['the last of two hosts', 'postgresql://u:p@127.0.0.1/db?host=localhost&host=db.example.com'],
+    ['only a host in the query', 'postgresql://u:p@/db?host=db.example.com'],
+    ['a name that starts like a loopback address', 'postgresql://u:p@127.example.com/db'],
+    ['an encoded name', 'postgresql://u:p@db%2Eexample%2Ecom/db'],
+  ] as const;
+  const LOCAL_ADDRESSES = [
+    ['a local host in the query', 'postgresql://u:p@localhost/db?host=127.0.0.1'],
+    ['a socket folder', 'postgresql://u:p@/db?host=/var/run/postgresql'],
+    ['an encoded socket folder', 'postgresql://%2Fvar%2Frun%2Fpostgresql/db'],
+    ['a socket path', '/var/run/postgresql db'],
+  ] as const;
+
+  it.each(REMOTE_ADDRESSES)('refuses %s', (_name, address) => {
+    const host = new pg.Client({ connectionString: address }).host;
+    expect(host).toMatch(/example\.com$/);
+    expect(remoteDatabaseHost(address, {})).toBe(host);
+    expect(() => assertDatabaseIsolation(address, {})).toThrow(/example\.com/);
+  });
+
+  it.each(LOCAL_ADDRESSES)('allows %s', (_name, address) => {
+    expect(new pg.Client({ connectionString: address }).host).toMatch(/^(127\.0\.0\.1|\/var)/);
+    expect(() => assertDatabaseIsolation(address, {})).not.toThrow();
+  });
+
+  it('reads PGHOST when the address names no host', () => {
+    vi.stubEnv('PGHOST', 'db.example.com');
+    const address = 'postgresql:///db';
+    expect(new pg.Client({ connectionString: address }).host).toBe('db.example.com');
+    expect(remoteDatabaseHost(address)).toBe('db.example.com');
+    expect(remoteDatabaseHost(address, {})).toBeNull();
+  });
+
+  it('refuses a remote host in front although this driver takes the local one', () => {
+    expect(remoteDatabaseHost('postgresql://u:p@db.example.com/db?host=127.0.0.1', {})).toBe(
+      'db.example.com',
+    );
+  });
+
+  it('refuses an address nothing can read', () => {
+    expect(() => assertDatabaseIsolation('postgresql://u:p@[bad/db', {})).toThrow(/cannot be read/);
   });
 });
