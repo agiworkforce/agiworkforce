@@ -10198,7 +10198,7 @@
    "type": "feature",
    "title": "Auto picks the model",
    "path": "20-features/079-routing-and-model-neutral-orchestration/F079-01-auto-picks-the-model.md",
-   "words": 4223,
+   "words": 4233,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14068,7 +14068,7 @@
    "type": "system",
    "title": "AGI Subscription: plans, entitlements, usage and limits",
    "path": "40-systems/subscriptions-entitlements-and-usage.md",
-   "words": 8699,
+   "words": 8779,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -15138,7 +15138,7 @@
    "type": "qa-method",
    "title": "Free launch readiness",
    "path": "70-qa/start-here/free-launch-readiness.md",
-   "words": 3026,
+   "words": 3095,
    "has_metadata": true,
    "last_reviewed": "2026-12-12",
    "revision": "2a321c7b5f"
