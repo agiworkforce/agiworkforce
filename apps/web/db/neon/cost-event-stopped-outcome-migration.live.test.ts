@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
+import { getProviderPurchaseRates } from '@agiworkforce/model-registry';
 
 import {
   recordSettledProviderCost,
@@ -109,15 +110,18 @@ describe.skipIf(!connectionString)('a stopped turn is recorded as stopped (0445)
         { outcome: 'undelivered', ref: 'absorbed_managed_usage:failed-turn', cents: 3 },
       ],
       async (tx, start, end) => {
+        // The cost ledger adds the sales tax AGI pays on each row.
+        const ourCents = (cents: number) =>
+          Math.round(cents * (1 + getProviderPurchaseRates('openai').salesTax));
         const tasks = await summarizeTaskEconomics(start, end, tx);
         expect(tasks.deliveredTasks).toBe(1);
-        expect(tasks.deliveredTaskCostCents).toBe(10);
+        expect(tasks.deliveredTaskCostCents).toBe(ourCents(10));
         expect(tasks.stoppedTasks).toBe(1);
-        expect(tasks.stoppedCostCents).toBe(6);
-        expect(tasks.undeliveredCostCents).toBe(3);
+        expect(tasks.stoppedCostCents).toBe(ourCents(6));
+        expect(tasks.undeliveredCostCents).toBe(ourCents(3));
 
         const cogs = await summarizeCogs(start, end, tx);
-        expect(cogs.absorbedProviderCostCents).toBe(3);
+        expect(cogs.absorbedProviderCostCents).toBe(ourCents(3));
       },
     );
   });

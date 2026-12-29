@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
+import { getProviderPurchaseRates } from '@agiworkforce/model-registry';
 type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service');
 
 /**
@@ -79,6 +80,10 @@ const { getModelMetadataById } = await import('@agiworkforce/types');
 const OLD_ACCOUNT = 'ea-existing-0001';
 const MODEL = FREE_TRIAL_MODEL;
 const PROVIDER = getModelMetadataById(MODEL)?.provider ?? 'openai';
+
+/** What the cost ledger records for provider usage: the usage and the sales tax AGI pays on it. */
+const ourCost = (microusd: number, provider = 'openai') =>
+  microusd + Math.round(microusd * getProviderPurchaseRates(provider).salesTax);
 const TURN_REQUEST = {
   model: MODEL,
   messages: [{ role: 'user', content: 'hello' }],
@@ -757,7 +762,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     expect(row).toEqual({
       funding_class: 'early_access',
       billed_cents: 0,
-      provider_estimated_cost_microusd: '150',
+      provider_estimated_cost_microusd: String(ourCost(150, PROVIDER)),
     });
     const lines = await summarizeCogsByFundingClass(
       new Date(Date.now() - 60_000),
@@ -765,7 +770,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       serviceDb,
     );
     expect(lines.find((line) => line.fundingClass === 'early_access')).toMatchObject({
-      providerEstimatedCostMicrousd: 150,
+      providerEstimatedCostMicrousd: ourCost(150, PROVIDER),
       events: 1,
     });
   });
@@ -884,7 +889,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     expect(await pendingChanges()).toBe(1);
     const refused = await admitPaid(second!, `fold-e-${second}`, 1, WEEKLY);
     expect(refused[0]?.error_code).toBe('PLATFORM_DAILY_LIMIT_REACHED');
-    expect(await counter()).toBe(String(3 * WEEKLY + 1_000));
+    expect(await counter()).toBe(String(3 * WEEKLY + ourCost(1_000)));
   });
 
   it('sums what AGI pays: estimates leave on completion, cost and absorbed rows add', async () => {
@@ -919,9 +924,9 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
         db: serviceDb,
       });
     await costRow(`managed_usage:${payer}:cost-${payer}:${'d'.repeat(64)}`, 700, true);
-    expect(await planCommitted()).toBe('700');
+    expect(await planCommitted()).toBe(String(ourCost(700)));
     await costRow(`absorbed_managed_usage:${payer}:turn-failed:${'e'.repeat(64)}`, 300, false);
-    expect(await planCommitted()).toBe('1000');
+    expect(await planCommitted()).toBe(String(ourCost(700) + ourCost(300)));
   });
 
   it('counts what AGI absorbs for a failed Free turn against the budget and the cost ledger', async () => {
@@ -948,7 +953,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       serviceDb,
     );
     expect(lines.find((line) => line.fundingClass === 'early_access')).toMatchObject({
-      absorbedProviderEstimatedCostMicrousd: 400,
+      absorbedProviderEstimatedCostMicrousd: ourCost(400, PROVIDER),
       billedCents: 0,
     });
   });
