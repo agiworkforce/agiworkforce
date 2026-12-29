@@ -287,26 +287,22 @@ describe('the click download watch and the person’s own downloads', () => {
   });
 });
 
-describe('the order pages of a shop’s own office and of its documentation', () => {
-  const decide = (address: string) =>
-    approvalRequirement({
+// On a console, buying seats can end on /admin/order/summary: an address does not say who buys there.
+describe('an order page under an office or documentation address', () => {
+  it.each([
+    'console.example.com/admin/order/summary',
+    'console.example.com/en/admin/order/confirmation',
+    'shop.example.com/en/docs/order/summary',
+    'shop.example.com/admin/order/place',
+    'shop.example.com/admin/order/summary/payment',
+    'checkout.example.com/admin/order/summary',
+  ])('%s asks before a press', (address) => {
+    const decision = approvalRequirement({
       toolName: 'click',
       args: { index: 1 },
       pageUrl: `https://${address}`,
       targetSignature: 'button||button||Go on|Go on',
-    }).alwaysAsk;
-
-  it.each(['shop.example.com/admin/order/summary', 'shop.example.com/en/docs/order/confirmation/'])(
-    '%s is no checkout',
-    (address) => expect(decide(address)).toBe(false),
-  );
-
-  it.each([
-    'shop.example.com/admin/order/place',
-    'shop.example.com/admin/checkout',
-    'shop.example.com/admin/order/summary/payment',
-    'shop.example.com/admin/order/summary#/checkout',
-    'checkout.example.com/admin/order/summary',
-    'shop.example.com/office/order/summary',
-  ])('%s still is one', (address) => expect(decide(address)).toBe(true));
+    });
+    expect(decision.alwaysAsk).toBe(true);
+  });
 });
