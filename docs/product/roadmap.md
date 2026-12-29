@@ -99,7 +99,7 @@ These change where the product runs and who can read its source, not what a user
 - The full stack runs on a Mac Studio, on our own machines and free plans, by 2027-01-01
   (D-2026-12-25-01 and -02). Decided. In progress: the containers, the setup and the way back are written
   and were proven on Linux only, the backup and the recovery with stand-ins for Docker
-  (`SELFHOST-BACKUP-UNPROVEN-IN-DOCKER-01`). Nothing has run on a Mac, and production is still on Vercel
+  (`SELFHOST-BACKUP-UNPROVEN-IN-DOCKER-01`). It was rehearsed on the Mac Studio on 2026-12-29 with made-up data, and production is still on Vercel
   and Neon (`docs/MAC_STUDIO_SETUP.md`, `docs/work/mac-studio-first-run.md`).
 - The source repository becomes private once its checks run on our own machines (D-2026-12-24-08, same
   date in D-2026-12-25-02). Decided. Planned: the repository is public, and the runner and download

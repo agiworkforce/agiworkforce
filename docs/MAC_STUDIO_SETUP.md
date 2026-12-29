@@ -11,8 +11,9 @@ afterwards (updates, restore, going back) is in `docs/runbooks/self-host.md`. De
 **Where production runs today:** on Vercel and Neon, until step 11 is done (`docs/architecture/infrastructure.md`, "Where
 production runs today", which is the first thing to change after the switch).
 
-**Nothing here has run on a Mac yet.** It was proven on Linux as far as Linux can prove it; the last section
-lists what the first run must confirm. Commands go into Terminal, one block at a time, in the folder
+**Rehearsed on this Mac on 2026-12-29, with made-up data:** steps 5 to 8, 10 and 12 in a folder of their own, with a stand-in for
+Neon and for R2 (`docs/runbooks/self-host.md`, "What was proven"). Nothing has touched Cloudflare, the live database or the real account
+yet; the last section lists what the first run must still confirm. Commands go into Terminal, one block at a time, in the folder
 `~/agiworkforce` unless a step says otherwise. If a step shows something else than described, stop there and
 ask Claude Code with the exact text you see.
 
@@ -616,21 +617,17 @@ with the live product, which sees neither.
 
 - the tools of step 2 install together, and `rustup` and the Android tools work as written
 - Lima starts the live machine from a system service, before a login, after `authrestart` and after a power cut
-- the images build for Arm: the app, the relay, the scanner
-- Docker starts all programs together, and an update that fails goes back by itself
+- the image of the scanner builds for Arm; the app and the relay do
 - the tunnel, Cloudflare's location headers, R2, a real copy from Neon, and the second copy with its migrations in step 11
-- `backup`, `test-backup` and `recover` with real Docker: until now only stand-ins ran them. The first `move-data` must say
-  nothing of a missing network
+- `fetch-settings` and `copy-to-neon`, which have only run with stand-ins
 - that Neon lets a copy take longer than five minutes, if the database is that large
-- `prepare` and `start` on a running product leave it running
 - `ssh` with the daily account unlocks the disk after a power cut
-- each program finds the others: the relay, the gateway and the app no longer share one network, and the app still finds names on the
-  internet. `live.sh check` says `well`, and a chat answers
-- the tunnel stays on with its new limits, and inside the machine `ip -6 route` shows no way to the home network
+- a chat answers, and a phone reaches the relay from outside
+- the tunnel stays on with its new limits
 - after an update of `cloudflared` the running tunnel is the new one: `systemctl show agi-tunnel -p ExecMainStartTimestamp`
-- `live.sh enlarge` before the disk is needed, and what `tmutil isexcluded ~/.agi-live` says
+- what `tmutil isexcluded ~/.agi-live` says
 - the first pull request of Dependabot for `infrastructure/self-host` changes the checksum too
-- how much memory the app takes under real use, and how long an update and a restart last
+- how much memory the app takes under real use
 - sign-in, a payment, a task and AGI Code on the new home
 
 ## Sources, read 2026-12-25

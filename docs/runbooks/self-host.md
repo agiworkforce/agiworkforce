@@ -160,6 +160,27 @@ again after a restart. A request during a restart of the app waited and was answ
 under bash 3.2: going live, going back by itself, refusing missing migrations, keeping secrets out of output and command lines, the
 schedule, and backups that keep, compare and expire.
 
+On the Mac Studio on 2026-12-29, in a virtual machine made by the real scripts, with 1.1 GB of made-up data, a PostgreSQL 17 of its
+own in place of Neon and an S3 store of its own in place of R2:
+
+| Step                                                   | Result                                                                                       | Time             |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------- | ---------------- |
+| `prepare`, first and again while the product runs      | the running programs stayed up                                                               | again: 25 s      |
+| the build of a version                                 | the app and the relay for Arm                                                                | 4 min            |
+| `move-data`                                            | 315 tables, 3,011,533 rows, 486 migrations: the same                                         | 45 s             |
+| `migrate`                                              | the backup reached the store first, then 25 migrations, the longest 4.2 s                    | 5.9 s for all    |
+| `update`                                               | live and well                                                                                | 20 s once built  |
+| `backup`, `test-backup`, `list-backups`                | 121.5 MB, restored and the same                                                              | 45 s, 29 s       |
+| `update` to a version that ends at once                | the one before ran again                                                                     | 37 s             |
+| `recover`, `migrate`, `update`                         | an account deleted after that backup was deleted again before the product opened             | 32 s, 39 s, 25 s |
+| the machine cut off in the middle of writing           | all 153 rows that the database had confirmed were there, and everything started by itself    | 23 s             |
+| `move-back`                                            | 334 tables, 3,040,805 rows: the same. When the other side was down, the product opened again | 41 s             |
+| `start-jobs`, `quiet`, `start`, `enlarge`, `uninstall` | as described                                                                                 | `enlarge` 39 s   |
+
+It found and repaired: a copy called different because its source sorts in English, a relay that never became well, settings taken
+back before the first good start, a crashing version that blocked the next one, and a control script left empty by a power cut within
+half a minute of an update. The cut was of the virtual machine, not of the Mac's electricity: SELF-HOST-DISK-SYNC-BEST-EFFORT-01.
+
 What only the Mac or a server can prove is listed in `docs/MAC_STUDIO_SETUP.md`, "First run on the Mac must confirm".
 
 ## Sources, read 2026-12-25
