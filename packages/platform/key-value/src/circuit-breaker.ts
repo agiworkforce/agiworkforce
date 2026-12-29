@@ -1,5 +1,6 @@
 import type {
   KeyValueBatch,
+  KeyValueBatchOptions,
   KeyValueHashFields,
   KeyValueScanOptions,
   KeyValueScanPage,
@@ -270,8 +271,8 @@ export function createCircuitBreakerKeyValueStore(
       return guard([], () => primary.scan(cursor, scanOptions));
     },
 
-    batch(): KeyValueBatch {
-      const queued = primary.batch();
+    batch(batchOptions?: KeyValueBatchOptions): KeyValueBatch {
+      const queued = primary.batch(batchOptions);
       const wrapper: KeyValueBatch = {
         get(key: string) {
           queued.get(key);
@@ -297,6 +298,10 @@ export function createCircuitBreakerKeyValueStore(
           queued.expireAt(key, epochMilliseconds);
           return wrapper;
         },
+        delete(...keys: string[]) {
+          queued.delete(...keys);
+          return wrapper;
+        },
         hashSet(key: string, fields: KeyValueHashFields) {
           queued.hashSet(key, fields);
           return wrapper;
@@ -307,6 +312,10 @@ export function createCircuitBreakerKeyValueStore(
         },
         sortedAdd(key: string, entry: KeyValueSortedEntry) {
           queued.sortedAdd(key, entry);
+          return wrapper;
+        },
+        sortedRemove(key: string, member: string) {
+          queued.sortedRemove(key, member);
           return wrapper;
         },
         sortedRemoveByScore(key: string, minScore: number, maxScore: number) {

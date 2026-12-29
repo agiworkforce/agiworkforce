@@ -67,6 +67,7 @@ const upstash = vi.hoisted(() => {
     eval: vi.fn(async () => [1, 0]),
     scriptLoad: vi.fn(async () => 'sha'),
     pipeline: vi.fn(() => pipeline),
+    multi: vi.fn(() => pipeline),
   };
   return { pipeline, client: client satisfies UpstashRedisLike };
 });

@@ -43,6 +43,7 @@ const redisMocks = vi.hoisted(() => {
     zcard: vi.fn(unexpectedCommand),
     scan: vi.fn(unexpectedCommand),
     pipeline: vi.fn(unexpectedCommand),
+    multi: vi.fn(unexpectedCommand),
   } satisfies UpstashRedisLike;
 });
 

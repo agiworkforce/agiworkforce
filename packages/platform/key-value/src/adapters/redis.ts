@@ -1,5 +1,6 @@
 import type {
   KeyValueBatch,
+  KeyValueBatchOptions,
   KeyValueHashFields,
   KeyValueScanOptions,
   KeyValueScanPage,
@@ -56,6 +57,7 @@ export interface NodeRedisLike {
   zcard(key: string): Promise<number>;
   scan(cursor: string, ...args: Array<string | number>): Promise<[string, string[]]>;
   pipeline(): RedisPipelineLike;
+  multi(): RedisPipelineLike;
 }
 
 export type NodeRedisConnect = () => Promise<NodeRedisLike>;
@@ -176,7 +178,7 @@ class NodeRedisKeyValueStore implements KeyValueStore {
     return { cursor: next, keys };
   }
 
-  batch(): KeyValueBatch {
+  batch(options: KeyValueBatchOptions = {}): KeyValueBatch {
     const queued: Array<(pipeline: RedisPipelineLike) => void> = [];
     const queue = (command: string, args: Array<string | number>): void => {
       queued.push((pipeline) => {
@@ -209,6 +211,10 @@ class NodeRedisKeyValueStore implements KeyValueStore {
         queue('pexpireat', [key, epochMilliseconds]);
         return batch;
       },
+      delete: (...keys) => {
+        queue('del', keys);
+        return batch;
+      },
       hashSet: (key, fields) => {
         queued.push((pipeline) => {
           (pipeline['hset'] as (target: string, values: Record<string, string>) => unknown)(
@@ -226,6 +232,10 @@ class NodeRedisKeyValueStore implements KeyValueStore {
         queue('zadd', [key, entry.score, entry.member]);
         return batch;
       },
+      sortedRemove: (key, member) => {
+        queue('zrem', [key, member]);
+        return batch;
+      },
       sortedRemoveByScore: (key, minScore, maxScore) => {
         queue('zremrangebyscore', [key, scoreBound(minScore), scoreBound(maxScore)]);
         return batch;
@@ -235,7 +245,8 @@ class NodeRedisKeyValueStore implements KeyValueStore {
         return batch;
       },
       exec: async () => {
-        const pipeline = (await this.client()).pipeline();
+        const client = await this.client();
+        const pipeline = options.atomic ? client.multi() : client.pipeline();
         for (const apply of queued) apply(pipeline);
         const replies = await pipeline.exec();
         return (replies ?? []).map((reply) => {

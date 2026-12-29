@@ -231,6 +231,10 @@ export class MemoryKeyValueStore implements KeyValueStore {
         queued.push(async () => this.expireAt(key, epochMilliseconds));
         return batch;
       },
+      delete: (...keys) => {
+        queued.push(() => this.delete(...keys));
+        return batch;
+      },
       hashSet: (key, fields) => {
         queued.push(() => this.hashSet(key, fields));
         return batch;
@@ -241,6 +245,10 @@ export class MemoryKeyValueStore implements KeyValueStore {
       },
       sortedAdd: (key, entry) => {
         queued.push(() => this.sortedAdd(key, entry));
+        return batch;
+      },
+      sortedRemove: (key, member) => {
+        queued.push(() => this.sortedRemove(key, member));
         return batch;
       },
       sortedRemoveByScore: (key, minScore, maxScore) => {
