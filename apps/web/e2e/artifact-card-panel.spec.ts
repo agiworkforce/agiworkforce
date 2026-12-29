@@ -189,7 +189,9 @@ test.describe('artifact isolation in the panel', () => {
       const shadowFrame = document.createElement('iframe');
       host.attachShadow({ mode: 'closed' }).appendChild(shadowFrame);
       const nested = document.createElement('iframe');
-      nested.srcdoc = '<p id="nested">nested</p>';
+      nested.srcdoc =
+        '<p id="nested">nested</p><script>document.getElementById("nested").textContent = typeof RTCPeerConnection</' +
+        'script>';
       document.body.appendChild(nested);
       return {
         origin: self.origin,
@@ -223,7 +225,7 @@ test.describe('artifact isolation in the panel', () => {
     expect(probe.childWebrtc).toBe('undefined');
     expect(probe.shadowWebrtc).toBe('undefined');
     expect(probe.storage).toBe('kept');
-    await expect(artifact.frameLocator('iframe').last().locator('#nested')).toHaveCount(0);
+    await expect(artifact.frameLocator('iframe').last().locator('#nested')).toHaveText('undefined');
     const cookies = await page.context().cookies();
     expect(cookies.map((cookie) => cookie.name)).not.toContain('artifact-probe');
   });

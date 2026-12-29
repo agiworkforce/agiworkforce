@@ -2,6 +2,7 @@ import {
   ARTIFACT_CSP_CONTENT,
   ARTIFACT_WEBRTC_GUARD_SCRIPT,
   stripTrailingSlashes,
+  withoutDeclarativeShadowRoots,
 } from '@agiworkforce/types';
 
 export const ARTIFACT_SANDBOX_ATTR = 'allow-scripts allow-modals';
@@ -106,7 +107,8 @@ function prependHeadContent(documentHtml: string, headContent: string): string {
   return `${documentHtml.slice(0, prologue)}${headContent}${documentHtml.slice(prologue)}`;
 }
 
-export function buildSandboxedHtml(content: string): string {
+export function buildSandboxedHtml(source: string): string {
+  const content = withoutDeclarativeShadowRoots(source);
   const isFullDocument = /<html[\s>]/i.test(content) || /<!doctype/i.test(content);
 
   if (isFullDocument) {

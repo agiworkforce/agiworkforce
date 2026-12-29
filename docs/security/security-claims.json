@@ -5616,7 +5616,7 @@
       "id": "artifact-isolation-not-seen-in-a-browser",
       "section": "1.6a Artifact preview frame",
       "kind": "prose",
-      "sentence": "A browser that ignores `webrtc 'block'` is covered by that guard only, which a window the page creates and sends to a `javascript:` address can outrun.",
+      "sentence": "A browser that ignores `webrtc 'block'` is covered by that guard only, which was seen to hold in Chromium on 2026-12-29 and has not been run in another engine.",
       "implementation": ["infrastructure/sandbox/index.html"],
       "why": "external-fact"
     }

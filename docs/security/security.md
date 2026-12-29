@@ -811,9 +811,11 @@ gets an opaque origin and cannot reach the renderer, its storage or another arti
 persists. Requests to the AI runtime travel as messages that the renderer accepts from the
 frame's own window alone. The renderer's policy adds `webrtc 'block'`, and the artifact
 document adds `frame-src 'none'` and a guard script that removes the WebRTC constructors
-before any artifact script runs (`packages/contracts/types/src/artifact-csp.ts`). A browser
-that ignores `webrtc 'block'` is covered by that guard only, which a window the page creates
-and sends to a `javascript:` address can outrun.
+before any artifact script runs (`packages/contracts/types/src/artifact-csp.ts`). A window the
+artifact makes inside itself starts with the same guard, or is removed when it cannot. A browser
+that ignores `webrtc 'block'` is covered by that guard only, which was seen to hold in Chromium
+on 2026-12-29 and has not been run in another engine. Link hints that artifact script creates
+itself are not covered (WEB-ARTIFACT-WEBRTC-DNS-EGRESS-01).
 
 #### 1.6b Local command sandbox
 
