@@ -276,8 +276,8 @@ export interface AutoRoutingRequest {
    * an admission rule the caller applies to every request, and it exists
    * because a provider can carry an obligation the service cannot yet
    * discharge: the founder's 2026-09-08 decision was to keep Auto off the
-   * Chinese-HQ providers entirely rather than build a consent record for them.
-   * The record that exists since covers only the free models its notice names.
+   * Chinese-HQ providers entirely rather than build a consent record for them,
+   * since nothing server-side records that consent today.
    *
    * Auto only. A model named explicitly is still served, because naming it is
    * the user's own decision and is the same act the mobile consent gate asks
@@ -2943,7 +2943,6 @@ export function previewAutoRoute(request: AutoRoutingRequest): AutoRoutePreview 
     lane: RoutingProfile | null,
     taskFit: number,
     slotId?: string,
-    judgedBy: AutoRoutingRequest = effectiveRequest,
   ): void => {
     if (seen.has(modelKey)) return;
     seen.add(modelKey);
@@ -2956,7 +2955,7 @@ export function previewAutoRoute(request: AutoRoutingRequest): AutoRoutePreview 
       });
       return;
     }
-    const eligibility = evaluateEligibility(modelKey, task, judgedBy);
+    const eligibility = evaluateEligibility(modelKey, task, effectiveRequest);
     const admitted = eligibility.route !== undefined;
     const providerId = eligibility.route?.provider ?? model.identity.provider;
     const routeId = eligibility.routeId ?? '';
@@ -3017,8 +3016,7 @@ export function previewAutoRoute(request: AutoRoutingRequest): AutoRoutePreview 
 
   const alias = policy.aliases[requestedSelection];
   if (!alias) {
-    const { excludedProviders: _autoRoutingExclusion, ...namedRequest } = effectiveRequest;
-    record(requestedSelection, null, PREVIEW_PRIMARY_TASK_FIT, undefined, namedRequest);
+    record(requestedSelection, null, PREVIEW_PRIMARY_TASK_FIT);
     if (effectiveRequest.fallbackToAutoForCapabilityMismatch) {
       const nested = previewAutoRoute({
         ...effectiveRequest,

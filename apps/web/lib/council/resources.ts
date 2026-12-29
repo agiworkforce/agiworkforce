@@ -2,7 +2,6 @@ import 'server-only';
 
 import { createHash, randomUUID } from 'node:crypto';
 
-import { AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS } from '@agiworkforce/compliance';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { resolveAutoRoute } from '@agiworkforce/routing';
 import {
@@ -149,16 +148,11 @@ export async function readCouncilModels(input: {
     keepsOutOfTraining
       ? `${name} cannot be used in this chat, which keeps to models that do not train on it.`
       : `${name} is not available right now.`;
-  // As Auto does: nobody named these, so none is from a provider a person has to turn on by name,
-  // and none spends credits on a share that is used up.
-  const choosable = models.filter((model) => {
-    const provider = getModelMetadataById(model.id)?.provider;
-    return provider !== undefined && !AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS.has(provider);
-  });
-  const open = choosable.filter((model) => !model.proprietary);
+  // As Auto does: nobody named these, so none of them spends credits on a share that is used up.
+  const open = models.filter((model) => !model.proprietary);
   return {
     models,
-    choices: shareSpent && open.length > 0 ? open : choosable,
+    choices: shareSpent && open.length > 0 ? open : models,
     refusal(modelId) {
       const name = modelDisplayNameById(modelId) ?? 'This model';
       const entry = byId.get(modelId);

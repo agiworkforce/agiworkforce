@@ -1,10 +1,6 @@
 import 'server-only';
 
-import {
-  AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS,
-  DEFAULT_DATA_REGION,
-  allowedDeveloperJurisdictions,
-} from '@agiworkforce/compliance';
+import { DEFAULT_DATA_REGION, allowedDeveloperJurisdictions } from '@agiworkforce/compliance';
 import { listManagedRoutesForModel } from '@agiworkforce/types';
 import {
   explainRouteAdmission,
@@ -102,7 +98,6 @@ export function buildManagedCloudRoutingRequest(
     trustMode: MANAGED_CLOUD_TRUST_MODE,
     runtimeProfileId: MANAGED_CLOUD_RUNTIME_PROFILE_ID,
     retiredModelKeys: modelsPastDeprecationDate(),
-    excludedProviders: AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS,
     ...(gatewayFlagHarnessIds ? { allowedHarnessIds: gatewayFlagHarnessIds } : {}),
     ...(fields.preferSlots !== undefined && fields.preferSlots.length > 0
       ? { preferSlots: fields.preferSlots }

@@ -2518,6 +2518,17 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         set(releasedPlanWait());
         return false;
       }
+      // Auto chooses for the account's plan; with the plan still unknown it
+      // would choose for a guessed one, so the message waits for a retry.
+      if (isAutoModeModelId(requestedModel) && !cloudPlanKnown()) {
+        set({
+          ...releasedPlanWait(),
+          error: PLAN_NOT_LOADED_MESSAGE,
+          paywallError: null,
+          ...streamingFlags(),
+        });
+        return false;
+      }
       set(releasedPlanWait());
 
       const routedTurn = {
@@ -2583,7 +2594,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         });
 
         // Whether a picture request is a chat turn or an image job depends on the
-        // plan, so with the plan unknown it waits for a retry.
+        // plan, so with the plan unknown it waits for a retry, as Auto does.
         if (!planKnown && route.taskType === 'image_generation') {
           set({
             error: PLAN_NOT_LOADED_MESSAGE,
@@ -2594,10 +2605,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         }
         if (route.status === 'unavailable') {
           set({
-            error:
-              isAutoSelection && !planKnown
-                ? PLAN_NOT_LOADED_MESSAGE
-                : describeUnavailableAutoRoute(route),
+            error: describeUnavailableAutoRoute(route),
             paywallError: null,
             ...streamingFlags(),
           });
@@ -2611,10 +2619,8 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           });
           return false;
         }
-        // For Auto this is only what the plan and the task suggest, which sizes the
-        // turn's options; the server chooses, and can move on when a model is down.
         executionModel = route.modelKey;
-        if (!isAutoSelection) routingReason = route.reason;
+        routingReason = route.reason;
       }
       const imageRefusal = imageLimitRefusal(executionModel, attachments);
       if (imageRefusal) {
@@ -2792,7 +2798,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
               ? {
                   metadata: {
                     requestedModel,
-                    ...(isAutoSelection ? {} : { resolvedModel: executionModel }),
+                    resolvedModel: executionModel,
                     ...(routingReason ? { routingReason } : {}),
                     ...(options?.skillName
                       ? {
@@ -2829,13 +2835,13 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       content: '',
       createdAt: new Date().toISOString(),
       isStreaming: true,
-      model: executionMode === 'cloud' && !isAutoSelection ? executionModel : requestedModel,
+      model: executionMode === 'cloud' ? executionModel : requestedModel,
       ...(assistantParentId !== undefined ? { parentId: assistantParentId } : {}),
       ...(executionMode === 'cloud'
         ? {
             metadata: {
               requestedModel,
-              ...(isAutoSelection ? {} : { resolvedModel: executionModel }),
+              resolvedModel: executionModel,
               ...(routingReason ? { routingReason } : {}),
             },
           }
@@ -3632,7 +3638,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
               })),
             }
           : {
-              model: isAutoSelection ? requestedModel : executionModel,
+              model: executionModel,
               messages: historyMessages,
               stream: true,
               operationId: assistantMessageId,
@@ -3764,24 +3770,6 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                     ? {
                         ...m,
                         metadata: { ...m.metadata, [PAST_CHAT_CITATIONS_METADATA_KEY]: citations },
-                      }
-                    : m,
-                ),
-              },
-            }));
-          },
-          onServedModel: (servedModel) => {
-            const answering = isAutoSelection ? getModelMetadataById(servedModel)?.id : undefined;
-            if (!answering || !isTurnAccountCurrent()) return;
-            msgStore.setState((s) => ({
-              messages: {
-                ...s.messages,
-                [conversationId]: (s.messages[conversationId] ?? []).map((m) =>
-                  m.id === assistantMessageId
-                    ? {
-                        ...m,
-                        model: answering,
-                        metadata: { ...m.metadata, resolvedModel: answering },
                       }
                     : m,
                 ),

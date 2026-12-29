@@ -47,7 +47,6 @@ export {
 } from './media-provenance';
 
 export {
-  AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS,
   CHINESE_HQ_PROVIDER_IDS,
   NAMED_PROVIDER_CONSENT_SURFACES,
   isChineseHqProvider,

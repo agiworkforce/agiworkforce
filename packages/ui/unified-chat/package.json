@@ -100,7 +100,6 @@
     "@agiworkforce/artifacts": "workspace:*",
     "@agiworkforce/client-runtime": "workspace:*",
     "@agiworkforce/cloud-contracts": "workspace:*",
-    "@agiworkforce/compliance": "workspace:*",
     "@agiworkforce/design-tokens": "workspace:*",
     "@agiworkforce/routing": "workspace:*",
     "@agiworkforce/search": "workspace:*",

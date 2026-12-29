@@ -93,8 +93,6 @@ export interface AutoCapabilityEnvelopeRequest {
   trustMode: RoutingTrustMode;
   /** Runtime profile of the surface asking, e.g. `'web/cloud-chat'`. */
   runtimeProfileId?: string;
-  /** The model owners this caller keeps Auto off, as on `AutoRoutingRequest`. */
-  excludedProviders?: ReadonlySet<string>;
 }
 
 /**
@@ -127,7 +125,6 @@ function chatDecisions(request: AutoCapabilityEnvelopeRequest): SelectedAutoRout
       subscriptionTier: request.subscriptionTier ?? null,
       trustMode: request.trustMode,
       ...(request.runtimeProfileId ? { runtimeProfileId: request.runtimeProfileId } : {}),
-      ...(request.excludedProviders ? { excludedProviders: request.excludedProviders } : {}),
       // The picker describes a fresh request: no prior model, so continuity must
       // not pin the answer to whatever was used last.
       currentModelKey: null,

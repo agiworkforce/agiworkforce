@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { isChineseHqProvider } from '@agiworkforce/compliance';
 import {
   canAccessModelForSubscriptionTier,
   getDefaultModelFor,
@@ -38,21 +37,6 @@ describe('Managed Cloud browser model admission', () => {
     expect(next).toBeDefined();
     expect(getModelMetadataById(next!)?.provider).not.toBe(getModelMetadataById(primary)?.provider);
     expect(recover(primary)).toBeUndefined();
-  });
-
-  it('never lets Auto take a provider a person has to turn on by name', () => {
-    const needsOptIn = listChatModels().filter((model) => isChineseHqProvider(model.provider));
-    const capable = needsOptIn.filter((model) => {
-      try {
-        return resolveManagedComputerUseModel({ ...access, modelIds: [model.id] }, model.id);
-      } catch {
-        return false;
-      }
-    });
-    expect(capable.length).toBeGreaterThan(0);
-    for (const model of capable) {
-      expect(() => resolveManagedComputerUseModel({ ...access, modelIds: [model.id] })).toThrow();
-    }
   });
 
   it('uses the canonical browser default for Auto', () => {

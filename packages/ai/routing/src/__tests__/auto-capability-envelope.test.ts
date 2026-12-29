@@ -1,4 +1,3 @@
-import { getModelMetadataById } from '@agiworkforce/types';
 import { describe, expect, it } from 'vitest';
 
 import { getAutoCapabilityEnvelope, listAutoModelKeys } from '../auto-capability-envelope';
@@ -167,14 +166,5 @@ describe('listAutoModelKeys', () => {
         expect.arrayContaining([...getAutoCapabilityEnvelope(request)!.reachableModelKeys]),
       );
     }
-  });
-
-  it('leaves out a model of a provider the caller keeps Auto off', () => {
-    const request = { ...WEB, selection: 'auto', subscriptionTier: 'premium' };
-    const listed = listAutoModelKeys(request);
-    const owner = getModelMetadataById(listed[0])!.provider;
-    const kept = listAutoModelKeys({ ...request, excludedProviders: new Set([owner]) });
-    expect(kept.length).toBeGreaterThan(0);
-    expect(kept.map((id) => getModelMetadataById(id)?.provider)).not.toContain(owner);
   });
 });

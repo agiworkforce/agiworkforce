@@ -8,7 +8,6 @@ import { GeneralSection } from './GeneralSection';
 import { useCloudSettingsSyncStatusStore } from '@/features/settings/lib/cloud-settings-sync-status';
 import { COMPOSER_FOLLOW_UP_INVERT_SHORTCUT, formatShortcutKeys } from '@agiworkforce/unified-chat';
 import { safePlatform } from '@shared/utils/browser-utils';
-import { AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS } from '@agiworkforce/compliance';
 import { listAutoModelKeys } from '@agiworkforce/routing';
 import {
   EFFORT_LABEL,
@@ -475,7 +474,6 @@ describe('GeneralSection reasoning effort', () => {
         selection: 'auto',
         subscriptionTier: tier,
         runtimeProfileId: 'web/cloud-chat',
-        excludedProviders: AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS,
       }).filter((id) => getEffortLadder(id, tier).levels.length > 0);
     const sentTo = (tier: string, picked: Effort) =>
       new Set(levelsOf(tier).map((id) => clampEffortToEntitlement(id, picked, tier)));

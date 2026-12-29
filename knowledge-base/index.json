@@ -10198,7 +10198,7 @@
    "type": "feature",
    "title": "Auto picks the model",
    "path": "20-features/079-routing-and-model-neutral-orchestration/F079-01-auto-picks-the-model.md",
-   "words": 4175,
+   "words": 4223,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14018,7 +14018,7 @@
    "type": "system",
    "title": "Model catalog and routing",
    "path": "40-systems/model-catalog-and-routing.md",
-   "words": 7437,
+   "words": 7396,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

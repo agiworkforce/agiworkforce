@@ -1,7 +1,6 @@
 jest.mock('@/src/features/billing/nativePurchaseAvailability', () => ({
   NATIVE_PURCHASES_AVAILABLE: true,
 }));
-import { isChineseHqProvider } from '@agiworkforce/compliance';
 import { describeUnavailableAutoRoute, resolveAutoRoute } from '@agiworkforce/routing';
 import {
   getAutoRoutingProfiles,
@@ -52,19 +51,6 @@ describe('Mobile Managed Cloud dispatch routing', () => {
         ).toMatchObject({ status: 'unavailable', code: 'explicit_model_ineligible' });
       }
     }
-  });
-
-  it('keeps Auto off a provider the person has to turn on by name', () => {
-    const decision = resolveMobileCloudDispatch({
-      selection: autoSelection,
-      message: 'Prove step by step that the square root of two is irrational.',
-      subscriptionTier: 'premium',
-    });
-    expect(decision).toMatchObject({ status: 'selected', taskType: 'reasoning' });
-    if (decision.status !== 'selected') return;
-    expect(isChineseHqProvider(getModelMetadataById(decision.modelKey)?.provider ?? '')).toBe(
-      false,
-    );
   });
 
   it('does not send Qwen promotional offerings through ordinary paid routing', () => {

@@ -13,15 +13,6 @@ export function isChineseHqProvider(providerId: string): providerId is ChineseHq
   return (CHINESE_HQ_PROVIDER_IDS as readonly string[]).includes(providerId);
 }
 
-/**
- * The providers automatic routing never chooses for managed cloud traffic. Each is off until a
- * person turns it on by name, and a selection such as Auto names nobody. The agreement an account
- * stores covers only the free models its notice describes, so it does not open Auto either.
- */
-export const AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS: ReadonlySet<string> = new Set(
-  CHINESE_HQ_PROVIDER_IDS,
-);
-
 export const NAMED_PROVIDER_CONSENT_SURFACES = Object.freeze([
   'mobile',
   'web',

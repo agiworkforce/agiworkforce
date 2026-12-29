@@ -147,11 +147,7 @@ import { cancelMobileCloudAgentRun, streamChat } from '../services/streaming';
 import { getRemoteChatDisabledReason } from '../services/remoteChatGate';
 import { localGenerate } from '@agiworkforce/local-llm';
 import { parseDocument } from '../services/docParser';
-import {
-  getModelMetadataById,
-  AGENT_EVENT_SCHEMA_VERSION,
-  listChatModels,
-} from '@agiworkforce/types';
+import { getModelMetadataById, AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
 import { WORK_WITHHELD_DELTA_KEY, WORK_WITHHELD_REASONS } from '@agiworkforce/cloud-contracts';
 import {
   SYNTHETIC_IMAGE_MODEL_ID,
@@ -173,7 +169,7 @@ import {
 } from '../storage/installedModels';
 import type { StreamCallbacks } from '../services/streaming';
 import type { SendMessageOptions } from '../stores/chat/chatExecutionStore';
-import { useChatExecutionStore } from '../stores/chat/chatExecutionStore';
+import { PLAN_NOT_LOADED_MESSAGE, useChatExecutionStore } from '../stores/chat/chatExecutionStore';
 import { useAuthStore } from '../src/features/auth/store';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useLocalSettingsStore } from '../stores/settings/localSettingsStore';
@@ -3146,26 +3142,16 @@ describe('chatStore, streaming state', () => {
       ]);
     });
 
-    it('leaves a Cloud Auto turn to the server and names the model it says answered', async () => {
+    it('resolves a Cloud Auto profile to a concrete admitted model and preserves provenance', async () => {
       seedCloudConversation(AUTO_MODEL_ID);
       useWaitlistStore.setState({ cloudUnlocked: true });
       mockRemoteDisabledReason.mockReturnValue(null);
-      const [firstModel, laterModel] = listChatModels().map((model) => model.id) as [
-        string,
-        string,
-      ];
       let capturedBody: Parameters<typeof streamChat>[0] | null = null;
-      let sentDraft: ReturnType<typeof getState>['messages'][string][number] | undefined;
       mockStreamChat.mockImplementation(
         (body, callbacks) =>
           new Promise<void>((resolve) => {
             capturedBody = body;
-            sentDraft = (getState().messages[CONV_ID] ?? []).find(
-              (row) => row.role === 'assistant',
-            );
-            callbacks.onServedModel?.(firstModel);
             callbacks.onDelta({ content: 'Auto-routed answer' });
-            callbacks.onServedModel?.(laterModel);
             callbacks.onDone();
             resolve();
           }),
@@ -3175,18 +3161,24 @@ describe('chatStore, streaming state', () => {
         await getState().sendMessage(CONV_ID, 'Explain this simply', AUTO_MODEL_ID);
       });
 
-      expect(capturedBody?.model).toBe(AUTO_MODEL_ID);
-      expect(sentDraft?.model).toBe(AUTO_MODEL_ID);
-      expect(sentDraft?.metadata).not.toHaveProperty('resolvedModel');
+      expect(capturedBody?.model).toEqual(expect.any(String));
+      expect(capturedBody?.model).not.toBe(AUTO_MODEL_ID);
       const messages = getState().messages[CONV_ID] ?? [];
       const userMessage = messages.find((message) => message.role === 'user');
       const assistantMessage = messages.find((message) => message.role === 'assistant');
       expect(userMessage?.model).toBe(AUTO_MODEL_ID);
-      expect(userMessage?.metadata).toMatchObject({ requestedModel: AUTO_MODEL_ID });
-      expect(userMessage?.metadata).not.toHaveProperty('resolvedModel');
-      expect(assistantMessage?.model).toBe(laterModel);
+      expect(userMessage?.metadata).toEqual(
+        expect.objectContaining({
+          requestedModel: AUTO_MODEL_ID,
+          resolvedModel: capturedBody?.model,
+        }),
+      );
+      expect(assistantMessage?.model).toBe(capturedBody?.model);
       expect(assistantMessage?.metadata).toEqual(
-        expect.objectContaining({ requestedModel: AUTO_MODEL_ID, resolvedModel: laterModel }),
+        expect.objectContaining({
+          requestedModel: AUTO_MODEL_ID,
+          resolvedModel: capturedBody?.model,
+        }),
       );
     });
 
@@ -3259,11 +3251,11 @@ describe('chatStore, streaming state', () => {
         expect(useChatExecutionStore.getState().planWait).toBeNull();
         expect(mockStreamChat).toHaveBeenCalledTimes(1);
         const sentModel = mockStreamChat.mock.calls[0]?.[0].model;
-        expect(sentModel).toBe(AUTO_MODEL_ID);
+        expect(sentModel).not.toBe(AUTO_MODEL_ID);
         expect(useTierStore.getState().tier).toBe('max');
       });
 
-      it('still goes out when the plan cannot be loaded, since the server routes it', async () => {
+      it('is not sent, and says why, when the plan cannot be loaded', async () => {
         mockApiGet.mockRejectedValueOnce(new Error('plan request timed out'));
 
         let accepted: boolean | undefined;
@@ -3271,10 +3263,10 @@ describe('chatStore, streaming state', () => {
           accepted = await getState().sendMessage(CONV_ID, 'Plan my week', AUTO_MODEL_ID);
         });
 
-        expect(accepted).toBe(true);
-        expect(mockStreamChat.mock.calls[0]?.[0].model).toBe(AUTO_MODEL_ID);
+        expect(accepted).toBe(false);
+        expect(mockStreamChat).not.toHaveBeenCalled();
         expect(useChatExecutionStore.getState().planWait).toBeNull();
-        expect(useChatExecutionStore.getState().error).toBeNull();
+        expect(useChatExecutionStore.getState().error).toBe(PLAN_NOT_LOADED_MESSAGE);
       });
     });
 

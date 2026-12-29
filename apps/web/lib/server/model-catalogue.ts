@@ -41,7 +41,6 @@ import {
 import { freeModelPromotionHasCapacity } from '@/lib/server/free-model-promotion-ledger';
 import { DEFAULT_DATA_REGION, allowedDeveloperJurisdictions } from '@agiworkforce/compliance';
 import {
-  explainRouteAdmission,
   resolveManagedAvailability,
   type AutoRoutingRequest,
   type ModeAvailability,
@@ -289,18 +288,7 @@ function toCatalogueEntry(
   // Health is separate from supply: a route that exists but is degraded still
   // proves the model is configured, so it is reported rather than removed. An
   // event never promotes a model nobody can currently reach.
-  // Judged on the routes this viewer's request may use: a healthy one that routing
-  // always refuses would keep a model on offer that answers nobody.
-  const { managedRequest } = context;
-  const usable = managedRequest
-    ? routes.filter(
-        ({ routeId }) =>
-          explainRouteAdmission(routeId, { ...managedRequest, selection: model.id }).length === 0,
-      )
-    : [];
-  const temporarilyUnavailable =
-    !announced &&
-    (usable.length > 0 ? usable : routes).every((route) => route.status === 'degraded');
+  const temporarilyUnavailable = !announced && routes.every((route) => route.status === 'degraded');
   // The same resolver, on the same request, that the chat request processor
   // asks. A model it would refuse is never offered as selectable, and an upgrade
   // is offered only when the model's plan floor is a plan it would serve.

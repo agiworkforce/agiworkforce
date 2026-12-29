@@ -1,4 +1,3 @@
-import { AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS } from '@agiworkforce/compliance';
 import { useCallback, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import {
@@ -1001,9 +1000,6 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
           subscriptionTier: executionMode === 'byok' ? 'byok' : useTierStore.getState().tier,
           trustMode: routingContext.trustMode,
           runtimeProfileId: routingContext.runtimeProfileId,
-          ...(routingContext.trustMode === 'managed_cloud'
-            ? { excludedProviders: AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS }
-            : {}),
           currentModelKey: previousDecision?.routedModelId,
           previousTaskType: previousDecision?.taskType,
         });

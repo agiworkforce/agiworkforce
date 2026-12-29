@@ -1,4 +1,3 @@
-import { AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS } from '@agiworkforce/compliance';
 import {
   applyConversationContext,
   classifyTaskLocally,
@@ -79,7 +78,6 @@ export function resolveMobileCloudDispatch(
     runtimeProfileId: 'mobile/cloud-chat',
     currentModelKey: request.currentModelKey,
     fallbackToAutoForCapabilityMismatch: true,
-    excludedProviders: AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS,
     ...(request.preferSlots && request.preferSlots.length > 0
       ? { preferSlots: request.preferSlots }
       : {}),
