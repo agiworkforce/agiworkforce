@@ -15,6 +15,7 @@ import {
   creditsFromCents,
   formatCredits,
   getToolDisplayLabel,
+  toolApprovalFieldLabel,
 } from '@agiworkforce/types';
 import { Text } from '@/components/ui/Text';
 import { Button } from '@/components/ui/Button';
@@ -186,7 +187,7 @@ function PendingApprovalCallRows({ call }: { call: PendingApprovalCall }) {
                   color: colors.textMuted,
                 }}
               >
-                {row.key}
+                {toolApprovalFieldLabel(row.key)}
               </Text>
               <Text
                 selectable

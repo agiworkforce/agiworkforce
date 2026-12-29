@@ -96,9 +96,9 @@ describe('CloudRunDetailSheet approval', () => {
     expect(screen.getByText('Waiting for your approval')).toBeTruthy();
     expect(screen.getByText(getToolDisplayLabel(SEND_TOOL).displayName)).toBeTruthy();
     expect(screen.queryByText(SEND_TOOL)).toBeNull();
-    expect(screen.getByText('to')).toBeTruthy();
+    expect(screen.getByText('To')).toBeTruthy();
     expect(screen.getByText('ana@example.com')).toBeTruthy();
-    expect(screen.getByText('subject')).toBeTruthy();
+    expect(screen.getByText('Subject')).toBeTruthy();
     expect(screen.getByText('Quarterly numbers')).toBeTruthy();
     expect(screen.queryByText(RUN.pendingApproval!.toolCalls[0]!.argsPreview)).toBeNull();
 
