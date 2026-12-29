@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs the product on one Linux machine, as root. `live.sh` on the Mac calls it; you never need to.
 #
-#   agi-host install              tools, firewall, updates, secrets and the nightly backup
+#   agi-host install [mac]        tools, firewall, updates, secrets and the nightly backup
 #   agi-host settings             the file from live.env, on standard input
 #   agi-host new-key              a key pair for backups, printed once and kept nowhere here
 #   agi-host key-recipient        the public half of the backup key on standard input
@@ -519,11 +519,13 @@ APT
   [ -f "$ETC/locked" ] || ufw allow 22/tcp >/dev/null
   ufw --force enable >/dev/null
   say "This machine is ready: $(machine_memory) MB of memory, $(df -Ph / | awk 'NR == 2 { print $4 }') of free disk."
-  say_disk_encryption
+  say_disk_encryption "${1:-}"
 }
 
-say_disk_encryption() {
-  if lsblk -rno TYPE 2>/dev/null | grep -x crypt > /dev/null; then
+say_disk_encryption() { # `mac` for a virtual machine whose disk is a file on the Mac's own
+  if [ "${1:-}" = mac ]; then
+    say "Disk: encrypted by the Mac, with FileVault."
+  elif lsblk -rno TYPE 2>/dev/null | grep -x crypt > /dev/null; then
     say "Disk: encrypted by this machine."
   else
     say "Disk: not encrypted by this machine. Ask the provider whether it encrypts the disk below it."
@@ -1317,7 +1319,7 @@ main() {
     *) if [ -d "$VAR" ]; then record "$command" "$@"; fi ;;
   esac
   case "$command" in
-    install) install_machine ;;
+    install) install_machine "$@" ;;
     settings) save_settings ;;
     new-key)
       secret=$(age-keygen 2>/dev/null | grep '^AGE-SECRET-KEY-1')
