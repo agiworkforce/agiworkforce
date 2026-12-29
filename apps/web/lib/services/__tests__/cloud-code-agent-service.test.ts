@@ -22,6 +22,16 @@ vi.mock('@/lib/feature-flags/capability-gate', () => ({
   assertCapabilityAvailable: switchMocks.assertCapabilityAvailable,
   readKillSwitchGate: vi.fn(),
 }));
+const accessMocks = vi.hoisted(() => ({
+  evaluateManagedComputeAccess: vi.fn(),
+  resolveEntitlementBundle: vi.fn(),
+}));
+vi.mock('@/lib/services/managed-compute-access', () => ({
+  evaluateManagedComputeAccess: accessMocks.evaluateManagedComputeAccess,
+}));
+vi.mock('@/lib/services/entitlement-resolution', () => ({
+  resolveEntitlementBundle: accessMocks.resolveEntitlementBundle,
+}));
 vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/e2b/runtime', () => ({
   revokeE2BSessionCredentials: vi.fn(async () => undefined),
@@ -208,6 +218,8 @@ beforeEach(() => {
   vi.mocked(markManagedUsageProviderStarted).mockResolvedValue(undefined as never);
   vi.mocked(finalizeManagedUsageRequest).mockResolvedValue({} as never);
   switchMocks.assertCapabilityAvailable.mockResolvedValue(undefined);
+  accessMocks.resolveEntitlementBundle.mockResolvedValue({ plan: 'max', subscription: null });
+  accessMocks.evaluateManagedComputeAccess.mockResolvedValue({ allowed: true });
 });
 
 describe('Cloud Code and the operator switch for cloud execution (S-F57)', () => {
@@ -540,6 +552,64 @@ describe('a Cloud Code turn that ends early settles what it had spent', () => {
     expect(settled?.outcome).toBe('completed');
     expect(settled?.actualCostCents).toBeGreaterThan(FLAT_RESERVATION_CENTS);
     expect(settled?.absorbedProviderCostMicrousd).toBeUndefined();
+  });
+
+  const WITHDRAWN = {
+    allowed: false,
+    code: 'managed_compute_disabled',
+    reason: 'Your workspace administrator has turned off AGI-managed cloud compute.',
+  };
+
+  it('ends a running turn once the workspace withdraws managed compute, and pays its steps', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      loopStopsAfterSpending(() => {
+        accessMocks.evaluateManagedComputeAccess.mockResolvedValue(WITHDRAWN);
+        vi.setSystemTime(Date.now() + 30_000);
+      });
+
+      await expect(startTurn(trackedDb())).rejects.toThrow(WITHDRAWN.reason);
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(vi.mocked(reserveManagedUsageProviderStep)).toHaveBeenCalledTimes(1);
+    expect(lastSettlement()?.outcome).toBe('completed');
+    expect(accessMocks.evaluateManagedComputeAccess).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.any(String),
+      null,
+      'automation',
+      expect.objectContaining({ originRules: 'skip' }),
+      'code',
+    );
+  });
+
+  it('makes no model call when access was withdrawn before the first step', async () => {
+    accessMocks.evaluateManagedComputeAccess.mockResolvedValue(WITHDRAWN);
+    loopStopsAfterSpending(() => undefined);
+
+    await expect(startTurn(trackedDb())).rejects.toThrow(WITHDRAWN.reason);
+
+    expect(vi.mocked(reserveManagedUsageProviderStep)).not.toHaveBeenCalled();
+    expect(lastSettlement()).toMatchObject({ outcome: 'failed', actualCostCents: 0 });
+  });
+
+  it('ends the turn when the access rules cannot be read', async () => {
+    accessMocks.resolveEntitlementBundle.mockRejectedValue(new Error('database unavailable'));
+    loopStopsAfterSpending(() => undefined);
+
+    await expect(startTurn(trackedDb())).rejects.toThrow('database unavailable');
+
+    expect(vi.mocked(reserveManagedUsageProviderStep)).not.toHaveBeenCalled();
+  });
+
+  it('asks once for steps that follow each other quickly', async () => {
+    loopStopsAfterSpending(() => undefined);
+
+    await expect(startTurn(trackedDb())).rejects.toThrow('unreachable');
+
+    expect(accessMocks.evaluateManagedComputeAccess).toHaveBeenCalledTimes(1);
   });
 
   it('charges nothing when the limit refused the first step', async () => {

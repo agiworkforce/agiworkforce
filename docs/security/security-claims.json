@@ -3250,7 +3250,7 @@
       "id": "cloud-computer-steps-skip-trifecta",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "The other screen steps skip the trifecta: a screenshot is both untrusted and private, so it would escalate every click after the first capture.",
+      "sentence": "Clicks, drags, scrolls and named keys skip the trifecta: a screenshot is both untrusted and private, so it would escalate every click after the first capture.",
       "implementation": ["apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts"],
       "proof": [
         {
@@ -3261,7 +3261,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
-          "name": "does not escalate a screen step to the trifecta after untrusted and private content"
+          "name": "does not escalate a step that enters no text after untrusted and private content"
         },
         {
           "kind": "test",
@@ -3546,7 +3546,7 @@
       "id": "cloud-computer-page-reading-replaces-trifecta",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "For them the page reading asks before submissions, sends, payments and account changes instead; it does not stop text typed into a page from carrying data out.",
+      "sentence": "For them only the page reading asks, before submissions, sends, payments and account changes.",
       "implementation": ["apps/web/lib/device-steps/cloud-host-safety.ts"],
       "proof": [
         {
@@ -3976,6 +3976,28 @@
           "kind": "test",
           "file": "apps/web/__tests__/security/artifact-frame-isolation.test.ts",
           "name": "mounts an HTML artifact in a frame sandboxed without allow-same-origin"
+        }
+      ]
+    },
+    {
+      "id": "artifact-child-windows-start-guarded",
+      "section": "1.6a Artifact preview frame",
+      "kind": "prose",
+      "sentence": "A window the artifact makes inside itself starts with the same guard, or is removed when it cannot.",
+      "implementation": [
+        "packages/contracts/types/src/artifact-csp.ts#ARTIFACT_WEBRTC_GUARD_SOURCE",
+        "infrastructure/sandbox/index.html#ARTIFACT_WEBRTC_GUARD_SOURCE"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/__tests__/security/artifact-frame-isolation.test.ts",
+          "name": "starts every srcdoc child with the guard, however it got there"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/__tests__/security/artifact-frame-isolation.test.ts",
+          "name": "removes a child at a script address and leaves an empty one alone"
         }
       ]
     },
@@ -5047,9 +5069,10 @@
       "id": "cloud-computer-navigation-hurdle",
       "section": "1.1e Cloud computer safety plane",
       "kind": "prose",
-      "sentence": "The address the agent opens asks once outside content and a private source are both in the run and the site is one nobody showed (section 1.1); that is a hurdle, not a closure, because a site the person named or approved stays unasked; a search result opens only at its exact address.",
+      "sentence": "Opening an address and entering text ask only when outside content and a private source are both in the run and the site is one nobody showed, once per site (section 1.1).",
       "implementation": [
-        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#navigationLeavesClearedSites"
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#navigationLeavesClearedSites",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#textLeavesClearedSites"
       ],
       "proof": [
         {
@@ -5061,6 +5084,11 @@
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
           "name": "opens a search-result link only at its exact address, never the rest of its site (S-F62)"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before typing into a site the person never named, under every policy"
         }
       ]
     },
@@ -5182,6 +5210,14 @@
         "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts#priorToolCallNames"
       ],
       "reason": "a published limit: provider-run server tools leave no tool_calls in the transcript, so no test can show a record that does not exist"
+    },
+    {
+      "id": "artifact-link-hints-not-covered",
+      "section": "1.6a Artifact preview frame",
+      "kind": "prose",
+      "sentence": "Link hints that artifact script creates itself are not covered (WEB-ARTIFACT-WEBRTC-DNS-EGRESS-01).",
+      "implementation": ["infrastructure/sandbox/index.html"],
+      "reason": "a published limit: the artifact policy has no directive for link hints, so there is no refusal a test could show"
     }
   ],
   "narrative": [

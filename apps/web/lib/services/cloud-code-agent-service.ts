@@ -49,6 +49,8 @@ import {
   reserveManagedUsageRequest,
   type ManagedUsageRequestReservation,
 } from './managed-usage-request-service';
+import { resolveEntitlementBundle } from './entitlement-resolution';
+import { evaluateManagedComputeAccess } from './managed-compute-access';
 import { selectHarnessRunner } from '@/lib/e2b/harnesses';
 import { resolveHarnessModel } from '@/lib/e2b/harnesses/model';
 import { createCloudCodeToolRunner } from './cloud-code-agent-runner';
@@ -320,6 +322,36 @@ async function cloudExecutionRefusal(subject: FlagSubject): Promise<string | nul
   } catch (error) {
     return isAppError(error) ? error.message : `${CLOUD_EXECUTION_LABEL} is unavailable right now.`;
   }
+}
+
+/** How long a running turn trusts its last allowed answer, as the provider proxy does. */
+const ACCESS_RECHECK_INTERVAL_MS = 30_000;
+
+/** Managed work was withdrawn from the workspace or the account while a turn ran. */
+class CloudCodeAccessWithdrawnError extends CloudCodeUnavailableError {}
+
+/**
+ * Asks again, before a model call, whether this owner may still use managed
+ * compute for Code, so a workspace that turns it off, a billing hold or a spend
+ * limit ends the turn instead of waiting for the next one. The place the
+ * request came from was judged when the turn started, so it is not asked again.
+ */
+function managedAccessGuard(db: DatabaseAdapter, owner: CloudCodeOwner): () => Promise<void> {
+  let allowedAt: number | null = null;
+  return async () => {
+    if (allowedAt !== null && Date.now() - allowedAt < ACCESS_RECHECK_INTERVAL_MS) return;
+    const { subscription } = await resolveEntitlementBundle(db, owner.userId);
+    const decision = await evaluateManagedComputeAccess(
+      db,
+      owner.userId,
+      subscription,
+      'automation',
+      { organizationId: owner.organizationId, originRules: 'skip' },
+      'code',
+    );
+    if (!decision.allowed) throw new CloudCodeAccessWithdrawnError(decision.reason);
+    allowedAt = Date.now();
+  };
 }
 
 /**
@@ -960,6 +992,7 @@ async function runClaimedAgentTurn(
   const harness = resumingOwnLoop ? null : selectHarnessRunner(session.runtimeId);
 
   const steps: CloudCodeAgentStep[] = [];
+  const requireManagedAccess = managedAccessGuard(db, owner);
 
   // The loop adds each provider call to this one object, so a throw that loses
   // the loop's result does not lose what the turn had spent.
@@ -1091,6 +1124,7 @@ async function runClaimedAgentTurn(
         ),
         onStepCommitted: async (step: number, usage: CloudCodeTurnUsage) => {
           observedUsage = usage;
+          await requireManagedAccess();
           await reserveManagedUsageProviderStep({
             reservation,
             operationKey: `provider:${step + 1}`,
@@ -1147,12 +1181,13 @@ async function runClaimedAgentTurn(
         turnId,
         sessionId,
       });
-      // A limit reached between two steps leaves the finished ones in the
-      // workspace, so they are paid. Refunding them would put the limit back
+      // A limit reached or access withdrawn between two steps leaves the
+      // finished ones in the workspace, so they are paid. Refunding them would put the limit back
       // where it was and let the same turn run again for nothing.
       await settleReservationQuietly(
         reservation,
-        isUsageLimitRefusal(error) && reportsSpend(observedUsage)
+        (isUsageLimitRefusal(error) || error instanceof CloudCodeAccessWithdrawnError) &&
+          reportsSpend(observedUsage)
           ? {
               outcome: 'completed',
               actualCostCents: settledTurnCostCents(provider, model, observedUsage),

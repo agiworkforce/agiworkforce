@@ -174,8 +174,8 @@ site for the rest of the run, and the executor checks the page again before it
 types. A site the person named or approved stays unasked; a search result opens
 only at its exact address; `www.` is ignored. Clicks, drags, scrolls and named
 keys skip the trifecta: a screenshot is both untrusted and private, so it would
-escalate every click after the first capture. For them the page reading asks
-before submissions, sends, payments and account changes instead.
+escalate every click after the first capture. For them only the page reading
+asks, before submissions, sends, payments and account changes.
 
 `approvalMode` comes from `classifyToolLoopInputs` in `tool-loop-routing.ts`. It
 is `manual` when the turn offers an MCP or connector tool, and also whenever any
@@ -572,8 +572,8 @@ sign-in name field on the origin the person was shown. The value travels in the 
 to a root-only file in the home, is typed by root and deleted, and is never put in a command
 line, a log, the database or the conversation.
 
-**Limits.** Opening an address and entering text ask once per site when outside content and a
-private source are both in the run and the site is one nobody showed (section 1.1). That is a
+**Limits.** Opening an address and entering text ask only when outside content and a private
+source are both in the run and the site is one nobody showed, once per site (section 1.1). That is a
 hurdle, not a closure: a site the person named or approved stays unasked, and a click or a drag
 is judged by what the page says it does. The
 page writes the DOM the probe reads, so the classes hold for honest pages and are a hurdle for
@@ -768,14 +768,17 @@ the account rows and tokens they had stored.
   and a cap change clears it on the instance that made the change. A refused
   decision is never cached.
 - **A Code turn on the server's own loop answers to a revocation at its next
-  turn.** A session with no coding harness, including the coding tasks a
+  model call.** A session with no coding harness, including the coding tasks a
   GitHub mention starts, calls the model from the server rather than through
   the proxy. Between steps that loop re-reads the operator switches and
   reserves the plan's usage, and it asks `evaluateManagedComputeAccess` again
-  at the next turn or, for a GitHub task, before it commits or pushes. So
-  turning Code or managed compute off, a billing hold or a spend limit can let
-  such a turn keep calling the model for up to `CLOUD_CODE_AGENT_TURN_BUDGET_MS`
-  (`apps/web/lib/services/cloud-code-turn-budget.ts`, 740 s).
+  before a model call once its last allowed answer is 30 s old
+  (`managedAccessGuard` in `apps/web/lib/services/cloud-code-agent-service.ts`);
+  a GitHub task also asks before it commits or pushes. Turning Code or managed
+  compute off, a billing hold or a spend limit therefore ends such a turn
+  before its next model call after that interval, with its finished work kept.
+  A call already running ends first, and a spend limit can take the same extra
+  60 s as above.
 - **Code work a GitHub event starts answers to the same gate.** A coding task
   from an `@agi-workforce` mention and an automatic or requested pull request
   review both pass `authorizeGitHubCodeWork`
