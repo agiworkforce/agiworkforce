@@ -19,6 +19,7 @@ import {
   isWaitlistSource,
   type WaitlistSource,
 } from './consent-purposes';
+import { RELEASED_SURFACES, SURFACE_NAMES } from './surface-status';
 
 describe('enterprise waitlist consent purpose', () => {
   it('preserves the historical purpose id while describing current Enterprise availability', () => {
@@ -73,7 +74,8 @@ describe('the purposes people have already agreed to', () => {
     ]);
   });
 
-  // The first dropped "SSO,", which was never live, with the India notice of 2026-12-25.
+  // The first dropped "SSO,", which was never live, and the second the names of extensions that
+  // are released, with the India notice of 2026-12-25.
   it('keeps the wording of the three waitlist purposes exactly as it was published', () => {
     expect(findConsentPurpose('enterprise_waitlist')).toEqual({
       id: 'enterprise_waitlist',
@@ -86,7 +88,7 @@ describe('the purposes people have already agreed to', () => {
       id: 'platform_availability_waitlist',
       label: 'Store my email address so we can tell you when this platform ships.',
       description:
-        'Your address is stored so we can email you once Mobile, the Chrome extension or the VS Code extension has a verified installer to download. It is used for that and nothing else, and is unrelated to the Enterprise contract-access contact list.',
+        'Your address is stored so we can email you once an app that is not out yet has a verified installer to download. It is used for that and nothing else, and is unrelated to the Enterprise contract-access contact list.',
       necessaryForRequest: true,
     });
     expect(findConsentPurpose('product_updates')).toEqual({
@@ -96,6 +98,14 @@ describe('the purposes people have already agreed to', () => {
         'Occasional email about new releases and capabilities, sent by a person rather than an automated system. Separate from the early-access list, so you can withdraw it without leaving that list.',
       necessaryForRequest: false,
     });
+  });
+
+  it('names no app the site already offers as still waiting for an installer', () => {
+    const { label, description } = findConsentPurpose('platform_availability_waitlist')!;
+    for (const surface of RELEASED_SURFACES) {
+      if (surface === 'web') continue;
+      expect(`${label} ${description}`).not.toContain(SURFACE_NAMES[surface]);
+    }
   });
 
   it('asks the waitlist forms for the same purposes as before, never the account one', () => {
