@@ -27,6 +27,8 @@ export interface MobileCloudDispatchRequest {
    * reply says where image generation starts. The server routes it the same way.
    */
   pictureRequestAsChat?: boolean;
+  /** Route the message as plain chat whatever it asks for, to size a turn the server will route. */
+  asPlainChat?: boolean;
 }
 
 export type MobileCloudDispatchDecision =
@@ -70,6 +72,8 @@ export function resolveMobileCloudDispatch(
   if (request.pictureRequestAsChat && classifier.type === 'image_generation') {
     classifier = { ...classifier, type: 'general' };
   }
+
+  if (request.asPlainChat) classifier = { ...classifier, type: 'general' };
 
   const route = resolveAutoRoute({
     selection: request.selection,

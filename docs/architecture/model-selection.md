@@ -263,7 +263,8 @@ does not cover it. Handler: `apps/web/lib/server/free-quota-turn.ts`. **code** u
   handle this request" (`autoRouteReceipt` in
   `apps/mobile/src/features/chat/components/MessageBubble.tsx`;
   `packages/contracts/types/src/auto-route-explanation.ts`). For Auto it sends Auto, so the server
-  chooses and can move to another model; the phone's own answer only sizes the turn's options
+  chooses and can move to another model; the phone's own answer only sizes the turn's options,
+  and finding none does not stop the turn, except a picture, which goes to the media path
   (`isAutoSelection` in `chatExecutionStore.ts`). **code**
 - Switching provider inside a chat below Max asks for a new chat (`guardProviderSwitch` in
   `apps/mobile/src/features/model-picker/tierGuard.ts`). **code**

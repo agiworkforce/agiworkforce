@@ -2571,7 +2571,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       } else {
         const planTier = useTierStore.getState().tier;
         const planKnown = cloudPlanKnown();
-        const route = resolveMobileCloudDispatch({
+        const dispatchRequest = {
           ...routedTurn,
           subscriptionTier: planTier,
           pictureRequestAsChat:
@@ -2580,7 +2580,8 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
             conversation?.model && !isAutoModeModelId(conversation.model)
               ? conversation.model
               : undefined,
-        });
+        };
+        const route = resolveMobileCloudDispatch(dispatchRequest);
 
         // Whether a picture request is a chat turn or an image job depends on the
         // plan, so with the plan unknown it waits for a retry.
@@ -2592,18 +2593,15 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           });
           return false;
         }
-        if (route.status === 'unavailable') {
+        if (route.status === 'unavailable' && !isAutoSelection) {
           set({
-            error:
-              isAutoSelection && !planKnown
-                ? PLAN_NOT_LOADED_MESSAGE
-                : describeUnavailableAutoRoute(route),
+            error: describeUnavailableAutoRoute(route),
             paywallError: null,
             ...streamingFlags(),
           });
           return false;
         }
-        if (route.dispatch !== 'chat') {
+        if (route.status === 'selected' && route.dispatch !== 'chat') {
           set({
             error: 'This request requires the AGI Cloud media workflow.',
             paywallError: null,
@@ -2612,9 +2610,14 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           return false;
         }
         // For Auto this is only what the plan and the task suggest, which sizes the
-        // turn's options; the server chooses, and can move on when a model is down.
-        executionModel = route.modelKey;
-        if (!isAutoSelection) routingReason = route.reason;
+        // turn's options; the server chooses, and can move on when a model is down. It
+        // also has routes this app has not, so finding none here never stops the turn.
+        const sizedBy =
+          route.status === 'selected'
+            ? route
+            : resolveMobileCloudDispatch({ ...dispatchRequest, asPlainChat: true });
+        if (sizedBy.status === 'selected') executionModel = sizedBy.modelKey;
+        if (!isAutoSelection && route.status === 'selected') routingReason = route.reason;
       }
       const imageRefusal = imageLimitRefusal(executionModel, attachments);
       if (imageRefusal) {
