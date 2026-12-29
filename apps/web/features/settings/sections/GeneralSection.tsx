@@ -28,6 +28,7 @@ import { useThinkingStore, type EffortLevel } from '@shared/stores/thinking-stor
 import { APP_NAV_DESTINATIONS } from '@shared/components/layout/app-nav-items';
 import { useTranslation } from '@agiworkforce/ui/i18n';
 import { isModelAllowedForTier } from '@shared/config/llm';
+import { AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS } from '@agiworkforce/compliance';
 import { listAutoModelKeys } from '@agiworkforce/routing';
 import { useSettingsStore, type FollowUpBehavior } from '@shared/stores/web-settings-store';
 import { CustomCommandsSettings } from '@/features/settings/components/CustomCommandsSettings';
@@ -500,6 +501,7 @@ function autoEffortFor(
     selection,
     subscriptionTier: tier,
     runtimeProfileId: 'web/cloud-chat',
+    excludedProviders: AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS,
   });
   const ladder = getEffortLadderAcross(modelIds, tier);
   const sent = getEffortsSentAcross(modelIds, picked, tier);

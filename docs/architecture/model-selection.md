@@ -258,15 +258,19 @@ does not cover it. Handler: `apps/web/lib/server/free-quota-turn.ts`. **code** u
   (`isFreeQuotaChat` in the same file; `apps/mobile/services/streaming.ts`). **code**
 - For any other Cloud turn the phone runs `resolveAutoRoute` itself with
   `fallbackToAutoForCapabilityMismatch: true` (`resolveMobileCloudDispatch` in
-  `apps/mobile/src/features/chat/utils/cloudDispatchRouting.ts`) and sends the model it chose, for
-  Auto too (`executionModel` in `chatExecutionStore.ts`). The receipt says "Auto chose" with the
-  reason, including "the model you picked cannot handle this request" (`autoRouteReceipt` in
+  `apps/mobile/src/features/chat/utils/cloudDispatchRouting.ts`). For a named model it sends the
+  model that came out; the receipt then gives the reason, including "the model you picked cannot
+  handle this request" (`autoRouteReceipt` in
   `apps/mobile/src/features/chat/components/MessageBubble.tsx`;
-  `packages/contracts/types/src/auto-route-explanation.ts`). **code**
+  `packages/contracts/types/src/auto-route-explanation.ts`). For Auto it sends Auto, so the server
+  chooses and can move to another model; the phone's own answer only sizes the turn's options
+  (`isAutoSelection` in `chatExecutionStore.ts`). **code**
 - Switching provider inside a chat below Max asks for a new chat (`guardProviderSwitch` in
   `apps/mobile/src/features/model-picker/tierGuard.ts`). **code**
-- Mobile reads the served model only together with a fallback-reason header; with no fallback
-  reason it reads nothing (`readModelSubstitution` in
+- On Auto the reply takes the name of the model the server says is answering, from the
+  resolved-model header and again when a later step changes it (`onServedModel` in
+  `apps/mobile/services/streaming.ts`). For a named model the phone reads it only together with a
+  fallback reason (`readModelSubstitution` in
   `apps/mobile/src/features/chat/utils/fallbackNotice.ts`). **code**
 - **Not traced:** how the conversation's model is saved, context limits, memory, tools, the Free
   stop display and logs (**unknown**).
