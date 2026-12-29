@@ -1,3 +1,4 @@
+type ObjectBackupQueueModule = typeof import('@/lib/server/object-backup-queue');
 type OriginalObjectStorageModule = typeof import('@/lib/server/object-storage');
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -22,7 +23,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/cron-auth', () => ({ verifyCronRequest: mocks.verifyCronRequest }));
-vi.mock('@/lib/server/object-backup-queue', () => ({
+vi.mock('@/lib/server/object-backup-queue', async (importOriginal) => ({
+  ...(await importOriginal<ObjectBackupQueueModule>()),
   queueFilesStoredBefore: mocks.queueFilesStoredBefore,
   dueObjectBackups: mocks.dueObjectBackups,
   settleObjectBackup: mocks.settleObjectBackup,

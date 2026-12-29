@@ -202,10 +202,11 @@ create table if not exists public.object_backup_queue (
   source text not null check (source in ('media', 'project-knowledge')),
   object_reference text not null check (char_length(object_reference) between 1 and 4096),
   revision bigint not null default nextval('public.object_backup_queue_revision_seq'),
-  queued_at timestamptz not null default now(),
   next_attempt_at timestamptz not null default now(),
   attempts integer not null default 0 check (attempts >= 0),
   last_outcome text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
   primary key (source, object_reference)
 );
 
@@ -215,8 +216,20 @@ create index if not exists idx_object_backup_queue_due
 create table if not exists public.object_backup_backfills (
   source text primary key check (source in ('media', 'project-knowledge')),
   after_id uuid not null default '00000000-0000-0000-0000-000000000000',
-  finished_at timestamptz
+  finished_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
+
+drop trigger if exists set_object_backup_queue_updated_at on public.object_backup_queue;
+create trigger set_object_backup_queue_updated_at
+  before update on public.object_backup_queue
+  for each row execute function public.set_row_updated_at();
+
+drop trigger if exists set_object_backup_backfills_updated_at on public.object_backup_backfills;
+create trigger set_object_backup_backfills_updated_at
+  before update on public.object_backup_backfills
+  for each row execute function public.set_row_updated_at();
 
 insert into public.object_backup_backfills (source)
 values ('media'), ('project-knowledge')

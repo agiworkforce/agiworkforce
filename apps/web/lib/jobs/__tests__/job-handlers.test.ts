@@ -3,6 +3,7 @@ type OriginalProjectKnowledgeObjectStorageModule =
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { JOB_KINDS } from '../job-queues';
+type ObjectStorageModule = typeof import('@/lib/server/object-storage');
 type ScanModule0 = typeof import('@/lib/device-steps/device-registry');
 type ScanModule1 = typeof import('../job-service');
 type ScheduleNotificationModule = typeof import('@/lib/services/schedule-notification-service');
@@ -61,7 +62,8 @@ vi.mock('@/lib/server/scheduled-account-erasure', () => ({
   eraseScheduledAccount: mocks.eraseScheduledAccount,
   reEraseTombstonedAccount: mocks.reEraseTombstonedAccount,
 }));
-vi.mock('@/lib/server/object-storage', () => ({
+vi.mock('@/lib/server/object-storage', async (importOriginal) => ({
+  ...(await importOriginal<ObjectStorageModule>()),
   deletePrivateObject: mocks.deletePrivateObject,
 }));
 vi.mock('@/lib/server/project-knowledge-object-storage', async (importOriginal) => ({

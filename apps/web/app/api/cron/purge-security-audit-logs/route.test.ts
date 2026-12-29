@@ -3,6 +3,10 @@ import { join } from 'node:path';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+type CronAuthModule = typeof import('@/lib/server/cron-auth');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+type SecurityLogRetentionModule = typeof import('@/lib/server/security-log-retention');
+
 const mocks = vi.hoisted(() => ({
   verifyCronRequest: vi.fn(() => true),
   purgeExpiredSecurityAuditLogs: vi.fn(),
@@ -13,9 +17,16 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/server/cron-auth', () => ({ verifyCronRequest: mocks.verifyCronRequest }));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => ({ query: mocks.query }) }));
-vi.mock('@/lib/server/security-log-retention', () => ({
+vi.mock('@/lib/server/cron-auth', async (importOriginal) => ({
+  ...(await importOriginal<CronAuthModule>()),
+  verifyCronRequest: mocks.verifyCronRequest,
+}));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: () => ({ query: mocks.query }),
+}));
+vi.mock('@/lib/server/security-log-retention', async (importOriginal) => ({
+  ...(await importOriginal<SecurityLogRetentionModule>()),
   purgeExpiredSecurityAuditLogs: mocks.purgeExpiredSecurityAuditLogs,
 }));
 
