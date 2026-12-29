@@ -410,4 +410,36 @@ describe('revokeInBatches absence classification', () => {
     });
     expect(identity.revokeSession).toHaveBeenCalledTimes(1);
   });
+
+  it('counts a refused session as gone when the whole list read afterwards no longer holds it', async () => {
+    const identity = operations([]);
+    identity.listUserSessions
+      .mockResolvedValueOnce({
+        sessions: [session('sess_ended'), session('sess_stuck')],
+        totalCount: 2,
+      })
+      .mockResolvedValue({ sessions: [session('sess_stuck')], totalCount: 1 });
+    identity.revokeSession.mockRejectedValue(new IdentityRequestRejectedError('Bad', 'invalid'));
+
+    await expect(
+      revokeEveryOtherSession(identity, 'account', null, 'native-subject'),
+    ).resolves.toMatchObject({
+      ended: [],
+      alreadyGone: ['sess_ended'],
+      failed: ['sess_stuck'],
+      incomplete: true,
+    });
+  });
+
+  it('keeps a refused session as failed when the list read afterwards is not whole', async () => {
+    const identity = operations([]);
+    identity.listUserSessions
+      .mockResolvedValueOnce({ sessions: [session('sess_unknown')], totalCount: 1 })
+      .mockResolvedValue({ sessions: [], totalCount: 4 });
+    identity.revokeSession.mockRejectedValue(new IdentityRequestRejectedError('Bad', 'invalid'));
+
+    await expect(
+      revokeEveryOtherSession(identity, 'account', null, 'native-subject'),
+    ).resolves.toMatchObject({ alreadyGone: [], failed: ['sess_unknown'], incomplete: true });
+  });
 });

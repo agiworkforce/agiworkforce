@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
+import type { IdentityProvider } from '@agiworkforce/identity';
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
@@ -17,6 +18,31 @@ import { isAlreadyGone } from '@/lib/server/session-revocation';
 import { SESSION_STATUS_ACTIVE } from '@/lib/server/session-status';
 
 const PROVIDER_SESSION_ID = /^sess_[A-Za-z0-9]+$/;
+
+/**
+ * Ends a session and says whether this request did it. A refusal does not say whether the session
+ * still runs, so it is read again: one that ended meanwhile is what the person asked for.
+ */
+async function endSession(
+  identity: IdentityProvider,
+  sessionId: string,
+  userId: string,
+): Promise<boolean> {
+  try {
+    await identity.revokeSession(sessionId);
+    return true;
+  } catch (error) {
+    const isActive = await identity.getSession(sessionId).then(
+      (session) => session?.status === SESSION_STATUS_ACTIVE,
+      (readError: unknown) => !isAlreadyGone(readError),
+    );
+    if (!isActive) return false;
+    logger.warn({ error, userId }, 'Account session could not be revoked');
+    throw createError
+      .serviceUnavailable('This session could not be signed out just now. Try again in a moment.')
+      .asUserSafe();
+  }
+}
 
 async function handleRevoke(
   request: NextRequest,
@@ -50,9 +76,8 @@ async function handleRevoke(
     throw createError.notFound('Session not found');
   }
 
-  if (target.status === SESSION_STATUS_ACTIVE) {
-    await identity.revokeSession(target.id);
-  }
+  const wasRevoked =
+    target.status === SESSION_STATUS_ACTIVE && (await endSession(identity, target.id, userId));
   await revokeSessionMobileIntentTokens(getNeonDb(), userId, target.id);
   await revokeSignedOutPushDelivery(db, {
     userId,
@@ -71,13 +96,12 @@ async function handleRevoke(
     subjectRef: target.id,
     detail: {
       isCurrent,
-      status: target.status === SESSION_STATUS_ACTIVE ? 'revoked' : 'already_inactive',
+      status: wasRevoked ? 'revoked' : 'already_inactive',
     },
   });
 
   return NextResponse.json({
-    message:
-      target.status === SESSION_STATUS_ACTIVE ? 'Session revoked' : 'Session was already inactive',
+    message: wasRevoked ? 'Session revoked' : 'Session was already inactive',
     isCurrent,
   });
 }
