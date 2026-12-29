@@ -50,7 +50,11 @@ import {
   type ManagedUsageRequestReservation,
 } from './managed-usage-request-service';
 import { resolveEntitlementBundle } from './entitlement-resolution';
-import { evaluateManagedComputeAccess } from './managed-compute-access';
+import {
+  evaluateManagedComputeAccess,
+  type ManagedComputeAccessDecision,
+} from './managed-compute-access';
+import { managedComputeAccessRefusalStatus } from './managed-compute-refusal-status';
 import { selectHarnessRunner } from '@/lib/e2b/harnesses';
 import { resolveHarnessModel } from '@/lib/e2b/harnesses/model';
 import { createCloudCodeToolRunner } from './cloud-code-agent-runner';
@@ -326,29 +330,52 @@ async function cloudExecutionRefusal(subject: FlagSubject): Promise<string | nul
 
 /** How long a running turn trusts its last allowed answer, as the provider proxy does. */
 const ACCESS_RECHECK_INTERVAL_MS = 30_000;
+const ACCESS_REREAD_WAIT_MS = 500;
+const ACCESS_UNREADABLE_STATUS = 503;
 
 /** Managed work was withdrawn from the workspace or the account while a turn ran. */
 class CloudCodeAccessWithdrawnError extends CloudCodeUnavailableError {}
 
+async function readManagedAccess(
+  db: DatabaseAdapter,
+  owner: CloudCodeOwner,
+): Promise<ManagedComputeAccessDecision> {
+  const { subscription } = await resolveEntitlementBundle(db, owner.userId);
+  return evaluateManagedComputeAccess(
+    db,
+    owner.userId,
+    subscription,
+    'automation',
+    { organizationId: owner.organizationId, originRules: 'skip' },
+    'code',
+  );
+}
+
 /**
- * Asks again, before a model call, whether this owner may still use managed
- * compute for Code, so a workspace that turns it off, a billing hold or a spend
- * limit ends the turn instead of waiting for the next one. The place the
- * request came from was judged when the turn started, so it is not asked again.
+ * Asks again, before a model call and before each call that reaches the
+ * workspace, whether this owner may still use managed compute for Code, so a
+ * workspace that turns it off, a billing hold or a spend limit ends the turn
+ * instead of waiting for the next one. One read that fails is no answer, so it
+ * is read once more after a moment; a second failure ends the turn. The place
+ * the request came from was judged when the turn started, so it is not asked
+ * again.
  */
 function managedAccessGuard(db: DatabaseAdapter, owner: CloudCodeOwner): () => Promise<void> {
   let allowedAt: number | null = null;
   return async () => {
     if (allowedAt !== null && Date.now() - allowedAt < ACCESS_RECHECK_INTERVAL_MS) return;
-    const { subscription } = await resolveEntitlementBundle(db, owner.userId);
-    const decision = await evaluateManagedComputeAccess(
-      db,
-      owner.userId,
-      subscription,
-      'automation',
-      { organizationId: owner.organizationId, originRules: 'skip' },
-      'code',
-    );
+    let decision = await readManagedAccess(db, owner).catch((error: unknown) => {
+      logger.warn({ error, userId: owner.userId }, 'Code access could not be read; reading again');
+      return null;
+    });
+    if (
+      !decision ||
+      (!decision.allowed &&
+        managedComputeAccessRefusalStatus(decision) === ACCESS_UNREADABLE_STATUS)
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, ACCESS_REREAD_WAIT_MS));
+      decision = await readManagedAccess(db, owner);
+    }
     if (!decision.allowed) throw new CloudCodeAccessWithdrawnError(decision.reason);
     allowedAt = Date.now();
   };
@@ -1066,8 +1093,8 @@ async function runClaimedAgentTurn(
     if (harness) {
       const projectStep = createHarnessStepProjector(session.workspacePath);
       // The harness runs its own tools inside the sandbox, with no hook before
-      // each one, so the switch is read again as each tool starts and a closed
-      // switch ends the run there.
+      // each one, so the switch and the owner's access are read again as each
+      // tool starts, and a refusal ends the run there.
       const switchStop = new AbortController();
       const midTurn: { refusal: string | null } = { refusal: null };
       const harnessResult = await runCloudCodeHarnessTurn({
@@ -1083,7 +1110,15 @@ async function runClaimedAgentTurn(
         ...(stepBound !== null ? { maxTurns: stepBound } : {}),
         onEvent: async (event) => {
           if (event.type === 'tool-execution-start' && midTurn.refusal === null) {
-            midTurn.refusal = await cloudExecutionRefusal(killSwitchSubject);
+            midTurn.refusal =
+              (await cloudExecutionRefusal(killSwitchSubject)) ??
+              (await requireManagedAccess().then(
+                () => null,
+                (error: unknown) =>
+                  error instanceof CloudCodeAccessWithdrawnError
+                    ? error.message
+                    : `${CLOUD_EXECUTION_LABEL} is unavailable right now.`,
+              ));
             if (midTurn.refusal !== null) switchStop.abort();
           }
           for (const step of projectStep(event)) await recordStep(step);
@@ -1134,6 +1169,7 @@ async function runClaimedAgentTurn(
             observedCostMicrousd: observedProviderUsageLedgerMicrousd(usage, { provider, model }),
           });
         },
+        onBeforeWorkspaceCall: requireManagedAccess,
         isCancelled: deadline.cancelled,
         ...(input.providerExecutor ? { providerExecutor: input.providerExecutor } : {}),
         ...(input.toolExecutor ? { toolExecutor: input.toolExecutor } : {}),

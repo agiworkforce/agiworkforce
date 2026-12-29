@@ -595,13 +595,56 @@ describe('a Cloud Code turn that ends early settles what it had spent', () => {
     expect(lastSettlement()).toMatchObject({ outcome: 'failed', actualCostCents: 0 });
   });
 
-  it('ends the turn when the access rules cannot be read', async () => {
+  it('ends the turn when the access rules cannot be read twice in a row', async () => {
     accessMocks.resolveEntitlementBundle.mockRejectedValue(new Error('database unavailable'));
     loopStopsAfterSpending(() => undefined);
 
     await expect(startTurn(trackedDb())).rejects.toThrow('database unavailable');
 
+    expect(accessMocks.resolveEntitlementBundle).toHaveBeenCalledTimes(2);
     expect(vi.mocked(reserveManagedUsageProviderStep)).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'a read that failed',
+      () => accessMocks.resolveEntitlementBundle.mockRejectedValueOnce(new Error('dropped')),
+    ],
+    [
+      'a rule that could not be read',
+      () =>
+        accessMocks.evaluateManagedComputeAccess.mockResolvedValueOnce({
+          allowed: false,
+          code: 'billing_unavailable',
+          reason: 'Managed usage billing is temporarily unavailable.',
+        }),
+    ],
+  ])('goes on after %s when the next one allows it', async (_what, failOnce) => {
+    failOnce();
+    loopStopsAfterSpending(() => undefined);
+
+    await expect(startTurn(trackedDb())).rejects.toThrow('unreachable');
+
+    expect(vi.mocked(reserveManagedUsageProviderStep)).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not ask twice after a refusal', async () => {
+    accessMocks.evaluateManagedComputeAccess.mockResolvedValue(WITHDRAWN);
+    loopStopsAfterSpending(() => undefined);
+
+    await expect(startTurn(trackedDb())).rejects.toThrow(WITHDRAWN.reason);
+
+    expect(accessMocks.evaluateManagedComputeAccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the loop the same question to ask before each command', async () => {
+    vi.mocked(runCloudCodeAgentTurn).mockImplementation(async (loopInput) => {
+      accessMocks.evaluateManagedComputeAccess.mockResolvedValue(WITHDRAWN);
+      await loopInput.onBeforeWorkspaceCall?.();
+      throw new Error('unreachable');
+    });
+
+    await expect(startTurn(trackedDb())).rejects.toThrow(WITHDRAWN.reason);
   });
 
   it('asks once for steps that follow each other quickly', async () => {
@@ -1273,6 +1316,27 @@ describe('Cloud Code runs the harness the session was created with', () => {
     expect(switchMocks.assertCapabilityAvailable).toHaveBeenCalledTimes(2);
     expect(record.stopReason).toBe('error');
     expect(record.errorMessage).toContain(switchedOff);
+  });
+
+  it('ends a harness turn at its next tool once the workspace withdraws managed compute', async () => {
+    sessionOn('claude');
+    const toolUse = `${JSON.stringify({
+      type: 'assistant',
+      message: {
+        content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'ls' } }],
+      },
+    })}\n`;
+    harnessExecutor(toolUse + CLAUDE_RESULT_LINE);
+    accessMocks.evaluateManagedComputeAccess.mockResolvedValue({
+      allowed: false,
+      code: 'managed_compute_disabled',
+      reason: 'Your workspace has turned off managed compute.',
+    });
+
+    const record = await startTurn(trackedDb());
+
+    expect(record.stopReason).toBe('error');
+    expect(record.errorMessage).toContain('Your workspace has turned off managed compute.');
   });
 
   it('runs a harness turn to its end while the switch stays open', async () => {
