@@ -3849,6 +3849,7 @@ async function handleRequestExportArchive(request: NextRequest): Promise<NextRes
 
   const { archive, created } = await requestDataExportArchive({
     db: scopedDbFor(null),
+    serviceDb,
     userId,
     origin,
     collect: () => collectUserData({ id: userId, email }, scopedDbFor, serviceDb, origin),

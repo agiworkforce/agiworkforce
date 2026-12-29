@@ -49,6 +49,8 @@ const VOLUME_TARGET_BYTES = 1024 ** 3;
 const VOLUME_WORK_MS = 150_000;
 const FILE_PAGE_SIZE = 100;
 const HOUR_MS = 60 * 60 * 1000;
+/** Longer than an archive takes to build and to expire on its own. */
+const CUSTODY_HOURS = DATA_EXPORT_DOWNLOAD_HOURS * 3;
 export const DATA_EXPORT_DOWNLOAD_URL_TTL_SECONDS = 300;
 const MAX_ENTRY_NAME_CHARS = 150;
 const EXPORT_JSON_ENTRY = 'export.json';
@@ -385,6 +387,7 @@ export async function listDataExportWorkspaces(
     `select organization_id
        from organization_members
       where user_id = $1
+        and status = 'active'
       order by joined_at asc, organization_id asc`,
     [userId],
   );
@@ -437,6 +440,26 @@ function archiveFromJob(row: DataExportJobRow): DataExportArchive | null {
   };
 }
 
+/**
+ * An archive holds what its owner could read in every workspace of the time. Once one of them is
+ * closed to the owner, the stored copy is withheld; a new export holds what is still theirs.
+ */
+async function withholdLostWorkspaces(
+  db: DatabaseAdapter,
+  userId: string,
+  row: DataExportJobRow,
+  archive: DataExportArchive,
+): Promise<DataExportArchive> {
+  if (archive.status !== 'ready') return archive;
+  const stored = row.payload['workspaces'];
+  const included = Array.isArray(stored) ? stored.filter((workspace) => workspace !== null) : [];
+  if (included.length === 0) return archive;
+  const current = await listDataExportWorkspaces(db, userId);
+  return included.every((workspace) => current.includes(workspace))
+    ? archive
+    : { ...archive, status: 'expired', volumes: [] };
+}
+
 async function readExportJob(
   db: DatabaseAdapter,
   userId: string,
@@ -461,7 +484,8 @@ export async function readDataExportArchive(
   exportId: string | null = null,
 ): Promise<DataExportArchive | null> {
   const row = await readExportJob(db, userId, exportId);
-  return row ? archiveFromJob(row) : null;
+  const archive = row ? archiveFromJob(row) : null;
+  return row && archive ? withholdLostWorkspaces(db, userId, row, archive) : null;
 }
 
 export async function resolveDataExportDownload(
@@ -471,10 +495,11 @@ export async function resolveDataExportDownload(
   volume: number,
 ): Promise<DataExportVolumeDownload> {
   const row = await readExportJob(db, userId, exportId);
-  const archive = row ? archiveFromJob(row) : null;
-  if (!row || !archive || archive.status === 'failed') {
+  const recorded = row ? archiveFromJob(row) : null;
+  if (!row || !recorded || recorded.status === 'failed') {
     throw createError.notFound('Export not found');
   }
+  const archive = await withholdLostWorkspaces(db, userId, row, recorded);
   if (archive.status === 'preparing') {
     throw createError.conflict('This export is still being prepared.').asUserSafe();
   }
@@ -488,6 +513,26 @@ export async function resolveDataExportDownload(
   const date = archive.requestedAt.slice(0, 10);
   const suffix = archive.volumes.length > 1 ? `-part-${volume}` : '';
   return { key: stored.key, fileName: `agi-export-${date}${suffix}.zip` };
+}
+
+/**
+ * Queues the deletion of an object before it is written, on a job that names no account. A write
+ * that storage finishes after its account was erased, or whose answer was lost, leaves an object
+ * that no build job points at; this one still finds it.
+ */
+async function keepCustody(
+  serviceDb: DatabaseAdapter,
+  ownerId: string,
+  exportId: string,
+  key: string,
+): Promise<void> {
+  await enqueueJob(serviceDb, {
+    kind: DATA_EXPORT_EXPIRE_ARCHIVE_JOB,
+    userId: null,
+    idempotencyKey: `data-export-custody:${exportId}:${key.slice(key.lastIndexOf('/') + 1)}`,
+    runAfter: new Date(Date.now() + CUSTODY_HOURS * HOUR_MS),
+    payload: { ownerId, exportId, keys: [key] },
+  });
 }
 
 async function verifiedExportRecipient(userId: string): Promise<string | null> {
@@ -507,6 +552,7 @@ async function resolveDataExportDelivery(userId: string): Promise<DataExportDeli
 
 export async function requestDataExportArchive(input: {
   db: DatabaseAdapter;
+  serviceDb: DatabaseAdapter;
   userId: string;
   origin: string;
   collect: () => Promise<unknown>;
@@ -522,10 +568,14 @@ export async function requestDataExportArchive(input: {
   const exportId = randomUUID();
   const requestedAt = new Date().toISOString();
   const delivery = await resolveDataExportDelivery(input.userId);
+  const before = await listDataExportWorkspaces(input.db, input.userId);
   const json = Buffer.from(JSON.stringify(await input.collect(), null, 2));
-  const workspaces = await listDataExportWorkspaces(input.db, input.userId);
+  const after = await listDataExportWorkspaces(input.db, input.userId);
+  const workspaces = [...new Set([...before, ...after])];
+  const stagedKey = exportJsonKey(input.userId, exportId);
+  await keepCustody(input.serviceDb, input.userId, exportId, stagedKey);
   await putPrivateObject({
-    key: exportJsonKey(input.userId, exportId),
+    key: stagedKey,
     data: json,
     contentType: 'application/json',
     contentLength: json.byteLength,
@@ -554,7 +604,7 @@ export async function requestDataExportArchive(input: {
     return null;
   });
   if (concurrent) {
-    await deletePrivateObject(exportJsonKey(input.userId, exportId)).catch((error: unknown) => {
+    await deletePrivateObject(stagedKey).catch((error: unknown) => {
       logger.error(
         { err: error, userId: input.userId, exportId },
         '[data-export] a superseded export staging object was kept',
@@ -604,6 +654,7 @@ export async function buildDataExportArchiveVolume(
 
   const startedAt = Date.now();
   const key = volumeKey(userId, payload.exportId, payload.volume);
+  await keepCustody(context.db, userId, payload.exportId, key);
   const handle = await target.store.createMultipartUpload({
     bucket: target.bucket,
     key,
