@@ -211,7 +211,7 @@ create table if not exists public.object_backup_queue (
 );
 
 create index if not exists idx_object_backup_queue_due
-  on public.object_backup_queue (next_attempt_at);
+  on public.object_backup_queue (attempts, next_attempt_at);
 
 create table if not exists public.object_backup_backfills (
   source text primary key check (source in ('media', 'project-knowledge')),

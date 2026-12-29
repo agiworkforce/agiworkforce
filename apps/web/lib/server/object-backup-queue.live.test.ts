@@ -143,6 +143,23 @@ describe.skipIf(!live)('the queue of files waiting for their backup copy (0512)'
     ]);
   });
 
+  it('takes a file that failed before only after every file that did not', async () => {
+    const [failing, good] = [newKey(), newKey()];
+    await store(database!, failing);
+    await postponeObjectBackup((await dueObjectBackups(1))[0]!, 'failed');
+    await store(database!, good);
+    await database!.execute(
+      `update public.object_backup_queue set next_attempt_at = now() - interval '2 days'
+        where object_reference = $1`,
+      [failing],
+    );
+    expect(await waiting()).toEqual([good, failing]);
+    const [index] = await database!.query<{ indexdef: string }>(
+      `select indexdef from pg_indexes where indexname = 'idx_object_backup_queue_due'`,
+    );
+    expect(index?.indexdef).toContain('(attempts, next_attempt_at)');
+  });
+
   it('puts a refused file off, drops a missing one after five tries and forgets an erased one', async () => {
     const [large, missing, erased] = [newKey(), newKey(), newKey()];
     for (const key of [large, missing, erased]) await store(database!, key);

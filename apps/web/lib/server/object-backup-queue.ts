@@ -77,12 +77,13 @@ export async function queueFilesStoredBefore(source: ObjectBackupSource): Promis
   return row?.finished ?? true;
 }
 
+/** A file that failed before comes after every file that did not, so it cannot delay them. */
 export async function dueObjectBackups(limit: number): Promise<QueuedObjectBackup[]> {
   return getNeonDb().query<QueuedObjectBackup>(
     `select source, object_reference as reference, revision::text as revision
        from public.object_backup_queue
       where next_attempt_at <= now()
-      order by next_attempt_at
+      order by attempts, next_attempt_at
       limit $1`,
     [limit],
   );
