@@ -46,6 +46,7 @@ ROOT="$HOME/.agi-live"
 export LIMA_HOME="$ROOT/lima"
 LIMACTL="$ROOT/lima-dist/bin/limactl"
 SETTINGS="$ROOT/live.env"
+ON_MACHINE=/usr/local/sbin/agi-host
 PUBLIC_BUILD="$ROOT/build.env"
 DAEMON_LABEL="com.agiworkforce.live"
 DAEMON_PLIST="/Library/LaunchDaemons/$DAEMON_LABEL.plist"
@@ -130,7 +131,12 @@ on_machine() {
     printf '%s' "$word" | grep -Eq '^[A-Za-z0-9._/-]+$' || fail "\"$word\" has a character that is not allowed here."
   done
   choose_way
-  "${SSH[@]}" sudo -n /usr/local/sbin/agi-host "$@"
+  # An empty script would do nothing and end well.
+  "${SSH[@]}" "test -s $ON_MACHINE || exit 97; exec sudo -n $ON_MACHINE $*" || {
+    word=$?
+    [ "$word" != 97 ] || fail "the machine has lost its own script. Run: live.sh prepare, then live.sh update <commit>"
+    return "$word"
+  }
 }
 
 need_prepared() { [ -s "$SETTINGS" ] || fail "run prepare first."; }
