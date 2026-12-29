@@ -275,15 +275,21 @@ rules, so a change there fails here. A path that holds a quote, a parenthesis or
 backslash is written into the profile escaped, as the CLI writes it; one with a
 control character or a line separator is refused. The profile differs from the
 CLI's in two places, on purpose: `/tmp` stays writable beside the private
-scratch folder; and the toolchain folders on the PATH are readable, so the
-credential locations the CLI hides from a program that reads everywhere
+scratch folder; and a command reads the toolchain folders rather than
+everything, so the person's documents and other apps' data stay closed to it.
+The credential locations the CLI hides from a program that reads everywhere
 (`HOME_CREDENTIAL_PATHS`) are hidden here as well, with this app's own data
-folder and the CLI's. A toolchain folder is the PATH entry itself. For an
+folder and the CLI's. A toolchain folder is a PATH entry itself. For an
 entry named `bin` or `sbin` outside the home folder it is the parent; inside
 the home folder the parent is never opened, only the entry's sibling `lib`
-and `libexec`, so `~/.local/bin` does not make `~/.local/share` readable. The
-home folder, its `Library`, `Documents`, `Desktop` and `Downloads`, and
-anything above them are never opened that way. The developer directory that
+and `libexec`, so `~/.local/bin` does not make `~/.local/share` readable.
+What a manager keeps elsewhere in the home folder (rustup's toolchains,
+pyenv's versions, uv's Pythons) is opened part by part from the list in
+`homeToolchainFolders`, which leaves out the parts that hold a sign-in or
+settings with keys, such as `~/.cargo/config.toml`. The folders above a
+toolchain show their metadata and nothing else, because Node looks at each of
+them before it starts a script. The home folder, its `Library`, `Documents`,
+`Desktop` and `Downloads`, and anything above them are never opened that way. The developer directory that
 `DEVELOPER_DIR` or the system default names is readable, because `git` under
 `/usr/bin` is a shim into it. A folder that holds a nested checkout, and each
 folder above it below the writable root, cannot be renamed or replaced, so the

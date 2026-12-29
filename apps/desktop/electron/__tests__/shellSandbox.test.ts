@@ -3,7 +3,7 @@ import { existsSync, promises as fs, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEPENDENCY_TREE_NAMES,
   GIT_METADATA_ENTRY,
@@ -52,6 +52,8 @@ import {
   seatbeltRegexLiteral,
   seatbeltToolchainRoots,
   toolchainRoots,
+  homeToolchainFolders,
+  toolchainMetadataPaths,
   hostUserGitConfigPaths,
   userGitConfigPaths,
   writeDenialSpellings,
@@ -1199,6 +1201,179 @@ describe('what a command may read for the tools on the PATH', () => {
       await fs.rm(fakeHome, { recursive: true, force: true });
     }
   });
+});
+
+describe('tools a manager installed in the home folder', () => {
+  let fakeHome: string;
+  let project: string;
+
+  async function put(relative: string, contents: string, mode = 0o644): Promise<string> {
+    const file = path.join(fakeHome, relative);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, contents, { mode });
+    return file;
+  }
+
+  beforeEach(async () => {
+    fakeHome = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'agi-tool-home-')));
+    project = path.join(fakeHome, 'projects', 'app');
+    await fs.mkdir(project, { recursive: true });
+  });
+
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    await fs.rm(fakeHome, { recursive: true, force: true });
+  });
+
+  it('names the parts that hold programs, and no folder that keeps a sign-in or a key', async () => {
+    const kept = [
+      '.rustup/toolchains/stable/bin/cargo',
+      '.cargo/registry/cache/crate',
+      '.pyenv/versions/3.12/bin/python3',
+      '.local/share/uv/python/3.12/bin/python3',
+      '.cache/node/corepack/lastKnownGood.json',
+      '.tool-versions',
+    ];
+    const closed = [
+      '.cargo/credentials.toml',
+      '.cargo/config.toml',
+      '.local/share/uv/credentials/credentials.toml',
+      '.local/share/opencode/auth.json',
+      '.config/mise/config.toml',
+      '.cache/huggingface/token',
+      'Documents/letter.txt',
+      'Library/Application Support/Other/state.db',
+    ];
+    for (const file of [...kept, ...closed]) await put(file, 'x');
+
+    const folders = await homeToolchainFolders({}, fakeHome);
+
+    const covered = (file: string) =>
+      folders.some(
+        (folder) =>
+          path.join(fakeHome, file) === folder ||
+          path.join(fakeHome, file).startsWith(`${folder}/`),
+      );
+    expect(kept.filter((file) => !covered(file))).toEqual([]);
+    expect(closed.filter(covered)).toEqual([]);
+  });
+
+  it('follows a manager to where its variable says, and never opens the home folder for one', async () => {
+    await put('tools/rust/toolchains/stable/bin/cargo', 'x');
+    await put('.rustup/toolchains/old/bin/cargo', 'x');
+
+    expect(
+      await homeToolchainFolders({ RUSTUP_HOME: path.join(fakeHome, 'tools', 'rust') }, fakeHome),
+    ).toEqual([path.join(fakeHome, 'tools', 'rust')]);
+    for (const wide of [fakeHome, path.dirname(fakeHome), '/', path.join(fakeHome, 'Library')]) {
+      await fs.mkdir(wide, { recursive: true });
+      expect(await homeToolchainFolders({ RUSTUP_HOME: wide }, fakeHome), wide).toEqual([]);
+    }
+  });
+
+  it('leaves out a part that is a link out of its manager', async () => {
+    await put('private/notes.txt', 'x');
+    await fs.mkdir(path.join(fakeHome, '.cargo'));
+    await fs.symlink(path.join(fakeHome, 'private'), path.join(fakeHome, '.cargo', 'registry'));
+
+    expect(await homeToolchainFolders({}, fakeHome)).toEqual([]);
+  });
+
+  it('keeps the /var link closed when the PATH names a folder below it', () => {
+    const seen = toolchainMetadataPaths(
+      ['/Users/someone/.nvm/versions/node/v1/bin'],
+      '/var/run/tools/bin:/Users/someone/.sdkman/candidates/java/current/bin',
+      '/usr/bin/git',
+    );
+
+    expect(seen).toContain('/Users/someone/.nvm');
+    expect(seen).toContain('/Users/someone/.sdkman/candidates/java/current');
+    expect(seen).not.toContain('/var');
+    expect(seen).not.toContain('/');
+  });
+
+  describe.runIf(process.platform === 'darwin' && existsSync(SEATBELT_EXECUTABLE))(
+    'under the real sandbox',
+    () => {
+      function runInHome(command: string) {
+        vi.stubEnv('HOME', fakeHome);
+        return runShellCommand({
+          runId: randomUUID(),
+          root: { id: 'r', path: project, name: 'app', grantedAtMs: 0, lastOpenedAtMs: 0 },
+          relativePath: '',
+          command,
+          policy: { allow: [], deny: [] },
+          sandbox: seatbelt,
+          approve: vi.fn().mockResolvedValue({ approved: true, allowNetwork: false }),
+          emit: () => undefined,
+        });
+      }
+
+      it('runs a Node program from nvm, which looks at every folder above its script', async () => {
+        const cli = await put(
+          '.nvm/versions/node/v1/lib/node_modules/tool/cli.js',
+          `#!${process.execPath}\nconsole.log('started')\n`,
+          0o755,
+        );
+        const bin = path.join(fakeHome, '.nvm/versions/node/v1/bin');
+        await fs.mkdir(bin);
+        await fs.symlink(cli, path.join(bin, 'tool'));
+
+        const result = await runInHome(`"${path.join(bin, 'tool')}"`);
+
+        expect(result.stderr).toBe('');
+        expect(result.stdout).toBe('started\n');
+      });
+
+      it('runs the program behind a rustup or pyenv shim, through a link that switches versions', async () => {
+        const compiler = await put(
+          '.rustup/toolchains/1.0/bin/cargo',
+          '#!/bin/sh\necho compiler\n',
+          0o755,
+        );
+        await fs.symlink(
+          path.join(fakeHome, '.rustup/toolchains/1.0'),
+          path.join(fakeHome, '.rustup/toolchains/stable'),
+        );
+        const shim = await put(
+          '.cargo/bin/cargo',
+          `#!/bin/sh\nexec "${compiler.replace('/1.0/', '/stable/')}"\n`,
+          0o755,
+        );
+
+        const result = await runInHome(`"${shim}"`);
+
+        expect(result.stderr).toBe('');
+        expect(result.stdout).toBe('compiler\n');
+      });
+
+      it('still refuses every credential location, a manager sign-in and the documents', async () => {
+        const closed = [
+          ...HOME_CREDENTIAL_PATHS.map((relative) => `${relative}/secret`),
+          '.cargo/config.toml',
+          '.local/share/uv/credentials/credentials.toml',
+          '.config/mise/config.toml',
+          'Documents/letter.txt',
+          'notes.txt',
+        ];
+        for (const file of closed) await put(file, 'private\n');
+        await put('.cargo/registry/open.txt', 'open\n');
+        const script = await put(
+          'projects/app/read.sh',
+          '#!/bin/sh\nwhile read -r file; do cat "$HOME/$file" 2>/dev/null; done < list.txt\nexit 0\n',
+          0o755,
+        );
+        await put(
+          'projects/app/list.txt',
+          [...closed, '.cargo/registry/open.txt'].map((file) => `${file}\n`).join(''),
+        );
+
+        const result = await runInHome(`"${script}"`);
+
+        expect(result.stdout).toBe('open\n');
+      });
+    },
+  );
 });
 
 describe('the developer directory a run is told', () => {
