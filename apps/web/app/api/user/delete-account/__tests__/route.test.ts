@@ -938,6 +938,24 @@ describe('DELETE /api/user/delete-account', () => {
     },
   );
 
+  it('says that a plan paused at Google Play charges again unless it is cancelled there', async () => {
+    mockGetSubscription.mockResolvedValue(
+      subscription({ status: 'paused', google_purchase_token: 'play-token-1' }),
+    );
+
+    const response = await DELETE(deleteRequest());
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.scheduledFor).toBeTruthy();
+    expect(body.message).toContain('plan is paused at Google Play');
+    expect(body.message).toContain('charges you again when the pause ends');
+    expect(body.storeBilling).toEqual({
+      store: 'google',
+      manageUrl: 'https://play.google.com/store/account/subscriptions',
+    });
+  });
+
   it.each(['active', 'trialing'])(
     'schedules deletion at once for a %s plan that is already cancelled, and says what ends',
     async (status) => {

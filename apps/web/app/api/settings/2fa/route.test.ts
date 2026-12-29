@@ -75,8 +75,18 @@ import { GET, DELETE } from './route';
 const SERVICE_DB = { query: vi.fn(), withUser: vi.fn() };
 const CLAIMED_DB = { query: (...args: unknown[]) => mocks.query(...args) };
 
-const ENROLLED = { authenticator: true, backupCodes: true, anySecondFactor: true };
-const NOT_ENROLLED = { authenticator: false, backupCodes: false, anySecondFactor: false };
+const ENROLLED = {
+  authenticator: true,
+  backupCodes: true,
+  anySecondFactor: true,
+  earlierEnrollmentPending: false,
+};
+const NOT_ENROLLED = {
+  authenticator: false,
+  backupCodes: false,
+  anySecondFactor: false,
+  earlierEnrollmentPending: false,
+};
 
 function getRequest() {
   return new NextRequest('http://localhost/api/settings/2fa');
@@ -129,6 +139,7 @@ describe('GET /api/settings/2fa', () => {
       enabled: true,
       backup_codes_ready: true,
       enrollment_available: false,
+      earlier_enrollment: false,
     });
   });
 
@@ -216,6 +227,22 @@ describe('DELETE /api/settings/2fa', () => {
         detail: expect.objectContaining({ source: 'first_factor' }),
       }),
     );
+  });
+
+  it('removes an earlier authenticator the provider never held, only with a proof', async () => {
+    mocks.readSecondFactorStatus.mockResolvedValue({
+      ...NOT_ENROLLED,
+      earlierEnrollmentPending: true,
+    });
+
+    expect((await DELETE(deleteRequest())).status).toBe(403);
+    expect(mocks.query).not.toHaveBeenCalled();
+
+    expect((await DELETE(deleteRequest(grant()))).status).toBe(200);
+    expect(mocks.query).toHaveBeenCalledWith('delete from user_two_factor where user_id = $1', [
+      'user-1',
+    ]);
+    expect(mocks.removeSecondFactor).not.toHaveBeenCalled();
   });
 
   it('stays idempotent for an account that never enrolled, without a challenge', async () => {

@@ -10948,7 +10948,7 @@
    "type": "feature",
    "title": "Two-step sign-in and recovery codes",
    "path": "20-features/086-security-and-connected-access-settings/F086-03-two-step-sign-in-and-recovery-codes.md",
-   "words": 2768,
+   "words": 2826,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13878,7 +13878,7 @@
    "type": "surface",
    "title": "web app",
    "path": "30-surfaces/web.md",
-   "words": 4829,
+   "words": 4848,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "main after PR 742, 2026-12-26"

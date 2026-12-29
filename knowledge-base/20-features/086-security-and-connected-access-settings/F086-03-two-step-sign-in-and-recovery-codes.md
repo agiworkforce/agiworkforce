@@ -215,6 +215,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Enrollment unavailable | Server answers capability unavailable; web shows the temporarily unavailable text; phone hides the group unless already enabled. | authenticator-enrollment.ts:14-17; TwoFactorEnrollment.tsx:494; TwoFactorSection.tsx:131 |
+| Set up under the earlier scheme and refused by the identity provider | After a fresh sign-in, a protected action also asks for that authenticator's code or an unused backup code, checked by us. The web panel shows it and turns it off with that proof; other surfaces point to the web. | lib/server/step-up/second-factor.ts; api/auth/step-up/route.ts; StepUpDialog.tsx |
 | Already enrolled | Setup returns conflict 'Two-factor authentication is already on. Turn it off before setting up a new authenticator.' | setup/route.ts:38-43 |
 | Wrong code | 401 'Invalid TOTP code' and an audit failure. | verify/route.ts:77-81 |
 | Setup key expired | 400 asking to start again. | verify/route.ts:63-74 |

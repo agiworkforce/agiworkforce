@@ -5,7 +5,13 @@ import { logger } from '@/lib/logger';
 import { resolveSupportAccountContext } from '../../account/context-resolver';
 import { CUSTOM_SERVER_PREFIX } from '@/lib/connectors/custom-server-ids';
 import { clearConnectorToolPermissions } from '@/lib/connectors/mcp-custom-connections';
-import { disconnectConnectorOAuthGrant } from '@/lib/connectors/oauth-access';
+import { purgeMcpResponseCachePartitions } from '@/lib/connectors/mcp-runtime-cache';
+import {
+  connectorOAuthCacheContexts,
+  disconnectConnectorOAuthGrant,
+  vendorRevocationNotice,
+} from '@/lib/connectors/oauth-access';
+import { CONNECTORS } from '@/features/connectors/data/connectors';
 import {
   GITHUB_UNLINKED_NOTICE,
   deleteGitHubAppInstallation,
@@ -101,12 +107,13 @@ export async function executeRevokeConnector(args: {
   const { db, userId, connectorId } = args;
   if (connectorId.startsWith(CUSTOM_SERVER_PREFIX)) refuseCustomConnector();
 
-  let appLeftInstalled = false;
-  if (connectorId === 'github') {
-    appLeftInstalled = await uninstallGitHubApp(db, userId);
-  } else {
-    await disconnectConnectorOAuthGrant(userId, connectorId);
-    await evictConnectorOAuthCaches(userId, connectorId);
+  const name = CONNECTORS.find((connector) => connector.id === connectorId)?.name ?? connectorId;
+  const appLeftInstalled = connectorId === 'github' ? await uninstallGitHubApp(db, userId) : false;
+  const cacheContexts = await connectorOAuthCacheContexts(userId, connectorId);
+  const disconnect = await disconnectConnectorOAuthGrant(userId, connectorId);
+  await evictConnectorOAuthCaches(userId, connectorId);
+  await purgeMcpResponseCachePartitions(cacheContexts);
+  if (connectorId !== 'github') {
     await db.execute(
       `update user_connectors
           set is_active = false, updated_at = $1
@@ -116,12 +123,13 @@ export async function executeRevokeConnector(args: {
   }
 
   const cleared = await clearConnectorToolPermissions(db, userId, connectorId);
-  const message = cleared
-    ? `“${connectorId}” is disconnected. Its saved tool permissions were cleared, so reconnecting will ask you again.`
-    : `“${connectorId}” is disconnected, but its saved tool permissions could not be cleared, so reconnecting may reuse them. Reset them under Settings → Connections.`;
+  const message = [
+    cleared
+      ? `“${name}” is disconnected. Its saved tool permissions were cleared, so reconnecting will ask you again.`
+      : `“${name}” is disconnected, but its saved tool permissions could not be cleared, so reconnecting may reuse them. Reset them under Settings → Connections.`,
+    vendorRevocationNotice(name, disconnect.vendorRevocation),
+    appLeftInstalled ? GITHUB_UNLINKED_NOTICE : null,
+  ];
 
-  return {
-    kind: 'completed',
-    message: appLeftInstalled ? `${message} ${GITHUB_UNLINKED_NOTICE}` : message,
-  };
+  return { kind: 'completed', message: message.filter(Boolean).join(' ') };
 }

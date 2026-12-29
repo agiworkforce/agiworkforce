@@ -167,12 +167,16 @@ export async function updateDeveloperProject(
   }
 }
 
+/**
+ * Takes the service connection: a project belongs to the person, but each of its keys belongs to
+ * the workspace it was made in, and row security shows a request only the selected one.
+ */
 export async function archiveDeveloperProject(
-  db: DatabaseAdapter,
+  serviceDb: DatabaseAdapter,
   userId: string,
   projectId: string,
 ): Promise<{ project: DeveloperProject; revokedKeyIds: string[] }> {
-  return db.transaction(async (tx) => {
+  return serviceDb.transaction(async (tx) => {
     const [row] = await tx.query<DeveloperProjectRow>(
       `update public.developer_projects
           set archived_at = now()

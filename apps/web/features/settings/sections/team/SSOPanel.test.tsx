@@ -61,7 +61,7 @@ describe('SSOPanel entitlement', () => {
       ),
     );
 
-    const { container } = render(<SSOPanel organizationId={ORG_ID} isOwner />);
+    const { container } = render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
@@ -71,7 +71,7 @@ describe('SSOPanel entitlement', () => {
   it('reports a failed request as a server problem, not as an absent feature', async () => {
     fetchMock.mockRejectedValue(new Error('network down'));
 
-    render(<SSOPanel organizationId={ORG_ID} isOwner />);
+    render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);
@@ -80,7 +80,7 @@ describe('SSOPanel entitlement', () => {
   it('asks the server about this specific organization', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ connections: [] }));
 
-    render(<SSOPanel organizationId={ORG_ID} isOwner />);
+    render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
@@ -95,7 +95,7 @@ describe('SSOPanel for an entitled organization', () => {
   it('shows the honest empty state and the create form to an owner', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ connections: [] }));
 
-    render(<SSOPanel organizationId={ORG_ID} isOwner />);
+    render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     expect(await screen.findByText(/Single sign-on/i)).toBeVisible();
     expect(screen.getByText('No SSO connections yet.')).toBeVisible();
@@ -106,7 +106,7 @@ describe('SSOPanel for an entitled organization', () => {
   it('hides every mutating control from a non-owner admin', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ connections: [connection()] }));
 
-    render(<SSOPanel organizationId={ORG_ID} isOwner={false} />);
+    render(<SSOPanel organizationId={ORG_ID} isOwner={false} released />);
 
     expect(await screen.findByText(/Single sign-on/i)).toBeVisible();
     expect(screen.getByText('Okta')).toBeVisible();
@@ -118,7 +118,7 @@ describe('SSOPanel for an entitled organization', () => {
   it('publishes the DNS challenge an admin must add, and says sign-in is not yet routed', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ connections: [connection()] }));
 
-    render(<SSOPanel organizationId={ORG_ID} isOwner />);
+    render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     expect(await screen.findByText('_agiworkforce-sso.example.com')).toBeVisible();
     expect(screen.getByText('agiworkforce-sso-verification=abc123')).toBeVisible();
@@ -129,7 +129,7 @@ describe('SSOPanel for an entitled organization', () => {
   it('offers verification, not activation, while the domain is unverified', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ connections: [connection()] }));
 
-    render(<SSOPanel organizationId={ORG_ID} isOwner />);
+    render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     expect(await screen.findByRole('button', { name: 'Verify domain' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Activate' })).toBeNull();
@@ -148,7 +148,7 @@ describe('SSOPanel for an entitled organization', () => {
       }),
     );
 
-    render(<SSOPanel organizationId={ORG_ID} isOwner />);
+    render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     expect(await screen.findByRole('button', { name: 'Activate' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Verify domain' })).toBeNull();
@@ -171,7 +171,7 @@ describe('SSOPanel for an entitled organization', () => {
       }),
     );
 
-    render(<SSOPanel organizationId={ORG_ID} isOwner />);
+    render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     const activate = await screen.findByRole('button', { name: 'Activate' });
     expect(activate).toBeDisabled();
@@ -207,7 +207,7 @@ describe('SSOPanel for an entitled organization', () => {
       }),
     );
 
-    render(<SSOPanel organizationId={ORG_ID} isOwner />);
+    render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     expect(await screen.findByRole('button', { name: 'Activate' })).toBeEnabled();
     expect(screen.queryByLabelText('OIDC client secret')).toBeNull();
@@ -232,7 +232,7 @@ describe('SSOPanel for an entitled organization', () => {
       }),
     );
 
-    render(<SSOPanel organizationId={ORG_ID} isOwner />);
+    render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     expect(await screen.findByText('https://accounts.example.com/v1/saml/acs/ec_1')).toBeVisible();
     expect(screen.getByText('https://accounts.example.com/saml/ec_1')).toBeVisible();
@@ -242,7 +242,7 @@ describe('SSOPanel for an entitled organization', () => {
   it('creates a SAML connection with a CSRF token and reloads the list', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ connections: [] }));
 
-    render(<SSOPanel organizationId={ORG_ID} isOwner />);
+    render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     fireEvent.change(await screen.findByLabelText('Email domain'), {
       target: { value: 'example.com' },
@@ -274,7 +274,7 @@ describe('SSOPanel for an entitled organization', () => {
   it('collects OIDC fields and states that the secret is not stored here', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ connections: [] }));
 
-    render(<SSOPanel organizationId={ORG_ID} isOwner />);
+    render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     fireEvent.change(await screen.findByLabelText('Protocol'), { target: { value: 'oidc' } });
 
@@ -295,7 +295,7 @@ describe('SSOPanel for an entitled organization', () => {
       ),
     );
 
-    render(<SSOPanel organizationId={ORG_ID} isOwner />);
+    render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     fireEvent.change(await screen.findByLabelText('Email domain'), {
       target: { value: 'gmail.com' },
@@ -318,7 +318,7 @@ describe('SSOPanel for an entitled organization', () => {
         jsonResponse({ error: 'metadata_url must use https', field: 'metadata_url' }, 400),
       );
 
-    render(<SSOPanel organizationId={ORG_ID} isOwner />);
+    render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     fireEvent.change(await screen.findByLabelText('Email domain'), {
       target: { value: 'example.com' },
@@ -337,7 +337,7 @@ describe('SSOPanel for an entitled organization', () => {
   it('triggers domain verification against the connection id', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ connections: [connection()] }));
 
-    render(<SSOPanel organizationId={ORG_ID} isOwner />);
+    render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Verify domain' }));
 
@@ -355,7 +355,7 @@ describe('SSOPanel for an entitled organization', () => {
   it('explains the DNS consequence before replacing a domain challenge', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ connections: [connection()] }));
 
-    render(<SSOPanel organizationId={ORG_ID} isOwner />);
+    render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Reissue challenge' }));
 
@@ -393,7 +393,7 @@ describe('SSOPanel refused fields', () => {
       .mockResolvedValueOnce(
         jsonResponse({ error: 'Invalid request body', details: { domain: ['Too small'] } }, 400),
       );
-    render(<SSOPanel organizationId={ORG_ID} isOwner />);
+    render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     fireEvent.change(await screen.findByLabelText('Email domain'), { target: { value: 'ab' } });
     fireEvent.change(screen.getByLabelText('IdP metadata URL'), {
@@ -405,5 +405,46 @@ describe('SSOPanel refused fields', () => {
       'Enter a company domain, such as example.com.',
     );
     expect(screen.queryByText('Invalid request body')).toBeNull();
+  });
+});
+
+describe('SSOPanel while single sign-on is coming soon', () => {
+  const verified = {
+    domainVerifiedAt: '2026-08-04T01:00:00.000Z',
+    domainVerification: null,
+    status: 'awaiting_provider_configuration',
+  };
+
+  it('verifies a domain for the directory and says that sign-in comes later', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ connections: [connection()] }));
+
+    render(<SSOPanel organizationId={ORG_ID} isOwner released={false} />);
+
+    expect(await screen.findByRole('button', { name: 'Verify domain' })).toBeEnabled();
+    expect(screen.getByText(/Your directory can then add people on this domain/)).toBeVisible();
+    expect(screen.queryByText(/Sign-in is not routed/)).toBeNull();
+  });
+
+  it.each(['saml', 'oidc'])('offers no activation on a verified %s connection', async (type) => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ connections: [connection({ ...verified, providerType: type })] }),
+    );
+
+    render(<SSOPanel organizationId={ORG_ID} isOwner released={false} />);
+
+    expect(await screen.findByText(/Your directory can add people on this domain/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Activate' })).toBeNull();
+    expect(screen.queryByLabelText('OIDC client secret')).toBeNull();
+  });
+
+  it('names what the directory loses when the connection is removed', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ connections: [connection(verified)] }));
+
+    render(<SSOPanel organizationId={ORG_ID} isOwner released={false} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
+
+    expect(
+      await screen.findByText(/directory can no longer add people on this domain/),
+    ).toBeVisible();
   });
 });

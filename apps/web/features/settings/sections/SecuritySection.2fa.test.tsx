@@ -151,7 +151,12 @@ describe('SecuritySection mocked child composition (not enrollment integration)'
     expect(screen.getByLabelText('Account security availability')).toHaveTextContent(
       'availability has not been confirmed',
     );
-    fixture.status = { enabled: false, backupCodesReady: false, enrollmentAvailable: false };
+    fixture.status = {
+      enabled: false,
+      backupCodesReady: false,
+      enrollmentAvailable: false,
+      earlierEnrollment: false,
+    };
     view.rerender(<SecuritySection />);
     expect(screen.getByLabelText('Account security availability')).toHaveTextContent(
       'temporarily unavailable',
@@ -188,7 +193,12 @@ describe('SecuritySection mocked child composition (not enrollment integration)'
     'keeps stale preference %s and authoritative status out of timeout form and submissions',
     async (stale) => {
       fixture.settings = { two_factor_enabled: stale, session_timeout: 240 };
-      fixture.status = { enabled: !stale, backupCodesReady: !stale, enrollmentAvailable: true };
+      fixture.status = {
+        enabled: !stale,
+        backupCodesReady: !stale,
+        enrollmentAvailable: true,
+        earlierEnrollment: false,
+      };
       const view = render(<SecuritySection />);
       await waitFor(() =>
         expect(screen.getByTestId('timeout-form')).toHaveTextContent('{"session_timeout":240}'),
@@ -201,7 +211,12 @@ describe('SecuritySection mocked child composition (not enrollment integration)'
           session_timeout_off: false,
         }),
       );
-      fixture.status = { enabled: stale, backupCodesReady: stale, enrollmentAvailable: true };
+      fixture.status = {
+        enabled: stale,
+        backupCodesReady: stale,
+        enrollmentAvailable: true,
+        earlierEnrollment: false,
+      };
       view.rerender(<SecuritySection />);
       expect(screen.getByTestId('timeout-form')).not.toHaveTextContent('two_factor_enabled');
       fireEvent.click(screen.getByRole('button', { name: 'Submit stale caller data' }));

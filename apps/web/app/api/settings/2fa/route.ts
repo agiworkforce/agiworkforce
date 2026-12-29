@@ -27,6 +27,7 @@ async function handleGet2FAStatus(request: NextRequest) {
     enabled: status.authenticator,
     backup_codes_ready: status.authenticator && status.backupCodes,
     enrollment_available: authenticatorEnrollmentAvailable(),
+    earlier_enrollment: status.earlierEnrollmentPending,
   });
 }
 
@@ -43,7 +44,7 @@ async function handleDisable2FA(request: NextRequest) {
   if (rateLimitResponse) return rateLimitResponse;
 
   const status = await readSecondFactorStatus(db, userId, sessionIdentity.subject);
-  if (!status.authenticator) {
+  if (!status.authenticator && !status.earlierEnrollmentPending) {
     return NextResponse.json({ success: true, message: '2FA was not enabled' });
   }
 
@@ -55,7 +56,9 @@ async function handleDisable2FA(request: NextRequest) {
     endpoint: ENDPOINT,
   });
 
-  await getIdentityProvider().removeSecondFactor(sessionIdentity.subject);
+  if (status.authenticator) {
+    await getIdentityProvider().removeSecondFactor(sessionIdentity.subject);
+  }
   await db.query('delete from user_two_factor where user_id = $1', [userId]);
   await rememberMfaEnrollment(userId, false);
 
