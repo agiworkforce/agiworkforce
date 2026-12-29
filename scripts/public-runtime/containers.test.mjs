@@ -1811,3 +1811,10 @@ test('a crash after removal can clean an already-absent recorded ID without touc
     ['ps'],
   );
 });
+
+test('the web image never fetches the libraries of the phone app', async () => {
+  const dockerfile = await readFile(new URL('../../apps/web/Dockerfile', import.meta.url), 'utf8');
+  const beforeInstall = dockerfile.slice(0, dockerfile.indexOf('RUN pnpm install'));
+  for (const skip of ['RNLLAMA_SKIP_POSTINSTALL=1', 'RNET_SKIP_DOWNLOAD=1'])
+    assert.ok(beforeInstall.includes(skip), skip);
+});
