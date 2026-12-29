@@ -167,19 +167,21 @@ export function armProviderDeadlines(
   const firstTokenBounded =
     bounds.firstTokenMs !== undefined &&
     (bounds.streamMs === undefined || bounds.firstTokenMs < bounds.streamMs);
+  // Also with less time left than a first word may take: a provider that never answers must not hold
+  // all of it.
   const connectBounded =
-    firstTokenBounded &&
     bounds.connectMs !== undefined &&
-    bounds.connectMs < (bounds.firstTokenMs as number);
-  if (firstTokenBounded) {
-    armFirstToken(connectBounded ? (bounds.connectMs as number) : (bounds.firstTokenMs as number));
-  }
+    bounds.firstTokenMs !== undefined &&
+    bounds.connectMs < Math.min(bounds.firstTokenMs, bounds.streamMs ?? Infinity);
+  if (connectBounded) armFirstToken(bounds.connectMs as number);
+  else if (firstTokenBounded) armFirstToken(bounds.firstTokenMs as number);
   const markAlive = (): void => {
     if (alive) return;
     alive = true;
     if (!connectBounded || firstTokenTimer === undefined) return;
     clearTimeout(firstTokenTimer);
-    armFirstToken(bounds.firstTokenMs as number);
+    firstTokenTimer = undefined;
+    if (firstTokenBounded) armFirstToken(bounds.firstTokenMs as number);
   };
 
   return {
