@@ -776,11 +776,12 @@ Outlook and OneDrive, so it stays the transport and Work IQ is not used.
   it is an owner decision. Teams channel messages need
   `ChannelMessage.Read.All`, which the ceiling does not admit, so the adapter
   lists channels and reads chats.
-- Files: `read_file` reads the item's `@microsoft.graph.downloadUrl`, a
-  pre-authenticated link that takes no token
-  (https://learn.microsoft.com/en-us/graph/api/driveitem-get-content), so the
-  token never reaches the download host. It refuses folders and files over
-  10 MB and reads PDF, Word, Excel, PowerPoint and plain text.
+- Files: `read_file` asks Graph for the item's `/content` with the Graph token
+  (https://learn.microsoft.com/en-us/graph/api/driveitem-get-content). Today
+  Graph answers with a redirect to a link that carries its own short-lived
+  access, which is followed without our token; from 2027-04-01 Graph sends the
+  file itself. Both work, with no added permission. It refuses folders and files
+  over 10 MB and reads PDF, Word, Excel, PowerPoint and plain text.
 - Variables: `CONNECTOR_OAUTH_OUTLOOK_CLIENT_ID`,
   `CONNECTOR_OAUTH_OUTLOOK_CLIENT_SECRET`, `CONNECTOR_OAUTH_ONEDRIVE_CLIENT_ID`,
   `CONNECTOR_OAUTH_ONEDRIVE_CLIENT_SECRET`,

@@ -2,10 +2,10 @@
 
 Status: Current
 Owner: Legal/compliance
-Last updated: 2026-12-26
+Last updated: 2026-12-29
 
-On 2026-12-26 only N6 and the Limited Use status line were read again. The rest was read on
-2026-12-20.
+On 2026-12-29 N7 was read again. On 2026-12-26 N6 and the Limited Use status line were. The rest was
+read on 2026-12-20.
 
 What the founder pastes into Google's and Microsoft's consoles to get the `gmail` and `outlook`
 connectors verified, and the places where the product today does not match what those submissions
@@ -253,24 +253,31 @@ founder-action entry named.
   what is true.
 - **Tracked.** `CONNECTOR-MICROSOFT-DATA-POLICY-PAGES-01`.
 
-### N7. OneDrive and SharePoint file reads use pre-authenticated download links (2027-04-01)
+### N7. OneDrive and SharePoint file reads no longer depend on pre-authenticated links (closed in code for the web product)
 
-- **Today.** `read_file` (OneDrive, SharePoint) fetches the item's `@microsoft.graph.downloadUrl` with
-  no Authorization header `[code: apps/web/lib/connectors/microsoft-graph.ts:48,241-255]`, as
-  `docs/development/connectors-setup.md` "Files" describes on purpose. The retained Tauri app (not
-  the public Desktop) uploads chunks to an upload session's `uploadUrl` without a token
-  `[code: apps/desktop/src-tauri/src/integrations/cloud/one_drive.rs:448-454,502-508]`. Outlook's own
-  tools do not download files.
-- **Vendor.** From 2027-04-01 SharePoint Online and OneDrive begin removing pre-authenticated URLs:
-  download URLs, `uploadUrl`, preview and thumbnail URLs must be called with a Microsoft Entra
-  access token. The post offers a token for the SharePoint host plus matching SharePoint
-  permissions, or a tenant administrator opting the app into Graph URLs through a PowerShell setting
-  not yet released; it does not say how personal OneDrive accounts are handled
-  `[source: https://devblogs.microsoft.com/microsoft365dev/?p=26170, posted 2026-10-08, read 2026-12-07]`.
-- **Closes it.** Engineering chooses: a SharePoint-audience token (which adds permissions to the
-  Microsoft list below and to the consent text), the Graph `/content` endpoint with the Graph token
-  if Microsoft documents it as supported after the change `[unknown]`, or the admin opt-in. Not
-  decided here.
+- **Today.** `read_file` (OneDrive, SharePoint) asks Graph for the item's `/content` with the Graph
+  token it already holds `[code: apps/web/lib/connectors/microsoft-graph.ts, driveItemContent]`. It
+  takes the file from that answer, and while Graph still answers with a redirect it follows the
+  redirect without the token. No permission was added. Tested against made-up answers of both kinds
+  on 2026-12-29; not run against a Microsoft account.
+- **Still open, not public.** The retained Tauri app (not the public Desktop) uploads chunks to an
+  upload session's `uploadUrl` without a token
+  `[code: apps/desktop/src-tauri/src/integrations/cloud/one_drive.rs, resumable_upload]`. Microsoft
+  offers no Graph alternative for an upload session, so that app would need a SharePoint token.
+- **Vendor.** Microsoft 365 Developer Blog, posted 2026-10-08, read 2026-12-29
+  `[source: https://devblogs.microsoft.com/microsoft365dev/?p=26170]`. From 2027-04-01: "Affected APIs
+  stop returning 302 redirects to pre-authenticated URLs, and SharePoint Online URLs returned in
+  response bodies no longer carry a tempauth token." For the redirect calls, "Download a file" among
+  them: "No 302 redirections are returned. Your app must not intercept or depend on the redirect; it
+  receives the content directly." Microsoft's cmdlet page says the same of "Drive item /content":
+  "Content is returned directly instead of through an HTTP 302 redirect to a temporary authentication
+  URL." `[source: https://learn.microsoft.com/en-us/powershell/module/microsoft.online.sharepoint.powershell/set-spotenantpreauthsettings, read 2026-12-29]`.
+  The post prefers `contentStream`, but that call is still documented for the beta version only,
+  which Microsoft does not support in production
+  `[source: https://learn.microsoft.com/en-us/graph/api/driveitem-get-contentstream, read 2026-12-29]`.
+  Neither page speaks of personal OneDrive accounts; the same `/content` call covers them
+  `[source: https://learn.microsoft.com/en-us/graph/api/driveitem-get-content, read 2026-12-29]`.
+- **Closes the rest.** A SharePoint-audience token in the Tauri app, or removing its OneDrive upload.
 - **Tracked.** `CONNECTOR-GRAPH-PREAUTH-URLS-01`.
 
 ### N8. Connectors on the Free plan (closed in code)
@@ -769,7 +776,7 @@ and `Calendars.ReadWrite`, so a work account's administrator must consent
 `[source: https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-app-consent-policies, read by the 2026-12-07 research pass]`.
 Personal Outlook.com accounts consent for themselves `[inferred]`. If the same registration serves
 OneDrive, SharePoint or Teams, add their permissions from `docs/development/connectors-setup.md`;
-N7 may add SharePoint permissions.
+N7 added no SharePoint permission.
 
 ### Publisher verification checklist
 
