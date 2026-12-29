@@ -3875,6 +3875,10 @@ export async function resolveRouteHealthRuntimeState(
 const AUTO_ROUTE_UNAVAILABLE_MESSAGE = `Auto could not find a model for this request on your plan. Choose a model from the picker. ${PAID_UPGRADE_ACCESS_NOTE}`;
 const EXPLICIT_ROUTE_UNAVAILABLE_MESSAGE =
   'The selected model is not available for this task in Managed Web chat.';
+const EXPLICIT_MODEL_PAUSED_MESSAGE =
+  'This model is paused right now because of a problem on our side, not with your request. Try again later, or choose Auto or another model.';
+const AUTO_PAUSED_MESSAGE =
+  'Auto has no model to answer with right now because of a problem on our side, not with your plan or your request. Try again later.';
 const MODEL_NOT_ON_MANAGED_CLOUD_MESSAGE =
   'This model is not available on AGI Cloud on any plan. Use it with your own provider key, or choose another model.';
 const MODEL_NOT_AVAILABLE_IN_REGION_MESSAGE =
@@ -4122,6 +4126,32 @@ function workspacePolicyRefusalFor(
     modelId: ungoverned.modelKey,
     route: routeDimensionsOf(ungoverned.routeId),
   });
+}
+
+/**
+ * Whether only an operator's switch stands between this turn and an answer: the
+ * same request, judged without the switches, has a route. The model and the
+ * plan are fine then, so the refusal must not blame either.
+ */
+function stoppedByOperatorSwitch(routingRequest: AutoRoutingRequest): boolean {
+  if (!routingRequest.switchedOff) return false;
+  const { switchedOff: _switchedOff, ...withoutSwitches } = routingRequest;
+  return resolveAutoRoute(withoutSwitches).status === 'selected';
+}
+
+function modelRoutePausedResponse(requestedModel: string): NextResponse {
+  return NextResponse.json(
+    {
+      error: {
+        message: isAutoModeModelId(requestedModel)
+          ? AUTO_PAUSED_MESSAGE
+          : EXPLICIT_MODEL_PAUSED_MESSAGE,
+        type: 'invalid_request_error',
+        code: 'model_route_unavailable',
+      },
+    },
+    { status: 422 },
+  );
 }
 
 function modelRouteUnavailableResponse(
@@ -6805,6 +6835,9 @@ async function processAdmittedRequest(
       },
       'Managed Web model route unavailable',
     );
+    if (!ownership.selectedRouteId && stoppedByOperatorSwitch(baseRoutingRequest)) {
+      return { ok: false, response: modelRoutePausedResponse(chatRequest.model) };
+    }
     return {
       ok: false,
       response: modelRouteUnavailableResponse(
