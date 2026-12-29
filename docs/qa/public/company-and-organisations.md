@@ -187,7 +187,7 @@ First run: to confirm
 | 12 | Click "Open email draft" | With the fields empty the browser asks for "Name"; no mail app opens | 3 s |
 | 13 | Click each subject under "Subjects that route faster" in turn | "Security", "Privacy request", "DPA request", "Abuse report", "Suspension appeal", "Arbitration opt-out", "IP complaint", "DPDP grievance" and any further one: each fills "Subject", is marked, and the cursor moves to "Message" | 30 s |
 | 14 | Type `QA message` | The words are in "Message" | 3 s |
-| 15 | Look | "Open email draft" and "Or email us" are below, the empty message box has read "Your message"; "Write another" shows only after a draft was opened | 2 s |
+| 15 | Look | "Open email draft" and "Or email us" are below, the empty message box has read "Your message"; "Back to your message" shows only after a draft was opened, and keeps the text | 2 s |
 | 16 | Open `http://localhost:3000/contact-sales` | "Talk to sales." with questions at the left and "Your email so far" with "To" contact@agiworkforce.com and "Subject" Sales | 15 s |
 | 17 | Type `25` in "Team size" | The line "Team size:" ends with 25 | 3 s |
 | 18 | Click each of the five surface boxes in turn | "Desktop", "Mobile", "Web", "CLI", "Extensions" join the line "Surfaces:", in that order | 10 s |
