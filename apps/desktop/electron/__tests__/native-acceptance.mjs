@@ -46,8 +46,10 @@ const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'agi-electron-
   repository = nestedWorkspace ? path.join(owned, 'repository') : path.join(owned, 'project'),
   project = nestedWorkspace ? path.join(repository, 'project') : repository,
   home = path.join(owned, 'cli'),
-  profile = path.join(owned, 'profile');
-[project, home, profile].forEach((p) => fs.mkdirSync(p, { recursive: true }));
+  profile = path.join(owned, 'profile'),
+  // A packaged app names its data folder itself, under the home folder it is given.
+  dataFolder = packaged ? path.join(profile, 'Library/Application Support/AGI Cloud') : profile;
+[project, home, dataFolder].forEach((p) => fs.mkdirSync(p, { recursive: true }));
 const agi = packaged
   ? path.join(packaged, 'Contents/Resources/agi-cli/agi')
   : path.resolve(repo, process.env.AGI_ACCEPTANCE_CLI || 'target/debug/agi');
@@ -321,13 +323,9 @@ async function launch(origin) {
     const log = fs.openSync(path.join(dir, 'packaged.log'), 'a');
     const child = spawn(
       executable,
-      [
-        `--user-data-dir=${profile}`,
-        `--remote-debugging-port=${port}`,
-        `--agi-cloud-app-origin=${origin}`,
-      ],
+      [`--remote-debugging-port=${port}`, `--agi-cloud-app-origin=${origin}`],
       {
-        env: { ...env, AGIWORKFORCE_HOME: home },
+        env: { ...env, HOME: profile, CFFIXED_USER_HOME: profile, AGIWORKFORCE_HOME: home },
         stdio: ['ignore', log, log],
       },
     );
@@ -493,7 +491,7 @@ async function launch(origin) {
   }
   const cli = nestedWorkspace ? prepareScopedCli(dir, agi, project) : agi;
   fs.writeFileSync(
-    path.join(profile, 'settings.json'),
+    path.join(dataFolder, 'settings.json'),
     JSON.stringify({
       cliPath: packaged ? '' : cli,
       showInMenuBar: false,
