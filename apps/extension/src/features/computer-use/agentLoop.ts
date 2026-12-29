@@ -742,13 +742,15 @@ async function allTabs(): Promise<chrome.tabs.Tab[]> {
 
 /** The addresses in the task's tabs, frames included; null when a tab did not answer for its frames. */
 async function taskAddresses(tabs: readonly chrome.tabs.Tab[]): Promise<string[] | null> {
-  const read = await Promise.all(
+  const all = await Promise.all(
     tabs.map(async ({ id, url }) => {
       const frames = await everyFrameAddress(id ?? -1);
-      return frames.complete ? [...(url ? [url] : []), ...frames.addresses] : null;
+      // The page itself always answers; a tab that gives no address at all was not read.
+      const read = frames.complete && frames.addresses.length > 0;
+      return read ? [...(url ? [url] : []), ...frames.addresses] : null;
     }),
   );
-  return read.includes(null) ? null : read.flatMap((addresses) => addresses ?? []);
+  return all.includes(null) ? null : all.flatMap((addresses) => addresses ?? []);
 }
 
 /** The tabs as a step finds them, and the addresses in the task's own. */

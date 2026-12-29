@@ -21,7 +21,9 @@ beforeEach(() => {
   downloads = createFakeDownloads();
   Object.assign(run.chrome, { downloads: downloads.api });
   Object.assign(run.chrome.runtime, { id: EXTENSION_ID });
-  Reflect.deleteProperty(run.chrome, 'scripting');
+  Object.assign(run.chrome, {
+    scripting: { executeScript: async () => [{ result: PAGE_URL }] },
+  });
 });
 
 describe('a gesture that crosses a page can start a download', () => {
@@ -80,10 +82,11 @@ describe('a click that starts a download', () => {
     expect(downloads.saved()).toEqual(['bank.example.pdf']);
   });
 
-  it.each<[string, (frame: HTMLIFrameElement) => void, boolean]>([
-    ['is in the task’s page', () => undefined, true],
-    ['the click took out of the task’s page', (frame) => frame.remove(), true],
-    ['could not be read', () => undefined, false],
+  it.each<[string, (frame: HTMLIFrameElement) => void, 'read' | 'failed' | 'empty']>([
+    ['is in the task’s page', () => undefined, 'read'],
+    ['the click took out of the task’s page', (frame) => frame.remove(), 'read'],
+    ['could not be read', () => undefined, 'failed'],
+    ['gave no address', () => undefined, 'empty'],
   ])('asks when the site the person also has open is a frame that %s', async (_what, act, read) => {
     const page = run.page(
       '<title>Forum</title><button type="button">Next</button><iframe src="https://files.example/embed"></iframe>',
@@ -103,7 +106,8 @@ describe('a click that starts a download', () => {
     ];
     Object.assign(run.chrome.tabs, { query: async () => tabs });
     const executeScript = async () => {
-      if (!read) throw new Error('The frames did not answer in time.');
+      if (read === 'failed') throw new Error('The frames did not answer in time.');
+      if (read === 'empty') return [];
       return [PAGE_URL, ...(frame.isConnected ? [frame.src] : [])].map((result) => ({ result }));
     };
     Object.assign(run.chrome, { scripting: { executeScript } });
