@@ -622,8 +622,22 @@ is_well() {
   fi
 }
 
+# A program that keeps falling over is started again by Docker while Compose replaces it, and then the
+# new one cannot take its name. These hold no data of their own.
+clear_unwell() {
+  local service id
+  for service in web relay scanner; do
+    for id in $(docker ps --all --quiet --filter label=com.docker.compose.project=agi \
+      --filter "label=com.docker.compose.service=$service"); do
+      [ "$(docker inspect -f '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$id")" = "running healthy" ] ||
+        docker rm --force "$id" >/dev/null
+    done
+  done
+}
+
 bring_up() {
   write_compose_settings "$1"
+  clear_unwell
   if [ -n "$(relay_host)" ]; then
     compose_for "$1" up --detach --wait --wait-timeout 180 postgres || return 1
     relay_login "$(cat "$ETC/secrets/relay-password")" |

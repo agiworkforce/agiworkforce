@@ -111,6 +111,10 @@ function machine(
     'docker',
     [
       'case "$*" in',
+      '  *"ps --all --quiet"*service=web*) echo falling ;;',
+      '  *"ps --all --quiet"*service=relay*) echo steady ;;',
+      '  "inspect -f"*State.Status*falling) echo "restarting unhealthy" ;;',
+      '  "inspect -f"*State.Status*steady) echo "running healthy" ;;',
       `  "inspect -f"*Health*) cat "${health}" ;;`,
       `  *pg_database_size*) echo "${database}" ;;`,
       `  *" logs "*" --since "*) echo '${complaint}' ;;`,
@@ -173,6 +177,15 @@ test('a version that is well goes live', (t) => {
   assert.equal(result.status, 0, result.stderr + result.stdout);
   assert.match(result.stdout, /bbbbbbbbb is live and well/);
   assert.equal(host.live(), NEW);
+});
+
+test('a program that keeps falling over is out of the way before the next one starts', (t) => {
+  const host = machine(t);
+  assert.equal(host.run('activate', NEW).status, 0);
+  const calls = host.calls();
+  assert.match(calls, /^docker rm --force falling$/m);
+  assert.doesNotMatch(calls, /rm --force steady|rm --force .*(postgres|redis)/);
+  assert.ok(calls.indexOf('rm --force falling') < calls.indexOf(' up --detach'));
 });
 
 test('a version that is not well is replaced by the one before, without help', (t) => {
