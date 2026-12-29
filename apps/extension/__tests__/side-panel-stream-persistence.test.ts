@@ -22,6 +22,7 @@ import {
   projectCanonicalAgentActivity,
   reconcileManagedRunActivity,
   replyAwaitsBrowserStep,
+  replyAwaitsPerson,
   settleBrowserActivity,
   type SidePanelChatMessage,
 } from '../src/features/side-panel/chat-state';
@@ -139,6 +140,7 @@ function harness() {
     applyCanonicalAgentEvent,
     reconcileManagedRunActivity,
     replyAwaitsBrowserStep,
+    replyAwaitsPerson,
     settleBrowserActivity,
     isAgentActivityTerminal,
     AGENT_EVENT_SCHEMA_VERSION,
