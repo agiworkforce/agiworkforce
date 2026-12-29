@@ -55,6 +55,95 @@ export async function probeMembershipAuthorization(client) {
   }
 }
 
+const INSUFFICIENT_PRIVILEGE = '42501';
+
+/** The SQLSTATE a statement is refused with, or null when it runs. The transaction goes on. */
+async function refusalOf(client, sql, params = []) {
+  await client.query('SAVEPOINT attempt');
+  try {
+    await client.query(sql, params);
+    await client.query('RELEASE SAVEPOINT attempt');
+    return null;
+  } catch (error) {
+    await client.query('ROLLBACK TO SAVEPOINT attempt');
+    return error.code;
+  }
+}
+
+/**
+ * The customer role reads and adds its own provider cost rows, changes none and
+ * never reaches the adjustments (migration 0550).
+ */
+export async function probeCostLedgerIsolation(client) {
+  const [mine, theirs] = [randomUUID(), randomUUID()].map((id) => `cost-probe-${id}`);
+  const insert = `insert into public.provider_cost_events
+       (user_id, capability, provider, unit_basis, units, provider_cost_cents, source_ref)
+     values ($1, 'chat', 'rls-probe', 'token', 1, 1, $2)
+     on conflict (source_ref) do nothing`;
+  await client.query('BEGIN');
+  try {
+    await client.query(insert, [theirs, `${theirs}:seed`]);
+    await client.query('SET LOCAL ROLE app_rls');
+    await client.query("select set_config('request.jwt.claim.sub', $1, true)", [mine]);
+    assert.equal(await refusalOf(client, insert, [mine, `${mine}:own`]), null, 'own cost row');
+    const { rows } = await client.query('select distinct user_id from public.provider_cost_events');
+    assert.deepEqual(rows, [{ user_id: mine }], 'cost rows of its own account only');
+    for (const [statement, params] of [
+      [insert, [theirs, `${mine}:other`]],
+      ["update public.provider_cost_events set metadata = '{}'::jsonb"],
+      ['delete from public.provider_cost_events'],
+      ['select 1 from public.cogs_adjustments'],
+      ['delete from public.cogs_adjustments'],
+    ]) {
+      assert.equal(await refusalOf(client, statement, params), INSUFFICIENT_PRIVILEGE, statement);
+    }
+  } finally {
+    await client.query('ROLLBACK');
+  }
+}
+
+/** Audit rows change only inside the retention and erasure purges, for the owner too (0551). */
+export async function probeAuditTrailIsAppendOnly(client) {
+  const subject = `audit-probe-${randomUUID()}`;
+  const rowsLeft = async () => {
+    const { rows } = await client.query(
+      'select severity from public.security_audit_logs where user_id = $1',
+      [subject],
+    );
+    return rows.map((row) => row.severity);
+  };
+  await client.query('BEGIN');
+  try {
+    const insert = `insert into public.security_audit_logs (user_id, event_type, severity, created_at)
+      values ($1, 'audit_probe', 'info', $2)`;
+    await client.query(insert, [subject, new Date()]);
+    for (const change of [
+      `update public.security_audit_logs set severity = 'error' where event_type = 'audit_probe'`,
+      `delete from public.security_audit_logs where event_type = 'audit_probe'`,
+      'truncate public.security_audit_logs',
+    ]) {
+      assert.equal(await refusalOf(client, change), INSUFFICIENT_PRIVILEGE, change);
+    }
+    assert.deepEqual(await rowsLeft(), ['info'], 'the refused statements changed nothing');
+
+    await client.query('select public.delete_user_data($1)', [subject]);
+    assert.deepEqual(await rowsLeft(), [], 'erasure still removes its rows');
+    await client.query(insert, [subject, new Date(0)]);
+    await client.query('select public.cleanup_old_security_logs()');
+    assert.deepEqual(await rowsLeft(), [], 'retention still removes old rows');
+    await client.query(insert, [subject, new Date()]);
+    assert.equal(
+      await refusalOf(client, 'delete from public.security_audit_logs where user_id = $1', [
+        subject,
+      ]),
+      INSUFFICIENT_PRIVILEGE,
+      'the setting ends with the purge that carried it',
+    );
+  } finally {
+    await client.query('ROLLBACK');
+  }
+}
+
 const RLS_TABLES = [
   'sso_connections',
   'directory_sync_connections',
@@ -572,6 +661,8 @@ async function main() {
   await client.connect();
   try {
     await probeMembershipAuthorization(client);
+    await probeCostLedgerIsolation(client);
+    await probeAuditTrailIsAppendOnly(client);
     await seed(client, fixture);
     await runProbe(client, fixture, failures);
   } finally {
