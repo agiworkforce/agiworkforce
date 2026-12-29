@@ -22,13 +22,28 @@ interface NamedApp {
   setName(name: string): void;
 }
 
+type Environment = Readonly<Record<string, string | undefined>>;
+
+function ownDataFolder(app: Pick<NamedApp, 'isPackaged'>, env: Environment): string | null {
+  const folder = env[DEV_USER_DATA_DIR_ENV]?.trim();
+  return app.isPackaged === false && folder && path.isAbsolute(folder) ? folder : null;
+}
+
+/**
+ * Whether this is a run beside an installed copy, which then also keeps what the system holds for
+ * the app: the browser's sign-in links would otherwise open this run from then on.
+ */
+export function runsBesideInstalledCopy(
+  app: Pick<NamedApp, 'isPackaged'>,
+  env: Environment = process.env,
+): boolean {
+  return ownDataFolder(app, env) !== null;
+}
+
 /** Runs before the single-instance lock, which lives in the data folder. */
-export function settleAppIdentity(
-  app: NamedApp,
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): void {
-  const devFolder = env[DEV_USER_DATA_DIR_ENV]?.trim();
-  if (app.isPackaged === false && devFolder && path.isAbsolute(devFolder)) {
+export function settleAppIdentity(app: NamedApp, env: Environment = process.env): void {
+  const devFolder = ownDataFolder(app, env);
+  if (devFolder !== null) {
     app.setPath('userData', devFolder);
   } else {
     app.setPath('userData', path.join(app.getPath('appData'), USER_DATA_FOLDER));

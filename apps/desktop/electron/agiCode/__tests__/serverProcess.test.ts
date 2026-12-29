@@ -330,7 +330,16 @@ describe('what the server is started with', () => {
   it('keeps settings meant for another server out', () => {
     expect(
       agiCodeEnvironment(
-        { PATH: '/bin', AGI_CODE_PORT: '1', T3CODE_HOME: '/x', ELECTRON_RUN_AS_NODE: '1' },
+        {
+          PATH: '/bin',
+          AGI_CODE_PORT: '1',
+          T3CODE_HOME: '/x',
+          ELECTRON_RUN_AS_NODE: '1',
+          NODE_OPTIONS: '--require /tmp/x.js',
+          OPENSSL_CONF: '/tmp/x.cnf',
+          DYLD_INSERT_LIBRARIES: '/tmp/x.dylib',
+          LD_PRELOAD: '/tmp/x.so',
+        },
         { AGI_CODE_AGI_PATH: '/agi' },
       ),
     ).toEqual({ PATH: '/bin', AGI_CODE_AGI_PATH: '/agi' });

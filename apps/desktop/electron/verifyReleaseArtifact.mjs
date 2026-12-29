@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { Arch } from 'electron-builder';
+import { verifyAgiCode } from './agiCodeBundle.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -61,6 +63,13 @@ export default async function verifyReleaseArtifact(context) {
     if (!packaged.equals(expected)) {
       throw new Error('The packaged macOS icon differs from the AGI app icon.');
     }
+    const arch = Arch[context.arch];
+    verifyAgiCode({
+      staging: path.join(repo, 'apps', 'desktop', 'electron', 'dist', 'bin', arch),
+      resources: path.join(contents, 'Resources'),
+      runs: arch === process.arch,
+      signed: true,
+    });
   }
   const result = spawnSync(
     process.execPath,

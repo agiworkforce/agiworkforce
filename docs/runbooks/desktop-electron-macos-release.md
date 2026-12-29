@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-26
+Last updated: 2026-12-29
 
 The defect gate was added on 2026-12-26. The rest was last read on
 2026-12-12.
@@ -36,6 +36,9 @@ One-time setup:
 2. Create `~/.agi-release/notary.env`, readable by its owner only (`chmod 600`),
    setting `APPLE_API_KEY` (the path to the App Store Connect `.p8` key),
    `APPLE_API_KEY_ID` and `APPLE_API_ISSUER`. Keep it outside the repository.
+
+To put AGI Code into the apps, build and sign its archives for arm64 and x64 first and name their folder in
+`AGI_CODE_ARCHIVE_DIR` (`docs/architecture/desktop.md`, "In a build of the app"). Without it the apps carry none.
 
 Each release, from a clean checkout of the commit being released, on an Apple
 silicon Mac:

@@ -354,7 +354,7 @@ import { handleWorkspaceDrop } from './workspaceDrop';
 import { createWorkKeeper, needsWakeHold } from './workKeeper';
 import { createAgiCodeWork } from './agiCodeWork';
 import { SettingRefused } from './settingRefused';
-import { settleAppIdentity } from './userDataLocation';
+import { runsBesideInstalledCopy, settleAppIdentity } from './userDataLocation';
 import {
   isTrustedCloudRendererOrigin,
   isTrustedPageUrl,
@@ -3212,7 +3212,7 @@ const hasSingleInstanceLock = app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) {
   app.quit();
 } else {
-  app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME);
+  if (!runsBesideInstalledCopy(app)) app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME);
 
   const launchLink = process.argv.find((arg) => arg.startsWith(`${DEEP_LINK_SCHEME}://`));
   if (launchLink) coldStartDeepLinks.push(launchLink);

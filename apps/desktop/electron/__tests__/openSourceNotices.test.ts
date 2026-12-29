@@ -115,7 +115,7 @@ describe('desktop open-source notices', () => {
     expect(OPEN_SOURCE_NOTICES_FILE).toBe(NOTICES_FILE_NAME);
     const builder = readFileSync(path.join(desktopRoot, 'electron-builder.yml'), 'utf8');
     expect(builder).toContain(
-      `from: electron/dist/${NOTICES_FILE_NAME}\n    to: ${NOTICES_FILE_NAME}`,
+      `from: electron/dist/bin/\${arch}/${NOTICES_FILE_NAME}\n    to: ${NOTICES_FILE_NAME}`,
     );
     expect(builder).toContain(`'!electron/dist/${NOTICES_FILE_NAME}'`);
   });

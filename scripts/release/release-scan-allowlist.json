@@ -4,6 +4,11 @@
     {
       "value": "http://localhost:8787",
       "why": "Loopback address of the Desktop browser bridge (BROWSER_BRIDGE_DEFAULT_PORT in packages/contracts/types/src/browser-bridge.ts). The Chrome extension pairs with it on the user's own machine and its manifest declares http://localhost/* for that purpose; no remote host is reachable through it."
+    },
+    {
+      "value": "http://localhost:5173",
+      "in": "/agi-code/client/assets/projectScriptEditor-",
+      "why": "Grey example text in the field where a person enters the address of their own project's dev server, in AGI Code. Nothing loads it."
     }
   ]
 }

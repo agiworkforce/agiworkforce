@@ -7,13 +7,15 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { readableText, scanText } from '../lib/rollout/artifact-scan.mjs';
+import { SECRET_PATTERNS, readableText, scanText } from '../lib/rollout/artifact-scan.mjs';
 
 const ALLOWLIST_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   'release-scan-allowlist.json',
 );
-const SKIPPED_DIRECTORIES = new Set(['node_modules', '.git']);
+const SKIPPED_DIRECTORIES = new Set(['.git']);
+// Published packages name dev servers in their own docs, so only a secret counts in them.
+const PACKAGES = `${path.sep}node_modules${path.sep}`;
 // A universal desktop binary is hundreds of megabytes, so it is scanned in
 // chunks that overlap by more than the longest pattern can match.
 const CHUNK_BYTES = 8 * 1024 * 1024;
@@ -28,8 +30,11 @@ function readAllowlist() {
       if (typeof entry.value !== 'string' || typeof entry.why !== 'string' || entry.why === '') {
         throw new Error('every allowlist entry states the literal value and why it is public');
       }
+      if (entry.in !== undefined && (typeof entry.in !== 'string' || entry.in === '')) {
+        throw new Error('an allowlist entry for one file names a part of its path');
+      }
     }
-    return parsed.allowed.map((entry) => entry.value);
+    return parsed.allowed;
   } catch (error) {
     if (error.code === 'ENOENT') return [];
     throw error;
@@ -52,7 +57,7 @@ export function collectFiles(root) {
   return files;
 }
 
-function scanLargeFile(file, allowlist) {
+function scanLargeFile(file, allowlist, patterns) {
   const findings = [];
   const handle = openSync(file, 'r');
   try {
@@ -63,7 +68,7 @@ function scanLargeFile(file, allowlist) {
       const read = readSync(handle, buffer, 0, CHUNK_BYTES, position);
       if (read === 0) break;
       const chunk = readableText(buffer.subarray(0, read));
-      findings.push(...scanText(carry + chunk, file, allowlist));
+      findings.push(...scanText(carry + chunk, file, allowlist, patterns));
       carry = chunk.slice(-CHUNK_OVERLAP_BYTES);
       position += read;
     }
@@ -80,13 +85,23 @@ function scanLargeFile(file, allowlist) {
   });
 }
 
+/** An entry with `in` counts only for files whose path holds that part. */
+function allowedIn(file, allowlist) {
+  const name = file.split(path.sep).join('/');
+  return allowlist
+    .filter((entry) => entry.in === undefined || name.includes(entry.in))
+    .map((entry) => entry.value);
+}
+
 export function scanArtifact(root, allowlist) {
   const findings = [];
   for (const file of collectFiles(root)) {
+    const allowed = allowedIn(file, allowlist);
+    const patterns = file.slice(root.length).includes(PACKAGES) ? SECRET_PATTERNS : undefined;
     findings.push(
       ...(statSync(file).size > WHOLE_FILE_LIMIT
-        ? scanLargeFile(file, allowlist)
-        : scanText(readableText(readFileSync(file)), file, allowlist)),
+        ? scanLargeFile(file, allowed, patterns)
+        : scanText(readableText(readFileSync(file)), file, allowed, patterns)),
     );
   }
   return findings;

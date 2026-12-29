@@ -9,6 +9,9 @@
 # Notarization credentials come from AGI_RELEASE_ENV_FILE (default
 # ~/.agi-release/notary.env), which sets APPLE_API_KEY (path to the .p8),
 # APPLE_API_KEY_ID and APPLE_API_ISSUER. Keep that file outside the repository.
+#
+# AGI_CODE_ARCHIVE_DIR, when set, names a folder with the signed AGI Code
+# archives for arm64 and x64, and the apps then carry the AGI Code window.
 set -euo pipefail
 
 if [ "$#" -ne 1 ]; then
@@ -29,6 +32,14 @@ repo="$(git rev-parse --show-toplevel)"
 cd "$repo"
 if [ -n "$(git status --porcelain)" ]; then
   echo "ERROR: the working tree has uncommitted changes; release from a clean commit" >&2
+  exit 1
+fi
+
+given=false
+if [ -n "${AGI_CODE_ARCHIVE_DIR:-}" ]; then given=true; fi
+in_release=$(node -p 'require("./apps/desktop/electron/agiCodeSource.json").inRelease')
+if [ "$given" != "$in_release" ]; then
+  echo "ERROR: AGI_CODE_ARCHIVE_DIR is set: ${given}, but the released apps carry AGI Code: ${in_release} (agiCodeSource.json)" >&2
   exit 1
 fi
 
