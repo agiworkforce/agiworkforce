@@ -1,6 +1,11 @@
 import { modelRegistry } from '@agiworkforce/model-registry';
 import { resolveAutoRoute, type RoutingTaskType } from '@agiworkforce/routing';
-import { getMinimumRequiredTier, isFlagshipModel } from '@agiworkforce/types';
+import {
+  getMinimumRequiredTier,
+  getModelMetadataById,
+  isFlagshipModel,
+  type ModelAccessPolicy,
+} from '@agiworkforce/types';
 import { describe, expect, it, vi } from 'vitest';
 
 type LoggerModule = typeof import('@/lib/logger');
@@ -15,6 +20,17 @@ import { buildWebCloudAutoRoutingRequest } from '@/lib/server/managed-cloud-rout
 
 const TASKS = Object.keys(modelRegistry.policies.auto.tasks) as RoutingTaskType[];
 const PAID_TIERS = ['premium', 'max', 'ultra', 'team'] as const;
+
+const policyBlocking = (provider: string): ModelAccessPolicy => ({
+  allowedProviders: [],
+  blockedProviders: [provider],
+  allowedModels: [],
+  blockedModels: [],
+});
+const priceOf = (modelKey: string): number => {
+  const { inputCost, outputCost } = getModelMetadataById(modelKey)!;
+  return (inputCost ?? Infinity) + (outputCost ?? Infinity);
+};
 
 /**
  * Owner rule of 2026-12-01: once a paid plan's proprietary share is spent, Auto
@@ -53,6 +69,33 @@ describe('Auto past the proprietary share', () => {
       }
     }
   });
+
+  it.each(PAID_TIERS)(
+    'on %s still answers when the workspace blocks the developer of the first everyday model',
+    (tier) => {
+      const answerOf = (blocked: string | null, taskType: RoutingTaskType) =>
+        resolveAutoRoute({
+          ...withProprietaryShareSpent(
+            true,
+            buildWebCloudAutoRoutingRequest('auto', tier, taskType),
+          ),
+          ...(blocked ? { organizationPolicy: policyBlocking(blocked) } : {}),
+        });
+      for (const taskType of ['simple_chat', 'general', 'coding', 'reasoning'] as const) {
+        const open = answerOf(null, taskType);
+        if (open.status !== 'selected') throw new Error(`${tier} ${taskType} has no first answer`);
+        const developer = getModelMetadataById(open.modelKey)!.provider;
+        const answer = answerOf(developer, taskType);
+        expect(answer.status, `${tier} ${taskType} without ${developer}`).toBe('selected');
+        if (answer.status !== 'selected') continue;
+        expect(isFlagshipModel(answer.modelKey)).toBe(false);
+        // The second everyday model must cost no more than the first, or a spent share costs more.
+        expect(priceOf(answer.modelKey)).toBeLessThanOrEqual(priceOf(open.modelKey));
+        // And it is there as a failover before anything is blocked.
+        expect(open.fallbacks.map((fallback) => fallback.modelKey)).toContain(answer.modelKey);
+      }
+    },
+  );
 
   it('leaves a model picked by name alone, so past the share it runs on credits or is refused', () => {
     const picked = Object.keys(modelRegistry.models).find(

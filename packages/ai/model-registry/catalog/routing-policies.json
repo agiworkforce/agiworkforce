@@ -979,7 +979,10 @@
       "free": ["workhorse_general"]
     },
     "tierFallbackSlots": {
-      "free": ["fast_anthropic"]
+      "free": ["fast_anthropic"],
+      "premium": ["fast_anthropic"],
+      "max": ["fast_anthropic"],
+      "enterprise": ["fast_anthropic"]
     },
     "tierMaximumProfiles": {
       "free": "economy",

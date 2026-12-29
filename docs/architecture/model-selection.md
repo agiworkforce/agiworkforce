@@ -48,9 +48,9 @@ All of this is catalog data in `packages/ai/model-registry/catalog/routing-polic
   route as `max`, `premium` and `max` (`ROUTING_TIER_BY_PLAN` in `packages/ai/routing/src/auto.ts`).
 - **Slots a plan reaches.** `tierAllowedSlots` lists them per tier; Free has four: two slots on the
   OpenAI fast family, one on the Anthropic fast family and one open-weight flash slot
-  (`tierAllowedSlots` in `routing-policies.json`). `tierFallbackSlots` ends one tier's Auto list and no
-  other's: for Free it is the Anthropic slot, which Auto reaches only when the routes before it cannot
-  answer (`fallbackCandidateSlots` in `packages/ai/routing/src/auto.ts`). `pickOnlySlots`
+  (`tierAllowedSlots` in `routing-policies.json`). `tierFallbackSlots` ends each
+  managed tier's Auto list: it is the fast Anthropic slot, which Auto reaches only when the routes before
+  it cannot answer (D-2026-12-29-03; `fallbackCandidateSlots` in `packages/ai/routing/src/auto.ts`). `pickOnlySlots`
   keeps the two Qwen pick-only slots (`fast_qwen`, open-weight, and `advanced_qwen`, not
   open-weight in `models.curation.json`) out of Auto (`routing-policies.json`), so Free reaches
   the open-weight family only by picking it (D-2026-12-01-04).
