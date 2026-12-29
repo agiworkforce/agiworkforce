@@ -348,6 +348,18 @@ describe('getE2BExecutor, unpriced compute (GOV-5)', () => {
     expect(causes).toEqual(['over-quota']);
   });
 
+  it('does not call a busy Free day a limit of the account', async () => {
+    const error = { status: 429, code: 'free_capacity_unavailable', freeReason: 'capacity_busy' };
+    reserveSandboxComputeInterval.mockResolvedValueOnce({ outcome: 'refused', error } as never);
+    const told: unknown[] = [];
+    const { getE2BExecutor } = await import('../runtime');
+
+    await expect(
+      getE2BExecutor(scope('conv-busy', 'user-busy'), (...reason) => told.push(reason)),
+    ).resolves.toBeNull();
+    expect(told).toEqual([['provider-error', error]]);
+  });
+
   it('releases the hold when the sandbox it was taken for never starts', async () => {
     create.mockRejectedValueOnce(new Error('no capacity'));
     const { getE2BExecutor } = await import('../runtime');

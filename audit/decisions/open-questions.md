@@ -143,6 +143,8 @@ Founder business decisions:
       meets it is told that their network reached the limit, that the connection is shared, and when
       it resets. When the counters cannot be read, Free says it is unavailable, never that a limit
       was reached.
+      The day starts at its floor and is open to its ceiling only from 100 active accounts, so on a
+      quiet day one network can take over half of what is open.
     - What the leaders publish (read 2026-12-29): none names a usage limit per network. OpenAI and
       Claude bound the accounts of one person at sign-up instead, by up to three accounts per phone
       number (help.openai.com/en/articles/8983031, support.claude.com/en/articles/8287232), and

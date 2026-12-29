@@ -43,10 +43,15 @@
 --
 -- Network: open question 20 (B). free_usage_controls.provisional_ip_daily_microusd
 --          is set for the first time, to a quarter of the shared day's ceiling.
---          One person with a hundred accounts meets it with three quarters of
---          the day left for everyone else; a household, a school or an office
---          behind one address does not, since it is thousands of ordinary
---          turns. It is one value on one row: null turns the cap off, and a new
+--          One person with a hundred accounts meets it; a household, a school
+--          or an office behind one address does not, since it is thousands of
+--          ordinary turns. It is a quarter of the day only once the day is open
+--          to its ceiling, at 100 active accounts. The day starts at its floor
+--          of 10,000,000 and stays there until 40 accounts are active, so until
+--          then one network may take 6,250,000 of it, over half. A share of the
+--          day as it stands would refuse a class at the floor after some twenty
+--          turns in flight, and would move while people are told when it
+--          resets. It is one value on one row: null turns the cap off, and a new
 --          value counts from the next turn, without a release. An owner's value
 --          already on the row is kept.
 --

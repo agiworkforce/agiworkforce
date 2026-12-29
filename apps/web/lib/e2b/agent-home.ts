@@ -289,8 +289,9 @@ async function reserveWake(
     ttlMs: AGENT_HOME_HOLD_MS,
   });
   if (reserved.outcome === 'refused') {
-    const status = reserved.error.status;
-    return { ok: false, reason: status === 402 || status === 429 ? 'over-quota' : 'billing' };
+    const { status, freeReason } = reserved.error;
+    const ownLimit = (status === 402 || status === 429) && freeReason !== 'capacity_busy';
+    return { ok: false, reason: ownLimit ? 'over-quota' : 'billing' };
   }
   if (reserved.ttlMs < SANDBOX_MINIMUM_FUNDED_RUN_MS) {
     await releaseSandboxComputeReservation({
