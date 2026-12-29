@@ -20,6 +20,7 @@ import {
   finishVoiceSessionsForErasure,
   waitsForVoiceSettlement,
 } from '@/lib/server/voice-session-erasure';
+import { endPlanCreditPeriod } from '@/lib/services/prepaid-credit-service';
 import { handOverSharedAgents, handOverSharedProjects } from '@/lib/server/shared-content-handover';
 import { organizationHoldReachesOwnerSql } from '@/lib/services/legal-hold-gate';
 import { avatarKeyPrefix, ownAvatarObjectKey } from '@/lib/server/avatar-url';
@@ -233,6 +234,7 @@ export const EMAIL_SCOPED_USER_TABLES: ReadonlyArray<{
 ];
 
 const PROFILE_TABLE = 'profiles';
+const SUBSCRIPTIONS_TABLE = 'subscriptions';
 const KNOWLEDGE_LEDGER_TABLE = 'project_knowledge_objects';
 const SHARED_PROJECT_TABLES = new Set(['user_projects', 'retrieval_documents', 'retrieval_chunks']);
 const SHARED_AGENT_TABLES = new Set(['user_agents', 'user_agent_files', 'user_agent_access']);
@@ -1157,6 +1159,27 @@ async function destroyCloudComputersOf(
   }
 }
 
+/**
+ * A Team's members hold usage periods funded by the payer's subscription. Their open ones end with
+ * it, and what they bought or were given themselves moves on to a period of their own (0500). The
+ * periods keep the id of the subscription, which is no foreign key since 0514.
+ */
+async function endSeatPeriodsFundedBy(
+  db: ReturnType<typeof getNeonDb>,
+  payerUserId: string,
+): Promise<void> {
+  const seats = await db.query<{ user_id: string; subscription_id: string }>(
+    `select distinct seat.user_id, seat.subscription_id
+       from public.token_credits seat
+       join public.subscriptions funding on funding.id = seat.subscription_id
+      where funding.user_id = $1
+        and seat.user_id <> $1
+        and seat.period_end > now()`,
+    [payerUserId],
+  );
+  for (const seat of seats) await endPlanCreditPeriod(db, seat.user_id, seat.subscription_id);
+}
+
 export async function eraseUserAccountData(
   userId: string,
   options: EraseUserAccountOptions = {},
@@ -1300,6 +1323,7 @@ export async function eraseUserAccountData(
       const subject =
         alsoColumn === undefined ? `${target} = $1` : `(${target} = $1 or ${alsoColumn} = $1)`;
       try {
+        if (table === SUBSCRIPTIONS_TABLE) await endSeatPeriodsFundedBy(db, userId);
         await db.execute(
           `delete from public.${table} where ${subject}${retainExportJobs ? ' and kind <> $2' : ''}`,
           retainExportJobs ? [userId, DATA_EXPORT_BUILD_ARCHIVE_JOB] : [userId],
