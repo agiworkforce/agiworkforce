@@ -53,7 +53,9 @@ import {
   readStoredFreeWindows,
   recordFreeBudgetStop,
   reserveFreeNetworkSpend,
+  reserveFreeUsage,
   type FreeRouteClass,
+  type FreeUsageAdmission,
   type FreeUsageFeature,
   type FreeUsageRefusalReason,
   type FreeUsageWindows,
@@ -348,9 +350,8 @@ const FREE_USAGE_SNAPSHOT_SQL = `
 /**
  * The admission snapshot of a turn a budget line meters: the account's
  * windows and, in the same statement, the most one hold may take
- * (`free_usage_hold_cap`, 0463, NULL when no line caps it). One round trip,
- * because admission runs it while holding the class's counter locks; $5 and
- * $6 are the funding class and the provider.
+ * (`free_usage_hold_cap`, 0463, NULL when no line caps it). $5 and $6 are the
+ * funding class and the provider.
  */
 const FREE_ADMISSION_SNAPSHOT_SQL = `
   select snapshot.*, public.free_usage_hold_cap($5, $6) as hold_cap_microusd
@@ -933,6 +934,43 @@ async function insertFreeReservation(
   if (reserved !== 1) throw new Error('Free-tier usage reservation failed');
 }
 
+interface FreeHoldChoice {
+  /** What to hold; null when the request does not fit. */
+  reservedMicrousd: number | null;
+  /** What the turn asked for, or all the room there was. */
+  wantedMicrousd: number;
+  /** The least that would have been worth holding. */
+  leastMicrousd: number;
+}
+
+/** The rule free_usage_reserve (0516) applies under the lock, here for a quote and for a refusal's reason. */
+function chooseFreeHold(input: {
+  accountRemaining: number;
+  ceilingMicrousd: number | null;
+  holdCapMicrousd: number | null;
+  /** Null holds all the room there is. */
+  requestedMicrousd: number | null;
+  /** The least worth holding when the request does not fit; null refuses it instead. */
+  minimumMicrousd: number | null;
+}): FreeHoldChoice {
+  const remaining = Math.min(
+    input.accountRemaining,
+    input.ceilingMicrousd ?? Number.MAX_SAFE_INTEGER,
+    input.holdCapMicrousd ?? Number.MAX_SAFE_INTEGER,
+  );
+  const requested = input.requestedMicrousd ?? remaining;
+  const least = input.minimumMicrousd ?? requested;
+  const wanted =
+    input.minimumMicrousd !== null && requested > remaining && remaining >= least
+      ? remaining
+      : requested;
+  return {
+    reservedMicrousd: remaining === 0 || wanted > remaining ? null : wanted,
+    wantedMicrousd: wanted,
+    leastMicrousd: least,
+  };
+}
+
 export async function beginFreeTrialRequest(params: {
   userId: string;
   requestId: string;
@@ -969,6 +1007,16 @@ export async function beginFreeTrialRequest(params: {
   const unmetered =
     params.freePoolRoute === true || params.promotion ? { unmetered: true as const } : {};
   const promotion = params.promotion ? { promotion: params.promotion } : {};
+
+  const programRefusal = (
+    admission: Extract<FreeUsageAdmission, { admitted: false }>,
+  ): ReserveResult => ({
+    ok: false,
+    code: 'program_refused',
+    reason: admission.reason,
+    resetAt: admission.resetAt,
+    feature,
+  });
 
   let networkCapMicrousd: number | null = null;
   const userReservation = await db.transaction(async (tx): Promise<ReserveResult> => {
@@ -1019,33 +1067,20 @@ export async function beginFreeTrialRequest(params: {
 
     // Cohort, outside-cohort mode, kill switches and the global budget, all
     // before the free-pool and promotion branch below, which would otherwise
-    // admit a turn with nothing left. The counter rows it locks stay locked
-    // until this transaction inserts the hold.
+    // admit a turn with nothing left. Nothing shared is locked yet: every Free
+    // request in the world meets on the class's counters, so a turn that will
+    // be refused never waits there, and one that fits takes the lock in the
+    // last statement only (reserveFreeUsage).
     const admission = await admitFreeUsage(tx, {
       userId: params.userId,
       provider: params.provider,
       feature,
       routeClass,
     });
-    if (!admission.admitted) {
-      return {
-        ok: false,
-        code: 'program_refused',
-        reason: admission.reason,
-        resetAt: admission.resetAt,
-        feature,
-      };
-    }
-    const fundingClass = admission.fundingClass;
+    if (!admission.admitted) return programRefusal(admission);
     networkCapMicrousd = admission.networkDailyMicrousd;
-    const reservationParams = { ...params, fundingClass, feature };
-    const funded = {
-      fundingClass,
-      ...(admission.disabledFeatures.length > 0
-        ? { disabledFeatures: admission.disabledFeatures }
-        : {}),
-    };
 
+    const { fundingClass } = admission;
     // Only a turn a budget line meters has a ceiling, and only such a turn
     // reads 0463's per-hold cap.
     const snapshot =
@@ -1059,93 +1094,139 @@ export async function beginFreeTrialRequest(params: {
 
     const windows = freeWindowsFor(snapshot, admission.windows);
     const accountRemaining = remainingFromSnapshot(snapshot, windows);
-    const roomMicrousd = Math.min(
-      accountRemaining,
-      admission.ceilingMicrousd ?? Number.MAX_SAFE_INTEGER,
-    );
-    // One hold may take only a share of the shared stop (0463), kept apart
-    // from the stop's room: a turn too large for the cap is refused as too
-    // large for Free, never recorded as a trip of the stop.
-    const holdCapMicrousd = holdCapFrom(snapshot);
-    const remainingMicrousd = Math.min(roomMicrousd, holdCapMicrousd ?? Number.MAX_SAFE_INTEGER);
     const requestedMicrousd =
       params.estimatedMicrousd === undefined
-        ? remainingMicrousd
+        ? null
         : Math.max(1, chargeMicrousdForProviderCost(params.estimatedMicrousd));
-    const leastMicrousd =
+    const minimumMicrousd =
       params.minimumMicrousd === undefined
-        ? requestedMicrousd
+        ? null
         : Math.max(1, chargeMicrousdForProviderCost(params.minimumMicrousd));
-    const reserveMicrousd =
-      params.minimumMicrousd !== undefined &&
-      requestedMicrousd > remainingMicrousd &&
-      remainingMicrousd >= leastMicrousd
-        ? remainingMicrousd
-        : requestedMicrousd;
-    if (remainingMicrousd === 0 || reserveMicrousd > remainingMicrousd) {
-      if (params.freePoolRoute !== true && !params.promotion) {
-        if (holdCapMicrousd !== null && holdCapMicrousd < leastMicrousd) {
-          // Too large for one Free hold whatever the stop and the windows
-          // hold, so no reset would admit it: plain Free-limit wording, no
-          // reset time, and no trip recorded.
-          return { ok: false, code: 'budget_reached', resetAt: null };
-        }
-        if (
-          admission.ceilingMicrousd !== null &&
-          admission.ceilingMicrousd < Math.min(reserveMicrousd, accountRemaining)
-        ) {
-          // The account still has room; the shared budget does not.
-          await recordFreeBudgetStop(tx, { fundingClass, provider: params.provider });
-          return {
-            ok: false,
-            code: 'program_refused',
-            reason: fundingClass === 'public_free' ? 'public_budget_exhausted' : 'budget_exhausted',
-            resetAt: admission.resetAt,
-            feature,
-          };
-        }
-        return { ok: false, code: 'budget_reached', resetAt: bindingResetAt(snapshot, windows) };
-      }
-      await insertFreeReservation(tx, reservationParams, 0);
-      return {
-        ok: true,
-        reservation: {
-          kind: 'free_trial',
-          userId: params.userId,
-          requestId: params.requestId,
-          reservedMicrousd: 0,
-          ...unmetered,
-          ...promotion,
-          ...funded,
-          ...(params.conversationId ? { conversationId: params.conversationId } : {}),
-        },
-      };
-    }
 
-    await insertFreeReservation(tx, reservationParams, reserveMicrousd);
-
-    // Cut by the cap alone: the turn asked for more, and the windows and the
-    // stop would have held more.
-    const heldAtCap =
-      holdCapMicrousd !== null &&
-      reserveMicrousd === holdCapMicrousd &&
-      holdCapMicrousd < roomMicrousd &&
-      (params.estimatedMicrousd === undefined || requestedMicrousd > holdCapMicrousd);
-
-    return {
+    const admitted = (
+      by: Extract<FreeUsageAdmission, { admitted: true }>,
+      reservedMicrousd: number,
+      heldAtCap: boolean,
+    ): ReserveResult => ({
       ok: true,
       reservation: {
         kind: 'free_trial',
         userId: params.userId,
         requestId: params.requestId,
-        reservedMicrousd: reserveMicrousd,
+        reservedMicrousd,
         ...unmetered,
         ...promotion,
-        ...funded,
+        fundingClass: by.fundingClass,
+        ...(by.disabledFeatures.length > 0 ? { disabledFeatures: by.disabledFeatures } : {}),
         ...(params.conversationId ? { conversationId: params.conversationId } : {}),
         ...(heldAtCap ? { heldAtCap: true as const } : {}),
       },
+    });
+
+    if (params.freePoolRoute === true || params.promotion) {
+      const hold = chooseFreeHold({
+        accountRemaining,
+        ceilingMicrousd: admission.ceilingMicrousd,
+        holdCapMicrousd: null,
+        requestedMicrousd,
+        minimumMicrousd,
+      });
+      const reservedMicrousd = hold.reservedMicrousd ?? 0;
+      await insertFreeReservation(tx, { ...params, fundingClass, feature }, reservedMicrousd);
+      return admitted(admission, reservedMicrousd, false);
+    }
+
+    const refused = async (
+      by: Extract<FreeUsageAdmission, { admitted: true }>,
+      hold: FreeHoldChoice,
+      holdCapMicrousd: number | null,
+    ): Promise<ReserveResult> => {
+      if (holdCapMicrousd !== null && holdCapMicrousd < hold.leastMicrousd) {
+        // Too large for one Free hold whatever the stop and the windows
+        // hold, so no reset would admit it: plain Free-limit wording, no
+        // reset time, and no trip recorded.
+        return { ok: false, code: 'budget_reached', resetAt: null };
+      }
+      if (
+        by.ceilingMicrousd !== null &&
+        by.ceilingMicrousd < Math.min(hold.wantedMicrousd, accountRemaining)
+      ) {
+        // The account still has room; the shared budget does not.
+        await recordFreeBudgetStop(tx, {
+          fundingClass: by.fundingClass,
+          provider: params.provider,
+        });
+        return {
+          ok: false,
+          code: 'program_refused',
+          reason:
+            by.fundingClass === 'public_free' ? 'public_budget_exhausted' : 'budget_exhausted',
+          resetAt: by.resetAt,
+          feature,
+        };
+      }
+      return { ok: false, code: 'budget_reached', resetAt: bindingResetAt(snapshot, windows) };
     };
+
+    // One hold may take only a share of the shared stop (0463), kept apart
+    // from the stop's room: a turn too large for the cap is refused as too
+    // large for Free, never recorded as a trip of the stop.
+    const quotedCapMicrousd = holdCapFrom(snapshot);
+    const quoted = chooseFreeHold({
+      accountRemaining,
+      ceilingMicrousd: admission.ceilingMicrousd,
+      holdCapMicrousd: quotedCapMicrousd,
+      requestedMicrousd,
+      minimumMicrousd,
+    });
+    if (quoted.reservedMicrousd === null) return refused(admission, quoted, quotedCapMicrousd);
+
+    if (admission.ceilingMicrousd === null) {
+      await insertFreeReservation(
+        tx,
+        { ...params, fundingClass, feature },
+        quoted.reservedMicrousd,
+      );
+      return admitted(admission, quoted.reservedMicrousd, false);
+    }
+
+    const held = await reserveFreeUsage(tx, {
+      userId: params.userId,
+      requestId: params.requestId,
+      provider: params.provider,
+      model: params.model,
+      feature,
+      ...(params.conversationId ? { conversationId: params.conversationId } : {}),
+      leaseSeconds: params.leaseSeconds,
+      accountRoomMicrousd: accountRemaining,
+      requestedMicrousd,
+      leastMicrousd: minimumMicrousd,
+    });
+    if (!held.admission.admitted) return programRefusal(held.admission);
+    networkCapMicrousd = held.admission.networkDailyMicrousd;
+    if (held.reservedMicrousd === null) {
+      return refused(
+        held.admission,
+        chooseFreeHold({
+          accountRemaining,
+          ceilingMicrousd: held.admission.ceilingMicrousd,
+          holdCapMicrousd: held.holdCapMicrousd,
+          requestedMicrousd,
+          minimumMicrousd,
+        }),
+        held.holdCapMicrousd,
+      );
+    }
+
+    // Cut by the cap alone: the turn asked for more, and the windows and the
+    // stop would have held more.
+    const heldAtCap =
+      held.holdCapMicrousd !== null &&
+      held.reservedMicrousd === held.holdCapMicrousd &&
+      held.holdCapMicrousd <
+        Math.min(accountRemaining, held.admission.ceilingMicrousd ?? Number.MAX_SAFE_INTEGER) &&
+      (requestedMicrousd === null || requestedMicrousd > held.holdCapMicrousd);
+    return admitted(held.admission, held.reservedMicrousd, heldAtCap);
   });
 
   if (

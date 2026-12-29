@@ -1,11 +1,13 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service');
 
 /**
  * The Free funding path against PostgreSQL, through the real service code.
- * The database must hold the migration chain through 0462 and be a local
+ * The database must hold the migration chain through 0516 and be a local
  * disposable one whose name ends in _test; rows are committed (concurrency
  * needs separate connections), and each case truncates what it wrote.
  */
@@ -225,7 +227,8 @@ async function resetFixture(): Promise<void> {
   );
   await serviceDb.execute(
     `update public.free_usage_budget_lines
-        set per_active_account_microusd = 250000, floor_microusd = 10000000
+        set per_active_account_microusd = 250000, floor_microusd = 10000000,
+            shared_reserve_pct = null
       where id = 'public_free_all_day'`,
   );
   await serviceDb.execute(
@@ -243,7 +246,7 @@ async function resetFixture(): Promise<void> {
   );
 }
 
-// llm-guardrail-allow: requires a local disposable _test database at 0462; each case truncates its rows.
+// llm-guardrail-allow: requires a local disposable _test database at 0516; each case truncates its rows.
 describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
   beforeAll(() => {
     serviceDb = createDatabaseClient({
@@ -1013,6 +1016,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     perAccount: number;
     floor: number;
     maxHoldPct?: number;
+    reservePct?: number;
   }) {
     await serviceDb.execute(
       `update public.free_usage_controls set outside_cohort_mode = 'provisional_free',
@@ -1022,9 +1026,9 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     await serviceDb.execute(
       `update public.free_usage_budget_lines
           set limit_microusd = $1, per_active_account_microusd = $2, floor_microusd = $3,
-              max_hold_pct = $4
+              max_hold_pct = $4, shared_reserve_pct = $5
         where id = 'public_free_all_day'`,
-      [stop.ceiling, stop.perAccount, stop.floor, stop.maxHoldPct ?? null],
+      [stop.ceiling, stop.perAccount, stop.floor, stop.maxHoldPct ?? null, stop.reservePct ?? null],
     );
   }
 
@@ -1369,6 +1373,141 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     expect(await ask(first!, 'scale-0005')).toMatchObject({
       ok: true,
       reservation: { reservedMicrousd: (4 * PER_ACCOUNT) / 10 },
+    });
+  });
+
+  describe('the part of the stop kept for accounts below their share (0516)', () => {
+    const SHARE = 250_000;
+    const STOP = 10_000_000;
+    const chat = (userId: string, requestId: string, estimate = 1_000_000, least = 100_000) =>
+      beginFreeTrialRequest({
+        userId,
+        requestId,
+        estimatedMicrousd: estimate,
+        minimumMicrousd: least,
+        leaseSeconds: 900,
+        provider: PROVIDER,
+        model: MODEL,
+      });
+
+    /** Turns that settle at all they held, until the account is refused. */
+    async function spendAllItCan(userId: string, turns = 20) {
+      let last: Awaited<ReturnType<typeof chat>> | undefined;
+      for (let turn = 0; turn < turns; turn += 1) {
+        last = await chat(userId, `heavy-${userId}-${turn}`);
+        if (!last.ok) return last;
+        await settleFreeTrialRequest({
+          reservation: last.reservation,
+          outcome: 'completed',
+          cost: { tokenMicrousd: last.reservation.reservedMicrousd, toolMicrousd: 0 },
+        });
+      }
+      return last;
+    }
+
+    const trips = async () => {
+      const [row] = await serviceDb.query<{ n: number }>(
+        `select count(*)::int as n from public.free_usage_budget_alerts where threshold_pct = 100`,
+      );
+      return row?.n;
+    };
+
+    beforeEach(() =>
+      openPublicFree({
+        ceiling: 25_000_000,
+        perAccount: SHARE,
+        floor: STOP,
+        maxHoldPct: 10,
+        reservePct: 50,
+      }),
+    );
+
+    it('is what migration 0516 sets on the public Free day', async () => {
+      const sql = readFileSync(
+        join(process.cwd(), 'db/neon/0516_free_stop_keeps_room_for_every_account.sql'),
+        'utf8',
+      );
+      expect(sql).toMatch(/set shared_reserve_pct = 50,[\s\S]*?where id = 'public_free_all_day';/);
+    });
+
+    it('leaves Free open to everyone else after a few accounts spend all they can', async () => {
+      const heavies = await makeAccounts('ea-reserve-heavy', 4, false);
+      for (const heavy of heavies) {
+        expect(await spendAllItCan(heavy)).toMatchObject({
+          ok: false,
+          code: 'program_refused',
+          reason: 'public_budget_exhausted',
+          resetAt: expect.any(String),
+        });
+      }
+      const committed = (await counters())['public_free_all_day']!;
+      // Half the day, plus at most the share each later account still had.
+      expect(committed.spent).toBeLessThanOrEqual(STOP / 2 + heavies.length * SHARE);
+      // Refused at their own share: the stop itself has not tripped.
+      expect(await trips()).toBe(0);
+
+      const [newcomer] = await makeAccounts('ea-reserve-new', 1, false);
+      expect(await chat(newcomer!, 'reserve-new-1')).toMatchObject({
+        ok: true,
+        reservation: { reservedMicrousd: SHARE },
+      });
+      // What the client shows agrees with what the turn is told.
+      const preview = (userId: string) =>
+        previewFreeUsageStop(scoped(userId), { userId, providers: [PROVIDER], feature: 'chat' });
+      const [another] = await makeAccounts('ea-reserve-other', 1, false);
+      expect(await preview(another!)).toBeNull();
+      expect(await preview(heavies[0]!)).toMatchObject({ reason: 'public_budget_exhausted' });
+    });
+
+    it('counts what AGI paid for failed turns and voice toward an account’s share', async () => {
+      const [failing, talker, filler] = await makeAccounts('ea-reserve-own', 3, false);
+      const lost = await chat(failing!, 'reserve-lost');
+      expect(lost.ok).toBe(true);
+      if (!lost.ok) return;
+      await settleFreeTrialRequest({
+        reservation: lost.reservation,
+        outcome: 'failed',
+        cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: SHARE },
+      });
+      await recordFreeVoiceSpend({
+        userId: talker!,
+        provider: 'openai',
+        providerCostMicrousd: SHARE,
+        sourceRef: 'reserve-voice',
+      });
+      await spendAllItCan(filler!);
+      expect(await chat(failing!, 'reserve-lost-2')).toMatchObject({ ok: false });
+      expect(await chat(talker!, 'reserve-voice-2')).toMatchObject({ ok: false });
+      expect(await trips()).toBe(0);
+    });
+
+    it('never holds past the stop when everyone asks at once, and trips it once it is full', async () => {
+      const crowd = await makeAccounts('ea-reserve-crowd', 90, false);
+      const results = await Promise.all(crowd.map((userId) => chat(userId, `crowd-${userId}`)));
+      const held = results.reduce(
+        (sum, result) => sum + (result.ok ? result.reservation.reservedMicrousd : 0),
+        0,
+      );
+      const stop = await publicStop();
+      expect(held).toBeLessThanOrEqual(stop);
+      expect((await counters())['public_free_all_day']).toEqual({ held, spent: 0 });
+      // The stop grows with the accounts it admits, so a crowd of new ones fills it to the brim.
+      expect(held).toBeGreaterThan(stop - SHARE);
+      expect(results.filter((result) => result.ok).length).toBeGreaterThan(20);
+    });
+
+    it('answers a refused request while another turn holds the shared counters', async () => {
+      const [heavy, waiting] = await makeAccounts('ea-reserve-lock', 2, false);
+      await spendAllItCan(heavy!);
+      await serviceDb.transaction(async (tx) => {
+        await tx.query(`select public.free_usage_lock_counters('public_free', now())`);
+        const answer = await Promise.race([
+          chat(heavy!, 'reserve-locked'),
+          new Promise((resolve) => setTimeout(() => resolve('waited'), 2_000)),
+        ]);
+        expect(answer).toMatchObject({ ok: false, reason: 'public_budget_exhausted' });
+      });
+      expect(await chat(waiting!, 'reserve-after')).toMatchObject({ ok: true });
     });
   });
 

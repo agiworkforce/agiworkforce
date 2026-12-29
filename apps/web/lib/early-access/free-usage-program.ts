@@ -86,7 +86,7 @@ interface StoredWindowsRow {
   monthly_microusd: number | string | null;
 }
 
-interface AdmissionRow extends StoredWindowsRow {
+export interface AdmissionRow extends StoredWindowsRow {
   decision: string | null;
   reason: string | null;
   funding_class: string | null;
@@ -119,8 +119,9 @@ function asIso(value: string | Date | null): string | null {
 }
 
 /**
- * Decides one Free request. Call inside the reservation transaction, after
- * the per-user lock, and insert the hold before the transaction commits.
+ * What the program decides for one Free request now, reading only: it locks no
+ * shared counter, so any number of accounts can ask at once. A metered turn is
+ * decided again, under the lock, by `reserveFreeUsage`.
  */
 export async function admitFreeUsage(
   tx: DatabaseAdapter,
@@ -132,10 +133,70 @@ export async function admitFreeUsage(
   },
 ): Promise<FreeUsageAdmission> {
   const [row] = await tx.query<AdmissionRow>(
-    `select * from public.free_usage_admit($1, $2, $3, $4, $5)`,
+    `select * from public.free_usage_admission_decide($1, $2, $3, $4, $5, false)`,
     [input.userId, input.provider, input.feature, input.routeClass, OUTSIDE_COHORT_DEFAULT_MODE],
   );
   return parseAdmissionRow(row);
+}
+
+export interface FreeUsageHoldResult {
+  admission: FreeUsageAdmission;
+  /** The most one hold may take (0463); null when no line caps it. */
+  holdCapMicrousd: number | null;
+  /** What was held; null when the turn was refused, for the reason the other fields give. */
+  reservedMicrousd: number | null;
+}
+
+/**
+ * Decides a metered Free turn and inserts its hold in one statement (0516), so
+ * the shared counters stay locked only for it and the commit. Call it last in
+ * the reservation transaction, after the per-user lock.
+ */
+export async function reserveFreeUsage(
+  tx: DatabaseAdapter,
+  input: {
+    userId: string;
+    requestId: string;
+    provider: string;
+    model: string;
+    feature: FreeUsageFeature;
+    conversationId?: string;
+    leaseSeconds: number;
+    /** What the account's own windows leave. */
+    accountRoomMicrousd: number;
+    /** Null holds all the room there is. */
+    requestedMicrousd: number | null;
+    /** The least worth holding when the request does not fit; null refuses it instead. */
+    leastMicrousd: number | null;
+  },
+): Promise<FreeUsageHoldResult> {
+  const [row] = await tx.query<
+    AdmissionRow & {
+      hold_cap_microusd: number | string | null;
+      reserved_microusd: number | string | null;
+    }
+  >(
+    `select * from public.free_usage_reserve(
+       $1, $2, $3, $4, $5, $6, $7::uuid, $8, $9::bigint, $10::bigint, $11::bigint)`,
+    [
+      input.userId,
+      input.requestId,
+      input.provider,
+      input.model,
+      input.feature,
+      OUTSIDE_COHORT_DEFAULT_MODE,
+      input.conversationId ?? null,
+      input.leaseSeconds,
+      input.accountRoomMicrousd,
+      input.requestedMicrousd,
+      input.leastMicrousd,
+    ],
+  );
+  return {
+    admission: parseAdmissionRow(row),
+    holdCapMicrousd: asMicrousd(row?.hold_cap_microusd ?? null),
+    reservedMicrousd: asMicrousd(row?.reserved_microusd ?? null),
+  };
 }
 
 /** One row per provider asked about, in the order asked: the first names the stop that is shown. */
@@ -155,7 +216,7 @@ export interface FreeUsageStop {
  * providers, read without admitting it (0485, free_usage_admission_preview: no counter lock, no
  * enrolment, no write) in one statement. Null when a provider would admit the turn, or when the
  * preview cannot be read: this only informs what the client shows, and the turn itself is still
- * decided, fail-closed, by free_usage_admit. The function answers only for the account `db` is
+ * decided, fail-closed, by free_usage_reserve. The function answers only for the account `db` is
  * claimed for; the caller chooses that connection.
  */
 export async function previewFreeUsageStop(
@@ -205,7 +266,7 @@ function storedWindowsOf(row: StoredWindowsRow): FreeUsageWindows | null {
 }
 
 /**
- * The windows `free_usage_admit` hands this account, for the readers that show
+ * The windows `free_usage_admission_decide` hands this account, for the readers that show
  * its usage without admitting a turn. Null when none apply: none are stored, or
  * the account is a current member of an open cohort. `db` is the unscoped
  * handle, because app_rls cannot read the controls row.
@@ -286,9 +347,9 @@ export function parseAdmissionRow(row: AdmissionRow | undefined): FreeUsageAdmis
 
 /**
  * Records that a global budget line refused a Free request for want of room,
- * so a stop that trips before its holds reach 100% is still paged. Call inside
- * the admission transaction that refused, which holds the class's counter
- * locks (migration 0462).
+ * so a stop that trips before its holds reach 100% is still paged. A refusal at
+ * the account's own share of the line is not a trip and records nothing. It
+ * locks the class's counters only for a state not recorded yet (0516).
  */
 export async function recordFreeBudgetStop(
   tx: DatabaseAdapter,

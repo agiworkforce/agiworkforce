@@ -242,6 +242,50 @@ function storedReservation(requestId: string, reserved: number, settledAt: strin
   stored.set(requestId, { reserved, settledAt });
 }
 
+/** The locked reservation as 0516's free_usage_reserve decides it; the real one runs in free-usage-program.live.test.ts. */
+function answerFreeReserve(line: {
+  roomMicrousd: number;
+  holdCapMicrousd: number | null;
+  resetAt: string | null;
+}): void {
+  const base = tx.query.getMockImplementation();
+  tx.query.mockImplementation(async (sql: string, params: unknown[] = []) => {
+    if (!sql.includes('public.free_usage_reserve(')) return base?.(sql, params);
+    const [accountRoom, requested, least] = params.slice(8) as [
+      number,
+      number | null,
+      number | null,
+    ];
+    const room = Math.min(accountRoom, line.roomMicrousd, line.holdCapMicrousd ?? Infinity);
+    let amount: number | null = requested ?? room;
+    if (amount > room && least !== null && room >= least) amount = room;
+    if (room <= 0 || amount > room) amount = null;
+    if (amount !== null) storedReservation(String(params[1]), amount);
+    return [
+      {
+        decision: 'admit',
+        reason: null,
+        funding_class: 'public_free',
+        ceiling_microusd: String(line.roomMicrousd),
+        five_hour_microusd: null,
+        weekly_microusd: null,
+        monthly_microusd: null,
+        reset_at: line.resetAt,
+        disabled_features: [],
+        network_daily_microusd: null,
+        hold_cap_microusd: line.holdCapMicrousd,
+        reserved_microusd: amount,
+      },
+    ];
+  });
+}
+
+function freeReserveCalls(): unknown[][] {
+  return tx.query.mock.calls
+    .filter(([sql]) => String(sql).includes('public.free_usage_reserve('))
+    .map(([, params]) => params as unknown[]);
+}
+
 function executed(fragment: string): Array<[string, unknown[]]> {
   return tx.execute.mock.calls.filter(([sql]) => String(sql).includes(fragment)) as Array<
     [string, unknown[]]
@@ -414,6 +458,7 @@ describe('the Free usage windows', () => {
             ]
           : base?.(sql, params),
       );
+      answerFreeReserve({ roomMicrousd: 10_000_000, holdCapMicrousd: null, resetAt: null });
     }
 
     async function meterAndAdmission(estimatedMicrousd = 5_000) {
@@ -802,6 +847,7 @@ describe('one Free hold against the shared daily stop', () => {
         hold_cap_microusd: holdCapMicrousd === null ? null : String(holdCapMicrousd),
       }));
     });
+    answerFreeReserve({ roomMicrousd, holdCapMicrousd, resetAt: STOP_RESET });
   }
 
   /** The class and provider each cap read asked about. */
@@ -821,7 +867,7 @@ describe('one Free hold against the shared daily stop', () => {
       reservation: { reservedMicrousd: 100_000, fundingClass: 'public_free', heldAtCap: true },
     });
     expect(holdCapReads()).toEqual([['public_free', 'openrouter']]);
-    expect(executed('insert into public.free_daily_usage_reservations')[0]?.[1]?.[2]).toBe(100_000);
+    expect(freeReserveCalls()).toHaveLength(1);
     expect(executed('free_usage_record_stop')).toHaveLength(0);
   });
 
@@ -855,7 +901,47 @@ describe('one Free hold against the shared daily stop', () => {
     });
   });
 
-  it('reads the cap in the snapshot statement, so admission adds no round trip under the counter locks', async () => {
+  it('locks the shared counters in its last statement only, and not at all for a turn it refuses', async () => {
+    admitPublicFree(900_000, 100_000);
+    await beginFreeTrialRequest({ ...BEGIN, estimatedMicrousd: 40_000, minimumMicrousd: 20_000 });
+    const calls = tx.query.mock.calls.map(([sql], index) => ({
+      sql: String(sql),
+      at: tx.query.mock.invocationCallOrder[index]!,
+    }));
+    const locked = calls.filter(({ sql }) => sql.includes('public.free_usage_reserve('));
+    expect(locked).toHaveLength(1);
+    expect(locked[0]?.at).toBe(
+      Math.max(...tx.query.mock.invocationCallOrder, ...tx.execute.mock.invocationCallOrder),
+    );
+
+    tx.query.mockClear();
+    admitPublicFree(10_000, 100_000);
+    await beginFreeTrialRequest({
+      ...BEGIN,
+      requestId: 'request-refused',
+      estimatedMicrousd: 40_000,
+      minimumMicrousd: 20_000,
+    });
+    expect(freeReserveCalls()).toEqual([]);
+  });
+
+  it('refuses a turn the stop lost its room for between the reading and the lock', async () => {
+    admitPublicFree(900_000, 100_000);
+    answerFreeReserve({ roomMicrousd: 10_000, holdCapMicrousd: 100_000, resetAt: STOP_RESET });
+
+    await expect(
+      beginFreeTrialRequest({ ...BEGIN, estimatedMicrousd: 40_000, minimumMicrousd: 20_000 }),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'program_refused',
+      reason: 'public_budget_exhausted',
+      resetAt: STOP_RESET,
+      feature: 'chat',
+    });
+    expect(executed('free_usage_record_stop')).toHaveLength(1);
+  });
+
+  it('reads the cap in the snapshot statement', async () => {
     admitPublicFree(900_000, 100_000);
 
     await beginFreeTrialRequest({ ...BEGIN, estimatedMicrousd: 40_000, minimumMicrousd: 20_000 });

@@ -132,6 +132,9 @@ Founder business decisions:
     (offices, universities); (C) add a per-account limit across reservation types, engineering
     work that refuses more heavy users. Related: item 43 of `founder-decisions.md` (the per-account
     daily share).
+    On 2026-12-29 the safest part of (C) was built with no new cost and no changed allowance:
+    0516 keeps half of the day for accounts below their own share of it. (B) stays open, for one
+    person with many accounts.
 21. **When 2027-01-01 becomes a public date.** It is the founder's internal target for the Free
     launch on six surfaces; the site says "Release date to be announced" (`docs/runbooks/public-launch.md`,
     Dates and what they mean). Options: (A) announce it now, which lets marketing plan but makes a

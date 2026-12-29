@@ -1,0 +1,57 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const FILE = '0516_free_stop_keeps_room_for_every_account';
+const sql = readFileSync(join(__dirname, `${FILE}.sql`), 'utf8');
+const down = readFileSync(join(__dirname, 'down', `${FILE}.down.sql`), 'utf8');
+const before = readFileSync(join(__dirname, '0462_free_plan_open_to_every_account.sql'), 'utf8');
+
+function body(source: string, name: string): string {
+  return (
+    new RegExp(`create (?:or replace )?function public\\.${name}\\([\\s\\S]*?\\n\\$\\$;`).exec(
+      source,
+    )?.[0] ?? ''
+  );
+}
+
+describe('0516 the Free stop keeps room for every account', () => {
+  it('keeps half of the public Free day and changes no limit, share or window', () => {
+    expect(sql).toMatch(/set shared_reserve_pct = 50,[\s\S]*?where id = 'public_free_all_day';/);
+    expect(sql).not.toMatch(/set (?:limit|floor|per_active_account|provisional_\w+)_microusd/);
+    expect(sql).not.toMatch(/update public\.free_usage_controls/);
+  });
+
+  it('locks the counters only when asked to, and only for a line that has room', () => {
+    const decide = body(sql, 'free_usage_admission_decide');
+    const locks = decide.match(/perform public\.free_usage_lock_counters/g) ?? [];
+    const guarded =
+      decide.match(
+        /if p_lock and v_room\.room_microusd > 0 then\s+perform public\.free_usage_lock_counters/g,
+      ) ?? [];
+    expect(locks).toHaveLength(2);
+    expect(guarded).toHaveLength(2);
+  });
+
+  it('decides as free_usage_admit did, and keeps that function for the code in production', () => {
+    const plain = (text: string) =>
+      text
+        .replace(/free_usage_admission_decide|free_usage_admit/g, 'admit')
+        .replace(/create (?:or replace )?function/, 'create function')
+        .replace(/,\s+p_lock boolean/, '')
+        .replace(/\s+if p_lock and[\s\S]*?end if;/g, '')
+        .replace(/\s+perform public\.free_usage_lock_counters\([^;]*;/g, '')
+        .replace(/\s+/g, ' ');
+    expect(plain(body(sql, 'free_usage_admission_decide'))).toBe(
+      plain(body(before, 'free_usage_admit')),
+    );
+    expect(body(sql, 'free_usage_admit')).toContain('p_outside_default, true)');
+  });
+
+  it('puts back what it replaced', () => {
+    for (const name of ['free_usage_admit', 'free_usage_class_room']) {
+      expect(down).toContain(body(before, name));
+    }
+    expect(down).toMatch(/drop column shared_reserve_pct/);
+  });
+});
