@@ -16,6 +16,7 @@ import {
 import {
   authorizeSSORequest,
   requireOrgRole,
+  ssoActivationRefusal,
   ssoErrorResponse,
 } from '@/lib/server/sso/sso-route-guard';
 import {
@@ -230,6 +231,10 @@ export async function PATCH(
     );
     if (forbidden) return forbidden;
 
+    const wantsActive = update.is_active ?? row.is_active;
+    const comingSoon = wantsActive ? ssoActivationRefusal() : null;
+    if (comingSoon) return comingSoon;
+
     if (
       row.provider_type === 'saml' &&
       (update.oidc_discovery_url || update.oidc_client_id || update.oidc_client_secret)
@@ -277,8 +282,6 @@ export async function PATCH(
       }
       throw error;
     }
-
-    const wantsActive = update.is_active ?? row.is_active;
 
     if (wantsActive && !row.domain_verified_at) {
       return NextResponse.json(

@@ -2,8 +2,9 @@
  * Enterprise single sign-on needs an enterprise connection on a paid identity
  * tier, which is always-on paid infrastructure. It ships as Coming soon
  * (decision D-2026-12-01-12): every page that names it carries the label and
- * the server refuses to configure it until the founder turns it on by changing
- * this state.
+ * the server refuses to switch a connection on until the founder turns it on by
+ * changing this state. A connection that is off may exist: verifying a domain,
+ * which directory provisioning needs, goes through one.
  *
  * @module sso-release
  */

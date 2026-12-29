@@ -377,9 +377,9 @@ Founder business decisions:
     (`WEB-SSO-SCIM-CONFIG-NO-STEP-UP-01`)?
 65. **API keys in a workspace client list.** May a workspace administrator allow them? A list
     refuses every API key today (`WEB-SURFACE-ALLOWLIST-UNKNOWN-01`).
-66. **Domain verification before single sign-on.** May a workspace verify a domain while single
-    sign-on is coming soon, so that directory provisioning works (`POLICY-SSO-COMING-SOON-01`,
-    D-2026-12-01-12)?
+66. **Domain verification before single sign-on.** Closed on 2026-12-29: yes, by the practice of the
+    leaders. A connection may be prepared and its domain verified; switching it on stays refused
+    (the note under D-2026-12-01-12 in `docs/decisions/2026-12-01-free-and-plan-limits.md`).
 67. **Enterprise customers after go-live.** Who looks after one, and is the routine proposed in
     `docs/compliance/enterprise-operations.md` acceptable?
 68. **Model removal for API customers.** Does the two-month rule apply to them, or do they get
