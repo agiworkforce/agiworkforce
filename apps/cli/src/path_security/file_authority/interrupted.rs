@@ -299,35 +299,51 @@ impl DirectoryAuthority {
         };
         let metadata = Metadata::from_file(&file)?;
         validate_regular(&metadata, MAX_RECORD_BYTES)?;
-        // Held means the save is still running, here or in another process.
-        if file.try_lock().is_err() {
-            return Ok(());
-        }
-        let lock = super::instructions::HeldFileLock::new(file);
         let mut encoded = Vec::new();
-        lock.file()
-            .take(MAX_RECORD_BYTES)
-            .read_to_end(&mut encoded)?;
+        (&file).take(MAX_RECORD_BYTES).read_to_end(&mut encoded)?;
         let age = metadata
             .modified()?
             .into_std()
             .elapsed()
             .unwrap_or_default();
-        let finished = match Record::decode(&encoded) {
-            None => age > UNREADABLE_AFTER,
-            Some(record) => match Path::new(&record.header.target).strip_prefix(&self.path) {
-                Err(_) => age > FORGOTTEN_AFTER,
-                Ok(relative) => match self.put_back(relative, &record) {
-                    Ok(()) => true,
-                    Err(_) if age > FORGOTTEN_AFTER => true,
-                    Err(error) => return Err(error),
-                },
-            },
-        };
-        drop(lock);
-        if finished {
-            confined::remove_file(&records.file, name)?;
+        let record = Record::decode(&encoded);
+        let relative = record.as_ref().and_then(|record| {
+            Path::new(&record.header.target)
+                .strip_prefix(&self.path)
+                .ok()
+        });
+        let expired = age
+            > if record.is_some() {
+                FORGOTTEN_AFTER
+            } else {
+                UNREADABLE_AFTER
+            };
+        // The lock is taken only to act. Taking it to look would make another
+        // folder's grant hide this record from the grant that can repair it,
+        // and make a save that is just starting go on without its copy.
+        if relative.is_none() && !expired {
+            return Ok(());
         }
+        // Held means the save is still running, here or in another process.
+        if file.try_lock().is_err() {
+            return Ok(());
+        }
+        let lock = super::instructions::HeldFileLock::new(file);
+        // Gone means that save finished between the read and the lock, and a
+        // later one may be writing the file now.
+        match confined::open(&records.file, name, &options) {
+            Ok(_) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => return Err(error.into()),
+        }
+        if let (Some(record), Some(relative)) = (&record, relative) {
+            match self.put_back(relative, record) {
+                Err(error) if !expired => return Err(error),
+                _ => {}
+            }
+        }
+        drop(lock);
+        confined::remove_file(&records.file, name)?;
         Ok(())
     }
 
@@ -493,6 +509,32 @@ mod tests {
         WorkspaceFileAuthority::new(elsewhere.path()).unwrap();
         assert_eq!(std::fs::read(&interrupted.path).unwrap(), torn);
         assert_eq!(records_for(&interrupted.root).len(), 1);
+    }
+
+    #[test]
+    fn a_folder_granted_elsewhere_at_the_same_moment_does_not_hide_a_repair() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let elsewhere = tempfile::tempdir().unwrap();
+        let done = AtomicBool::new(false);
+        let missed = std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    while !done.load(Ordering::Relaxed) {
+                        WorkspaceFileAuthority::new(elsewhere.path()).unwrap();
+                    }
+                });
+            }
+            let missed = (0..100)
+                .filter(|_| {
+                    let interrupted = interrupt_after(&AFTER[..7]);
+                    WorkspaceFileAuthority::new(&interrupted.root).unwrap();
+                    std::fs::read(&interrupted.path).unwrap() != BEFORE
+                })
+                .count();
+            done.store(true, Ordering::Relaxed);
+            missed
+        });
+        assert_eq!(missed, 0, "of 100 half-saved files");
     }
 
     #[test]
