@@ -974,7 +974,7 @@ somewhere unreadable; with nothing focused, Space and Enter only scroll or do no
 holds is reported live to the model, by every route it reads through (the content reader, the fallback script read, the
 native read and the result of typing): an ordinary field's current value, and for a withheld field only that it is
 "filled, value hidden" or "empty", so a filled field is not typed again. A field named as a secret, a token or a
-recovery phrase is withheld too, and a key or token inside any other value or page text is removed before the native
+recovery phrase is withheld too, in each of the 17 languages above; text is shortened before the unbroken run of characters at the cut, so no half of a key is left there; and a key or token inside any other value or page text is removed before the native
 read or a step's result goes to the model. The step list and the saved activity name no typed text. The fallback read withholds by the reader's own
 rules (autocomplete tokens, labels, values that are a card or an identity number); a test holds the two to the same
 decisions. A card does not outlive its turn: a new chat or the next message resolves each pending card as skipped.
