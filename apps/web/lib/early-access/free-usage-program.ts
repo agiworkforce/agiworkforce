@@ -503,7 +503,7 @@ export function freeUsageRefusalMessage(
     case 'provider_paused':
       return 'This model is paused on the Free plan for now. Try another model or upgrade.';
     case 'network_limit':
-      return `Free cloud usage from this network has reached today's limit${untilMoment(at)}. Upgrade to keep going.`;
+      return `Free cloud usage from your network has reached today's limit and is paused${untilMoment(at)}. Everyone on the same internet connection shares it. Upgrade to keep going.`;
     case 'waitlist':
     case 'provisional_unconfigured':
       return 'Cloud models on the Free plan are open by invitation for now. Upgrade to use them today.';
@@ -931,49 +931,4 @@ export async function flagFreeUsageCostOutliers(
     );
   }
   return shareOutliers.length + rows.length;
-}
-
-const NETWORK_SPEND_KEY_PREFIX = 'free-usage:network-spend:';
-/** Two days, so a key outlives its UTC day; the day is in the key. */
-const NETWORK_SPEND_TTL_SECONDS = 2 * 24 * 60 * 60;
-
-export interface FreeNetworkSpendStore {
-  increment(key: string, amount: number): Promise<number>;
-  expire(key: string, seconds: number): Promise<unknown>;
-}
-
-/**
- * Cross-account Free spend from one network in a UTC day, on the guest chat
- * pattern: a short-lived rate-limiting counter keyed by the request's network,
- * which the privacy policy covers as rate-limiting state. Counted at the hold,
- * never refunded, so it errs toward refusing. A store that cannot count
- * refuses.
- */
-export async function reserveFreeNetworkSpend(input: {
-  store: FreeNetworkSpendStore | null;
-  networkId: string;
-  amountMicrousd: number;
-  capMicrousd: number;
-  now?: Date;
-}): Promise<{ ok: true } | { ok: false; resetAt: string }> {
-  const now = input.now ?? new Date();
-  const day = now.toISOString().slice(0, 10);
-  const resetAt = new Date(`${day}T00:00:00.000Z`);
-  resetAt.setUTCDate(resetAt.getUTCDate() + 1);
-  const refused = { ok: false as const, resetAt: resetAt.toISOString() };
-  if (!input.store) return refused;
-  const amount = Math.max(0, Math.ceil(input.amountMicrousd));
-  const key = `${NETWORK_SPEND_KEY_PREFIX}${day}:${input.networkId}`;
-  try {
-    const total = await input.store.increment(key, amount);
-    await input.store.expire(key, NETWORK_SPEND_TTL_SECONDS);
-    if (total > input.capMicrousd) {
-      await input.store.increment(key, -amount);
-      return refused;
-    }
-    return { ok: true };
-  } catch (error) {
-    logger.warn({ error }, '[free-usage] network spend could not be counted; refusing');
-    return refused;
-  }
 }

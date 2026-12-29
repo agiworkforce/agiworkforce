@@ -53,7 +53,6 @@ import {
   readStoredFreeWindows,
   freeCapacityIsBusy,
   recordFreeBudgetStop,
-  reserveFreeNetworkSpend,
   reserveFreeUsage,
   type FreeRouteClass,
   type FreeUsageAdmission,
@@ -61,6 +60,11 @@ import {
   type FreeUsageRefusalReason,
   type FreeUsageWindows,
 } from '@/lib/early-access/free-usage-program';
+import {
+  reserveFreeNetworkSpend,
+  settleFreeNetworkSpend,
+  shareFreeNetworkHold,
+} from '@/lib/early-access/free-network-spend';
 
 export const FREE_TRIAL_INTERNAL_USAGE_POLICY = Object.freeze({
   get fiveHourBudgetMicrousd() {
@@ -989,8 +993,8 @@ export async function beginFreeTrialRequest(params: {
   conversationId?: string;
   /** The Free entry point, for the per-feature kill switch and attribution. Defaults to chat. */
   feature?: FreeUsageFeature;
-  /** The request's network (rate-limit identifier), for the provisional Free per-network cap. */
-  networkId?: string;
+  /** The request's network (`clientNetworkIdentifier`), for the Free per-network cap. */
+  networkId?: string | undefined;
 }): Promise<ReserveResult> {
   const feature: FreeUsageFeature = params.feature ?? 'chat';
   // Event-promoted turns are founder-funded: the event ceiling bounds them,
@@ -1047,8 +1051,17 @@ export async function beginFreeTrialRequest(params: {
     return programRefusal({ admitted: false, reason: 'capacity_busy', resetAt: null });
   };
 
-  let networkCapMicrousd: number | null = null;
-  const userReservation = await db.transaction(async (tx): Promise<ReserveResult> => {
+  let networkHeld = false;
+  const releaseNetworkHold = async () => {
+    if (!networkHeld) return;
+    await settleFreeNetworkSpend({
+      store: getKeyValueStore(),
+      userId: params.userId,
+      requestId: params.requestId,
+      usedMicrousd: 0,
+    });
+  };
+  const reserve = async (tx: DatabaseAdapter): Promise<ReserveResult> => {
     await tx.execute('insert into public.profiles (id) values ($1) on conflict (id) do nothing', [
       params.userId,
     ]);
@@ -1109,7 +1122,6 @@ export async function beginFreeTrialRequest(params: {
     if (!admission.admitted) {
       return (await busyRefusal(tx, admission.reason)) ?? programRefusal(admission);
     }
-    networkCapMicrousd = admission.networkDailyMicrousd;
 
     const { fundingClass } = admission;
     // Only a turn a budget line meters has a ceiling, and only such a turn
@@ -1200,6 +1212,31 @@ export async function beginFreeTrialRequest(params: {
     });
     if (quoted.reservedMicrousd === null) return refused(admission, quoted, quotedCapMicrousd);
 
+    // Before the hold is written, so a turn refused here leaves no reservation
+    // and the same request can come again, and before the shared counters lock.
+    if (
+      admission.networkDailyMicrousd !== null &&
+      params.networkId !== undefined &&
+      fundingClass === 'public_free'
+    ) {
+      const network = await reserveFreeNetworkSpend({
+        store: getKeyValueStore(),
+        userId: params.userId,
+        requestId: params.requestId,
+        networkId: params.networkId,
+        amountMicrousd: quoted.reservedMicrousd,
+        capMicrousd: admission.networkDailyMicrousd,
+      });
+      if (!network.ok) {
+        return programRefusal({
+          admitted: false,
+          reason: network.reason,
+          resetAt: network.resetAt,
+        });
+      }
+      networkHeld = true;
+    }
+
     if (admission.ceilingMicrousd === null) {
       await insertFreeReservation(
         tx,
@@ -1224,7 +1261,6 @@ export async function beginFreeTrialRequest(params: {
     if (!held.admission.admitted) {
       return (await busyRefusal(tx, held.admission.reason)) ?? programRefusal(held.admission);
     }
-    networkCapMicrousd = held.admission.networkDailyMicrousd;
     if (held.reservedMicrousd === null) {
       return refused(
         held.admission,
@@ -1248,36 +1284,12 @@ export async function beginFreeTrialRequest(params: {
         Math.min(accountRemaining, held.admission.ceilingMicrousd ?? Number.MAX_SAFE_INTEGER) &&
       (requestedMicrousd === null || requestedMicrousd > held.holdCapMicrousd);
     return admitted(held.admission, held.reservedMicrousd, heldAtCap);
+  };
+  const userReservation = await db.transaction(reserve).catch(async (error: unknown) => {
+    await releaseNetworkHold();
+    throw error;
   });
-
-  if (
-    userReservation.ok &&
-    networkCapMicrousd !== null &&
-    params.networkId !== undefined &&
-    userReservation.reservation.fundingClass === 'public_free' &&
-    userReservation.reservation.reservedMicrousd > 0
-  ) {
-    const network = await reserveFreeNetworkSpend({
-      store: getKeyValueStore(),
-      networkId: params.networkId,
-      amountMicrousd: userReservation.reservation.reservedMicrousd,
-      capMicrousd: networkCapMicrousd,
-    });
-    if (!network.ok) {
-      await settleFreeTrialRequest({
-        reservation: userReservation.reservation,
-        outcome: 'failed',
-        attempt: { outcome: 'failed', errorClass: FREE_BUDGET_REACHED_ERROR_CLASS },
-      });
-      return {
-        ok: false,
-        code: 'program_refused',
-        reason: 'network_limit',
-        resetAt: network.resetAt,
-        feature,
-      };
-    }
-  }
+  if (!userReservation.ok) await releaseNetworkHold();
 
   if (
     !userReservation.ok ||
@@ -1318,7 +1330,7 @@ export async function transferFreeTrialHold(params: {
   const amount = Math.max(1, Math.ceil(params.reservedMicrousd));
   const userId = params.parent.userId;
   const db = createClaimedUserScopedDb(getNeonDb(), { userId, organizationId: null });
-  return db.transaction(async (tx): Promise<FreeTrialReservation | null> => {
+  const moved = await db.transaction(async (tx): Promise<FreeTrialReservation | null> => {
     const [lockedUsage] = await tx.query<{ user_id: string }>(
       `select user_id
        from public.website_auto_economy_trial_usage
@@ -1327,14 +1339,14 @@ export async function transferFreeTrialHold(params: {
       [userId],
     );
     if (!lockedUsage) return null;
-    const moved = await tx.execute(
+    const updated = await tx.execute(
       `update public.free_daily_usage_reservations
           set reserved_microusd = reserved_microusd - $3
         where user_id = $1 and request_id = $2
           and settled_at is null and reserved_microusd >= $3`,
       [userId, params.parent.requestId, amount],
     );
-    if (moved !== 1) return null;
+    if (updated !== 1) return null;
     await insertFreeReservation(
       tx,
       {
@@ -1358,6 +1370,15 @@ export async function transferFreeTrialHold(params: {
       ...(params.parent.fundingClass ? { fundingClass: params.parent.fundingClass } : {}),
     };
   });
+  if (moved) {
+    await shareFreeNetworkHold({
+      store: getKeyValueStore(),
+      parent: { userId, requestId: params.parent.requestId },
+      child: { userId, requestId: params.requestId },
+      amountMicrousd: amount,
+    });
+  }
+  return moved;
 }
 
 async function settleUnmeteredFreeTurn(
@@ -1540,6 +1561,14 @@ export async function settleFreeTrialRequest(params: {
   if (params.reservation.promotion && settledCostMicrousd !== null) {
     await settlePromotion(params.reservation, params);
   }
+  if (settledCostMicrousd !== null) {
+    await settleFreeNetworkSpend({
+      store: getKeyValueStore(),
+      userId: params.reservation.userId,
+      requestId: params.reservation.requestId,
+      usedMicrousd: settledCostMicrousd + absorbedMicrousd,
+    });
+  }
   if (settledCostMicrousd !== null && params.usage && params.provider) {
     await recordFreeTurnProviderCost({
       reservation: params.reservation,
@@ -1671,6 +1700,12 @@ export async function releaseExpiredFreeTrialReservations(
     const reservedMicrousd = toNonNegativeInteger(row.reserved_microusd);
     if (reservedMicrousd === 0) continue;
     absorbedMicrousd += reservedMicrousd;
+    await settleFreeNetworkSpend({
+      store: getKeyValueStore(),
+      userId: row.user_id,
+      requestId: row.request_id,
+      usedMicrousd: reservedMicrousd,
+    });
     await recordSettledProviderCost({
       userId: row.user_id,
       organizationId: null,

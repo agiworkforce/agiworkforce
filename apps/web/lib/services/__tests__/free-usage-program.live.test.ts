@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
+import { createMemoryKeyValueStore } from '@agiworkforce/key-value';
 import { getProviderPurchaseRates } from '@agiworkforce/model-registry';
 type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service');
 
@@ -24,6 +25,11 @@ if (connectionString) {
 let serviceDb: DatabaseAdapter;
 
 vi.mock('server-only', () => ({}));
+const keyValue = vi.hoisted(() => ({ store: null as unknown }));
+vi.mock('@/lib/server/key-value', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  getKeyValueStore: () => keyValue.store,
+}));
 const notifyIncident = vi.fn();
 vi.mock('@/lib/server/incident/dispatch', () => ({ notifyIncident }));
 const DELIVERED = {
@@ -1606,6 +1612,86 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       expect(await chat(nearly!, 'sliver-fits', 100_000, 10_000)).toMatchObject({
         ok: true,
         reservation: { reservedMicrousd: SLIVER },
+      });
+    });
+
+    describe('one network (open question 20)', () => {
+      const HOLD = 105_000;
+      const onNetwork = (userId: string, requestId: string, networkId: string, hold = HOLD) =>
+        beginFreeTrialRequest({
+          userId,
+          requestId,
+          estimatedMicrousd: hold,
+          leaseSeconds: 60,
+          provider: PROVIDER,
+          model: MODEL,
+          networkId,
+        });
+      const finish = async (
+        turn: Awaited<ReturnType<typeof onNetwork>>,
+        tokenMicrousd: number,
+      ): Promise<void> => {
+        if (!turn.ok) throw new Error('turn refused');
+        await settleFreeTrialRequest({
+          reservation: turn.reservation,
+          outcome: 'completed',
+          cost: { tokenMicrousd, toolMicrousd: 0 },
+        });
+      };
+      beforeEach(() => {
+        keyValue.store = createMemoryKeyValueStore();
+      });
+      afterAll(() => {
+        keyValue.store = null;
+      });
+
+      it('stops one person with a hundred accounts at a quarter of the day, and nobody else', async () => {
+        const mine = await makeAccounts('ea-net-farm', 100, false);
+        let refused: Awaited<ReturnType<typeof onNetwork>> | undefined;
+        for (const userId of mine) {
+          const turn = await onNetwork(userId, `farm-${userId}`, '203.0.113.7', SHARE);
+          if (!turn.ok) {
+            refused = turn;
+            break;
+          }
+          await finish(turn, SHARE);
+        }
+        expect(refused).toMatchObject({
+          code: 'program_refused',
+          reason: 'network_limit',
+          resetAt: expect.any(String),
+        });
+        expect((await counters())['public_free_all_day']).toEqual({ held: 0, spent: 6_250_000 });
+        expect(await trips()).toBe(0);
+
+        const [neighbour] = await makeAccounts('ea-net-other', 1, false);
+        expect(await onNetwork(neighbour!, 'net-other', '198.51.100.4')).toMatchObject({
+          ok: true,
+        });
+      });
+
+      it('lets a school behind one address work: what turns cost counts, not what they hold', async () => {
+        const pupils = await makeAccounts('ea-net-school', 100, false);
+        for (const userId of pupils) {
+          await finish(await onNetwork(userId, `school-${userId}`, '203.0.113.7'), 1_000);
+        }
+        expect((await counters())['public_free_all_day']).toEqual({ held: 0, spent: 100_000 });
+      });
+
+      it("asks a turn to try again while the network's turns in flight fill its cap, and takes the same request after", async () => {
+        const pupils = await makeAccounts('ea-net-flight', 61, false);
+        const turns = [];
+        for (const userId of pupils.slice(0, 59)) {
+          turns.push(await onNetwork(userId, `flight-${userId}`, '203.0.113.7'));
+        }
+        expect(turns.every((turn) => turn.ok)).toBe(true);
+        const waiting = pupils[60]!;
+        expect(await onNetwork(waiting, 'flight-wait', '203.0.113.7')).toMatchObject({
+          reason: 'capacity_busy',
+          resetAt: null,
+        });
+        await finish(turns[0]!, 1_000);
+        expect(await onNetwork(waiting, 'flight-wait', '203.0.113.7')).toMatchObject({ ok: true });
       });
     });
 

@@ -18,8 +18,22 @@ function body(source: string, name: string): string {
 describe('0515 the Free stop keeps room for every account', () => {
   it('keeps half of the public Free day and changes no limit, share or window', () => {
     expect(sql).toMatch(/set shared_reserve_pct = 50,[\s\S]*?where id = 'public_free_all_day';/);
-    expect(sql).not.toMatch(/set (?:limit|floor|per_active_account|provisional_\w+)_microusd/);
-    expect(sql).not.toMatch(/update public\.free_usage_controls/);
+    expect(sql).not.toMatch(
+      /set (?:limit|floor|per_active_account|provisional_(?!ip_daily)\w+)_microusd/,
+    );
+  });
+
+  it("sets the network cap to a quarter of the day, keeps an owner's value, and hides it from older code", () => {
+    const ceiling = Number(/set limit_microusd = (\d+)/.exec(before)?.[1]);
+    expect(ceiling).toBeGreaterThan(0);
+    const [update, ...others] = sql.match(/update public\.free_usage_controls[^;]*;/g) ?? [];
+    expect(others).toEqual([]);
+    expect(update).toContain(`set provisional_ip_daily_microusd = ${ceiling / 4}`);
+    expect(update).toContain('provisional_ip_daily_microusd is null');
+    expect(body(sql, 'free_usage_admit')).toContain('disabled_features, null::bigint');
+    expect(down).toMatch(
+      /update public\.free_usage_controls set provisional_ip_daily_microusd = null/,
+    );
   });
 
   it('locks the counters only when asked to, and only for a line that has room', () => {

@@ -41,6 +41,15 @@
 --          still count in full at admission, so holds and spending together
 --          never pass the line's limit.
 --
+-- Network: open question 20 (B). free_usage_controls.provisional_ip_daily_microusd
+--          is set for the first time, to a quarter of the shared day's ceiling.
+--          One person with a hundred accounts meets it with three quarters of
+--          the day left for everyone else; a household, a school or an office
+--          behind one address does not, since it is thousands of ordinary
+--          turns. It is one value on one row: null turns the cap off, and a new
+--          value counts from the next turn, without a release. An owner's value
+--          already on the row is kept.
+--
 -- Lock   : free_usage_admission_decide is free_usage_admit's body with the lock
 --          as an argument, and a refusal for a spent line is decided without the
 --          lock either way. free_usage_reserve decides again under the lock and
@@ -52,6 +61,8 @@
 --          free_usage_record_stop and free_usage_admission_preview keep their
 --          signatures; free_usage_admit still locks for its caller, and the
 --          older code gets the account share and the unlocked refusal at once.
+--          It is told of no network cap: it counts whole holds against one and
+--          never gives them back, which an ordinary shared network would meet.
 -- Order  : before the code. Code that calls free_usage_admission_decide and
 --          free_usage_reserve on a database without this file refuses every
 --          metered Free turn, because an unreadable admission fails closed.
@@ -87,6 +98,13 @@ update public.free_usage_budget_lines
 -- Free voice sessions only, a small table: the build holds writes for a moment.
 create index free_usage_external_spend_user_created
   on public.free_usage_external_spend (user_id, created_at);
+
+update public.free_usage_controls
+   set provisional_ip_daily_microusd = 6250000
+ where id and provisional_ip_daily_microusd is null;
+
+comment on column public.free_usage_controls.provisional_ip_daily_microusd is
+  'What the Free accounts of one network (an IPv4 address or an IPv6 /64) may use together in a UTC day, in micro-USD. Null: no cap. Raise it with the ceiling of public_free_all_day.';
 
 -- What one account has committed to a line in the period starting
 -- p_period_start, attributed as free_usage_account_shares attributes it.
@@ -450,8 +468,10 @@ language sql
 security definer
 set search_path = public, pg_temp
 as $$
-  select * from public.free_usage_admission_decide(
-    p_user_id, p_provider, p_feature, p_route_class, p_outside_default, true);
+  select decision, reason, funding_class, ceiling_microusd, five_hour_microusd,
+         weekly_microusd, monthly_microusd, reset_at, disabled_features, null::bigint
+    from public.free_usage_admission_decide(
+      p_user_id, p_provider, p_feature, p_route_class, p_outside_default, true);
 $$;
 
 revoke all on function public.free_usage_admit(text, text, text, text, text) from public;

@@ -133,8 +133,27 @@ Founder business decisions:
     work that refuses more heavy users. Related: item 43 of `founder-decisions.md` (the per-account
     daily share).
     On 2026-12-29 the safest part of (C) was built with no new cost and no changed allowance:
-    0515 keeps half of the day for accounts below their own share of it. (B) stays open, for one
-    person with many accounts.
+    0515 keeps half of the day for accounts below their own share of it.
+    The same day (B) was decided and built too, on by default, for one person with many accounts.
+    - What it does: the Free accounts behind one network (an IPv4 address or an IPv6 /64) use at most
+      a quarter of the day's published ceiling together, `provisional_ip_daily_microusd` in 0515.
+      That is the full daily share of 25 accounts, or thousands of ordinary turns, so a household, a
+      school or an office does not meet it in ordinary use, and a hundred accounts of one person do.
+      It counts what turns cost: turns in flight only ever answer "try again shortly". A person who
+      meets it is told that their network reached the limit, that the connection is shared, and when
+      it resets. When the counters cannot be read, Free says it is unavailable, never that a limit
+      was reached.
+    - What the leaders publish (read 2026-12-29): none names a usage limit per network. OpenAI and
+      Claude bound the accounts of one person at sign-up instead, by up to three accounts per phone
+      number (help.openai.com/en/articles/8983031, support.claude.com/en/articles/8287232), and
+      Gemini says only that limits may change with capacity (support.google.com/gemini/answer/16275805).
+      A phone check adds cost and friction for every person, so it was not taken.
+    - What the owner may change, by one value on the `free_usage_controls` row and without a release:
+      the amount, or null to turn it off. Raise it when the day's ceiling is raised, or when a large
+      campus or a mobile carrier that puts many people behind one address reports the message.
+    - What it does not stop: a person who spreads accounts over many networks. Background titles,
+      memory and follow-up calls are not counted yet (`BILLING-FREE-NETWORK-CAP-PARTIAL-01`). Until
+      2027-01-01 one account's testing allowance for a day is larger than the cap.
 21. **When 2027-01-01 becomes a public date.** It is the founder's internal target for the Free
     launch on six surfaces; the site says "Release date to be announced" (`docs/runbooks/public-launch.md`,
     Dates and what they mean). Options: (A) announce it now, which lets marketing plan but makes a

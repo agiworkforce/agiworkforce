@@ -309,7 +309,7 @@ import {
   providersPausedForFree,
   type FreeUsageRefusalReason,
 } from '@/lib/early-access/free-usage-program';
-import { clientIpRateLimitIdentifier } from '@/lib/rate-limit';
+import { clientNetworkIdentifier } from '@/lib/rate-limit-network';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
 import { listAvailableManagedProviderIds } from '@/lib/services/provider-adapter-service';
 import { readModelPolicy } from '@/lib/services/model-policy-service';
@@ -9161,7 +9161,7 @@ async function processAdmittedRequest(
       model: chatRequest.model,
       ...(chatRequest.conversation_id ? { conversationId: chatRequest.conversation_id } : {}),
       feature: 'chat',
-      networkId: clientIpRateLimitIdentifier(request),
+      networkId: clientNetworkIdentifier(request),
     });
     if (!trialReservationResult.ok) {
       if (trialReservationResult.code === 'budget_reached' && trialReservationResult.repeated) {

@@ -95,6 +95,9 @@ describe('Free usage program configuration', () => {
     expect(freeUsageRefusalMessage('public_budget_exhausted', '2026-12-03T00:00:00.000Z')).toBe(
       "Free cloud usage has reached today's shared limit and is paused until Dec 3, 2026, 00:00 UTC. Upgrade to keep going.",
     );
+    expect(freeUsageRefusalMessage('network_limit', '2027-01-11T00:00:00.000Z')).toBe(
+      "Free cloud usage from your network has reached today's limit and is paused until Jan 11, 2027, 00:00 UTC. Everyone on the same internet connection shares it. Upgrade to keep going.",
+    );
     expect(freeUsageRefusalMessage('cohort_ended', '2027-01-01T00:00:00.000Z')).toBe(
       'Early access ended on Jan 1, 2027. Upgrade to keep using cloud models.',
     );

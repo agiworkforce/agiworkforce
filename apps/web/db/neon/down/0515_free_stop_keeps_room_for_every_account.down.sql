@@ -4,7 +4,9 @@
 -- WHAT THIS COSTS: a few heavy accounts can again spend the whole shared daily
 -- stop and refuse Free to every other account until midnight UTC, and Free
 -- requests queue on one row for four round trips each. A line filled by the
--- holds of turns in flight is again recorded as spent. The release code that
+-- holds of turns in flight is again recorded as spent. The per-network cap is
+-- cleared, an owner's own value too, because older code counts whole holds against
+-- it: one person with many accounts can again take the whole day. The release code that
 -- ships with 0515 calls free_usage_admission_decide and free_usage_reserve on
 -- every metered Free request, so roll that code back first: under it, every
 -- metered Free request is refused once this runs. Usage already recorded is
@@ -12,6 +14,9 @@
 
 begin;
 set local lock_timeout = '5s';
+
+update public.free_usage_controls set provisional_ip_daily_microusd = null where id;
+comment on column public.free_usage_controls.provisional_ip_daily_microusd is null;
 
 drop function public.free_usage_reserve(text, text, text, text, text, text, uuid, double precision, bigint, bigint, bigint);
 
