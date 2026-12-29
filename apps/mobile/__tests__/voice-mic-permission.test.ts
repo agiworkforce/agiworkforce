@@ -91,6 +91,21 @@ describe('the microphone permission is only requested when it is not already gra
     expect(recognizer.start).not.toHaveBeenCalled();
   });
 
+  it('names Speech Recognition when it is refused before the microphone was ever asked for', async () => {
+    recognizer.getPermissionsAsync.mockResolvedValue(notYetAsked);
+    recognizer.requestPermissionsAsync.mockResolvedValue(notYetAsked);
+    recognizer.getMicrophonePermissionsAsync.mockResolvedValue({
+      status: 'undetermined',
+      granted: false,
+      canAskAgain: true,
+    });
+
+    await expect(VoiceInput.startCaptureSession()).rejects.toMatchObject({
+      code: 'speech-permission-denied',
+    });
+    expect(recognizer.start).not.toHaveBeenCalled();
+  });
+
   it('asks when the current answer cannot be read', async () => {
     recognizer.getPermissionsAsync.mockRejectedValue(new Error('unavailable'));
     recognizer.requestPermissionsAsync.mockResolvedValue(granted);

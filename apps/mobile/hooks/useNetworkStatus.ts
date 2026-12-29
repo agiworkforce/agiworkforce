@@ -24,11 +24,17 @@ export interface NetworkStatus {
 let launchReplayStarted = false;
 const waitingForTurn = new Set<string>();
 let observedOnline = false;
+let observedOffline = false;
 let networkObservationVersion = 0;
 let nextNetworkObservationVersion = 0;
 
 export function isReachableNetworkState(state: ReachabilityState): boolean {
   return state.isConnected === true && state.isInternetReachable === true;
+}
+
+// Reachability is null until the first probe answers, which is not offline: only a queued message waits for it.
+function isKnownOfflineState(state: ReachabilityState): boolean {
+  return state.isConnected === false || state.isInternetReachable === false;
 }
 
 export function useNetworkStatus(): NetworkStatus {
@@ -145,7 +151,8 @@ export function useNetworkStatus(): NetworkStatus {
       const online = isReachableNetworkState(state);
       networkObservationVersion = version;
       observedOnline = online;
-      setIsOnline(online);
+      observedOffline = isKnownOfflineState(state);
+      setIsOnline(!observedOffline);
       return online;
     };
 
@@ -154,7 +161,7 @@ export function useNetworkStatus(): NetworkStatus {
       .then((state) => {
         if (!active) return;
         if (networkObservationVersion > fetchVersion) {
-          setIsOnline(observedOnline);
+          setIsOnline(!observedOffline);
           wasOnline = observedOnline;
           replayWhenReady();
           return;
