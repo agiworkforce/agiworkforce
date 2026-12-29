@@ -165,7 +165,7 @@ export const ORGANIZATION_UNDELETED_TABLES: Readonly<Record<string, string>> = {
   user_projects:
     'organization_id is ON DELETE SET NULL (0053_projects_managed_cloud_contract). A member’s project demotes to Personal scope rather than being destroyed when the workspace is decommissioned; ownership stays with the member who created it.',
   video_generation_jobs:
-    'organization_id is ON DELETE SET NULL (0105_durable_video_generation_jobs). A billed video job is a financial/asset record that must survive the workspace it ran in, the same reasoning account-erasure.ts applies to this table for an erased user.',
+    'organization_id is ON DELETE SET NULL (0105_durable_video_generation_jobs). A finished job goes with its file or before the usage request it names (deleteFinishedVideoJobs), and its cost survives in provider_cost_events; one still running holds the erasure for the next run.',
   device_registrations:
     'organization_id is ON DELETE SET NULL (0207_device_registrations). The registration belongs to the member’s device, not to the workspace it last reported from: decommissioning a workspace demotes the binding to personal rather than unregistering the member’s own machine.',
   connector_call_events:
@@ -462,9 +462,12 @@ async function eraseSharedConnectorResponseCache(
   organizationId: string,
 ): Promise<number> {
   const contexts: string[] = [];
-  for (const table of ['organization_shared_connectors', 'organization_mcp_servers']) {
+  for (const { table, rowId } of [
+    { table: 'organization_shared_connectors', rowId: 'connector_row_id' },
+    { table: 'organization_mcp_servers', rowId: 'id' },
+  ]) {
     const rows = await db.query<{ id: string }>(
-      `select id from public.${table} where organization_id = $1`,
+      `select ${rowId} as id from public.${table} where organization_id = $1`,
       [organizationId],
     );
     for (const row of rows) {
@@ -496,6 +499,22 @@ async function destroyCloudComputersOfWorkspace(
       '[erasure] workspace cloud computers not destroyed; reclaim follows',
     );
   }
+}
+
+/**
+ * A completed video went with its file. One that failed has no file, and the database refuses to
+ * delete the usage request it names (0105) while its row stands. A video still being made keeps
+ * both, so the workspace waits for the next run.
+ */
+async function deleteFinishedVideoJobs(
+  db: ReturnType<typeof getNeonDb>,
+  organizationId: string,
+): Promise<void> {
+  await db.execute(
+    `delete from public.video_generation_jobs
+      where organization_id = $1 and terminal_at is not null`,
+    [organizationId],
+  );
 }
 
 export async function eraseOrganizationData(
@@ -586,6 +605,7 @@ export async function eraseOrganizationData(
       continue;
     }
     try {
+      if (table === 'managed_usage_requests') await deleteFinishedVideoJobs(db, organizationId);
       await db.execute(`delete from public.${table} where ${column} = $1`, [organizationId]);
       tables[table] = { deleted: true };
     } catch (error) {
