@@ -175,15 +175,22 @@ founder-action entry named.
   stays, with "Removed when this connector was disconnected." in place of its result.
 - **Stays, and is named before the click and on the help page:** the person's messages, AGI's
   answers and drafts, which may quote a mail, and Drive files added to a project. Deleting the chat
-  or the file removes them. Reasoning text and reports in the chat stay with it too.
+  or the file removes them. Reasoning text and reports in the chat stay with it too. Uninstalling a
+  plugin disconnects the connectors it added, so that question names the loss as well. Where the
+  server's address is not known at the question, it says what happens for a Google connector.
 - **When.** At the disconnect, for up to five seconds, then again in the daily job
   `/api/cron/renew-gmail-watches` until a pass at least an hour after the disconnect finds nothing
   left. That second look catches a turn that was still running, and connections ended before this
   change. It also clears the account's email address from those older rows. `results_erased_at` on
-  the grant row records it (migration 0530).
+  the grant row records it (migration 0530). The connection that ended first goes first, and one
+  account gets at most a minute of a pass. Every write checks again that the connection is still
+  over: a person who connects again meanwhile keeps everything, until the next disconnect.
 - **Not removed at once.** Trimmed copies of large results and cached reads expire within a day.
   Encrypted backups follow their own retention. A legal hold keeps its rows until it ends, and the
-  daily job removes them after that. A connection ended on Google's side only is marked "Reconnect"
+  daily job removes them after that. A hold that covers every kind of content keeps the mail a
+  trigger carried too, and one in any workspace of the person keeps their connector views, which do
+  not record a workspace. Results of background tasks go even under a hold: that table only passes
+  a result on to a chat and deletes its own rows within 37 days, hold or not. A connection ended on Google's side only is marked "Reconnect"
   and removes nothing until the person presses Disconnect here.
 - **Not established.** The addendum does not define "you", and does not say whether one person's
   disconnect starts 2(d) for that person `[unknown]`. We act as if it does. Whether an answer that
