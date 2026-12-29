@@ -966,7 +966,7 @@ holds is reported live to the model, by every route it reads through (the conten
 native read and the result of typing): an ordinary field's current value, and for a withheld field only that it is
 "filled, value hidden" or "empty", so a filled field is not typed again. A field named as a secret, a token or a
 recovery phrase is withheld too, and a key or token inside any other value or page text is removed before the native
-read or a step's result goes to the model. The fallback read withholds by the reader's own
+read or a step's result goes to the model. The step list and the saved activity name no typed text. The fallback read withholds by the reader's own
 rules (autocomplete tokens, labels, values that are a card or an identity number); a test holds the two to the same
 decisions. A card does not outlive its turn: a new chat or the next message resolves each pending card as skipped.
 The grant buttons on a card are disabled, visibly, for the short arming delay that keeps the person's own typing

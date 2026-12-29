@@ -42,7 +42,7 @@ import {
   Terminal,
   X,
 } from '../../assets/icons';
-import { describeModelWait } from '../computer-use/browserTurnActivity';
+import { describeModelWait, pressesTypedCharacter } from '../computer-use/browserTurnActivity';
 import { getAuthToken } from '../computer-use/cloudAgentClient';
 import { USER_TAKEOVER_MAX_MINUTES } from '../computer-use/runOwnership';
 import { assistantHostWindowId } from '../surface/assistantPanel';
@@ -1960,8 +1960,14 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
     switch (step.kind) {
       case 'tool_call': {
         setStepIcon(iconEl, (step.toolName && TOOL_ICON[step.toolName]) || KIND_ICON['tool_call']);
-        titleEl.textContent = formatToolCallTitle(step.toolName ?? '', step.toolArgs);
-        if (step.toolName !== 'type' && step.toolArgs && Object.keys(step.toolArgs).length > 0) {
+        const typesText =
+          step.toolName === 'type' ||
+          (step.toolName === 'press_key' && pressesTypedCharacter(step.toolArgs));
+        titleEl.textContent = formatToolCallTitle(
+          typesText ? 'type' : (step.toolName ?? ''),
+          step.toolArgs,
+        );
+        if (!typesText && step.toolArgs && Object.keys(step.toolArgs).length > 0) {
           detailEl.textContent = formatArgs(step.toolArgs);
           makeExpandable();
         }

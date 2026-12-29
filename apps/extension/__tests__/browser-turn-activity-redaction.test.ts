@@ -313,4 +313,38 @@ describe('browser activity never keeps what a run typed', () => {
       } as never),
     ).toMatchObject({ summary: 'Typing', input: null });
   });
+
+  it.each([
+    ['q', 'Pressed q. Native input accepted.'],
+    ['Q', 'Pressed Shift+Q. Native input accepted.'],
+  ])('redacts the character %s of a key press that an earlier version saved', (key, output) => {
+    const start = {
+      type: 'tool-execution-start',
+      toolCallId: 'k1',
+      name: 'press_key',
+      category: 'computer-use',
+      summary: `Pressing ${key}`,
+      input: null,
+    };
+    const end = {
+      type: 'tool-execution-end',
+      toolCallId: 'k1',
+      name: 'press_key',
+      output,
+      isError: false,
+    };
+    expect(redactBrowserTypingActivity(start as never)).toMatchObject({ summary: 'Typing' });
+    expect(redactBrowserTypingActivity(end as never)).toMatchObject({ output: null });
+  });
+
+  it('keeps a named key of a saved step', () => {
+    const end = {
+      type: 'tool-execution-end',
+      toolCallId: 'k2',
+      name: 'press_key',
+      output: 'Pressed Enter. Native input accepted.',
+      isError: false,
+    };
+    expect(redactBrowserTypingActivity(end as never)).toEqual(end);
+  });
 });

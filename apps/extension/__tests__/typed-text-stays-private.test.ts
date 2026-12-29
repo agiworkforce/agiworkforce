@@ -7,8 +7,9 @@ const run = await vi.hoisted(async () =>
   (await import('./fixtures/scripted-agent-run')).createScriptedAgentRun(),
 );
 
-import { runAgentLoop } from '../src/features/computer-use/agentLoop';
+import { runAgentLoop, type AgentLoopStep } from '../src/features/computer-use/agentLoop';
 import { createDomElementReader } from '../src/features/content/elementReader';
+import { buildComputerUsePanel } from '../src/features/side-panel/computerUsePanel';
 
 type Scripted = ReturnType<typeof createScriptedAgentRun>;
 const TAB = 42;
@@ -57,5 +58,39 @@ describe('what the model reads of a field', () => {
     const reader = createDomElementReader();
     expect(reader.isSensitiveField(field)).toBe(true);
     expect(reader.isProtectedToType(field)).toBe(false);
+  });
+});
+
+describe('what the step list shows of typed text', () => {
+  beforeEach(() => {
+    vi.stubGlobal('chrome', { ...chrome, i18n: { getMessage: (key: string) => key } });
+  });
+
+  it('names neither the typed text nor a character typed as a key', async () => {
+    const { document } = run.page('<title>Request</title><input name="item" aria-label="Name">');
+    const steps: AgentLoopStep[] = [];
+    run.model([
+      { calls: [['type', { index: 1, text: 'Zebrafish', commits: 'none' }]] },
+      { calls: [['press_key', { key: 'q', index: 1, commits: 'none' }]] },
+      { text: 'Done.' },
+    ]);
+    await runAgentLoop('Fill the name', TAB, { onProgress: (step) => steps.push(step) });
+    expect(document.querySelector('input')!.value).toContain('Zebrafish');
+    const results = steps.filter((step) => step.kind === 'tool_result');
+    expect(results.map((step) => step.toolName)).toEqual(['type', 'press_key']);
+    expect(results[0]!.toolResult).toContain('retained the input');
+    expect(JSON.stringify(results)).not.toContain('Zebrafish');
+    expect(results[1]!.toolResult).not.toContain('Pressed q');
+    // The model still reads what the field holds, so it does not type there again.
+    expect(run.toolResults(run.requests.at(-1)!)[0]).toContain('now holds "Zebrafish"');
+
+    const panel = buildComputerUsePanel();
+    for (const step of steps) panel.appendStep(step);
+    const shown = [...panel.panelEl.querySelectorAll('.sp-cu-step')]
+      .slice(0, 4)
+      .map((step) => step.textContent)
+      .join('\n');
+    expect(shown).not.toContain('Zebrafish');
+    expect(shown).not.toMatch(/key: q|Pressed q/u);
   });
 });

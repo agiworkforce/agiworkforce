@@ -60,6 +60,19 @@ export function redactBrowserTypingActivity(event: AgentEvent): AgentEvent {
     return { ...event, summary: t('spBrowserStepTyping'), input: null };
   if (event.type === 'tool-execution-end' && event.name === 'type')
     return { ...event, output: null };
+  // An earlier version kept the character of a key press in the step's words and its result.
+  if (
+    event.type === 'tool-execution-start' &&
+    event.name === 'press_key' &&
+    /^Pressing .$/u.test(event.summary)
+  )
+    return { ...event, summary: t('spBrowserStepTyping'), input: null };
+  if (
+    event.type === 'tool-execution-end' &&
+    event.name === 'press_key' &&
+    /^Pressed (?:Shift\+)?.(?:\.|$)/u.test(typeof event.output === 'string' ? event.output : '')
+  )
+    return { ...event, output: null };
   return event;
 }
 
@@ -68,7 +81,7 @@ export function redactBrowserTypingActivity(event: AgentEvent): AgentEvent {
  * model that types a value key by key must not leave it in the step detail.
  * Named keys and shortcut chords carry no typed text.
  */
-function pressesTypedCharacter(args: Record<string, unknown> | undefined): boolean {
+export function pressesTypedCharacter(args: Record<string, unknown> | undefined): boolean {
   const key = args?.['key'];
   const modifiers = args?.['modifiers'];
   return (

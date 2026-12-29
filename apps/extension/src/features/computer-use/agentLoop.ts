@@ -46,6 +46,7 @@ import {
   type PageRead,
 } from './readingMemory';
 import { SCREENSHOT_MIME_TYPE } from './screenshotEncoding';
+import { pressesTypedCharacter } from './browserTurnActivity';
 import {
   formatConsoleEntries,
   readConsoleEntries,
@@ -517,6 +518,8 @@ function readOnFrom(args: Record<string, unknown>): { start?: number; element?: 
  */
 interface ToolExecution {
   readonly result: string;
+  /** What the step list says instead of `result` when `result` holds typed text. */
+  readonly shownResult?: string;
   readonly verification: AutomationVerification;
   readonly target: string | null;
   readonly screenshotBase64?: string;
@@ -524,6 +527,16 @@ interface ToolExecution {
   readonly choice?: boolean;
   /** A key outcome of this step for the task's durable record (AGI's words, no page text). */
   readonly keyOutcome?: string;
+}
+
+function withResultLine(execution: ToolExecution, line: string): ToolExecution {
+  return {
+    ...execution,
+    result: `${execution.result}\n${line}`,
+    ...(execution.shownResult === undefined
+      ? {}
+      : { shownResult: `${execution.shownResult}\n${line}` }),
+  };
 }
 
 // Each run's durable record of key outcomes, carried with every later step (see keyOutcomes.ts).
@@ -1121,7 +1134,15 @@ async function executeTool(
           approvedTargets?.activation,
         ),
       );
-      return interactionReceipt(tabId, before, `Pressed ${[...modifiers, key].join('+')}`, options);
+      const receipt = await interactionReceipt(
+        tabId,
+        before,
+        `Pressed ${[...modifiers, key].join('+')}`,
+        options,
+      );
+      return pressesTypedCharacter(args)
+        ? { ...receipt, shownResult: 'Typed one character with a key press.' }
+        : receipt;
     }
 
     case 'drag': {
@@ -1232,6 +1253,7 @@ async function executeTool(
       if (typedAt) options.onActionPoint?.(typedAt);
 
       let verifyMsg = 'Sent typing input to the browser.';
+      let heldText = '';
       let accepted = false;
       if (targetIndex !== undefined) {
         const selector = cdp.getElementIndexMap(tabId).get(targetIndex);
@@ -1262,7 +1284,7 @@ async function executeTool(
               ).catch(() => null)
             : null;
           if (holds)
-            verifyMsg +=
+            heldText =
               holds.state !== undefined
                 ? `\nField [${targetIndex}] now reads: ${holds.state}.`
                 : `\nField [${targetIndex}] now holds ${JSON.stringify(holds.value ?? '')}.`;
@@ -1280,7 +1302,8 @@ async function executeTool(
                 : '\nNo suggestions were observed before the wait ended. The query is not a verified selection.';
       }
       return {
-        result: verifyMsg,
+        result: `${verifyMsg}${heldText}`,
+        shownResult: verifyMsg,
         verification: {
           check: replace
             ? 'the indexed field retained the replacement, formatting aside'
@@ -3704,7 +3727,7 @@ async function dispatchToolCall(
     execution = { ...execution, result: withoutSecrets(execution.result) };
     if (OPENS_TABS.has(toolName)) {
       const opened = await openedTabsReport(tabId, startedAt, options);
-      if (opened) execution = { ...execution, result: `${execution.result}\n${opened}` };
+      if (opened) execution = withResultLine(execution, opened);
     }
     const activates = pressesControl(toolName, args);
     const { activation, documentUrl } = approvedTargets;
@@ -3797,11 +3820,10 @@ async function dispatchToolCall(
     await assertRunOwnership(options);
     return { role: 'tool', content: reason, tool_call_id: toolCall.id, name: toolName };
   }
-  if (dialogs.text) execution = { ...execution, result: `${execution.result}\n${dialogs.text}` };
+  if (dialogs.text) execution = withResultLine(execution, dialogs.text);
   // A click, a key or a typed Enter can start a download: what Chrome did with it is part of the result.
   const downloadReport = await takeDownloadReport(options);
-  if (downloadReport)
-    execution = { ...execution, result: `${execution.result}\n${downloadReport}` };
+  if (downloadReport) execution = withResultLine(execution, downloadReport);
   if (execution.keyOutcome) keyOutcomesFor(options).add(execution.keyOutcome);
   if (pressesControl(toolName, args) && approvedTargets.activation?.submitsForm)
     keyOutcomesFor(options).add(formSubmitOutcome(pageForOutcomes));
@@ -3816,7 +3838,9 @@ async function dispatchToolCall(
     kind: 'tool_result',
     stepNumber,
     toolName,
-    toolResult: execution.screenshotBase64 ? 'Captured the page.' : execution.result,
+    toolResult: execution.screenshotBase64
+      ? 'Captured the page.'
+      : (execution.shownResult ?? execution.result),
     actionOutcome,
     ...dialogs.step,
   });
