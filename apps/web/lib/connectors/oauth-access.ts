@@ -11,6 +11,7 @@ import {
   ConnectorGrantDecryptionError,
   ConnectorGrantLockTimeoutError,
   getConnectorOAuthGrant,
+  listConnectorAccounts,
   listRevocableConnectorTokens,
   listOtherLiveConnectorOAuthGrants,
   cancelPendingConnectorAuthorizations,
@@ -26,6 +27,7 @@ import {
   getConnectorOAuthProvider,
   type ConnectorOAuthProvider,
 } from '@/lib/connectors/oauth-registry';
+import { mcpAuthorizationContext } from '@/lib/connectors/mcp-runtime-cache';
 import { getMcpEndpoint } from '@/lib/connectors/mcp-endpoints';
 import { removeBankAccountsItem } from '@/lib/connectors/bank-accounts';
 import { BANK_ACCOUNTS_CONNECTOR_ID } from '@/lib/connectors/plaid-config';
@@ -488,6 +490,24 @@ async function connectedConnectorsSharingClient(
     );
     return { status: 'unknown' };
   }
+}
+
+/**
+ * Every context a connector's responses were cached under, for `purgeMcpResponseCachePartitions`.
+ * Read it before the disconnect: afterwards the accounts it names are gone.
+ */
+export async function connectorOAuthCacheContexts(
+  userId: string,
+  connectorId: string,
+): Promise<string[]> {
+  const accounts = await listConnectorAccounts(userId, connectorId);
+  return [
+    mcpAuthorizationContext.userOauthConnector(userId, connectorId),
+    ...accounts.map((account) =>
+      mcpAuthorizationContext.userOauthConnector(userId, connectorId, account.accountKey),
+    ),
+    mcpAuthorizationContext.operatorConnector(connectorId),
+  ];
 }
 
 /** Capture and remove local grants atomically before best-effort provider revocation. */

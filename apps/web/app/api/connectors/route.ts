@@ -49,11 +49,9 @@ import {
   resolveConnectorHealth,
 } from '@/lib/connectors/catalog';
 import { readConnectorsNotResponding } from '@/lib/services/connector-call-log-service';
+import { getUserConnectorOAuthGrantSummaries } from '@/lib/connectors/oauth-store';
 import {
-  getUserConnectorOAuthGrantSummaries,
-  listConnectorAccounts,
-} from '@/lib/connectors/oauth-store';
-import {
+  connectorOAuthCacheContexts,
   disconnectConnectorOAuthGrant,
   vendorRevocationAuditStatus,
   vendorRevocationNotice,
@@ -794,17 +792,6 @@ async function handleCreateConnector(request: NextRequest) {
   );
 }
 
-async function oauthCacheContexts(userId: string, connectorId: string): Promise<string[]> {
-  const accounts = await listConnectorAccounts(userId, connectorId);
-  return [
-    mcpAuthorizationContext.userOauthConnector(userId, connectorId),
-    ...accounts.map((account) =>
-      mcpAuthorizationContext.userOauthConnector(userId, connectorId, account.accountKey),
-    ),
-    mcpAuthorizationContext.operatorConnector(connectorId),
-  ];
-}
-
 async function disconnectDirectoryTarget(
   request: NextRequest,
   db: ScopedDb,
@@ -843,7 +830,7 @@ async function disconnectDirectoryTarget(
     }
   }
 
-  const cacheContexts = await oauthCacheContexts(userId, target.connectorId);
+  const cacheContexts = await connectorOAuthCacheContexts(userId, target.connectorId);
   const disconnect = await disconnectConnectorOAuthGrant(userId, target.connectorId);
   const notice = vendorRevocationNotice(target.name, disconnect.vendorRevocation);
   if (notice) notices.push(notice);
@@ -912,7 +899,7 @@ async function handleDeleteConnector(request: NextRequest) {
     return disconnectDirectoryTarget(request, db, userId, target);
   }
 
-  const cacheContexts = await oauthCacheContexts(userId, connectorId);
+  const cacheContexts = await connectorOAuthCacheContexts(userId, connectorId);
   const oauthDisconnect = await disconnectConnectorOAuthGrant(userId, connectorId);
   let permissionsCleared = true;
   if (oauthDisconnect.disconnected) {
