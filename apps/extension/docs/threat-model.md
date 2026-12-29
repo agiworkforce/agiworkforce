@@ -932,7 +932,8 @@ start one (a click, a key, a tap, a typed line break, a navigation, a reload, hi
 unless a page the person has open outside the task referred it, on a site that no page or frame of the task is on: that one is
 their own, and only a block applies to it. Where the task is on the site too, in a frame or a page of its own, the download counts
 as the task's, whatever address is named, because the page chooses both. The frames are read before the step and when the download
-arrives; when they cannot be read no download is the person's own, and neither is one the task's tab was seen to ask for. No
+arrives; when they cannot be read, or AGI does not hold access to every http and https site (Chrome then leaves
+frames out without a word), no download is the person's own, and neither is one the task's tab was seen to ask for. No
 referrer, a blob address and a page that is not open any more all count as the task's. A tab that came up during the step, one
 opened from a task's tab and one the task's page opened are never outside it. Chrome names the active tab as the opener of a plain
 new tab, so a tab the person opens while they look at the task's tab counts as the task's too, and its downloads are asked about.

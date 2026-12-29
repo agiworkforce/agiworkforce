@@ -21,6 +21,7 @@ beforeEach(() => {
   downloads = createFakeDownloads();
   Object.assign(run.chrome, { downloads: downloads.api });
   Object.assign(run.chrome.runtime, { id: EXTENSION_ID });
+  Object.assign(run.chrome.permissions, { contains: async () => true });
   Object.assign(run.chrome, {
     scripting: { executeScript: async () => [{ result: PAGE_URL }] },
   });
@@ -82,11 +83,12 @@ describe('a click that starts a download', () => {
     expect(downloads.saved()).toEqual(['bank.example.pdf']);
   });
 
-  it.each<[string, (frame: HTMLIFrameElement) => void, 'read' | 'failed' | 'empty']>([
+  it.each<[string, (frame: HTMLIFrameElement) => void, 'read' | 'failed' | 'empty' | 'limited']>([
     ['is in the task’s page', () => undefined, 'read'],
     ['the click took out of the task’s page', (frame) => frame.remove(), 'read'],
     ['could not be read', () => undefined, 'failed'],
     ['gave no address', () => undefined, 'empty'],
+    ['Chrome leaves out, as AGI may not enter every site', () => undefined, 'limited'],
   ])('asks when the site the person also has open is a frame that %s', async (_what, act, read) => {
     const page = run.page(
       '<title>Forum</title><button type="button">Next</button><iframe src="https://files.example/embed"></iframe>',
@@ -108,9 +110,14 @@ describe('a click that starts a download', () => {
     const executeScript = async () => {
       if (read === 'failed') throw new Error('The frames did not answer in time.');
       if (read === 'empty') return [];
+      if (read === 'limited') return [{ result: PAGE_URL }];
       return [PAGE_URL, ...(frame.isConnected ? [frame.src] : [])].map((result) => ({ result }));
     };
     Object.assign(run.chrome, { scripting: { executeScript } });
+    Object.assign(run.chrome.permissions, {
+      contains: async ({ origins = [] }: chrome.permissions.Permissions) =>
+        read !== 'limited' || !origins.includes('https://*/*'),
+    });
     run.model([{ calls: [click] }, { text: 'Done.' }]);
     const ask = vi.fn(async (): Promise<DownloadAnswer> => 'decline');
     await runAgentLoop('Look', 42, { onBeforeAction: async () => true, askAboutDownload: ask });
