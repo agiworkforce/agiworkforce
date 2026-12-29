@@ -65,9 +65,12 @@ import {
   type FreeUsageWindows,
 } from '@/lib/early-access/free-usage-program';
 import {
+  recoverFreeNetworkHolds,
   reserveFreeNetworkSpend,
   settleFreeNetworkSpend,
   shareFreeNetworkHold,
+  type FreeNetworkBooking,
+  type FreeNetworkRequest,
 } from '@/lib/early-access/free-network-spend';
 
 export const FREE_TRIAL_INTERNAL_USAGE_POLICY = Object.freeze({
@@ -1242,6 +1245,7 @@ export async function beginFreeTrialRequest(params: {
         networkId: params.networkId,
         amountMicrousd: quoted.reservedMicrousd,
         capMicrousd: admission.networkDailyMicrousd,
+        leaseSeconds: params.leaseSeconds,
       });
       if (!network.ok) {
         return programRefusal({
@@ -1392,6 +1396,7 @@ export async function transferFreeTrialHold(params: {
       parent: { userId, requestId: params.parent.requestId },
       child: { userId, requestId: params.requestId },
       amountMicrousd: amount,
+      leaseSeconds: params.leaseSeconds,
     });
   }
   return moved;
@@ -1717,12 +1722,6 @@ export async function releaseExpiredFreeTrialReservations(
     const reservedMicrousd = toNonNegativeInteger(row.reserved_microusd);
     if (reservedMicrousd === 0) continue;
     absorbedMicrousd += reservedMicrousd;
-    await settleFreeNetworkSpend({
-      store: getKeyValueStore(),
-      userId: row.user_id,
-      requestId: row.request_id,
-      usedMicrousd: reservedMicrousd,
-    });
     await recordSettledProviderCost({
       userId: row.user_id,
       organizationId: null,
@@ -1739,7 +1738,40 @@ export async function releaseExpiredFreeTrialReservations(
       db,
     });
   }
+  // An abandoned turn costs its network what it cost the shared line: nothing.
+  await recoverFreeNetworkHolds({
+    store: getKeyValueStore(),
+    limit,
+    readBookings: (requests) => readFreeBookings(db, requests),
+  });
   return { released: rows.length, absorbedMicrousd };
+}
+
+/** What each request's reservation was booked at, in the amounts the Free budget lines count. */
+async function readFreeBookings(
+  db: DatabaseAdapter,
+  requests: readonly FreeNetworkRequest[],
+): Promise<FreeNetworkBooking[]> {
+  const rows = await db.query<{
+    user_id: string;
+    request_id: string;
+    booked_microusd: number | string | null;
+  }>(
+    `select reservation.user_id, reservation.request_id,
+            case when reservation.settled_at is not null
+                 then coalesce(reservation.actual_cost_microusd, 0)
+                      + coalesce(reservation.absorbed_cost_microusd, 0)
+            end as booked_microusd
+       from unnest($1::text[], $2::text[]) as due(user_id, request_id)
+       join public.free_daily_usage_reservations reservation
+         on reservation.user_id = due.user_id and reservation.request_id = due.request_id`,
+    [requests.map((request) => request.userId), requests.map((request) => request.requestId)],
+  );
+  return rows.map((row) => ({
+    userId: row.user_id,
+    requestId: row.request_id,
+    bookedMicrousd: row.booked_microusd === null ? null : toNonNegativeInteger(row.booked_microusd),
+  }));
 }
 
 function getRollingResetAt(halfUsedAt: string | Date | null, windowHours: number): string | null {

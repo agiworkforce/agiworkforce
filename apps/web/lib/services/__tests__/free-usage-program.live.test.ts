@@ -63,6 +63,7 @@ const {
   FREE_TRIAL_INTERNAL_USAGE_POLICY,
   beginFreeTrialRequest,
   settleFreeTrialRequest,
+  releaseExpiredFreeTrialReservations,
   estimateFreeTurnHoldMicrousd,
   getFreeTrialPublicUsage,
 } = await import('@/lib/services/free-trial-service');
@@ -1779,7 +1780,13 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
 
     describe('one network (open question 20)', () => {
       const HOLD = 105_000;
-      const onNetwork = (userId: string, requestId: string, networkId: string, hold = HOLD) =>
+      const onNetwork = (
+        userId: string,
+        requestId: string,
+        networkId: string,
+        hold = HOLD,
+        more: Partial<Parameters<typeof beginFreeTrialRequest>[0]> = {},
+      ) =>
         beginFreeTrialRequest({
           userId,
           requestId,
@@ -1788,7 +1795,20 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
           provider: PROVIDER,
           model: MODEL,
           networkId,
+          ...more,
         });
+      /** What the store counts for the one network of a case: holds and spending together, and spending. */
+      const counted = async () => {
+        const store = keyValue.store as ReturnType<typeof createMemoryKeyValueStore>;
+        const read = async (kind: 'total' | 'spent') => {
+          const { keys } = await store.scan('0', {
+            match: `free-usage:network:${kind}:*`,
+            count: 10,
+          });
+          return keys[0] ? Number(await store.get(keys[0])) : 0;
+        };
+        return { total: await read('total'), spent: await read('spent') };
+      };
       const finish = async (
         turn: Awaited<ReturnType<typeof onNetwork>>,
         tokenMicrousd: number,
@@ -1854,6 +1874,39 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
         });
         await finish(turns[0]!, 1_000);
         expect(await onNetwork(waiting, 'flight-wait', '203.0.113.7')).toMatchObject({ ok: true });
+      });
+
+      it('charges the network for turns nobody finished what the shared day is charged: nothing', async () => {
+        const [last, ...left] = await makeAccounts('ea-net-left', 60, false);
+        const turns = await Promise.all(
+          left.map((userId) =>
+            onNetwork(userId, `left-${userId}`, '203.0.113.7', HOLD, { leaseSeconds: 1 }),
+          ),
+        );
+        expect(turns.every((turn) => turn.ok)).toBe(true);
+        expect(await onNetwork(last!, 'after-left', '203.0.113.7')).toMatchObject({
+          reason: 'capacity_busy',
+        });
+        await new Promise((resolve) => setTimeout(resolve, 1_100));
+        await releaseExpiredFreeTrialReservations(serviceDb, 500);
+        expect((await counters())['public_free_all_day']).toEqual({ held: 0, spent: 0 });
+        expect(await counted()).toEqual({ total: 0, spent: 0 });
+        expect(await onNetwork(last!, 'after-left', '203.0.113.7')).toMatchObject({ ok: true });
+      });
+
+      it('books a turn on its network by the sweep when the store failed at its settlement', async () => {
+        const [userId] = await makeAccounts('ea-net-store', 1, false);
+        const turn = await onNetwork(userId!, 'net-store', '203.0.113.7', HOLD, {
+          leaseSeconds: 1,
+        });
+        const store = keyValue.store;
+        keyValue.store = null;
+        await finish(turn, 1_000);
+        keyValue.store = store;
+        expect(await counted()).toEqual({ total: HOLD, spent: 0 });
+        await new Promise((resolve) => setTimeout(resolve, 1_100));
+        await releaseExpiredFreeTrialReservations(serviceDb, 500);
+        expect(await counted()).toEqual({ total: 1_000, spent: 1_000 });
       });
     });
 
