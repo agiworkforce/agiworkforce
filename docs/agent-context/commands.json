@@ -334,6 +334,7 @@
     "surfaces.web.testSingle": "light",
     "surfaces.web.testKnowledgeLifecycle": "heavy",
     "surfaces.web.normalizeKnowledgeKeys": "light",
+    "surfaces.web.scrubPlacesContent": "light",
     "surfaces.web.testE2e": "heavy",
     "surfaces.web.notices": "light",
     "surfaces.web.build": "heavy",
