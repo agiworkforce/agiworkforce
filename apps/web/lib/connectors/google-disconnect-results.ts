@@ -281,7 +281,8 @@ function clearOperations(scope: Scope, runIds: string[]): Promise<Progress> {
       const rows = await tx.query<{ id: string }>(
         `select step.id
            from public.cloud_agent_execution_operations step
-          where step.id in (select o.id ${from} and not ${held} limit ${WRITE_BATCH})
+          where step.user_id = $1
+            and step.id in (select o.id ${from} and not ${held} limit ${WRITE_BATCH})
             and step.status <> 'running'
             and $2::text is not null
             for update skip locked`,

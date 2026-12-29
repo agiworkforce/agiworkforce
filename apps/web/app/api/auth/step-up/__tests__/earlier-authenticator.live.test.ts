@@ -75,7 +75,8 @@ vi.mock('@/lib/mfa-policy-gate', async (importOriginal) => ({
   ...(await importOriginal<PolicyGateModule>()),
   rememberMfaEnrollment: vi.fn(async () => undefined),
 }));
-vi.mock('@/lib/server/two-factor-security-events', () => ({
+vi.mock('@/lib/server/two-factor-security-events', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   announceTwoFactorChange: mocks.announce,
   emailChangeHeldUntil: vi.fn(),
 }));

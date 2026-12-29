@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
   signedIn: true,
 }));
 
-vi.mock('@/lib/identity/useSessionSnapshot', () => ({
+vi.mock('@/lib/identity/useSessionSnapshot', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useSessionSnapshot: () => () => ({
     userId: 'user-1',
     sessionId: 'session-1',

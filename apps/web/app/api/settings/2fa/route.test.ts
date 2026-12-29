@@ -60,7 +60,8 @@ vi.mock('@/lib/server/step-up/second-factor', () => ({
 vi.mock('@/lib/mfa-policy-gate', () => ({
   rememberMfaEnrollment: (...args: unknown[]) => mocks.rememberMfaEnrollment(...args),
 }));
-vi.mock('@/lib/server/two-factor-security-events', () => ({
+vi.mock('@/lib/server/two-factor-security-events', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   announceTwoFactorChange: (event: Record<string, unknown>) => mocks.identityEvent(event),
   emailChangeHeldUntil: vi.fn(),
 }));

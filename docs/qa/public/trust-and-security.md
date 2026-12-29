@@ -32,7 +32,7 @@ First run: to confirm
 | 1 | Open `http://localhost:3000/security` | "Three boundaries, three different answers.", "Report a vulnerability", "Read what we have not done", "/subprocessors", "/dpa", "contact@agiworkforce.com" | 20 s |
 | 2 | Look | Links "Trust and compliance status", "Live status", "Privacy policy", "Subprocessors", "Data processing addendum", "Service levels" | 5 s |
 | 3 | Open `http://localhost:3000/agent-permissions` | "What the agent may do, and what it must ask.", "/acceptable-use", "Read the acceptable use policy", "Security posture", "Privacy policy", "Approvals" | 20 s |
-| 4 | Open `http://localhost:3000/data-use` | "How we use your data.", links "privacy policy", "DPA", "/subprocessors", "/privacy/requests", "the refund policy", "/trust", "/privacy/india", "/security" | 20 s |
+| 4 | Open `http://localhost:3000/data-use` | "How we use your data.", links "section 01 of the privacy policy", "section 02 of the privacy policy", "section 00 of the privacy policy", "Section 01", "section 05", "Section 05 of the privacy policy", "section 08 of the privacy policy", "section 06 of the DPA", "privacy policy", "DPA", "/subprocessors", "/privacy/requests", "the refund policy", "/trust", "/privacy/india", "/security" | 20 s |
 | 5 | Look | Buttons "Privacy policy", "Exercise your rights", "Who receives data", "Compliance status" | 5 s |
 | 6 | Click "Exercise your rights" | The data rights page | 10 s |
 | 7 | Go back | The data use page | 10 s |

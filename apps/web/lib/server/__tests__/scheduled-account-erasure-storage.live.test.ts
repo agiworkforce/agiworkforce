@@ -21,7 +21,10 @@ const doubles = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('../identity', () => ({ getIdentityProvider: () => doubles.identity }));
+vi.mock('../identity', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getIdentityProvider: () => doubles.identity,
+}));
 vi.mock('../object-backup', async (importOriginal) => ({
   ...(await importOriginal<ObjectBackupModule>()),
   resolveObjectBackupTarget: () => doubles.backup,

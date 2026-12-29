@@ -50,7 +50,8 @@ vi.mock('@/lib/server/neon-db', async () => {
     }),
   };
 });
-vi.mock('@/app/api/voice/live/sessions/lib/voice-session-reconcile', () => ({
+vi.mock('@/app/api/voice/live/sessions/lib/voice-session-reconcile', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   reconcileVoiceSessions: mocks.reconcileVoiceSessions,
 }));
 vi.mock('@/app/api/voice/live/sessions/lib/voice-session-backend', () => ({

@@ -87,7 +87,7 @@ function fixture() {
       '',
     ].join('\n'),
     'apps/web/lib/server/data-export-archive.ts':
-      'export const memberships = `select organization_id\n from organization_members\n where user_id = $1\n order by joined_at asc, organization_id asc`;\n',
+      "export const memberships = `select organization_id\n from organization_members\n where user_id = $1\n and status = 'active'\n order by joined_at asc, organization_id asc`;\n",
     'apps/web/lib/services/governing-organizations.ts':
       'export const governing = `select m.organization_id, 1 as priority\n from public.organization_members m\n where m.user_id = $1`;\n',
     'apps/web/app/api/admin/directory-sync/directory-sync-access.ts':

@@ -17,7 +17,10 @@ vi.mock('@/lib/connectors/oauth-access', async (importOriginal) => ({
   ...(await importOriginal<OauthAccessModule>()),
   resolveConnectorAccessToken: mocks.resolve,
 }));
-vi.mock('@/lib/user-connector-tools', () => ({ callConnectorServerTool: mocks.call }));
+vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  callConnectorServerTool: mocks.call,
+}));
 vi.mock('../trigger-ingest', () => ({ ingestTriggerEvent: mocks.ingest }));
 
 import { readGmailNotice } from '../gmail-watch';

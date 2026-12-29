@@ -7153,6 +7153,20 @@ Built from: `NamedProviderConsentRow`.
 
 No props.
 
+### OpenTakeoverNotice
+
+Shown while an answer to a possible takeover is open, and the only place where it is closed.
+
+File: [`OpenTakeoverNotice.tsx`](../../../apps/web/features/settings/components/OpenTakeoverNotice.tsx). Imported by 1 file of the web app. Tested in `__tests__/OpenTakeoverNotice.test.tsx`.
+
+Used in: `features/settings/sections/SecuritySection.tsx`.
+
+Shown on: 98 pages (66 account, 27 chat, 5 public).
+
+Built from: the hooks `useConfirmAction`, `useSessionSnapshot`, `useStepUp`.
+
+No props.
+
 ### ProductAnalyticsConsentRow
 
 File: [`ProductAnalyticsConsentRow.tsx`](../../../apps/web/features/settings/components/ProductAnalyticsConsentRow.tsx). Imported by 1 file of the web app. Tested in `ProductAnalyticsConsentRow.test.tsx`.
@@ -7815,7 +7829,7 @@ Used in: `features/settings/components/EmbeddedAccountPage.tsx`, `features/setti
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
-Built from: `AdvancedAccountSecurityPanel`, `AuditLogPanel`, `DeviceSignInToggle`, `HelpArticleLink`, `PaneTitle`, `PasskeysPanel`, `PasswordEditor`, `SessionsPanel` and 3 more; the hooks `useCurrentUser`, `useMfaStatus`, `useUpdateSettings`, `useUserSettings`; the package `react-hook-form`.
+Built from: `AdvancedAccountSecurityPanel`, `AuditLogPanel`, `DeviceSignInToggle`, `HelpArticleLink`, `OpenTakeoverNotice`, `PaneTitle`, `PasskeysPanel`, `PasswordEditor` and 4 more; the hooks `useCurrentUser`, `useMfaStatus`, `useUpdateSettings`, `useUserSettings`; the package `react-hook-form`.
 
 Described in: [pages-account-settings.md](../../../docs/architecture/web-frontend/pages-account-settings.md).
 
@@ -7965,6 +7979,7 @@ Built from: `CopyRow`; the hook `useConfirmAction`.
 | --- | --- | --- |
 | `organizationId` | `string` | required |
 | `isOwner` | `boolean` | required |
+| `released` | `boolean` | `enterpriseSsoReleased()` |
 
 ## `apps/web/features/sites/components`
 

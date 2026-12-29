@@ -26,10 +26,12 @@ const accessMocks = vi.hoisted(() => ({
   evaluateManagedComputeAccess: vi.fn(),
   resolveEntitlementBundle: vi.fn(),
 }));
-vi.mock('@/lib/services/managed-compute-access', () => ({
+vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   evaluateManagedComputeAccess: accessMocks.evaluateManagedComputeAccess,
 }));
-vi.mock('@/lib/services/entitlement-resolution', () => ({
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   resolveEntitlementBundle: accessMocks.resolveEntitlementBundle,
 }));
 vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));

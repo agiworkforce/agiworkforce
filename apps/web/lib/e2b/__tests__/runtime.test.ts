@@ -149,8 +149,9 @@ interface TestSession {
 
 const sessions = new Map<string, TestSession>();
 const dnsAnswers = vi.hoisted(() => new Map<string, string[]>());
+type DnsPromises = typeof import('node:dns/promises');
 vi.mock('node:dns/promises', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('node:dns/promises')>();
+  const actual = await importOriginal<DnsPromises>();
   const stub = {
     ...actual,
     resolve4: vi.fn(async (host: string) => {

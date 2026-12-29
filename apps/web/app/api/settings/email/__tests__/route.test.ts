@@ -87,7 +87,8 @@ vi.mock('@/lib/security-audit', () => ({
 vi.mock('@/lib/services/billing-account-email', () => ({
   moveBillingEmail: mocks.moveBillingEmail,
 }));
-vi.mock('@/lib/server/two-factor-security-events', () => ({
+vi.mock('@/lib/server/two-factor-security-events', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   assessTwoFactorChange: mocks.assessChange,
   recordTwoFactorChange: mocks.recordChange,
   emailChangeHeldUntil: mocks.heldUntil,

@@ -6,7 +6,8 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 const provider = vi.hoisted(() => ({ ends: true }));
 // The provider and the settlement are the reconcile's own tests. Here: whose calls it is given.
-vi.mock('@/app/api/voice/live/sessions/lib/voice-session-reconcile', () => ({
+vi.mock('@/app/api/voice/live/sessions/lib/voice-session-reconcile', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   reconcileVoiceSessions: async (input: {
     db: DatabaseAdapter;
     userId: string;

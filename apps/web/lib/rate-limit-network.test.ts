@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/rate-limit', () => ({
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   clientIpRateLimitIdentifier: (request: NextRequest) =>
     `ip:${request.headers.get('x-real-ip') ?? 'unknown'}`,
   getClientIpForRateLimit: (request: NextRequest) => request.headers.get('x-real-ip') ?? 'unknown',

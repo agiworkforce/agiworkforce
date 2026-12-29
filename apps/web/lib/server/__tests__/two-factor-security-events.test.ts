@@ -10,7 +10,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => mocks.db }));
 vi.mock('@/lib/server/identity', () => ({ getIdentityProvider: () => mocks.identity }));
-vi.mock('@/lib/services/identity-events', () => ({
+vi.mock('@/lib/services/identity-events', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   handleIdentitySecurityEvent: mocks.handle,
   readLatestCompromiseOpenedAt: mocks.latestOpened,
 }));
