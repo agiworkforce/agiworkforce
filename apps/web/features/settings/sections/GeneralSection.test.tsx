@@ -533,6 +533,30 @@ describe('GeneralSection reasoning effort', () => {
       }
     });
 
+    it.each(['premium', 'max', 'team'])(
+      'on %s says that some models have no levels only when Auto can choose one that has none',
+      (tier) => {
+        const query = {
+          selection: 'auto',
+          subscriptionTier: tier,
+          runtimeProfileId: 'web/cloud-chat',
+        } as const;
+        const hasNoLevels = (id: string) => getEffortLadder(id, tier).levels.length === 0;
+        const chosen = listAutoModelKeys({
+          ...query,
+          excludedProviders: AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS,
+        });
+        // A model Auto never chooses is the one without levels, or this proves nothing.
+        expect(listAutoModelKeys(query).some(hasNoLevels)).toBe(true);
+        expect(chosen.some(hasNoLevels)).toBe(false);
+
+        mocks.subscription = { tier };
+        mocks.thinking = { enabled: true, effort: 'low' };
+        render(<GeneralSection />);
+        expect(screen.queryByText(/some models have no effort levels/)).toBeNull();
+      },
+    );
+
     it('keeps a picked none as the level that is sent', async () => {
       mocks.subscription = { tier: 'free' };
       mocks.thinking = { enabled: true, effort: 'low' };
