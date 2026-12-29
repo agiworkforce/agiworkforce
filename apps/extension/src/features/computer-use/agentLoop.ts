@@ -533,6 +533,19 @@ interface ToolExecution {
   readonly keyOutcome?: string;
 }
 
+/** A step's result as it leaves the loop, once every line has been added to it. */
+function cleanedExecution(execution: ToolExecution): ToolExecution {
+  // An image in text form can hold the letters of a key by chance and must stay whole.
+  if (execution.screenshotBase64) return execution;
+  return {
+    ...execution,
+    result: withoutSecrets(execution.result),
+    ...(execution.shownResult === undefined
+      ? {}
+      : { shownResult: withoutSecrets(execution.shownResult) }),
+  };
+}
+
 function withResultLine(execution: ToolExecution, line: string): ToolExecution {
   return {
     ...execution,
@@ -3298,10 +3311,10 @@ function dialogReport(
               type: outcome.dialog.type,
               accepted: outcome.accepted,
               byAgent: outcome.answeredBy === 'agent',
-              message: outcome.dialog.message,
+              message: withoutSecrets(outcome.dialog.message),
             })),
           },
-    text: all.map(describePageDialogOutcome).join('\n'),
+    text: withoutSecrets(all.map(describePageDialogOutcome).join('\n')),
     // Only a question the step itself raised (by its input, or the leave-page question of its move)
     // makes the step refused; a page timer's question cancelled meanwhile is only reported.
     refused: raised.some(
@@ -3733,9 +3746,6 @@ async function dispatchToolCall(
     } finally {
       releaseDialogs();
     }
-    // An image in text form can hold the letters of a key by chance and must stay whole.
-    if (!execution.screenshotBase64)
-      execution = { ...execution, result: withoutSecrets(execution.result) };
     if (OPENS_TABS.has(toolName)) {
       const opened = await openedTabsReport(tabId, startedAt, options);
       if (opened) execution = withResultLine(execution, opened);
@@ -3780,11 +3790,13 @@ async function dispatchToolCall(
       });
       throw err;
     }
-    const failure = `${
-      toolName === 'type'
-        ? 'Tool error: The browser could not type into the field.'
-        : `Tool error: ${err instanceof Error ? err.message : String(err)}`
-    }${dialogsDuringFailure.text ? `\n${dialogsDuringFailure.text}` : ''}`;
+    const failure = withoutSecrets(
+      `${
+        toolName === 'type'
+          ? 'Tool error: The browser could not type into the field.'
+          : `Tool error: ${err instanceof Error ? err.message : String(err)}`
+      }${dialogsDuringFailure.text ? `\n${dialogsDuringFailure.text}` : ''}`,
+    );
     const actionOutcome = await settle({ claim: 'failed', reason: failure }, null);
     options.onProgress?.({
       kind: 'error',
@@ -3814,7 +3826,10 @@ async function dispatchToolCall(
   if (dialogs.refused) {
     // The page asked and got Cancel: the step the question guarded did not happen, whatever the input did.
     for (const key of stepKeys) refusedDialogSteps.add(key);
-    const reason = `${dialogs.text}\n${execution.result}`;
+    const reason = cleanedExecution({
+      ...execution,
+      result: `${dialogs.text}\n${execution.result}`,
+    }).result;
     const refusedOutcome = await settle(
       { claim: 'refused', reason: dialogs.text },
       execution.target,
@@ -3834,7 +3849,8 @@ async function dispatchToolCall(
   if (dialogs.text) execution = withResultLine(execution, dialogs.text);
   // A click, a key or a typed Enter can start a download: what Chrome did with it is part of the result.
   const downloadReport = await takeDownloadReport(options);
-  if (downloadReport) execution = withResultLine(execution, downloadReport);
+  if (downloadReport) execution = withResultLine(execution, withoutSecrets(downloadReport));
+  execution = cleanedExecution(execution);
   if (execution.keyOutcome) keyOutcomesFor(options).add(execution.keyOutcome);
   if (pressesControl(toolName, args) && approvedTargets.activation?.submitsForm)
     keyOutcomesFor(options).add(formSubmitOutcome(pageForOutcomes));
