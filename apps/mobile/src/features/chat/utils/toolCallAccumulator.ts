@@ -201,6 +201,7 @@ export function accumulateToolCallDelta(acc: ToolCallAccumulator, delta: StreamD
       delete t.approvalScope;
       delete t.approvalGuidance;
       delete t.approvalReview;
+      delete t.approvalActionHash;
       delete t.output;
       delete t.stderr;
       delete t.exitCode;

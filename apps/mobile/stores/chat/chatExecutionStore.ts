@@ -559,6 +559,7 @@ const sentAs = new WeakMap<AbortController, Parameters<typeof cancelMobileCloudS
 interface PendingApprovalCall {
   toolCallId: string;
   name: string;
+  actionHash?: string;
   deviceStep?: PhoneDeviceStep;
 }
 
@@ -707,6 +708,19 @@ function pausedTurn(
   };
 }
 
+function recordToolApprovalRequest(calls: PendingApprovalCall[], delta: StreamDelta): void {
+  const request = delta.x_tool_approval_request;
+  if (!request?.tool_call_id) return;
+  const call: PendingApprovalCall = {
+    toolCallId: request.tool_call_id,
+    name: request.name,
+    ...(request.action_hash ? { actionHash: request.action_hash } : {}),
+  };
+  const known = calls.findIndex((entry) => entry.toolCallId === call.toolCallId);
+  if (known < 0) calls.push(call);
+  else if (!calls[known]?.deviceStep) calls[known] = call;
+}
+
 function trackPhoneDeviceStep(calls: PendingApprovalCall[], delta: StreamDelta): void {
   const step = readPhoneDeviceStep(delta.x_agent_event);
   if (!step || calls.some((call) => call.toolCallId === step.toolCallId)) return;
@@ -821,10 +835,16 @@ function resumePausedTurn(
       run_id: turn.runId,
       operationId,
       ...workspace,
-      tool_approvals: turn.calls.map((call) => ({
-        tool_call_id: call.toolCallId,
-        decision: turn.decisions.get(call.toolCallId) ?? 'rejected',
-      })),
+      tool_approvals: turn.calls.map((call) => {
+        const decision = turn.decisions.get(call.toolCallId) ?? 'rejected';
+        return {
+          tool_call_id: call.toolCallId,
+          decision,
+          ...(call.actionHash && isApprovingToolDecision(decision)
+            ? { action_hash: call.actionHash }
+            : {}),
+        };
+      }),
       ...(guidance ? { guidance } : {}),
     },
     callbacks,
@@ -3920,16 +3940,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
             const nextResearch = reduceResearchDelta(turnResearch, delta);
             if (nextResearch) turnResearch = nextResearch;
 
-            const approvalReq = delta.x_tool_approval_request;
-            if (
-              approvalReq?.tool_call_id &&
-              !turnPendingApprovals.some((c) => c.toolCallId === approvalReq.tool_call_id)
-            ) {
-              turnPendingApprovals.push({
-                toolCallId: approvalReq.tool_call_id,
-                name: approvalReq.name,
-              });
-            }
+            recordToolApprovalRequest(turnPendingApprovals, delta);
             trackPhoneDeviceStep(turnPendingApprovals, delta);
             recordToolInputRequest(turnPendingInputs, delta);
 
@@ -4961,16 +4972,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
             inlineCitations.recordSearchResults(delta.x_search_results);
             const displayedContent = inlineCitations.apply(newContent, liveSources, false);
 
-            const approvalReq = delta.x_tool_approval_request;
-            if (
-              approvalReq?.tool_call_id &&
-              !turnPendingApprovals.some((c) => c.toolCallId === approvalReq.tool_call_id)
-            ) {
-              turnPendingApprovals.push({
-                toolCallId: approvalReq.tool_call_id,
-                name: approvalReq.name,
-              });
-            }
+            recordToolApprovalRequest(turnPendingApprovals, delta);
             trackPhoneDeviceStep(turnPendingApprovals, delta);
             recordToolInputRequest(turnPendingInputs, delta);
 

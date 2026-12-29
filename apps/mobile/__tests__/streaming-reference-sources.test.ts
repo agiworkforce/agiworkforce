@@ -253,6 +253,7 @@ describe('a tool approval request with its review', () => {
             risk_tier: 'high',
             destructive: true,
             approval_scopes: ['once', 'session'],
+            action_hash: 'a'.repeat(64),
           },
         }),
       ]),
@@ -268,6 +269,7 @@ describe('a tool approval request with its review', () => {
       risk_tier: 'high',
       destructive: true,
       approval_scopes: ['once', 'session'],
+      action_hash: 'a'.repeat(64),
     });
   });
 
@@ -283,6 +285,7 @@ describe('a tool approval request with its review', () => {
             risk_tier: 'unheard-of',
             destructive: 'yes',
             approval_scopes: ['forever'],
+            action_hash: 'not a hash',
           },
         }),
       ]),
@@ -297,5 +300,6 @@ describe('a tool approval request with its review', () => {
     expect(request).toBeDefined();
     expect(request).not.toHaveProperty('risk_tier');
     expect(request).not.toHaveProperty('approval_scopes');
+    expect(request).not.toHaveProperty('action_hash');
   });
 });

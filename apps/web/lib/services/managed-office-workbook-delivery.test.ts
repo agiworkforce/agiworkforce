@@ -422,39 +422,89 @@ describe('generated workbooks are delivered without a sandbox recalculation', ()
       });
     }
   });
+});
 
-  it('keeps the edited-workbook rule: formulas there are written only after recalculation', async () => {
-    const original = await generateManagedOfficeFile(FRUIT_REQUEST, {});
-    if (!original.ok) throw new Error(original.message);
-    const sha256 = createHash('sha256').update(original.data).digest('hex');
-    const result = await generateManagedOfficeFile(
+describe('an edited workbook that holds formulas', () => {
+  const NAMES = '<definedNames><definedName name="Total">Fruit!$B$5</definedName></definedNames>';
+  const EXTENSIONS = '<extLst><ext uri="{0}"/></extLst>';
+
+  /** The fruit workbook as a spreadsheet program saves it, with `calculation` as its setting. */
+  async function savedWorkbook(calculation: string) {
+    const made = await generateManagedOfficeFile(FRUIT_REQUEST, {});
+    if (!made.ok) throw new Error(made.message);
+    const archive = await JSZip.loadAsync(made.data);
+    const workbook = await archive.file('xl/workbook.xml')!.async('string');
+    archive.file(
+      'xl/workbook.xml',
+      workbook.replace(/<calcPr[^>]*\/>/, `${NAMES}${calculation}${EXTENSIONS}`),
+    );
+    return archive.generateAsync({ type: 'nodebuffer' });
+  }
+
+  function edit(saved: Buffer, executor: () => Promise<E2BExecutor | null>) {
+    return generateManagedOfficeFile(
       {
         format: 'xlsx',
-        filename: 'QA-1209-fruit-edited',
+        filename: 'fruit-edited',
         title: 'Fruit prices',
         source: {
-          filename: 'QA-1209-fruit.xlsx',
-          sha256,
-          edits: [{ sheet: 'Fruit', cell: 'A2', expected: 'apple', value: 'pear' }],
+          filename: 'fruit.xlsx',
+          sha256: createHash('sha256').update(saved).digest('hex'),
+          edits: [{ sheet: 'Fruit', cell: 'B2', expected: 1.2, value: 2.2 }],
         },
       },
       {
         attachments: [
           {
-            filename: 'QA-1209-fruit.xlsx',
-            mimeType: original.mimeType,
-            base64: original.data.toString('base64'),
+            filename: 'fruit.xlsx',
+            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            base64: saved.toString('base64'),
           },
         ],
-        executor: async () => null,
+        executor,
       },
     );
-    expect(result).toMatchObject({
-      ok: false,
-      code: 'office_file_generation_failed',
-      message:
-        'Formulas in the edited workbook could not be recalculated here, so no file was written.',
-    });
+  }
+
+  it.each([
+    [
+      '<calcPr calcId="191029" iterate="1" fullCalcOnLoad="0"/>',
+      '<calcPr calcId="191029" iterate="1" fullCalcOnLoad="1"/>',
+    ],
+    ['', '<calcPr fullCalcOnLoad="1"/>'],
+  ])(
+    'is delivered without its old results when they cannot be calculated here (%s)',
+    async (saved, delivered) => {
+      const source = await savedWorkbook(saved);
+      expect(await sheetXml(source)).toContain('<v>4.7</v>');
+
+      for (const executor of [async () => null, async () => failingRecalculation().executor]) {
+        const result = await edit(source, executor);
+        if (!result.ok) throw new Error(result.message);
+        const sheet = await sheetXml(result.data);
+        expect(sheet).toContain('<v>2.2</v>');
+        expect(sheet).toContain('<f>SUM(B2:B4)</f>');
+        expect(sheet).not.toContain('4.7');
+        expect(await sheetXml(result.data, 'xl/workbook.xml')).toContain(
+          `</sheets>${NAMES}${delivered}${EXTENSIONS}`,
+        );
+        expect(result.verification).toMatchObject({
+          recalculation: 'on_open',
+          preservation: { changedParts: expect.arrayContaining(['xl/workbook.xml']) },
+        });
+        expect(result.notice).toContain('B5');
+        expect(result.notice).toContain(XLSX_NOT_CALCULATED);
+      }
+    },
+  );
+
+  it('is refused when the engine shows the edit breaks a formula', async () => {
+    const result = await edit(
+      await savedWorkbook(''),
+      async () => erroringRecalculation().executor,
+    );
+
+    expect(result).toMatchObject({ ok: false, message: expect.stringMatching(/B5.*error/u) });
   });
 });
 

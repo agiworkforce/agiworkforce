@@ -232,6 +232,7 @@ export function hydrateApprovalToolCalls(
     ...(call.input !== undefined ? { input: call.input } : {}),
     status: PENDING_APPROVAL_STATUS,
     requiresApproval: true,
+    ...(call.actionHash ? { approvalActionHash: call.actionHash } : {}),
     ...(call.approvalDecision ? { approvalDecision: call.approvalDecision } : {}),
     ...(call.approvalDecision === 'approved' && call.approvalScope
       ? { approvalScope: TOOL_APPROVAL_SCOPE_DECISIONS[call.approvalScope] }

@@ -549,6 +549,54 @@ describe('runToolLoop, device step boundary', () => {
       content: 'buy milk',
     });
   });
+
+  it('puts the pictures of several device steps after all of their results', async () => {
+    const deviceCall = (id: string) => ({
+      id,
+      type: 'function',
+      function: {
+        name: 'device_read_file',
+        arguments: JSON.stringify({ rootId: 'root-1', path: `${id}.png` }),
+      },
+    });
+    const processed = makeProcessed(true);
+    processed.llmRequest.messages = [
+      { role: 'user', content: 'look at both pictures in Documents' },
+      { role: 'assistant', content: '', tool_calls: [deviceCall('call_1'), deviceCall('call_2')] },
+    ];
+    mockBuildToolLoopStream.mockResolvedValueOnce(
+      sseStreamFrom([chunk({ content: 'Both are cats.' }, 'stop')]),
+    );
+    const image = { mimeType: 'image/png' as const, base64: 'AAAA' };
+
+    await drain(
+      runToolLoop(processed, {
+        resume: {
+          deviceResults: ['call_1', 'call_2'].map((toolCallId) => ({
+            toolCallId,
+            content: 'a picture',
+            isError: false,
+            image,
+          })),
+        },
+        eventSessionId: 'session-1',
+        eventTurnId: 'turn-1',
+        initialEventSequence: 6,
+      }),
+    );
+
+    const sent = mockBuildToolLoopStream.mock.calls[0]?.[2] as {
+      messages: Array<{ role: string; tool_call_id?: string }>;
+    };
+    expect(sent.messages.map((message) => message.tool_call_id ?? message.role)).toEqual([
+      'user',
+      'assistant',
+      'call_1',
+      'call_2',
+      'user',
+      'user',
+    ]);
+  });
 });
 
 type ImportedModule0 = typeof import('@/lib/mcp-tool-executor');

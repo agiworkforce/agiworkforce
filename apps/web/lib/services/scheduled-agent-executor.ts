@@ -5,6 +5,7 @@ import { SCHEDULED_RUN_LEASE_SECONDS } from '@/lib/deadline-policy';
 import { scheduleRunOverPlanAllowance } from './schedule-service-plan-allowance';
 import { buildFailoverRoutes } from '@/app/api/llm/v1/chat/completions/lib/failover-plan';
 import { createFailoverPlan } from '@/app/api/llm/v1/chat/completions/lib/managed-failover';
+import { UNREAD_RUN_FIRST_TOKEN_DEADLINES } from '@/app/api/llm/v1/chat/completions/lib/provider-deadlines';
 import type { ToolLoopFailoverPlan } from '@/app/api/llm/v1/chat/completions/lib/tool-loop';
 import { connectorsAllowedWithoutRequest } from '@/lib/connectors/connector-capability';
 import { createPostgresContextManifestStore, resolveContext } from '@agiworkforce/context-engine';
@@ -879,6 +880,7 @@ export async function runScheduledToolLoop(input: {
     toolApprovalPolicy: input.plan.toolApprovalPolicy,
     unattended: true,
     unattendedEscalationPauses: true,
+    firstTokenDeadlines: UNREAD_RUN_FIRST_TOKEN_DEADLINES,
     userId: input.userId,
     connectorPermissions: input.plan.connectorPermissions,
     ...(input.plan.connectorExecutor ? { connectorExecutor: input.plan.connectorExecutor } : {}),

@@ -2927,8 +2927,11 @@
       "id": "web-client-returns-the-action-hash",
       "section": "1.1d Agent approval level and exact-action consent",
       "kind": "prose",
-      "sentence": "Other runs still accept a decision without a hash, because the mobile chat, Chrome and native desktop clients do not send one yet; the web app sends it with every decision and keeps it in the persisted approval projection.",
-      "implementation": ["apps/web/lib/hooks/useChatStream.ts#action_hash"],
+      "sentence": "Other runs still accept a decision without a hash, because the Chrome and native desktop clients do not send one yet; the web app sends it with every decision, the mobile chat with every approval, and both keep it in the persisted approval projection.",
+      "implementation": [
+        "apps/web/lib/hooks/useChatStream.ts#action_hash",
+        "apps/mobile/stores/chat/chatExecutionStore.ts#action_hash"
+      ],
       "proof": [
         {
           "kind": "test",
@@ -2939,6 +2942,11 @@
           "kind": "test",
           "file": "apps/web/lib/hooks/useChatStream.approval.test.tsx",
           "name": "returns the action hash it was shown and keeps the agent, reason and expiry"
+        },
+        {
+          "kind": "test",
+          "file": "apps/mobile/__tests__/DeclinedApprovalResume.test.ts",
+          "name": "is the one the person was shown when they allow it"
         }
       ]
     },

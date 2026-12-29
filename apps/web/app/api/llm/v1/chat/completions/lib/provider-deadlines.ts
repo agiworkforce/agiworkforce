@@ -3,7 +3,9 @@ import 'server-only';
 import type { ChatRequest, ProviderAdapter, StreamChunk } from '@agiworkforce/types';
 import {
   DURABLE_STREAM_SILENCE_DEADLINE_MS,
+  FIRST_TOKEN_FAILOVER_RESERVE_MS,
   PROVIDER_FIRST_TOKEN_DEADLINE_MS,
+  REASONING_FIRST_TOKEN_CEILING_MS,
   TURN_FIRST_TOKEN_BUDGET_MS,
   nestedDeadlineMs,
   reasoningFirstTokenExtensionMs,
@@ -56,6 +58,16 @@ export function firstTokenDeadlinesFor(
     turnMs: TURN_FIRST_TOKEN_BUDGET_MS + extensionMs,
   };
 }
+
+/**
+ * The first-token deadlines of a run nobody waits for, such as a schedule: the longest silence
+ * any model is allowed, since ending a step that is still working loses the whole run. The wait
+ * for a provider that shows no sign of life stays short.
+ */
+export const UNREAD_RUN_FIRST_TOKEN_DEADLINES: FirstTokenDeadlines = {
+  providerMs: REASONING_FIRST_TOKEN_CEILING_MS,
+  turnMs: REASONING_FIRST_TOKEN_CEILING_MS + FIRST_TOKEN_FAILOVER_RESERVE_MS,
+};
 
 /**
  * How long an answer that nobody reads may send nothing before it is ended and the plan's place is
@@ -155,19 +167,21 @@ export function armProviderDeadlines(
   const firstTokenBounded =
     bounds.firstTokenMs !== undefined &&
     (bounds.streamMs === undefined || bounds.firstTokenMs < bounds.streamMs);
+  // Also with less time left than a first word may take: a provider that never answers must not hold
+  // all of it.
   const connectBounded =
-    firstTokenBounded &&
     bounds.connectMs !== undefined &&
-    bounds.connectMs < (bounds.firstTokenMs as number);
-  if (firstTokenBounded) {
-    armFirstToken(connectBounded ? (bounds.connectMs as number) : (bounds.firstTokenMs as number));
-  }
+    bounds.firstTokenMs !== undefined &&
+    bounds.connectMs < Math.min(bounds.firstTokenMs, bounds.streamMs ?? Infinity);
+  if (connectBounded) armFirstToken(bounds.connectMs as number);
+  else if (firstTokenBounded) armFirstToken(bounds.firstTokenMs as number);
   const markAlive = (): void => {
     if (alive) return;
     alive = true;
     if (!connectBounded || firstTokenTimer === undefined) return;
     clearTimeout(firstTokenTimer);
-    armFirstToken(bounds.firstTokenMs as number);
+    firstTokenTimer = undefined;
+    if (firstTokenBounded) armFirstToken(bounds.firstTokenMs as number);
   };
 
   return {

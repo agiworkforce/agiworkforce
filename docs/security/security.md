@@ -470,9 +470,10 @@ claimed checkpoint. A decision whose hash does not match is refused with 409
 for another call or an earlier pause approves nothing. On an agent-bound run an
 approving decision without a hash is refused with 400
 `tool_approval_action_required`; a Deny needs none.
-Other runs still accept a decision without a hash, because the mobile chat, Chrome
+Other runs still accept a decision without a hash, because the Chrome
 and native desktop clients do not send one yet; the web app sends it
-with every decision and keeps it in the persisted approval projection.
+with every decision, the mobile chat with every approval, and both keep it
+in the persisted approval projection.
 VS Code, the CLI and the Tasks screen on mobile send it too
 (`WEB-AGENT-APPROVAL-LEVEL-WIRING-01`).
 A Slack approval carries a generation built from the action hash of every

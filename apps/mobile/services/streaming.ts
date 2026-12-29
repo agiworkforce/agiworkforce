@@ -86,6 +86,7 @@ import {
   parseToolStatusDelta,
   parseToolResultDelta,
   parseToolApprovalRequestDelta,
+  readToolApprovalRequestContext,
   ToolApprovalReviewWireSchema,
   type ToolApprovalDecisionValue,
   type ToolApprovalReviewWire,
@@ -163,6 +164,8 @@ export interface StreamToolApprovalRequest extends Partial<ToolApprovalReviewWir
   tool_call_id: string;
   name: string;
   args?: unknown;
+  /** Names this exact call; an approval of an agent's step sends it back. */
+  action_hash?: string;
 }
 
 export interface StreamToolInputRequest {
@@ -385,12 +388,14 @@ function sanitizeToolEventFields(delta: StreamDelta): void {
     const raw = delta.x_tool_approval_request;
     const request = parseToolApprovalRequestDelta(raw);
     const review = ToolApprovalReviewWireSchema.safeParse(raw);
+    const { actionHash } = readToolApprovalRequestContext(raw);
     delta.x_tool_approval_request = request
       ? {
           tool_call_id: request.tool_call_id,
           name: request.name,
           args: request.args,
           ...(review.success ? review.data : {}),
+          ...(actionHash ? { action_hash: actionHash } : {}),
         }
       : raw;
   }
@@ -670,7 +675,11 @@ interface InitialStreamRequest extends WorkspaceBoundRequest {
 interface ApprovalResumeRequest extends WorkspaceBoundRequest {
   run_id: string;
   operationId: string;
-  tool_approvals: Array<{ tool_call_id: string; decision: ToolApprovalDecisionValue }>;
+  tool_approvals: Array<{
+    tool_call_id: string;
+    decision: ToolApprovalDecisionValue;
+    action_hash?: string;
+  }>;
   guidance?: string;
 }
 

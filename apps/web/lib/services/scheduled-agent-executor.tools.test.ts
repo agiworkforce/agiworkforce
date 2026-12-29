@@ -145,6 +145,7 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/adapter-response', () => ({
 }));
 
 import { resolveAutoRoute } from '@agiworkforce/routing';
+import { PROVIDER_FIRST_TOKEN_DEADLINE_MS } from '@/lib/deadline-policy';
 import { SubscriptionService } from '@/lib/services/subscription-service';
 import {
   finalizeManagedUsageRequest,
@@ -430,6 +431,38 @@ describe('scheduled agent tool access', () => {
       outcome: 'completed',
       usage: { model: FALLBACK_TOOL_MODEL.id },
     });
+  });
+
+  it('waits for a step that is silent for longer than a reader would', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      routeTo(TOOL_CAPABLE_MODEL);
+      const encoder = new TextEncoder();
+      mockBuildToolLoopStream.mockResolvedValueOnce(
+        new ReadableStream({
+          start(controller) {
+            setTimeout(() => {
+              controller.enqueue(encoder.encode(chunk({ content: 'The long report.' })));
+              controller.enqueue(encoder.encode(chunk({}, 'stop')));
+              controller.close();
+            }, PROVIDER_FIRST_TOKEN_DEADLINE_MS * 3);
+          },
+        }),
+      );
+
+      const run = executeScheduledAgent(
+        task,
+        new AbortController().signal,
+        'run-silent',
+        executionScope,
+      );
+      const settled = run.catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(PROVIDER_FIRST_TOKEN_DEADLINE_MS * 4);
+
+      expect(await settled).toMatchObject({ text: 'The long report.' });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('never moves to a route that was switched off for the account when the run was admitted', async () => {

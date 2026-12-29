@@ -9,6 +9,8 @@ import {
   editManagedDocx,
   editManagedWorkbook,
   recalculateManagedWorkbook,
+  uncachedWorkbookFormulas,
+  withFormulasCalculatedOnOpen,
 } from './managed-office-preservation';
 
 const MAIN_NAMESPACE = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
@@ -62,6 +64,11 @@ async function sheetXml(data: Buffer): Promise<string> {
 }
 
 describe('editing a workbook that holds an array formula', () => {
+  it('names every cell the array fills once its results are gone', async () => {
+    const emptied = await withFormulasCalculatedOnOpen(await workbookPackage(ARRAY_ROWS));
+    expect([...(await uncachedWorkbookFormulas(emptied)).values()]).toEqual([['A1', 'A2']]);
+  });
+
   async function edit(cell: string, expected: number, value: number) {
     const data = await workbookPackage(ARRAY_ROWS);
     return editManagedWorkbook(

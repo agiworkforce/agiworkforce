@@ -467,9 +467,12 @@ import {
   usageRefusalReply,
 } from './turn-refusal-reply';
 import {
+  addToolResult,
   continuesToolRound,
   currentTurnMessages,
   earlierTurnMessages,
+  numberedSourceRecord,
+  toolCallNames,
   readTurnToolHistory,
 } from './turn-tool-history';
 import {
@@ -715,6 +718,7 @@ import {
   ProviderStreamDeadlineError as SharedProviderStreamDeadlineError,
   firstTokenDeadlinesFor,
   withProviderDeadlines,
+  type FirstTokenDeadlines,
 } from './provider-deadlines';
 import { waitForSameRoute } from './same-route-retry';
 
@@ -1091,6 +1095,8 @@ export interface ToolLoopOptions {
   maxDurationMs?: number;
   /** How long after the invocation started a provider stream or tool call already under way may still run; `maxDurationMs` otherwise. */
   inFlightWindowMs?: number;
+  /** How long a step may stay silent before its first word; by its model and effort otherwise. */
+  firstTokenDeadlines?: FirstTokenDeadlines;
   now?: () => number;
   approvalMode?: ApprovalMode;
   /** No human can answer an approval prompt on this run (e.g. a scheduled cron). */
@@ -2097,7 +2103,7 @@ function toolResultsToTrim(
   maxChars: number,
   keepRecent: number,
   replacementFor: (
-    message: { tool_call_id?: string; __retainedToolResultReference?: string },
+    message: { content?: unknown; tool_call_id?: string; __retainedToolResultReference?: string },
     index: number,
   ) => string,
 ): Map<number, string> {
@@ -2125,6 +2131,20 @@ function toolResultsToTrim(
   return selected;
 }
 
+/** Keeps the numbered sources of a search or a fetched page, and of no other tool. */
+function withNumberedSources(
+  messages: readonly { role: string; tool_calls?: unknown }[],
+): (message: { content?: unknown; tool_call_id?: string }, note: string) => string {
+  const names = toolCallNames(messages);
+  return ({ content, tool_call_id }, note) => {
+    const name = names.get(tool_call_id ?? '') ?? '';
+    const numbered = isWebSearchTool(name) || isUrlFetchTool(name);
+    return numbered && typeof content === 'string'
+      ? `${numberedSourceRecord(content)}${note}`
+      : note;
+  };
+}
+
 /**
  * Bound the total size of accumulated tool-RESULT content in-place so a long agentic loop
  * can't overflow the model context window mid-run. Preserves EVERY message, dropping a
@@ -2135,15 +2155,18 @@ function toolResultsToTrim(
  * Returns the number of results truncated. Exported for unit tests.
  */
 export function trimToolResultHistory(
-  messages: Array<{ role: string; content?: unknown }>,
+  messages: Array<{
+    role: string;
+    content?: unknown;
+    tool_calls?: unknown;
+    tool_call_id?: string;
+  }>,
   maxChars: number = MAX_TOOL_RESULT_HISTORY_CHARS,
   keepRecent: number = KEEP_RECENT_TOOL_RESULTS,
 ): number {
-  const selected = toolResultsToTrim(
-    messages,
-    maxChars,
-    keepRecent,
-    () => TRUNCATED_TOOL_RESULT_MARKER,
+  const withSources = withNumberedSources(messages);
+  const selected = toolResultsToTrim(messages, maxChars, keepRecent, (message) =>
+    withSources(message, TRUNCATED_TOOL_RESULT_MARKER),
   );
   for (const [i, replacement] of selected) messages[i]!.content = replacement;
   return selected.size;
@@ -2153,6 +2176,7 @@ export async function trimToolResultHistoryKeepingReferences(
   messages: Array<{
     role: string;
     content?: unknown;
+    tool_calls?: unknown;
     tool_call_id?: string;
     __retainedToolResultReference?: string;
   }>,
@@ -2161,14 +2185,15 @@ export async function trimToolResultHistoryKeepingReferences(
   keepRecent: number = KEEP_RECENT_TOOL_RESULTS,
 ): Promise<number> {
   const references = new Map<number, string>();
+  const withSources = withNumberedSources(messages);
   const selected = toolResultsToTrim(messages, maxChars, keepRecent, (message, index) => {
     const existing = message.__retainedToolResultReference;
     const reference =
       existing && trimmedToolResultNotice(existing) ? existing : createToolResultReference();
     const notice = trimmedToolResultNotice(reference);
-    if (!notice) return TRUNCATED_TOOL_RESULT_MARKER;
+    if (!notice) return withSources(message, TRUNCATED_TOOL_RESULT_MARKER);
     references.set(index, reference);
-    return notice;
+    return withSources(message, notice);
   });
   await Promise.all(
     [...selected].map(async ([i, notice]) => {
@@ -2186,7 +2211,7 @@ export async function trimToolResultHistoryKeepingReferences(
               content: String(message.content),
             })));
       }
-      message.content = kept ? notice : TRUNCATED_TOOL_RESULT_MARKER;
+      message.content = kept ? notice : withSources(message, TRUNCATED_TOOL_RESULT_MARKER);
       if (kept && reference) message.__retainedToolResultReference = reference;
       else delete message.__retainedToolResultReference;
     }),
@@ -5195,6 +5220,8 @@ export async function* runToolLoop(
   const startedAt = now();
   const approvalMode = options.approvalMode ?? 'manual';
   const unattended = options.unattended === true;
+  const firstTokenDeadlinesOf: typeof firstTokenDeadlinesFor = (model, effort) =>
+    options.firstTokenDeadlines ?? firstTokenDeadlinesFor(model, effort);
   // A person's chat turn ends a provider block as the declined sentence. A
   // developer API caller keeps the contentless provider finish it asked the wire
   // for, and an unattended run (a schedule, an artifact page) has nobody to read
@@ -5937,7 +5964,7 @@ export async function* runToolLoop(
       stepStartedAtMs ??= attemptStartedAtMs;
       const firstTokenMs =
         repeatFirstTokenMs ??
-        firstTokenDeadlinesFor(attemptRequest.model, attemptRequest.effort).providerMs;
+        firstTokenDeadlinesOf(attemptRequest.model, attemptRequest.effort).providerMs;
       if (repeatFirstTokenMs === undefined) routeStartedAtMs = attemptStartedAtMs;
       repeatFirstTokenMs = undefined;
       let firstProviderLineAtMs: number | undefined;
@@ -6386,7 +6413,7 @@ export async function* runToolLoop(
         if (!nextAttempt) {
           // No other route takes this step, so a busy provider is asked again as a
           // plain chat turn asks it. Free has its own rule above.
-          const { providerMs, turnMs } = firstTokenDeadlinesFor(
+          const { providerMs, turnMs } = firstTokenDeadlinesOf(
             attemptRequest.model,
             attemptRequest.effort,
           );
@@ -8568,7 +8595,7 @@ export async function* runToolLoop(
             elapsedMs: failedElapsedMs,
           }),
         );
-        messages.push({
+        addToolResult(messages, {
           role: 'tool',
           content: failText,
           tool_call_id: tc.id,
@@ -8701,7 +8728,7 @@ export async function* runToolLoop(
         );
       }
 
-      messages.push({
+      addToolResult(messages, {
         role: 'tool',
         content: policedContent,
         tool_call_id: tc.id,
@@ -9272,7 +9299,7 @@ export async function* runToolLoop(
             elapsedMs: 0,
           }),
         );
-        messages.push({ role: 'tool', content, tool_call_id: call.id });
+        addToolResult(messages, { role: 'tool', content, tool_call_id: call.id });
       }
       for (const p of pending) {
         if (alreadyResolved.has(p.id)) continue;
@@ -9297,7 +9324,7 @@ export async function* runToolLoop(
           yield encoder.encode(
             toolResultEvent(p.id, p.qualifiedName, content, deviceResult.isError, responseModel),
           );
-          messages.push({ role: 'tool', content, tool_call_id: p.id });
+          addToolResult(messages, { role: 'tool', content, tool_call_id: p.id });
           if (deviceResult.image) {
             dropStaleDeviceScreenshots(messages);
             messages.push({
@@ -10735,7 +10762,7 @@ export async function* runToolLoop(
             elapsedMs: 0,
           }),
         );
-        messages.push({
+        addToolResult(messages, {
           role: 'tool',
           content,
           tool_call_id: tc.id,
@@ -10873,7 +10900,7 @@ export async function* runToolLoop(
             yield encoder.encode(
               toolResultEvent(tc.id, tc.qualifiedName, content, true, responseModel),
             );
-            messages.push({ role: 'tool', content, tool_call_id: tc.id });
+            addToolResult(messages, { role: 'tool', content, tool_call_id: tc.id });
           }
         }
 
