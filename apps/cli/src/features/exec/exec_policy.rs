@@ -922,7 +922,43 @@ impl FloorReading {
                 None => reading.unreadable = true,
             }
         }
+        // The walk ends a command at `&`, as sh does. bash and zsh read `&>`
+        // as a redirection, and the words after its file still belong to the
+        // command: `rm -rf &>/dev/null /`.
+        if command.contains("&>") {
+            let (units, _) = walk_command_units(&command.replace("&>>", ">").replace("&>", ">"));
+            reading.read_units(policy, &units, false);
+        }
+        reading.read_from_changed_folder(command, &units);
         reading
+    }
+
+    /// `cd / && rm -rf *` deletes what `rm -rf /*` does. A line that goes on
+    /// after a `)` is left alone, since a subshell's `cd` ends with it.
+    fn read_from_changed_folder(&mut self, command: &str, units: &[CommandUnit]) {
+        if command.trim_end().trim_end_matches(')').contains(')') {
+            return;
+        }
+        let mut folder: Option<String> = None;
+        for argv in units.iter().filter_map(|unit| unit.argvs().last()) {
+            match argv.split_first() {
+                Some((program, args)) if program == "cd" => folder = folder_after_cd(folder, args),
+                Some((program, args)) if program == "rm" => {
+                    let Some(folder) = &folder else { continue };
+                    let from_folder: Vec<String> = std::iter::once(program.clone())
+                        .chain(args.iter().map(|arg| {
+                            if arg.starts_with(['-', '/', '~', '$']) {
+                                arg.clone()
+                            } else {
+                                format!("{folder}/{arg}")
+                            }
+                        }))
+                        .collect();
+                    self.forbidden |= is_never_run(&from_folder);
+                }
+                _ => {}
+            }
+        }
     }
 
     /// A command line a shell or wrapper runs, or might run, read to convict
@@ -947,6 +983,23 @@ impl FloorReading {
             }
         }
     }
+}
+
+/// Where `cd` with `args` leaves a shell that was in `folder`, when the line
+/// alone says so. `None` for the folder the command starts in, `cd -` and a
+/// folder named at run time.
+fn folder_after_cd(folder: Option<String>, args: &[String]) -> Option<String> {
+    let target = args
+        .iter()
+        .find(|arg| *arg == "-" || !arg.starts_with('-'))
+        .map_or("~", String::as_str);
+    if target.starts_with(['/', '~']) || target == "$HOME" || target == "${HOME}" {
+        return Some(target.to_string());
+    }
+    if target.starts_with(['-', '$']) {
+        return None;
+    }
+    folder.map(|folder| format!("{folder}/{target}"))
 }
 
 /// A forbidden rule (the floor's literal prefixes or a user deny rule) or a
@@ -1957,6 +2010,76 @@ mod tests {
             evaluation.unreadable,
             "a line the walk cannot finish is unreadable"
         );
+    }
+
+    // CLI-NEVER-RUN-FLOOR-SPELLINGS-01, decision E33: the plain spellings that
+    // cost little to read. The floor does not promise the rest.
+    #[test]
+    fn plain_spellings_of_a_floor_command_are_forbidden() {
+        let policy = default_policy();
+        let missed: Vec<&str> = [
+            ":(){ :|:& };:",
+            ":(){:|:&};:",
+            ":() { : | : & } ; :",
+            "bash -c ':(){ :|:& };:'",
+            "cd / && rm -rf *",
+            "cd /; rm -rf ./*",
+            "cd ~ && rm -rf .",
+            "cd ~ && rm -rf ./*",
+            "cd && rm -rf *",
+            "cd / && rm -rf usr",
+            "cd /Users/alice && sudo rm -rf *",
+            "find / -delete",
+            "find ~ -delete",
+            "find $HOME -type f -delete",
+            "find / -mindepth 1 -delete",
+            "find -- ~ -depth -delete",
+            "rm -rf /var/root",
+            "rm -rf /private/var/root/*",
+            "dd if=x of=/dev/shm/../sda",
+            "mkfs.ext4 /dev/pts/../sda",
+            "unbuffer rm -rf /",
+            "noglob rm -rf /",
+            "nocorrect rm -rf /",
+            "repeat 1 rm -rf /",
+            "rm -rf &>/dev/stderr /",
+            "rm -rf &>>/dev/null ~",
+        ]
+        .into_iter()
+        .filter(|command| evaluate(&policy, command) != Decision::Forbidden)
+        .collect();
+        assert_eq!(missed, Vec::<&str>::new());
+    }
+
+    #[test]
+    fn a_changed_folder_and_a_filtered_find_leave_ordinary_commands_alone() {
+        let policy = default_policy();
+        for command in [
+            "cd build && rm -rf *",
+            "cd /tmp && rm -rf *",
+            "cd / && cd build && rm -rf *",
+            "cd ~ && rm -rf proj/build",
+            "cd ~ && rm -f *",
+            "cd ~/proj && rm -rf .",
+            "cd - && rm -rf *",
+            "cd \"$DIR\" && rm -rf *",
+            "find ~ -name .DS_Store -delete",
+            "find / -path '*/node_modules/*' -delete",
+            "find ~/proj/build -delete",
+            "find . -delete",
+            "find / -name x",
+            "rm -rf /var/root/build",
+            "echo ':(){ :|:& };:'",
+            "grep -r ':(){ :|:& };:' docs",
+            "repeat 3 cargo test",
+            "unbuffer cargo test",
+        ] {
+            assert_ne!(
+                evaluate(&policy, command),
+                Decision::Forbidden,
+                "`{command}`"
+            );
+        }
     }
 
     #[test]

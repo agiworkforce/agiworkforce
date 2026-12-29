@@ -281,6 +281,21 @@ pub(crate) fn opened_files(command: &str) -> Vec<String> {
     files
 }
 
+/// The never-run floor's own spelling of a fork bomb.
+const FORK_BOMB_ARGV: [&str; 2] = [":(){", ":|:&};:"];
+
+/// A function that pipes itself into itself in the background, and is then
+/// called: `:(){ :|:& };:` in any spacing and under any name. The shell reads
+/// it as several commands, none of which says what the line does.
+fn is_fork_bomb(command: &str) -> bool {
+    let packed: String = command.chars().filter(|c| !c.is_whitespace()).collect();
+    let Some((before, body)) = packed.split_once("(){") else {
+        return false;
+    };
+    let name = before.rsplit([';', '&', '|']).next().unwrap_or(before);
+    !name.is_empty() && body.starts_with(&format!("{name}|{name}&}};{name}"))
+}
+
 #[derive(Default)]
 struct Walk {
     units: Vec<CommandUnit>,
@@ -318,6 +333,12 @@ impl Walk {
             return true;
         }
 
+        if is_fork_bomb(command) {
+            let mut unit = CommandUnit::literal(command);
+            unit.argvs = vec![FORK_BOMB_ARGV.map(str::to_string).to_vec()];
+            unit.speculative = speculative;
+            self.units.push(unit);
+        }
         let lexed = lex(command);
         let mut complete = true;
         // A guess must never force a refusal, so only a committed line stands
@@ -1329,10 +1350,12 @@ fn wrapper_spec(program: &str) -> Option<WrapperSpec> {
             0,
         ),
         "chroot" => (&["--userspec", "--groups"], NONE, 1),
+        // `repeat` is zsh's: `repeat 3 make`.
+        "repeat" => (NONE, NONE, 1),
         "faketime" | "datefudge" | "gosu" | "su-exec" | "runcon" | "setarch" => (NONE, NONE, 1),
         "arch" | "builtin" | "busybox" | "caffeinate" | "catchsegv" | "command" | "coproc"
-        | "exec" | "nohup" | "proot" | "retry" | "rlwrap" | "setsid" | "time" | "torsocks"
-        | "toybox" | "valgrind" => (NONE, NONE, 0),
+        | "exec" | "nocorrect" | "noglob" | "nohup" | "proot" | "retry" | "rlwrap" | "setsid"
+        | "time" | "torsocks" | "toybox" | "unbuffer" | "valgrind" => (NONE, NONE, 0),
         _ => return None,
     };
     Some(WrapperSpec {

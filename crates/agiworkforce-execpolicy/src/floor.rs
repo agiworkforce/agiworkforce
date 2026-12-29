@@ -30,8 +30,8 @@ pub fn never_run_policy() -> Policy {
 /// spelling: `rm` with a recursive flag in any cluster or order (`-r`, `-rf`,
 /// `-fr`, `-r -f`, `-Rf`, `--recursive`), with or without `--` and with or
 /// without force, against a [critical target](is_critical_target);
-/// `dd` writing to a device (`of=/dev/...`); or `mkfs.*`/`mkfs -t` on a
-/// device. The program is matched by its base name, case folded and without
+/// `find` deleting everything under one; `dd` writing to a device
+/// (`of=/dev/...`); or `mkfs.*`/`mkfs -t` on a device. The program is matched by its base name, case folded and without
 /// `.exe`.
 ///
 /// Best effort, like the floor itself: it reads the argv it is given, so a
@@ -54,6 +54,7 @@ pub fn is_never_run(argv: &[String]) -> bool {
     }
     match name.as_str() {
         "rm" => rm_removes_a_critical_path(args),
+        "find" => find_empties_a_critical_path(args),
         "dd" => args
             .iter()
             .any(|arg| arg.strip_prefix("of=").is_some_and(is_device)),
@@ -114,6 +115,38 @@ fn rm_removes_a_critical_path(args: &[String]) -> bool {
     recursive && operands.into_iter().any(is_critical_target)
 }
 
+/// `find ~ -delete` removes what `rm -rf ~` does. Only a search that keeps
+/// nothing back counts: any other test (`-name`, `-mtime`, `-empty`) picks
+/// what goes, and is left to the approval prompt. `/tmp` is emptied this way
+/// every day.
+fn find_empties_a_critical_path(args: &[String]) -> bool {
+    let mut words = args
+        .iter()
+        .map(String::as_str)
+        .skip_while(|word| word.starts_with('-') && *word != "-delete")
+        .peekable();
+    let mut critical = false;
+    while let Some(start) = words.next_if(|word| !word.starts_with(['-', '(', '!'])) {
+        critical |= is_critical_target(start) && start.trim_end_matches('/') != "/tmp";
+    }
+    let mut deletes = false;
+    while let Some(word) = words.next() {
+        match word {
+            "-delete" => deletes = true,
+            "-depth" | "-d" | "-xdev" | "-x" | "-mount" | "-print" | "-print0" => {}
+            "-mindepth" | "-maxdepth" => {
+                words.next();
+            }
+            "-type"
+                if words
+                    .next()
+                    .is_some_and(|kind| matches!(kind, "f" | "d" | "f,d")) => {}
+            _ => return false,
+        }
+    }
+    critical && deletes
+}
+
 /// The parents of home directories: `/Users` on macOS, `/home` elsewhere.
 const HOME_PARENTS: &[&str] = &["users", "home"];
 
@@ -122,13 +155,20 @@ const HOME_PARENTS: &[&str] = &["users", "home"];
 /// directory (`/usr`, `/etc/`), a home directory and everything in it,
 /// spelled through the shell (`~`, `~user`, `~/`, `~/*`, `$HOME`,
 /// `${HOME}/*`) or as a literal path (`/Users/alice`, `/home/alice/*`,
-/// `/root/*`), and every home directory at once (`/Users/*`, `/home/*`).
+/// `/root/*`, macOS's `/var/root`), and every home directory at once
+/// (`/Users/*`, `/home/*`). macOS keeps `/var`, `/etc` and `/tmp` under
+/// `/private`, which names the same folders.
 /// Home parents are compared case folded, as macOS's filesystem compares them.
 pub fn is_critical_target(operand: &str) -> bool {
     if let Some(rest) = operand.strip_prefix('/') {
-        let components = normalized_components(rest);
+        let mut components = normalized_components(rest);
+        if let [private, "var" | "etc" | "tmp", ..] = components.as_slice() {
+            if private.eq_ignore_ascii_case("private") {
+                components.remove(0);
+            }
+        }
         return match components.as_slice() {
-            [] | [_] | ["root", "*"] => true,
+            [] | [_] | ["root", "*"] | ["var", "root"] | ["var", "root", "*"] => true,
             [parent, _] | [parent, _, "*"] => is_home_parent(parent),
             _ => false,
         };
@@ -177,12 +217,13 @@ const CHARACTER_DEVICE_DIRECTORIES: &[&str] = &["fd/", "pts/", "shm/"];
 /// A device under `/dev`, other than the character devices commands write to
 /// every day (`/dev/null`, the standard streams, terminals, `/dev/shm`).
 fn is_device(path: &str) -> bool {
-    let Some(device) = path.trim_start_matches('/').strip_prefix("dev/") else {
+    let Some(absolute) = path.strip_prefix('/') else {
         return false;
     };
-    if !path.starts_with('/') || device.is_empty() {
+    let resolved = normalized_components(absolute).join("/");
+    let Some(device) = resolved.strip_prefix("dev/") else {
         return false;
-    }
+    };
     !(CHARACTER_DEVICES.contains(&device)
         || CHARACTER_DEVICE_DIRECTORIES
             .iter()
@@ -281,6 +322,14 @@ mod tests {
             "mke2fs /dev/sdc",
             "newfs_apfs /dev/disk4",
             ":(){ :|:&};:",
+            "rm -rf /var/root",
+            "rm -rf /private/var/root/*",
+            "rm -rf /private/etc",
+            "find / -delete",
+            "find -L ~ -type f -delete",
+            "find . / -mindepth 1 -delete",
+            "dd if=x of=/dev/shm/../sda",
+            "dd if=x of=//dev/./sda",
         ] {
             assert!(is_never_run(&argv(command)), "`{command}`");
         }
@@ -321,6 +370,17 @@ mod tests {
             "mkfs.ext4 -F /dev/null",
             "echo rm -rf /",
             "ls /dev/sda",
+            "rm -rf /var/root/build",
+            "rm -rf /private/tmp/build",
+            "rm -rf /private/build",
+            "find /tmp -type f -delete",
+            "find ~ -name .DS_Store -delete",
+            "find ~ -type l -delete",
+            "find ~/build -delete",
+            "find . -delete",
+            "find / -type f",
+            "dd if=x of=/dev/shm/image",
+            "dd if=x of=dev/sda",
         ] {
             assert!(!is_never_run(&argv(command)), "`{command}`");
         }
