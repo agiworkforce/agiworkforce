@@ -551,13 +551,16 @@ Only you can change the visibility, the spending limit, Cloudflare and your own 
 Linux job on your Mac, and the desktop download starts from `downloads.agiworkforce.com`.
 **Impact** NON-BLOCKING.
 
-## [Infra] Move the live product to the Mac Studio (by January 1, 2026-12-25)
+## [Infra] Move the live product to the Mac Studio (2026-12-25; before the launch since 2026-12-29)
 
 **Why founder assistance is required**
-You decided it (D-2026-12-25-02). Only you can set up your Mac, open Cloudflare and Vercel, and move the address.
+You decided it (D-2026-12-25-02), and that the public launch follows it by two calm weeks (D-2026-12-29-01). Only you can set
+up your Mac, open Cloudflare and Vercel, and move the address.
 Everything is written and switched off; nothing has run on a Mac yet.
 
-**Exact action** Follow `docs/MAC_STUDIO_SETUP.md`. Yours are:
+**Exact action** First answer one question, because it sets the date: does a company use AGI for its work today? If none does,
+the move can happen as soon as Neon answers. If one does, the notice in `docs/compliance/server-operator-checklist.md` has to
+stand on the site for 30 days first. Then follow `docs/MAC_STUDIO_SETUP.md`. Yours are:
 
 1. Now: step 1 (updates, FileVault, Remote Login), Xcode in step 2, the GitHub sign-in in step 3, and step 5 in
    Cloudflare: the bucket `agi-backups` with a 7 day lock and its own key, the tunnel `agi-live`, and the switch **Add
@@ -568,13 +571,13 @@ Everything is written and switched off; nothing has run on a Mac yet.
    jobs in Vercel, move five DNS names, watch the checks.
 4. The free monitor in step 10. Without it nobody hears that the product is down.
 5. Create a private repository for AGI Code. Its only copy is where the coding agents built it.
-6. Two calm weeks later: end Vercel Pro and the Fly.io relay. Keep the Vercel and Neon projects for the way back.
+6. Two calm weeks later: the Free launch, and the end of Vercel Pro and the Fly.io relay. Keep the Vercel and Neon projects for the way back.
 
 **Where** Your Mac, Cloudflare, Vercel, Neon, Better Stack, GitHub.
 **Needed first** `/subprocessors`, the privacy pages and `/trust` must say where data lives before customer data moves (agent).
 **How to verify completion** `bash infrastructure/self-host/live.sh check` names no problem, `test-backup` succeeds, and
 the product returned after one real power cut.
-**Impact** NON-BLOCKING. It ends the Vercel fee, the relay's fee and the database allowance that stopped the service twice.
+**Impact** RELEASE-BLOCKING (the public launch waits for it). It ends the Vercel fee, the relay's fee and the database allowance that stopped the service twice.
 
 ## [Release] Re-bind what trusts the old repository path (repository moved on 2026-12-03)
 

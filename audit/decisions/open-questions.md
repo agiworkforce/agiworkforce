@@ -318,10 +318,11 @@ founder's queues or a contradictions row already hold are not repeated.
 
 Founder business decisions:
 
-43. **Order of the next steps.** In which order do the return of the paused database, migrations
-    0487 to 0506, the move to the Mac Studio, the private repository, the public Free launch and
-    the start of sales happen? Three of them share 2027-01-01 (LR-14 and LR-15 in
-    `audit/registers/launch-risks.md`; `docs/runbooks/public-launch.md` proposes an order).
+43. **When sales start, and when the repository becomes private.** The rest of the order is
+    settled: the move to the Mac Studio, two calm weeks, the Free launch (D-2026-12-29-01). Selling a
+    plan is allowed from 2027-01-01 at the earliest (R-07) and has no date. The private repository
+    was planned for the same day (D-2026-12-25-02), and it stops the public CLI download until files
+    are served from our own store (LR-16 in `audit/registers/launch-risks.md`).
 44. **Gaps that block the Free launch.** Do the open continuity and breach gaps
     (`audit/blockers/31-database-backup-restore-open-gaps.md`,
     `audit/blockers/34-business-continuity-open-gaps.md`,

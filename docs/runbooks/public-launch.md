@@ -20,9 +20,10 @@ This page orders the work. It does not own:
 State cells were read in the repository on 2026-12-26. Stores, consoles and production settings were
 not read. Read the owner again before you trust a cell.
 
-## Dates and what they mean: the decision to take first
+## Dates and what they mean
 
-Four things name 2027-01-01, and no document says which comes first.
+Four things name 2027-01-01. The founder settled the order on 2026-12-29 (D-2026-12-29-01): the move first,
+the Free launch two calm weeks after it.
 
 | Event                            | What is recorded                                                                                                                                                                                   | Source                                                                                                  |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -45,10 +46,11 @@ They depend on each other in four ways:
 - A private repository stops the public CLI download until files are served from our own store
   (`docs/runbooks/private-repository.md`, Part 1).
 
-**Proposed order, for the founder to accept or change:** database back, move with the current `main` and run the
-waiting migrations on the machine's copy (`docs/MAC_STUDIO_SETUP.md`, steps 8 and 11), two calm weeks, Free launch, and sales as a separate decision later. The alternative is to launch
-on the current hosting first; that needs policy text that is true there, and it moves people's data after
-they have arrived. Until this is decided, no other document should treat 2027-01-01 as a launch date.
+**The order:** database back, move with the current `main` and run the
+waiting migrations on the machine's copy (`docs/MAC_STUDIO_SETUP.md`, steps 8 and 11), two calm weeks, Free launch, and sales as a separate decision later. The launch therefore has no date of its own: it is the day of the switch
+plus two calm weeks. If a business uses AGI, the switch waits until 30 days after the notice
+(`docs/compliance/server-operator-checklist.md`). A notice posted on 2026-12-29 allows the switch on 2027-01-28 and the
+launch on 2027-02-11; without a business among the accounts both can come as soon as the database answers.
 
 ## What is true today
 
@@ -98,7 +100,7 @@ of the release (D-2026-12-01-11 against blocker 14); see "Open decisions".
 
 | Gate                                     | State on 2026-12-26                                                                                                                                             | Owner                                                                                         |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| The four-event order is decided          | Open                                                                                                                                                            | Founder, this page                                                                            |
+| The order of the events is decided       | Yes: the move, two calm weeks, the Free launch (D-2026-12-29-01)                                                                                                | Founder, this page                                                                            |
 | Proof of ownership in account recovery   | Open: nobody may use the recovery controls until it is decided, while the site offers recovery                                                                  | Founder, `audit/decisions/open-questions.md`, 50                                              |
 | Somebody outside our machines watches us | Not set up: the code exists, the accounts and variables are founder steps                                                                                       | `docs/runbooks/incident-response.md`, External monitoring; F12 in founder-actions; blocker 32 |
 | Exposed credentials rotated              | Open, blocks the public launch (`SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01`)                                                                                      | founder-actions, "[Security] Rotate the credentials"                                          |
@@ -135,7 +137,7 @@ read 2026-12-26).
 
 ### Order for the Free launch
 
-1. Take the decision above. Rotate the credentials, set up the outside monitor and run its drill, confirm
+1. Rotate the credentials, set up the outside monitor and run its drill, confirm
    the purge, finish the legal text.
 2. Start the mobile store steps. The app needs the web deployment its runbook names.
 3. Bring the database back, apply 0487 and later, then put `main` in service at the chosen home.

@@ -229,15 +229,16 @@ LR-07, LR-08, LR-11 and LR-13 to LR-16 were read on 2026-12-26, the others on 20
 - Owner: Founder for the order; release-manager for the plan.
 - Rests on: about 2027-01-01 the database returns, migrations 0487 and later are applied, everything merged
   since pull request 732 is served for the first time, the product moves to another machine (LR-13), the
-  repository becomes private (LR-16), and the Free launch is due (LR-15). No document fixes which comes
-  first (`docs/runbooks/public-launch.md`, "Dates and what they mean"). The order matters: code from
+  repository becomes private (LR-16), and the Free launch is due (LR-15). The order is
+  settled since 2026-12-29 (D-2026-12-29-01): the move, two calm weeks, the Free launch. The database's
+  return, the migrations, the first serving of `main` and the move still meet on one day. The order matters: code from
   `main` served before 0488 fails every paid turn that uses tools, tasks or Deep Research, before 0489 it
   stores no feedback, and before 0490 no account deletion finishes. Deleting a project (0494), live voice
   (0496) and the early end of a plan (0500) fail in the same way. Nothing refuses that order in a deploy by hand
   (`docs/runbooks/release-rollback.md`, "Deploying by hand: migrations first"). A return to an older
   version does not take the database back.
-- Mitigation: one change at a time, each with its own check and its own way back, in the order the launch
-  plan proposes once the founder accepts it. One pair stays together: the policy pages on `main` describe
+- Mitigation: one change at a time, each with its own check and its own way back, in the order of the launch
+  plan (`docs/runbooks/public-launch.md`). One pair stays together: the policy pages on `main` describe
   our own server, so that code goes live with the move, or its policy text is held back (same section of
   the launch plan). Run the smoke path of `docs/qa/INDEX.md` on a local build of the same commit before
   each one; the live service is checked by the runbook of that change.
@@ -246,8 +247,8 @@ LR-07, LR-08, LR-11 and LR-13 to LR-16 were read on 2026-12-26, the others on 20
 
 ## LR-15 The launch falls on the day the database comes back
 
-- Likelihood: High while the target date stands. Impact: High (new people meet a sign-in or a first
-  answer that nobody has tried in production).
+- Likelihood: Low since the launch follows the move by two calm weeks (D-2026-12-29-01). Impact: High (new
+  people meet a sign-in or a first answer that nobody has tried in production).
 - Owner: Founder, with release-readiness-auditor for the verdict.
 - Rests on: the target of 2027-01-01 is also about the day the paused database answers again. No Free
   journey is recorded as seen working in production on any surface

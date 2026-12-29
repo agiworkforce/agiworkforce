@@ -13,6 +13,11 @@ const SCRIPT = fileURLToPath(new URL('./db.sh', import.meta.url));
 const SOURCE = `agi_move_source_${process.pid}`;
 const COPY = `agi_move_copy_${process.pid}`;
 const skip = !process.env.AGI_SELF_HOST_DATABASE_TEST;
+// db.sh runs in the database container, whose bash knows coproc. The bash of macOS, 3.2, does not.
+const bash = Number(
+  spawnSync('bash', ['-c', 'printf %s "${BASH_VERSINFO[0]}"'], { encoding: 'utf8' }).stdout,
+);
+const skipCopy = skip || (bash < 4 && `bash ${bash} has no coproc, run this on Linux`);
 
 const run = (command, args, database = 'postgres', extra = {}) =>
   spawnSync(command, args, {
@@ -136,7 +141,7 @@ const HELD = '00000000-0000-4000-8000-000000000002';
 
 test(
   'a database arrives the same, with its rights, and a changed copy is refused',
-  { skip },
+  { skip: skipCopy },
   (t) => {
     const folder = mkdtempSync(path.join(tmpdir(), 'agi-move-'));
     const file = path.join(folder, 'database.dump');

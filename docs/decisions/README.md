@@ -3,7 +3,7 @@
 Status: Current
 Owner: Founder + platform lead
 Last reviewed: 2026-12-26 (the record table, its states, and the locked decisions named in a "Later" line)
-Last updated: 2026-12-26
+Last updated: 2026-12-29
 
 This is the index of every decision record and the list of locked product and architecture decisions
 that settle a conflict between documents. It is intentionally shorter than the archived PRD corpus.
@@ -71,6 +71,7 @@ switched on is in `docs/architecture/release-architecture.md`.
 | [2026-12-27-native-phone-apps](2026-12-27-native-phone-apps.md)                                         | D-2026-12-27-06 and -07: the phone apps will be native in Swift and Kotlin; the Expo app is not rebuilt and follows the website in its values only                                                                                                         |
 | [2026-12-26-one-look-and-code-in-desktop](2026-12-26-one-look-and-code-in-desktop.md)                   | D-2026-12-26-01 to -03: dark is pure black, every signed-in screen has one look, AGI Code fills the Desktop window through a small typed channel while its source stays private                                                                            |
 | [2026-12-26-quick-write](2026-12-26-quick-write.md)                                                     | D-2026-12-26-04 to -10 and -24 to -26: dictating and writing into any app from the desktop, speech on the computer, a list kept only there                                                                                                                 | Current                                                                                                                                                                                                                                                                          |
+| [2026-12-29-move-before-launch](2026-12-29-move-before-launch.md)                                       | D-2026-12-29-01: the product moves to the Mac Studio before the public launch, which follows two calm weeks later                                                                                                                                          | Current                                                                                                                                                                                                                                                                          |
 | [wire-or-cut](wire-or-cut.md)                                                                           | A running list of code without an entry point: wired or deleted, with the evidence                                                                                                                                                                         | Current; entries carry their own dates                                                                                                                                                                                                                                           |
 
 ### Identifiers that name more than one decision

@@ -22,14 +22,14 @@ daily account: it prepares the commands and reads the output you paste.
 
 ## Timeline to January 1
 
-| When                               | Steps                                           | Why then                                                                        |
-| ---------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------- |
-| Now                                | 1 to 5, and "Making the repository private"     | they touch nothing that is live                                                 |
-| Now                                | 6 and 7, up to "the database is empty"          | proves the first Arm build, which has never run                                 |
-| Now                                | read the pages that name our providers (step 9) | they are written, and must go live with the switch, not before                  |
-| When Neon answers, about January 1 | 8, 10 with one real power cut, and 11           | Neon's monthly allowance is used up; until it starts again it gives nothing out |
-| The day after                      | 12, one planned restart with live data          | better found on a quiet day                                                     |
-| Two calm weeks later               | end Vercel Pro                                  | until then the way back is minutes long                                         |
+| When                               | Steps                                             | Why then                                                                        |
+| ---------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Now                                | 1 to 5, and "Making the repository private"       | they touch nothing that is live                                                 |
+| Now                                | 6 and 7, up to "the database is empty"            | proves the first Arm build, which has never run                                 |
+| Now                                | read the pages that name our providers (step 9)   | they are written, and must go live with the switch, not before                  |
+| When Neon answers, about January 1 | 8, 10 with one real power cut, and 11             | Neon's monthly allowance is used up; until it starts again it gives nothing out |
+| The day after                      | 12, one planned restart with live data            | better found on a quiet day                                                     |
+| Two calm weeks later               | the public Free launch, and the end of Vercel Pro | until then the way back is minutes long                                         |
 
 **If the first day goes wrong:** before step 11 nothing has changed for anybody, so stop. After it, follow
 "Going back to Vercel" in `docs/runbooks/self-host.md`.
