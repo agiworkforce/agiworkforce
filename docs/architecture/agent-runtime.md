@@ -456,8 +456,7 @@ whole.
 - WEB-SCHEDULE-RUN-DEADLINE-01, WEB-AGENT-APPROVAL-LEVEL-WIRING-01 and
   WEB-AGENT-RULES-IN-BACKGROUND-RUNS-01: unattended work.
 - WEB-RUN-DETACHED-FRAME-UNREADABLE-SURFACES-01: some surfaces cannot follow a detached run.
-- CHAT-DEVICE-STEP-RESULTS-TRUST-01 and WEB-PLACES-CONTENT-IN-AGENT-RUN-STORES-01: handling of tool
-  results.
+- WEB-PLACES-CONTENT-IN-AGENT-RUN-STORES-01: handling of tool results.
 - WEB-WORKFLOW-CALLBACK-PLATFORM-TRUST-01: matters when we host the workflow callbacks ourselves.
 - OBS-TOOL-RETRY-RATE-EMPTY-01: the tool retry rate never shows a number. The tool-execution service
   objective is not affected: it counts finished calls in the audit log (`TOOL_AUDIT_EVENT_TYPES` in
