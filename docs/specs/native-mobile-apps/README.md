@@ -22,8 +22,10 @@ holds what is ready for the start.
 
 1. ChatGPT Free, Claude, Merlin, Gemini and Perplexity were looked at on the founder's iPhone on 2026-12-29
    (`docs/research/mobile-leaders-direct-look-2026-12-29.md`). Section 4 there lists seven things this
-   design could take over; the founder has not decided on them. Still not seen in a running app: ChatGPT
-   for subscribers, which has a bar at the bottom like Claude and which this design leaves out.
+   design could take over; the founder has not decided on them. ChatGPT for
+   subscribers was read from OpenAI's pages and pictures the same day
+   (`docs/research/chatgpt-subscriber-look-2026-12-29.md`): it has a bar at the bottom like Claude, which this
+   design leaves out.
 2. The founder saw the eight main screens and has not approved them for building.
 3. Large text, tablets, landscape, movement and right-to-left languages are not drawn.
 4. The plan for the native apps is not written: which parts of the shared TypeScript code become a

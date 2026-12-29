@@ -146,7 +146,7 @@ indexes for the support desk; each holds new rows of its table (`feedback`, `sup
 it builds. 0510 closes a read of the support access records to suspended owners and admins and may come at any time.
 
 Migrations 0512 to 0518 come before their code. 0515 is the hard one: without it every Free answer that is
-metered is refused. Without 0512 the sync of chats and the stream of the audit trail ask for a function that does
+metered is refused. Without 0512 the sync of chats, the audit stream and the backup copy of files ask for what does
 not exist. Without 0514 the payer of a Team and an administrator who revoked an access cannot be erased, as today.
 Without 0518 disconnecting a Google account fails and the account stays connected. 0513 builds its index while the
 table takes writes. 0516 and 0517 replace functions only and may come at any time. After 0512 the first run of the

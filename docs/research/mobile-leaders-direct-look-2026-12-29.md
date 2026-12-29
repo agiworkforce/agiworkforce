@@ -10,7 +10,8 @@ same question once: which of two mountains is higher, in a small table with sour
 still pictures a few seconds apart, so they are rough. No private chat, title or account detail is kept here.
 
 It completes [mobile-leaders-2026-12-27.md](mobile-leaders-2026-12-27.md), which nobody had checked in a
-running app. Not seen: the subscriber version of ChatGPT (the phone has Free), voice, a tablet, Android, and
+running app. Not seen: the subscriber version of ChatGPT (the phone has Free;
+read from OpenAI's pages in [chatgpt-subscriber-look-2026-12-29.md](chatgpt-subscriber-look-2026-12-29.md)), voice, a tablet, Android, and
 anything that moves.
 
 ## 1. What each app looks like today
