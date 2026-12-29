@@ -77,7 +77,7 @@ const OWNER = {
   conversationId: '00000000-0000-4000-8000-0000000011ee',
 };
 const HOST = { ...OWNER, rules: {} };
-const SAFETY = { toolApprovalPolicy: 'autonomous' as const };
+const SAFETY = { toolApprovalPolicy: 'autonomous' as const, textMayReachSite: () => true };
 
 // llm-guardrail-allow: spends real E2B sandbox time, so it runs only when AGI_E2B_AGENT_HOME_LIVE=1 with an E2B key and the agent home template set; it kills every sandbox it makes.
 describe.skipIf(!live)('a real agent home', () => {

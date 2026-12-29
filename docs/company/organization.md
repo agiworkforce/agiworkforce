@@ -330,7 +330,8 @@ worker that person directs.
 - Nobody is recorded as on call. The rotation is a production setting this repository cannot show.
   `docs/runbooks/incident-response.md` explains what an empty one does, and
   `audit/blockers/32-incident-response-open-gaps.md` tracks it.
-- The audit log of staff actions is not yet fully protected against change:
+- The audit log of staff actions is not yet protected against someone who holds the service
+  database credential:
   STAFF-AUDIT-OWNER-MUTABLE-01 in `audit/registers/known-flaws.md`.
 - Hours, holidays, pay, contracts and leave are not documented anywhere, because no employee is
   recorded.

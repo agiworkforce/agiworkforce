@@ -409,6 +409,40 @@ describe('POST /approve accepts consent only for the exact action from the run o
     );
   });
 
+  it('clears only the site the checkpoint kept for an approved typing step', async () => {
+    const TYPE = { id: 'call_1', qualifiedName: 'device_type', args: { text: 'Ada' } };
+    const typeCheckpoint = {
+      ...claimedCheckpoint,
+      checkpoint: {
+        ...claimedCheckpoint.checkpoint,
+        pendingToolCalls: [
+          {
+            ...TYPE,
+            cloudComputerAction: 'interact' as const,
+            cloudComputerSite: 'https://forms.example.com',
+          },
+        ],
+      },
+    };
+    checkpointMocks.claim.mockResolvedValue(typeCheckpoint);
+
+    const response = await POST(
+      makeRequest(decide(toolApprovalActionHash(typeCheckpoint.checkpoint, TYPE))),
+    );
+    await response.text();
+
+    expect(workflowMocks.start).toHaveBeenCalledWith(
+      expect.objectContaining({
+        continuation: expect.objectContaining({
+          resume: expect.objectContaining({
+            cloudComputerActions: { call_1: 'interact' },
+            cloudComputerSites: { call_1: 'https://forms.example.com' },
+          }),
+        }),
+      }),
+    );
+  });
+
   it('still accepts a decision without a hash on a run with no agent', async () => {
     const response = await POST(makeRequest(decide()));
 

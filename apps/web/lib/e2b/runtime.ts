@@ -81,6 +81,7 @@ import {
 import { storableText } from '@/lib/storable-text';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
+import { extraEgressHostsOpenNow } from './egress-host-resolution';
 import { egressNeedsProxy } from './network-policy';
 import { providerProxyBaseUrl, providerProxyHost } from './provider-proxy';
 import { invalidateCachedProviderProxyAccess } from './provider-proxy-access-cache';
@@ -453,7 +454,7 @@ function resolveHarnessEnvs(
 
 function resolveAllowOutHosts(
   networkAccess: CloudCodeNetworkAccess,
-  extraHosts: readonly string[] | undefined,
+  openHosts: readonly string[] | undefined,
 ): string[] {
   const hosts = new Set<string>();
   const proxyHost = providerProxyHost();
@@ -461,14 +462,7 @@ function resolveAllowOutHosts(
   if (networkAccess === 'trusted') {
     for (const host of TRUSTED_CODE_HOSTS) hosts.add(host);
   }
-  for (const host of extraHosts ?? []) {
-    // A wildcard lets every subdomain through, wherever its owner points it, and
-    // no lookup can show those stay off private addresses. New sessions refuse
-    // one before creation; this drops any a saved session or environment still
-    // carries, so a resume never opens it.
-    if (isWildcardHost(host)) continue;
-    hosts.add(host);
-  }
+  for (const host of openHosts ?? []) hosts.add(host);
   return [...hosts];
 }
 
@@ -476,13 +470,9 @@ const S_IFMT = 0o170000;
 const S_IFREG = 0o100000;
 const BOUNDED_READ_IDLE_MS = 5_000;
 
-function isWildcardHost(host: string): boolean {
-  return host.includes('*');
-}
-
 function createNetworkOptions(
   scope: E2BSessionScope | undefined,
-  extraHosts?: readonly string[],
+  openHosts?: readonly string[],
 ): {
   allowInternetAccess?: boolean;
   network?: { allowOut?: string[]; denyOut?: string[] };
@@ -495,14 +485,14 @@ function createNetworkOptions(
   if (scope?.isolated) return { allowInternetAccess: false };
   const networkAccess = scope?.networkAccess ?? CHAT_SANDBOX_NETWORK_ACCESS;
   if (networkAccess === 'full') return { allowInternetAccess: true };
-  const allowOut = resolveAllowOutHosts(networkAccess, extraHosts);
+  const allowOut = resolveAllowOutHosts(networkAccess, openHosts);
   if (allowOut.length === 0) return { allowInternetAccess: false };
   return { network: { allowOut, denyOut: [ALL_OUTBOUND_TRAFFIC] } };
 }
 
 function updateNetworkOptions(
   scope: E2BSessionScope,
-  extraHosts?: readonly string[],
+  openHosts?: readonly string[],
 ): {
   allowInternetAccess?: boolean;
   allowOut?: string[];
@@ -511,7 +501,7 @@ function updateNetworkOptions(
   if (scope.isolated) return { allowInternetAccess: false };
   const networkAccess = scope.networkAccess ?? CHAT_SANDBOX_NETWORK_ACCESS;
   if (networkAccess === 'full') return { allowInternetAccess: true };
-  const allowOut = resolveAllowOutHosts(networkAccess, extraHosts);
+  const allowOut = resolveAllowOutHosts(networkAccess, openHosts);
   if (allowOut.length === 0) return { allowInternetAccess: false };
   return { allowOut, denyOut: [ALL_OUTBOUND_TRAFFIC] };
 }
@@ -1129,6 +1119,7 @@ export const getE2BExecutor = tracedCodeAction(
 
     const harnessEnvs = resolveHarnessEnvs(scope, template, sandboxTimeoutMs);
     const extraHosts = scope?.extraHosts ?? existingSession?.extraHosts;
+    const openHosts = await extraEgressHostsOpenNow(extraHosts ?? []);
     const createOpts = scope
       ? {
           timeoutMs: sandboxTimeoutMs,
@@ -1136,7 +1127,7 @@ export const getE2BExecutor = tracedCodeAction(
           lifecycle: { onTimeout: scope.isolated ? ('kill' as const) : ('pause' as const) },
           metadata,
           ...(harnessEnvs ? { envs: harnessEnvs } : {}),
-          ...createNetworkOptions(scope, extraHosts),
+          ...createNetworkOptions(scope, openHosts),
         }
       : { timeoutMs: sandboxTimeoutMs, metadata, ...createNetworkOptions(scope) };
 
@@ -1267,7 +1258,7 @@ export const getE2BExecutor = tracedCodeAction(
 
     if (scope?.resource?.kind === 'code_session') {
       try {
-        await sandbox.updateNetwork(updateNetworkOptions(scope, extraHosts));
+        await sandbox.updateNetwork(updateNetworkOptions(scope, openHosts));
       } catch (err) {
         logger.error(
           { err, userId: scope.userId, codeSessionId, networkAccess: scope.networkAccess },

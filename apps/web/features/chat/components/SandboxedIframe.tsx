@@ -15,6 +15,7 @@ import {
   ARTIFACT_CSP_CONTENT,
   ARTIFACT_WEBRTC_GUARD_SCRIPT,
   parseArtifactRuntimeError,
+  withoutDeclarativeShadowRoots,
   type ArtifactRuntimeError,
 } from '@agiworkforce/types';
 
@@ -174,8 +175,9 @@ const FALLBACK_DOCUMENT_GUARDS =
  * any of the artifact's scripts, after `<html>` otherwise, and prepended for
  * bare fragments.
  */
-export function withFallbackDocumentGuards(srcDoc: string): string {
-  if (!srcDoc) return srcDoc;
+export function withFallbackDocumentGuards(source: string): string {
+  if (!source) return source;
+  const srcDoc = withoutDeclarativeShadowRoots(source);
   return (
     insertAfterOpeningTag(srcDoc, 'head', FALLBACK_DOCUMENT_GUARDS) ??
     insertAfterOpeningTag(srcDoc, 'html', `<head>${FALLBACK_DOCUMENT_GUARDS}</head>`) ??

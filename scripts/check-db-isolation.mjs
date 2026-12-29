@@ -950,6 +950,17 @@ const ALLOWLIST = [
       'transaction; there is no request subject to constrain by',
   },
   {
+    match:
+      /lib\/server\/free-model-promotion-ledger\.ts$|lib\/services\/(cogs-ledger-service|cost-rollups|infrastructure-allocation-service|prompt-cache-reuse)\.ts$|features\/admin\/services\/(council-metrics|economics-summary|product-metrics|usage-breakdown)\.ts$/,
+    tables: ['provider_cost_events'],
+    reason:
+      'provider_cost_events records what a request cost US, not what a customer was charged, and its ' +
+      '`user_id` is nullable attribution that account erasure nulls while the row survives (0127). ' +
+      'These modules sum or reconcile every row for a cron, for the staff console and for the ' +
+      'spend bound of a promotion, or count the chat sessions of a model; none lists a row back to ' +
+      'a customer, so there is no owner to constrain by. app_rls reaches its own rows only (0519).',
+  },
+  {
     match: /lib\/services\/security-monitoring-service\.ts$/,
     tables: ['security_audit_logs'],
     reason:
@@ -2318,18 +2329,11 @@ const CROSS_TENANT_TABLES = new Map([
       'exists to list every online agent so a waiting visitor can be routed to one.',
   ],
   [
-    'provider_cost_events',
-    'a cost-of-goods record of what a request cost US, not what a customer was charged. Its ' +
-      '`user_id` is nullable attribution that account erasure nulls while the cost row survives ' +
-      '(0127). Every read is a platform-wide aggregate: `cogs_summary()` from a cron route, and ' +
-      "the managed provider's total spend that bounds the free model promotion " +
-      '(lib/server/free-model-promotion-ledger.ts). No path lists rows back to a user, so there ' +
-      'is no tenant to scope a read to.',
-  ],
-  [
     'cogs_adjustments',
-    'the non-provider half of the same ledger, processing fees, refunds, chargebacks, discounts ' +
-      'and goodwill. Same shape and same reason as `provider_cost_events` above.',
+    'the non-provider half of the cost-of-goods ledger, processing fees, refunds, chargebacks, ' +
+      'discounts and goodwill. Its `user_id` is nullable attribution that account erasure nulls ' +
+      'while the row survives (0127). It is written by store and billing jobs and read as ' +
+      'platform-wide sums, all on the service connection, and 0519 closes it to app_rls.',
   ],
   [
     'routing_decision_traces',

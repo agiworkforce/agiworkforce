@@ -161,6 +161,9 @@ describe('POST knowledge-files records why a file has no extracted text', () => 
       anchors: [],
       objectKey: 'knowledge-files/projects/proj-1/source.txt',
       etag: '"etag-1"',
+      bytes: Buffer.from('inspected'),
+      findings: [],
+      contentType: 'text/plain',
     });
 
     const res = await post('scan.png', 'image/png');
@@ -178,6 +181,9 @@ describe('POST knowledge-files records why a file has no extracted text', () => 
       anchors: [],
       objectKey: 'knowledge-files/projects/proj-1/source.txt',
       etag: '"etag-1"',
+      bytes: Buffer.from('inspected'),
+      findings: [],
+      contentType: 'text/plain',
     });
 
     const res = await post('scanned.pdf', 'application/pdf');
@@ -195,6 +201,9 @@ describe('POST knowledge-files records why a file has no extracted text', () => 
       anchors: [],
       objectKey: 'knowledge-files/projects/proj-1/source.txt',
       etag: '"etag-1"',
+      bytes: Buffer.from('inspected'),
+      findings: [],
+      contentType: 'text/plain',
     });
 
     const res = await post('launch.txt', 'text/plain');

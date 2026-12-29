@@ -6,16 +6,16 @@ import type { Artifact } from '../../lib/types';
 
 const internalDetail = 'HTTP 500: SELECT secret FROM accounts; trace_id=private-trace';
 
+/** Content whose first use while the preview is prepared fails with the internal detail. */
 function poisonedHtmlArtifact(): Artifact {
+  const fail = () => {
+    throw new Error(internalDetail);
+  };
   return {
     id: 'unsafe-html',
     type: 'html',
     title: 'Unsafe HTML',
-    content: {
-      toString() {
-        throw new Error(internalDetail);
-      },
-    } as unknown as string,
+    content: { toString: fail, replace: fail } as unknown as string,
   };
 }
 

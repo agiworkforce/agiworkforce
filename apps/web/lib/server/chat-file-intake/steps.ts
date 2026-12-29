@@ -5,10 +5,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { CHAT_LARGE_FILE_POLICY } from '@/lib/chat-attachment-policy';
 import { logger } from '@/lib/logger';
-import {
-  inspectOutboundContent,
-  type OutboundFinding,
-} from '@/lib/security/outbound-content-inspection';
+import { inspectUploadDataPolicy } from '@/lib/security/upload-data-policy';
 import {
   readSourceScan,
   submitSourceScan,
@@ -30,11 +27,11 @@ import {
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { requestMediaAssetReindex } from '@/lib/services/retrieval-index-service';
-import { resolveSecretHandlingPolicy } from '@/lib/services/organization-policy-gate';
 import {
   credentialScanContinuesAfterHead,
   credentialScanMimeType,
   firstCursorAfterHead,
+  firstCursorFromStart,
   mergeInspectionFindings,
   openPrivateObjectRange,
   scanCredentialRange,
@@ -156,33 +153,19 @@ function refusalForFindings(findings: readonly UploadScanFinding[]): ChatFileInt
   return (rejecting && REFUSAL_BY_FINDING[rejecting.code]) ?? 'type_mismatch';
 }
 
-function reportedUploadFindings(findings: readonly UploadScanFinding[]): OutboundFinding[] {
-  const counts = new Map<string, OutboundFinding>();
-  for (const finding of findings) {
-    if (uploadFindingRejects(finding)) continue;
-    const existing = counts.get(finding.code);
-    if (existing) existing.count += 1;
-    else
-      counts.set(finding.code, {
-        scanner: 'upload_scan',
-        name: finding.code,
-        severity: 'medium',
-        count: 1,
-      });
-  }
-  return [...counts.values()];
-}
-
 function mimeEssence(value: string | undefined): string | undefined {
   return value?.split(';', 1)[0]?.trim().toLowerCase();
 }
+
+/** A type the credential detectors read nothing of: a notebook's head is read with the rest of it. */
+const NO_CREDENTIAL_TEXT_TYPE = 'application/octet-stream';
 
 function inspectHead(row: ChatFileIntakeRow, head: Uint8Array): UploadScanResult {
   return inspectUploadHead(
     head,
     row.mimeType,
     row.fileName,
-    credentialScanMimeType(row),
+    notebookScanApplies(row) ? NO_CREDENTIAL_TEXT_TYPE : credentialScanMimeType(row),
     pdfScanApplies(row),
   );
 }
@@ -341,6 +324,7 @@ async function continueInspection(
     byteCount: row.byteCount,
     ownedFrom: cursor.ownedFrom,
     ownedTo,
+    readsDocument: notebookScanApplies(row),
   });
   const finished = scanned.kind === 'read' && !scanned.rejected && ownedTo === row.byteCount;
   const head = finished
@@ -587,6 +571,9 @@ async function inspectStep(
   if (!inspection.ok) return refuseInspected(ctx, row, inspection.findings);
   if (packageScanApplies(row)) return { next: 'inspect', cursor: firstPackageCursor(before.etag) };
   if (pdfScan) return settlePdfStep(ctx, row, before.etag, pdfScan, head, inspection);
+  if (notebookScanApplies(row)) {
+    return { next: 'inspect', cursor: firstCursorFromStart(before.etag) };
+  }
   if (credentialScanContinuesAfterHead(row)) {
     return { next: 'inspect', cursor: firstCursorAfterHead(before.etag) };
   }
@@ -857,17 +844,16 @@ export async function runChatFileIntakeStep(
 
 function uploadContentInspector(db: DatabaseAdapter): ChatFileIntakeDeps['inspectContent'] {
   return async (row, head, findings) => {
-    const verdict = await inspectOutboundContent({
-      channel: 'upload',
-      value: { fileName: row.fileName, mimeType: row.mimeType, content: head },
+    const verdict = await inspectUploadDataPolicy({
+      db,
       userId: row.userId,
       organizationId: row.organizationId,
       resourceId: row.stagingKey,
-      priorFindings: reportedUploadFindings(findings),
-      resolveMode: async () => {
-        const policy = await resolveSecretHandlingPolicy(db, row.userId);
-        return policy.mode === 'redact' ? { ...policy, mode: 'block' } : policy;
-      },
+      fileName: row.fileName,
+      mimeType: row.mimeType,
+      content: head,
+      findings,
+      refusedUnderRedact: 'anything_reported',
     });
     return verdict.action === 'allowed' ? 'allowed' : 'blocked';
   };

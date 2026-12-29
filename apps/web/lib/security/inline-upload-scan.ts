@@ -3,7 +3,11 @@ import 'server-only';
 import type { ChatFileIntakeRefusalCode } from '@agiworkforce/cloud-contracts';
 import type { ObjectStore } from '@agiworkforce/object-storage';
 
-import { CHAT_LARGE_FILE_POLICY, type ChatLargeFilePolicy } from '@/lib/chat-attachment-policy';
+import {
+  CHAT_LARGE_FILE_POLICY,
+  chatLargeFileKind,
+  type ChatLargeFilePolicy,
+} from '@/lib/chat-attachment-policy';
 import {
   credentialScanMimeType,
   mergeInspectionFindings,
@@ -178,6 +182,20 @@ async function scanPdf(data: Uint8Array): Promise<DocumentOutcome> {
   return { kind: 'refused', findings: [unreadableFinding('limits_exceeded', 'scan_time')] };
 }
 
+function isNotebook(declared: Declared): boolean {
+  return chatLargeFileKind(declared.fileName, declared.mimeType) === 'notebook';
+}
+
+/**
+ * A notebook's bytes are read as a document's are, from the first one, so what
+ * the head scan said of them as plain text is dropped: it reads the base64 of a
+ * rendered picture as a credential.
+ */
+function withoutTextFindings(head: UploadScanResult): UploadScanResult {
+  const findings = head.findings.filter((finding) => finding.code !== 'credential_material');
+  return { ok: findings.every((finding) => !uploadFindingRejects(finding)), findings };
+}
+
 /**
  * The credential detections over the bytes the head scan did not read. A file
  * the product reads as text whatever type the client declared is read from its
@@ -190,7 +208,8 @@ async function scanText(
 ): Promise<DocumentOutcome | null> {
   const mimeType = credentialScanMimeType(declared);
   if (!credentialScanReadsContent(mimeType)) return null;
-  const headRead = credentialScanReadsContent(declared.mimeType);
+  const notebook = isNotebook(declared);
+  const headRead = !notebook && credentialScanReadsContent(declared.mimeType);
   const ownedFrom = headRead ? UPLOAD_INSPECTION_BYTES - CREDENTIAL_SCAN_GUARD_BYTES : 0;
   if (headRead && data.byteLength <= UPLOAD_INSPECTION_BYTES) return null;
   if (data.byteLength <= ownedFrom) return null;
@@ -201,6 +220,7 @@ async function scanText(
     byteCount: data.byteLength,
     ownedFrom,
     ownedTo: data.byteLength,
+    readsDocument: notebook,
   });
   if (scanned.kind === 'short') throw new RangeError('A file held in memory read short.');
   const findings = scanned.findings.filter((finding) => !seen.has(credentialFindingName(finding)));
@@ -213,10 +233,11 @@ async function scanText(
  * the file when any of them rejects.
  */
 export async function extendUploadScan(
-  head: UploadScanResult,
+  scannedHead: UploadScanResult,
   data: Uint8Array,
   declared: Declared,
 ): Promise<UploadScanResult> {
+  const head = isNotebook(declared) ? withoutTextFindings(scannedHead) : scannedHead;
   if (!head.ok) return head;
 
   const seen = new Set(

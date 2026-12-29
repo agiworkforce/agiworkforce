@@ -34,7 +34,7 @@ import {
  * This reads the file the way the product reads it, as the inline chat path
  * does: the whole text from its first byte whatever type was declared when
  * its name or type says text, a PDF's pages and an Office package's parts,
- * and a notebook's cells with their JSON escapes decoded.
+ * and all a notebook says with its JSON escapes decoded.
  */
 
 export interface WholeUploadFile {
@@ -55,11 +55,11 @@ function conclude(findings: readonly UploadScanFinding[]): UploadScanResult {
 }
 
 /**
- * A notebook's cells as preparation and the sandbox read them. A credential
- * written with a JSON escape (`\"`, `A`) is not in the file's bytes as
- * the detectors match it, only in the decoded cell.
+ * All a notebook says, with its JSON escapes decoded, as preparation and the
+ * sandbox read it: a credential written with an escape is not in the file's
+ * bytes as the detectors match it.
  */
-async function scanNotebookCells(
+async function scanNotebookText(
   data: Uint8Array,
   findings: readonly UploadScanFinding[],
 ): Promise<UploadScanResult> {
@@ -78,14 +78,14 @@ async function scanNotebookCells(
   }
   return conclude([
     ...findings,
-    { code: 'limits_exceeded', detail: 'The notebook cells could not be read to their end' },
+    { code: 'limits_exceeded', detail: 'The notebook could not be read to its end' },
   ]);
 }
 
 /**
  * `head` is what `scanUploadBytes` found over the same bytes; the caller runs it,
  * so the inspection stays visible where the bytes arrive. This adds every check
- * the inline chat path runs past it, and a notebook's decoded cells.
+ * the inline chat path runs past it, and a notebook's decoded text.
  */
 export async function scanWholeUpload(
   head: UploadScanResult,
@@ -94,7 +94,7 @@ export async function scanWholeUpload(
 ): Promise<UploadScanResult> {
   const extended = await extendUploadScan(head, data, file);
   if (!extended.ok || !notebookScanApplies(file)) return extended;
-  return scanNotebookCells(data, extended.findings);
+  return scanNotebookText(data, extended.findings);
 }
 
 function refuse(result: UploadScanResult, context: Record<string, unknown>): void {

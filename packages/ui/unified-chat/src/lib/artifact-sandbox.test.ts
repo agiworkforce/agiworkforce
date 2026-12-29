@@ -164,6 +164,14 @@ describe('buildSandboxedHtml WebRTC guard', () => {
     expect(afterMeta).toContain(`${ARTIFACT_WEBRTC_GUARD_SCRIPT}<style>`);
   });
 
+  it('leaves no declarative shadow root, whose frames the guard could not see', () => {
+    const root = '<div><template shadowrootmode="closed"><iframe></iframe></template></div>';
+    expect(buildSandboxedHtml(root)).not.toMatch(/shadowrootmode/i);
+    expect(buildSandboxedHtml(`<!doctype html><html>${root}</html>`)).not.toMatch(
+      /shadowrootmode/i,
+    );
+  });
+
   it('does not carry the artifact into a second copy of the guard', () => {
     const out = buildSandboxedHtml(`<!doctype html>${ARTIFACT_WEBRTC_GUARD_SCRIPT}<body>x</body>`);
     expect(out.indexOf(ARTIFACT_WEBRTC_GUARD_SCRIPT)).toBeLessThan(

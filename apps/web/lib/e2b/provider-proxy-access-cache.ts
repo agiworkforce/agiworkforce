@@ -20,8 +20,8 @@ const CACHE_KEY_PREFIX = 'provider-proxy:gate:v1';
  * the spend service's own per-instance allow cache. This bounds only harness
  * sessions served through the provider proxy: a native-loop turn (no
  * `runtimeId`, which includes GitHub coding tasks) calls the model from the
- * server, never reads this cache, and meets a revocation only at its next turn
- * or a GitHub task's pre-push check, within `CLOUD_CODE_AGENT_TURN_BUDGET_MS`.
+ * server, never reads this cache, and asks again itself before a model call or a
+ * command (`managedAccessGuard` in `cloud-code-agent-service.ts`, the same interval).
  * The whole reason this cache exists is to keep the per-call hot path off the
  * database, so some staleness is the deliberate trade. A REFUSED decision is
  * never cached, {@link invalidateCachedProviderProxyAccess} clears any stale

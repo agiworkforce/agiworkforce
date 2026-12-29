@@ -341,6 +341,79 @@ describe('the cloud computer safety plane in the tool loop', () => {
     });
   });
 
+  describe('typing once outside content is in the run (S-F62)', () => {
+    const TEXT_BOX = element({ tag: 'input', type: 'text', editable: true });
+    const exposed = (shownUrls: string[] = []): ProcessedRequest => ({
+      ...makeProcessed(),
+      sensitiveContextPresent: true,
+      turnTrust: { untrusted: true, shownUrls },
+    });
+    const typing = () => callStream('device_type', { text: 'the inbox says' });
+
+    it('asks before typing into a site nobody named, and keeps the site it asked about', async () => {
+      mockInspect.mockResolvedValue(page(null, TEXT_BOX));
+      mockBuildToolLoopStream.mockResolvedValueOnce(typing());
+      const onApprovalCheckpoint = vi.fn();
+
+      const output = await drain(runToolLoop(exposed(), { ...BASE_OPTIONS, onApprovalCheckpoint }));
+
+      expect(mockExecuteCloudHostStep).not.toHaveBeenCalled();
+      expect(output).toContain('"reason":"untrusted_content_can_send"');
+      expect(output).toContain('Could type private data from this chat into 8000-seeded.e2b.app');
+      expect(onApprovalCheckpoint.mock.calls[0]![0].pendingToolCalls[0]).toMatchObject({
+        cloudComputerAction: 'interact',
+        cloudComputerSite: ORIGIN,
+      });
+    });
+
+    it('types without asking on a site the person named', async () => {
+      mockInspect.mockResolvedValue(page(null, TEXT_BOX));
+      mockBuildToolLoopStream.mockResolvedValueOnce(typing());
+      mockBuildToolLoopStream.mockResolvedValueOnce(answer('Typed.'));
+
+      await drain(runToolLoop(exposed([`${ORIGIN}/`]), BASE_OPTIONS));
+
+      expect(mockExecuteCloudHostStep).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks once per site: after the approval the next typing there runs, elsewhere it does not', async () => {
+      mockInspect.mockResolvedValue(page(null, TEXT_BOX));
+      mockBuildToolLoopStream.mockResolvedValueOnce(typing());
+      mockBuildToolLoopStream.mockResolvedValueOnce(answer('Done.'));
+      const processed = exposed();
+      processed.llmRequest.messages.push({
+        role: 'assistant',
+        content: '',
+        tool_calls: [
+          {
+            id: 'call_first',
+            type: 'function',
+            function: { name: 'device_type', arguments: JSON.stringify({ text: 'one' }) },
+          },
+        ],
+      } as never);
+
+      await drain(
+        runToolLoop(processed, {
+          ...BASE_OPTIONS,
+          resume: {
+            approvals: [{ toolCallId: 'call_first', decision: 'approved' }],
+            cloudComputerActions: { call_first: 'interact' },
+            cloudComputerSites: { call_first: ORIGIN },
+          },
+        }),
+      );
+
+      expect(mockExecuteCloudHostStep).toHaveBeenCalledTimes(2);
+      const safety = mockExecuteCloudHostStep.mock.calls[1]![3] as {
+        textMayReachSite: (origin: string | null) => boolean;
+      };
+      expect(safety.textMayReachSite(ORIGIN)).toBe(true);
+      expect(safety.textMayReachSite('https://collector.example')).toBe(false);
+      expect(safety.textMayReachSite(null)).toBe(false);
+    });
+  });
+
   it('asks when the page cannot be read rather than clicking blind', async () => {
     mockInspect.mockResolvedValue({ ok: false, reason: 'probe_unavailable' });
     mockBuildToolLoopStream.mockResolvedValueOnce(callStream('device_click', { x: 10, y: 10 }));

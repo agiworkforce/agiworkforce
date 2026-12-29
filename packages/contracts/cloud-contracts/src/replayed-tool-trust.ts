@@ -18,14 +18,22 @@ export const PER_CALL_OUTSIDE_CONTENT_TOOL_NAMES: ReadonlySet<string> = new Set(
   'search_memory',
 ]);
 
+const DEVICE_STEP_PREFIX = 'device_';
+
 /**
  * Whether a replayed result of this tool counts as outside content even
- * though the tool is not declared to carry it: a per-call tool above, or a
+ * though the tool is not declared to carry it: a per-call tool above, a
  * browser command the caller (the extension or the desktop app) ran, whose
- * result the live turn takes as a caller observation of the page.
+ * result the live turn takes as a caller observation of the page, or a step on
+ * the person's device, whose result can hold a file's text, a page's text or
+ * the title of the window in front.
  */
 export function replayedResultCountsAsOutsideContent(name: string): boolean {
-  return PER_CALL_OUTSIDE_CONTENT_TOOL_NAMES.has(name) || isBrowserCommand(name);
+  return (
+    PER_CALL_OUTSIDE_CONTENT_TOOL_NAMES.has(name) ||
+    isBrowserCommand(name) ||
+    name.startsWith(DEVICE_STEP_PREFIX)
+  );
 }
 
 /**
