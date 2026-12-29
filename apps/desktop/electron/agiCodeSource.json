@@ -1,5 +1,5 @@
 {
   "$comment": "The AGI Code this app is tested with. A build takes no other. inRelease says whether the released apps carry it, and the release check holds both apps to that.",
-  "commit": "9a96aa6c59060e9aa51909234b364acc31398c6d",
+  "commit": "02ed608b535387d186e638d31f7b5d0225ecd2e0",
   "inRelease": false
 }

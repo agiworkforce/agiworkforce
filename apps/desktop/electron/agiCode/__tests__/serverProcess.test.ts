@@ -336,6 +336,7 @@ describe('what the server is started with', () => {
           T3CODE_HOME: '/x',
           ELECTRON_RUN_AS_NODE: '1',
           NODE_OPTIONS: '--require /tmp/x.js',
+          OPENSSL_CONF: '/tmp/x.cnf',
           DYLD_INSERT_LIBRARIES: '/tmp/x.dylib',
           LD_PRELOAD: '/tmp/x.so',
         },

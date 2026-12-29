@@ -35,6 +35,14 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 
+given=false
+if [ -n "${AGI_CODE_ARCHIVE_DIR:-}" ]; then given=true; fi
+in_release=$(node -p 'require("./apps/desktop/electron/agiCodeSource.json").inRelease')
+if [ "$given" != "$in_release" ]; then
+  echo "ERROR: AGI_CODE_ARCHIVE_DIR is set: ${given}, but the released apps carry AGI Code: ${in_release} (agiCodeSource.json)" >&2
+  exit 1
+fi
+
 identity="Developer ID Application: AGI AUTOMATION LLC (D2PR62RLT4)"
 if ! security find-identity -v -p codesigning | grep -qF "\"${identity}\""; then
   echo "ERROR: the keychain has no valid \"${identity}\" certificate" >&2

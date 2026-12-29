@@ -37,7 +37,7 @@ export function agiCodeHome(environment: NodeJS.ProcessEnv): string {
 }
 
 /** Would run foreign code in our signed programs, as shellService keeps them from commands. */
-const LOADS_FOREIGN_CODE = /^(?:NODE_OPTIONS$|DYLD_|LD_)/;
+const LOADS_FOREIGN_CODE = /^(?:NODE_OPTIONS$|OPENSSL_(?:CONF|MODULES|ENGINES)$|DYLD_|LD_)/;
 
 /**
  * What the server and the agents it starts inherit. Settings meant for a

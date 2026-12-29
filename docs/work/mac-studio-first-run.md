@@ -97,7 +97,7 @@ Mac), `AGI` is this one. AGI Code needs Node 26.15.1 exactly.
    Still open:
    - The x64 archive, and both archives signed (`MAC-BUILD.md` in the AGI Code project), with the certificate on this Mac.
    - The release build, `scripts/release/build-desktop-mac-local.sh <version>` with `AGI_CODE_ARCHIVE_DIR`, and its own check of every signature. Then `spctl -a -vv "AGI Desktop.app"` and `xcrun stapler validate "AGI Desktop.app"`.
-   - `inRelease` in `apps/desktop/electron/agiCodeSource.json` becomes true with the first release that carries it.
+   - `inRelease` in `apps/desktop/electron/agiCodeSource.json` becomes true with the first release that carries it. From then on the release workflow on GitHub stops until its runner has the archives too.
    - Start the x64 server once under Rosetta or on an Intel Mac: the build on this Mac starts only the arm64 one.
    - With signed archives, see whether the server still needs `disable-library-validation` in AGI Code's `cli-entitlements.plist`, and leave it out if not.
    - The size: 156 MB more in the installer, and about 130 were accepted.
