@@ -53,8 +53,8 @@ import { getUserConnectorOAuthGrantSummaries } from '@/lib/connectors/oauth-stor
 import {
   connectorOAuthCacheContexts,
   disconnectConnectorOAuthGrant,
+  disconnectNotice,
   vendorRevocationAuditStatus,
-  vendorRevocationNotice,
   type ConnectorDisconnectOutcome,
 } from '@/lib/connectors/oauth-access';
 import {
@@ -797,12 +797,13 @@ async function disconnectDirectoryTarget(
   db: ScopedDb,
   userId: string,
   target: DirectoryConnectTarget,
+  surface: string | null | undefined,
 ): Promise<NextResponse> {
   const row = await findUserCustomConnectorByUrl(userId, target.mcpUrl);
   const notices: string[] = [];
   if (row) {
     const customDisconnect = await disconnectConnectorOAuthGrant(userId, row.connectorId);
-    const customNotice = vendorRevocationNotice(row.name, customDisconnect.vendorRevocation);
+    const customNotice = disconnectNotice(row.name, customDisconnect, surface);
     if (customNotice) notices.push(customNotice);
     const deleted = await deleteCustomConnectorRows(db, userId, row.id);
     for (const removed of deleted) {
@@ -832,7 +833,7 @@ async function disconnectDirectoryTarget(
 
   const cacheContexts = await connectorOAuthCacheContexts(userId, target.connectorId);
   const disconnect = await disconnectConnectorOAuthGrant(userId, target.connectorId);
-  const notice = vendorRevocationNotice(target.name, disconnect.vendorRevocation);
+  const notice = disconnectNotice(target.name, disconnect, surface);
   if (notice) notices.push(notice);
   if (disconnect.disconnected) {
     await evictConnectorOAuthCaches(userId, target.connectorId);
@@ -870,8 +871,12 @@ function withPermissionsNotice(vendorNotice: string | null, cleared: boolean): s
     : PERMISSIONS_NOT_CLEARED_NOTICE;
 }
 
-function oauthVendorNotice(connectorId: string, disconnect: ConnectorDisconnectOutcome) {
-  return vendorRevocationNotice(connectorDisplayName(connectorId), disconnect.vendorRevocation);
+function oauthVendorNotice(
+  connectorId: string,
+  disconnect: ConnectorDisconnectOutcome,
+  surface: string | null | undefined,
+) {
+  return disconnectNotice(connectorDisplayName(connectorId), disconnect, surface);
 }
 
 async function handleDeleteConnector(request: NextRequest) {
@@ -896,7 +901,7 @@ async function handleDeleteConnector(request: NextRequest) {
   if (!isCuratedOrConfiguredId(connectorId)) {
     const target = await resolveDirectoryTarget(connectorId);
     if (!target) throw createError.validation('Valid connectorId query param is required');
-    return disconnectDirectoryTarget(request, db, userId, target);
+    return disconnectDirectoryTarget(request, db, userId, target, surface);
   }
 
   const cacheContexts = await connectorOAuthCacheContexts(userId, connectorId);
@@ -921,7 +926,7 @@ async function handleDeleteConnector(request: NextRequest) {
       return NextResponse.json(
         disconnectedResponse(
           withPermissionsNotice(
-            oauthVendorNotice(connectorId, oauthDisconnect),
+            oauthVendorNotice(connectorId, oauthDisconnect, surface),
             permissionsCleared,
           ),
         ),
@@ -1000,7 +1005,7 @@ async function handleDeleteConnector(request: NextRequest) {
         source: 'github_installation',
       },
     });
-    const vendorNotice = oauthVendorNotice(connectorId, oauthDisconnect);
+    const vendorNotice = oauthVendorNotice(connectorId, oauthDisconnect, surface);
     const githubNotice = appLeftInstalled
       ? [vendorNotice, GITHUB_UNLINKED_NOTICE].filter(Boolean).join(' ')
       : vendorNotice;
@@ -1028,7 +1033,10 @@ async function handleDeleteConnector(request: NextRequest) {
 
   return NextResponse.json(
     disconnectedResponse(
-      withPermissionsNotice(oauthVendorNotice(connectorId, oauthDisconnect), permissionsCleared),
+      withPermissionsNotice(
+        oauthVendorNotice(connectorId, oauthDisconnect, surface),
+        permissionsCleared,
+      ),
     ),
   );
 }

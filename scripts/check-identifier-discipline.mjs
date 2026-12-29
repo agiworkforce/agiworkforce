@@ -141,7 +141,7 @@ function checkForbiddenExemptions({ contract, seen, errors }) {
   }
 }
 
-function checkSequentialKeys({ contract, keys, rewritten, errors }) {
+function checkSequentialKeys({ contract, keys, rewrittenOutside, errors }) {
   const recorded = new Map((contract.sequentialKeys ?? []).map((entry) => [entry.table, entry]));
   const seen = new Set();
 
@@ -158,7 +158,20 @@ function checkSequentialKeys({ contract, keys, rewritten, errors }) {
       continue;
     }
     seen.add(table);
-    if (rewritten.has(table)) {
+    const redactors = entry.redactedBy ?? [];
+    const without = (skipped) =>
+      rewrittenOutside(redactors.filter((r) => r !== skipped)).has(table);
+    for (const redactor of redactors) {
+      if (typeof redactor.why !== 'string' || redactor.why.trim().length === 0) {
+        errors.push(`${CONTRACT_PATH}: ${redactor.file} rewrites ${table} without a reason.`);
+      }
+      if (!without(redactor)) {
+        errors.push(
+          `${CONTRACT_PATH}: ${redactor.file} no longer rewrites ${table}. Delete it; this list only shrinks.`,
+        );
+      }
+    }
+    if (without(null)) {
       errors.push(
         `${CONTRACT_PATH}: ${table} is recorded as an append-only log with a sequential id and a ` +
           'production statement rewrites it in place.',
@@ -255,7 +268,14 @@ export function checkIdentifierDiscipline(repoRoot = REPO_ROOT) {
   const keys = readPrimaryKeys(repoRoot);
   const tables = readTableColumns(repoRoot);
   const files = repositoryFiles(repoRoot);
-  const rewritten = findRewrittenTables({ repoRoot, files, tables });
+  const rewrittenOutside = (redactors) => {
+    const skipped = new Set(redactors.map(({ file }) => file));
+    return findRewrittenTables({
+      repoRoot,
+      files: files.filter((file) => !skipped.has(file)),
+      tables,
+    });
+  };
 
   for (const table of tables.keys()) {
     if (keys.has(table)) continue;
@@ -269,7 +289,7 @@ export function checkIdentifierDiscipline(repoRoot = REPO_ROOT) {
   const forbiddenSeen = new Set();
   checkForbiddenColumns({ contract, keys, errors, seen: forbiddenSeen });
   checkForbiddenExemptions({ contract, seen: forbiddenSeen, errors });
-  checkSequentialKeys({ contract, keys, rewritten, errors });
+  checkSequentialKeys({ contract, keys, rewrittenOutside, errors });
   checkClientGenerable({ contract, keys, errors });
   checkPositional({ contract, repoRoot, files, errors });
 

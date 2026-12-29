@@ -240,6 +240,18 @@
       "why": "The Recently deleted listing (deleted=only) selects restorable withdrawn conversations through restorableScopeSql so the owner can restore or purge them."
     },
     {
+      "file": "apps/web/lib/connectors/google-disconnect-results.ts",
+      "table": "web_conversations",
+      "class": "erasure",
+      "why": "A deleted chat can be restored for 30 days, so what a disconnected Google connector returned is removed from it like from any other; nothing of the row is shown to anyone."
+    },
+    {
+      "file": "apps/web/lib/connectors/google-disconnect-results.ts",
+      "table": "web_messages",
+      "class": "erasure",
+      "why": "A deleted chat can be restored for 30 days, so what a disconnected Google connector returned is removed from it like from any other; nothing of the row is shown to anyone."
+    },
+    {
       "file": "apps/web/lib/connectors/google-user-data-runs.ts",
       "table": "web_conversations",
       "class": "ownership-check",

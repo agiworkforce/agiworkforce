@@ -7638,7 +7638,7 @@
    "type": "feature",
    "title": "Disconnect and revoke",
    "path": "20-features/055-connector-setup-and-account-management/F055-07-disconnect-and-revoke.md",
-   "words": 4029,
+   "words": 4081,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7708,7 +7708,7 @@
    "type": "feature",
    "title": "Email (search, read, draft, attach, send)",
    "path": "20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md",
-   "words": 4642,
+   "words": 4658,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

@@ -4,6 +4,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { logger } from '@/lib/logger';
 import { resolveSupportAccountContext } from '../../account/context-resolver';
 import { CUSTOM_SERVER_PREFIX } from '@/lib/connectors/custom-server-ids';
+import { connectorResultsNotice } from '@/lib/connectors/google-disconnect-results';
 import { clearConnectorToolPermissions } from '@/lib/connectors/mcp-custom-connections';
 import { purgeMcpResponseCachePartitions } from '@/lib/connectors/mcp-runtime-cache';
 import {
@@ -111,6 +112,7 @@ export async function executeRevokeConnector(args: {
   const appLeftInstalled = connectorId === 'github' ? await uninstallGitHubApp(db, userId) : false;
   const cacheContexts = await connectorOAuthCacheContexts(userId, connectorId);
   const disconnect = await disconnectConnectorOAuthGrant(userId, connectorId);
+  const resultsNotice = connectorResultsNotice(`“${name}”`, disconnect.googleResults, false);
   await evictConnectorOAuthCaches(userId, connectorId);
   await purgeMcpResponseCachePartitions(cacheContexts);
   if (connectorId !== 'github') {
@@ -127,6 +129,7 @@ export async function executeRevokeConnector(args: {
     cleared
       ? `“${name}” is disconnected. Its saved tool permissions were cleared, so reconnecting will ask you again.`
       : `“${name}” is disconnected, but its saved tool permissions could not be cleared, so reconnecting may reuse them. Reset them under Settings → Connections.`,
+    resultsNotice,
     vendorRevocationNotice(name, disconnect.vendorRevocation),
     appLeftInstalled ? GITHUB_UNLINKED_NOTICE : null,
   ];

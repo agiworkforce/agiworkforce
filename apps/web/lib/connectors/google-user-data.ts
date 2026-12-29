@@ -1,12 +1,13 @@
 import 'server-only';
 
+import { GOOGLE_CONNECTOR_IDS, isGoogleApiUrl } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { GMAIL_CONNECTOR_ID } from '@/lib/connectors/gmail-actions';
-import { GOOGLE_DRIVE_CONNECTOR_ID } from '@/lib/connectors/google-drive-files';
 import { customServerId, orgSharedServerId } from '@/lib/connectors/custom-server-ids';
 import { directoryServerId } from '@/lib/connectors/mcp-directory-targets';
 import { logger } from '@/lib/logger';
 import { CONNECTOR_RECONNECT_TOOL_NAME, parseQualifiedToolName } from '@/lib/mcp-tool-executor';
+
+export { isGoogleApiUrl };
 
 type GoogleUserDataDb = Pick<DatabaseAdapter, 'query'>;
 
@@ -14,35 +15,12 @@ type GoogleUserDataDb = Pick<DatabaseAdapter, 'query'>;
 // may only reach a model whose provider keeps inputs out of training. Every
 // Google-owned connector belongs here; google-user-data.test.ts fails when the
 // directory, catalog or OAuth registry gains one that is missing.
-export const GOOGLE_USER_DATA_CONNECTOR_IDS: readonly string[] = [
-  GMAIL_CONNECTOR_ID,
-  'google-calendar',
-  GOOGLE_DRIVE_CONNECTOR_ID,
-  'google-contacts',
-  'google-sheets',
-  'google-analytics',
-  'youtube',
-  'bigquery',
-  'gcp',
-  'google-compute-engine',
-];
+export const GOOGLE_USER_DATA_CONNECTOR_IDS: readonly string[] = GOOGLE_CONNECTOR_IDS;
 
 const GOOGLE_USER_DATA_CONNECTOR_ID_SET: ReadonlySet<string> = new Set([
   ...GOOGLE_USER_DATA_CONNECTOR_IDS,
   ...GOOGLE_USER_DATA_CONNECTOR_IDS.map(directoryServerId),
 ]);
-
-const GOOGLE_API_DOMAINS = ['googleapis.com', 'google.com', 'youtube.com'];
-
-export function isGoogleApiUrl(url: string): boolean {
-  let host: string;
-  try {
-    host = new URL(url).hostname.toLowerCase().replace(/\.$/, '');
-  } catch {
-    return false;
-  }
-  return GOOGLE_API_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
-}
 
 // A generic `connector` trigger is an external webhook that records no
 // connector id, so what it relays cannot be told apart from Google data.
