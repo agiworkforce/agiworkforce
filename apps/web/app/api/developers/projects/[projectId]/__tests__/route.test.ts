@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
+type NeonDbModule = typeof import('@/lib/server/neon-db');
 type ScanModule0 = typeof import('@/lib/services/developer-project-service');
 
 vi.mock('server-only', () => ({}));
@@ -52,6 +53,10 @@ vi.mock('@/lib/server/rls-db', () => ({
   getVerifiedBearerUserScopedDb: vi.fn(),
   getUserScopedDb: mocks.getUserScopedDb,
 }));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: () => serviceDb,
+}));
 vi.mock('@/lib/security-audit', () => ({
   BLOCK_APPEAL_PATH: '/support',
   auditEnvelopeFields: vi.fn(),
@@ -93,6 +98,7 @@ import { DELETE, PATCH } from '../route';
 
 const PROJECT = '33333333-3333-4333-8333-333333333333';
 const db = { query: vi.fn() };
+const serviceDb = vi.hoisted(() => ({ query: vi.fn() }));
 
 function request(method: string, body?: unknown): NextRequest {
   return new NextRequest(`http://localhost:3000/api/developers/projects/${PROJECT}`, {
@@ -172,7 +178,7 @@ describe('/api/developers/projects/[projectId]', () => {
       project: { id: PROJECT, archivedAt: '2026-09-28T00:00:00.000Z' },
       revokedKeys: 2,
     });
-    expect(mocks.archiveDeveloperProject).toHaveBeenCalledWith(db, 'user-1', PROJECT);
+    expect(mocks.archiveDeveloperProject).toHaveBeenCalledWith(serviceDb, 'user-1', PROJECT);
     expect(mocks.recordAuditEvent).toHaveBeenCalledTimes(2);
     expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
