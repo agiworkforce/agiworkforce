@@ -696,8 +696,8 @@ async function queryOne(
 }
 
 /**
- * A ledger answer that is neither a hold nor a limit. A settlement that caught
- * a deadlock or timeout answers 'unavailable' with the SQLSTATE as its error
+ * A ledger answer that is neither a hold nor a limit. Before migration 0518 a
+ * settlement that caught a deadlock or timeout answers 'unavailable' with the SQLSTATE as its error
  * code, and nothing reaches the database log, so this line is the only record.
  */
 function logUnbookedHold(
@@ -1500,8 +1500,8 @@ export async function reserveManagedUsageRequest(
       model: input.model,
       caps,
     });
-    // The request row an unbooked hold leaves stays under this key, so it is
-    // not retried here (BILLING-UNBOOKED-RESERVATION-LEFT-RESERVING-01).
+    // Before migration 0518 an unbooked hold answered 'unavailable' and left its
+    // request row under this key, so that answer is not retried here.
     if (refusal.code === 'billing_unavailable') logUnbookedHold('reservation', input.userId, row);
     throw refusal;
   }
