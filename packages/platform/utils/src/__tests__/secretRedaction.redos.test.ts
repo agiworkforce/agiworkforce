@@ -120,6 +120,8 @@ const ADVERSARIAL = {
   'an unclosed quoted credential': after(`token:'`, repeated('xtoken:')),
   'a credential name before endless whitespace': after('token', repeated(' ')),
   'password words': repeated('password '),
+  'passwords said and not told': repeated('password is '),
+  'a password quoted and never closed': repeated('pass="\\\\"'),
   'key markers without a key': repeated(`${BEGIN}\n`),
   'key markers on one line': repeated(BEGIN),
   'key markers of a PGP block': repeated(`-----BEGIN ${'PGP'} PRIVATE KEY BLOCK-----`),
