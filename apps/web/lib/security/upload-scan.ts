@@ -140,8 +140,16 @@ function scanSvg(bytes: Uint8Array): UploadScanFinding[] {
   return findings;
 }
 
+/** A PDF name may spell a character as `#` and two hex digits: `/J#53` is `/JS`. */
+function withPdfNameEscapesRead(text: string): string {
+  return text.replace(/#([0-9a-f]{2})/gi, (_escape, hex: string) =>
+    String.fromCharCode(Number.parseInt(hex, 16)),
+  );
+}
+
 function scanPdf(bytes: Uint8Array): UploadScanFinding[] {
-  const text = textPrefix(bytes, 256_000);
+  const raw = textPrefix(bytes, 256_000);
+  const text = `${raw}\n${withPdfNameEscapesRead(raw)}`;
   const findings: UploadScanFinding[] = [];
   if (/\/JavaScript\b/.test(text) || /\/JS\b/.test(text)) {
     findings.push({ code: 'active_content_pdf', detail: 'PDF embeds JavaScript' });
