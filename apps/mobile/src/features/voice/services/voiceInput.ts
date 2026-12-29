@@ -249,6 +249,18 @@ export async function microphonePermissionGranted(): Promise<boolean> {
   }
 }
 
+/** iOS asks for Speech Recognition first and never reaches the microphone question when that is refused. */
+async function speechRecognitionIsWhatIsOff(): Promise<boolean> {
+  if (await microphonePermissionGranted()) return true;
+  if (Platform.OS !== 'ios') return false;
+  try {
+    const microphone = await ExpoSpeechRecognitionModule.getMicrophonePermissionsAsync();
+    return microphone.status === 'undetermined';
+  } catch {
+    return false;
+  }
+}
+
 export function isCapturing(): boolean {
   return activeCapture !== null;
 }
@@ -435,7 +447,7 @@ export async function startCaptureSession(
     if (!granted) {
       // iOS asks for the microphone and Speech Recognition separately; name
       // the one that is actually off so Settings is opened for the right switch.
-      throw (await microphonePermissionGranted())
+      throw (await speechRecognitionIsWhatIsOff())
         ? new VoiceCaptureError('speech-permission-denied', 'Speech recognition permission denied')
         : new VoiceCaptureError('mic-permission-denied', 'Microphone permission denied');
     }

@@ -103,7 +103,7 @@ onward, and confirm it with `pnpm db:migrate -- verify` before step 3.
 
 The production record in `scripts/config/production-migrations-applied.json` reads applied
 through 0486 on 2026-12-21, so production has 0453; the order matters again for any
-environment that has not applied it. Migrations 0487 to 0506 are on `main` and not applied. The database is
+environment that has not applied it. Migrations 0487 and later are on `main` and not applied. The database is
 recorded as paused until about 2027-01-01, so they cannot be applied before it answers again, and no code that
 needs them may be promoted until then.
 
@@ -139,6 +139,18 @@ Migration 0507 (`council`) may come before or after the code that ships with it.
 every app says that Council is not available yet, and nothing else reads them. Turning the feature flag
 `council.release` or the entitlement `can_use_council` off closes Council without a deploy; a council
 that runs is held before its next call and can be resumed once it is open again. Its down migration deletes every council with its report; answers in the chats stay.
+
+Migration 0511 (`chat_activity_for_retention`) comes before its code: the release that ships with it writes a
+column that 0511 adds whenever a chat is archived, starred, moved or given another model. 0508 and 0509 add
+indexes for the support desk; each holds new rows of its table (`feedback`, `support_handoff_sessions`) while
+it builds. 0510 closes a read of the support access records to suspended owners and admins and may come at any time.
+
+These migrations were practised on 2026-12-29 on PostgreSQL 17 with 1.1 GB of made-up data and six writers going
+on: 0487 to 0511 took 6 seconds together, 0494 the longest with 3, and no request waited longer than 0.8 seconds.
+The release that production serves then ran its database tests on the migrated copy. Only the rules of 0488 show
+in it: a finished call is charged what the period has left instead of only its hold, and a payment dispute opened
+in between takes back the plan's credits and not the bought ones. Neither touches Free. The time between the
+migration and the promotion is therefore safe, and still best kept short.
 
 Nothing refuses a deploy made in the wrong order. `pnpm check:migration-dependencies` fails in the
 repository, but an entry in its allowlist passes it, and a deploy by hand with the Vercel CLI runs

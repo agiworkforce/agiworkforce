@@ -277,8 +277,9 @@ Send to **every** affected principal. The Act does not provide a
 "low-risk" exception, and it does not permit substituting a public notice for
 individual intimation where individuals are identifiable.
 
-**Delivery, honestly:** mail to one account at a time exists, and mail to a set
-of affected people has no operator entry point.
+**Delivery, honestly:** mail to a set of affected people has a command,
+`pnpm notify:affected`, which has been tried with test data only and never drilled
+with real mail.
 
 - Account-level mail that exists, including: identity security alerts to the
   profile address (`apps/web/lib/services/account-activity-notifications.ts`),
@@ -292,12 +293,10 @@ of affected people has no operator entry point.
   inventory: the Resend row of `apps/web/app/subprocessors/page.tsx` is the
   canonical list, and a new sender is added there. Deleting an account sends no
   confirmation.
-- `sendBulkTransactionalEmail` (`apps/web/lib/support/handoff/resend-client.ts`)
-  mails an arbitrary recipient list, throttled, with per-recipient idempotency
-  keys derived from a campaign id and a per-recipient outcome report. It is a
-  tested primitive (`apps/web/lib/support/handoff/__tests__/resend-bulk.test.ts`)
-  with no production caller: no admin route or script takes a list of affected
-  users, it has never been used in an incident, and it has not been drilled.
+- `pnpm notify:affected` (`apps/web/scripts/affected-people-mail/cli.ts`) mails the
+  same notice to every address or account id in a file, throttled, through
+  `sendBulkTransactionalEmail` (`apps/web/lib/support/handoff/resend-client.ts`).
+  It has never been used in an incident, and it has not been drilled.
 - Nothing writes an in-product notice to a set of users, and no route serves a
   dated public notice. Both would be built during the incident.
 
@@ -306,16 +305,35 @@ In practice that means:
 1. An in-product notice, built on the day because nothing writes one to a set
    of users today, and
 2. A dated public notice at a stable URL, built by hand on the day, and
-3. Direct email through a one-off script an engineer writes around
-   `sendBulkTransactionalEmail`, or by hand where only a few addresses are
+3. Direct email with the command below, or by hand where only a few addresses are
    affected.
+
+**Mailing the affected people.** Keep both files in a private folder outside the
+repository; they are personal data and go when the incident record says so.
+
+1. Write the recipients, one address or account id (`user_...`) on a line. An account
+   id is looked up in the database of `AGI_DATABASE_URL`.
+2. Write the notice: `Subject: ...` on the first line, an empty line, then the text of
+   the template below. The command refuses a notice that still has a part in square
+   brackets to fill in. People affected in different ways get a notice each: one file
+   and one campaign name per group.
+3. Look first. This mails nobody; it shows the text, the number of people and every
+   account that has no address:
+   `pnpm notify:affected --recipients people.txt --message notice.txt --campaign incident-2027-01-a`
+4. Send, repeating the number it gave: add `--send --confirm <number>`. It needs
+   `RESEND_API_KEY` and `AGI_NOTIFICATIONS_FROM_EMAIL`, and sends two a second, so
+   1,000 people take about nine minutes.
+5. Every outcome is written at once to `<campaign>.outcomes.jsonl` next to the
+   recipients file. If the run stops or somebody was not reached, run the same command
+   again: it leaves out everyone already reached. "Accepted by the mail service" is not
+   "delivered"; read the delivery events in Resend by `providerMessageId`.
 
 That is a real limitation. It is disclosed to every reader, not only to Indian
 principals: the "Security incidents" section of `apps/web/app/privacy/page.tsx`
 and §10 of `apps/web/app/privacy/india/page.tsx` describe how a notice would
 reach a person. Keep this runbook and those sections saying the same thing.
-Closing the gap is an open item; until it is closed, do not promise an affected
-person an email. [Breach-notice drill](#7-breach-notice-drill) is how the manual
+The command has not been drilled; until it is, do not promise an affected
+person an email. [Breach-notice drill](#7-breach-notice-drill) is how that
 route gets exercised before it is needed.
 
 > **Subject:** Important: a security incident affected your AGI account
@@ -417,10 +435,10 @@ is exercised too.
    "Personal data breach", of `apps/web/app/dpa/page.tsx`, and records that no
    approved customer-notice template exists. While `Legal review:` reads
    `pending-counsel`, say so in the drill record.
-3. **Send.** Through `sendBulkTransactionalEmail` with a campaign id that names
+3. **Send.** With `pnpm notify:affected` (section 5) and a campaign name that names
    the drill. Do not touch production recipients or production rows.
-4. **Collect delivery evidence.** The `SendBulkEmailResult` outcomes
-   (attempted, delivered, failed and each failure's reason), the Resend delivery
+4. **Collect delivery evidence.** The outcomes file
+   (each address, reached or not, and each failure's reason), the Resend delivery
    events for each delivered outcome, looked up by its `providerMessageId`, and
    a screenshot or header dump from a received copy. Resend does not know the
    campaign: the campaign id only seeds the per-recipient idempotency keys.

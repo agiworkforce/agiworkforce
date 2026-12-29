@@ -1483,14 +1483,15 @@ export default function PrivacyPage() {
             including the parts of that posture we have not built.
           </p>
           <p>
-            <strong>How a notice would actually reach you.</strong> AGI sends email to one account
-            at a time; the Resend entry on <PageLink href="/subprocessors">/subprocessors</PageLink>{' '}
-            lists those messages. No operator procedure for emailing a set of affected customers has
-            been built or exercised. So a notice to you would arrive as an in-product message and at
-            a dated public address rather than by email, with direct email only where we hold your
-            address and a person sends it by hand. Neither that in-product notice nor that public
-            page exists as a built feature today; they would be put up during the incident. The same
-            statement is in section 10 of the{' '}
+            <strong>How a notice would actually reach you.</strong> The product sends email to one
+            account at a time; the Resend entry on{' '}
+            <PageLink href="/subprocessors">/subprocessors</PageLink> lists those messages. For an
+            incident, our staff also have a tool that emails every person on a list. It has not been
+            used in an incident or practised with real mail, so we do not promise that email reaches
+            you. You would find the notice as an in-product message and at a dated public address,
+            with direct email where we hold your address. Neither that in-product notice nor that
+            public page exists as a built feature today; they would be put up during the incident.
+            The same statement is in section 10 of the{' '}
             <PageLink href="/privacy/india">India notice</PageLink>.
           </p>
         </Clause>

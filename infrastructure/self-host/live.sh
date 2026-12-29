@@ -471,7 +471,7 @@ prepare_live() {
   [ "$("${SSH[@]}" uname -m)" = aarch64 ] ||
     fail "that server has no Arm processor. The product is built on this Mac, for Arm."
   say "Getting the machine ready: tools, firewall, security updates. A few minutes."
-  "${SSH[@]}" 'cat >/tmp/agi-host.sh && sudo -n bash /tmp/agi-host.sh install; code=$?; rm -f /tmp/agi-host.sh; exit $code' <"$HERE/host.sh"
+  "${SSH[@]}" 'cat >/tmp/agi-host.sh && sudo -n bash /tmp/agi-host.sh install '"$(setting AGI_HOME)"'; code=$?; rm -f /tmp/agi-host.sh; exit $code' <"$HERE/host.sh"
   create_backup_key
   on_machine settings <"$SETTINGS"
   import_settings

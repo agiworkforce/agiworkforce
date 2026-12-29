@@ -107,8 +107,8 @@ These change where the product runs and who can read its source, not what a user
 - The newest models are tested after the deploy, not in a paid run before it (D-2026-12-23-02).
   Decided. The models are implemented on main and not deployed; the test is planned, and the
   certification check stays red until it is done.
-- Which comes first on 2027-01-01: the public Free launch, the move to the Mac Studio, or the return of
-  the paused production database. Open: the three share a date and no record orders them.
+- The paused production database returns first, then comes the move to the Mac Studio, and the public
+  Free launch follows two calm weeks later (D-2026-12-29-01). Decided. None of the three has happened.
 
 ### Before launch, not after it
 

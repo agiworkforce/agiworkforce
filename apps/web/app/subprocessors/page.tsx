@@ -139,7 +139,7 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Resend',
     purpose:
-      'Transactional email, sent to one address at a time. To you or your workspace: security alerts about your account and its sign-in methods, and the code and follow-up notice for Advanced Account Security (lib/services/notification-email-service.ts); a notice that a data export is ready; spend alerts and trial, billing, credit-expiry and auto-reload notices (lib/services/billing-notice-service.ts, lib/services/auto-reload-service.ts); workspace invitations, sent to the address the inviter enters (app/api/settings/team/invitations/invitation-email.ts); scheduled-task notifications if you enable them in Settings, carrying the task name and no task output; and support notices that the support team replied to your conversation, needs something from you, changed your case or decided a refund, carrying the case reference and a link to the conversation but not its messages (lib/support/notifications/dispatch.ts). To us: alerts that a support case opened or is overdue, carrying its reference, category, priority and a link to the support desk but not the conversation, and bug reports you send from the product, with what you entered; data-rights requests and copyright notices, with what you entered on the form; and operational alerts carrying user-linked job identifiers (lib/services/video-incident-alert-service.ts). No deletion-confirmation email is sent, and nothing in the product mails a breach or policy-change notice to a list of customers.',
+      'Transactional email, sent to one address at a time. To you or your workspace: security alerts about your account and its sign-in methods, and the code and follow-up notice for Advanced Account Security (lib/services/notification-email-service.ts); a notice that a data export is ready; spend alerts and trial, billing, credit-expiry and auto-reload notices (lib/services/billing-notice-service.ts, lib/services/auto-reload-service.ts); workspace invitations, sent to the address the inviter enters (app/api/settings/team/invitations/invitation-email.ts); scheduled-task notifications if you enable them in Settings, carrying the task name and no task output; and support notices that the support team replied to your conversation, needs something from you, changed your case or decided a refund, carrying the case reference and a link to the conversation but not its messages (lib/support/notifications/dispatch.ts). To us: alerts that a support case opened or is overdue, carrying its reference, category, priority and a link to the support desk but not the conversation, and bug reports you send from the product, with what you entered; data-rights requests and copyright notices, with what you entered on the form; and operational alerts carrying user-linked job identifiers (lib/services/video-incident-alert-service.ts). A notice about a security incident, to the people it affects, if our staff send one. No deletion-confirmation email is sent, and nothing mails a policy change to a list of customers.',
     region: 'United States',
     registryProviderIds: [],
   },
@@ -302,12 +302,11 @@ export default function SubprocessorsPage() {
             Additions and replacements are published on this page and recorded on{' '}
             <PageLink href="/release-notes">/changelog</PageLink>, which you can subscribe to.{' '}
             <strong>We do not promise emailed notice.</strong> The product sends email to one
-            address at a time, the messages listed in the Resend row above, and none of those paths
-            mails an arbitrary list of customers. Until something can, a commitment to email you
-            about a subprocessor change is one we could not perform. To object to a new subprocessor
-            on reasonable data protection grounds, write to us within 30 days of publication. The
-            objection and termination route is in section 05 of the{' '}
-            <PageLink href="/dpa#s-05">DPA</PageLink>.
+            address at a time, the messages listed in the Resend row above. The only tool that mails
+            a list of people is for notices about a security incident, so we do not commit to email
+            you about a subprocessor change. To object to a new subprocessor on reasonable data
+            protection grounds, write to us within 30 days of publication. The objection and
+            termination route is in section 05 of the <PageLink href="/dpa#s-05">DPA</PageLink>.
           </p>
         </Clause>
 

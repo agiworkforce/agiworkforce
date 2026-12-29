@@ -20,9 +20,10 @@ This page orders the work. It does not own:
 State cells were read in the repository on 2026-12-26. Stores, consoles and production settings were
 not read. Read the owner again before you trust a cell.
 
-## Dates and what they mean: the decision to take first
+## Dates and what they mean
 
-Four things name 2027-01-01, and no document says which comes first.
+Four things name 2027-01-01. The founder settled the order on 2026-12-29 (D-2026-12-29-01): the move first,
+the Free launch two calm weeks after it.
 
 | Event                            | What is recorded                                                                                                                                                                                   | Source                                                                                                  |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -33,7 +34,7 @@ Four things name 2027-01-01, and no document says which comes first.
 
 They depend on each other in four ways:
 
-- The database has to answer before migrations 0487 to 0506 can run, and they must run before the code on
+- The database has to answer before migrations 0487 and later can run, and they must run before the code on
   `main` serves (`docs/runbooks/release-rollback.md`).
 - The policy pages on `main` that say where data lives (such as `/subprocessors`, `/dpa`, `/security`,
   `/sla`, `/data-use` and the help article `apps/web/content/support/enterprise-security.md`, "Data residency"; most dated 2026-12-25 in `POLICY_LAST_UPDATED`, `apps/web/lib/legal-constants.ts`) describe the
@@ -45,10 +46,11 @@ They depend on each other in four ways:
 - A private repository stops the public CLI download until files are served from our own store
   (`docs/runbooks/private-repository.md`, Part 1).
 
-**Proposed order, for the founder to accept or change:** database back, move with the current `main` and run the
-waiting migrations on the machine's copy (`docs/MAC_STUDIO_SETUP.md`, steps 8 and 11), two calm weeks, Free launch, and sales as a separate decision later. The alternative is to launch
-on the current hosting first; that needs policy text that is true there, and it moves people's data after
-they have arrived. Until this is decided, no other document should treat 2027-01-01 as a launch date.
+**The order:** database back, move with the current `main` and run the
+waiting migrations on the machine's copy (`docs/MAC_STUDIO_SETUP.md`, steps 8 and 11), two calm weeks, Free launch, and sales as a separate decision later. The launch therefore has no date of its own: it is the day of the switch
+plus two calm weeks. If a business uses AGI, the switch waits until 30 days after the notice
+(`docs/compliance/server-operator-checklist.md`). A notice posted on 2026-12-29 allows the switch on 2027-01-28 and the
+launch on 2027-02-11; without a business among the accounts both can come as soon as the database answers.
 
 ## What is true today
 
@@ -96,23 +98,23 @@ of the release (D-2026-12-01-11 against blocker 14); see "Open decisions".
 
 ## Go or no-go: the company
 
-| Gate                                     | State on 2026-12-26                                                                                                                            | Owner                                                                                         |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| The four-event order is decided          | Open                                                                                                                                           | Founder, this page                                                                            |
-| Proof of ownership in account recovery   | Open: nobody may use the recovery controls until it is decided, while the site offers recovery                                                 | Founder, `audit/decisions/open-questions.md`, 50                                              |
-| Somebody outside our machines watches us | Not set up: the code exists, the accounts and variables are founder steps                                                                      | `docs/runbooks/incident-response.md`, External monitoring; F12 in founder-actions; blocker 32 |
-| Exposed credentials rotated              | Open, blocks the public launch (`SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01`)                                                                     | founder-actions, "[Security] Rotate the credentials"                                          |
-| Deleted items are really purged          | Off unless switched on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`); it is a published promise                                                   | founder-actions, "[Privacy]"                                                                  |
-| Public and legal text reviewed           | Open. Policies must describe the home that serves them                                                                                         | founder-actions, "[Legal] Review the public and legal text"; `docs/compliance/README.md`      |
-| Migrations before code                   | 0486 applied; 0487 to 0506 waiting                                                                                                             | `docs/runbooks/release-rollback.md`                                                           |
-| Release environments and signing         | Partly done                                                                                                                                    | founder-actions, "[Release] GitHub environments and variables"                                |
-| Model providers answer and are funded    | The production key of one provider was rejected on 2026-12-04 and one gateway needs credit; not read again                                     | founder-actions, "[Models]" and "[Providers]"                                                 |
-| Free model pools stay on                 | Their terms review ends on 2026-12-31. Without a renewal they switch off                                                                       | founder-actions, "[Free quota]"; `docs/runbooks/free-quota-models.md`                         |
-| Rollback practised                       | The drill cannot run yet (`CI-ROLLBACK-DRILL-CONFIG-MISSING-01`) and no floor is set (`RELEASE-ROLLBACK-FLOOR-UNSET-01`); more in blocker 33   | `docs/runbooks/release-rollback.md`                                                           |
-| Free cannot be stopped by a few accounts | Open (`BILLING-FREE-SHARED-STOP-MULTI-ACCOUNT-01`)                                                                                             | `audit/registers/launch-risks.md`, LR-01                                                      |
-| Mail reaches a reader                    | `contact@agiworkforce.com` has no confirmed reader                                                                                             | F12 in founder-actions                                                                        |
-| Help covers what Free includes           | Done in text: `apps/web/content/support/billing-and-plans.md`, "What Free includes"; `check:help-feature-map` guards it                        | `docs/runbooks/support-operations.md`                                                         |
-| Continuity and breach gaps accepted      | Open: no measured recovery, no staffed on-call, no way to mail everyone affected (blockers 31, 34, 37). No record says whether they block Free | Founder; `docs/runbooks/business-continuity.md`                                               |
+| Gate                                     | State on 2026-12-26                                                                                                                                             | Owner                                                                                         |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| The order of the events is decided       | Yes: the move, two calm weeks, the Free launch (D-2026-12-29-01)                                                                                                | Founder, this page                                                                            |
+| Proof of ownership in account recovery   | Open: nobody may use the recovery controls until it is decided, while the site offers recovery                                                                  | Founder, `audit/decisions/open-questions.md`, 50                                              |
+| Somebody outside our machines watches us | Not set up: the code exists, the accounts and variables are founder steps                                                                                       | `docs/runbooks/incident-response.md`, External monitoring; F12 in founder-actions; blocker 32 |
+| Exposed credentials rotated              | Open, blocks the public launch (`SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01`)                                                                                      | founder-actions, "[Security] Rotate the credentials"                                          |
+| Deleted items are really purged          | Off unless switched on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`); it is a published promise                                                                    | founder-actions, "[Privacy]"                                                                  |
+| Public and legal text reviewed           | Open. Policies must describe the home that serves them                                                                                                          | founder-actions, "[Legal] Review the public and legal text"; `docs/compliance/README.md`      |
+| Migrations before code                   | 0486 applied; 0487 and later waiting                                                                                                                            | `docs/runbooks/release-rollback.md`                                                           |
+| Release environments and signing         | Partly done                                                                                                                                                     | founder-actions, "[Release] GitHub environments and variables"                                |
+| Model providers answer and are funded    | The production key of one provider was rejected on 2026-12-04 and one gateway needs credit; not read again                                                      | founder-actions, "[Models]" and "[Providers]"                                                 |
+| Free model pools stay on                 | No effect on the launch: their provider is held, so none serves. Their terms review ends on 2026-12-31 and is renewed when the hold is lifted                   | founder-actions, "[Free quota]"; `docs/runbooks/free-quota-models.md`                         |
+| Rollback practised                       | The drill cannot run yet (`CI-ROLLBACK-DRILL-CONFIG-MISSING-01`) and no floor is set (`RELEASE-ROLLBACK-FLOOR-UNSET-01`); more in blocker 33                    | `docs/runbooks/release-rollback.md`                                                           |
+| Free cannot be stopped by a few accounts | Open (`BILLING-FREE-SHARED-STOP-MULTI-ACCOUNT-01`)                                                                                                              | `audit/registers/launch-risks.md`, LR-01                                                      |
+| Mail reaches a reader                    | `contact@agiworkforce.com` has no confirmed reader                                                                                                              | F12 in founder-actions                                                                        |
+| Help covers what Free includes           | Done in text: `apps/web/content/support/billing-and-plans.md`, "What Free includes"; `check:help-feature-map` guards it                                         | `docs/runbooks/support-operations.md`                                                         |
+| Continuity and breach gaps accepted      | Open: no measured recovery, no staffed on-call, mail to everyone affected built and never drilled (blockers 31, 34, 37). No record says whether they block Free | Founder; `docs/runbooks/business-continuity.md`                                               |
 
 ## The launch process
 
@@ -135,10 +137,10 @@ read 2026-12-26).
 
 ### Order for the Free launch
 
-1. Take the decision above. Rotate the credentials, set up the outside monitor and run its drill, confirm
+1. Rotate the credentials, set up the outside monitor and run its drill, confirm
    the purge, finish the legal text.
 2. Start the mobile store steps. The app needs the web deployment its runbook names.
-3. Bring the database back, apply 0487 to 0506, then put `main` in service at the chosen home.
+3. Bring the database back, apply 0487 and later, then put `main` in service at the chosen home.
 4. Release the CLI. VS Code and Desktop follow it, because both use it.
 5. Release Chrome. It does not wait for the CLI.
 6. Restore the launch-day schedules (`docs/runbooks/pre-launch-cost-posture.md`) and wipe the test billing

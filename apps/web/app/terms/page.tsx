@@ -101,7 +101,7 @@ const GENERAL_LEDGER: readonly LedgerRow[] = [
       <>
         We may update these terms. The current version is always at this URL with a revision date,
         and material changes are recorded on <PageLink href="/release-notes">/changelog</PageLink>.
-        No mailing path in this product can reach an arbitrary list of customers, so we do not
+        The product has no way to email a change of these terms to every customer, so we do not
         promise emailed notice. A material change takes effect no sooner than{' '}
         {MATERIAL_TERMS_NOTICE_DAYS} days after it is posted here. Until that day an account that
         accepted the earlier version keeps working under it. From that day the product asks the

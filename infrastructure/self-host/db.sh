@@ -21,6 +21,7 @@ fail() {
 }
 sql() { psql -X -q -At -v ON_ERROR_STOP=1 "$@"; }
 
+# Sorted by plain bytes: the two homes may sort text by different languages.
 manifest_sql() {
   cat <<'SQL'
 SET timezone = 'UTC'; SET datestyle = 'ISO, MDY'; SET intervalstyle = 'postgres';
@@ -58,19 +59,19 @@ SELECT format('default|%s|%s|%s|%s', CASE defaclobjtype WHEN 'r' THEN 'TABLES' W
 SELECT 'indexes|' || count(*) FROM own WHERE relkind IN ('i', 'I');
 SELECT 'constraints|' || count(*) FROM pg_constraint WHERE conrelid IN (SELECT oid FROM own);
 SELECT 'triggers|' || count(*) FROM pg_trigger WHERE NOT tgisinternal AND tgrelid IN (SELECT oid FROM own);
-SELECT 'functions|' || count(*) || '|' || md5(coalesce(string_agg(pg_get_functiondef(oid), '' ORDER BY oid::regprocedure::text), ''))
+SELECT 'functions|' || count(*) || '|' || md5(coalesce(string_agg(pg_get_functiondef(oid), '' ORDER BY oid::regprocedure::text COLLATE "C"), ''))
   FROM own_functions;
 SELECT 'row security|' || count(*) FILTER (WHERE relrowsecurity) || '|' || count(*) FILTER (WHERE relforcerowsecurity) FROM own;
 SELECT 'policies|' || count(*) || '|' || md5(coalesce(string_agg(
          polrelid::regclass::text || polname::text || polcmd::text || polpermissive::text
          || coalesce(pg_get_expr(polqual, polrelid), '') || coalesce(pg_get_expr(polwithcheck, polrelid), ''),
-         '' ORDER BY polrelid::regclass::text, polname), '')) FROM pg_policy;
-SELECT 'grants|app_rls|' || count(*) || '|' || md5(coalesce(string_agg(object || privilege_type, '' ORDER BY object, privilege_type), ''))
+         '' ORDER BY polrelid::regclass::text COLLATE "C", polname), '')) FROM pg_policy;
+SELECT 'grants|app_rls|' || count(*) || '|' || md5(coalesce(string_agg(object || privilege_type, '' ORDER BY object COLLATE "C", privilege_type), ''))
   FROM grants WHERE grantee = (SELECT oid FROM pg_roles WHERE rolname = 'app_rls');
-SELECT 'grants|everyone|' || count(*) || '|' || md5(coalesce(string_agg(object || privilege_type, '' ORDER BY object, privilege_type), ''))
+SELECT 'grants|everyone|' || count(*) || '|' || md5(coalesce(string_agg(object || privilege_type, '' ORDER BY object COLLATE "C", privilege_type), ''))
   FROM grants WHERE grantee = 0;
 SELECT format('SELECT ''table|%s|'' || count(*) || ''|'' || coalesce(sum((''x'' || substr(md5(agi_row::text), 1, 12))::bit(48)::bigint), 0) FROM ONLY %s agi_row', replace(name, '''', ''''''), name)
-  FROM own WHERE relkind = 'r' ORDER BY name \gexec
+  FROM own WHERE relkind = 'r' ORDER BY name COLLATE "C" \gexec
 SQL
 }
 

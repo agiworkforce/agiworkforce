@@ -79,6 +79,7 @@ function machine(
     database = '',
     broken,
     complaint = '',
+    ranWell = true,
   } = {},
 ) {
   const root = scratch(t);
@@ -96,6 +97,7 @@ function machine(
     writeFileSync(path.join(release, 'apps/web/db/neon/0001_first.sql'), migration);
   }
   if (live) symlinkSync(path.join(opt, 'releases', live), path.join(opt, 'current'));
+  if (live && ranWell) writeFileSync(path.join(state, 'was-well'), '');
   writeFileSync(path.join(etc, 'host.env'), `AGI_PUBLIC_HOST=${HOST}\nAGI_REGION=test\n`);
   writeFileSync(path.join(etc, 'web.imported.env'), "CLERK_SECRET_KEY='k'\nPAID='a$b c'\n");
   for (const name of ['app-password', 'redis-password'])
@@ -692,6 +694,24 @@ test('one setting is changed alone, and taken back when the app is not well with
   assert.match(readFileSync(path.join(unwell.etc, 'web.imported.env'), 'utf8'), /PAID='a\$b c'/);
   assert.match(readFileSync(path.join(unwell.etc, 'web.env'), 'utf8'), /PAID='a\$b c'/);
   assert.doesNotMatch(refused.stdout + refused.stderr, /'bad'/);
+});
+
+test('settings added before the first good start stay, also while another one is missing', (t) => {
+  const host = machine(t, { ranWell: false, broken: "PAID='a\\$b c'" });
+  const imported = () => readFileSync(path.join(host.etc, 'web.imported.env'), 'utf8');
+  assert.equal(host.send("LOG_SALT='one'\n", 'secret', 'setting').status, 0);
+  const kept = host.run('apply-settings');
+  assert.equal(kept.status, 0, kept.stderr);
+  assert.match(kept.stdout, /The next update uses it/);
+  assert.equal(host.run('activate', OLD).status, 1);
+  assert.match(imported(), /^LOG_SALT='one'$/m);
+  assert.equal(host.send("PAID='right'\n", 'secret', 'setting').status, 0);
+  const started = host.run('activate', OLD);
+  assert.equal(started.status, 0, started.stderr);
+  assert.match(imported(), /^LOG_SALT='one'\nPAID='right'$|^PAID='right'\nLOG_SALT='one'$/m);
+  // From here on a bad value goes back by itself.
+  assert.equal(host.send("LOG_SALT='two'\n", 'secret', 'setting').status, 0);
+  assert.ok(existsSync(path.join(host.etc, 'web.imported.env.previous')));
 });
 function hasCompose() {
   return spawnSync('docker', ['compose', 'version']).status === 0;

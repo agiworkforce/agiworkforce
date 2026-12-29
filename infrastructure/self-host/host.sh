@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs the product on one Linux machine, as root. `live.sh` on the Mac calls it; you never need to.
 #
-#   agi-host install              tools, firewall, updates, secrets and the nightly backup
+#   agi-host install [mac]        tools, firewall, updates, secrets and the nightly backup
 #   agi-host settings             the file from live.env, on standard input
 #   agi-host new-key              a key pair for backups, printed once and kept nowhere here
 #   agi-host key-recipient        the public half of the backup key on standard input
@@ -52,6 +52,8 @@ JOBS_PAUSED="$VAR/jobs-paused"
 RESTORED_SETTINGS="$VAR/restored-settings"
 # The app's settings from before a change, until a version was well with the new ones.
 EARLIER_SETTINGS="$ETC/web.imported.env.previous"
+# Written once a version ran well here. Before that there are no settings worth going back to.
+WAS_WELL="$VAR/was-well"
 KEEP_REPLACED_DAYS=7
 POSTGRES_ID=999
 NODE_ID=1000
@@ -258,7 +260,7 @@ take_settings() { # what arrived, checked, in place of the ones here
   grep -q '^CLERK_SECRET_KEY=' "$ETC/web.imported.env.part" ||
     fail "the app's settings have no CLERK_SECRET_KEY, so nobody could sign in."
   # After several changes in a row, the ones the app last ran well with.
-  if [ -s "$ETC/web.imported.env" ] && [ ! -f "$EARLIER_SETTINGS" ]; then
+  if [ -f "$WAS_WELL" ] && [ -s "$ETC/web.imported.env" ] && [ ! -f "$EARLIER_SETTINGS" ]; then
     cp "$ETC/web.imported.env" "$EARLIER_SETTINGS"
   fi
   mv -f "$ETC/web.imported.env.part" "$ETC/web.imported.env"
@@ -519,11 +521,13 @@ APT
   [ -f "$ETC/locked" ] || ufw allow 22/tcp >/dev/null
   ufw --force enable >/dev/null
   say "This machine is ready: $(machine_memory) MB of memory, $(df -Ph / | awk 'NR == 2 { print $4 }') of free disk."
-  say_disk_encryption
+  say_disk_encryption "${1:-}"
 }
 
-say_disk_encryption() {
-  if lsblk -rno TYPE 2>/dev/null | grep -x crypt > /dev/null; then
+say_disk_encryption() { # `mac` for a virtual machine whose disk is a file on the Mac's own
+  if [ "${1:-}" = mac ]; then
+    say "Disk: encrypted by the Mac, with FileVault."
+  elif lsblk -rno TYPE 2>/dev/null | grep -x crypt > /dev/null; then
     say "Disk: encrypted by this machine."
   else
     say "Disk: not encrypted by this machine. Ask the provider whether it encrypts the disk below it."
@@ -627,6 +631,7 @@ bring_up() {
   fi
   compose_for "$1" up --detach --remove-orphans --wait --wait-timeout 240 && is_well "$1" || return 1
   rm -f "$EARLIER_SETTINGS"
+  : >"$WAS_WELL"
 }
 
 has_images() { # commit, and the checksum of the public settings the images must be built with
@@ -1317,7 +1322,7 @@ main() {
     *) if [ -d "$VAR" ]; then record "$command" "$@"; fi ;;
   esac
   case "$command" in
-    install) install_machine ;;
+    install) install_machine "$@" ;;
     settings) save_settings ;;
     new-key)
       secret=$(age-keygen 2>/dev/null | grep '^AGE-SECRET-KEY-1')
@@ -1328,7 +1333,8 @@ main() {
     secret) receive_secret "${1:-}" ;;
     setting-names) setting_names ;;
     apply-settings)
-      if [ -n "$(current)" ]; then activate "$(current)"; else say "It is used from the first update on."; fi
+      # One of several that are missing cannot be tried alone, so before the first good start none is.
+      if [ -f "$WAS_WELL" ]; then activate "$(current)"; else say "It is kept. The next update uses it: live.sh update <commit>"; fi
       ;;
     units) install_units ;;
     watch)

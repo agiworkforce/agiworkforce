@@ -1811,3 +1811,24 @@ test('a crash after removal can clean an already-absent recorded ID without touc
     ['ps'],
   );
 });
+
+test('the web image never fetches the libraries of the phone app', async () => {
+  const dockerfile = await readFile(new URL('../../apps/web/Dockerfile', import.meta.url), 'utf8');
+  const beforeInstall = dockerfile.slice(0, dockerfile.indexOf('RUN pnpm install'));
+  for (const skip of ['RNLLAMA_SKIP_POSTINSTALL=1', 'RNET_SKIP_DOWNLOAD=1'])
+    assert.ok(beforeInstall.includes(skip), skip);
+});
+
+// Inside a container `localhost` can mean ::1 first, where a program that listens on 0.0.0.0 does not answer.
+test('an image asks itself for its health at the address it listens on', async () => {
+  for (const file of [
+    'apps/web/Dockerfile',
+    'services/signaling-server/Dockerfile',
+    'services/upload-scanner/Dockerfile',
+  ]) {
+    const dockerfile = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8');
+    const check = dockerfile.slice(dockerfile.indexOf('HEALTHCHECK'));
+    assert.match(check, /http:\/\/127\.0\.0\.1:/, file);
+    assert.doesNotMatch(check, /localhost/, file);
+  }
+});
