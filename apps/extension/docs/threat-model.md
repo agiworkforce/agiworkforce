@@ -946,8 +946,9 @@ had finished is never deleted, it is left where it is and the person is told so.
 download asks every time, even when the person asked for it; a small file is complete before a pause, so Chrome is kept from
 finishing it by leaving its name open while the question is. Chrome allows that for 15 seconds, so after 12 the file is cancelled
 while the card stays open, and a later yes requests the same address again with `chrome.downloads.download`: a GET only, judged by
-the block rules first and again where its redirects end, asked about again if it is now a program, and dropped if it comes back as
-another media type (a sign-in or error page). A blob address, a posted form, a private window and a failed request cannot be
+the block rules first and again where its redirects end. The yes was for one file: what comes is held by its name until it is checked,
+however long the site takes; another name, site or media type than the card said, and a program the card did not name, is a new
+question on a new card, and a page in place of a file is dropped. A Stop meanwhile drops it too. A blob address, a posted form, a private window and a failed request cannot be
 repeated: the person is told to press the button again. The method is known only for a request the task's tab was seen to make; any
 other is taken for a GET. Chrome allows one name listener per extension, so the watches share one (`downloadHold.ts`) and each
 download goes to one watch; if another part of the extension ever held it, a small file could only be reported. A small program that

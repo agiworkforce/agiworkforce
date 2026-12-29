@@ -8493,6 +8493,7 @@ async function handleMessageAsync(
           }),
         onBeforeAction,
         askAboutDownload,
+        stayAwake: beginScheduledTaskHeartbeat,
         downloadsAskedFor: () =>
           downloadsAskedFor(
             liveMode.current,

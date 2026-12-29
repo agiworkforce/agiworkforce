@@ -284,16 +284,84 @@ describe('a small file nobody asked for', () => {
     expect(stopped).toHaveBeenCalledTimes(1);
   });
 
-  it('asks again when what is fetched the second time is a program', async () => {
-    const { fake, ask, watch, reply } = setup();
-    fake.second.answer = { name: 'setup.exe' };
-    watch();
-    fake.start(REPORT);
+  describe.each([0, 11_000, 90_000])(
+    'when the site answers the second time after %i ms',
+    (delayMs) => {
+      const answered = async (
+        second: Partial<FakeStart>,
+        first: Partial<FakeStart> = {},
+        options: Partial<ClickDownloadWatchOptions> = {},
+      ) => {
+        const parts = setup(options);
+        Object.assign(parts.fake.second, { answer: second, delayMs });
+        parts.watch();
+        parts.fake.start({ ...REPORT, ...first });
+        await pass(40_000);
+        parts.reply('allow');
+        await pass(delayMs + 1_000);
+        return parts;
+      };
+
+      it.each<[string, Partial<FakeStart>, Partial<FakeStart>, object]>([
+        ['a program', { name: 'setup.exe' }, {}, { name: 'setup.exe', code: true }],
+        ['another file', { name: 'payroll.csv' }, {}, { name: 'payroll.csv' }],
+        ['another site', { finalUrl: 'https://other.example/x' }, {}, { host: 'other.example' }],
+        ['another type', { mime: 'application/zip' }, {}, {}],
+        ['a page, the first type unknown', { mime: 'text/html' }, { mime: '' }, {}],
+        [
+          'another program',
+          { name: 'other.exe' },
+          { name: 'setup.exe' },
+          { name: 'other.exe', code: true },
+        ],
+      ])(
+        'asks again about %s, and saves it only on that yes',
+        async (_what, second, first, card) => {
+          const { fake, ask, watch, reply } = await answered(second, first);
+          expect(ask).toHaveBeenCalledTimes(2);
+          expect(ask).toHaveBeenLastCalledWith(
+            { name: 'report.csv', host: HOST, code: false, ...card },
+            undefined,
+          );
+          await pass(5_000);
+          expect(fake.saved()).toEqual([]);
+          watch();
+          reply('allow');
+          await pass(1_000);
+          expect(fake.saved()).toEqual([second.name ?? 'report.csv']);
+          expect(fake.requested).toHaveLength(1);
+        },
+      );
+
+      it('does not ask again about the same file, whatever number Chrome gives it', async () => {
+        const { fake, ask } = await answered(
+          { name: 'setup (1).exe', mime: 'application/x-msdownload' },
+          { name: 'setup.exe', mime: 'application/x-msdownload' },
+        );
+        expect(ask).toHaveBeenCalledTimes(1);
+        expect(fake.saved()).toEqual(['setup (1).exe']);
+      });
+    },
+  );
+
+  it('keeps the worker awake until the site has answered, and saves nothing after a Stop', async () => {
+    const stop = new AbortController();
+    const sleepAgain = vi.fn();
+    const stayAwake = vi.fn(() => sleepAgain);
+    const parts = setup({ signal: stop.signal, stayAwake });
+    parts.fake.second.delayMs = 11_000;
+    parts.watch();
+    parts.fake.start(REPORT);
     await pass(40_000);
-    reply('allow');
-    await pass(60_000);
-    expect(ask).toHaveBeenLastCalledWith({ name: 'setup.exe', host: HOST, code: true }, undefined);
-    expect(fake.saved()).toEqual([]);
+    parts.reply('allow');
+    await pass(10_000);
+    expect(stayAwake).toHaveBeenCalledTimes(1);
+    expect(sleepAgain).not.toHaveBeenCalled();
+    stop.abort();
+    await pass(5_000);
+    expect(sleepAgain).toHaveBeenCalledTimes(1);
+    expect(parts.fake.saved()).toEqual([]);
+    expect(parts.outcome.mock.calls).toEqual([['dropped', 'report.csv', HOST]]);
   });
 
   it('is asked about as a program at once when only its name shows one', async () => {

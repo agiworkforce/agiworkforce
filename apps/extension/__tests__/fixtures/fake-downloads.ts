@@ -42,7 +42,7 @@ export function createFakeDownloads() {
   const items = new Map<number, Item>();
   const requested: string[] = [];
   /** What the site answers when an address is asked for again; `null` is an address that fails. */
-  const second: { answer: Partial<FakeStart> | null } = { answer: {} };
+  const second: { answer: Partial<FakeStart> | null; delayMs?: number } = { answer: {} };
   let lastId = 0;
 
   const change = (id: number, state: 'complete' | 'interrupted', error?: string): void => {
@@ -111,6 +111,7 @@ export function createFakeDownloads() {
     erase: async () => [],
     download: async ({ url }: { url: string }) => {
       requested.push(url);
+      if (second.delayMs) await new Promise((done) => setTimeout(done, second.delayMs));
       if (!second.answer) throw new Error('Download failed');
       return start({ url, name: 'report.csv', ...second.answer, byExtensionId: EXTENSION_ID });
     },

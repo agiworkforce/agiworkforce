@@ -185,6 +185,8 @@ export interface AgentLoopOptions {
    * program or a script: the file and the site on one card. Without it nothing is saved.
    */
   askAboutDownload?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadAnswer>;
+  /** Keeps the worker running until the returned function is called; the task may be over by then. */
+  stayAwake?: () => () => void;
   /** Whether the user approved this page's sensitive-class site, which answers only that rule. */
   sensitivePageApproved?: (pageUrl: string) => Promise<boolean>;
   /** Whether the person allowed the site of this address, for this task or for good. */
@@ -785,6 +787,7 @@ function armClickDownloadWatch(
       // The person's words cover one file, not every file a page pushes during the task.
       takeAskedFor: () => takeDownloadAskedFor(options),
       ...(options.askAboutDownload ? { ask: options.askAboutDownload } : {}),
+      ...(options.stayAwake ? { stayAwake: options.stayAwake } : {}),
       ...(options.signal ? { signal: options.signal } : {}),
       requestMethod: (url) => lastRequestMethod(tabId, url),
       onSeen: (id) => {

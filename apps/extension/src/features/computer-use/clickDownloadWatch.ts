@@ -21,6 +21,8 @@ export type { ClickDownloadApi };
 
 export const CLICK_DOWNLOAD_WATCH_MS = 10_000;
 const NAME_WAIT_MS = 500;
+/** Chrome reports a download at the time it gives its id; one not seen by then would go unchecked. */
+const FETCHED_AGAIN_SEEN_MS = 1_000;
 /**
  * Chrome finishes a paused download by itself once every byte it still needs is on this computer, and
  * a little can be here before Chrome counts it. Less than this left to come is taken for that.
@@ -67,6 +69,8 @@ export interface ClickDownloadWatchOptions {
   onSeen?: (id: number) => void;
   /** How the page asked for this address, when that was seen: only a GET can be fetched again. */
   requestMethod?: (url: string) => string | undefined;
+  /** Keeps the worker running, until the returned function is called, while a site is asked again. */
+  stayAwake?: () => () => void;
 }
 
 export interface OpenPages {
@@ -80,7 +84,10 @@ interface FetchedAgain {
   readonly mime: string;
   readonly name: string;
   readonly host: string;
+  /** The card said that it is a program or a script. */
+  readonly code: boolean;
   readonly reported: boolean;
+  readonly onTaken: () => void;
 }
 
 function isHttpAddress(address: string | undefined): address is string {
@@ -89,6 +96,11 @@ function isHttpAddress(address: string | undefined): address is string {
 
 function mediaType(mime: string | undefined): string {
   return mime?.split(';')[0]?.trim().toLowerCase() ?? '';
+}
+
+/** The name without the number Chrome adds when the folder already has such a file. */
+function plainName(name: string): string {
+  return (name.split(/[/\\]/u).pop() ?? '').replace(/ \(\d+\)(?=(?:\.[^.]*)?$)/u, '');
 }
 
 /** Whether a paused download really waits for more bytes, so that Chrome cannot finish it by itself. */
@@ -360,19 +372,32 @@ function openWatch(
         foreignStopped(blocked);
         return;
       }
+      let taken = false;
+      let onTaken = (): void => undefined;
+      const seen = new Promise<void>((resolve) => (onTaken = resolve)).then(() => {
+        taken = true;
+      });
+      const mime = mediaType(known.mime || item.mime);
+      // Open until the site has answered, however long that takes: what comes is never left unchecked.
       const stop = openWatch(
         api,
         hold,
-        { ...options, announced: true, approvedCode: code || options.approvedCode === true },
-        { url, mime: mediaType(known.mime || item.mime), name, host, reported },
+        { ...options, announced: true, approvedCode: false },
+        { url, mime, name, host, code, reported, onTaken },
       );
+      const sleepAgain = options.stayAwake?.();
       try {
-        await api.download({ url, conflictAction: 'uniquify' });
-        hold.note(item.id, 'fetched-again');
+        const id = await api.download({ url, conflictAction: 'uniquify' });
+        await Promise.race([seen, new Promise((done) => setTimeout(done, FETCHED_AGAIN_SEEN_MS))]);
+        if (taken) hold.note(item.id, 'fetched-again');
+        else await api.cancel(id).catch(() => undefined);
       } catch {
+        // Told below.
+      } finally {
         stop();
-        notAgain();
+        sleepAgain?.();
       }
+      if (!taken) notAgain();
     };
 
     const ask = async (
@@ -447,9 +472,31 @@ function openWatch(
       held = true;
       question(known, true);
     };
-    /** What came back the second time is another kind of file: an error or a sign-in page, not the file. */
-    const endIfAnotherFile = async (mime: string | undefined): Promise<void> => {
-      if (!again?.mime || !mediaType(mime) || mediaType(mime) === again.mime || ended) return;
+    let askedAgain = false;
+    /** The yes was for one file: another name, site or kind than the card said is a new question. */
+    const holdIfAnotherFile = (known: {
+      filename?: string;
+      finalUrl?: string;
+      url?: string;
+      mime?: string;
+    }): void => {
+      if (!again || ended || askedAgain) return;
+      const kind = mediaType(known.mime);
+      const code = isDangerousDownloadItem(known);
+      const same =
+        (!known.filename || plainName(known.filename) === plainName(again.name)) &&
+        (!known.finalUrl || hostOf(known.finalUrl) === again.host) &&
+        (!kind || (again.mime ? kind === again.mime : kind !== 'text/html')) &&
+        (!code || again.code);
+      if (same) return;
+      askedAgain = true;
+      question(known, code);
+    };
+    const inspect = again ? holdIfAnotherFile : holdIfCode;
+    /** A page came back the second time instead of the file: an error or a sign-in page. */
+    const endIfPage = async (mime: string | undefined): Promise<void> => {
+      if (!again?.mime || again.mime === 'text/html' || mediaType(mime) !== 'text/html' || ended)
+        return;
       ended = true;
       await cancel(item.id);
       hold.note(item.id, 'not-again');
@@ -457,12 +504,12 @@ function openWatch(
     };
     const onChanged: Listener<[chrome.downloads.DownloadDelta]> = (delta) => {
       if (delta.id !== item.id) return;
-      holdIfCode({
+      void endIfPage(delta.mime?.current);
+      inspect({
         filename: delta.filename?.current,
         finalUrl: delta.finalUrl?.current,
         mime: delta.mime?.current,
       });
-      void endIfAnotherFile(delta.mime?.current);
       if (delta.finalUrl?.current) void judge(item.id, [delta.finalUrl.current]);
       if (delta.state?.current === undefined || delta.state.current === 'in_progress') return;
       settle(item.id);
@@ -477,7 +524,14 @@ function openWatch(
     api.onChanged.addListener(onChanged);
     await judge(item.id, [item.referrer, item.url, item.finalUrl]);
     if (refused.has(item.id)) return;
-    await endIfAnotherFile(item.mime);
+    if (again && options.signal?.aborted) {
+      ended = true;
+      await cancel(item.id);
+      hold.note(item.id, 'unanswered');
+      told('dropped', again.name, again.host);
+      return;
+    }
+    await endIfPage(item.mime);
     if (
       options.announced !== true &&
       !(options.takeAskedFor ? options.takeAskedFor() : options.askedFor === true)
@@ -487,10 +541,10 @@ function openWatch(
       if (code) held = true;
       question(item, code);
     }
-    holdIfCode(item);
+    inspect(item);
     // The name Chrome is about to save it under can show a program no address announced.
     hold.whenNamed(item.id, (name) => {
-      holdIfCode({ filename: name, mime: item.mime, finalUrl: item.finalUrl });
+      inspect({ filename: name, mime: item.mime, finalUrl: item.finalUrl });
       const letGo = async (): Promise<void> => {
         const asked = queue;
         await asked;
@@ -500,7 +554,7 @@ function openWatch(
       void letGo();
     });
     const current = await find(item.id);
-    if (current) holdIfCode(current);
+    if (current) inspect(current);
     if (current?.state !== undefined && current.state !== 'in_progress') {
       settle(item.id);
       hold.release(item.id);
@@ -524,12 +578,15 @@ function openWatch(
         }
       : {}),
     take: (item, starter) => {
-      if (again) stop();
+      if (again) {
+        stop();
+        again.onTaken();
+      }
       const taken = starter === 'person' ? guard(item) : follow(item, starter === 'task');
       taken.catch(() => hold.release(item.id));
     },
   });
-  const timer = setTimeout(close, options.windowMs ?? CLICK_DOWNLOAD_WATCH_MS);
+  const timer = again ? undefined : setTimeout(close, options.windowMs ?? CLICK_DOWNLOAD_WATCH_MS);
   function stop(): void {
     clearTimeout(timer);
     close();
