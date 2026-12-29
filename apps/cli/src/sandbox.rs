@@ -1440,8 +1440,8 @@ pub fn full_read_program(
 
 /// What a sandboxed hook or stdio server may not read: the locations
 /// [`agiworkforce_sandbox_policy::credential_paths`] names under the home
-/// folder, and the entries in the CLI's own folder that hold a key, a token or
-/// the user's conversations. The rest of that folder stays readable, so a
+/// folder, and the entries in the CLI's own folder that hold a key, a token, the
+/// user's conversations or copies of their files. The rest of that folder stays readable, so a
 /// script or server kept there still runs.
 pub fn credential_locations() -> Vec<PathBuf> {
     let mut locations: Vec<PathBuf> = dirs::home_dir()

@@ -17,7 +17,7 @@ use super::*;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
-const DIRECTORY: &str = "interrupted-saves";
+const DIRECTORY: &str = agiworkforce_sandbox_policy::INTERRUPTED_SAVES_DIRECTORY;
 const EXTENSION: &str = "save";
 /// Matches the largest file a checkpoint holds.
 pub(crate) const MAX_RECOVERABLE_BYTES: u64 = 8 * 1024 * 1024;
@@ -753,5 +753,13 @@ mod tests {
         let mode = |path: &Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode(&record), 0o600);
         assert_eq!(mode(record.parent().unwrap()), 0o700);
+    }
+
+    #[test]
+    fn a_sandboxed_program_may_not_read_the_records() {
+        let interrupted = interrupt_after(&AFTER[..7]);
+        let record = records_for(&interrupted.root).pop().unwrap();
+        let hidden = crate::sandbox::credential_locations();
+        assert!(hidden.iter().any(|folder| record.starts_with(folder)));
     }
 }
