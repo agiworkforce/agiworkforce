@@ -1586,6 +1586,24 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       expect(await chat(waiting!, 'busy-next-2', 100_000, 100_000)).toMatchObject({ ok: true });
     });
 
+    it('records no trip when an account with a sliver of its share left is refused', async () => {
+      const [filler, nearly] = await makeAccounts('ea-reserve-sliver', 2, false);
+      const SLIVER = 20_000;
+      expect((await spend(nearly!, 'sliver-own', SHARE - SLIVER)).ok).toBe(true);
+      await spendAllItCan(filler!);
+
+      expect(await chat(nearly!, 'sliver-refused', 100_000, 50_000)).toMatchObject({
+        ok: false,
+        reason: 'public_budget_exhausted',
+        resetAt: expect.any(String),
+      });
+      expect(await trips()).toBe(0);
+      expect(await chat(nearly!, 'sliver-fits', 100_000, 10_000)).toMatchObject({
+        ok: true,
+        reservation: { reservedMicrousd: SLIVER },
+      });
+    });
+
     it('answers a refused request while another turn holds the shared counters', async () => {
       const [heavy, waiting] = await makeAccounts('ea-reserve-lock', 2, false);
       await spendAllItCan(heavy!);
