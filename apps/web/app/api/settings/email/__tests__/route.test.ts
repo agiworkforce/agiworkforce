@@ -619,12 +619,22 @@ describe('PATCH /api/settings/email', () => {
       expect(stored).toBe(NEXT.emailAddress);
       expect(held).toEqual([NEXT]);
       expect(mocks.setPrimaryEmailAddress).toHaveBeenCalledTimes(1);
-      expect(mocks.assessChange).toHaveBeenCalledTimes(1);
+      expect(mocks.assessChange).toHaveBeenCalledTimes(2);
       expect(mocks.moveBillingEmail).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
         userId: ACCOUNT,
         previousEmail: OLD.emailAddress,
         nextEmail: NEXT.emailAddress,
       });
+    });
+
+    it('leaves the profile alone when finishing the change looks like a takeover', async () => {
+      primary = NEXT;
+      mocks.assessChange.mockResolvedValue({ response: { responseId: 'response-1' } });
+
+      expect((await change()).status).toBe(403);
+      expect(stored).toBe(OLD.emailAddress);
+      expect(held).toEqual([OLD, NEXT]);
+      expect(mocks.moveBillingEmail).not.toHaveBeenCalled();
     });
 
     it('answers the same when only its answer was lost, and changes nothing more', async () => {

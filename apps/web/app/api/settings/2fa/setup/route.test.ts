@@ -111,6 +111,20 @@ describe('POST /api/settings/2fa/setup', () => {
     expect(mocks.query).not.toHaveBeenCalled();
   });
 
+  it('keeps an earlier authenticator that the provider does not hold yet', async () => {
+    mocks.readSecondFactorStatus.mockResolvedValueOnce({
+      authenticator: false,
+      backupCodes: false,
+      anySecondFactor: false,
+      earlierEnrollmentPending: true,
+    });
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(409);
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+
   it('allows a first-time enrollment and returns only the setup key', async () => {
     enrolled(false);
     mocks.query.mockResolvedValueOnce([]);

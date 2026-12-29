@@ -23,6 +23,7 @@ import {
   type RiskSignal,
 } from '@/lib/server/risk-signals';
 import {
+  notifyAccountCompromiseClosed,
   notifyAccountCompromiseContained,
   notifyIdentitySecurityEvent,
 } from '@/lib/services/account-activity-notifications';
@@ -590,6 +591,16 @@ export async function resolveCompromiseResponse(
       source: input.secondFactorVerified ? 'second_factor' : 'no_second_factor',
     },
   });
+
+  try {
+    await notifyAccountCompromiseClosed(identityLedger(), {
+      userId: input.userId,
+      responseId: row.id,
+      sessionsEnded,
+    });
+  } catch (error) {
+    logger.warn({ error, userId: input.userId }, '[identity-events] closing notice failed');
+  }
 
   return { ...base, status: 'resolved', outstanding: [], sessionsEnded };
 }

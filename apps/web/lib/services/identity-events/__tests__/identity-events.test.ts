@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   audit: vi.fn(),
   notify: vi.fn(),
   compromiseNotice: vi.fn(),
+  closingNotice: vi.fn(),
   observe: vi.fn(),
   revoke: vi.fn(),
   finishIntent: vi.fn(),
@@ -52,6 +53,7 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
 vi.mock('@/lib/services/account-activity-notifications', () => ({
   notifyIdentitySecurityEvent: (...args: unknown[]) => mocks.notify(...args),
   notifyAccountCompromiseContained: (...args: unknown[]) => mocks.compromiseNotice(...args),
+  notifyAccountCompromiseClosed: (...args: unknown[]) => mocks.closingNotice(...args),
 }));
 
 import { IdentityRequestRejectedError } from '@agiworkforce/identity';
@@ -91,6 +93,7 @@ beforeEach(() => {
   mocks.audit.mockResolvedValue(undefined);
   mocks.notify.mockResolvedValue(undefined);
   mocks.compromiseNotice.mockResolvedValue(undefined);
+  mocks.closingNotice.mockResolvedValue(undefined);
   mocks.revoke.mockResolvedValue({
     ended: ['s1', 's2'],
     alreadyGone: [],
@@ -884,6 +887,11 @@ describe('resolveCompromiseResponse', () => {
         detail: expect.objectContaining({ status: 'resolved', resourceId: 'resp-1' }),
       }),
     );
+    expect(mocks.closingNotice).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      userId: 'user-1',
+      responseId: 'resp-1',
+      sessionsEnded: 1,
+    });
   });
 
   it('refuses a session that predates the response', async () => {
@@ -909,6 +917,7 @@ describe('resolveCompromiseResponse', () => {
       }),
     );
     expect(auditTypes()).not.toContain('account_compromise_contained');
+    expect(mocks.closingNotice).not.toHaveBeenCalled();
   });
 
   it('asks for a new sign-in when the provider no longer holds the current session', async () => {

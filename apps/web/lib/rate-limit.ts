@@ -286,6 +286,11 @@ export const rateLimitConfigs = {
     window: '1 h', // 5 API key creations per hour
     failClosed: true,
   },
+  'sso-domain-verify': {
+    limit: 30,
+    window: '1 h', // a DNS record can take many checks before it is seen
+    failClosed: true,
+  },
   'api-key-revoke': {
     limit: 10,
     window: '1 m', // 10 revocations per minute (allow cleanup)

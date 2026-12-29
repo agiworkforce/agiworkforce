@@ -203,15 +203,15 @@ async function handleMakePrimary(request: NextRequest) {
     detail: { source: grant.method, status: previous === null ? 'added' : 'replaced' },
   };
 
+  const { response: takeover } = await assessTwoFactorChange(change);
+  if (takeover) {
+    throw createError
+      .forbidden(
+        `${isPrimary ? 'Your account details were not changed.' : 'Your email address was not changed.'} This request came from an unusual place, so we signed out your sessions to protect your account. If that was not you, reset your password now. You can change the address after 24 hours.`,
+      )
+      .asUserSafe();
+  }
   if (!isPrimary) {
-    const { response: takeover } = await assessTwoFactorChange(change);
-    if (takeover) {
-      throw createError
-        .forbidden(
-          'Your email address was not changed. This request came from an unusual place, so we signed out your sessions to protect your account. If that was not you, reset your password now. You can change the address after 24 hours.',
-        )
-        .asUserSafe();
-    }
     await getIdentityProvider()
       .setPrimaryEmailAddress(sessionIdentity.subject, emailAddressId)
       .catch(rejected);

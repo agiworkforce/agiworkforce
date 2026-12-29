@@ -92,7 +92,7 @@ async function readJson(request: NextRequest): Promise<unknown | symbol> {
 const INVALID_JSON = Symbol.for('invalid-json');
 
 export async function POST(request: NextRequest): Promise<Response> {
-  const rateLimitResponse = await withRateLimit(request, 'api-key-create');
+  const rateLimitResponse = await withRateLimit(request, 'sso-domain-verify');
   if (rateLimitResponse) return rateLimitResponse;
 
   const csrfError = await requireCsrfToken(request);
@@ -260,7 +260,7 @@ export async function POST(request: NextRequest): Promise<Response> {
 }
 
 export async function PUT(request: NextRequest): Promise<Response> {
-  const rateLimitResponse = await withRateLimit(request, 'api-key-create');
+  const rateLimitResponse = await withRateLimit(request, 'sso-domain-verify');
   if (rateLimitResponse) return rateLimitResponse;
 
   const csrfError = await requireCsrfToken(request);
