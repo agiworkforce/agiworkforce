@@ -717,6 +717,7 @@ import {
   ProviderStreamDeadlineError as SharedProviderStreamDeadlineError,
   firstTokenDeadlinesFor,
   withProviderDeadlines,
+  type FirstTokenDeadlines,
 } from './provider-deadlines';
 import { waitForSameRoute } from './same-route-retry';
 
@@ -1093,6 +1094,8 @@ export interface ToolLoopOptions {
   maxDurationMs?: number;
   /** How long after the invocation started a provider stream or tool call already under way may still run; `maxDurationMs` otherwise. */
   inFlightWindowMs?: number;
+  /** How long a step may stay silent before its first word; by its model and effort otherwise. */
+  firstTokenDeadlines?: FirstTokenDeadlines;
   now?: () => number;
   approvalMode?: ApprovalMode;
   /** No human can answer an approval prompt on this run (e.g. a scheduled cron). */
@@ -5200,6 +5203,8 @@ export async function* runToolLoop(
   const startedAt = now();
   const approvalMode = options.approvalMode ?? 'manual';
   const unattended = options.unattended === true;
+  const firstTokenDeadlinesOf: typeof firstTokenDeadlinesFor = (model, effort) =>
+    options.firstTokenDeadlines ?? firstTokenDeadlinesFor(model, effort);
   // A person's chat turn ends a provider block as the declined sentence. A
   // developer API caller keeps the contentless provider finish it asked the wire
   // for, and an unattended run (a schedule, an artifact page) has nobody to read
@@ -5942,7 +5947,7 @@ export async function* runToolLoop(
       stepStartedAtMs ??= attemptStartedAtMs;
       const firstTokenMs =
         repeatFirstTokenMs ??
-        firstTokenDeadlinesFor(attemptRequest.model, attemptRequest.effort).providerMs;
+        firstTokenDeadlinesOf(attemptRequest.model, attemptRequest.effort).providerMs;
       if (repeatFirstTokenMs === undefined) routeStartedAtMs = attemptStartedAtMs;
       repeatFirstTokenMs = undefined;
       let firstProviderLineAtMs: number | undefined;
@@ -6391,7 +6396,7 @@ export async function* runToolLoop(
         if (!nextAttempt) {
           // No other route takes this step, so a busy provider is asked again as a
           // plain chat turn asks it. Free has its own rule above.
-          const { providerMs, turnMs } = firstTokenDeadlinesFor(
+          const { providerMs, turnMs } = firstTokenDeadlinesOf(
             attemptRequest.model,
             attemptRequest.effort,
           );

@@ -3,7 +3,9 @@ import 'server-only';
 import type { ChatRequest, ProviderAdapter, StreamChunk } from '@agiworkforce/types';
 import {
   DURABLE_STREAM_SILENCE_DEADLINE_MS,
+  FIRST_TOKEN_FAILOVER_RESERVE_MS,
   PROVIDER_FIRST_TOKEN_DEADLINE_MS,
+  REASONING_FIRST_TOKEN_CEILING_MS,
   TURN_FIRST_TOKEN_BUDGET_MS,
   nestedDeadlineMs,
   reasoningFirstTokenExtensionMs,
@@ -56,6 +58,16 @@ export function firstTokenDeadlinesFor(
     turnMs: TURN_FIRST_TOKEN_BUDGET_MS + extensionMs,
   };
 }
+
+/**
+ * The first-token deadlines of a run nobody waits for, such as a schedule: the longest silence
+ * any model is allowed, since ending a step that is still working loses the whole run. The wait
+ * for a provider that shows no sign of life stays short.
+ */
+export const UNREAD_RUN_FIRST_TOKEN_DEADLINES: FirstTokenDeadlines = {
+  providerMs: REASONING_FIRST_TOKEN_CEILING_MS,
+  turnMs: REASONING_FIRST_TOKEN_CEILING_MS + FIRST_TOKEN_FAILOVER_RESERVE_MS,
+};
 
 /**
  * How long an answer that nobody reads may send nothing before it is ended and the plan's place is
