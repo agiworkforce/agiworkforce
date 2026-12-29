@@ -2134,25 +2134,36 @@ describe('streamFreeChat, model routing', () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
-  it("passes on the name of the action an agent's step asks about, and only a valid one", async () => {
-    const ask = (tool_call_id: string, action_hash?: string) =>
+  it('passes on the name of the action a step asks about, only a valid one, and whether the chat asks', async () => {
+    const ask = (tool_call_id: string, action_hash: string, agent?: unknown) =>
       JSON.stringify({
         choices: [
           {
-            delta: { x_tool_approval_request: { tool_call_id, name: 'write_file', action_hash } },
+            delta: {
+              x_tool_approval_request: { tool_call_id, name: 'write_file', action_hash, agent },
+            },
             finish_reason: null,
           },
         ],
       });
     fetchMock.mockResolvedValueOnce(
-      makeStreamResponse([ask('call-1', 'a'.repeat(64)), ask('call-2', 'not a hash'), '[DONE]']),
+      makeStreamResponse([
+        ask('call-1', 'a'.repeat(64)),
+        ask('call-2', 'not a hash', { id: 'agent-1', name: 'Notes' }),
+        ask('call-3', 'a'.repeat(64), { id: 7 }),
+        '[DONE]',
+      ]),
     );
     const chunks = await collectChunks(
       streamFreeChat(SAMPLE_MESSAGES, 'token', { model: FREE_TRIAL_MODEL }),
     );
     expect(chunks.filter((chunk) => chunk.type === 'approval-actions')).toEqual([
-      { type: 'approval-actions', actions: [{ toolCallId: 'call-1', actionHash: 'a'.repeat(64) }] },
+      {
+        type: 'approval-actions',
+        actions: [{ toolCallId: 'call-1', actionHash: 'a'.repeat(64), ofChat: true }],
+      },
       { type: 'approval-actions', actions: [{ toolCallId: 'call-2' }] },
+      { type: 'approval-actions', actions: [{ toolCallId: 'call-3', actionHash: 'a'.repeat(64) }] },
     ]);
   });
 

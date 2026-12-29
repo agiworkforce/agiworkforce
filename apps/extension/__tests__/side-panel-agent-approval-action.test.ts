@@ -329,7 +329,10 @@ let clientInstanceId: unknown;
 let sequence = 0;
 
 /** The run asks about these steps of one tool and pauses, as the server sends it. */
-function pauseOn(toolCallIds: string[], actions: Array<Array<[id: string, hash: string]>>): void {
+function pauseOn(
+  toolCallIds: string[],
+  actions: Array<Array<[id: string, hash: string, ofChat?: true]>>,
+): void {
   const run = (state: string) =>
     chunk(clientInstanceId, {
       text: '',
@@ -346,7 +349,11 @@ function pauseOn(toolCallIds: string[], actions: Array<Array<[id: string, hash: 
   for (const named of actions)
     chunk(clientInstanceId, {
       text: '',
-      approvalActions: named.map(([toolCallId, actionHash]) => ({ toolCallId, actionHash })),
+      approvalActions: named.map(([toolCallId, actionHash, ofChat]) => ({
+        toolCallId,
+        actionHash,
+        ofChat,
+      })),
     });
   for (const toolCallId of toolCallIds)
     event({
@@ -395,23 +402,33 @@ describe('an answer to a step an agent asks about', () => {
     clientInstanceId = adoptRequests()[0]!['clientInstanceId'];
   });
 
-  it('takes a yes for the whole chat only for a step that names no action', async () => {
-    pauseOn(['call-chat'], []);
-    await vi.waitFor(() => expect(allowInChat()).toHaveLength(1));
-    allowInChat()[0]!.click();
-    await vi.waitFor(() => expect(sentApprovals()).toHaveLength(1));
+  const resolved = (toolCallId: string) =>
     chunk(clientInstanceId, {
       text: '',
       agentEvent: envelope((sequence += 1), {
         type: 'approval-resolved',
-        approvalId: 'approval-call-chat',
-        toolCallId: 'call-chat',
+        approvalId: `approval-${toolCallId}`,
+        toolCallId,
         decision: 'approved',
       }),
     });
+
+  it('takes a yes for the whole chat for a tool of the chat itself, and answers it again', async () => {
+    pauseOn(['call-chat'], [[['call-chat', HASH, true]]]);
+    await vi.waitFor(() => expect(allowInChat()).toHaveLength(1));
+    allowInChat()[0]!.click();
+    await vi.waitFor(() => expect(sentApprovals()).toHaveLength(1));
+    resolved('call-chat');
+    pauseOn(['call-more'], [[['call-more', NEWER_HASH, true]]]);
+    await vi.waitFor(() => expect(sentApprovals()).toHaveLength(2));
+    expect(sentApprovals()).toEqual([
+      [{ tool_call_id: 'call-chat', decision: 'approved', action_hash: HASH }],
+      [{ tool_call_id: 'call-more', decision: 'approved', action_hash: NEWER_HASH }],
+    ]);
+    resolved('call-more');
   });
 
-  it('names the action of the newest request with an Allow, and nothing with a Deny', async () => {
+  it('takes an Allow of an agent’s step for that step alone, by the newest name it was given', async () => {
     pauseOn(
       ['call-0', 'call-1'],
       [
@@ -424,14 +441,14 @@ describe('an answer to a step an agent asks about', () => {
     );
     await vi.waitFor(() => expect(document.querySelectorAll('.sp-agent-approval')).toHaveLength(2));
     // The same tool was allowed for the chat above: that yes answers neither of these.
-    expect(sentApprovals()).toHaveLength(1);
+    expect(sentApprovals()).toHaveLength(2);
     expect(allowInChat()).toEqual([]);
 
     answerCard(0, true);
     answerCard(1, false);
 
-    await vi.waitFor(() => expect(sentApprovals()).toHaveLength(2));
-    expect(sentApprovals()[1]).toEqual([
+    await vi.waitFor(() => expect(sentApprovals()).toHaveLength(3));
+    expect(sentApprovals()[2]).toEqual([
       { tool_call_id: 'call-0', decision: 'approved', action_hash: NEWER_HASH },
       { tool_call_id: 'call-1', decision: 'rejected' },
     ]);

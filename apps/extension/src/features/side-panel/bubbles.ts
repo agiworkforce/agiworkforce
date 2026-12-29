@@ -118,6 +118,8 @@ export interface BubbleInteractionOptions {
   approvalGuidance?: Readonly<Record<string, string>>;
   onResolveApproval?: (toolCallId: string, decision: ManagedApprovalDecision) => void;
   onApproveForChat?: (toolCallId: string, toolName: string) => void;
+  /** Whether this step may be answered for the whole chat; without it, every step may. */
+  mayAllowForChat?: (toolCallId: string) => boolean;
   onApprovalGuidanceChange?: (toolCallId: string, guidance: string) => void;
   connectorInput?: ConnectorInputBinding;
   planReview?: AgiWorkPlanReviewBinding;
@@ -1100,7 +1102,11 @@ function appendApprovalActions(
     });
     actions.appendChild(approve);
     const onApproveForChat = options.onApproveForChat;
-    if (onApproveForChat && entry.approval.riskLevel !== 'high') {
+    if (
+      onApproveForChat &&
+      entry.approval.riskLevel !== 'high' &&
+      options.mayAllowForChat?.(entry.toolCallId) !== false
+    ) {
       const approveForChat = el(
         'button',
         {
