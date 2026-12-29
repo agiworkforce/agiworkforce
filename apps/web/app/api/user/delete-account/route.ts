@@ -146,6 +146,21 @@ function isPaidSubscription(
   return hasLiveBillingRelationship(subscription.status);
 }
 
+const PAUSED_STATUS = 'paused';
+
+/**
+ * A plan paused at the store gives no access, so it does not read as paid, but the store resumes
+ * charging for it when the pause ends whether or not this account still exists.
+ */
+function pausedStorePlan(subscription: SubscriptionInfo): DeletionPlan | null {
+  if (subscription.status !== PAUSED_STATUS) return null;
+  if (isFreeBillingPlanTier(subscription.plan_tier.trim().toLowerCase())) return null;
+  const source = resolveSubscriptionBillingSource(subscription);
+  return isStoreBillingSource(source)
+    ? { kind: 'store_billed', subscription, store: source }
+    : null;
+}
+
 /**
  * A plan already set to end with nothing left to collect cannot charge again,
  * so deleting gives up only its remaining paid time. Erasure ends it through
@@ -170,6 +185,9 @@ function deletionPlanNotice(plan: DeletionPlan): string {
     case 'renewal_stopped':
       return `Your ${label} plan no longer renews and ends when erasure runs instead of on ${periodEndLabel(plan.subscription)}. Deleting does not refund the unused time, and you will not be charged again. Cancelling the deletion turns renewal back on.`;
     case 'store_billed':
+      if (plan.subscription.status === PAUSED_STATUS) {
+        return `Your ${label} plan is paused at ${STORE_BILLING_NAME[plan.store]}, and deleting your account does not cancel it. ${STORE_BILLING_NAME[plan.store]} charges you again when the pause ends, unless you cancel it there: ${STORE_SUBSCRIPTION_MANAGEMENT_URL[plan.store]}`;
+      }
       return `Your ${label} plan is billed by ${STORE_BILLING_NAME[plan.store]}, and deleting your account does not cancel it. ${STORE_BILLING_NAME[plan.store]} keeps charging you until you cancel it there: ${STORE_SUBSCRIPTION_MANAGEMENT_URL[plan.store]}`;
     case 'granted':
       return `Your ${label} plan was given without a purchase, so it ends when erasure runs and nothing is charged or refunded.`;
@@ -289,6 +307,8 @@ async function admitPlan(
   userId: string,
   subscription: SubscriptionInfo | null,
 ): Promise<PlanAdmission> {
+  const pausedStore = subscription ? pausedStorePlan(subscription) : null;
+  if (pausedStore) return { kind: 'plan', plan: pausedStore };
   if (!isPaidSubscription(subscription)) return { kind: 'none' };
   const plan = planLabel(subscription);
   if (subscriptionAccessRank(subscription.status) !== 2) {
