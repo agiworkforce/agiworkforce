@@ -53,6 +53,47 @@ afterEach(() => {
 });
 
 describe('StepUpDialog', () => {
+  it('asks for the code of an earlier authenticator, says when it is refused and goes on', async () => {
+    const user = userEvent.setup();
+    const onSatisfied = vi.fn();
+    reverification.start.mockResolvedValue({ kind: 'first_factor', password: true });
+    reverification.verifyPassword.mockResolvedValue({ kind: 'complete' });
+    const refusal = (code: string, message: string) =>
+      jsonResponse(403, { error: { code, message } });
+    fetchMock
+      .mockResolvedValueOnce(refusal('STEP_UP_EARLIER_CODE_REQUIRED', 'For other clients.'))
+      .mockResolvedValueOnce(refusal('STEP_UP_EARLIER_CODE_REJECTED', 'That code was wrong.'))
+      .mockResolvedValueOnce(jsonResponse(200, { token: 'grant.signature' }));
+
+    render(
+      <StepUpDialog
+        open
+        action="two_factor.disable"
+        consequence={CONSEQUENCE}
+        level="first_factor"
+        onCancel={vi.fn()}
+        onSatisfied={onSatisfied}
+      />,
+    );
+    await user.type(await screen.findByLabelText('Password'), 'fixture');
+    await user.click(screen.getByRole('button', { name: /^confirm$/i }));
+
+    const label = 'Authenticator code or backup code';
+    await user.type(await screen.findByLabelText(label), '111111');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^confirm$/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('That code was wrong.');
+    expect(onSatisfied).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText(label), 'abcd-2345');
+    await user.click(screen.getByRole('button', { name: /^confirm$/i }));
+    await waitFor(() => expect(onSatisfied).toHaveBeenCalledWith('grant.signature'));
+    expect(JSON.parse(fetchMock.mock.calls[2]![1].body)).toEqual({
+      action: 'two_factor.disable',
+      earlierCode: 'abcd-2345',
+    });
+  });
+
   it('names the consequence and hands the minted proof to the caller', async () => {
     const user = userEvent.setup();
     const onSatisfied = vi.fn();

@@ -68,6 +68,7 @@ type Prompt =
   | { kind: 'email_offer'; emailCode: IdentityEmailCodeFactor; passkey: boolean }
   | { kind: 'email_code'; emailCode: IdentityEmailCodeFactor }
   | { kind: 'passkey' }
+  | { kind: 'earlier_code' }
   | { kind: 'unavailable' }
   | { kind: 'retry' };
 
@@ -164,7 +165,13 @@ export function StepUpDialog({
       show({ kind: 'retry' });
     };
 
-    async function finish(): Promise<void> {
+    const askEarlierCode = (rejected: string | null) => {
+      if (authority && !authority.isCurrent()) return;
+      show({ kind: 'earlier_code' });
+      if (rejected) setError({ text: rejected });
+    };
+
+    async function finish(earlierCode?: string): Promise<void> {
       authority?.assertCurrent();
       const current = latest.current;
       if (current.action === null) {
@@ -172,8 +179,14 @@ export function StepUpDialog({
         return;
       }
       const freshToken = await current.reverification.freshToken();
-      const outcome = await (authority
-        ? requestStepUpGrant(current.action, current.resourceId, freshToken, authority)
+      const outcome = await (authority || earlierCode
+        ? requestStepUpGrant(
+            current.action,
+            current.resourceId,
+            freshToken,
+            authority,
+            ...(earlierCode ? [earlierCode] : []),
+          )
         : requestStepUpGrant(current.action, current.resourceId, freshToken));
       authority?.assertCurrent();
       if (outcome.kind === 'granted') {
@@ -183,6 +196,10 @@ export function StepUpDialog({
       if (outcome.kind === 'verify' && !restartedRef.current) {
         restartedRef.current = true;
         await begin(outcome.level);
+        return;
+      }
+      if (outcome.kind === 'earlier_code') {
+        askEarlierCode(outcome.rejected);
         return;
       }
       giveUp({ text: outcome.message });
@@ -219,13 +236,14 @@ export function StepUpDialog({
         authority?.assertCurrent();
         if (outcome.kind === 'granted') await satisfied(outcome.token);
         else if (outcome.kind === 'verify') await begin(outcome.level);
+        else if (outcome.kind === 'earlier_code') askEarlierCode(outcome.rejected);
         else giveUp({ text: outcome.message });
       } catch (cause) {
         giveUp(latest.current.describe(cause, 'Your identity could not be confirmed. Try again.'));
       }
     }
 
-    return { advance, begin, attemptWithoutPrompt };
+    return { advance, begin, attemptWithoutPrompt, finish };
   }, [authority, show]);
 
   useEffect(() => {
@@ -271,10 +289,12 @@ export function StepUpDialog({
         return run(() => reverification.verifyPassword(value), 'That password was not accepted.');
       case 'email_code':
         return run(() => reverification.verifyEmailCode(entered), 'That code was not accepted.');
+      case 'earlier_code':
+        return run(() => flow.finish(entered), 'That code could not be checked. Try again.');
       default:
         return undefined;
     }
-  }, [prompt, reverification, run, value]);
+  }, [flow, prompt, reverification, run, value]);
 
   const sendEmailCode = useCallback(
     (emailCode: IdentityEmailCodeFactor) =>
@@ -448,6 +468,21 @@ export function StepUpDialog({
     case 'passkey':
       body = <p className="text-sm text-foreground">Use a passkey saved for this account.</p>;
       primary = { label: 'Use passkey', onClick: () => void confirmWithPasskey(), disabled: busy };
+      break;
+    case 'earlier_code':
+      body = (
+        <div className="space-y-3">
+          <p className="text-sm text-foreground">
+            Your authenticator app was set up before our sign-in changed, so we check its code here.
+            If you have neither the app nor a backup code, contact support.
+          </p>
+          {inputField('step-up-earlier-code', 'Authenticator code or backup code', {
+            autoComplete: 'one-time-code',
+            inputMode: 'text',
+          })}
+        </div>
+      );
+      primary = { label: 'Confirm', onClick: () => void submit(), disabled: needsValue };
       break;
     case 'unavailable':
       body = (

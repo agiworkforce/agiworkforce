@@ -333,6 +333,16 @@ describe('TwoFactorEnrollmentPanel owned lifetime (source-authored, unrun fixtur
     expect(await screen.findByText(/Backup codes are set/i)).toBeInTheDocument();
   });
 
+  it('offers only turning off an authenticator from the earlier scheme', async () => {
+    status = { ...statusBody(false, true), earlier_enrollment: true };
+    render(<TwoFactorEnrollmentPanel />);
+
+    expect(await screen.findByRole('button', { name: 'Turn off two-factor' })).toBeEnabled();
+    expect(screen.getByText(/Set up before our sign-in changed/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Set up authenticator app' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Generate new backup codes' })).toBeNull();
+  });
+
   it('admits no request without identity', () => {
     fixture.session = null;
     render(<TwoFactorEnrollmentPanel />);
