@@ -247,7 +247,8 @@ sign-in have not been seen.
    `gmail.googleapis.com` and `gmailmcp.googleapis.com`,
    `drive.googleapis.com` and `drivemcp.googleapis.com`,
    `calendar-json.googleapis.com` and `calendarmcp.googleapis.com`. AGI's own
-   Gmail tools below call the Gmail API directly with the same grant.
+   Gmail tools below call Google's Gmail MCP server; only the bytes of an
+   attachment and the watch behind Gmail triggers come from the Gmail API.
    [Google MCP service setup](https://developers.google.com/workspace/guides/configure-mcp-servers).
 3. In Google Auth Platform, complete Branding, Audience and Data Access. The
    support email must be the logged-in Google account or a Google Group that
@@ -308,13 +309,15 @@ sign-in have not been seen.
   when it was requested keep loading, but no flow requests it and Google's Drive
   server does not list it); Calendar `calendar.readonly`,
   `calendar.calendarlist.readonly` (`list_calendars`), `calendar.events`.
-  AGI adds two Gmail tools beside Google's server, both
-  calling the Gmail API with the same grant: `send_draft` sends a draft the
-  user has seen (`drafts.send`, which needs `gmail.compose`) and
-  `read_attachments` reads a message's attachments as text
-  (`messages.attachments.get`, which needs `gmail.readonly`), and
-  `create_draft_with_attachments` builds a draft with up to five of the
-  account's own files attached (`drafts.create`, which needs `gmail.compose`).
+  AGI adds four Gmail tools beside Google's server, and all of them call that
+  server with the same grant: `send_draft` sends a draft the user has seen and
+  `send_composed_email` sends the mail card the user approved (both
+  `send_message`, which needs `gmail.compose`), `create_draft_with_attachments`
+  builds a draft with up to five of the account's own files attached
+  (`create_draft`), and `read_attachments` reads a message's attachments as text:
+  the server's `get_message` lists them, and their bytes come from the Gmail
+  API's `messages.attachments.get`, because the server returns none
+  (`docs/compliance/connector-oauth-verification.md` N1).
   Their declared metadata in `tool-metadata.ts` makes `read_attachments` a
   read, `create_draft_with_attachments` a write into the user's own mailbox,
   and `send_draft` a non-reversible external send, so it asks under every

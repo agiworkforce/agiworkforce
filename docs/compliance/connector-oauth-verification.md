@@ -4,7 +4,7 @@ Status: Current
 Owner: Legal/compliance
 Last updated: 2026-12-29
 
-On 2026-12-29 N7 was read again. On 2026-12-26 N6 and the Limited Use status line were. The rest was
+On 2026-12-29 N1 and N7 were read again, and one page for N2. On 2026-12-26 N6 and the Limited Use status line were. The rest was
 read on 2026-12-20.
 
 What the founder pastes into Google's and Microsoft's consoles to get the `gmail` and `outlook`
@@ -33,53 +33,51 @@ founder decides it; an item with a date is a vendor obligation that binds from t
 not we submit. Defects are tracked by their `audit/registers/known-flaws.md` id; decisions by the
 founder-action entry named.
 
-### N1. `read_attachments` and Gmail triggers still call the Gmail REST API, not Google's MCP server (2027-02-01; partly closed)
+### N1. Mail is read and sent through Google's Gmail MCP server; five REST calls are left (2027-02-01)
 
-- **Moved to the server (2026-12-20).** Google's hosted Gmail MCP server serves
-  the read and draft tools, and three of our four own Gmail tools now call it too, with no REST
-  fallback: `send_composed_email` (`:419`), `create_draft_with_attachments` (`:516`) and
-  `send_draft` (`:592`) call the server's `get_draft`, `update_draft`, `send_message` and
-  `create_draft` `[code: apps/web/lib/connectors/gmail-actions.ts:70-73,436-472,568-571,600,688-696]`
-  through `callConnectorServerTool`, the dial path every connector tool uses
-  `[code: apps/web/lib/user-connector-tools.ts:1791-1803]`. Google's reference lists the server at
-  `https://gmailmcp.googleapis.com/mcp/v1` with 30 tools, among them those four
-  `[source: https://developers.google.com/workspace/gmail/api/reference/mcp, read 2026-12-20]`.
-- **Seen working (2026-12-20, local web app, self-addressed mail).** A new message from a card; a
-  saved draft updated and sent by its id (draft gone, Cc kept); a draft whose old HTML body was
-  replaced by the card's text (both parts read back); a card that drops the draft's Cc, sent as a
-  new message in the draft's thread with the draft left in Drafts. Not seen live: a draft with
-  attachments (local uploads are off; unit tests cover the call), a draft missing at Send, a reply
-  draft's thread, and `send_draft` called on its own (the same server call ran in the draft checks).
-  The evidence file, `connectors-gmail-server-sends-2026-12-20.json`, is kept outside the
-  repository. The server accepted these calls through the
-  client N2 records as unmarked; why is `[unknown]` (N2).
-- **Still on REST.** `read_attachments` reads the message and then
-  `/messages/{id}/attachments/{id}` at `https://gmail.googleapis.com/gmail/v1/users/me`
-  `[code: apps/web/lib/connectors/gmail-actions.ts:38-43,614-654,705]`: the server's `get_message`
-  returns attachment metadata, not content, and none of its tools returns attachment content (code
-  comment at `:38-41`; the reference page lists no such tool, read 2026-12-20). Gmail triggers also
-  call the REST API (`watch`, `stop`, `history`, `messages`) with no user present
-  `[code: apps/web/lib/triggers/gmail-watch.ts:26,93,200,298,362,418]`; their results start an agent
-  routine, and none of the 30 server tools watches a mailbox or reads its history (reference page,
-  read 2026-12-20). User-initiated Drive import and export call the Drive REST API
-  `[code: apps/web/lib/connectors/google-drive-files.ts:5]`,
-  `[code: apps/web/lib/connectors/google-docs-export.ts:8]`; those are outside this submission and
-  whether Google treats them as agent access is `[unknown]`.
-- **Vendor.** From 2027-02-01, AI agents and similar access tools must reach Workspace data through
-  Workspace MCP servers or the Workspace CLI instead of calling the REST APIs directly
-  `[source: https://workspaceupdates.googleblog.com/2026/11/mcp-servers-cli-standardized-usage-tiers-now-available.html, read 2026-12-07]`.
-  The tiers page states the consequence as external agents calling REST being held to Standard Tier
-  quotas whatever tier is chosen
-  `[source: https://developers.google.com/workspace/guides/quota-usage-tiers, read 2026-12-07]`;
-  the Workspace AI Tools Addendum, clause 1, says an access tool that is or is driven by an AI agent
-  must use a Google MCP and may not be disguised to avoid that
-  `[source: https://workspace.google.com/terms/ai-tools/, last modified 2026-11-24, read 2026-12-07]`.
-  The pages differ on enforcement; the addendum is the stricter reading.
-- **Closes it.** Move `read_attachments` to a server tool if Google adds one that returns
-  attachment content, or drop it, or find another way to read attachments that the addendum
-  permits `[unknown]`; decide what replaces push triggers. Which scope the server's send tool needs
-  was not established `[unknown]`.
-- **Tracked.** `CONNECTOR-GMAIL-DIRECT-REST-01`, open for `read_attachments` and the triggers.
+- **Today (2026-12-29).** Every tool that sends, drafts or reads mail calls Google's hosted Gmail MCP
+  server `[code: apps/web/lib/connectors/gmail-actions.ts, callServer]`, and since 2026-12-29 so do
+  the two places that still read mail over REST: `read_attachments` lists what is attached with the
+  server's `get_message`, and a Gmail trigger reads each new message with it
+  `[code: apps/web/lib/triggers/gmail-watch.ts, readMessage]`.
+- **Left on REST, because the server has no tool for them** (its reference lists 30 tools, page
+  updated 2026-11-26, read 2026-12-29
+  `[source: https://developers.google.com/workspace/gmail/api/reference/mcp]`):
+  - `users.messages.attachments.get`, for the bytes of one attachment. Google sends its MCP callers
+    there: "use the Gmail API users.messages.attachments.get method to get message attachments"
+    `[source: https://developers.google.com/workspace/gmail/release-notes, entry of 2026-12-01, read 2026-12-29]`.
+  - For triggers, the signal that mail arrived and never the mail: `users.getProfile` (whose mailbox
+    this is), `users.watch`, `users.stop` and `users.history.list` (the ids of new messages). No
+    Google page read says these are allowed or refused for an agent.
+- **Vendor, read 2026-12-29.**
+  - Workspace Updates, 2026-11: "AI agents or similar access tools must use Workspace MCP servers or
+    the Workspace CLI to access Workspace data, rather than calling Workspace REST APIs directly.
+    Technical enforcement begins on February 1, 2027."
+    `[source: https://workspaceupdates.googleblog.com/2026/11/mcp-servers-cli-standardized-usage-tiers-now-available.html]`
+  - What enforcement is, on the usage tiers page (updated 2026-12-09): from that date agents "that call
+    Google Workspace REST APIs directly instead of MCP are limited to Standard Tier quotas, regardless
+    of the tier selected" `[source: https://developers.google.com/workspace/guides/quota-usage-tiers]`.
+    No page read says that such a call is refused.
+  - The Workspace AI Tools Addendum (last modified 2026-12-21; the tiers page says it "takes effect"
+    on 2027-02-01), clause 1: "The GWS Access Tool must use a Google MCP where the GWS Access Tool is
+    or is driven by an AI Agent, an AI Harness or an AI model, or systematically retrieves user data
+    for indexing, embedding, or querying by an AI model."
+    `[source: https://workspace.google.com/terms/ai-tools/]`. It names no exception for a method the
+    server lacks, so a strict reader could still object to the five calls above.
+- **Why triggers do not search instead.** `search_threads` counts as ten requests and `get_message` as
+  one, against 5,000 a day for the whole project
+  `[source: https://developers.google.com/workspace/gmail/api/guides/quotas, updated 2026-12-12, read 2026-12-29]`.
+  A search for each notice would let one busy mailbox use up what every other person's chats need.
+- **What was proven.** Tests with made-up server answers in the shape of the reference page. Not run
+  against a real mailbox. Seen working on 2026-12-20 with self-addressed mail: `send_composed_email`
+  (new message, saved draft, changed draft).
+- **If Google refuses the trigger calls,** the trigger shows its owner that Gmail refused to watch the
+  mailbox, and nothing else stops. Leaving `GMAIL_PUBSUB_TOPIC` unset keeps Gmail triggers off.
+- **Tracked.** `CONNECTOR-GMAIL-DIRECT-REST-01`. User-initiated Drive import and export call the Drive
+  REST API `[code: apps/web/lib/connectors/google-drive-files.ts:5]`,
+  `[code: apps/web/lib/connectors/google-docs-export.ts:8]`: a person picks the file and no model is
+  involved. Google says of apps that serve both, "create a separate OAuth client for the AI agent and
+  mark only that client as agentic" (release notes, entry of 2026-10-12).
 
 ### N2. The Google OAuth client in use is not marked as an agent client (before submission)
 
@@ -112,6 +110,14 @@ founder-action entry named.
   The two pages still disagree about existing clients; the console's enabled control agrees with
   the MCP setup page for this client. Why the unmarked client works with the MCP servers today
   (enforcement not yet on, or not applied to this client) is not stated on either page `[unknown]`.
+- **A stricter vendor page, read 2026-12-29.** Gmail release notes, entry of 2026-10-12: "Starting
+  November 11, 2026, Google Workspace MCP servers will reject requests from any app or integration
+  whose OAuth client is not marked as agentic", and clients "not marked as agentic by November 12,
+  2026 will remain non-agentic and can't call Google Workspace MCP servers. To use MCP after this
+  date, you will need to create a new OAuth client marked as agentic and update your app to use it."
+  `[source: https://developers.google.com/workspace/gmail/release-notes]`. Our unmarked client still
+  worked on 2026-12-20, so Google was not refusing it then; it may begin at any time, and then all
+  four Google connectors stop. This page says to make a new client, not to tick the old one.
 - **Not established.** Whether the direct Gmail REST calls in N1 keep working with a token from a
   marked client `[unknown]`; whether ticking the setting changes the consent screen or invalidates
   the existing grants `[unknown]`.
@@ -121,8 +127,8 @@ founder-action entry named.
   including, since 2026-12-20, `send_draft`, `send_composed_email` and
   `create_draft_with_attachments` (N1). A refused call returns an error to the person and nothing
   is sent or read (`[code: apps/web/lib/connectors/gmail-actions.ts:312-334]` for the Gmail send
-  and draft tools). `read_attachments` and the Gmail triggers call the REST API and are not reached
-  by that enforcement.
+  and draft tools). Since 2026-12-29 it also stops `read_attachments` and the Gmail triggers, which
+  read mail through the same server.
 - **Engineering order (an engineering decision of 2026-12-20, not a Google requirement).** The
   live client is not ticked yet. Waiting for N1 to close is not the condition, because the Gmail
   triggers cannot move to Google's server while its live tool list has no watch or history tool
@@ -565,7 +571,7 @@ consenting test account and harmless sample mail. The recording does not wait on
 one, and its remaining part cannot close on our side while Google's Gmail server has no watch or
 history tool. The demo shows the review build as it is. Shots 6 to 8 exercise the three tools that
 now call the Gmail MCP server (N1); shot 5 shows `read_attachments` as the review build has it,
-which today calls the Gmail REST API with the person's grant (N1). With that, wherever the
+which fetches the file from the Gmail REST API with the person's grant (N1). With that, wherever the
 submission's data-use answers or justifications describe how Gmail data is reached, they must say
 that attachment reads (and the Gmail triggers, if they are released by then) call the Gmail API
 directly while everything else goes through Google's Gmail MCP server; the text in this file says
@@ -701,7 +707,7 @@ it describes no acceptance step. Our status against each clause, paraphrased:
 
 | Clause | What it requires                                                                                          | Our status today                                                                                                                                                |
 | ------ | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1      | An access tool that is or is driven by an AI agent uses a Google MCP; no disguising to avoid it           | Not met: N1                                                                                                                                                     |
+| 1      | An access tool that is or is driven by an AI agent uses a Google MCP; no disguising to avoid it           | Met for mail content; five REST calls are left, see N1                                                                                                          |
 | 2(a)   | Store user data only as the API policies allow; process it only for active, user-authorized tasks         | `[unknown]`, not audited; Gmail triggers process new-mail snippets for a routine the user set up                                                                |
 | 2(b)   | Keep Google Technical Information no more than 30 days                                                    | `[unknown]`: N3                                                                                                                                                 |
 | 2(c)   | Process Google Technical Information only for active, user-authorized tasks                               | `[unknown]`: no other use found, not audited                                                                                                                    |
