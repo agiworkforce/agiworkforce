@@ -182,6 +182,22 @@ describe('recovering when the provider still refuses a replayed thinking block',
     expect(chunks.at(-1)).toMatchObject({ type: 'stop', reason: 'end_turn' });
   });
 
+  it('finishes a turn with thinking off after a declined tool left the tool list', async () => {
+    const { sent, chunks } = await send(
+      secondStep({
+        model: ANTHROPIC_BETWEEN_TOOLS_MODEL_ID,
+        thinking: { type: 'disabled' },
+        tools: [{ ...TOOL, name: 'calendar_search' }],
+      }),
+      [refusal(BOUND_TO_ANOTHER_CONVERSATION), okResponse],
+    );
+
+    expect(sent).toHaveLength(2);
+    expect(sent[0]!.body['thinking']).toEqual({ type: 'between_tools' });
+    expect(blockTypes(sent[1]!.body).slice(1)).toEqual([['tool_use'], ['tool_result']]);
+    expect(chunks.some((chunk) => chunk.type === 'error')).toBe(false);
+  });
+
   it('removes a reply that held nothing but thinking, so no empty message is sent', async () => {
     const messages: ProviderMessage[] = [
       { role: 'user', content: 'first' },

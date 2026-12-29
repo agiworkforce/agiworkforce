@@ -105,6 +105,20 @@ export function continuesToolRound(messages: readonly { role: string }[], index:
 }
 
 /**
+ * Adds a call's result directly after the results its step already has. A step
+ * that stopped for an approval or a device can hold pictures its other calls
+ * produced, as a user message after their results, and providers refuse a
+ * thread where such a message separates a call from its result.
+ */
+export function addToolResult<T extends { role: string }>(messages: T[], result: T): void {
+  let at = messages.length;
+  while (at > 0 && messages[at - 1]?.role !== 'tool' && continuesToolRound(messages, at - 1)) {
+    at -= 1;
+  }
+  messages.splice(at, 0, result);
+}
+
+/**
  * Where the current turn starts: just after the person's latest message.
  * Everything up to and including it, earlier turns' tool calls and results
  * among them, is history the turn reads but did not produce.

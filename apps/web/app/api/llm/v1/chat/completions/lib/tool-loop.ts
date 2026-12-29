@@ -467,6 +467,7 @@ import {
   usageRefusalReply,
 } from './turn-refusal-reply';
 import {
+  addToolResult,
   continuesToolRound,
   currentTurnMessages,
   earlierTurnMessages,
@@ -8568,7 +8569,7 @@ export async function* runToolLoop(
             elapsedMs: failedElapsedMs,
           }),
         );
-        messages.push({
+        addToolResult(messages, {
           role: 'tool',
           content: failText,
           tool_call_id: tc.id,
@@ -8701,7 +8702,7 @@ export async function* runToolLoop(
         );
       }
 
-      messages.push({
+      addToolResult(messages, {
         role: 'tool',
         content: policedContent,
         tool_call_id: tc.id,
@@ -9272,7 +9273,7 @@ export async function* runToolLoop(
             elapsedMs: 0,
           }),
         );
-        messages.push({ role: 'tool', content, tool_call_id: call.id });
+        addToolResult(messages, { role: 'tool', content, tool_call_id: call.id });
       }
       for (const p of pending) {
         if (alreadyResolved.has(p.id)) continue;
@@ -9297,7 +9298,7 @@ export async function* runToolLoop(
           yield encoder.encode(
             toolResultEvent(p.id, p.qualifiedName, content, deviceResult.isError, responseModel),
           );
-          messages.push({ role: 'tool', content, tool_call_id: p.id });
+          addToolResult(messages, { role: 'tool', content, tool_call_id: p.id });
           if (deviceResult.image) {
             dropStaleDeviceScreenshots(messages);
             messages.push({
@@ -10735,7 +10736,7 @@ export async function* runToolLoop(
             elapsedMs: 0,
           }),
         );
-        messages.push({
+        addToolResult(messages, {
           role: 'tool',
           content,
           tool_call_id: tc.id,
@@ -10873,7 +10874,7 @@ export async function* runToolLoop(
             yield encoder.encode(
               toolResultEvent(tc.id, tc.qualifiedName, content, true, responseModel),
             );
-            messages.push({ role: 'tool', content, tool_call_id: tc.id });
+            addToolResult(messages, { role: 'tool', content, tool_call_id: tc.id });
           }
         }
 
