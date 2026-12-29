@@ -2765,6 +2765,9 @@ importers:
       '@agiworkforce/cloud-contracts':
         specifier: workspace:*
         version: link:../../contracts/cloud-contracts
+      '@agiworkforce/compliance':
+        specifier: workspace:*
+        version: link:../../contracts/compliance
       '@agiworkforce/design-tokens':
         specifier: workspace:*
         version: link:../design-tokens
