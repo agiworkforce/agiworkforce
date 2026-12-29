@@ -2,10 +2,11 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgiCodeStatus } from '@agiworkforce/local-runtime-contract';
 import { agiCodeEnvironment, agiCodeHome, agiCodeProgram } from '../program';
 import { EXCHANGE_TOKEN_LIFETIME_MS, isReadinessProof, mintExchangeToken } from '../exchangeToken';
+import { portMemory } from '../serverPort';
 import { createAgiCodeServer, type AgiCodeServer } from '../serverProcess';
 
 const FAKE = path.join(__dirname, 'fixtures', 'fake-agi-code-server.mjs');
@@ -16,6 +17,8 @@ let statuses: AgiCodeStatus[];
 let cookies: string;
 let pids: number[];
 let running: AgiCodeServer | null;
+/** How long a request to a server that has gone takes to fail. */
+let failsAfterMs: number;
 
 /** A cookie jar of one, as the view's partition keeps the session for the shell's requests. */
 const fetchWithSession: typeof fetch = async (url, init) => {
@@ -23,8 +26,11 @@ const fetchWithSession: typeof fetch = async (url, init) => {
     ...init,
     headers: {
       ...(init?.headers as Record<string, string>),
-      ...(cookies ? { cookie: cookies } : {}),
+      ...(cookies && init?.credentials !== 'omit' ? { cookie: cookies } : {}),
     },
+  }).catch(async (error: unknown) => {
+    await new Promise((resolve) => setTimeout(resolve, failsAfterMs));
+    throw error;
   });
   const given = response.headers.get('set-cookie');
   if (given) cookies = given.split(';')[0] ?? '';
@@ -40,6 +46,7 @@ function make(mode = '', program: string | null = process.execPath): AgiCodeServ
       FAKE_AGI_CODE_MODE: mode,
       FAKE_AGI_CODE_RECORD: record,
     }),
+    ports: portMemory(() => path.join(home, 'ports.json')),
     spawn: (command, args, options) => {
       const child = spawn(command, args, options);
       if (child.pid !== undefined) pids.push(child.pid);
@@ -75,6 +82,7 @@ beforeEach(() => {
   cookies = '';
   pids = [];
   running = null;
+  failsAfterMs = 0;
 });
 
 afterEach(async () => {
@@ -101,6 +109,31 @@ describe('the AGI Code server this app starts', () => {
     expect(String(boot['desktopExchangeSecret'])).toHaveLength(64);
   });
 
+  it('comes back on the same address, where the page keeps unsent messages and themes', async () => {
+    const first = make();
+    await first.start();
+    const address = first.origin();
+    await first.stop();
+
+    const second = make();
+    await second.start();
+    expect(second.origin()).toBe(address);
+  });
+
+  it('keeps the session to itself until the program that answers has proved whose it is', async () => {
+    const first = make();
+    await first.start();
+    await first.signIn();
+    await first.stop();
+
+    await make().start();
+    const asked = recorded().seen.filter(
+      (entry) => entry['path'] === '/.well-known/t3/desktop-readiness',
+    );
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.every((entry) => entry['signedIn'] === false)).toBe(true);
+  });
+
   it('trades a token that works once', async () => {
     const server = make();
     await server.start();
@@ -111,12 +144,15 @@ describe('the AGI Code server this app starts', () => {
     expect(await server.environmentId()).toBe('env-1');
   });
 
-  it('counts the turns that are running, and says it does not know when it is refused', async () => {
+  it('counts the work that is running, and says it does not know when the server does not say', async () => {
     const server = make();
     await server.start();
-    expect(await server.runningTurns()).toBeNull();
-    await server.signIn();
     expect(await server.runningTurns()).toBe(1);
+    await server.stop();
+
+    const deaf = make('deaf');
+    await deaf.start();
+    expect(await deaf.runningTurns()).toBeNull();
   });
 
   it('sends nothing to a program that cannot prove it is the one it started', async () => {
@@ -182,6 +218,59 @@ describe('the AGI Code server this app starts', () => {
     expect(recorded().seen).toContainEqual({ stopped: true });
     expect(pids.every((pid) => !isAlive(pid))).toBe(true);
     expect(server.status()).toBe('stopped');
+  });
+
+  it.each(['stop', 'halt'] as const)(
+    'stops the running work before it ends the server (%s), and signs in again for it',
+    async (way) => {
+      const server = make();
+      await server.start();
+      await server[way]();
+
+      const ending = recorded().seen.filter((entry) => 'stopWork' in entry || 'stopped' in entry);
+      expect(ending).toEqual([
+        { stopWork: 401 },
+        { stopWork: 200 },
+        ...ending.slice(2).map(() => ({ stopped: true })),
+      ]);
+      expect(ending.length).toBeGreaterThan(2);
+    },
+  );
+
+  it('ends a server that cannot stop its work, and says so in the details', async () => {
+    const server = make('deaf');
+    await server.start();
+    await server.halt();
+
+    expect(server.details()).toContain('The running work was not stopped (HTTP 500).');
+    expect(recorded().seen).toContainEqual({ stopped: true });
+  });
+
+  it('starts nothing again when the server ends by itself while a person stops it', async () => {
+    const server = make('crashes at stop');
+    await server.start();
+    failsAfterMs = 500;
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 120_000);
+    try {
+      cookies = 'agi_code_session=yes';
+      await server.halt();
+    } finally {
+      clock.mockRestore();
+    }
+
+    expect(server.failure()).toBe('stopped');
+    expect(pids).toHaveLength(1);
+  });
+
+  it('ends a start that had no program yet when a person stops it', async () => {
+    const server = make();
+    const starting = server.start();
+    await server.stop();
+    await starting;
+
+    expect(server.status()).toBe('stopped');
+    expect(pids.every((pid) => !isAlive(pid))).toBe(true);
   });
 
   it('ends a server that does not stop when asked', async () => {
