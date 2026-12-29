@@ -697,8 +697,9 @@ async function queryOne(
 
 /**
  * A ledger answer that is neither a hold nor a limit. Before migration 0518 a
- * settlement that caught a deadlock or timeout answers 'unavailable' with the SQLSTATE as its error
- * code, and nothing reaches the database log, so this line is the only record.
+ * settlement that caught a deadlock or timeout answers 'unavailable' with the
+ * SQLSTATE as its error code, and nothing reaches the database log, so this
+ * line is the only record.
  */
 function logUnbookedHold(
   operation: 'reservation' | 'provider_step',
