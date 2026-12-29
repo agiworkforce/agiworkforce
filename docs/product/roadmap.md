@@ -97,9 +97,9 @@ here in the same change that sets its row to Done.
 These change where the product runs and who can read its source, not what a user can do.
 
 - The full stack runs on a Mac Studio, on our own machines and free plans, by 2027-01-01
-  (D-2026-12-25-01 and -02). Decided. In progress: the containers, the setup and the way back are written
-  and were proven on Linux only, the backup and the recovery with stand-ins for Docker
-  (`SELFHOST-BACKUP-UNPROVEN-IN-DOCKER-01`). It was rehearsed on the Mac Studio on 2026-12-29 with made-up data, and production is still on Vercel
+  (D-2026-12-25-01 and -02). Decided. In progress: the containers, the setup and the way back are written,
+  were proven on Linux and were rehearsed on the Mac Studio on 2026-12-29 with made-up data; R2 and Neon
+  themselves are still to come (`SELFHOST-BACKUP-UNPROVEN-IN-DOCKER-01`). Production is still on Vercel
   and Neon (`docs/MAC_STUDIO_SETUP.md`, `docs/work/mac-studio-first-run.md`).
 - The source repository becomes private once its checks run on our own machines (D-2026-12-24-08, same
   date in D-2026-12-25-02). Decided. Planned: the repository is public, and the runner and download
