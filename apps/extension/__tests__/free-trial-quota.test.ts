@@ -11,7 +11,11 @@
  * @vitest-environment jsdom
  */
 
-import { listCanonicalModels, thinkingOnByDefault } from '@agiworkforce/types';
+import {
+  getDefaultAutoRoutingProfile,
+  listCanonicalModels,
+  thinkingOnByDefault,
+} from '@agiworkforce/types';
 import { SURFACE_REQUEST_HEADER } from '@agiworkforce/cloud-contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import catalog from '../_locales/en/messages.json';
@@ -666,6 +670,17 @@ describe('streamFreeChat, network failure', () => {
     fetchMock.mockRejectedValueOnce(Object.assign(new Error('AbortError'), { name: 'AbortError' }));
     const chunks = await collectChunks(streamFreeChat(SAMPLE_MESSAGES, 'token'));
     expect(chunks[0]).toMatchObject({ type: 'error', code: 'server_error' });
+  });
+});
+
+describe('streamFreeChat, the model it asks for', () => {
+  it('asks for Auto when no model is given, so the server may answer with another one', async () => {
+    fetchMock.mockResolvedValueOnce(makeErrorResponse(500, 'down'));
+    await collectChunks(streamFreeChat(SAMPLE_MESSAGES, 'token'));
+    const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(options.body as string)).toMatchObject({
+      model: getDefaultAutoRoutingProfile().id,
+    });
   });
 });
 

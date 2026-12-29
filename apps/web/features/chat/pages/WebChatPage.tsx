@@ -246,7 +246,7 @@ import {
 } from '@/lib/temporary-chat-policy';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
-import { getBestAutoModeForTier } from '@shared/config/llm';
+import { getAutoAnswerModelForTier, getBestAutoModeForTier } from '@shared/config/llm';
 import { FREE_TRIAL_MODELS } from '@/lib/free-trial-config';
 import {
   canAccessAutoRoutingProfileForTier,
@@ -9501,7 +9501,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             : (pendingProviderNotice?.notice ?? null)
         }
         alternativeName={
-          availableModels.find((model) => model.id === getBestAutoModeForTier(subscriptionTier))
+          availableModels.find((model) => model.id === getAutoAnswerModelForTier(subscriptionTier))
             ?.name
         }
         onAccept={handleAcceptProviderNotice}

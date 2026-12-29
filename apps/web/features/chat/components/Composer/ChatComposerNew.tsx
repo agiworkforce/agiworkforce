@@ -196,7 +196,7 @@ import { conversationContinues } from '@shared/stores/conversation-continuity';
 import { useModelStore } from '@shared/stores/model-store';
 import {
   getAllowedAutoModesForTier,
-  getBestAutoModeForTier,
+  getAutoAnswerModelForTier,
   getModelMetadata,
   getSelectableModels,
   isModelAllowedForTier,
@@ -5675,7 +5675,8 @@ const ChatComposerNewComponent = ({
       freeModelTurnNotes({
         modelId: mediaModeActive ? null : composerSelectedModelId,
         handoffReason,
-        autoModelName: getModelMetadata(getBestAutoModeForTier(subscriptionTier))?.name ?? 'Auto',
+        autoModelName:
+          getModelMetadata(getAutoAnswerModelForTier(subscriptionTier))?.name ?? 'Auto',
         inProject: Boolean(turnProjectId),
         earlierAttachments,
         connectorsOn: connectedConnectorOptions.some(
