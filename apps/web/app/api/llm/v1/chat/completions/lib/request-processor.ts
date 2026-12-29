@@ -8,6 +8,7 @@ import {
   type ContextPolicySnapshot,
 } from '@/lib/services/context-policy-snapshot';
 import { withoutToolSchemaState, type ToolSchemaState } from './tool-schema-state';
+import { autoNeedsProprietaryShare, describeAutoRefusal } from './auto-refusal';
 import { hasUntrustedContext, type TurnTrustSnapshot } from './turn-trust-context';
 import { conversationHoldsOutsideContent } from './stored-outside-content';
 import { stripReservedCallerTools } from './caller-tool-reservation';
@@ -544,6 +545,7 @@ import {
   parseManagedUsageIdempotencyKey,
   PROJECT_SPEND_HELD_CODE,
   isProprietaryShareSpent,
+  readProprietaryShareResetAt,
   repeatedRequestRefusal,
   reserveManagedUsageRequest,
   modelExceedsRemainingUsageRefusal,
@@ -4161,6 +4163,7 @@ function modelRoutePausedResponse(requestedModel: string): NextResponse {
 function modelRouteUnavailableResponse(
   providerPinned: boolean,
   requestedModel: string,
+  autoReason: string | null,
 ): NextResponse {
   return NextResponse.json(
     {
@@ -4168,7 +4171,7 @@ function modelRouteUnavailableResponse(
         message: providerPinned
           ? 'Your selected API provider is unavailable for this model. Choose another provider or clear the provider pin, then try again.'
           : isAutoModeModelId(requestedModel)
-            ? AUTO_ROUTE_UNAVAILABLE_MESSAGE
+            ? (autoReason ?? AUTO_ROUTE_UNAVAILABLE_MESSAGE)
             : EXPLICIT_ROUTE_UNAVAILABLE_MESSAGE,
         type: 'invalid_request_error',
         code: 'model_route_unavailable',
@@ -6844,11 +6847,25 @@ async function processAdmittedRequest(
     if (!ownership.selectedRouteId && stoppedByOperatorSwitch(baseRoutingRequest)) {
       return { ok: false, response: modelRoutePausedResponse(chatRequest.model) };
     }
+    const autoReason =
+      selectionIsNamed || ownership.selectedRouteId
+        ? null
+        : describeAutoRefusal(
+            baseRoutingRequest,
+            autoNeedsProprietaryShare(baseRoutingRequest)
+              ? await readProprietaryShareResetAt({
+                  db: (await scopedDbPromise).db,
+                  userId,
+                  planTier: subscription.plan_tier,
+                })
+              : null,
+          );
     return {
       ok: false,
       response: modelRouteUnavailableResponse(
         Boolean(ownership.selectedRouteId),
         chatRequest.model,
+        autoReason,
       ),
     };
   }
