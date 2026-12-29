@@ -17,16 +17,16 @@ says whether it is true "today" or "after the move".
 
 ## What recovery covers
 
-| Asset                            | Mechanism                                                                                           | Evidence in this repository                                                                                                  |
-| -------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Primary database, today          | Neon's point-in-time recovery, inside the project's history window. Nothing is kept beneath it      | `docs/runbooks/database-backup-restore.md`, `scripts/db-restore-drill.mjs`                                                   |
-| Primary database, after the move | An encrypted copy each night in Cloudflare R2, restored and compared before it is sent              | `docs/runbooks/database-backup-restore.md`, `infrastructure/self-host/host.sh`, `infrastructure/self-host/recovery.test.mjs` |
-| Database, other hosts            | `pg_dump` and `pg_restore` move it to any PostgreSQL; the nightly copy restores on another machine  | `infrastructure/self-host/db.test.mjs`, `scripts/db-restore-drill-logical.mjs`                                               |
-| Object storage                   | Daily replication until launch (hourly after), 200 objects per run, off until configured            | `apps/web/app/api/cron/replicate-object-backups/route.ts`, `apps/web/lib/server/object-backup.ts`                            |
-| Encryption keys                  | Key ring resolution at the restored point in time                                                   | Section 3 of `docs/security/security.md`                                                                                     |
-| Serving, today                   | One Vercel deployment; an earlier one can be put back. A declared degraded mode for each capability | `scripts/release/rollback.mjs`, `apps/web/lib/server/slo/degradation.ts`, rendered on /status                                |
-| Serving, after the move          | One Mac Studio with the last three versions kept, and the same degraded modes                       | `infrastructure/self-host/host.sh`                                                                                           |
-| Incident handling                | Written process, severity ladder and notification duty                                              | `docs/runbooks/incident-response.md`, the incident section of /status                                                        |
+| Asset                            | Mechanism                                                                                             | Evidence in this repository                                                                                                  |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Primary database, today          | Neon's point-in-time recovery, inside the project's history window. Nothing is kept beneath it        | `docs/runbooks/database-backup-restore.md`, `scripts/db-restore-drill.mjs`                                                   |
+| Primary database, after the move | An encrypted copy each night in Cloudflare R2, restored and compared before it is sent                | `docs/runbooks/database-backup-restore.md`, `infrastructure/self-host/host.sh`, `infrastructure/self-host/recovery.test.mjs` |
+| Database, other hosts            | `pg_dump` and `pg_restore` move it to any PostgreSQL; the nightly copy restores on another machine    | `infrastructure/self-host/db.test.mjs`, `scripts/db-restore-drill-logical.mjs`                                               |
+| Object storage                   | Daily replication until launch (hourly after) from a queue of every stored file, off until configured | `apps/web/app/api/cron/replicate-object-backups/route.ts`, `apps/web/lib/server/object-backup.ts`                            |
+| Encryption keys                  | Key ring resolution at the restored point in time                                                     | Section 3 of `docs/security/security.md`                                                                                     |
+| Serving, today                   | One Vercel deployment; an earlier one can be put back. A declared degraded mode for each capability   | `scripts/release/rollback.mjs`, `apps/web/lib/server/slo/degradation.ts`, rendered on /status                                |
+| Serving, after the move          | One Mac Studio with the last three versions kept, and the same degraded modes                         | `infrastructure/self-host/host.sh`                                                                                           |
+| Incident handling                | Written process, severity ladder and notification duty                                                | `docs/runbooks/incident-response.md`, the incident section of /status                                                        |
 
 ## Recovery point and recovery time
 
@@ -51,10 +51,18 @@ provisioned. The route runs daily at 07:10 UTC (`vercel.json`; hourly after laun
 unset the run copies nothing, answers HTTP 503 with the missing names and
 logs an error, so the scheduled job fails where somebody can see it. Do not read the cadence below as a recovery point until
 `objectBackupReadiness` reports ready in the deployment. Once it is configured,
-the bound is that cadence, carrying at most 200 new objects and 200 reconciled
-deletions per run, so a burst larger than that trails by more than one run. The first run looks back only
-48 hours, so files stored before that get no copy, and the scan can pass over others for good
-(`WEB-OBJECT-BACKUP-SCAN-SKIPS-OBJECTS-01`). Configuring the bucket alone does not protect the files that exist.
+the bound is that cadence, as long as one run can copy what waits: it copies for up to 200 seconds and
+leaves the rest for the next one.
+
+- Every stored file enters a queue in the transaction that stores it (migration 0512), and files from
+  before the queue enter it page by page. The queue fills while no bucket is configured too, so the first
+  runs after you configure one copy everything that exists.
+- The run answers `unreplicated`, the files that still have no copy, and `backfillFinished`, which is
+  false while older files are still being queued. Both have to be read before you call the backup complete.
+- A file that failed is tried again after every file that has not failed yet. A chat file above the inline
+  limit and any other file above 256 MiB get no copy, and stay counted (`WEB-LARGE-FILE-NO-BACKUP-REPLICA-01`).
+- A file that is deleted for good takes its copy along in the same purge. A copy that could not be
+  deleted then is the first one the next run tries again.
 
 **Recovery time.** Not measured in either home. The drills show that a restore works; none timed a full
 production recovery, and no restore of production data has been done, so any figure would be a guess and none is
@@ -163,13 +171,13 @@ vendor's outage, step by step, is `docs/runbooks/provider-outage.md`.
 These are the founder's to state. The table below is what the code can support,
 so a published number can be chosen against it rather than invented.
 
-| Asset        | Founder's target | What the code supports today                                                                                                                                                                                                                                                                                      |
-| ------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Database RPO | not stated       | Today: to the second, inside Neon's history window (last read as six hours). After the move: up to one day, one copy each night                                                                                                                                                                                   |
-| Database RTO | not stated       | Unmeasured. No restore of production data has been timed                                                                                                                                                                                                                                                          |
-| Object RPO   | not stated       | None: no copy exists until the backup bucket is configured. Then up to one day, because the job runs daily until launch and hourly after, longer for a burst above 200 new objects or 200 deletions in a run, and none for files older than 48 hours at the first run (`WEB-OBJECT-BACKUP-SCAN-SKIPS-OBJECTS-01`) |
-| Object RTO   | not stated       | Unmeasured. No replica exists yet, and no drill reads from one                                                                                                                                                                                                                                                    |
-| Serving RTO  | not stated       | Unmeasured on Vercel. After the move about a minute for an earlier version; after a power cut, until the Mac's password is typed                                                                                                                                                                                  |
+| Asset        | Founder's target | What the code supports today                                                                                                                                                                                                                                          |
+| ------------ | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database RPO | not stated       | Today: to the second, inside Neon's history window (last read as six hours). After the move: up to one day, one copy each night                                                                                                                                       |
+| Database RTO | not stated       | Unmeasured. No restore of production data has been timed                                                                                                                                                                                                              |
+| Object RPO   | not stated       | None: no copy exists until the backup bucket is configured. Then up to one day, because the job runs daily until launch and hourly after, longer while more waits than one run can copy in 200 seconds. The run's `unreplicated` says how many files have no copy yet |
+| Object RTO   | not stated       | Unmeasured. No replica exists yet, and no drill reads from one                                                                                                                                                                                                        |
+| Serving RTO  | not stated       | Unmeasured on Vercel. After the move about a minute for an earlier version; after a power cut, until the Mac's password is typed                                                                                                                                      |
 
 ## Backup behaviour by synced object
 

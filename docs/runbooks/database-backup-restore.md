@@ -169,14 +169,46 @@ not part of the restore, so it still names every subject erased up to its last
 write, the ones after the recovery point included.
 
 **The list has to exist before the restore.** The purge writes it from the tombstones
-of the database it runs against. If the bucket was never configured, or the object is
-gone, set the bucket up and call the purge once on production while production still
-holds its present state, then check that `erasure-ledger/tombstones.ndjson` is there.
-The purge writes no object when `erasure_tombstones` is empty; then nobody has to be
-deleted again.
-If you skip this, the first purge against the restored branch writes a new list from
-the restored, older tombstones, re-arms nothing and looks clean, although the accounts
-deleted since the recovery point are back.
+of the database it runs against. If the bucket was never configured, set it up and call
+the purge once on production while production still holds its present state, then check
+that `erasure-ledger/tombstones.ndjson` is there. The purge writes no object when
+`erasure_tombstones` is empty; then nobody has to be deleted again.
+
+### When the list is lost
+
+The purge refuses to write a new list when one was written before: it answers HTTP 500
+with `erasureListMissing: true` and logs `ErasureLedgerMissingError`. It knows from
+`erasure_ledger_replays`, which gets a row with the first list. New erasures go on
+meanwhile; only the list and the replay wait. First find out whether this database was
+restored since the list was last there.
+
+- **It was not restored.** The database still knows every erased account. Upload an empty
+  object to `erasure-ledger/tombstones.ndjson` in the backup bucket and call the purge: it
+  writes the full list again, and `erasureLedger.ledgerEntries` equals the number of rows in
+  `erasure_tombstones`.
+- **It was restored, or you are not sure.** Do not upload an empty object: the accounts erased
+  since the recovery point would stay back, and the run would look clean. Put the list back: an
+  earlier version of the object if the bucket keeps versions, or a new one from the database the
+  restore replaced. On the machine, reach that one with `live.sh open-database` and then
+  `\connect <the name recover printed>`; on Neon it is the branch that kept the state from
+  before the restore. One line for each account, saved as it is printed (`psql -At`):
+
+  ```sql
+  select json_build_object('userId', user_id, 'openedAt', last_swept_at, 'erasedAt', erased_at)
+    from erasure_tombstones order by user_id;
+  ```
+
+  Then go on with the replay below. If the replaced database is gone too, keep people out and
+  ask the founder. This shows how many accounts a list held when it was last recorded:
+
+  ```sql
+  select created_at, ledger_entries from erasure_ledger_replays order by created_at desc;
+  ```
+
+One case it cannot see: a database restored to a time before the first list holds no such
+row, so the purge takes the missing list for a first one, writes it from the older
+tombstones, re-arms nothing and looks clean. Check that the object is there before the
+first purge against a restored database.
 
 Nothing has to be written to run the replay: `/api/cron/purge-deleted-accounts`
 runs it on every call, through `syncErasureLedger`
@@ -215,13 +247,12 @@ as 0.** That is the condition `isSafeToPromote` states: no subject re-armed and
 no erasure still open. Two more things have to be true before you believe that
 answer:
 
-- `failed` is 0 and the log holds no `ErasureLedgerUnavailableError`. That error
+- `failed` is 0, `erasureListMissing` is false and the log holds no `ErasureLedgerUnavailableError`. That error
   means the object backup is not configured on that deployment, so nothing was
   compared.
 - `erasureLedger.ledgerEntries` is at least the number of tombstones production held
-  before the restore. The purge treats a missing list as an empty one
-  (`syncErasureLedger`), so a low number means it compared against nothing. Only
-  `readErasureLedger` refuses a missing list.
+  before the restore. A lower number means that the list was made again from the restored
+  database, and it compared against nothing ("When the list is lost" above).
 
 ## Promotion or rollback decision
 
@@ -607,8 +638,8 @@ a bucket-level mistake or a region incident took them with it.
 
 `apps/web/lib/server/object-backup.ts` resolves a **second, independent**
 object store from its own variables and `apps/web/app/api/cron/replicate-object-backups/route.ts`
-copies newly stored objects into it on its schedule (daily until launch, hourly after), resuming from a cursor and skipping
-anything the backup already holds at the same size.
+copies every stored file into it on its schedule (daily until launch, hourly after) from the queue `object_backup_queue`, for up to
+200 seconds a run, and skips anything the backup already holds at the same size.
 
 | Variable                               | Meaning                                      |
 | -------------------------------------- | -------------------------------------------- |
@@ -624,28 +655,31 @@ backup counts as unconfigured. `AGI_STORAGE_BACKUP_FORCE_PATH_STYLE` is also rea
 **Cross-region is a configuration fact, not a claim.** The replication report
 carries `crossRegion`, which is true only when the backup endpoint or region
 differs from the primary's; a second bucket behind the same endpoint is a copy,
-not a disaster-recovery copy. **It does not copy what is already there:** the first run
-looks back 48 hours, and nothing fills in older files
-(`WEB-OBJECT-BACKUP-SCAN-SKIPS-OBJECTS-01`). With no backup configured the route writes nothing, logs
+not a disaster-recovery copy. **It copies what is already there too:** the queue
+holds every file stored since migration 0512, configured or not, and each run adds up to 5,000 older
+ones of each kind until `backfillFinished` is true. With no backup configured the route writes nothing, logs
 an error and answers HTTP 503 with the names of the missing settings, so the scheduled
 job shows as failed.
 
 One property this does **not** give you, and the reason it is open below:
 object versioning is a bucket setting on the storage provider, not something
-the application can set per write. Deletions do reach the backup, by
-reconciliation rather than by a delete notification; the "Deletes ARE
+the application can set per write. Deletions do reach the backup, in
+the purge that deletes the file; the "Deletes ARE
 replicated" note below says how, and the erasure replay above says what a
 restore does to it.
 
 ## Replication scope
 
-- Deletes ARE replicated. `object_backup_replicas` records every key the sweep
-  copied, and each run asks the primary about the oldest-verified tracked keys
-  and deletes the backup copy of any key that neither the primary nor a row
-  of the two tables below still has, unless a legal hold still keeps the object of a removed project source, which covers media purge, retention sweeps and erasure alike without relying on a
-  delete notification no path guarantees. `apps/web/lib/server/account-erasure.ts`
-  additionally deletes the backup copies of the objects it erased and drops
-  their ledger rows, so a GDPR erasure does not wait a round of the sweep.
+- Deletes ARE replicated, in the purge that deletes the file: `deleteStoredMedia`
+  (`apps/web/lib/server/media-storage.ts`) and the two purges of project files delete
+  the copy after the object, through `apps/web/lib/server/object-backup-erasure.ts`. A copy the
+  backup store would not delete is put at the head of the next sweep, and an account or workspace
+  erasure stays open until its copies are gone.
+- The sweep is the net under that. `object_backup_replicas` records every key that was copied, and
+  the rest of each backup run asks the primary about the tracked keys, each about once a
+  day, until its time is used. It deletes the copy of any key that neither the primary nor
+  a row of the two tables below still has, unless a legal hold still keeps the object of a removed
+  project source.
 - A loss is NOT replicated. When the primary has no object for a file the
   product still lists, the copy stays, the run answers HTTP 500 with
   `missingPrimary`, and the log names the key. To repair it, copy that key from
