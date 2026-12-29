@@ -89,16 +89,6 @@ describe('several watches and the one name listener Chrome allows', () => {
     expect(other).not.toHaveBeenCalled();
   });
 
-  it('leaves the person’s own downloads alone once the watch has ended', async () => {
-    const { fake, ask, watch } = setup();
-    watch();
-    await pass(10_000);
-    fake.start({ ...REPORT, url: 'https://mine.example/mine.pdf', name: 'mine.pdf' });
-    await pass(1);
-    expect(ask).not.toHaveBeenCalled();
-    expect(fake.saved()).toEqual(['mine.pdf']);
-  });
-
   it('does not ask about a download AGI itself starts', async () => {
     const { fake, ask, watch } = setup();
     watch();
@@ -106,6 +96,81 @@ describe('several watches and the one name listener Chrome allows', () => {
     await pass(1);
     expect(ask).not.toHaveBeenCalled();
     expect(fake.saved()).toEqual(['report.csv']);
+  });
+});
+
+describe('a download of the person’s own while a step is watched', () => {
+  const MINE: FakeStart = {
+    url: 'https://files.bank.example/statement.pdf',
+    name: 'statement.pdf',
+    referrer: 'https://bank.example/me#top',
+  };
+  const pages = (others: string[], task: string[] = [PAGE]) => ({
+    openPages: async () => ({ task, others }),
+  });
+
+  it.each<[string, Partial<FakeStart>, string[]]>([
+    ['the page it came from', {}, ['https://bank.example/me']],
+    ['only the site, for a file from another site', { referrer: 'https://bank.example/' }, []],
+    ['a program', { name: 'setup.exe' }, []],
+    ['a page on the task’s site', { referrer: 'https://reports.example.com/mine' }, []],
+  ])('is saved as it is when Chrome names %s', async (_what, more, others) => {
+    const takeAskedFor = vi.fn(() => true);
+    const { fake, ask, outcome, seen, watch } = setup(
+      {
+        takeAskedFor,
+        ...pages([...others, 'https://bank.example/me', 'https://reports.example.com/mine']),
+      },
+      'unanswered',
+    );
+    watch();
+    const id = fake.start({ ...MINE, ...more });
+    await pass(1);
+    expect(fake.saved()).toEqual([more.name ?? 'statement.pdf']);
+    expect(fake.item(id).paused).toBe(false);
+    await pass(20_000);
+    for (const told of [takeAskedFor, ask, outcome]) expect(told).not.toHaveBeenCalled();
+    expect(seen).toEqual([]);
+  });
+
+  it.each<[string, Partial<FakeStart>]>([
+    ['Chrome names no page', { referrer: '' }],
+    ['the page is open in the task too', { referrer: PAGE }],
+    ['the site alone is named and the task is on it', { referrer: 'https://reports.example.com/' }],
+    ['no open page matches', { referrer: 'https://gone.example/' }],
+  ])('counts as the task’s when %s', async (_what, more) => {
+    const { fake, ask, watch } = setup(pages(['https://bank.example/me', PAGE]));
+    watch();
+    fake.start({ ...MINE, ...more });
+    await pass(20_000);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(fake.saved()).toEqual([]);
+  });
+
+  it('counts as a task’s when the page is in a tab of any task being watched', async () => {
+    const { fake, ask, watch } = setup();
+    watch(pages(['https://other.example/'], [PAGE, 'https://bank.example/me']));
+    watch({
+      ownerPageUrls: async () => ['https://other.example/'],
+      ...pages([PAGE, MINE.referrer!]),
+    });
+    fake.start(MINE);
+    await pass(1);
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it('is still stopped when its site is blocked', async () => {
+    const stopped = vi.fn();
+    const { fake, watch } = setup({
+      ...pages(['https://bank.example/me']),
+      allowed: async (url) => !url.includes('files.bank.example'),
+      onForeignStopped: stopped,
+    });
+    watch();
+    fake.start(MINE);
+    await pass(1_000);
+    expect(fake.saved()).toEqual([]);
+    expect(stopped).toHaveBeenCalledTimes(1);
   });
 });
 

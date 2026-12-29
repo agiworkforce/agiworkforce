@@ -37,8 +37,13 @@ export interface DownloadHolder {
   readonly own?: string;
   /** Whether a page of this holder's task started the download. */
   owns(item: chrome.downloads.DownloadItem): Promise<boolean>;
-  take(item: chrome.downloads.DownloadItem, owned: boolean): void;
+  /** Whether a page the person has open outside this holder's task started it; without it, never. */
+  outside?(item: chrome.downloads.DownloadItem): Promise<boolean>;
+  take(item: chrome.downloads.DownloadItem, starter: DownloadStarter): void;
 }
+
+/** `task`: a page of the task. `person`: a page open outside every task. `unknown`: nothing says. */
+export type DownloadStarter = 'task' | 'person' | 'unknown';
 
 interface HeldName {
   name?: string;
@@ -174,15 +179,22 @@ export class DownloadHold {
     );
     if (candidates.length === 0) return;
     if (this.listening) this.held.set(item.id, { onNamed: [] });
-    let chosen = candidates[candidates.length - 1]!;
-    let owned = false;
-    for (const holder of [...candidates].reverse()) {
-      if (!(await holder.owns(item).catch(() => false))) continue;
-      chosen = holder;
-      owned = true;
-      break;
-    }
-    chosen.take(item, owned);
+    const newest = candidates[candidates.length - 1]!;
+    if (candidates.every((holder) => holder.outside) && (await this.fromOutside(item, candidates)))
+      return newest.take(item, 'person');
+    for (const holder of [...candidates].reverse())
+      if (await holder.owns(item).catch(() => false)) return holder.take(item, 'task');
+    newest.take(item, 'unknown');
+  }
+
+  /** Only when it is outside every task being watched: a page of any of them makes it a task's. */
+  private async fromOutside(
+    item: chrome.downloads.DownloadItem,
+    holders: readonly DownloadHolder[],
+  ): Promise<boolean> {
+    for (const holder of holders)
+      if (!(await holder.outside?.(item).catch(() => false))) return false;
+    return true;
   }
 
   private stopListening(): void {

@@ -32,6 +32,11 @@ type Listener<Args extends unknown[]> = (...args: Args) => void;
 export interface ClickDownloadWatchOptions {
   /** Pages the task's tab is or was on; only a download one of them referred is judged. */
   ownerPageUrls: () => Promise<ReadonlyArray<string | null | undefined>>;
+  /**
+   * The pages open now, in the task's tabs and in every other one. A download that a page outside the
+   * task started is the person's own: only a block applies to it.
+   */
+  openPages?: () => Promise<OpenPages>;
   /** Whether the site policy lets the assistant download from this address (a download the task caused). */
   allowed?: (url: string) => Promise<boolean>;
   /** Told when a download was stopped because the site it came from is blocked. */
@@ -62,6 +67,11 @@ export interface ClickDownloadWatchOptions {
   onSeen?: (id: number) => void;
   /** How the page asked for this address, when that was seen: only a GET can be fetched again. */
   requestMethod?: (url: string) => string | undefined;
+}
+
+export interface OpenPages {
+  readonly task: readonly string[];
+  readonly others: readonly string[];
 }
 
 /** A download AGI starts again after a yes that came too late for the first one. */
@@ -148,16 +158,47 @@ function startedByOwnerPage(
   });
 }
 
+function pageOf(address: string | null | undefined): string | null {
+  if (!address) return null;
+  try {
+    const page = new URL(address);
+    page.hash = '';
+    return page.href;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether a page the person has open outside the task referred the download. On a site the task is on
+ * as well only the very page counts, and a site gives no more than its own name to another one: such a
+ * download stays the task's.
+ */
+function startedOutside(
+  item: chrome.downloads.DownloadItem,
+  taskPages: ReadonlyArray<string | null | undefined>,
+  others: readonly string[],
+): boolean {
+  const page = pageOf(item.referrer);
+  const site = originOf(item.referrer);
+  if (!page || !site || taskPages.some((address) => pageOf(address) === page)) return false;
+  const taskIsThere = taskPages.some((address) => originOf(address) === site);
+  // A referrer of `https://site/` can be that page or what is left of any page of the site.
+  if (taskIsThere && page === `${site}/`) return false;
+  return others.some((address) =>
+    taskIsThere ? pageOf(address) === page : originOf(address) === site,
+  );
+}
+
 /**
  * A click can start a download no one named: a link whose response carries a
  * file, a button that posts a form. For a short while after such an action, a
  * download created in that window is held to the same download rule that
  * download_file obeys, by every address it touches, and one the rule refuses
- * is cancelled. Chrome does not say which tab began a download, so a download
- * the task's page referred is judged by that page and by its own addresses,
- * and any other (one with no referrer, or one the person started in another
- * tab) by its own addresses alone: the person's block list and the
- * organisation's policy apply to every file that arrives meanwhile.
+ * is cancelled. Chrome does not say which tab began a download, only which page
+ * referred it. One referred by a page the person has open outside the task is
+ * theirs: the block list and the organisation's policy apply to it, and nothing
+ * else does. Any other one, also one with no referrer, counts as the task's.
  *
  * While the person is asked, the name stays open, which keeps Chrome from
  * finishing a small file. Chrome allows that for a short time only: a file it
@@ -232,15 +273,30 @@ function openWatch(
     if (address) await refuse(id, address);
   };
 
+  /** The person's own download: a block ends it, and nothing else touches it. */
+  const guard = async (item: chrome.downloads.DownloadItem): Promise<void> => {
+    const onChanged: Listener<[chrome.downloads.DownloadDelta]> = (delta) => {
+      if (delta.id !== item.id) return;
+      if (delta.finalUrl?.current) void judge(item.id, [delta.finalUrl.current]);
+      if (delta.state?.current && delta.state.current !== 'in_progress') settle(item.id);
+    };
+    open.set(item.id, onChanged);
+    api.onChanged.addListener(onChanged);
+    await judge(item.id, [item.referrer, item.url, item.finalUrl]);
+    if (refused.has(item.id)) return;
+    const current = await find(item.id);
+    if (current?.finalUrl) await judge(item.id, [current.finalUrl]);
+    if (current?.state !== 'in_progress') settle(item.id);
+    hold.release(item.id);
+  };
+
   const follow = async (item: chrome.downloads.DownloadItem, owned: boolean): Promise<void> => {
-    // Every download created while the watch is open is the task's, whoever referred it: a link with
-    // `rel=noreferrer`, a page under `Referrer-Policy: no-referrer`, a frame from another site and a
-    // `blob:` address name no referrer the task's page matches, and a referrer is what a page chooses to
-    // send. A file that arrives within the window and belongs to the person's own browsing is asked about
-    // too: asking is the safe direction, and a block applies to every address the file touches.
+    // A download created while the watch is open is the task's unless a page the person has open outside
+    // the task referred it: a link with `rel=noreferrer`, a page under `Referrer-Policy: no-referrer`, a
+    // frame from another site and a `blob:` address name no referrer that can be matched. Such a file is
+    // asked about: asking is the safe direction, and a block applies to every address the file touches.
     // Reported to the agent only when the task's own page referred it or its site served it
-    // (a blob: address carries its page's origin): a file the person began in another tab is
-    // still held to the rule above, but its name is not handed to the model.
+    // (a blob: address carries its page's origin): the name of any other file is not handed to the model.
     const reported = again ? again.reported : owned;
     if (reported) options.onSeen?.(item.id);
     // A download the page started that nobody asked for is paused the moment it is seen and put to the
@@ -451,6 +507,7 @@ function openWatch(
     } else if (current?.finalUrl) await judge(item.id, [current.finalUrl]);
   };
 
+  const { openPages } = options;
   const close = hold.open({
     ...(again ? { own: again.url } : {}),
     owns: async (item) =>
@@ -458,9 +515,18 @@ function openWatch(
         item,
         await options.ownerPageUrls().catch(() => [] as ReadonlyArray<string | null | undefined>),
       ),
-    take: (item, owned) => {
+    ...(openPages && !again
+      ? {
+          outside: async (item: chrome.downloads.DownloadItem) => {
+            const { task, others } = await openPages();
+            return startedOutside(item, [...(await options.ownerPageUrls()), ...task], others);
+          },
+        }
+      : {}),
+    take: (item, starter) => {
       if (again) stop();
-      follow(item, owned).catch(() => hold.release(item.id));
+      const taken = starter === 'person' ? guard(item) : follow(item, starter === 'task');
+      taken.catch(() => hold.release(item.id));
     },
   });
   const timer = setTimeout(close, options.windowMs ?? CLICK_DOWNLOAD_WATCH_MS);

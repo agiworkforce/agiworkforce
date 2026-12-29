@@ -928,8 +928,11 @@ the site where they end or the organisation explicitly denied it; a file that ca
 file and the site the file comes from, not the page's. The person's words ask for a download only in a request ("download the
 statement", "please save the report", "can you export this"): a negation ("do not download anything"), a question ("is this a safe
 download?") and an explanation ("how to export the data") do not. Every download that arrives within ten seconds of a step that can
-start one (a click, a key, a tap, a typed line break, a navigation, a reload, history, a dropdown choice, a new tab, a drag, a swipe, a tool the site registers) is the task's,
-whatever its referrer says (a page chooses its referrer; none, a blob address and another site's are all the task's): unless the
+start one (a click, a key, a tap, a typed line break, a navigation, a reload, history, a dropdown choice, a new tab, a drag, a swipe, a tool the site registers) is the task's
+unless a page the person has open outside the task referred it: that one is their own, and only a block applies to it. No referrer,
+a blob address, a frame of another site and a page that is not open any more all count as the task's, and so does a site the task is
+on as well unless the very page is named. A tab that came up during the step, one opened from a task's tab and one the task's page
+opened are never outside it. For the task's downloads: unless the
 click was approved as a download, or the person's words asked for it (which covers one file, not every file a page pushes), it is
 paused the moment it is seen and put to the person on one card naming the file and the site. Yes resumes it. Only the deny button is
 a no and cancels it, in one notice that says so. A card that was dismissed, that expired, or whose task ended is no answer, and
@@ -950,7 +953,7 @@ other is taken for a GET. Chrome allows one name listener per extension, so the 
 download goes to one watch; if another part of the extension ever held it, a small file could only be reported. A small program that
 `download_file` fetches under a harmless address has no such hold: it can be complete before its card, and is then reported, unopened; the outcome reaches the person as a browser notice and, for `download_file`,
 in the receipt, and the results of the task's steps tell the model, also when the answer comes later; the ten-second watch ends when the next step arms its own; a
-download the person starts themselves in another tab within the window is asked about too, and one from a blocked site is cancelled.
+download the person starts themselves within the window is asked about when Chrome names no page for it, and one from a blocked site is cancelled.
 Frames are asked where they are with `injectImmediately` and a 1.5 s limit; a Chrome error page has none to ask; a
 frame that could not be asked stops a step only when the person has blocked a site, and says so in its own words. Withdrawing an
 approval does not read the blocked-sites list.

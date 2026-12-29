@@ -56,6 +56,29 @@ describe('a click that starts a download', () => {
     expect(downloads.saved()).toEqual(['report.csv']);
   });
 
+  it('asks nothing about a download from another tab of the person, and still about its own', async () => {
+    const page = pageWithReport();
+    page.document.querySelector('button')!.addEventListener('click', () => {
+      for (const site of ['https://bank.example', 'https://popup.example'])
+        downloads.start({
+          url: `${site}/${new URL(site).hostname}.pdf`,
+          name: `${new URL(site).hostname}.pdf`,
+          referrer: `${site}/me`,
+        });
+    });
+    const tabs = [
+      { id: 42, url: PAGE_URL },
+      { id: 7, url: 'https://bank.example/me' },
+      { id: 8, url: 'https://popup.example/me', openerTabId: 42 },
+    ];
+    Object.assign(run.chrome.tabs, { query: async () => tabs });
+    run.model([{ calls: [click] }, { text: 'Done.' }]);
+    const ask = vi.fn(async (): Promise<DownloadAnswer> => 'decline');
+    await runAgentLoop('Look', 42, { onBeforeAction: async () => true, askAboutDownload: ask });
+    await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+    expect(downloads.saved()).toEqual(['bank.example.pdf']);
+  });
+
   it('tells the model later what the person made of the card, and only once', async () => {
     pageWithReport();
     let answer: (value: DownloadAnswer) => void = () => undefined;

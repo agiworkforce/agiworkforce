@@ -104,6 +104,7 @@ import {
   watchClickDownloads,
   type DownloadAnswer,
   type DownloadQuestion,
+  type OpenPages,
 } from './clickDownloadWatch';
 import { isDangerousDownloadUrl } from '../browser-tools/downloadKind';
 import {
@@ -730,6 +731,38 @@ function takeDownloadAskedFor(options: AgentLoopOptions): boolean {
   return true;
 }
 
+async function allTabs(): Promise<chrome.tabs.Tab[]> {
+  try {
+    return await chrome.tabs.query({});
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The pages open now. A tab that came up during the step, or from one of the task's tabs, counts as the
+ * task's: its page may have opened it.
+ */
+async function openPages(
+  tabId: number,
+  options: AgentLoopOptions,
+  before: Promise<chrome.tabs.Tab[]>,
+): Promise<OpenPages> {
+  const ofTask = new Set([tabId, ...(options.taskTabs?.tabIds() ?? [])]);
+  const known = new Set((await before).map(({ id }) => id));
+  const tabs = await allTabs();
+  const inTask = (tab: chrome.tabs.Tab): boolean =>
+    ofTask.has(tab.id ?? -1) ||
+    !known.has(tab.id) ||
+    (tab.openerTabId !== undefined && ofTask.has(tab.openerTabId));
+  const addresses = (of: chrome.tabs.Tab[]): string[] =>
+    of.flatMap(({ url }) => (url ? [url] : []));
+  return {
+    task: addresses(tabs.filter(inTask)),
+    others: addresses(tabs.filter((tab) => !inTask(tab))),
+  };
+}
+
 /** Holds a download this action starts to the download rule, whatever the click was named. */
 function armClickDownloadWatch(
   tabId: number,
@@ -741,10 +774,12 @@ function armClickDownloadWatch(
   // held again; a file that turns out to be one without that is.
   const approvedCode =
     approved?.activation?.kind === 'download' && isDangerousDownloadUrl(approved.activation.url);
+  const before = allTabs();
   clickDownloadWatches.set(
     options,
     watchClickDownloads({
       ownerPageUrls: async () => [approved?.documentUrl, await getTabUrl(tabId).catch(() => null)],
+      openPages: () => openPages(tabId, options, before),
       approvedCode,
       announced: approved?.activation?.kind === 'download',
       // The person's words cover one file, not every file a page pushes during the task.
