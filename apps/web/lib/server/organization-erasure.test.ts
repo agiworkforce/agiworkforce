@@ -209,6 +209,9 @@ function primeDb(fixture: ErasureFixture = {}): void {
       ? answerChatFileStatement(fixture.chatFiles, sql, params)
       : undefined;
     if (chatFileAnswer !== undefined) return chatFileAnswer;
+    if (sql.includes('insert into public.background_jobs')) {
+      return [{ id: 'job-1', status: 'queued' }];
+    }
     if (sql.includes('public.feature_flag_definitions')) {
       if (fixture.lockdownDefinition === 'read-error') throw new Error('flag read unavailable');
       if (fixture.lockdownDefinition === 'insert-error' && sql.includes('insert into')) {

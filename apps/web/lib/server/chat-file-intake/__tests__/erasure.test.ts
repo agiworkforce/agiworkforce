@@ -76,13 +76,21 @@ function createChatFileDb(seed: { intakes: IntakeRow[]; preparations: Preparatio
   const tables = {
     chat_file_intakes: seed.intakes.map((row) => ({ ...row })),
     chat_file_preparations: seed.preparations.map((row) => ({ ...row })),
+    queueFails: false,
   };
   const statements: string[] = [];
+  const queued: Array<{ userId: unknown; objectKey: string; runAfter: string }> = [];
   const { db, query } = createQueryDb(async (sql, params = []) => {
     const text = sql.replace(/\s+/g, ' ').trim();
     statements.push(text);
     if (text.includes('to_regclass(')) {
       return [{ intakes_table: true, preparations_table: true, scanned_sha256_column: true }];
+    }
+    if (text.startsWith('insert into public.background_jobs')) {
+      if (tables.queueFails) throw new Error('queue unavailable');
+      const { objectKey } = JSON.parse(String(params[4])) as { objectKey: string };
+      queued.push({ userId: params[2], objectKey, runAfter: String(params[7]) });
+      return [{ id: 'job-1', status: 'queued' }];
     }
     const name = text.includes('public.chat_file_intakes')
       ? 'chat_file_intakes'
@@ -118,12 +126,14 @@ function createChatFileDb(seed: { intakes: IntakeRow[]; preparations: Preparatio
       const removed = rows.filter(
         (row) => row.id === id && inScope(row, userId, organizationId) && unchanged(row),
       );
-      (tables as Record<string, unknown[]>)[name] = rows.filter((row) => !removed.includes(row));
+      (tables as unknown as Record<string, unknown[]>)[name] = rows.filter(
+        (row) => !removed.includes(row),
+      );
       return removed.map((row) => ({ id: row.id }));
     }
     throw new Error(`Unexpected statement: ${text}`);
   });
-  return { db, query, tables, statements };
+  return { db, query, tables, statements, queued };
 }
 
 function memoryStore(): MemoryObjectStore {
@@ -279,6 +289,44 @@ describe('eraseChatFiles', () => {
     expect(tables.chat_file_intakes).toHaveLength(STATES.length);
     for (const key of theirs.objects) expect(await exists(key), key).toBe(true);
     expect(await pendingUploads(`chat-attachments/${OTHER_USER}/`)).toHaveLength(1);
+  });
+
+  it('deletes a copy storage finishes after the erasure once more, and keeps the row until it can', async () => {
+    const key = stagingKey(USER, 'late');
+    const { db, tables, queued } = createChatFileDb({
+      intakes: [
+        {
+          id: 'sealing-intake',
+          user_id: USER,
+          organization_id: ORGANIZATION,
+          staging_key: key,
+          multipart_upload_id: null,
+          state: 'sealing',
+          sealing_entered_at: '2026-11-15T10:00:00.000Z',
+        },
+      ],
+      preparations: [],
+    });
+    tables.queueFails = true;
+
+    const refused = await eraseChatFiles(db, { organizationId: ORGANIZATION });
+
+    expect(refused.tables.chat_file_intakes).toMatchObject({ deleted: false });
+    expect(tables.chat_file_intakes).toHaveLength(1);
+
+    tables.queueFails = false;
+    const startedAt = Date.now();
+    const report = await eraseChatFiles(db, { organizationId: ORGANIZATION });
+
+    expect(report.tables.chat_file_intakes).toEqual({ deleted: true });
+    expect(queued).toEqual([
+      {
+        userId: null,
+        objectKey: sealedChatAttachmentPathname(key),
+        runAfter: expect.any(String),
+      },
+    ]);
+    expect(Date.parse(queued[0]!.runAfter)).toBeGreaterThanOrEqual(startedAt + 30 * 60_000);
   });
 
   it("leaves a sealed file's sealed copy to the media erasure that owns it", async () => {

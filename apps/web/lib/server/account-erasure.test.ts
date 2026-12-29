@@ -308,6 +308,9 @@ function primeDb(fixture: ErasureFixture = {}): void {
       ? answerChatFileStatement(fixture.chatFiles, sql, params)
       : undefined;
     if (chatFileAnswer !== undefined) return chatFileAnswer;
+    if (sql.includes('insert into public.background_jobs')) {
+      return [{ id: 'job-1', status: 'queued' }];
+    }
     if (sql.includes('public.legal_holds')) {
       if (fixture.legalHoldError) throw fixture.legalHoldError;
       return [{ held: fixture.underLegalHold ?? false }];
