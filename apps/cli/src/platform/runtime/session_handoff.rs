@@ -132,10 +132,16 @@ pub fn developer_session_handoff(
         &derived_code
     };
     let git = code.git.as_ref();
-    let trust_mode = if session.code.is_some() || session.require_routing_authority().is_ok() {
-        code.trust_mode
-    } else {
-        DeveloperSessionTrustMode::Unknown
+    // A record written before the first turn was routed, by a rename or a pin,
+    // still says unknown; the session itself knows better once it has routed.
+    let trust_mode = match (
+        code.trust_mode,
+        session.require_routing_authority().is_ok(),
+        session.code.is_some(),
+    ) {
+        (DeveloperSessionTrustMode::Unknown, true, _) => session.developer_trust_mode(),
+        (_, false, false) => DeveloperSessionTrustMode::Unknown,
+        (recorded, _, _) => recorded,
     };
     DeveloperSessionHandoff {
         protocol_version: DEVELOPER_SESSION_PROTOCOL_VERSION,
@@ -308,15 +314,34 @@ mod tests {
             });
 
             assert!(session.code.is_none());
-            let handoff =
-                developer_session_handoff(&session, HandoffContext::to(HandoffEnvironment::Local));
-            assert_eq!(handoff.posture.trust_mode, trust_mode);
-            assert_eq!(
-                handoff.posture.permission_profile_id,
-                session.permission_profile().to_string()
-            );
-            assert!(handoff.accept(HandoffEnvironment::Local).is_ok());
+            for destination in [HandoffEnvironment::Local, HandoffEnvironment::Cloud] {
+                let handoff = developer_session_handoff(&session, HandoffContext::to(destination));
+                assert_eq!(handoff.posture.trust_mode, trust_mode);
+                assert_eq!(
+                    handoff.posture.permission_profile_id,
+                    session.permission_profile().to_string()
+                );
+                assert!(handoff.accept(destination).is_ok());
+            }
         }
+    }
+
+    // CLI-HANDOFF-TRUST-UNKNOWN-01
+    #[test]
+    fn a_record_written_before_the_first_turn_hands_off_the_mode_it_was_routed_in() {
+        let mut session = ManagedSession::new("renamed-early", Utc::now());
+        session.code = Some(Box::new(session.code_session()));
+        session.routing_authority = Some(ManagedSessionRoutingAuthority {
+            privacy_mode: PrivacyMode::Managed,
+            provider: "fixture-provider".into(),
+        });
+        let handoff =
+            developer_session_handoff(&session, HandoffContext::to(HandoffEnvironment::Cloud));
+        assert_eq!(
+            handoff.posture.trust_mode,
+            DeveloperSessionTrustMode::Managed
+        );
+        assert!(handoff.accept(HandoffEnvironment::Cloud).is_ok());
     }
 
     #[test]
