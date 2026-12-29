@@ -100,7 +100,7 @@ import { PAGE_DIALOG_TOOL } from './approvalWording';
 import { authorizeUpload } from '../browser-tools/tabAuthority';
 import { BLOCKED_FRAME_MESSAGE } from './blockedFrames';
 import {
-  describeDownloadOutcomes,
+  reportDownloads,
   watchClickDownloads,
   type DownloadAnswer,
   type DownloadQuestion,
@@ -748,20 +748,24 @@ function armClickDownloadWatch(
   );
 }
 
-/** The outcome of every download started since the last report, for the step's result. */
+// Downloads already reported whose end is still open, with what the last report rested on.
+const openDownloads = new WeakMap<AgentLoopOptions, Map<number, string>>();
+
+/** What is new about the run's downloads since the last report, for the step's result. */
 async function takeDownloadReport(options: AgentLoopOptions): Promise<string> {
   const ids = unreportedDownloads.get(options) ?? [];
   unreportedDownloads.delete(options);
-  if (ids.length === 0) return '';
-  const lines = await describeDownloadOutcomes(
-    ids,
-    options.signal ? { signal: options.signal } : {},
-  );
-  // A download Chrome saved is a key outcome: its file name (not its folder) and size.
-  for (const id of ids) {
-    const [item] = await Promise.resolve(chrome.downloads?.search?.({ id }))
-      .then((found) => found ?? [])
-      .catch(() => [] as chrome.downloads.DownloadItem[]);
+  const open = openDownloads.get(options) ?? new Map<number, string>();
+  openDownloads.set(options, open);
+  const signal = options.signal ? { signal: options.signal } : {};
+  const reports = [
+    ...(await reportDownloads(ids, signal)),
+    ...(await reportDownloads([...open.keys()], { ...signal, timeoutMs: 0 })),
+  ].filter((report) => open.get(report.id) !== report.standing);
+  for (const { id, item, standing, open: undecided } of reports) {
+    if (undecided) open.set(id, standing);
+    else open.delete(id);
+    // A download Chrome saved is a key outcome: its file name (not its folder) and size.
     if (item?.state === 'complete')
       keyOutcomesFor(options).add(
         downloadOutcome({
@@ -770,7 +774,7 @@ async function takeDownloadReport(options: AgentLoopOptions): Promise<string> {
         }),
       );
   }
-  return lines.join('\n');
+  return reports.map((report) => report.line).join('\n');
 }
 
 async function executeTool(

@@ -55,4 +55,31 @@ describe('a click that starts a download', () => {
     expect(ask).toHaveBeenCalledTimes(1);
     expect(downloads.saved()).toEqual(['report.csv']);
   });
+
+  it('tells the model later what the person made of the card, and only once', async () => {
+    pageWithReport();
+    let answer: (value: DownloadAnswer) => void = () => undefined;
+    let approvals = 0;
+    run.model([
+      { calls: [click] },
+      { calls: [['read_dom', {}]] },
+      { calls: [['read_dom', { start: 0 }]] },
+      { text: 'Done.' },
+    ]);
+    await runAgentLoop('Look', 42, {
+      onBeforeAction: async () => {
+        approvals += 1;
+        return true;
+      },
+      askAboutDownload: () => new Promise((resolve) => (answer = resolve)),
+      onProgress: (step) => {
+        if (step.kind === 'tool_result' && step.toolName === 'click') answer('decline');
+      },
+    });
+    expect(approvals).toBeGreaterThan(0);
+    const told = run.toolResults(run.requests.at(-1)!);
+    expect(told[0]).toContain("waiting for the person's answer");
+    expect(told.filter((result) => result.includes('The person said no'))).toHaveLength(1);
+    expect(downloads.saved()).toEqual([]);
+  });
 });

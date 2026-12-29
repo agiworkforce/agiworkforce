@@ -8,6 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  describeDownloadOutcomes,
   watchClickDownloads,
   type ClickDownloadWatchOptions,
   type DownloadAnswer,
@@ -262,5 +263,43 @@ describe('a large file that is still coming in', () => {
     await pass(40_000);
     expect(fake.item(id)).toMatchObject({ state: 'in_progress', paused: true });
     expect(outcome.mock.calls).toEqual([['unanswered', 'report.csv', HOST]]);
+  });
+});
+
+describe('what the model is told', () => {
+  const report = async (fake: ReturnType<typeof createFakeDownloads>, id: number) => {
+    const lines = describeDownloadOutcomes([id], { downloads: fake.api });
+    await pass(20_000);
+    return (await lines)[0];
+  };
+
+  it('gives the saved name of a file the person asked for, though Chrome takes its time', async () => {
+    const { fake, watch } = setup({ askedFor: true });
+    const { search } = fake.api;
+    // Chrome names and checks the file for some seconds after the name was let go.
+    const began = Date.now();
+    fake.api.search = async (query) =>
+      Date.now() - began < 7_000
+        ? [{ ...fake.item(query.id), state: 'in_progress', filename: '' }]
+        : search(query);
+    watch();
+    expect(await report(fake, fake.start(REPORT))).toBe(
+      'Chrome finished the download: saved as report.csv (10 bytes).',
+    );
+  });
+
+  it.each<[DownloadAnswer | undefined, string]>([
+    [undefined, 'Nothing is saved'],
+    ['decline', 'The person said no'],
+    ['unanswered', 'Nobody answered'],
+  ])('says that nothing was saved after the answer %s', async (answer, words) => {
+    const { fake, watch } = setup({}, answer);
+    watch();
+    const id = fake.start(REPORT);
+    await pass(14_000);
+    const line = await report(fake, id);
+    expect(line).toContain(words);
+    expect(line).toContain('report.csv');
+    expect(line).not.toContain('USER_CANCELED');
   });
 });

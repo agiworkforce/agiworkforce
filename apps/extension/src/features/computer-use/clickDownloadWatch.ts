@@ -10,7 +10,12 @@ import {
 
 export type { DownloadAnswer, DownloadQuestion };
 import { evaluateSiteAccess } from '../site-policy/store';
-import { downloadHoldOf, type ClickDownloadApi, type DownloadHold } from './downloadHold';
+import {
+  downloadHoldOf,
+  type ClickDownloadApi,
+  type DownloadHold,
+  type HeldDownloadState,
+} from './downloadHold';
 
 export type { ClickDownloadApi };
 
@@ -467,11 +472,13 @@ function openWatch(
 }
 
 export const DOWNLOAD_OUTCOME_WAIT_MS = 5_000;
+/** A file whose bytes are all here is waited for longer: Chrome still names and checks it. */
+const DOWNLOAD_FINISH_WAIT_MS = 15_000;
 const DOWNLOAD_OUTCOME_POLL_MS = 200;
 
-function savedName(item: chrome.downloads.DownloadItem): string {
+function savedName(item: chrome.downloads.DownloadItem, given: string | undefined): string {
   // Only the file's own name: the folder it was saved in is the person's and says nothing to the task.
-  const fromFile = item.filename?.split(/[/\\]/u).pop();
+  const fromFile = (item.filename || given)?.split(/[/\\]/u).pop();
   if (fromFile) return fromFile;
   try {
     const last = new URL(item.finalUrl || item.url).pathname.split('/').pop();
@@ -482,19 +489,56 @@ function savedName(item: chrome.downloads.DownloadItem): string {
   return 'a file (name not yet given by Chrome)';
 }
 
-/** One line on what Chrome did with a download, from its own record. */
-export function describeDownloadItem(item: chrome.downloads.DownloadItem): string {
-  const name = savedName(item);
+function describeEndedDownload(state: HeldDownloadState | undefined, name: string): string | null {
+  switch (state) {
+    case 'waiting':
+      return `A page started the download of ${name} and the person has not answered the card about it. Nothing is saved; if they say yes, it is fetched again.`;
+    case 'declined':
+      return `The person said no to the download of ${name}, so it was cancelled and nothing was saved. Do not start it again.`;
+    case 'unanswered':
+      return `Nobody answered the question about the download of ${name}, so it was cancelled and nothing was saved.`;
+    case 'fetched-again':
+      return `The first download of ${name} had been cancelled when the person said yes, so it is fetched again as a new download.`;
+    case 'not-again':
+      return `The person said yes to ${name} after its download had been cancelled, and it could not be fetched a second time. Nothing was saved; the control on the page has to be pressed again.`;
+    case 'blocked':
+      return `The download of ${name} was stopped because its site is blocked. Nothing was saved.`;
+    default:
+      return null;
+  }
+}
+
+/** One line on what Chrome did with a download, from its own record and the person's answer. */
+export function describeDownloadItem(
+  item: chrome.downloads.DownloadItem,
+  held: { name?: string; state?: HeldDownloadState } = {},
+): string {
+  const name = savedName(item, held.name);
   if (item.state === 'complete') {
     const size = item.fileSize > 0 ? item.fileSize : item.bytesReceived;
     return `Chrome finished the download: saved as ${name} (${size} bytes).${item.exists === false ? ' The file has since been moved or deleted.' : ''}`;
   }
   if (item.state === 'interrupted')
-    return `Chrome did not finish the download of ${name}: ${item.error ?? 'interrupted'}.`;
+    return (
+      describeEndedDownload(held.state, name) ??
+      `Chrome did not finish the download of ${name}: ${item.error ?? 'interrupted'}.`
+    );
   if (item.paused)
-    return `The download of ${name} is paused, waiting for the person's answer on the card.`;
+    return held.state === 'unanswered'
+      ? `Nobody answered the question about the download of ${name}. It stays paused in the person's downloads and is not finished.`
+      : `The download of ${name} is paused, waiting for the person's answer on the card. Nothing is saved until they say yes.`;
   const total = item.totalBytes > 0 ? ` of ${item.totalBytes}` : '';
   return `The download of ${name} is still in progress (${item.bytesReceived}${total} bytes so far); it was not confirmed finished.`;
+}
+
+export interface DownloadReport {
+  readonly id: number;
+  readonly line: string;
+  readonly item?: chrome.downloads.DownloadItem;
+  /** What the line rests on, without the byte count; it differs when there is something new to tell. */
+  readonly standing: string;
+  /** More can still become of it: it is coming in, or the person has not answered. */
+  readonly open: boolean;
 }
 
 /**
@@ -502,30 +546,44 @@ export function describeDownloadItem(item: chrome.downloads.DownloadItem): strin
  * briefly, until it finishes, fails or pauses for the person, then described by the name Chrome saved it
  * under, its size, or the failure. A download Chrome no longer knows is said to be unknown.
  */
-export async function describeDownloadOutcomes(
+export async function reportDownloads(
   ids: readonly number[],
   options: { downloads?: ClickDownloadApi; timeoutMs?: number; signal?: AbortSignal } = {},
-): Promise<string[]> {
+): Promise<DownloadReport[]> {
   const api =
     options.downloads ??
     (typeof chrome === 'undefined' ? undefined : (chrome.downloads as unknown as ClickDownloadApi));
   if (!api || ids.length === 0) return [];
-  const deadline =
-    Date.now() + Math.min(options.timeoutMs ?? DOWNLOAD_OUTCOME_WAIT_MS, DOWNLOAD_OUTCOME_WAIT_MS);
-  const lines: string[] = [];
+  const hold = downloadHoldOf(api);
+  const began = Date.now();
+  const reports: DownloadReport[] = [];
   for (const id of ids) {
     let item: chrome.downloads.DownloadItem | undefined;
     for (;;) {
       [item] = await api.search({ id }).catch(() => []);
-      const settled = !item || item.state !== 'in_progress' || item.paused;
-      if (settled || Date.now() >= deadline || options.signal?.aborted) break;
+      if (!item || item.state !== 'in_progress' || item.paused || options.signal?.aborted) break;
+      const patience = stillComingIn(item) ? DOWNLOAD_OUTCOME_WAIT_MS : DOWNLOAD_FINISH_WAIT_MS;
+      if (Date.now() - began >= Math.min(options.timeoutMs ?? patience, patience)) break;
       await new Promise((resolve) => setTimeout(resolve, DOWNLOAD_OUTCOME_POLL_MS));
     }
-    lines.push(
-      item
-        ? describeDownloadItem(item)
+    const name = hold.knownName(id);
+    const state = hold.stateOf(id);
+    reports.push({
+      id,
+      line: item
+        ? describeDownloadItem(item, { ...(name ? { name } : {}), ...(state ? { state } : {}) })
         : 'Chrome no longer has a record of a download this step started.',
-    );
+      ...(item ? { item } : {}),
+      standing: [item?.state, item?.paused === true, state].join('|'),
+      open: item?.state === 'in_progress' || (item !== undefined && state === 'waiting'),
+    });
   }
-  return lines;
+  return reports;
+}
+
+export async function describeDownloadOutcomes(
+  ids: readonly number[],
+  options: { downloads?: ClickDownloadApi; timeoutMs?: number; signal?: AbortSignal } = {},
+): Promise<string[]> {
+  return (await reportDownloads(ids, options)).map((report) => report.line);
 }
