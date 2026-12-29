@@ -238,7 +238,7 @@ describe('POST /api/projects/[id]/knowledge-files, content inspection', () => {
 
   it.each([
     ['block', 400],
-    ['redact', 400],
+    ['redact', 201],
     ['warn', 201],
   ] as const)(
     'holds a source with a possible secret to the workspace policy: %s',
@@ -262,6 +262,81 @@ describe('POST /api/projects/[id]/knowledge-files, content inspection', () => {
       }
     },
   );
+
+  // Each of these holds something a detector reports and nobody would call a key.
+  const digest = (name: string) => createHash('sha512').update(name).digest('base64');
+  const picture =
+    Buffer.from('89504e470d0a1a0a0000000d', 'hex').toString('base64') + digest('picture');
+  const ORDINARY_FILES: Array<[string, string, string]> = [
+    [
+      'pnpm-lock.yaml',
+      'text/yaml',
+      `packages:\n  a@1.0.0:\n    resolution: {integrity: sha512-${digest('a')}}\n`,
+    ],
+    [
+      'Cargo.lock',
+      'text/plain',
+      `[[package]]\nname = "a"\nsource = "git+https://example.com/a?rev=${digest('b')
+        .replace(/[^a-zA-Z0-9]/gu, '')
+        .slice(0, 41)}"\nchecksum = "${createHash('sha256').update('b').digest('hex')}"\n`,
+    ],
+    [
+      'CHANGELOG.md',
+      'text/markdown',
+      '- See [the notes](https://example.com/risk-management-and-internal-control-for-every-team)\n',
+    ],
+    [
+      'login.ts',
+      'text/plain',
+      "const body = { password:form.password.value };\nconst header = 'Bearer replace_me_with_your_token';\n",
+    ],
+    ['guide.md', 'text/markdown', `# Guide\n![chart](data:image/png;base64,${picture})\n`],
+    [
+      'orders.csv',
+      'text/csv',
+      'order,customer,total\n4111111111111111,123-45-6789,12.50\n4012888888881881,987-65-4321,8.00\n',
+    ],
+  ];
+
+  it.each(ORDINARY_FILES)(
+    'keeps %s in a workspace that redacts, and not in one that blocks',
+    async (fileName, mimeType, text) => {
+      const statuses: number[] = [];
+      for (const mode of ['redact', 'block'] as const) {
+        mockSecretHandling.mockResolvedValue({ mode, organizationId: 'org-1' });
+        statuses.push((await post(Buffer.from(text, 'utf8'), mimeType, fileName)).status);
+      }
+
+      expect(statuses).toEqual([201, 400]);
+    },
+  );
+
+  const dense = 'Ab1Cd2Ef3Gh4Ij5Kl6Mn7Op8Qr9St0Uv';
+  it.each([
+    ['a provider key', `key = sk-${dense}${dense}`],
+    ['a provider key after an escaped line end', `print("\\nsk-${dense}${dense}")`],
+    ['a test key', `sk_test_${dense}`],
+    ['a chat token', `token: ${'xoxb'}-${dense}`],
+    ['a package registry token', `${'npm'}_${dense}`],
+    ['a code host token', `${'glpat'}-${dense}`],
+    ['a signed token', `eyJ${dense}.${dense}.${dense}`],
+    ['a private key', '-----BEGIN PRIVATE KEY-----\nMIIE\n-----END PRIVATE KEY-----'],
+  ])('refuses %s in a workspace that redacts', async (_what, text) => {
+    mockSecretHandling.mockResolvedValue({ mode: 'redact', organizationId: 'org-1' });
+
+    const res = await post(Buffer.from(`${text}\n`, 'utf8'), 'text/plain', 'notes.txt');
+
+    expect(res.status).toBe(400);
+    expect(insertWasAttempted()).toBe(false);
+  });
+
+  it('refuses a source with a possible secret when the policy cannot be read', async () => {
+    mockSecretHandling.mockRejectedValue(new Error('no answer'));
+
+    const res = await post(Buffer.from(`v = "${dense}${dense}"\n`), 'text/plain', 'notes.txt');
+
+    expect(res.status).toBe(400);
+  });
 
   it('never leaks which detector fired', async () => {
     const elf = Buffer.concat([Buffer.from([0x7f, 0x45, 0x4c, 0x46]), Buffer.alloc(64, 0x41)]);

@@ -126,19 +126,20 @@ describe('/api/custom-agents/[id]/files', () => {
   });
 
   it.each([
-    ['block', 400],
-    ['redact', 400],
-    ['warn', 201],
+    ['block', 'payload', 400],
+    ['redact', 'payload', 201],
+    ['redact', `sk-${'Ab1Cd2Ef3G'.repeat(4)}`, 400],
+    ['warn', 'payload', 201],
   ] as const)(
-    'POST holds a file with a possible secret to the workspace policy: %s',
-    async (mode, status) => {
+    'POST holds a file with a possible secret to the workspace policy: %s, %s',
+    async (mode, content, status) => {
       mocks.resolveSecretHandlingPolicy.mockResolvedValue({ mode, organizationId: 'org-1' });
       mocks.refuseUnsafeWholeUpload.mockResolvedValue({
         ok: true,
-        findings: [{ code: 'credential_material', detail: 'Generic Secret' }],
+        findings: [{ code: 'credential_material', detail: 'Generic Secret at byte 0' }],
       });
       const form = new FormData();
-      form.set('file', new File(['payload'], 'notes.txt', { type: 'text/plain' }));
+      form.set('file', new File([content], 'notes.txt', { type: 'text/plain' }));
 
       const response = await POST(upload(form), agentContext());
 

@@ -71,6 +71,7 @@ async function handleUpload(request: NextRequest, context: AgentRouteContext) {
     mimeType: declaredMime,
     content: bytes,
     findings: scan.findings,
+    refusedUnderRedact: 'named_key_formats',
   });
   if (dataPolicy.action === 'blocked') throw createError.validation(dataPolicy.message);
   const text = await agentFileText(bytes, name, declaredMime);

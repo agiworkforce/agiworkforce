@@ -491,6 +491,7 @@ export async function completeChatAttachmentUpload(
     mimeType,
     content: object.data,
     findings: scan.findings,
+    refusedUnderRedact: 'anything_reported',
   });
   if (dlp.action === 'blocked') {
     logger.warn(

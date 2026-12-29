@@ -853,6 +853,7 @@ function uploadContentInspector(db: DatabaseAdapter): ChatFileIntakeDeps['inspec
       mimeType: row.mimeType,
       content: head,
       findings,
+      refusedUnderRedact: 'anything_reported',
     });
     return verdict.action === 'allowed' ? 'allowed' : 'blocked';
   };

@@ -459,6 +459,7 @@ export async function registerProjectKnowledgeFile(
     mimeType: extraction.contentType,
     content: extraction.bytes,
     findings: extraction.findings,
+    refusedUnderRedact: 'named_key_formats',
   });
   if (dataPolicy.action === 'blocked') {
     logger.warn(
