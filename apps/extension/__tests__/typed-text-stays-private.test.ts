@@ -8,7 +8,11 @@ const run = await vi.hoisted(async () =>
 );
 
 import { runAgentLoop, type AgentLoopStep } from '../src/features/computer-use/agentLoop';
-import { createDomElementReader } from '../src/features/content/elementReader';
+import {
+  createDomElementReader,
+  ELEMENT_LABEL_MAX_CHARS,
+  shortenPageText,
+} from '../src/features/content/elementReader';
 import { buildComputerUsePanel } from '../src/features/side-panel/computerUsePanel';
 
 type Scripted = ReturnType<typeof createScriptedAgentRun>;
@@ -50,6 +54,78 @@ describe('what the model reads of a field', () => {
     await runAgentLoop('What is on this page?', TAB);
     expect(sentToModel()).toContain('filled, value hidden');
     expect(sentToModel()).not.toContain(value);
+  });
+
+  // Ten characters of a key are not known as one any more, so none of it may be left at a cut.
+  const PART = KEY.slice(0, 10);
+  const before = (characters: number) => 'plain words '.repeat(200).slice(0, characters - 10);
+
+  it.each<[string, string, (document: Document) => void]>([
+    [
+      'a field',
+      '<textarea name="notes" aria-label="Notes"></textarea>',
+      (document) => {
+        document.querySelector('textarea')!.value = `${before(119)}${KEY}`;
+      },
+    ],
+    [
+      'the address of a link',
+      `<a href="https://example.com/${'a'.repeat(80)}/?k=${KEY}">Open</a>`,
+      () => undefined,
+    ],
+    [
+      'the name of a control',
+      `<button>${before(ELEMENT_LABEL_MAX_CHARS - 1)}${KEY}</button>`,
+      () => undefined,
+    ],
+    ['a status line', `<output>${before(159)}${KEY}</output>`, () => undefined],
+  ])('leaves no part of a key that is cut in %s', async (_where, html, fill) => {
+    const { document } = run.page(`<title>Notes</title>${html}`);
+    fill(document);
+    run.model([{ calls: [['read_dom', {}]] }, { text: 'Done.' }]);
+    await runAgentLoop('What is on this page?', TAB);
+    // The page's own text is redacted whole, so only the shortened line could hold a part.
+    expect(sentToModel()).not.toContain(PART);
+    expect(sentToModel()).toContain('…');
+  });
+
+  it('leaves no part of a key where one part of a long page ends and the next begins', async () => {
+    run.page(`<title>Notes</title><p>${`word ${KEY} `.repeat(1_500)}</p>`);
+    run.model([
+      { calls: [['read_dom', {}]] },
+      { calls: [['read_dom', { start: 25 }]] },
+      { text: 'Done.' },
+    ]);
+    await runAgentLoop('What is on this page?', TAB);
+    const reads = run.toolResults(run.requests.at(-1)!).filter((read) => read.includes('Read on'));
+    expect(reads).toHaveLength(2);
+    for (const read of reads)
+      expect(read.replaceAll('[REDACTED]', '')).not.toMatch(/ghp_|a1B2|e5F6/u);
+  });
+
+  it('leaves no part of a key that is cut in what a field holds after typing', async () => {
+    const { document } = run.page('<title>Notes</title><textarea aria-label="Notes"></textarea>');
+    document.querySelector('textarea')!.value = `${before(119)}${KEY}`;
+    run.model([
+      { calls: [['type', { index: 1, text: ' end', commits: 'none' }]] },
+      { text: 'Done.' },
+    ]);
+    await runAgentLoop('Add the word end', TAB);
+    expect(sentToModel()).toContain('now holds');
+    expect(sentToModel()).not.toContain(PART);
+  });
+
+  it('shortens words, addresses and text without spaces without losing what is whole', () => {
+    expect(shortenPageText('one two three', 10)).toBe('one two …');
+    expect(shortenPageText('one two', 10)).toBe('one two');
+    expect(shortenPageText('漢字'.repeat(10), 10)).toBe(`${'漢字'.repeat(4)}漢…`);
+    expect(shortenPageText('https://a.example/one/two/three', 28)).toBe(
+      'https://a.example/one/two/…',
+    );
+    expect(shortenPageText('https://a.example/one?a=1&token=abcdef', 36)).toBe(
+      'https://a.example/one?a=1&…',
+    );
+    expect(shortenPageText('https://me:secret-word@a.example/', 20)).toBe('…');
   });
 
   it('sends a screenshot whole, even when its text form holds the letters of a key', async () => {

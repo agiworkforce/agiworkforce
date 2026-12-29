@@ -150,6 +150,22 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     );
   }
 
+  /**
+   * Text cut to a length without part of an unbroken run of characters at the cut: keys and tokens
+   * are taken out of what the model reads later, and half of one is no longer known as one. A web
+   * address keeps the parts that are whole.
+   */
+  function shorten(text: string, maxCharacters: number): string {
+    if (text.length <= maxCharacters) return text;
+    if (maxCharacters < 1) return '';
+    const kept = text.slice(0, maxCharacters - 1);
+    const run = /^[!-~]/u.test(text.slice(kept.length)) ? /[!-~]+$/u.exec(kept)?.[0] : undefined;
+    if (!run) return `${kept}…`;
+    const whole =
+      /^https?:\/\/[^/?#@]+(?:[^?#]*[?#](?:.*[?&#])?|\/(?:[^?#]*\/)?)/iu.exec(run)?.[0] ?? '';
+    return `${kept.slice(0, kept.length - run.length)}${whole}…`;
+  }
+
   /** A value that is itself a card number (Luhn) or a social security number. */
   function valueLooksProtected(value: string): boolean {
     const digits = value.replace(/[\s-]/gu, '');
@@ -307,7 +323,7 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     const getter = Object.getOwnPropertyDescriptor(view.HTMLInputElement.prototype, 'value')?.get;
     const value: unknown = getter?.call(element);
     if (typeof value !== 'string') return undefined;
-    return value.length > maxCharacters ? `${value.slice(0, maxCharacters - 1)}…` : value;
+    return shorten(value, maxCharacters);
   }
 
   function ariaLabelReferenceText(element: Element): string {
@@ -402,7 +418,7 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     const raw = String(getter ? getter.call(element) : element.value);
     if (isSensitiveField(element) || valueLooksProtected(raw))
       return { state: raw.length > 0 ? 'filled, value hidden' : 'empty' };
-    return { value: raw.length > maxCharacters ? `${raw.slice(0, maxCharacters - 1)}…` : raw };
+    return { value: shorten(raw, maxCharacters) };
   }
 
   function controlState(element: Element) {
@@ -493,5 +509,9 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     isProtectedToType,
     valueLooksProtected,
     valueReport,
+    shorten,
   };
 }
+
+/** The same shortening for text that reaches the worker whole and is cut there. */
+export const { shorten: shortenPageText } = createDomElementReader();
