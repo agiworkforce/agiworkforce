@@ -62,6 +62,12 @@ describe('what makes an address a checkout', () => {
     'https://shop.example.id/keranjang',
     'https://shop.example.com/order/confirm',
     'https://shop.example.com/order/review/',
+    'https://shop.example.com/order/confirmation',
+    'https://shop.example.com/order/summary',
+    'https://shop.example.com/order/submit?step=3',
+    'https://shop.example.com/orders/confirm',
+    'https://shop.example.com/checkout-page',
+    'https://shop.example.com/checkoutpage/',
     'https://shop.example.com/onepagecheckout',
     'https://shop.example.com/one-page-checkout?step=2',
     'https://shop.example.com/shop/quick-checkout',
@@ -79,6 +85,11 @@ describe('what makes an address a checkout', () => {
     'https://app.example.com/settings/billing',
     'https://example.com/help/payments/how-to-pay',
     'https://shop.example.com/order/history',
+    'https://shop.example.com/orders',
+    'https://shop.example.com/orders/summary',
+    'https://shop.example.com/orders/confirmed',
+    'https://shop.example.com/orders/8123',
+    'https://shop.example.com/account/orders/summary',
     'https://shop.example.com/blog-one-page-checkout-tips',
   ])('%s is not', (url) => {
     expect(isCheckoutLikeAddress(url)).toBe(false);
@@ -86,20 +97,23 @@ describe('what makes an address a checkout', () => {
 });
 
 describe('a button no word list names, on a step to confirm the order', () => {
-  it.each(['/order/confirm', '/onepagecheckout'])('is left to the person on %s', (path) => {
-    const decide = (pageUrl: string) =>
-      approvalRequirement({
-        toolName: 'click',
-        args: { index: 1 },
-        pageUrl,
-        targetSignature: 'button||button||Go on|Go on',
+  it.each(['/order/confirm', '/order/summary', '/onepagecheckout', '/checkout-page'])(
+    'is left to the person on %s',
+    (path) => {
+      const decide = (pageUrl: string) =>
+        approvalRequirement({
+          toolName: 'click',
+          args: { index: 1 },
+          pageUrl,
+          targetSignature: 'button||button||Go on|Go on',
+        });
+      expect(decide(`https://shop.example.com${path}`)).toEqual({
+        alwaysAsk: true,
+        reason: 'purchase',
       });
-    expect(decide(`https://shop.example.com${path}`)).toEqual({
-      alwaysAsk: true,
-      reason: 'purchase',
-    });
-    expect(decide('https://shop.example.com/products')).toEqual({ alwaysAsk: false });
-  });
+      expect(decide('https://shop.example.com/products')).toEqual({ alwaysAsk: false });
+    },
+  );
 });
 
 describe('every frame of a tab, asked where it is now', () => {

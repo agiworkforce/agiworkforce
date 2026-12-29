@@ -1481,7 +1481,10 @@ const CHECKOUT_SEGMENTS = [
 // Steps an address names in more than one word: "/order-review", "/order/confirm", "/onepagecheckout".
 const CHECKOUT_COMPOUNDS = [
   'order[-_]?(?:review|confirm\\w*|summary|place)',
-  'order\\/(?:place|confirm|review)',
+  'order\\/(?:place|confirm(?:ation)?|review|summary|submit)',
+  // "/orders/summary" and "/orders/confirmed" are lists of past orders, so only the step is named.
+  'orders\\/confirm',
+  'check[-_]?out[-_]?page',
   'place[-_]?order',
   '(?:(?:one|single)[-_]?(?:page|step|click)|fast|quick|express|guest|secure)[-_]?check[-_]?out',
 ].join('|');
