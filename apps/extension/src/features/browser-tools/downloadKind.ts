@@ -123,6 +123,19 @@ function dispositionNames(text: string): string[] {
   );
 }
 
+/** The file names an address gives: the end of its path first, then its query values and dispositions. */
+export function fileNamesInAddress(address: string): string[] {
+  try {
+    const { pathname, searchParams } = new URL(address);
+    return [
+      decoded(pathname.split('/').pop() ?? ''),
+      ...[...searchParams.values()].flatMap((value) => [value, ...dispositionNames(value)]),
+    ];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Whether a download address names a file that can run code, by its path, by any query or fragment
  * value that is a file name (`?file=tool.exe`) and by a content-disposition it carries. An address that

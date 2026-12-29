@@ -229,6 +229,7 @@ describe('a download of the person’s own while a step is watched', () => {
 
 describe('a click the person approved as a download', () => {
   const SITE = 'https://reports.example.com';
+  const at = (path: string, name: string) => ({ url: `${SITE}${path}`, name });
   const approve = (path: string) => setup({ approvedAddress: `${SITE}${path}` }, 'unanswered');
 
   it.each<[string, string, Partial<FakeStart>]>([
@@ -238,6 +239,8 @@ describe('a click the person approved as a download', () => {
     ['the program it names', '/setup.exe', { name: 'setup.exe' }],
     ['any harmless file when it names none', '/get?id=5', { name: 'anything.zip' }],
     ['a program its question names', '/get?file=tool.exe', { name: 'tool.exe' }],
+    ['a link with a fragment', '/report.csv#top', at('/report.csv', 'report.csv')],
+    ['a name with a loose percent sign', '/report%.pdf', { name: 'report%.pdf' }],
   ])('saves %s without a card', async (_what, path, more) => {
     const { fake, ask, watch } = approve(path);
     watch();
@@ -254,6 +257,16 @@ describe('a click the person approved as a download', () => {
     ['another site, no file named', '/get?id=5', { finalUrl: 'https://other.example/x' }, false],
     ['a program where no file is named', '/get?id=5', { name: 'setup.exe' }, true],
     ['the type of a program', '/report.csv', { mime: 'application/x-msdownload' }, true],
+    [
+      'a program with another name than the link gave',
+      '/get?file=tool.exe',
+      { name: 'x.exe' },
+      true,
+    ],
+    ['a name where the address is badly written', '/report%.pdf', { name: 'payload.zip' }, false],
+    ['a program from another address', '/get?file=tool.exe', at('/x', 'evil.scr'), true],
+    ['another number', '/get?id=5', at('/get?id=999', 'anything.csv'), false],
+    ['another folder', '/2024/invoice.pdf', at('/other-person/invoice.pdf', 'invoice.pdf'), false],
   ])('asks about %s, and saves nothing unanswered', async (_what, path, more, code) => {
     const { fake, ask, watch } = approve(path);
     watch();

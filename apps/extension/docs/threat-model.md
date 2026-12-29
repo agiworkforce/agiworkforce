@@ -945,8 +945,8 @@ question, and the worker stays awake for the answer; the card then says what bec
 dismissed (the task was stopped or failed, the panel closed, another account) is no answer, and neither is YOLO, which does not
 ask: nothing is saved and a notice says so. A file with less than 1 MiB left to come (or of unknown
 size with less than that received) is cancelled, because Chrome can finish such a file by itself; a larger one stays paused. A click
-approved as a download is a yes to one file: the first that comes, when its name and its site are those of the approved address and
-it is no program the address did not name. An address that names no file is held to the site and the program check only, and one
+approved as a download is a yes to one file: the first that comes, when it is asked for at the approved address, its name and its site are those
+of that address and it is no program under a name the address does not give. An address that names no file is held to the site and the program check only, and one
 that names a script (`/download.php`) is asked about again. A program or a script is asked about
 regardless, found by the address, a query or fragment value, a content disposition, the final address, the name Chrome saved it
 under or its media type; for `download_file` the same card is shown when the file turns out to be one, and the receipt says it is

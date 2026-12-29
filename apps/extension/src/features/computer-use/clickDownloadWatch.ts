@@ -1,5 +1,6 @@
 import { isUserBlockedSite } from '../site-policy/userBlocklist';
 import {
+  fileNamesInAddress,
   isDangerousDownloadItem,
   isDangerousDownloadUrl,
   notifyDownloadOutcome,
@@ -112,19 +113,24 @@ interface ApprovedFile {
   readonly mime?: string;
   /** The question said that it is a program or a script. */
   readonly code: boolean;
+  /** The address of the link whose click was approved, and every file name in it. */
+  readonly address?: string;
+  readonly names?: readonly string[];
+}
+
+function withoutFragment(address: string): string {
+  return address.replace(/#.*$/su, '');
 }
 
 function fileAtAddress(address: string): ApprovedFile {
-  let name: string | undefined;
-  try {
-    name = decodeURIComponent(new URL(address).pathname.split('/').pop() ?? '');
-  } catch {
-    name = undefined;
-  }
+  const names = fileNamesInAddress(address);
+  const [name] = names;
   return {
     name: name && /[^.]\.[^.]+$/u.test(name) ? name : undefined,
     host: hostOfAddress(address),
     code: isDangerousDownloadUrl(address),
+    address,
+    names: names.map(plainName),
   };
 }
 
@@ -522,11 +528,13 @@ function openWatch(
       if (!file || ended || askedAgain) return;
       const kind = mediaType(known.mime);
       const code = isDangerousDownloadItem(known);
+      const name = known.filename && plainName(known.filename);
       const same =
-        (!known.filename || !file.name || plainName(known.filename) === plainName(file.name)) &&
+        (!file.address || withoutFragment(item.url) === withoutFragment(file.address)) &&
+        (!name || !file.name || name === plainName(file.name)) &&
         (!known.finalUrl || hostOfAddress(known.finalUrl) === file.host) &&
         (!kind || !again || (again.mime ? kind === again.mime : kind !== 'text/html')) &&
-        (!code || file.code);
+        (!code || (file.code && (!name || !file.names || file.names.includes(name))));
       if (same) return;
       askedAgain = true;
       question(known, code);
