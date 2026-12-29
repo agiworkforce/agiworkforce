@@ -497,6 +497,7 @@ test('docker reads the definition, and every setting unchanged', { skip: !hasCom
   assert.equal(services.gateway.environment.AGI_HOSTS, `${HOST} www.${HOST} api.${HOST}`);
   assert.equal(services.web.environment.HOSTNAME, HOST);
   assert.equal(services.web.environment.AGI_DEPLOY_ENV, 'production');
+  assert.equal(services.relay.environment.AGI_DEPLOY_ENV, 'production');
 });
 
 const written = (name) =>

@@ -20,6 +20,8 @@ services:
       - '${PORT:-4000}:4000'
     environment:
       NODE_ENV: production
+      # Without it the relay takes itself for a developer machine and refuses a remote database.
+      AGI_DEPLOY_ENV: production
       PORT: 4000
       SIGNALING_HOST: '0.0.0.0'
       SIGNALING_WS_PATH: '${SIGNALING_WS_PATH:-/ws}'
