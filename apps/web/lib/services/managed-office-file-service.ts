@@ -1622,7 +1622,7 @@ function calculatesOnOpenNotice(
   const listed = cells.slice(0, MAX_NOTICE_CELLS).join(', ');
   const more =
     cells.length > MAX_NOTICE_CELLS ? ` and ${cells.length - MAX_NOTICE_CELLS} more` : '';
-  return `The workbook is ready. The formulas in ${listed}${more} are kept as formulas and are calculated when the file is opened in a spreadsheet program; the in-chat preview shows "${XLSX_NOT_CALCULATED}" in those cells until then.`;
+  return `The workbook is ready. The formulas in ${listed}${more} are kept as formulas and are calculated when the file is opened in a spreadsheet program; the in-chat preview shows "${XLSX_NOT_CALCULATED}" or an empty cell there until then.`;
 }
 
 /**

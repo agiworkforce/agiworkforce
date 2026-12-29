@@ -815,15 +815,20 @@ export async function assertManagedWorkbookFormulas(data: Buffer): Promise<Map<s
   return parts;
 }
 
-/** Formula cells with no cached value, by worksheet part name, in document order. */
+/**
+ * Cells a formula fills that hold no value, by worksheet part name, in document order: the formula
+ * cells and the other cells an array formula writes to.
+ */
 export async function uncachedWorkbookFormulas(data: Buffer): Promise<Map<string, string[]>> {
   const parts = await officeParts(data, 'xl/workbook.xml');
   const uncached = new Map<string, string[]>();
   for (const [name, bytes] of parts) {
     if (!/^xl\/worksheets\/[^/]+\.xml$/.test(name)) continue;
     const cells: string[] = [];
-    for (const cell of cellElements(bytes.toString('utf8'))) {
-      if (hasFormula(cell) && !firstMarkupElement(cell, 'v')?.body)
+    const xml = bytes.toString('utf8');
+    const calculated = calculatedCell(xml);
+    for (const cell of cellElements(xml)) {
+      if (calculated(cell) && !firstMarkupElement(cell, 'v')?.body)
         cells.push(cellAddress(cell) ?? '?');
     }
     if (cells.length > 0) uncached.set(name, cells);
