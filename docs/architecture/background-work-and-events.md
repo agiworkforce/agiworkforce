@@ -306,8 +306,9 @@ are in `apps/web/lib/developer-api/webhook-events.ts`; the public guide is `/api
 - If storing the delivery fails, the event is logged and lost: `WEB-DEVELOPER-WEBHOOK-QUEUE-ATOMICITY-01`.
 
 **Audit events to a workspace's log system.** `drain-audit-streams` adds one job for each workspace that set up a
-destination. A failed delivery keeps its place, so nothing is skipped and the receiver may see repeats. The format is in
-`docs/compliance/siem-event-schema.md`.
+destination. A failed delivery keeps its place, so nothing is skipped and the receiver may see repeats. Events are sent
+in the order of their `stream_position` (0512), up to the highest one that is certainly committed, so an event whose
+write finished late is still sent. The format is in `docs/compliance/siem-event-schema.md`.
 
 **Alerts to us.** `notifyIncident` in `apps/web/lib/server/incident/dispatch.ts` sends mail, pager and channel messages.
 `docs/runbooks/incident-communication.md` owns those paths. A job may call it on every run: an alert that has not changed is
