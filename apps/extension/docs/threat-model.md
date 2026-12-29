@@ -994,7 +994,7 @@ one only when the field's own words name a part of a postal address, or its auto
 a secret, a card, a payment or a confirmation, and the page is not Dutch; what stands beside the field is not asked, so "PIN code"
 beside a city stays private and is left to the person); text is shortened before the unbroken run of characters at the cut, so no half of a key is left there (a long page is
 read in parts that never end inside such a run, between a name and its value, or in a private key block; a run too long to show is
-left out and the model is told so); and a key or token inside any other value or page text is removed before the native
+left out and the model is told so, and each part ends after the place it was asked for); and a key or token inside any other value or page text is removed before the native
 read or a step's result goes to the model. The step list and the saved activity name no typed text. The fallback read withholds by the reader's own
 rules (autocomplete tokens, labels, values that are a card or an identity number); a test holds the two to the same
 decisions. A card does not outlive its turn: a new chat or the next message resolves each pending card as skipped,

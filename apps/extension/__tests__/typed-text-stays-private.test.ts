@@ -172,6 +172,17 @@ describe('what the model reads of a field', () => {
     expect(rest.join('')).toContain('the end');
   });
 
+  it.each([
+    ['an image in the text', (blob: string) => `data:image/png;base64,${blob}`],
+    ['one long value', (blob: string) => `{"id":7,"blob":"${blob}"}`],
+  ])('reads on past %s of 90,000 characters', async (_what, around) => {
+    const blob = letters(90_000, 9);
+    const reads = await readAll(`Intro words. ${around(blob)} the end`);
+    expect(reads.join('')).toContain('the end');
+    expect(reads.join('')).toContain('characters left out');
+    for (const read of reads) expect(read).not.toContain(blob.slice(0, 20));
+  });
+
   it('keeps a name with its value when a part ends between them', async () => {
     const reads = await readAll('api_key: hunter2-hunter2 '.repeat(1_600), 9);
     expect(reads.length).toBeGreaterThan(1);

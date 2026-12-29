@@ -304,10 +304,13 @@ export function readDomPage(
     }
     // Half of a key is not known as one when keys are taken out, so a part ends before it.
     const cuts = reader.textCuts(bodyText);
-    start = cuts.before(Math.min(start, bodyText.length));
+    const wanted = Math.min(start, bodyText.length);
+    start = cuts.before(wanted);
     let end = cuts.before(Math.min(bodyText.length, start + room));
     let shown = bodyText.slice(start, end);
-    if (end <= start && start < bodyText.length && room > 0) {
+    // A part ends after the place it was asked for: ending there again would be read for ever.
+    if (end <= wanted && wanted < bodyText.length && room > 0) {
+      start = wanted;
       end = cuts.after(start + 1);
       shown = `[${end - start} characters left out: a private key, or text without a space that is too long to show]`;
     }
