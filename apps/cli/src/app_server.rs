@@ -167,6 +167,15 @@ const MCP_SERVER_CORE_TOOLS: &[&str] = &[
 /// person at this terminal stay out of the list.
 pub async fn run_mcp_server() -> Result<()> {
     crate::output::claim_stdout_for_protocol();
+    // Granting the folder repairs what a crash left half saved in it. The
+    // tools here save the same way an agent session does, and have no session
+    // to grant it.
+    let granted = std::env::current_dir()
+        .map_err(anyhow::Error::from)
+        .and_then(|folder| crate::path_security::WorkspaceFileAuthority::new(&folder));
+    if let Err(error) = granted {
+        tracing::warn!("interrupted saves in this folder were not looked for: {error:#}");
+    }
     use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
     let mut reader = BufReader::new(tokio::io::stdin());
     let mut stdout = tokio::io::stdout();
