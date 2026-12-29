@@ -16,10 +16,11 @@ if (connectionString) {
   }
 }
 
+type NeonDbModule = typeof import('@/lib/server/neon-db');
 let serviceDb: DatabaseAdapter;
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/neon-db')>()),
+  ...(await importOriginal<NeonDbModule>()),
   getNeonDb: () => serviceDb,
   getNeonChatDb: () => serviceDb,
 }));
