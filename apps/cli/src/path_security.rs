@@ -2,7 +2,11 @@ use std::path::{Path, PathBuf};
 use std::sync::{OnceLock, RwLock};
 
 mod file_authority;
-pub(crate) use file_authority::{DirectoryAuthority, DownloadDestination, WorkspaceFileAuthority};
+#[cfg(test)]
+pub(crate) use file_authority::fail_next_save_of;
+pub(crate) use file_authority::{
+    held_bytes, save_in_place, DirectoryAuthority, DownloadDestination, WorkspaceFileAuthority,
+};
 #[cfg(unix)]
 pub(crate) use file_authority::{ReviewedFile, ReviewedFileError};
 
