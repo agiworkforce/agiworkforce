@@ -1,11 +1,11 @@
 import type { ChildProcess, SpawnOptions } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { createServer } from 'node:net';
 import { homedir } from 'node:os';
 import type { Writable } from 'node:stream';
 import type { AgiCodeFailure, AgiCodeStatus } from '@agiworkforce/local-runtime-contract';
 import { createSecret, isReadinessProof, mintExchangeToken } from './exchangeToken';
 import { otherServerOwns } from './otherServer';
+import { LOOPBACK, pickPort, type PortMemory } from './serverPort';
 
 export const START_TIMEOUT_MS = 60_000;
 export const STOP_GRACE_MS = 8_000;
@@ -13,22 +13,17 @@ const READY_POLL_MS = 250;
 const PROBE_TIMEOUT_MS = 3_000;
 const REQUEST_TIMEOUT_MS = 10_000;
 const TURN_COUNT_TIMEOUT_MS = 2_000;
+const STOP_WORK_TIMEOUT_MS = 3_000;
 const OUTPUT_TAIL_LENGTH = 32_000;
 /** A server that stopped within this of being ready is not started again on its own. */
 const STEADY_AFTER_MS = 60_000;
 const BOOTSTRAP_FD = 3;
-const LOOPBACK = '127.0.0.1';
-/** The AGI Code app listens here, so this shell never does. */
-const STANDALONE_PORT = 4773;
 
 /**
- * The server refuses its thread list to a client that does not name the
- * protocol it speaks. The server ships with this shell, so the two move
+ * The server refuses a client that does not name the protocol it speaks. The server ships with this shell, so the two move
  * together; a refusal reads as "may still be working", never as idle.
  */
-const THREAD_LIST_HEADERS = { 'x-t3-orchestration-protocol': '2' };
-
-const ACTIVE_RUN_STATUSES = new Set(['preparing', 'queued', 'starting', 'running', 'waiting']);
+const PROTOCOL_HEADERS = { 'x-t3-orchestration-protocol': '2' };
 
 export interface AgiCodeProgram {
   command: string;
@@ -40,6 +35,7 @@ export interface AgiCodeServerDeps {
   /** The folder AGI Code keeps its threads and settings in. */
   home: () => string;
   environment: () => NodeJS.ProcessEnv;
+  ports: PortMemory;
   spawn: (command: string, args: readonly string[], options: SpawnOptions) => ChildProcess;
   /** Requests made as the Code view, so the session the server hands out lands in its partition. */
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
@@ -87,23 +83,6 @@ const delay = (ms: number): Promise<void> =>
     setTimeout(resolve, ms);
   });
 
-async function freePort(): Promise<number> {
-  for (;;) {
-    const port = await new Promise<number>((resolve, reject) => {
-      const probe = createServer();
-      probe.once('error', reject);
-      probe.listen(0, LOOPBACK, () => {
-        const address = probe.address();
-        probe.close(() => {
-          if (address && typeof address === 'object') resolve(address.port);
-          else reject(new Error('This computer gave no free port.'));
-        });
-      });
-    });
-    if (port !== STANDALONE_PORT) return port;
-  }
-}
-
 export function createAgiCodeServer(deps: AgiCodeServerDeps): AgiCodeServer {
   let status: AgiCodeStatus = 'stopped';
   let failure: AgiCodeFailure | null = null;
@@ -111,6 +90,9 @@ export function createAgiCodeServer(deps: AgiCodeServerDeps): AgiCodeServer {
   let starting: Promise<void> | null = null;
   let output = '';
   let lastPort: string | null = null;
+  /** Counts what ended the server, so that a start which was on its way then ends itself. */
+  let ends = 0;
+  let ending = 0;
 
   const set = (next: AgiCodeStatus, reason: AgiCodeFailure | null = null): void => {
     if (status === next && failure === reason) return;
@@ -161,6 +143,8 @@ export function createAgiCodeServer(deps: AgiCodeServerDeps): AgiCodeServer {
   const onExit = (target: Launch): void => {
     if (target.stopping || launch !== target) return;
     launch = null;
+    // A person stops it at this moment, so nothing starts it again.
+    if (ending > 0) return;
     const steady = target.readyAt !== null && Date.now() - target.readyAt >= STEADY_AFTER_MS;
     if (target.readyAt === null) return;
     if (steady) void start();
@@ -168,7 +152,7 @@ export function createAgiCodeServer(deps: AgiCodeServerDeps): AgiCodeServer {
   };
 
   const spawnServer = async (program: AgiCodeProgram): Promise<Launch> => {
-    const port = await freePort();
+    const port = await pickPort(deps.ports);
     lastPort = String(port);
     const exchangeSecret = createSecret();
     const readinessSecret = createSecret();
@@ -243,7 +227,12 @@ export function createAgiCodeServer(deps: AgiCodeServerDeps): AgiCodeServer {
     try {
       const response = await deps.fetch(
         `${target.origin}/.well-known/t3/desktop-readiness?challenge=${challenge}`,
-        { redirect: 'error', signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) },
+        // Whoever answers has not proved itself yet, so the session of an earlier start stays here.
+        {
+          credentials: 'omit',
+          redirect: 'error',
+          signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+        },
       );
       return (
         response.ok && isReadinessProof(target.readinessSecret, challenge, await response.text())
@@ -276,10 +265,15 @@ export function createAgiCodeServer(deps: AgiCodeServerDeps): AgiCodeServer {
     }
     output = '';
     set('starting');
+    const endsBefore = ends;
     let created: Launch | null = null;
     try {
       created = await spawnServer(program);
       launch = created;
+      if (ends !== endsBefore) {
+        await stopLaunch(created);
+        return;
+      }
       await waitUntilReady(created);
       created.readyAt = Date.now();
       set('ready');
@@ -312,6 +306,65 @@ export function createAgiCodeServer(deps: AgiCodeServerDeps): AgiCodeServer {
       signal: AbortSignal.timeout(timeoutMs),
     });
 
+  const signIn = async (): Promise<void> => {
+    const target = ready();
+    const response = await request('/api/auth/browser-session', REQUEST_TIMEOUT_MS, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ credential: mintExchangeToken(target.exchangeSecret, Date.now()) }),
+    });
+    if (!response.ok) {
+      record(`\nThe server refused this window (HTTP ${response.status}).\n`);
+      throw new Error('AGI Code did not accept this window.');
+    }
+  };
+
+  /** The session can have ended, or belong to an earlier port, while no view was open. */
+  const requestSignedIn = async (
+    path: string,
+    timeoutMs: number,
+    method: 'GET' | 'POST',
+  ): Promise<Response> => {
+    const send = () => request(path, timeoutMs, { method, headers: PROTOCOL_HEADERS });
+    const response = await send();
+    if (response.status !== 401) return response;
+    await signIn();
+    return send();
+  };
+
+  /**
+   * The server takes work up again that its own end cut short. That is right after a crash, and
+   * wrong once a person was told that it has to be asked again, so it hears of the stop first.
+   */
+  const stopWork = async (): Promise<void> => {
+    if (!launch || launch.readyAt === null) return;
+    try {
+      const response = await requestSignedIn(
+        '/api/orchestration/stop',
+        STOP_WORK_TIMEOUT_MS,
+        'POST',
+      );
+      if (!response.ok) record(`\nThe running work was not stopped (HTTP ${response.status}).\n`);
+    } catch (error) {
+      record(`\nThe running work was not stopped: ${String(error)}\n`);
+    }
+  };
+
+  /** Ends the server on a person's word. False when there was none. */
+  const end = async (): Promise<boolean> => {
+    const was = launch !== null || starting !== null;
+    ends += 1;
+    ending += 1;
+    try {
+      await stopWork();
+      if (launch) await stopLaunch(launch);
+      await starting;
+    } finally {
+      ending -= 1;
+    }
+    return was;
+  };
+
   return {
     status: () => status,
     failure: () => failure,
@@ -319,18 +372,7 @@ export function createAgiCodeServer(deps: AgiCodeServerDeps): AgiCodeServer {
     launchedOrigin: () => (launch && !launch.exited && !launch.stopping ? launch.origin : null),
     start,
 
-    async signIn() {
-      const target = ready();
-      const response = await request('/api/auth/browser-session', REQUEST_TIMEOUT_MS, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ credential: mintExchangeToken(target.exchangeSecret, Date.now()) }),
-      });
-      if (!response.ok) {
-        record(`\nThe server refused this window (HTTP ${response.status}).\n`);
-        throw new Error('AGI Code did not accept this window.');
-      }
-    },
+    signIn,
 
     async environmentId() {
       const response = await request('/.well-known/t3/environment', REQUEST_TIMEOUT_MS);
@@ -344,38 +386,29 @@ export function createAgiCodeServer(deps: AgiCodeServerDeps): AgiCodeServer {
     },
 
     async runningTurns() {
-      if (!launch) return 0;
-      if (launch.readyAt === null) return 0;
+      if (!launch || launch.readyAt === null) return 0;
       try {
-        const response = await request('/api/orchestration/shell', TURN_COUNT_TIMEOUT_MS, {
-          headers: THREAD_LIST_HEADERS,
-        });
+        const response = await requestSignedIn(
+          '/api/orchestration/work',
+          TURN_COUNT_TIMEOUT_MS,
+          'GET',
+        );
         const value: unknown = response.ok ? await response.json() : null;
-        const threads =
-          value && typeof value === 'object' ? (value as { threads?: unknown }).threads : null;
-        if (!Array.isArray(threads)) return null;
-        return threads.filter(
-          (thread: unknown) =>
-            thread !== null &&
-            typeof thread === 'object' &&
-            ACTIVE_RUN_STATUSES.has(String((thread as { status?: unknown }).status)),
-        ).length;
+        const working =
+          value && typeof value === 'object' ? (value as { working?: unknown }).working : null;
+        return typeof working === 'number' ? working : null;
       } catch {
         return null;
       }
     },
 
     async stop() {
-      const target = launch;
-      if (target) await stopLaunch(target);
+      await end();
       set('stopped');
     },
 
     async halt() {
-      const target = launch;
-      if (!target) return;
-      await stopLaunch(target);
-      set('failed', 'stopped');
+      if (await end()) set('failed', 'stopped');
     },
 
     killNow() {

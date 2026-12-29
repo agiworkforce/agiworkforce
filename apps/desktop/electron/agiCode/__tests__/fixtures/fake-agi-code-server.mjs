@@ -55,6 +55,8 @@ if (mode === 'exits') {
   process.exit(1);
 }
 
+const speaks = (request) => request.headers['x-t3-orchestration-protocol'] === '2';
+
 const server = createServer((request, response) => {
   const url = new URL(request.url, `http://127.0.0.1:${boot.port}`);
   const signedIn = (request.headers.cookie ?? '').includes('agi_code_session=yes');
@@ -77,15 +79,16 @@ const server = createServer((request, response) => {
       response.statusCode = ok ? 200 : 401;
       response.end('{}');
     });
-  } else if (url.pathname === '/api/orchestration/shell') {
-    const speaks = request.headers['x-t3-orchestration-protocol'] === '2';
-    response.statusCode = signedIn ? (speaks ? 200 : 400) : 401;
+  } else if (url.pathname === '/api/orchestration/work') {
+    response.statusCode = signedIn ? (speaks(request) && mode !== 'deaf' ? 200 : 500) : 401;
     response.setHeader('content-type', 'application/json');
-    const threads = [
-      { id: 'thread:1', title: THREAD_TITLE, worktreePath: THREAD_PATH, status: 'running' },
-      { id: 'thread:2', title: 'Done', status: 'completed' },
-    ];
-    response.end(JSON.stringify({ threads: mode === 'idle' ? threads.slice(1) : threads }));
+    response.end(JSON.stringify({ working: mode === 'idle' ? 0 : 1 }));
+  } else if (url.pathname === '/api/orchestration/stop') {
+    const asked = request.method === 'POST' && speaks(request);
+    response.statusCode = signedIn ? (asked && mode !== 'deaf' ? 200 : 500) : 401;
+    note({ stopWork: response.statusCode });
+    if (mode === 'crashes at stop') process.exit(3);
+    response.end('{}');
   } else if (url.pathname === '/file') {
     response.setHeader('content-disposition', 'attachment; filename="notes.txt"');
     response.end('notes');

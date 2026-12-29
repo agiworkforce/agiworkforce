@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + desktop lead
-Last updated: 2026-12-26
+Last updated: 2026-12-29
 
 The public AGI Desktop product is the Electron application under
 `apps/desktop/electron`. The Rust/Tauri implementation in
@@ -253,8 +253,11 @@ through `apps/web/features/desktop-host/lib/agi-code.ts`.
   its id (`agi_code_*` commands). It hears whether the view shows, a status and a reason. It never receives
   the port, a token, a thread title or a path. "Copy details" goes from the shell to the clipboard,
   with the port, the data folder and the home folder taken out.
-- **Server.** AGI Code's single-file server, started on first use on a free `127.0.0.1` port, never
-  4773, which belongs to the AGI Code app. Secrets reach it over an inherited pipe, not in arguments
+- **Server.** AGI Code's single-file server, started on first use on a `127.0.0.1` port of its own, never
+  4773, which belongs to the AGI Code app. The port stays the same from one start to the next
+  (`agiCode/serverPort.ts`), because the page keeps unsent messages, themes and its layout in browser
+  storage, which belongs to one address. While another program holds that port the server takes a second
+  one, and what was kept under the first is out of sight until it is free again. Secrets reach it over an inherited pipe, not in arguments
   or the environment. The shell sends nothing until the server proves it holds this launch's secret,
   because another program could take the port first.
 - **Session.** The shell mints an exchange token that works once and expires in seconds, and spends
@@ -318,20 +321,26 @@ through `apps/web/features/desktop-host/lib/agi-code.ts`.
   as working, so the question is asked. The shell asks for the number every five seconds while the
   server runs (`agiCodeWork.ts`), and shows it in the menu bar icon's list; a turn also keeps that
   icon there and the computer awake. Stop All ends the server itself, which the question says; the
-  threads and the changes already made are kept. The server stops when the shell's pipe closes, which
-  also covers a crash.
+  threads and the changes already made are kept. Before the shell ends the server it asks it to stop
+  the running work (`POST /api/orchestration/stop`), so that it has to be asked again, as the question
+  says. A chat that waits for a helper after its turn counts as working too. The server stops when the shell's pipe closes, which also covers a crash. A turn
+  that a crash cut short is taken up again at the next start, and asks before each step as before.
 - **Update.** The server changes only with AGI Desktop, and its own updater is off. Its database
   moves forward only.
 
 ### Size
 
-Measured on Linux x64, 2026-12-25, without source maps.
+Without source maps: Linux x64 on 2026-12-25, macOS arm64 on 2026-12-29.
 
-| Part                                                             | On disk       | Compressed   |
-| ---------------------------------------------------------------- | ------------- | ------------ |
-| Server, one file with Node inside                                | 167 MB        | 52 MB        |
-| Screens; Office viewers and Asian fonts are most of it           | 161 MB        | 81 MB        |
-| Native parts for one system: terminal, dictation, images, search | 100 to 190 MB | not measured |
+| Part                                                             | Linux x64     | macOS arm64 |
+| ---------------------------------------------------------------- | ------------- | ----------- |
+| Server, one file with Node inside                                | 167 MB        | 152 MB      |
+| Screens; Office viewers and Asian fonts are most of it           | 161 MB        | 163 MB      |
+| Native parts for one system: terminal, dictation, images, search | 100 to 190 MB | 93 MB       |
+| All of it in one compressed archive                              | not measured  | 156 MB      |
+
+On the Mac Studio the server answers 1.1 seconds after its start, and its page shows about 2 seconds
+after the Code tab is pressed. After some turns the server holds about 350 MB of memory and `agi` 45 MB.
 
 The founder accepted about 130 MB more in the installer (2026-12-24), after two savings that are not
 made yet: compress the Office viewers and Asian fonts, and leave out the dictation parts, because
@@ -343,7 +352,7 @@ Desktop has its own dictation.
   no installed app carries AGI Code, and the setting does not appear.
 - macOS: whether a drag area inside the view moves the window. The page under it drags nothing while
   the view is there, because buttons at the top of the view could otherwise not be pressed.
-- macOS and Windows: size, start time and memory, and the acceptance run in the signed app.
+- Windows: size, start time and memory. macOS and Windows: the acceptance run in the signed app.
 - A copy of the database before a newer version first opens it, and a plain refusal of a database
   from a newer version.
 - Voice input inside the view, which may not use the microphone. AGI Code leaves its microphone

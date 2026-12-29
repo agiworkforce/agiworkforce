@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-25
+Last updated: 2026-12-29
 
 What only the founder's Mac Studio can do, because it needs macOS, `.env.local`, real accounts or
 more power than the cloud container had. Work through it from the top. Delete an item in the commit
@@ -88,7 +88,7 @@ Design and limits: "AGI Code view" in `docs/architecture/desktop.md`. Code:
 Mac), `AGI` is this one. AGI Code needs Node 26.15.1 exactly.
 
 1. AGI Code itself for arm64: follow `MAC-BUILD.md` in its repository, first the unsigned archive for a
-   trial.
+   trial. Done on 2026-12-29, unsigned: it builds, starts and works inside an unpackaged AGI Desktop.
 2. Packaging, none of it written yet:
    - `apps/desktop/electron/bundleBinaries.mjs`: unpack the archive to `electron/dist/bin/<arch>/agi-code`, and rename its program from `t3` to `agi-code-server` (`.exe` on Windows). `agiCode/program.ts` looks for `Resources/agi-code/agi-code-server`.
    - `apps/desktop/electron-builder.yml`, under `extraResources`: `- from: electron/dist/bin/${arch}/agi-code` with `to: agi-code`.
@@ -99,12 +99,13 @@ Mac), `AGI` is this one. AGI Code needs Node 26.15.1 exactly.
    - `runAsNode` stays false: `npx @electron/fuses read --app "AGI Desktop.app"`.
    - Licence notices: AGI Code's THIRD_PARTY file, with the LGPL texts and source links, goes beside ours.
    - `pnpm check:desktop-release-integrity && pnpm --filter @agiworkforce/desktop check:release-binary && pnpm --filter @agiworkforce/desktop check:no-devtools`
-3. The same acceptance run as on Linux, on macOS and Windows:
+3. The same acceptance run as on Linux, on macOS and Windows. macOS, unpackaged, passes since 2026-12-29:
+   43 checks with the real server and 48 with the stand-in.
    - `cd AGI/apps/desktop && pnpm build:electron && node electron/agiCode/__tests__/agi-code-acceptance.mjs --pictures /tmp/agi-code`
    - With the real server: put `AGI_DESKTOP_CODE_SERVER=<absolute path to agi-code-server>` in front.
 4. By hand in the built, signed app, on macOS, Windows and Linux:
    - New install: turn AGI Code on in Settings, open a folder, run a turn, approve a write, decline one.
-   - The whole journey, signed in through the web app. Nobody has seen it: the page that holds the Code tab needs the Clerk keys in `.env.local`, which the container does not have. Both sides of it were seen: the view alone in Desktop with the real server, and the page alone in unit tests. First from source: `cd AGI && pnpm --filter @agiworkforce/web dev`, then in `AGI/apps/desktop`: `AGI_CLOUD_APP_ORIGIN=http://localhost:3000 AGI_DESKTOP_CODE_SERVER=<the unpacked folder>/t3 pnpm run dev:electron`. A packaged app ignores both and opens the live address, so do it there again once the live service answers. Sign in, open Settings, Desktop, turn on "AGI Code" and confirm. Open Code in the sidebar: a start line shows, then AGI Code, in light and in dark. Press F6 to go into it and back. Open Chat and Code again: the same thread. Choose "Earlier sessions": the old sessions read as before. Turn the setting off: the Code tab is the old one.
+   - The whole journey, signed in through the web app. Seen on macOS on 2026-12-29 in the unpackaged app with a local website and a test account: turn it on, add a folder, trust it, a change shown and allowed, a command allowed, a change refused, Home and back, quit during a turn with both answers, `kill -9` during a turn, an unsent message after a restart, and turn it off. Still open: the signed app and the live address. From source: `cd AGI && pnpm --filter @agiworkforce/web dev`, then in `AGI/apps/desktop`: `AGI_CLOUD_APP_ORIGIN=http://localhost:3000 AGI_DESKTOP_CODE_SERVER=<the unpacked folder>/t3 pnpm run dev:electron`. A packaged app ignores both and opens the live address, so do it there again once the live service answers. Sign in, open Settings, Desktop, turn on "AGI Code" and confirm. Open Code in the sidebar: a start line shows, then AGI Code, in light and in dark. Press F6 to go into it and back. Open Chat and Code again: the same thread. Choose "Earlier sessions": the old sessions read as before. Turn the setting off: the Code tab is the old one.
    - The view has no microphone, so its microphone button is not there, and Settings, Voice says that dictation works in a browser. Open the same AGI Code in Chrome and dictate one sentence.
    - Quit during a turn: Cancel keeps it, Quit stops it, and the history is there after a restart.
    - End Desktop by force during a turn (`kill -9`, or Task Manager). `pgrep -fl agi-code-server` must be empty within 10 seconds.

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-26
+Last updated: 2026-12-29
 
 The one description of how the Mac Studio is set up and how the product goes live on it. What happens
 afterwards (updates, restore, going back) is in `docs/runbooks/self-host.md`. Decision:
@@ -175,9 +175,9 @@ sign in with `gh auth login` instead, and clone it there too for your work.
 
 It ends with `Done in`. Warnings about peer dependencies are normal; a line with `ERR_PNPM` is not.
 
-AGI Code is its own project beside this one, in `~/agi-code`. **It has no home on GitHub yet**: its only copy is where the
-coding agents built it. Create its private repository before the Mac needs it. AGI Desktop builds without it and
-leaves its Code view out.
+AGI Code is its own project beside this one, in `~/agi-code`. **It has no home on GitHub yet**: the founder's daily account
+has it since 2026-12-29, as delivered on 2026-12-27 and with a Git history that starts there. Create its private repository
+before another account needs it. AGI Desktop builds without it and leaves its Code view out.
 
 ## 4. Check that this Mac can carry it (10 minutes, plus 15 the first time)
 
@@ -469,7 +469,7 @@ reached from the Mac's network, only through the tunnel. `pnpm check:service-inv
 | Migration forward                                            | 55432, only while it runs   | `live.sh migrate`                      | this Mac only                       | none                                   | none                                                                     | none                                    | nothing                                                |
 | Checks, one virtual machine each                             | none                        | `scripts/ci-mac-runner.sh`             | nobody                              | `ci-mac-runner.sh status`              | thrown away after each check                                             | the runner's own identity               | pull requests wait                                     |
 | AGI Desktop, browser bridge                                  | 8787                        | AGI Desktop                            | this Mac only                       | the Chrome extension shows the pairing | the app's own folder                                                     | a token file per start                  | the extension cannot talk to Desktop                   |
-| AGI Desktop, Code view                                       | a free one at each start    | AGI Desktop, once a person turns it on | this Mac only                       | the view opens                         | `~/.agi-code`                                                            | its sign-in                             | the Code view                                          |
+| AGI Desktop, Code view                                       | one of its own, 20000-31999 | AGI Desktop, once a person turns it on | this Mac only                       | the view opens                         | `~/.agi-code`                                                            | its sign-in                             | the Code view                                          |
 | AGI Code, the separate app                                   | 4773                        | the app                                | this Mac only                       | the window opens                       | `~/.agi-code`; only one of the two runs at a time, and the other says so | its sign-in                             | AGI Code                                               |
 | AGI Desktop for Tauri, webhook triggers                      | 18923                       | the older desktop app                  | this Mac only                       | none                                   | the app's own folder                                                     | none                                    | its webhook triggers                                   |
 | CLI app server                                               | 8788, or none over stdio    | `agi` when an editor asks              | this Mac only                       | the editor connects                    | `~/.agiworkforce`                                                        | the CLI's sign-in                       | editor integrations                                    |
@@ -596,18 +596,18 @@ immediately.
 
 Not needed for production. One heavy job at a time on a Mac under 64 GB; `scripts/dev/heavy-job.sh` takes care of it.
 
-| What                         | Command                                                                                                                                                                        | More                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| The website locally          | `scripts/dev/heavy-job.sh pnpm --filter @agiworkforce/web dev`                                                                                                                 | `knowledge-base/70-qa/setup/web.md`               |
-| Local test accounts          | `pnpm dev:accounts seed`                                                                                                                                                       | `docs/development/local-test-accounts.md`         |
-| CLI                          | `scripts/dev/heavy-job.sh cargo build --release -p agiworkforce-cli`                                                                                                           | `docs/runbooks/cli-release.md`                    |
-| AGI Desktop                  | `scripts/dev/heavy-job.sh pnpm --filter @agiworkforce/desktop dev:electron`                                                                                                    | `docs/runbooks/desktop-electron-macos-release.md` |
-| AGI Desktop release          | `scripts/release/publish-desktop-mac-local.sh <version>`                                                                                                                       | the same                                          |
-| AGI Code, inside AGI Desktop | Not packaged yet. In `~/agi-code`, with Node 26.15.1: `pnpm install --frozen-lockfile`, then `pnpm exec vp run --filter t3 build && node apps/server/scripts/cli.ts build-exe` | `docs/architecture/desktop.md`, "AGI Code view"   |
-| iPhone, Android              | `scripts/dev/heavy-job.sh pnpm --filter @agiworkforce/mobile ios`, or `android`                                                                                                | `knowledge-base/70-qa/setup/mobile.md`            |
-| Chrome extension             | `scripts/dev/heavy-job.sh pnpm --filter @agiworkforce/extension build`                                                                                                         | `knowledge-base/70-qa/setup/chrome.md`            |
-| VS Code extension            | `scripts/dev/heavy-job.sh pnpm --filter agi-workforce build`                                                                                                                   | `knowledge-base/70-qa/setup/vscode.md`            |
-| Every check                  | `pnpm typecheck:all`, `pnpm check:llm-operability`                                                                                                                             | `docs/agent-context/commands.json`                |
+| What                         | Command                                                                                                                                                                                  | More                                              |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| The website locally          | `scripts/dev/heavy-job.sh pnpm --filter @agiworkforce/web dev`                                                                                                                           | `knowledge-base/70-qa/setup/web.md`               |
+| Local test accounts          | `pnpm dev:accounts seed`                                                                                                                                                                 | `docs/development/local-test-accounts.md`         |
+| CLI                          | `scripts/dev/heavy-job.sh cargo build --release -p agiworkforce-cli`                                                                                                                     | `docs/runbooks/cli-release.md`                    |
+| AGI Desktop                  | `scripts/dev/heavy-job.sh pnpm --filter @agiworkforce/desktop dev:electron`                                                                                                              | `docs/runbooks/desktop-electron-macos-release.md` |
+| AGI Desktop release          | `scripts/release/publish-desktop-mac-local.sh <version>`                                                                                                                                 | the same                                          |
+| AGI Code, inside AGI Desktop | Not packaged yet. In `~/agi-code`, with Node 26.15.1: `pnpm install --frozen-lockfile`, then `pnpm exec vp run --filter t3 build && pnpm exec node apps/server/scripts/cli.ts build-exe` | `docs/architecture/desktop.md`, "AGI Code view"   |
+| iPhone, Android              | `scripts/dev/heavy-job.sh pnpm --filter @agiworkforce/mobile ios`, or `android`                                                                                                          | `knowledge-base/70-qa/setup/mobile.md`            |
+| Chrome extension             | `scripts/dev/heavy-job.sh pnpm --filter @agiworkforce/extension build`                                                                                                                   | `knowledge-base/70-qa/setup/chrome.md`            |
+| VS Code extension            | `scripts/dev/heavy-job.sh pnpm --filter agi-workforce build`                                                                                                                             | `knowledge-base/70-qa/setup/vscode.md`            |
+| Every check                  | `pnpm typecheck:all`, `pnpm check:llm-operability`                                                                                                                                       | `docs/agent-context/commands.json`                |
 
 For local development start the database and cache once, `brew services start postgresql@17` and `brew services start redis`. They have nothing to do
 with the live product, which sees neither.

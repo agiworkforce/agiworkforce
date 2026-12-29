@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import path from 'node:path';
 import { app, clipboard, session, shell, type BrowserWindow } from 'electron';
 import {
   STOPPED_AGI_CODE,
@@ -12,11 +13,13 @@ import { REMOTE_SESSION_PARTITION } from '../config';
 import { AgiCodeRefused, codeSession, createCodeViews, type CodeViews } from './codeView';
 import { keepOffPrivatePort, setPrivatePort } from './privatePort';
 import { agiCodeEnvironment, agiCodeHome, agiCodeProgram } from './program';
+import { portMemory } from './serverPort';
 import { createAgiCodeServer, type AgiCodeProgram, type AgiCodeServer } from './serverProcess';
 
 export { AgiCodeRefused } from './codeView';
 
 const APP_LINK = 'agi-code://';
+const PORTS_FILE = 'agi-code-ports.json';
 
 export interface AgiCodeConfiguration {
   /** The setting. Read on every command, so turning it off takes effect at once. */
@@ -56,6 +59,7 @@ export function configureAgiCode(next: AgiCodeConfiguration): void {
     program,
     home: () => agiCodeHome(process.env),
     environment: () => agiCodeEnvironment(process.env, next.agentEnvironment()),
+    ports: portMemory(() => path.join(app.getPath('userData'), PORTS_FILE)),
     spawn: (command, args, options) => spawn(command, args, options),
     fetch: (url, init) =>
       codeSession(created).fetch(url, init as Parameters<Electron.Session['fetch']>[1]),

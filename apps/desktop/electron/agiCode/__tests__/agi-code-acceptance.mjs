@@ -22,6 +22,7 @@ const pictures = at < 0 ? null : process.argv[at + 1];
 const owned = fs.mkdtempSync(path.join(os.tmpdir(), 'agi-desktop-code-'));
 const home = path.join(owned, 'home');
 const codeHome = path.join(owned, 'code-home');
+const profile = path.join(owned, 'profile');
 const record = path.join(owned, 'record.json');
 // What the system would open: the app hands links to xdg-open, and this one writes them down.
 const programs = path.join(owned, 'programs');
@@ -66,18 +67,16 @@ const check = (name, value) => {
 const app = await _electron.launch({
   executablePath: process.env.AGI_ELECTRON_BINARY || undefined,
   cwd: desktop,
-  args: [
-    '--no-sandbox',
-    `--user-data-dir=${path.join(owned, 'profile')}`,
-    `--agi-cloud-app-origin=${origin}`,
-    desktop,
-  ],
+  args: ['--no-sandbox', `--agi-cloud-app-origin=${origin}`, desktop],
   env: {
     PATH: `${programs}:${process.env.PATH}`,
     DISPLAY: process.env.DISPLAY,
     XAUTHORITY: process.env.XAUTHORITY ?? '',
     HOME: home,
     XDG_CONFIG_HOME: path.join(owned, 'config'),
+    // The app names its data folder itself, whatever --user-data-dir says. Without this one it
+    // would open and change the settings of the AGI Desktop a person uses on this computer.
+    AGI_DESKTOP_USER_DATA_DIR: profile,
     AGI_CLOUD_APP_ORIGIN: origin,
     AGI_CODE_HOME: codeHome,
     AGI_DESKTOP_CODE_SERVER: real ?? path.join(here, 'fixtures/fake-agi-code-server.mjs'),
@@ -146,6 +145,11 @@ if (process.env.AGI_ACCEPTANCE_TRACE) {
 }
 
 try {
+  assert.equal(
+    await inMain(({ app: electronApp }) => electronApp.getPath('userData')),
+    profile,
+    'the app opened a data folder that is not this run’s own',
+  );
   await inMain(({ dialog }) => {
     globalThis.asked = [];
     globalThis.reply = 0;
@@ -310,7 +314,8 @@ try {
     inMain(
       ({ BrowserWindow }, next) =>
         BrowserWindow.getAllWindows()
-          .find((window) => window.isVisible() && window.isResizable())
+          // macOS says that a window in full screen cannot be resized.
+          .find((window) => window.isVisible() && (window.isResizable() || window.isFullScreen()))
           .setFullScreen(next),
       on,
     );
