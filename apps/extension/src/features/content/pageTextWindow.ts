@@ -100,9 +100,10 @@ function findInPageText(text: string, phrase: string, maxCharacters: number): Pa
   let matchCount = 0;
   let budget = maxCharacters;
   let shownUntil = -1;
+  let full = false;
   for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, at + 1)) {
     matchCount += 1;
-    if (parts.length >= MAX_PAGE_FIND_MATCHES || at < shownUntil) continue;
+    if (full || at < shownUntil) continue;
     const matchEnd = at + needle.length;
     let from = cuts.after(Math.max(0, at - FIND_CONTEXT_CHARACTERS));
     if (from > at) from = cuts.before(at);
@@ -113,8 +114,10 @@ function findInPageText(text: string, phrase: string, maxCharacters: number): Pa
         ? `[inside ${to - from} characters that are a private key or have no space, left out]`
         : text.slice(from, to);
     const part = `[Match at character ${at}]\n${around}`;
-    if (part.length > budget) continue;
+    full = part.length > budget;
+    if (full) continue;
     parts.push(part);
+    full = parts.length >= MAX_PAGE_FIND_MATCHES;
     budget -= part.length + 2;
     shownUntil = to;
   }

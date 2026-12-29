@@ -284,9 +284,12 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
       };
       const from = edge(at);
       let place = from;
-      while (place > 0 && place < text.length && joined(place)) place += step;
-      if (Math.abs(place - from) > longestWholeRun)
-        for (let near = from; near !== place; near += step) if (separated(near)) return edge(near);
+      let nearest = -1;
+      // Ends early in a very long run: a search cuts a page of data at many places.
+      for (; place > 0 && place < text.length && joined(place); place += step) {
+        if (nearest < 0 && separated(place)) nearest = place;
+        if (nearest >= 0 && Math.abs(place - from) >= longestWholeRun) return edge(nearest);
+      }
       return edge(place);
     };
     return { before: (at) => cut(at, -1), after: (at) => cut(at, 1) };
