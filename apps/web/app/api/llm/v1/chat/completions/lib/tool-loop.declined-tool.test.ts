@@ -307,6 +307,39 @@ describe('runToolLoop, a tool the person declined', () => {
     },
   );
 
+  it.each(['rejected', 'approved'] as const)(
+    'puts the %s result of a later step after the call of that step',
+    async (decision) => {
+      mockBuildToolLoopStream.mockResolvedValueOnce(answerStep('Two routes.'));
+
+      await drain(
+        runToolLoop(
+          processedWith([
+            USER_PROMPT,
+            assistantCall('call_1', MAP_TOOL),
+            { role: 'tool', content: 'Union Square Coffee, 1 Main St', tool_call_id: 'call_1' },
+            assistantCall('call_2', OTHER_TOOL),
+          ]),
+          {
+            approvalMode: 'manual',
+            userId: 'user-1',
+            mcpTools: MCP_TOOLS,
+            connectorExecutor,
+            resume: { approvals: [{ toolCallId: 'call_2', decision }] },
+          },
+        ),
+      );
+
+      expect(stepMessages(0).map((message) => message.tool_call_id ?? message.role)).toEqual([
+        'user',
+        'assistant',
+        'call_1',
+        'assistant',
+        'call_2',
+      ]);
+    },
+  );
+
   it('refuses a repeat request for it without asking for approval again', async () => {
     mockBuildToolLoopStream
       .mockResolvedValueOnce(toolCallStep('call_2', MAP_TOOL))

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { trimToolResultHistory } from './tool-loop';
 import {
+  addToolResult,
   currentTurnMessages,
   currentTurnStart,
   earlierTurnMessages,
@@ -14,6 +15,32 @@ type Msg = { role: 'system' | 'user' | 'assistant' | 'tool'; content: string };
 const earlierCall: Msg = { role: 'assistant', content: '' };
 const earlierResult: Msg = { role: 'tool', content: 'earlier result' };
 const earlierReply: Msg = { role: 'assistant', content: 'Done.' };
+
+describe('adding the result of a call', () => {
+  const thread = (...roles: string[]) => roles.map((role) => ({ role }));
+
+  it('passes the pictures of its own step and never the message that made the call', () => {
+    const withPicture = thread('user', 'assistant', 'tool', 'user');
+    addToolResult(withPicture, { role: 'tool' });
+    expect(withPicture.map(({ role }) => role)).toEqual([
+      'user',
+      'assistant',
+      'tool',
+      'tool',
+      'user',
+    ]);
+
+    const secondStep = thread('user', 'assistant', 'tool', 'assistant');
+    addToolResult(secondStep, { role: 'tool' });
+    expect(secondStep.map(({ role }) => role)).toEqual([
+      'user',
+      'assistant',
+      'tool',
+      'assistant',
+      'tool',
+    ]);
+  });
+});
 
 describe('the current turn boundary', () => {
   it('starts after the person message that follows assistant text', () => {
@@ -97,5 +124,21 @@ describe('the numbers a turn already gave its sources', () => {
     expect(messages.every((message) => message.content.length < 500)).toBe(true);
     expect(before.map((source) => source.position)).toEqual([2, 1, 3]);
     expect(read()).toEqual(before);
+  });
+
+  it('are kept for a search or a page only, so a long list of links from an app still shrinks', () => {
+    const list = Array.from(
+      { length: 400 },
+      (_, index) => `${index + 1}. Ticket\n   https://tickets.example/${index + 1}`,
+    ).join('\n\n');
+    const messages: TurnMessage[] = [
+      { role: 'user', content: 'Which tickets are open?' },
+      call('call_list', 'mcp__tickets__list'),
+      { role: 'tool', tool_call_id: 'call_list', content: list },
+    ];
+
+    expect(trimToolResultHistory(messages, 100, 0)).toBe(1);
+
+    expect(messages.at(-1)!.content.length).toBeLessThan(500);
   });
 });

@@ -472,6 +472,7 @@ import {
   currentTurnMessages,
   earlierTurnMessages,
   numberedSourceRecord,
+  toolCallNames,
   readTurnToolHistory,
 } from './turn-tool-history';
 import {
@@ -2130,8 +2131,18 @@ function toolResultsToTrim(
   return selected;
 }
 
-function withNumberedSources(content: unknown, note: string): string {
-  return typeof content === 'string' ? `${numberedSourceRecord(content)}${note}` : note;
+/** Keeps the numbered sources of a search or a fetched page, and of no other tool. */
+function withNumberedSources(
+  messages: readonly { role: string; tool_calls?: unknown }[],
+): (message: { content?: unknown; tool_call_id?: string }, note: string) => string {
+  const names = toolCallNames(messages);
+  return ({ content, tool_call_id }, note) => {
+    const name = names.get(tool_call_id ?? '') ?? '';
+    const numbered = isWebSearchTool(name) || isUrlFetchTool(name);
+    return numbered && typeof content === 'string'
+      ? `${numberedSourceRecord(content)}${note}`
+      : note;
+  };
 }
 
 /**
@@ -2144,12 +2155,18 @@ function withNumberedSources(content: unknown, note: string): string {
  * Returns the number of results truncated. Exported for unit tests.
  */
 export function trimToolResultHistory(
-  messages: Array<{ role: string; content?: unknown }>,
+  messages: Array<{
+    role: string;
+    content?: unknown;
+    tool_calls?: unknown;
+    tool_call_id?: string;
+  }>,
   maxChars: number = MAX_TOOL_RESULT_HISTORY_CHARS,
   keepRecent: number = KEEP_RECENT_TOOL_RESULTS,
 ): number {
-  const selected = toolResultsToTrim(messages, maxChars, keepRecent, ({ content }) =>
-    withNumberedSources(content, TRUNCATED_TOOL_RESULT_MARKER),
+  const withSources = withNumberedSources(messages);
+  const selected = toolResultsToTrim(messages, maxChars, keepRecent, (message) =>
+    withSources(message, TRUNCATED_TOOL_RESULT_MARKER),
   );
   for (const [i, replacement] of selected) messages[i]!.content = replacement;
   return selected.size;
@@ -2159,6 +2176,7 @@ export async function trimToolResultHistoryKeepingReferences(
   messages: Array<{
     role: string;
     content?: unknown;
+    tool_calls?: unknown;
     tool_call_id?: string;
     __retainedToolResultReference?: string;
   }>,
@@ -2167,14 +2185,15 @@ export async function trimToolResultHistoryKeepingReferences(
   keepRecent: number = KEEP_RECENT_TOOL_RESULTS,
 ): Promise<number> {
   const references = new Map<number, string>();
+  const withSources = withNumberedSources(messages);
   const selected = toolResultsToTrim(messages, maxChars, keepRecent, (message, index) => {
     const existing = message.__retainedToolResultReference;
     const reference =
       existing && trimmedToolResultNotice(existing) ? existing : createToolResultReference();
     const notice = trimmedToolResultNotice(reference);
-    if (!notice) return withNumberedSources(message.content, TRUNCATED_TOOL_RESULT_MARKER);
+    if (!notice) return withSources(message, TRUNCATED_TOOL_RESULT_MARKER);
     references.set(index, reference);
-    return withNumberedSources(message.content, notice);
+    return withSources(message, notice);
   });
   await Promise.all(
     [...selected].map(async ([i, notice]) => {
@@ -2192,9 +2211,7 @@ export async function trimToolResultHistoryKeepingReferences(
               content: String(message.content),
             })));
       }
-      message.content = kept
-        ? notice
-        : withNumberedSources(message.content, TRUNCATED_TOOL_RESULT_MARKER);
+      message.content = kept ? notice : withSources(message, TRUNCATED_TOOL_RESULT_MARKER);
       if (kept && reference) message.__retainedToolResultReference = reference;
       else delete message.__retainedToolResultReference;
     }),
