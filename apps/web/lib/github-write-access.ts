@@ -43,8 +43,9 @@ export function assertRepositoryIsWritable(
 
 export type GitHubRepositoryAct = 'read' | 'comment' | 'review';
 
+/** GitHub refuses the whole token when the App lacks any one of these, so ask for nothing an act does not use. */
 const ACT_PERMISSIONS: Readonly<Record<GitHubRepositoryAct, GitHubTokenScope['permissions']>> = {
-  read: { contents: 'read', issues: 'read', pull_requests: 'read' },
+  read: { issues: 'read' },
   comment: { issues: 'write', pull_requests: 'write' },
   review: { pull_requests: 'write' },
 };
