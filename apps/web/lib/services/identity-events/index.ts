@@ -65,17 +65,8 @@ export interface IdentitySecurityEventInput {
   detail?: AuditEventDetail;
 }
 
-/**
- * One identity event: the person is told, the trail records it, and the risk
- * engine sees it. Notification failures never stop the audit write.
- */
-export async function emitIdentitySecurityEvent(
-  db: DatabaseAdapter,
-  input: IdentitySecurityEventInput,
-): Promise<RiskAssessment> {
-  const spec = identitySecurityEventSpec(input.event);
-
-  const assessment = await recordIdentityObservation(identityLedger(), {
+function observeIdentityEvent(input: IdentitySecurityEventInput): Promise<RiskAssessment> {
+  return recordIdentityObservation(identityLedger(), {
     userId: input.userId,
     eventKey: input.event,
     outcome: input.outcome ?? 'success',
@@ -83,6 +74,14 @@ export async function emitIdentitySecurityEvent(
     deviceRef: input.deviceRef ?? input.subjectRef ?? null,
     surface: input.surface ?? null,
   });
+}
+
+/** Tells the person and writes the trail. A notification failure never stops the audit write. */
+export async function recordIdentitySecurityEvent(
+  db: DatabaseAdapter,
+  input: IdentitySecurityEventInput,
+): Promise<void> {
+  const spec = identitySecurityEventSpec(input.event);
 
   if (input.notify !== false) {
     try {
@@ -113,24 +112,40 @@ export async function emitIdentitySecurityEvent(
       ...input.detail,
     },
   });
+}
 
-  if (assessment.signals.length > 0) {
-    await recordAuditEvent({
-      userId: input.userId,
-      eventType: 'risk_signal_detected',
-      request: input.request,
-      organizationId: input.organizationId ?? null,
-      severity: assessment.level === 'compromise' ? 'critical' : 'warning',
-      outcome: assessment.level === 'compromise' ? 'denied' : 'success',
-      detail: {
-        resourceType: 'risk_signal',
-        resourceId: input.event,
-        status: assessment.level,
-        changedKeys: [...assessment.signals],
-      },
-    });
-  }
+async function recordRiskSignals(
+  input: IdentitySecurityEventInput,
+  assessment: RiskAssessment,
+): Promise<void> {
+  if (assessment.signals.length === 0) return;
+  await recordAuditEvent({
+    userId: input.userId,
+    eventType: 'risk_signal_detected',
+    request: input.request,
+    organizationId: input.organizationId ?? null,
+    severity: assessment.level === 'compromise' ? 'critical' : 'warning',
+    outcome: assessment.level === 'compromise' ? 'denied' : 'success',
+    detail: {
+      resourceType: 'risk_signal',
+      resourceId: input.event,
+      status: assessment.level,
+      changedKeys: [...assessment.signals],
+    },
+  });
+}
 
+/**
+ * One identity event: the person is told, the trail records it, and the risk
+ * engine sees it.
+ */
+export async function emitIdentitySecurityEvent(
+  db: DatabaseAdapter,
+  input: IdentitySecurityEventInput,
+): Promise<RiskAssessment> {
+  const assessment = await observeIdentityEvent(input);
+  await recordIdentitySecurityEvent(db, input);
+  await recordRiskSignals(input, assessment);
   return assessment;
 }
 
@@ -265,6 +280,38 @@ export async function respondToAccountCompromise(
   };
 }
 
+/** Answers a takeover signal; null when the event raised none. */
+async function answerAssessment(
+  db: DatabaseAdapter,
+  identity: IdentitySessionOperations,
+  input: IdentitySecurityEventInput,
+  assessment: RiskAssessment,
+): Promise<CompromiseResponse | null> {
+  if (assessment.level !== 'compromise') return null;
+  return respondToAccountCompromise(db, identity, {
+    userId: input.userId,
+    ...(input.identitySubject !== undefined ? { identitySubject: input.identitySubject } : {}),
+    trigger: assessment.signals[0] ?? 'reported',
+    request: input.request,
+    organizationId: input.organizationId ?? null,
+  });
+}
+
+/**
+ * Weighs a change before it is made, and says nothing about it: a refused change never happened.
+ * The caller stops when `response` is set, and otherwise calls {@link recordIdentitySecurityEvent}
+ * once the change is made.
+ */
+export async function assessIdentitySecurityEvent(
+  db: DatabaseAdapter,
+  identity: IdentitySessionOperations,
+  input: IdentitySecurityEventInput,
+): Promise<{ response: CompromiseResponse | null }> {
+  const assessment = await observeIdentityEvent(input);
+  await recordRiskSignals(input, assessment);
+  return { response: await answerAssessment(db, identity, input, assessment) };
+}
+
 /**
  * The entry point a route calls. A compromise signal runs the response itself
  * rather than leaving it to the caller, because a signal nobody acts on is the
@@ -276,16 +323,7 @@ export async function handleIdentitySecurityEvent(
   input: IdentitySecurityEventInput,
 ): Promise<{ assessment: RiskAssessment; response: CompromiseResponse | null }> {
   const assessment = await emitIdentitySecurityEvent(db, input);
-  if (assessment.level !== 'compromise') return { assessment, response: null };
-
-  const response = await respondToAccountCompromise(db, identity, {
-    userId: input.userId,
-    ...(input.identitySubject !== undefined ? { identitySubject: input.identitySubject } : {}),
-    trigger: assessment.signals[0] ?? 'reported',
-    request: input.request,
-    organizationId: input.organizationId ?? null,
-  });
-  return { assessment, response };
+  return { assessment, response: await answerAssessment(db, identity, input, assessment) };
 }
 
 export interface OpenCompromiseResponse {

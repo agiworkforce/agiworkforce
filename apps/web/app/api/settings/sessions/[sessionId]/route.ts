@@ -24,7 +24,7 @@ const PROVIDER_SESSION_ID = /^sess_[A-Za-z0-9]+$/;
  * still runs, so it is read again: one that ended meanwhile is what the person asked for.
  */
 async function endSession(
-  identity: IdentityProvider,
+  identity: Pick<IdentityProvider, 'getSession' | 'revokeSession'>,
   sessionId: string,
   userId: string,
 ): Promise<boolean> {

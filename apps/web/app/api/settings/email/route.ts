@@ -2,7 +2,12 @@ import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { isIdentityRequestRejected, type IdentityUser } from '@agiworkforce/identity';
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import {
+  isIdentityRequestRejected,
+  type IdentityEmailAddress,
+  type IdentityUser,
+} from '@agiworkforce/identity';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
@@ -15,8 +20,10 @@ import { getSessionAccount, getSessionAccountDb } from '@/lib/server/session-acc
 import { requireStepUp } from '@/lib/server/step-up-auth';
 import { moveBillingEmail } from '@/lib/services/billing-account-email';
 import {
-  announceTwoFactorChange,
+  assessTwoFactorChange,
   emailChangeHeldUntil,
+  recordTwoFactorChange,
+  type TwoFactorSecurityEvent,
 } from '@/lib/server/two-factor-security-events';
 
 const ENDPOINT = '/api/settings/email';
@@ -64,7 +71,7 @@ async function handleAdd(request: NextRequest) {
   const csrfError = await requireCsrfToken(request);
   if (csrfError) return csrfError as NextResponse;
 
-  const { userId, organizationId, sessionIdentity } = await getSessionAccountDb(request);
+  const { db, userId, organizationId, sessionIdentity } = await getSessionAccountDb(request);
 
   const rateLimitResponse = await withRateLimit(request, 'auth-verify', `user:${userId}`);
   if (rateLimitResponse) return rateLimitResponse;
@@ -77,6 +84,10 @@ async function handleAdd(request: NextRequest) {
 
   const user = await currentUser(sessionIdentity.subject);
   if (user.primaryEmail?.toLowerCase() === emailAddress.toLowerCase()) {
+    const stored = await profileEmail(db, userId);
+    if (user.primaryEmailAddressId && stored?.toLowerCase() !== emailAddress.toLowerCase()) {
+      return NextResponse.json({ emailAddressId: user.primaryEmailAddressId, verified: true });
+    }
     throw createError.validation('That is already your email address.').asUserSafe();
   }
 
@@ -157,14 +168,7 @@ async function handleMakePrimary(request: NextRequest) {
   if (!next.verified) {
     throw createError.validation('Enter the code sent to the new address first.').asUserSafe();
   }
-  const previousId = user.primaryEmailAddressId;
-  if (previousId === emailAddressId) {
-    throw createError
-      .conflict(
-        'That address is already primary, but profile synchronization and previous-address cleanup cannot be confirmed. Check your account email and sign-in methods before starting another change.',
-      )
-      .asUserSafe();
-  }
+  const isPrimary = user.primaryEmailAddressId === emailAddressId;
 
   const grant = await requireStepUp({
     userId,
@@ -177,26 +181,46 @@ async function handleMakePrimary(request: NextRequest) {
 
   await refuseWhileHeld(userId);
 
-  const { response: takeover } = await announceTwoFactorChange({
+  const previous = isPrimary
+    ? await unfinishedPrevious(db, userId, user, next)
+    : (user.emailAddresses.find((address) => address.id === user.primaryEmailAddressId) ?? null);
+  if (isPrimary && !previous) {
+    return NextResponse.json({
+      emailAddress: next.emailAddress,
+      previousAddressRemoved: !user.emailAddresses.some(
+        (address) => address.verified && address.id !== emailAddressId,
+      ),
+    });
+  }
+
+  const change: TwoFactorSecurityEvent = {
     userId,
     identitySubject: sessionIdentity.subject,
     event: 'email_changed',
     noticeRef: emailAddressId,
     request,
     organizationId,
-    detail: { source: grant.method, status: previousId === null ? 'added' : 'replaced' },
-  });
+    detail: { source: grant.method, status: previous === null ? 'added' : 'replaced' },
+  };
 
-  if (takeover) {
-    throw createError
-      .forbidden(
-        'Your email address was not changed. This request came from an unusual place, so we signed out your sessions to protect your account. If that was not you, reset your password now. You can change the address after 24 hours.',
-      )
-      .asUserSafe();
+  if (!isPrimary) {
+    const { response: takeover } = await assessTwoFactorChange(change);
+    if (takeover) {
+      throw createError
+        .forbidden(
+          'Your email address was not changed. This request came from an unusual place, so we signed out your sessions to protect your account. If that was not you, reset your password now. You can change the address after 24 hours.',
+        )
+        .asUserSafe();
+    }
+    await getIdentityProvider()
+      .setPrimaryEmailAddress(sessionIdentity.subject, emailAddressId)
+      .catch(rejected);
   }
 
-  const identity = getIdentityProvider();
-  await identity.setPrimaryEmailAddress(sessionIdentity.subject, emailAddressId).catch(rejected);
+  // The notice goes to the address on the profile, so it has to leave before that one is replaced:
+  // the person who may have lost the account reads the old mailbox, not the new one.
+  await recordTwoFactorChange(change);
+
   const updatedProfiles = await db.query<{ id: string }>(
     'update public.profiles set email = $2, updated_at = now() where id = $1 returning id',
     [userId, next.emailAddress],
@@ -208,33 +232,79 @@ async function handleMakePrimary(request: NextRequest) {
   ) {
     throw createError
       .conflict(
-        'The address was made primary, but profile synchronization could not be confirmed and previous-address cleanup was not attempted. Check your account email and sign-in methods before starting another change.',
+        'You now sign in with the new address, but your account details still show the old one. Change to the same address again to finish.',
       )
       .asUserSafe();
   }
 
   await moveBillingEmail(db, {
     userId,
-    previousEmail:
-      user.emailAddresses.find((address) => address.id === previousId)?.emailAddress ?? null,
+    previousEmail: previous?.emailAddress ?? null,
     nextEmail: next.emailAddress,
   });
 
-  let previousAddressRemoved = previousId === null;
-  if (previousId !== null) {
-    try {
-      await identity.removeEmailAddress(previousId);
-      previousAddressRemoved = true;
-    } catch (error) {
-      if (!isIdentityRequestRejected(error)) throw error;
-      logger.warn(
-        { userId, code: error.code },
-        'Previous email address kept after an email change',
-      );
-    }
-  }
+  return NextResponse.json({
+    emailAddress: next.emailAddress,
+    previousAddressRemoved:
+      !previous?.id || (await removePrevious(userId, sessionIdentity.subject, previous.id)),
+  });
+}
 
-  return NextResponse.json({ emailAddress: next.emailAddress, previousAddressRemoved });
+interface PreviousAddress {
+  /** Null when the provider no longer holds the address. */
+  id: string | null;
+  emailAddress: string | null;
+}
+
+async function profileEmail(db: DatabaseAdapter, userId: string): Promise<string | null> {
+  const [profile] = await db.query<{ email: string | null }>(
+    'select email from public.profiles where id = $1',
+    [userId],
+  );
+  return profile?.email ?? null;
+}
+
+/**
+ * What a change that stopped halfway still has to replace. The profile is written after the
+ * provider and before the old address goes, so a profile that still names another address is the
+ * record of the unfinished rest.
+ */
+async function unfinishedPrevious(
+  db: DatabaseAdapter,
+  userId: string,
+  user: IdentityUser,
+  next: IdentityEmailAddress,
+): Promise<PreviousAddress | null> {
+  const stored = await profileEmail(db, userId);
+  if (stored?.toLowerCase() === next.emailAddress.toLowerCase()) return null;
+  const held = user.emailAddresses.find(
+    (address) => address.emailAddress.toLowerCase() === stored?.toLowerCase(),
+  );
+  return { id: held?.id ?? null, emailAddress: stored };
+}
+
+/** The change is made by now, so an old address that stays is said, never an error. */
+async function removePrevious(
+  userId: string,
+  subject: string,
+  addressId: string,
+): Promise<boolean> {
+  const identity = getIdentityProvider();
+  try {
+    await identity.removeEmailAddress(addressId);
+    return true;
+  } catch (error) {
+    const isHeld = await identity.getUser(subject).then(
+      (user) => user?.emailAddresses.some((address) => address.id === addressId) ?? true,
+      () => true,
+    );
+    if (!isHeld) return true;
+    logger.warn(
+      { userId, code: isIdentityRequestRejected(error) ? error.code : undefined },
+      'Previous email address kept after an email change',
+    );
+    return false;
+  }
 }
 
 export const GET = withErrorHandler(handleAccount);

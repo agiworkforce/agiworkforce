@@ -4,8 +4,11 @@ import type { AuditEventDetail } from '@/lib/security-audit';
 import { getIdentityProvider } from '@/lib/server/identity';
 import { getNeonDb } from '@/lib/server/neon-db';
 import {
+  assessIdentitySecurityEvent,
   handleIdentitySecurityEvent,
   readLatestCompromiseOpenedAt,
+  recordIdentitySecurityEvent,
+  type IdentitySecurityEventInput,
   type IdentitySecurityEventKey,
 } from '@/lib/services/identity-events';
 
@@ -37,13 +40,28 @@ export async function emailChangeHeldUntil(userId: string): Promise<Date | null>
 /**
  * Announces a change to how an account proves it is itself. The owner
  * connection is needed for the notification and risk rows, and lives here so
- * the routes that hold the second factor never reach for it themselves. A caller
- * that announces before it applies the change must stop when `response` is set.
+ * the routes that hold the second factor never reach for it themselves.
  */
 export async function announceTwoFactorChange(
   event: TwoFactorSecurityEvent,
 ): ReturnType<typeof handleIdentitySecurityEvent> {
-  return handleIdentitySecurityEvent(getNeonDb(), getIdentityProvider(), {
+  return handleIdentitySecurityEvent(getNeonDb(), getIdentityProvider(), eventInput(event));
+}
+
+/** Weighs a change that a takeover must stop; the caller makes it only when `response` is null. */
+export async function assessTwoFactorChange(
+  event: TwoFactorSecurityEvent,
+): ReturnType<typeof assessIdentitySecurityEvent> {
+  return assessIdentitySecurityEvent(getNeonDb(), getIdentityProvider(), eventInput(event));
+}
+
+/** Tells the owner about a change that was assessed first and has now been made. */
+export async function recordTwoFactorChange(event: TwoFactorSecurityEvent): Promise<void> {
+  await recordIdentitySecurityEvent(getNeonDb(), eventInput(event));
+}
+
+function eventInput(event: TwoFactorSecurityEvent): IdentitySecurityEventInput {
+  return {
     userId: event.userId,
     ...(event.identitySubject !== undefined ? { identitySubject: event.identitySubject } : {}),
     event: event.event,
@@ -51,5 +69,5 @@ export async function announceTwoFactorChange(
     ...(event.request ? { request: event.request } : {}),
     organizationId: event.organizationId ?? null,
     ...(event.detail ? { detail: event.detail } : {}),
-  });
+  };
 }
