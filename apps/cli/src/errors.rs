@@ -339,6 +339,7 @@ fn remote_text(text: &str) -> std::borrow::Cow<'_, str> {
 /// provider key. A sign-in held for another server is named as such: telling
 /// the person they have no session would send them to sign in again needlessly.
 fn account_signed_out_text(model: &str, mismatch: Option<(String, String)>) -> String {
+    let model = crate::model_catalog::display_name(model);
     match mismatch {
         Some((signed_in, using)) => format!(
             "{} No provider key for '{model}' is set either.",
@@ -445,11 +446,16 @@ impl fmt::Display for CliError {
                 write!(
                     f,
                     "Your {} plan does not include '{}', and no provider key for it is set.",
-                    tier, model
+                    tier,
+                    crate::model_catalog::display_name(model)
                 )
             }
             CliError::ModelUnavailable { model } => {
-                write!(f, "'{}' is unavailable on your plan right now.", model)
+                write!(
+                    f,
+                    "'{}' is unavailable on your plan right now.",
+                    crate::model_catalog::display_name(model)
+                )
             }
             // A plan that lacks the capability is not a spent quota: the
             // sentence is the refusal itself, and the remedy is in `hint`.
@@ -2117,6 +2123,30 @@ mod tests {
         assert!(hint.contains("agi login"), "{hint}");
         assert!(hint.contains("Local mode"), "{hint}");
         assert!(hint.contains("--provider ollama"), "{hint}");
+    }
+
+    // CLI-MANAGED-DEFAULT-MODEL-PLAN-01
+    #[test]
+    fn a_refused_model_is_named_as_a_person_knows_it_not_by_its_id() {
+        let model = open_model();
+        let name = crate::model_catalog::display_name(&model);
+        assert_ne!(name, model);
+        for error in [
+            CliError::AccountSignedOut {
+                model: model.clone(),
+            },
+            CliError::PlanExcludesModel {
+                model: model.clone(),
+                tier: "Premium".to_string(),
+                alternative_model: None,
+            },
+            CliError::ModelUnavailable {
+                model: model.clone(),
+            },
+        ] {
+            let text = error.to_string();
+            assert!(text.contains(&format!("'{name}'")), "{text}");
+        }
     }
 
     fn open_model() -> String {
