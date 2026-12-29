@@ -55,20 +55,18 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
   // Turkish for a password and Italian for any word: private only as the field's whole name.
   const loneParola = /^ ?(?:parola ?\d* ?)+$/u;
   const scriptLabelPhrases =
-    /парол|пин ?код|код (?:безопасности|подтверждения|проверки|восстановления)|одноразов\S* код|номер (?:карты|паспорта)|(?:банковск|расч[её]тн|лицев)\S* сч[её]т|(?:кредитн|дебетов|банковск)\S* карт|(?:держател|владел)\S* карты|срок действия карты|паспорт|снилс|(?<!\p{L})инн(?!\p{L})|водительск\S* удостоверени|(?:закрыт|приватн|секретн)\S* ключ|ключ api|api ключ|كلمة (?:ال)?(?:مرور|سر)|(?:ال)?رقم (?:ال)?سري|رمز (?:ال)?(?:أمان|تحقق|استرداد|مرور)|رقم (?:ال)?(?:بطاقة|حساب|جواز|هوية)|بطاقة (?:ال)?(?:ائتمان|خصم|هوية)|(?:حامل|صاحب) البطاقة|انتهاء (?:ال)?صلاحية|جواز (?:ال)?سفر|رخصة (?:ال)?قيادة|مفتاح (?:ال)?(?:خاص|سري)|पासवर्ड|(?:पिन|सुरक्षा|सत्यापन|रिकवरी|गुप्त) कोड|ओटीपी|कार्ड (?:नंबर|संख्या|धारक)|(?:क्रेडिट|डेबिट) कार्ड|(?:खाता|खाते|अकाउंट) (?:की )?(?:संख्या|नंबर)|पासपोर्ट|आधार (?:संख्या|नंबर|कार्ड)|ड्राइविंग लाइसेंस|(?:निजी|गुप्त|एपीआई) कुंजी|パスワード|暗証番号|(?:セキュリティ|認証|確認|検証|ワンタイム|リカバリー?|復旧) ?コード|カードの?番号|(?:クレジット|デビット) ?カード|カード名義|有効期限|口座番号|パスポート|旅券番号|マイナンバー|個人番号|運転免許|秘密鍵|(?:api|アクセス) ?キー|비밀 ?번호|암호(?!화)|패스워드|(?:보안|인증|복구) ?(?:코드|번호)|카드 ?번호|(?:신용|체크|직불) ?카드|카드 ?소유자|유효 ?기간|계좌 ?번호|(?<![참대부수관기])여권(?!한)|주민(?:등록)? ?번호|운전 ?면허|(?:개인|비밀|비공개|api) ?키(?!워드)|핀 ?번호|密[码碼]|(?:安全|[验驗][证證]|恢[复復]|[动動][态態]) ?(?:[码碼]|代[码碼])|卡[号號]|(?:信用|借[记記]|[银銀]行)卡|持卡人|有效期|[银銀]行[账帳賬][号號户戶]|[护護]照|身[份分][证證]|社[会會]保[障险險]|[税稅][号號]|[驾駕](?:[驶駛][证證執执]|照)|私[钥鑰]|密[钥鑰]|金鑰|mật khẩu|mã (?:pin|bảo mật|xác minh|xác thực|khôi phục)|số (?:thẻ|tài khoản|hộ chiếu|cccd|cmnd|căn cước)|thẻ (?:tín dụng|ghi nợ)|chủ thẻ|hộ chiếu|căn cước|(?:bằng|giấy phép) lái xe|kh(?:óa|oá) (?:riêng|bí mật|api|truy cập)/u;
+    /парол|пин ?код|код (?:безопасности|подтверждения|проверки|восстановления)|одноразов\S* код|номер (?:карты|паспорта)|(?:банковск|расч[её]тн|лицев)\S* сч[её]т|номер сч[её]та (?:получател|плательщик|в банке)|(?:кредитн|дебетов|банковск)\S* карт|(?:держател|владел)\S* карты|срок действия карты|паспорт|снилс|(?<!\p{L})инн(?!\p{L})|водительск\S* удостоверени|(?:закрыт|приватн|секретн)\S* ключ|ключ api|api ключ|كلمة (?:ال)?(?:مرور|سر)|(?:ال)?رقم (?:ال)?سري|رمز (?:ال)?(?:أمان|تحقق|استرداد|مرور)|رقم (?:ال)?(?:بطاقة|حساب|جواز|هوية)|بطاقة (?:ال)?(?:ائتمان|خصم|هوية)|(?:حامل|صاحب) البطاقة|انتهاء (?:ال)?صلاحية|جواز (?:ال)?سفر|رخصة (?:ال)?قيادة|مفتاح (?:ال)?(?:خاص|سري)|पासवर्ड|(?:पिन|सुरक्षा|सत्यापन|रिकवरी|गुप्त) कोड|ओटीपी|कार्ड (?:नंबर|संख्या|धारक)|(?:क्रेडिट|डेबिट) कार्ड|(?:खाता|खाते|अकाउंट) (?:की )?(?:संख्या|नंबर)|पासपोर्ट|आधार (?:संख्या|नंबर|कार्ड)|ड्राइविंग लाइसेंस|(?:निजी|गुप्त|एपीआई) कुंजी|パスワード|暗証番号|(?:セキュリティ|認証|確認|検証|ワンタイム|リカバリー?|復旧) ?コード|カードの?番号|(?:クレジット|デビット) ?カード|カード名義|有効期限|口座番号|パスポート|旅券番号|マイナンバー|個人番号|運転免許|秘密鍵|(?:api|アクセス) ?キー|비밀 ?번호|암호(?!화)|패스워드|(?:보안|인증|복구) ?(?:코드|번호)|카드 ?번호|(?:신용|체크|직불) ?카드|카드 ?소유자|유효 ?기간|계좌 ?번호|(?<![참대부수관기])여권(?!한)|주민(?:등록)? ?번호|운전 ?면허|(?:개인|비밀|비공개|api) ?키(?!워드)|핀 ?번호|密[码碼]|(?:安全|[验驗][证證]|恢[复復]|[动動][态態]) ?(?:[码碼]|代[码碼])|卡[号號]|(?:信用|借[记記]|[银銀]行)卡|持卡人|有效期|[银銀]行[账帳賬][号號户戶]|[护護]照|身[份分][证證]|社[会會]保[障险險]|[税稅][号號]|[驾駕](?:[驶駛][证證執执]|照)|私[钥鑰]|密[钥鑰]|金鑰|mật khẩu|mã (?:pin|bảo mật|xác minh|xác thực|khôi phục)|số (?:thẻ|tài khoản|hộ chiếu|cccd|cmnd|căn cước)|thẻ (?:tín dụng|ghi nợ)|chủ thẻ|hộ chiếu|căn cước|(?:bằng|giấy phép) lái xe|kh(?:óa|oá) (?:riêng|bí mật|api|truy cập)/u;
   const scriptPrivatePhrases =
     /(?:дата|день) рождения|номер сч[её]та(?! на оплату|\S*[ -]?фактур)|(?:секретн|парольн|сид|мнемоническ)\S* ?фраз|фраз\S* восстановления|токен|секретн\S* (?:ответ|вопрос|слов)|تاريخ (?:ال)?ميلاد|عيد (?:ال)?ميلاد|(?:عبارة|جملة) (?:ال)?(?:استرداد|استعادة|سرية|مرور)|رمز (?:ال)?وصول|(?:ال)?إجابة (?:ال)?(?:سرية|أمان)|जन्म ?(?:तिथि|तारीख|दिन)|(?:रिकवरी|गुप्त|सीड) (?:वाक्यांश|फ्रेज)|(?:एक्सेस|ऐक्सेस) टोकन|(?:सुरक्षा|गुप्त) उत्तर|生年月日|誕生日|(?:リカバリー?|復元|シード|シークレット|秘密の?) ?フレーズ|パスフレーズ|アクセス ?トークン|シークレット|秘密の(?:答え|質問)|생년월일|생일|(?:복구|시드|비밀) ?(?:문구|구문)|(?:액세스|접근) ?토큰|시크릿|보안 ?(?:답변|질문)|出生日期|生日|助[记記][词詞]|(?:恢[复復]|[种種]子) ?(?:短[语語]|片[语語])|[访訪][问問]令牌|存取權杖|安全[问問][题題]|ngày sinh|sinh nhật|cụm từ (?:khôi phục|bí mật)|mã (?:thông báo )?truy cập|câu trả lời bảo mật/u;
-  // A PIN code is a postal code in India. It is taken for one when nothing in the field's own words
-  // speaks of a card or a sign-in, and it is written as one word (or in Hindi), or an address is near.
+  // A PIN code is a postal code in India. It is taken for one only when the field's own words name a part
+  // of a postal address, and none of them a secret, a payment or a confirmation. What stands beside the
+  // field is not asked: a gift card's PIN stands beside a city too.
   const postalPin = {
     pair: /(?<!\p{L})pin ?code(?!\p{L})|पिन ?कोड/gu,
-    oneWord: /(?<!\p{L})pincode(?!\p{L})|पिन ?कोड/u,
     secret:
-      /(?<!\p{L})(?:card|atm|credit|debit|bank\p{L}*|log ?in|sign ?in|security|secret|password|account|sim|upi|mpin|otp|verification|unlock|kaart\p{L}*|inlog\p{L}*)(?!\p{L})|कार्ड|एटीएम|बैंक|लॉगिन|गुप्त|खाता|खाते|सुरक्षा|यूपीआई/u,
+      /(?<!\p{L})(?:card|atm|credit|debit|bank\p{L}*|log ?in|sign ?in|security|secret|password|account|sim|upi|mpin|otp|verif\p{L}*|unlock|kaart\p{L}*|inlog\p{L}*|enter|re ?enter|repeat|confirm\p{L}*|new|old|current|change|set|reset|sent|wallet|transaction|pay\p{L}*|approv\p{L}*|authori\p{L}*|authenti\p{L}*|gift|voucher|safe|door|gate|vault|locker|lock|alarm|access|admin|device|phone|mobile|screen|voicemail|parental)(?!\p{L})|कार्ड|एटीएम|बैंक|लॉगिन|गुप्त|खाता|खाते|सुरक्षा|यूपीआई|नया|नई|पुराना|वर्तमान|लेन ?देन|भुगतान|वॉलेट|पुष्टि|दर्ज|मोबाइल/u,
     place:
-      /(?<!\p{L})(?:postal|zip|address|addr|delivery|shipping|city|town|district|area|locality|landmark|street)(?!\p{L})|पता|शहर|जिला|डाक/u,
-    nearby:
-      '[autocomplete*="address" i], [name*="address" i], [name*="city" i], [name*="district" i], [name*="landmark" i], [name*="street" i]',
+      /(?<!\p{L})(?:postal|zip|(?<!(?:mail|ip|mac|web) )address|shipping|city|town|district|locality|landmark|street)(?!\p{L})|(?<![\p{L}\p{M}])(?:पता|पते|शहर|जिला|डाक)(?![\p{L}\p{M}])/u,
   };
   const maxAssociatedLabels = 16;
 
@@ -133,10 +131,8 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     // In Dutch the one word is the number of a bank card.
     if (postalPin.secret.test(text) || pageIsIn(element, 'nl')) return false;
     return (
-      postalPin.oneWord.test(text) ||
       postalPin.place.test(text) ||
-      /\bpostal-code\b/iu.test(element.getAttribute('autocomplete') ?? '') ||
-      Boolean(element.closest('form, fieldset')?.querySelector(postalPin.nearby))
+      /\bpostal-code\b/iu.test(element.getAttribute('autocomplete') ?? '')
     );
   }
 
@@ -648,10 +644,8 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
       loneParola: loneParola.source,
       postalPin: {
         pair: postalPin.pair.source,
-        oneWord: postalPin.oneWord.source,
         secret: postalPin.secret.source,
         place: postalPin.place.source,
-        nearby: postalPin.nearby,
       },
     },
   };

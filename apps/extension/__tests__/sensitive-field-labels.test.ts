@@ -72,7 +72,7 @@ const LABELS: ReadonlyArray<readonly [string, readonly string[], readonly string
   ],
   [
     'ru',
-    ['Пароль', 'Номер карты', 'ИНН', 'Номер банковского счёта', 'Расчётный счет'],
+    ['Пароль', 'Номер карты', 'ИНН', 'Номер банковского счёта', 'Номер счёта получателя'],
     ['Секретная фраза', 'Дата рождения', 'Номер счета'],
   ],
   ['zh', ['密码', '密碼', '银行卡', '身份证号'], ['助记词', '恢复短语', '出生日期']],
@@ -124,10 +124,9 @@ describe('ordinary fields', () => {
     'Номер счета на оплату',
     '참여권한',
     '대여권한',
-    'Pincode',
-    'Delivery pincode',
-    'Delivery PIN code',
-    'पिन कोड',
+    'City and pincode',
+    'Shipping PIN code',
+    'पते का पिन कोड',
     'Data de vencimento da tarefa',
     'Liczba dni',
     'Fälligkeitsdatum',
@@ -174,12 +173,11 @@ describe('a PIN code, which is a postal code in India', () => {
 
   it.each([
     ['its name', '<input data-it name="shippingPincode">'],
-    ['its name and a label of two words', '<label>Pin Code<input data-it name="pincode"></label>'],
-    ['its autocomplete', '<input data-it name="pin_code" autocomplete="shipping postal-code">'],
     [
-      'the address it stands in',
-      '<form><input name="city"><label>PIN Code<input data-it name="pin_code"></label></form>',
+      'its name and a label of two words',
+      '<label>Pin Code<input data-it name="address_pincode"></label>',
     ],
+    ['its autocomplete', '<input data-it name="pin_code" autocomplete="shipping postal-code">'],
   ])('is ordinary by %s', async (_what, html) => {
     expect(await read(html)).toBe('ordinary');
   });
@@ -189,10 +187,45 @@ describe('a PIN code, which is a postal code in India', () => {
     ['speaks of a card', '<label>Card pincode<input data-it name="pincode"></label>'],
     ['speaks of a sign-in', '<input data-it name="login_pincode">'],
     ['says no more than PIN', '<label>PIN<input data-it name="x"></label>'],
-    ['has nothing of an address near it', '<label>PIN code<input data-it name="x"></label>'],
+    ['has no word of an address', '<label>PIN code<input data-it name="x"></label>'],
+    ['is only named for it', '<input data-it name="pincode">'],
+    ...['email_address', 'ip_address', 'capacity', 'city'].map((beside): [string, string] => [
+      `stands beside ${beside}`,
+      `<form><input name="${beside}"><label>PIN code<input data-it name="x"></label></form>`,
+    ]),
   ])('is private when the field %s', async (_what, html) => {
     expect(await read(html)).toBe('private');
   });
+
+  it.each([
+    'Pincode',
+    'Enter your pincode',
+    'Confirm pincode',
+    'New pincode',
+    'Wallet pincode',
+    'Transaction pincode',
+    'Safe pincode',
+    'Door pincode',
+    'Vault pincode',
+    'Pincode to approve this payment',
+    'Gift card PIN code',
+    'Delivery PIN code',
+    'पिन कोड',
+    'नया पिन कोड',
+    'लेनदेन पिन कोड',
+    'Voer je pincode in',
+  ])('is private as "%s", also when a field name speaks of an address', async (label) => {
+    expect(await read(`<label>${label}<input data-it name="x"></label>`, '')).toBe('private');
+    if (!/^(?:Pincode|पिन कोड|Delivery.*|Voer.*)$/u.test(label))
+      expect(await read(`<label>${label}<input data-it name="address_1"></label>`)).toBe('private');
+  });
+
+  it.each(['email_address_pincode', 'ip_address_pin_code', 'capacity_pincode'])(
+    'is private when %s only looks like an address',
+    async (name) => {
+      expect(await read(`<input data-it name="${name}">`)).toBe('private');
+    },
+  );
 
   it('is private on a Dutch page, where it is the number of a bank card', async () => {
     expect(await read('<label>Pincode<input data-it></label>', 'nl-NL')).toBe('private');

@@ -990,8 +990,9 @@ holds is reported live to the model, by every route it reads through (the conten
 native read and the result of typing): an ordinary field's current value, and for a withheld field only that it is
 "filled, value hidden" or "empty", so a filled field is not typed again. A field named as a secret, a token or a
 recovery phrase is withheld too, in each of the 17 languages above (a PIN code is a postal code in India and is read and typed as
-one, unless the field is a password field, its words speak of a card or a sign-in, the page is Dutch, or it is written as two words
-with nothing of an address near it); text is shortened before the unbroken run of characters at the cut, so no half of a key is left there (a long page is
+one only when the field's own words name a part of a postal address, or its autocomplete is a postal code, and none of them speaks of
+a secret, a card, a payment or a confirmation, and the page is not Dutch; what stands beside the field is not asked, so "PIN code"
+beside a city stays private and is left to the person); text is shortened before the unbroken run of characters at the cut, so no half of a key is left there (a long page is
 read in parts that never end inside such a run, between a name and its value, or in a private key block; a run too long to show is
 left out and the model is told so); and a key or token inside any other value or page text is removed before the native
 read or a step's result goes to the model. The step list and the saved activity name no typed text. The fallback read withholds by the reader's own

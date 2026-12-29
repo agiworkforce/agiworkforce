@@ -190,10 +190,8 @@ export async function readTabObservationByScript(
         const postal =
           !says(postalPin.secret) &&
           language !== 'nl' &&
-          (says(postalPin.oneWord) ||
-            says(postalPin.place) ||
-            /\bpostal-code\b/i.test(element.getAttribute('autocomplete') ?? '') ||
-            element.closest('form, fieldset')?.querySelector(postalPin.nearby) != null);
+          (says(postalPin.place) ||
+            /\bpostal-code\b/i.test(element.getAttribute('autocomplete') ?? ''));
         return (
           [own, referenced, ...labels].some((text) => holdsText(text, postal, language === 'it')) ||
           looksProtected(element.value)
