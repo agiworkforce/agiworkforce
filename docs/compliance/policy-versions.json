@@ -1561,7 +1561,7 @@
         {
           "date": "2026-12-25",
           "digest": "82d2b1a393d4d94e",
-          "summary": "Six rows change because Cloud now runs on a server we operate ourselves: business continuity and the two documents behind it, production access, DPDP data residency and Cloud maturity. They say it is one server with no second one, that up to one day of data can be lost, that the founder can open the database directly, and that no certificate covers the server. The production access row also no longer says that refused reads are logged or that a workspace can verify the log itself, and it says which changes our check of the log does not show.",
+          "summary": "Six rows change because Cloud now runs on a server we operate ourselves: business continuity and the two documents behind it, production access, DPDP data residency and Cloud maturity. They say it is one server with no second one, that up to one day of data can be lost, that the founder can open the database directly, and that no certificate covers the server. The production access row also no longer says that refused reads are logged or that a workspace can verify the log itself, and it says which changes our check of the log does not show. The row on database row-level isolation is counted another way: it now follows each route through the shared helpers it uses, finds more routes that reach the database, and says that the routes under row-level policy can also reach the owner connection.",
           "note": "Substantive, recorded 2026-12-25. The live site printed the 2026-12-21 version on 2026-12-24 (publications), so this is a version of its own; the date moves to the day it ships. True only from the day the service runs on our own server, so it must not ship before. docs/compliance/trust-claims.json records the review of the six rows and their proofs, among them 'restores each nightly copy on the server before it is encrypted and sent away' in apps/web/app/trust/posture-claims.test.ts. Not legal advice; no counsel is retained (D-2026-12-02-24). Also in this version: Not substantive: only the page title and the search description in the metadata were reworded. No statement in the body changed, so the date stays."
         },
         {
@@ -1573,6 +1573,11 @@
           "date": "2026-12-25",
           "digest": "1bc8d1e1d9d20d24",
           "note": "Substantive correction, recorded 2026-12-27, of the row Production access governance and of the change record's entries of 2026-12-25 and 2026-09-18 about it. The check of the support access log shows an entry changed or removed in the middle, unless the chain from there on was computed again, and does not show that the newest entries were removed. The entry of 2026-09-18 called a removal through a direct connection detectable, and now says where it is not. The security page's entry of the same day names the code. The 2026-12-25 version has not been published by the last publications record, so this change carries its date and moves with it. Its public summary stands on the first entry for this date, revised the same day to name this change. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "c6a368c9a4057952",
+          "note": "Substantive correction, recorded 2026-12-29, of the row Database row-level isolation and of the change record's entry of 2026-12-25. The old count read only the text of each route file and called a route that reaches the database through a shared helper a route without one. lib/legal/route-isolation-counts.ts now follows imports, and lib/legal/route-isolation-counts.test.ts proves it on a small tree. The 2026-12-25 version has not been published by the last publications record, so this change carries its date and moves with it. Its public summary stands on the first entry for this date, revised the same day to name this change. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
     },
