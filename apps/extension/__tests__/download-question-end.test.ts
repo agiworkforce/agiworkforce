@@ -152,7 +152,6 @@ describe('a download of the person’s own while a step is watched', () => {
     ['the page it came from', {}, ['https://bank.example/me']],
     ['only the site, for a file from another site', { referrer: 'https://bank.example/' }, []],
     ['a program', { name: 'setup.exe' }, []],
-    ['a page on the task’s site', { referrer: 'https://reports.example.com/mine' }, []],
   ])('is saved as it is when Chrome names %s', async (_what, more, others) => {
     const takeAskedFor = vi.fn(() => true);
     const { fake, ask, outcome, seen, watch } = setup(
@@ -175,12 +174,27 @@ describe('a download of the person’s own while a step is watched', () => {
   it.each<[string, Partial<FakeStart>]>([
     ['Chrome names no page', { referrer: '' }],
     ['the page is open in the task too', { referrer: PAGE }],
+    ['the task is on its site, at another page', { referrer: 'https://reports.example.com/mine' }],
     ['the site alone is named and the task is on it', { referrer: 'https://reports.example.com/' }],
     ['no open page matches', { referrer: 'https://gone.example/' }],
   ])('counts as the task’s when %s', async (_what, more) => {
-    const { fake, ask, watch } = setup(pages(['https://bank.example/me', PAGE]));
+    const { fake, ask, watch } = setup(
+      pages(['https://bank.example/me', 'https://reports.example.com/mine', PAGE]),
+    );
     watch();
     fake.start({ ...MINE, ...more });
+    await pass(20_000);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(fake.saved()).toEqual([]);
+  });
+
+  it('counts as the task’s when the task’s own tab was seen to ask for it', async () => {
+    const { fake, ask, watch } = setup({
+      ...pages(['https://bank.example/me']),
+      requestMethod: (url) => (url === MINE.url ? 'GET' : undefined),
+    });
+    watch();
+    fake.start(MINE);
     await pass(20_000);
     expect(ask).toHaveBeenCalledTimes(1);
     expect(fake.saved()).toEqual([]);

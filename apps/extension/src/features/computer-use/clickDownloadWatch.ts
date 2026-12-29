@@ -37,8 +37,8 @@ export interface ClickDownloadWatchOptions {
   /** Pages the task's tab is or was on; only a download one of them referred is judged. */
   ownerPageUrls: () => Promise<ReadonlyArray<string | null | undefined>>;
   /**
-   * The pages open now, in the task's tabs and in every other one. A download that a page outside the
-   * task started is the person's own: only a block applies to it.
+   * The pages open now: in the task's tabs, frames included, and in every other tab. A download from a
+   * site only the others are on is the person's own: only a block applies to it.
    */
   openPages?: () => Promise<OpenPages>;
   /** Whether the site policy lets the assistant download from this address (a download the task caused). */
@@ -173,36 +173,18 @@ function startedByOwnerPage(
   });
 }
 
-function pageOf(address: string | null | undefined): string | null {
-  if (!address) return null;
-  try {
-    const page = new URL(address);
-    page.hash = '';
-    return page.href;
-  } catch {
-    return null;
-  }
-}
-
 /**
- * Whether a page the person has open outside the task referred the download. On a site the task is on
- * as well only the very page counts, and a site gives no more than its own name to another one: such a
- * download stays the task's.
+ * Whether a page the person has open outside the task referred the download. Never on a site that any
+ * page or frame of the task is on: both can give the same address, so such a download stays the task's.
  */
 function startedOutside(
   item: chrome.downloads.DownloadItem,
   taskPages: ReadonlyArray<string | null | undefined>,
   others: readonly string[],
 ): boolean {
-  const page = pageOf(item.referrer);
   const site = originOf(item.referrer);
-  if (!page || !site || taskPages.some((address) => pageOf(address) === page)) return false;
-  const taskIsThere = taskPages.some((address) => originOf(address) === site);
-  // A referrer of `https://site/` can be that page or what is left of any page of the site.
-  if (taskIsThere && page === `${site}/`) return false;
-  return others.some((address) =>
-    taskIsThere ? pageOf(address) === page : originOf(address) === site,
-  );
+  const isSite = (address: string | null | undefined): boolean => originOf(address) === site;
+  return site !== null && !taskPages.some(isSite) && others.some(isSite);
 }
 
 /**
@@ -605,6 +587,8 @@ function openWatch(
     ...(openPages && !again
       ? {
           outside: async (item: chrome.downloads.DownloadItem) => {
+            // The task's tab was seen to ask for it, whatever page is said to have referred it.
+            if (options.requestMethod?.(item.url)) return false;
             const { task, others } = await openPages();
             return startedOutside(item, [...(await options.ownerPageUrls()), ...task], others);
           },

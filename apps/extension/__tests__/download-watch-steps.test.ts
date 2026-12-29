@@ -21,6 +21,7 @@ beforeEach(() => {
   downloads = createFakeDownloads();
   Object.assign(run.chrome, { downloads: downloads.api });
   Object.assign(run.chrome.runtime, { id: EXTENSION_ID });
+  Reflect.deleteProperty(run.chrome, 'scripting');
 });
 
 describe('a gesture that crosses a page can start a download', () => {
@@ -77,6 +78,40 @@ describe('a click that starts a download', () => {
     await runAgentLoop('Look', 42, { onBeforeAction: async () => true, askAboutDownload: ask });
     await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
     expect(downloads.saved()).toEqual(['bank.example.pdf']);
+  });
+
+  it.each<[string, (frame: HTMLIFrameElement) => void, boolean]>([
+    ['is in the task’s page', () => undefined, true],
+    ['the click took out of the task’s page', (frame) => frame.remove(), true],
+    ['could not be read', () => undefined, false],
+  ])('asks when the site the person also has open is a frame that %s', async (_what, act, read) => {
+    const page = run.page(
+      '<title>Forum</title><button type="button">Next</button><iframe src="https://files.example/embed"></iframe>',
+    );
+    const frame = page.document.querySelector('iframe')!;
+    page.document.querySelector('button')!.addEventListener('click', () => {
+      act(frame);
+      downloads.start({
+        url: 'https://files.example/get/setup.exe',
+        name: 'setup.exe',
+        referrer: 'https://files.example/embed',
+      });
+    });
+    const tabs = [
+      { id: 42, url: PAGE_URL },
+      { id: 7, url: 'https://files.example/home' },
+    ];
+    Object.assign(run.chrome.tabs, { query: async () => tabs });
+    const executeScript = async () => {
+      if (!read) throw new Error('The frames did not answer in time.');
+      return [PAGE_URL, ...(frame.isConnected ? [frame.src] : [])].map((result) => ({ result }));
+    };
+    Object.assign(run.chrome, { scripting: { executeScript } });
+    run.model([{ calls: [click] }, { text: 'Done.' }]);
+    const ask = vi.fn(async (): Promise<DownloadAnswer> => 'decline');
+    await runAgentLoop('Look', 42, { onBeforeAction: async () => true, askAboutDownload: ask });
+    await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+    expect(downloads.saved()).toEqual([]);
   });
 
   it('tells the model later what the person made of the card, and only once', async () => {

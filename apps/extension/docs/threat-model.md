@@ -929,10 +929,14 @@ file and the site the file comes from, not the page's. The person's words ask fo
 statement", "please save the report", "can you export this"): a negation ("do not download anything"), a question ("is this a safe
 download?") and an explanation ("how to export the data") do not. Every download that arrives within ten seconds of a step that can
 start one (a click, a key, a tap, a typed line break, a navigation, a reload, history, a dropdown choice, a new tab, a drag, a swipe, a tool the site registers) is the task's
-unless a page the person has open outside the task referred it: that one is their own, and only a block applies to it. No referrer,
-a blob address, a frame of another site and a page that is not open any more all count as the task's, and so does a site the task is
-on as well unless the very page is named. A tab that came up during the step, one opened from a task's tab and one the task's page
-opened are never outside it. For the task's downloads: unless the
+unless a page the person has open outside the task referred it, on a site that no page or frame of the task is on: that one is
+their own, and only a block applies to it. Where the task is on the site too, in a frame or a page of its own, the download counts
+as the task's, whatever address is named, because the page chooses both. The frames are read before the step and when the download
+arrives; when they cannot be read no download is the person's own, and neither is one the task's tab was seen to ask for. No
+referrer, a blob address and a page that is not open any more all count as the task's. A tab that came up during the step, one
+opened from a task's tab and one the task's page opened are never outside it. Chrome names the active tab as the opener of a plain
+new tab, so a tab the person opens while they look at the task's tab counts as the task's too, and its downloads are asked about.
+For the task's downloads: unless the
 click was approved as a download, or the person's words asked for it (which covers one file, not every file a page pushes), it is
 paused the moment it is seen and put to the person on one card naming the file and the site. Yes resumes it. Only the deny button is
 a no and cancels it, in one notice that says so. A task that completes leaves the card in its turn, for five minutes from the

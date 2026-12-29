@@ -98,7 +98,7 @@ import {
 } from './pageDialogs';
 import { PAGE_DIALOG_TOOL } from './approvalWording';
 import { authorizeUpload } from '../browser-tools/tabAuthority';
-import { BLOCKED_FRAME_MESSAGE } from './blockedFrames';
+import { BLOCKED_FRAME_MESSAGE, everyFrameAddress } from './blockedFrames';
 import {
   reportDownloads,
   watchClickDownloads,
@@ -741,27 +741,50 @@ async function allTabs(): Promise<chrome.tabs.Tab[]> {
   }
 }
 
+/** The addresses in the task's tabs, frames included; null when a tab did not answer for its frames. */
+async function taskAddresses(tabs: readonly chrome.tabs.Tab[]): Promise<string[] | null> {
+  const read = await Promise.all(
+    tabs.map(async ({ id, url }) => {
+      const frames = await everyFrameAddress(id ?? -1);
+      return frames.complete ? [...(url ? [url] : []), ...frames.addresses] : null;
+    }),
+  );
+  return read.includes(null) ? null : read.flatMap((addresses) => addresses ?? []);
+}
+
+/** The tabs as a step finds them, and the addresses in the task's own. */
+async function pagesBefore(
+  ofTask: ReadonlySet<number>,
+): Promise<{ tabs: chrome.tabs.Tab[]; addresses: string[] | null }> {
+  const tabs = await allTabs();
+  return { tabs, addresses: await taskAddresses(tabs.filter(({ id }) => ofTask.has(id ?? -1))) };
+}
+
+const tabsOfTask = (tabId: number, options: AgentLoopOptions): Set<number> =>
+  new Set([tabId, ...(options.taskTabs?.tabIds() ?? [])]);
+
 /**
  * The pages open now. A tab that came up during the step, or from one of the task's tabs, counts as the
- * task's: its page may have opened it.
+ * task's: its page may have opened it. When the task's frames cannot be read no page counts as outside.
  */
 async function openPages(
   tabId: number,
   options: AgentLoopOptions,
-  before: Promise<chrome.tabs.Tab[]>,
+  before: ReturnType<typeof pagesBefore>,
 ): Promise<OpenPages> {
-  const ofTask = new Set([tabId, ...(options.taskTabs?.tabIds() ?? [])]);
-  const known = new Set((await before).map(({ id }) => id));
+  const ofTask = tabsOfTask(tabId, options);
+  const earlier = await before;
+  const known = new Set(earlier.tabs.map(({ id }) => id));
   const tabs = await allTabs();
   const inTask = (tab: chrome.tabs.Tab): boolean =>
     ofTask.has(tab.id ?? -1) ||
     !known.has(tab.id) ||
     (tab.openerTabId !== undefined && ofTask.has(tab.openerTabId));
-  const addresses = (of: chrome.tabs.Tab[]): string[] =>
-    of.flatMap(({ url }) => (url ? [url] : []));
+  const now = await taskAddresses(tabs.filter(inTask));
+  if (!earlier.addresses || !now) return { task: [], others: [] };
   return {
-    task: addresses(tabs.filter(inTask)),
-    others: addresses(tabs.filter((tab) => !inTask(tab))),
+    task: [...earlier.addresses, ...now],
+    others: tabs.flatMap((tab) => (tab.url && !inTask(tab) ? [tab.url] : [])),
   };
 }
 
@@ -776,7 +799,7 @@ function armClickDownloadWatch(
   // held again; a file that turns out to be one without that is.
   const approvedCode =
     approved?.activation?.kind === 'download' && isDangerousDownloadUrl(approved.activation.url);
-  const before = allTabs();
+  const before = pagesBefore(tabsOfTask(tabId, options));
   clickDownloadWatches.set(
     options,
     watchClickDownloads({
