@@ -179,6 +179,49 @@ export const DisconnectResponseSchema = z.object({
 });
 export type DisconnectResponse = z.infer<typeof DisconnectResponseSchema>;
 
+/** Every connector that reads a person's Google account. */
+export const GOOGLE_CONNECTOR_IDS = [
+  'gmail',
+  'google-calendar',
+  'google-drive',
+  'google-contacts',
+  'google-sheets',
+  'google-analytics',
+  'youtube',
+  'bigquery',
+  'gcp',
+  'google-compute-engine',
+] as const;
+
+const GOOGLE_API_DOMAINS = ['googleapis.com', 'google.com', 'youtube.com'];
+
+export function isGoogleApiUrl(url: string): boolean {
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase().replace(/\.$/, '');
+  } catch {
+    return false;
+  }
+  return GOOGLE_API_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
+}
+
+/**
+ * What a disconnect does with what the connector already returned, for the question every
+ * surface asks before it. Google's Workspace AI Tools Addendum, clause 2(d), does not let us
+ * keep it; a chat keeps it for every other connector until the chat is deleted.
+ */
+export function connectorDisconnectDataNote(
+  name: string,
+  connector: { id: string; url?: string | null },
+): string {
+  const google =
+    (GOOGLE_CONNECTOR_IDS as readonly string[]).includes(connector.id) ||
+    Boolean(connector.url && isGoogleApiUrl(connector.url));
+  return google
+    ? `What ${name} sent to your chats is removed too and cannot be brought back. Your messages and the answers stay, even where they quote it; to remove those, delete the chat.`
+    : 'Chats keep what it already fetched.';
+}
+
 export const DisconnectFailureResponseSchema = z.object({
   error: z.string(),
   reason: z.string(),

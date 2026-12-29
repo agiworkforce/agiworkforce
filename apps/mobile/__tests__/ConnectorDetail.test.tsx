@@ -364,6 +364,14 @@ describe('Connector detail', () => {
     expect(alert.mock.calls.map(([title]) => title)).not.toContain('GitHub disconnected');
   });
 
+  it('says in the question whether the chats keep what the connector sent', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    const screen = render(<ConnectorDetailScreen connectorId="github" />);
+    await waitFor(() => expect(screen.getByLabelText('Disconnect GitHub')).toBeTruthy());
+    fireEvent.press(screen.getByLabelText('Disconnect GitHub'));
+    expect(alert.mock.calls.at(-1)?.[1]).toContain('Chats keep what it already fetched.');
+  });
+
   it('shows the provider notice when the provider did not confirm the revocation', async () => {
     const notice = 'Disconnected here, but GitHub access may remain until you remove it in GitHub.';
     mockDisconnect.mockResolvedValue({ vendorNotice: notice });

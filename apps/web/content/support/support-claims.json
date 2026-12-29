@@ -657,6 +657,23 @@
       ]
     },
     {
+      "id": "connectors-removal-erases-google-results",
+      "doc": "connectors-and-mcp",
+      "section": "Removing a connector",
+      "kind": "prose",
+      "sentence": "Disconnecting a Google connector also removes what it sent to your chats and routine runs, and this cannot be undone.",
+      "implementation": [
+        "apps/web/lib/connectors/google-disconnect-results.ts#removeDisconnectedGoogleResults"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/connectors/__tests__/google-disconnect-results.live.test.ts",
+          "name": "is gone from every store, and the words of the chat stay"
+        }
+      ]
+    },
+    {
       "id": "connectors-removal-revokes-every-account",
       "doc": "connectors-and-mcp",
       "section": "Removing a connector",

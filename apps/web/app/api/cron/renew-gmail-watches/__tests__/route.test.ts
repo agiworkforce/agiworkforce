@@ -5,6 +5,7 @@ vi.mock('server-only', () => ({}));
 
 const mocks = vi.hoisted(() => ({
   renewGmailWatches: vi.fn(),
+  sweepDisconnectedGoogleResults: vi.fn(),
   db: { query: vi.fn() },
 }));
 
@@ -42,9 +43,19 @@ vi.mock('@/lib/triggers/gmail-watch', () => ({
   renewGmailWatches: mocks.renewGmailWatches,
 }));
 
+vi.mock('@/lib/connectors/google-disconnect-results', () => ({
+  CONNECTOR_RESULT_REMOVED_TEXT: 'removed',
+  checkpointMessagesWithoutResults: vi.fn(),
+  connectorResultsNotice: vi.fn(),
+  messageMetadataWithoutResults: vi.fn(),
+  removeDisconnectedGoogleResults: vi.fn(),
+  sweepDisconnectedGoogleResults: mocks.sweepDisconnectedGoogleResults,
+}));
+
 import { resetCronAuthThrottleForTests } from '@/lib/server/cron-auth';
 import { GET } from '../route';
 
+const SWEPT = { connections: 2, finished: 1, failed: 0 };
 const SECRET = 'cron-secret-with-at-least-thirty-two-chars';
 
 function request(authorization?: string): NextRequest {
@@ -58,6 +69,7 @@ describe('/api/cron/renew-gmail-watches', () => {
     vi.clearAllMocks();
     resetCronAuthThrottleForTests();
     vi.stubEnv('CRON_SECRET', SECRET);
+    mocks.sweepDisconnectedGoogleResults.mockResolvedValue(SWEPT);
   });
 
   afterEach(() => {
@@ -87,8 +99,24 @@ describe('/api/cron/renew-gmail-watches', () => {
     mocks.renewGmailWatches.mockResolvedValue({ renewed: 4, failed: 1, queued: 0 });
     const response = await GET(request(`Bearer ${SECRET}`));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ renewed: 4, failed: 1, queued: 0 });
+    expect(await response.json()).toEqual({
+      renewed: 4,
+      failed: 1,
+      queued: 0,
+      disconnectedResults: SWEPT,
+    });
     expect(mocks.renewGmailWatches).toHaveBeenCalledWith(mocks.db);
+  });
+
+  it('renews the watches when the removal fails, and removes when the renewal fails', async () => {
+    mocks.sweepDisconnectedGoogleResults.mockRejectedValueOnce(new Error('column missing'));
+    mocks.renewGmailWatches.mockResolvedValueOnce({ renewed: 1, failed: 0, queued: 0 });
+    expect((await GET(request(`Bearer ${SECRET}`))).status).toBe(500);
+    expect(mocks.renewGmailWatches).toHaveBeenCalledWith(mocks.db);
+
+    mocks.renewGmailWatches.mockRejectedValueOnce(new Error('provider down'));
+    expect((await GET(request(`Bearer ${SECRET}`))).status).toBe(500);
+    expect(mocks.sweepDisconnectedGoogleResults).toHaveBeenCalledTimes(2);
   });
 
   it('answers 500 without leaking the failure', async () => {

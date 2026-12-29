@@ -36,6 +36,12 @@ state. AGI asks the provider to revoke every account you connected through it,
 not only the one AGI treated as the default, and deletes the credentials it held
 for them.
 
+Disconnecting a Google connector also removes what it sent to your chats and
+routine runs, and this cannot be undone. It starts when you disconnect and a
+daily check removes anything left. Your messages and the answers stay, even
+where they quote a mail or a file, and so do Drive files you added to a project;
+delete the chat or the file to remove those.
+
 ## Custom MCP connections and plans
 
 The number of custom MCP connections available depends on your plan.

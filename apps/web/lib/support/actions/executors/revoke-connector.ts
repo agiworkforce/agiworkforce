@@ -4,6 +4,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { logger } from '@/lib/logger';
 import { resolveSupportAccountContext } from '../../account/context-resolver';
 import { CUSTOM_SERVER_PREFIX } from '@/lib/connectors/custom-server-ids';
+import { connectorResultsNotice } from '@/lib/connectors/google-disconnect-results';
 import { clearConnectorToolPermissions } from '@/lib/connectors/mcp-custom-connections';
 import { disconnectConnectorOAuthGrant } from '@/lib/connectors/oauth-access';
 import {
@@ -102,10 +103,12 @@ export async function executeRevokeConnector(args: {
   if (connectorId.startsWith(CUSTOM_SERVER_PREFIX)) refuseCustomConnector();
 
   let appLeftInstalled = false;
+  let resultsNotice: string | null = null;
   if (connectorId === 'github') {
     appLeftInstalled = await uninstallGitHubApp(db, userId);
   } else {
-    await disconnectConnectorOAuthGrant(userId, connectorId);
+    const disconnect = await disconnectConnectorOAuthGrant(userId, connectorId);
+    resultsNotice = connectorResultsNotice(`“${connectorId}”`, disconnect.googleResults, false);
     await evictConnectorOAuthCaches(userId, connectorId);
     await db.execute(
       `update user_connectors
@@ -122,6 +125,8 @@ export async function executeRevokeConnector(args: {
 
   return {
     kind: 'completed',
-    message: appLeftInstalled ? `${message} ${GITHUB_UNLINKED_NOTICE}` : message,
+    message: [message, resultsNotice, appLeftInstalled ? GITHUB_UNLINKED_NOTICE : null]
+      .filter((part) => part !== null)
+      .join(' '),
   };
 }

@@ -4498,7 +4498,7 @@
    "type": "area",
    "title": "Spreadsheet and data-analysis workspace",
    "path": "20-features/029-spreadsheet-and-data-analysis-workspace/README.md",
-   "words": 1871,
+   "words": 1910,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7638,7 +7638,7 @@
    "type": "feature",
    "title": "Disconnect and revoke",
    "path": "20-features/055-connector-setup-and-account-management/F055-07-disconnect-and-revoke.md",
-   "words": 4029,
+   "words": 4081,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7708,7 +7708,7 @@
    "type": "feature",
    "title": "Email (search, read, draft, attach, send)",
    "path": "20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md",
-   "words": 4642,
+   "words": 4658,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13958,7 +13958,7 @@
    "type": "system",
    "title": "Data model and migrations",
    "path": "40-systems/data-model-and-migrations.md",
-   "words": 5972,
+   "words": 5969,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"

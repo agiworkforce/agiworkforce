@@ -4,7 +4,7 @@ Status: Current
 Owner: Legal/compliance
 Last updated: 2026-12-29
 
-On 2026-12-29 N1 and N7 were read again, and one page for N2. On 2026-12-26 N6 and the Limited Use status line were. The rest was
+On 2026-12-29 N1, N3 and N7 were read again, and one page for N2. On 2026-12-26 N6 and the Limited Use status line were. The rest was
 read on 2026-12-20.
 
 What the founder pastes into Google's and Microsoft's consoles to get the `gmail` and `outlook`
@@ -151,49 +151,48 @@ founder-action entry named.
 - **Tracked.** Founder actions "[Connectors] Google console: the connector client is not marked for
   an AI-powered agent (N2, 2026-12-20)" and "[Connectors] Google verification for Gmail".
 
-### N3. Gmail content stays in chats, their search index and routine history after disconnect (before submission)
+### N3. What Google returned is removed at disconnect; answers that quote it stay (built 2026-12-29)
 
-- **Today.** We keep no separate copy, but what a connector returns persists in the chat reply, that
-  chat's search index and a routine's run history `[code: apps/web/app/privacy/page.tsx:1032]`,
-  `[code: apps/web/lib/connectors/google-user-data.ts:451-477]`. Disconnect revokes and erases the
-  tokens `[code: apps/web/app/privacy/page.tsx:1020]` (vendor revocation is best effort,
-  `docs/development/connectors-setup.md` "Disconnect qualification") and leaves the content where it
-  landed. A deleted chat is purged 30 days later only once `SOFT_DELETED_RESOURCE_PURGE_ENABLED` is
-  on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`). That content is unchanged by the label fix below,
-  and this item stays open for it. Since the identity scopes (N14), a live grant row also stores
-  the connected Google account's email address as its label
-  `[code: apps/web/lib/connectors/finish-authorization.ts:191]`. Since the change of 2026-12-20 both
-  disconnect statements, `revokeConnectorOAuthGrant` and `captureAndRevokeConnectorOAuthGrants`,
-  set the label to null in the same statement that marks the row revoked and erases its two token
-  columns; the row itself stays, without the address
-  `[code: apps/web/lib/connectors/oauth-store.ts:798-804,917-919]`. The store tests assert it
-  `[code: apps/web/lib/connectors/__tests__/oauth-store.test.ts:237-243,580]`; it has not been run
-  against a real disconnect (evidence file `connectors-google-sign-in-scopes-2026-12-20.json`, kept
-  outside the repository, "notExercised"). Rows revoked before that change keep
-  their label: no backfill migration was found under `apps/web/db` (search, 2026-12-20). Revoked
-  rows, and so those labels, are deleted when the account is erased
-  `[code: apps/web/lib/server/account-erasure.ts:110]`, and by an organization's own connector-data
-  retention window `[code: apps/web/lib/services/domain-retention-service.ts:452-468]`; no purge of
-  a personal account's revoked rows was found (search, 2026-12-20) `[unknown]`.
-- **Vendor.** The AI Tools Addendum clause 2(d) forbids keeping user data obtained through the
-  access tools, or Google Technical Information, after the tool is disconnected or its access is
-  revoked; clause 2(b) forbids storing Google Technical Information for more than 30 days
-  `[source: https://workspace.google.com/terms/ai-tools/, read 2026-12-07]`.
-- **Not established.** Who "you" is in the addendum: the page does not define it, says it
-  supplements the Google APIs Terms of Service and describes no acceptance step; read in context it
-  binds whoever uses or authorizes an access tool, which includes us as the client's developer
-  `[unknown, our reading]`. Whether a single user's disconnect triggers 2(d) for that user's data,
-  or only our disconnecting the tool as a whole, is also not stated. Google Technical Information
-  is defined as excluding user data; the nearest store we have is the MCP discovery cache, with a
-  24-hour lifetime `[code: apps/web/lib/connectors/mcp-runtime-cache.ts:19]`; whether expired rows
-  are physically removed within 30 days, and what our logs keep, was not checked `[unknown]`.
-- **Leader practice.** Claude keeps retrieved Google data with its chat until the chat is deleted
-  and does not say what happens on disconnect
-  `[source: https://support.claude.com/en/articles/10166901-use-google-workspace-connectors, read 2026-12-07]`.
-- **Closes it.** A founder decision (below, D2), then either removal or redaction of Gmail-derived
-  content from chats, the search index and run history on disconnect, or a recorded acceptance of
-  the risk on the narrower reading.
-- **Tracked.** `CONNECTOR-GOOGLE-DATA-KEPT-AFTER-DISCONNECT-01`.
+- **Vendor, read 2026-12-29.** The Workspace AI Tools Addendum (last modified 2026-12-21, in effect
+  from 2027-02-01) says in clause 2(d) that you may not "Retain any user data obtained via GWS Access
+  Tools or any Google Technical Information after you have disconnected the GWS Access Tool or
+  revoked its access to the GWS Access Point(s)" `[source: https://workspace.google.com/terms/ai-tools/]`.
+  The Workspace user data policy (2026-09-03) adds: "Honor user requests to delete their data" and
+  asks for help pages that explain how to do it
+  `[source: https://developers.google.com/workspace/workspace-api-user-data-developer-policy]`.
+- **Leaders, read 2026-12-29.** Both keep it. ChatGPT: "Disconnecting an app does not automatically
+  delete existing or archived conversations"
+  `[source: https://help.openai.com/en/articles/20001494-connecting-and-managing-app-accounts-in-chatgpt]`.
+  Claude keeps it with the chat until the chat is deleted and does not mention disconnecting
+  `[source: https://support.claude.com/en/articles/10166901-use-google-workspace-connectors]`.
+- **Decision (D2).** The stricter rule, for what Google returned; the leaders' practice, for what
+  people and AGI wrote.
+- **Goes, for every Google connector and for a custom server on a Google address**
+  `[code: apps/web/lib/connectors/google-disconnect-results.ts]`: the tool results in chats and in
+  their activity log, with their sources, files and errors; the same results in run logs, run
+  operations and approval checkpoints; the views a connector drew; finished background task results;
+  the cached responses; and the mail or event a trigger carried, in its finished job. The call itself
+  stays, with "Removed when this connector was disconnected." in place of its result.
+- **Stays, and is named before the click and on the help page:** the person's messages, AGI's
+  answers and drafts, which may quote a mail, and Drive files added to a project. Deleting the chat
+  or the file removes them. Reasoning text and reports in the chat stay with it too.
+- **When.** At the disconnect, for up to five seconds, then again in the daily job
+  `/api/cron/renew-gmail-watches` until a pass at least an hour after the disconnect finds nothing
+  left. That second look catches a turn that was still running, and connections ended before this
+  change. It also clears the account's email address from those older rows. `results_erased_at` on
+  the grant row records it (migration 0530).
+- **Not removed at once.** Trimmed copies of large results and cached reads expire within a day.
+  Encrypted backups follow their own retention. A legal hold keeps its rows until it ends, and the
+  daily job removes them after that. A connection ended on Google's side only is marked "Reconnect"
+  and removes nothing until the person presses Disconnect here.
+- **Not established.** The addendum does not define "you", and does not say whether one person's
+  disconnect starts 2(d) for that person `[unknown]`. We act as if it does. Whether an answer that
+  quotes a mail counts as "user data obtained via" the tool is not stated either `[unknown]`; ask
+  Google in the verification thread. Google Technical Information excludes user data; our nearest
+  store is the MCP discovery cache, with a 24-hour lifetime
+  `[code: apps/web/lib/connectors/mcp-runtime-cache.ts:19]`.
+- **Proved** with made-up results on a local database, never with a Google account
+  (`apps/web/lib/connectors/__tests__/google-disconnect-results.live.test.ts`).
 
 ### N4. Gmail reads run without a per-call confirmation under the default approval setting
 
@@ -661,7 +660,9 @@ today" or has been decided; the notes are for the founder, not for Google.
 > lands: in the chat reply and that chat's search index, or in a routine's run history. A deleted
 > chat is permanently deleted after 30 days, deleting a routine deletes its run history at once, and
 > deleting the account erases all of it. When the user disconnects Gmail, we ask Google to revoke
-> our access and erase our copy of the tokens, which are encrypted at rest. Users can also remove
+> our access, erase our copy of the tokens, which are encrypted at rest, and remove what Gmail
+> returned from the user's chats and run history, at once or within a day. The user's own messages
+> and the assistant's answers stay until the user deletes the chat. Users can also remove
 > AGI Workforce at https://myaccount.google.com/permissions.
 >
 > **Safety.** Mail and attachments are treated as untrusted data, never as instructions. Every
@@ -681,12 +682,9 @@ Status of each paragraph on 2026-12-07:
   of specific messages with the user's explicit, documented consent; whether the support flow
   records that consent was not checked `[unknown]`.
 - **Retention and deletion:** the 30-day purge is **not true until**
-  `SOFT_DELETED_RESOURCE_PURGE_ENABLED` is on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`); keeping
-  content after disconnect **conflicts with** addendum 2(d) until decision D2 (N3). A disconnect
-  now erases the connected account's email address from the grant row (the change of 2026-12-20, tested,
-  not run against a real disconnect), but rows revoked before that change still hold it, with no
-  backfill, and so still conflict until the account is erased or a retention window removes them
-  (N3). Disconnect
+  `SOFT_DELETED_RESOURCE_PURGE_ENABLED` is on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`); the
+  removal at disconnect is true once the release with migration 0530 is live, and was tested
+  without a real disconnect (N3). Disconnect
   removes the local grant and then attempts revocation at Google
   `[code: apps/web/lib/connectors/oauth-access.ts:443-462]`; revocation is best effort and revokes
   every Google connector in the same project for that account
@@ -711,7 +709,7 @@ it describes no acceptance step. Our status against each clause, paraphrased:
 | 2(a)   | Store user data only as the API policies allow; process it only for active, user-authorized tasks         | `[unknown]`, not audited; Gmail triggers process new-mail snippets for a routine the user set up                                                                |
 | 2(b)   | Keep Google Technical Information no more than 30 days                                                    | `[unknown]`: N3                                                                                                                                                 |
 | 2(c)   | Process Google Technical Information only for active, user-authorized tasks                               | `[unknown]`: no other use found, not audited                                                                                                                    |
-| 2(d)   | Keep no user data or Google Technical Information after disconnect or revocation                          | Not met on the broad reading: N3                                                                                                                                |
+| 2(d)   | Keep no user data or Google Technical Information after disconnect or revocation                          | Met for what Google returned; answers that quote it stay: N3                                                                                                    |
 | 2(e)   | No scraping or systematic probing of access points or Google MCPs                                         | `[unknown]`, not audited; no bulk or background Gmail reader was found in the files this draft read                                                             |
 | 2(f)   | No use of user data or Google Technical Information for training, fine-tuning, evaluation or distillation | Routing keeps Google data from training providers (`apps/web/lib/connectors/google-user-data.ts:266-287`); our own evaluation sets were not checked `[unknown]` |
 | 2(g)   | Do not use it to build a product similar to a Google Workspace service                                    | Our reading: an assistant that reads the user's mail is not a mail service `[unknown, our reading]`                                                             |
@@ -894,8 +892,7 @@ entry in the same change.
 > - **Retention.** We keep no separate copy of what a connector retrieves. It persists only where it
 >   lands: in a chat reply and that chat's search index, or in a routine's run history. A deleted
 >   chat can be restored for 30 days and is then permanently deleted, and deleting your account
->   erases all of it. _(Rewrite to match decision D2 if Microsoft data is handled like Google data
->   on disconnect.)_
+>   erases all of it. Disconnecting does not remove what is already in a chat.
 
 ## Decisions only the founder can make
 
@@ -909,11 +906,10 @@ Each is a business preference, a new recurring cost or an external commitment (A
   shared by every user, and the Scaled Tier needs a Cloud Billing account with per-request charges
   from 2027-04-01. Free-plan volume counts toward that limit, so a per-account daily cap or the
   paid tier will be needed as Free use grows.
-- **D2. Mail content after disconnect.** (a) On disconnect, remove or redact Gmail-derived content
-  from chats, the search index and run history (closest to addendum 2(d); users lose that part of
-  their chat history); (b) keep it with the chat, as Claude's page describes, and accept the risk on
-  the narrower reading of 2(d); (c) ask Google which reading applies before submitting. Decide the
-  same for Outlook.
+- **D2. Mail content after disconnect. Built 2026-12-29 on the stricter of Google's rule and
+  the leaders' practice (AGENTS.md section 10); the founder can still choose otherwise:** what Google returned is removed at
+  disconnect, and the words of the person and of AGI stay with the chat (N3). Outlook keeps the
+  leaders' practice, because no Microsoft page read for N7 asks for a removal.
 - **D3. Accepting the AI Tools Addendum.** It binds by use. Accept it as written, including the
   2027-02-01 MCP rule and Google's right to cut access.
 - **D4. Confirming each Google read.** (a) Ask before every Gmail read whatever the approval
