@@ -13,6 +13,7 @@ import {
   type ClickDownloadWatchOptions,
   type DownloadAnswer,
 } from '../src/features/computer-use/clickDownloadWatch';
+import type { DownloadCardOutcome } from '../src/features/browser-tools/downloadKind';
 import { EXTENSION_ID, createFakeDownloads, type FakeStart } from './fixtures/fake-downloads';
 
 const PAGE = 'https://reports.example.com/page';
@@ -399,7 +400,77 @@ describe('a large file that is still coming in', () => {
   });
 });
 
+describe('what the card is told of the file', () => {
+  const heard = async (
+    second: Partial<FakeStart> | null,
+    waited: number,
+    extra: Partial<ClickDownloadWatchOptions> = {},
+  ) => {
+    const outcomes: DownloadCardOutcome[][] = [];
+    const replies: Array<(answer: DownloadAnswer) => void> = [];
+    const { fake, watch } = setup({
+      ask: () =>
+        new Promise((resolve) => {
+          const mine: DownloadCardOutcome[] = [];
+          outcomes.push(mine);
+          replies.push((answer) => resolve({ answer, tell: (outcome) => mine.push(outcome) }));
+        }),
+      ...extra,
+    });
+    fake.second.answer = second;
+    watch();
+    fake.start(REPORT);
+    await pass(waited);
+    return {
+      outcomes,
+      fake,
+      reply: async (at: number, answer: DownloadAnswer) => {
+        replies[at]!(answer);
+        await pass(20_000);
+      },
+    };
+  };
+
+  it.each<[string, DownloadAnswer, number, Partial<FakeStart> | null, DownloadCardOutcome]>([
+    ['a yes in time', 'allow', 5_000, {}, 'saved'],
+    ['a late yes', 'allow', 40_000, {}, 'saved'],
+    ['a late yes the site refuses', 'allow', 40_000, null, 'not-again'],
+    ['a no', 'decline', 5_000, {}, 'declined'],
+    ['no answer', 'unanswered', 40_000, {}, 'dropped'],
+  ])('after %s', async (_what, answer, waited, second, outcome) => {
+    const { outcomes, reply } = await heard(second, waited);
+    await reply(0, answer);
+    expect(outcomes).toEqual([[outcome]]);
+  });
+
+  it('hands over to a second card when the site sends another file', async () => {
+    const { outcomes, reply, fake } = await heard({ name: 'setup.exe' }, 40_000);
+    await reply(0, 'allow');
+    expect(outcomes).toEqual([['asked-again'], []]);
+    await reply(1, 'allow');
+    expect(outcomes).toEqual([['asked-again'], ['saved']]);
+    expect(fake.saved()).toEqual(['setup.exe']);
+  });
+
+  it('is that its site was blocked before the yes', async () => {
+    let blocked = false;
+    const { outcomes, reply, fake } = await heard({}, 5_000, { allowed: async () => !blocked });
+    blocked = true;
+    await reply(0, 'allow');
+    expect(outcomes).toEqual([['blocked']]);
+    expect(fake.saved()).toEqual([]);
+  });
+});
+
 describe('what the model is told', () => {
+  it('says of an open card that it outlives the task', async () => {
+    const { fake, watch } = setup();
+    watch();
+    const line = describeDownloadOutcomes([fake.start(REPORT)], { downloads: fake.api });
+    await pass(20_000);
+    expect((await line)[0]).toContain('also after this task is done');
+  });
+
   const report = async (fake: ReturnType<typeof createFakeDownloads>, id: number) => {
     const lines = describeDownloadOutcomes([id], { downloads: fake.api });
     await pass(20_000);
@@ -424,7 +495,7 @@ describe('what the model is told', () => {
   it.each<[DownloadAnswer | undefined, string]>([
     [undefined, 'Nothing is saved'],
     ['decline', 'The person said no'],
-    ['unanswered', 'Nobody answered'],
+    ['unanswered', 'was not approved'],
   ])('says that nothing was saved after the answer %s', async (answer, words) => {
     const { fake, watch } = setup({}, answer);
     watch();

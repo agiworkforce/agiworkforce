@@ -512,7 +512,10 @@ describe('describeDownloadOutcomes', () => {
       timeoutMs: 0,
     });
     expect(lines[0]).toBe('Chrome did not finish the download of a.csv: NETWORK_FAILED.');
-    expect(lines[1]).toContain('paused, waiting for the person');
+    // Nothing asks about this one any more, so no card is promised.
+    expect(lines[1]).toBe(
+      "The download of b.exe is paused in the person's downloads and is not finished.",
+    );
     expect(lines[2]).toContain('still in progress (10 of 99 bytes');
     expect(lines[2]).toContain('not confirmed finished');
     expect(lines[3]).toContain('no longer has a record');

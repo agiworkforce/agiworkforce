@@ -33,6 +33,7 @@ function harness(
     computerUseRuns: { all: () => [{ runId: 'browser-run', authOwner: leaseOwner }] },
     sameManagedCloudOwner,
     cancelActiveComputerUseRun: vi.fn(),
+    endDownloadQuestions: vi.fn(),
     invalidateManagedCloudOwner: vi.fn().mockResolvedValue(undefined),
     getManagedCloudAuthContext: vi.fn().mockResolvedValue(current),
     retireManagedCloudOwner: vi.fn(),

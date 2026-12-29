@@ -102,8 +102,8 @@ import { BLOCKED_FRAME_MESSAGE } from './blockedFrames';
 import {
   reportDownloads,
   watchClickDownloads,
-  type DownloadAnswer,
   type DownloadQuestion,
+  type DownloadReply,
   type OpenPages,
 } from './clickDownloadWatch';
 import { isDangerousDownloadUrl } from '../browser-tools/downloadKind';
@@ -184,7 +184,7 @@ export interface AgentLoopOptions {
    * Puts one question to the person about a download a page started that nobody asked for, or that is a
    * program or a script: the file and the site on one card. Without it nothing is saved.
    */
-  askAboutDownload?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadAnswer>;
+  askAboutDownload?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadReply>;
   /** Keeps the worker running until the returned function is called; the task may be over by then. */
   stayAwake?: () => () => void;
   /** Whether the user approved this page's sensitive-class site, which answers only that rule. */

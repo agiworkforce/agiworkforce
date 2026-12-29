@@ -483,6 +483,7 @@ import {
   type SlashCommandMeta,
 } from './features/side-panel/pageCommands';
 import { SHORTCUTS_STORAGE_KEY } from './features/background/shortcuts';
+import { DOWNLOAD_OUTCOME_MESSAGE, DownloadCards } from './features/side-panel/downloadCards';
 import { mountOnboardingPrompt } from './features/side-panel/onboardingPrompt';
 import {
   describePageTextWindow,
@@ -2310,7 +2311,8 @@ function clearAttachedPages(): void {
 /**
  * Every approval card still waiting from an earlier turn: the panel's own cards and the native
  * task's. A card that outlives its turn would answer a question nobody is asking, so starting a new
- * chat or sending the next message resolves each as skipped and removes it.
+ * chat or sending the next message resolves each as skipped and removes it. A question about a download
+ * is not among them: its file still waits for the answer.
  */
 let dismissNativeTaskApprovals: () => void = () => undefined;
 
@@ -2321,6 +2323,9 @@ function dismissAllPendingApprovals(): void {
 
 function resetConversationView(): void {
   dismissAllPendingApprovals();
+  // A chat that is not kept cannot be opened again, so its question has nowhere left to stand.
+  for (const run of completedBrowserRuns.values())
+    if (!run.persistable) downloadCards.dismiss(run.runId);
   clearStreamCancellationComposerNotice();
   composerContextNotice = null;
   editableRewrites.reset();
@@ -2370,6 +2375,8 @@ async function transitionManagedCloudOwner(nextOwner: ManagedCloudOwner | null):
   if (_ctx.currentStreamId || browserRunsAtOwnerTransition.length > 0)
     cancelCurrentManagedStream(false);
   for (const run of browserRunsAtOwnerTransition) cancelComposerBrowserTask(run);
+  downloadCards.dismiss();
+  completedBrowserRuns.clear();
   stopManagedChatKeepalive();
   if (_ctx.streamTimeoutHandle) {
     clearTimeout(_ctx.streamTimeoutHandle);
@@ -4329,6 +4336,8 @@ function injectStyles(): void {
     .sp-composer-notice.visible { display: flex; }
     .sp-composer-notice > span { flex: 1; min-width: 0; }
     body:has(#sp-access-card.visible) #sp-onboarding-prompt { display: none; }
+    /* A question of a running task comes first: the notice leaves it no room and is back afterwards. */
+    body:has(.sp-cu-approval[role='alertdialog']) #sp-onboarding-prompt { display: none; }
     /* The first-run consent card, like the onboarding prompt: the sentence takes the full width and the
        buttons wrap below it, and a long button label wraps inside its button instead of leaving the panel. */
     #sp-access-card,
@@ -9346,6 +9355,10 @@ interface ComposerBrowserRun {
 
 /** Every browser task this panel started, by run: one per conversation, several conversations at once. */
 const composerBrowserRuns = new Map<string, ComposerBrowserRun>();
+const downloadCards = new DownloadCards((message) => chrome.runtime.sendMessage(message));
+/** Tasks that completed: a page they were on can still ask about a download in their turn. */
+const completedBrowserRuns = new Map<string, ComposerBrowserRun>();
+const COMPLETED_BROWSER_RUNS_KEPT = 20;
 const finishedBrowserGalleries = new WeakMap<ChatMessage, BrowserTurnControls>();
 const browserControlsByMessageId = new Map<string, BrowserTurnControls>();
 
@@ -9358,8 +9371,11 @@ function liveComposerBrowserRun(run: ComposerBrowserRun): boolean {
  * among the messages on screen. A generation counter is no test: it moves on every send and reopen.
  */
 function ownsComposerBrowserConversation(run: ComposerBrowserRun): boolean {
+  return liveComposerBrowserRun(run) && showsTurnOf(run);
+}
+
+function showsTurnOf(run: ComposerBrowserRun): boolean {
   return (
-    liveComposerBrowserRun(run) &&
     sameManagedCloudOwner(run.owner, _ctx.managedCloudOwner) &&
     _ctx.conversationId === run.conversationId &&
     !run.offScreen &&
@@ -9454,14 +9470,8 @@ function bringBrowserTasksOnScreen(): void {
       !sameManagedCloudOwner(run.owner, owner)
     )
       continue;
-    const turnId = browserActivityTurnId(run.messageId);
-    const index = _ctx.messages.findIndex(
-      (candidate) =>
-        candidate === message ||
-        candidate.id === run.messageId ||
-        (candidate.role === 'assistant' &&
-          (candidate.browserEvents?.some((envelope) => envelope.turnId === turnId) === true ||
-            candidate.timestamp === message.timestamp)),
+    const index = _ctx.messages.findIndex((candidate) =>
+      isTurnOf(candidate, run.messageId, message),
     );
     // A turn the stored copy lacks is still this chat's latest turn: it is shown, never left hidden.
     if (index < 0) _ctx.messages.push(message);
@@ -9473,12 +9483,42 @@ function bringBrowserTasksOnScreen(): void {
       _ctx.isStreaming = true;
     }
   }
+  // A question about a download outlives its task: the turn that holds the card comes back with it.
+  for (const run of completedBrowserRuns.values())
+    if (downloadCards.waitingFor(run.runId) && putTurnBack(run)) attached = true;
   if (!attached) return;
   _ctx.lastRenderedCount = 0;
   _ctx.needsMessageRebuild = true;
   updateSendButton();
   updateAgentPageIndicator();
   renderMessages();
+}
+
+/** Puts a finished task's own turn in the place of the copy read from history. */
+function putTurnBack(run: ComposerBrowserRun): boolean {
+  const { message, messageId } = run;
+  if (
+    !message ||
+    run.conversationId !== _ctx.conversationId ||
+    !sameManagedCloudOwner(run.owner, _ctx.managedCloudOwner)
+  )
+    return false;
+  const index = _ctx.messages.findIndex((candidate) => isTurnOf(candidate, messageId, message));
+  if (index < 0) return false;
+  _ctx.messages[index] = message;
+  run.offScreen = false;
+  return true;
+}
+
+function isTurnOf(candidate: ChatMessage, messageId: string, message: ChatMessage): boolean {
+  const turnId = browserActivityTurnId(messageId);
+  return (
+    candidate === message ||
+    candidate.id === messageId ||
+    (candidate.role === 'assistant' &&
+      (candidate.browserEvents?.some((envelope) => envelope.turnId === turnId) === true ||
+        candidate.timestamp === message.timestamp))
+  );
 }
 
 /**
@@ -9563,7 +9603,11 @@ function browserTaskRowStatus(entry: ConversationEntry): BrowserTaskRowStatus | 
   }
   const run = composerBrowserRunForConversation(entry.owner, entry.id);
   if (run) {
-    if (run.pendingApprovals.size > 0 || run.message?.browserActivity?.status === 'paused')
+    if (
+      run.pendingApprovals.size > 0 ||
+      downloadCards.waitingFor(run.runId) ||
+      run.message?.browserActivity?.status === 'paused'
+    )
       return { state: 'needs-you', label: t('spBrowserTaskRowNeedsYou'), runId: run.runId };
     if (run.queuePosition !== null)
       return {
@@ -9573,6 +9617,9 @@ function browserTaskRowStatus(entry: ConversationEntry): BrowserTaskRowStatus | 
       };
     return { state: 'running', label: t('spBrowserTaskRowRunning'), runId: run.runId };
   }
+  for (const done of completedBrowserRuns.values())
+    if (done.conversationId === entry.id && downloadCards.waitingFor(done.runId))
+      return { state: 'needs-you', label: t('spBrowserTaskRowNeedsYou'), runId: null };
   const latest = [...entry.messages].reverse().find((message) => message.role === 'assistant');
   if (!latest?.browserEvents?.length || latest.streaming) return null;
   let ended: 'completed' | 'cancelled' | 'failed' | null = null;
@@ -9890,6 +9937,8 @@ function cancelComposerBrowserTasksOfConversation(
 ): void {
   const run = composerBrowserRunForConversation(owner, conversationId);
   if (run) cancelComposerBrowserTask(run);
+  for (const done of completedBrowserRuns.values())
+    if (done.conversationId === conversationId) downloadCards.dismiss(done.runId);
 }
 
 /**
@@ -10107,6 +10156,14 @@ async function sendBrowserTakeover(
   }
 }
 
+function rememberCompletedRun(run: ComposerBrowserRun): void {
+  completedBrowserRuns.set(run.runId, run);
+  for (const [oldest] of completedBrowserRuns) {
+    if (completedBrowserRuns.size <= COMPLETED_BROWSER_RUNS_KEPT) break;
+    completedBrowserRuns.delete(oldest);
+  }
+}
+
 function finishComposerBrowserTask(
   run: ComposerBrowserRun,
   reportedContent: string,
@@ -10123,6 +10180,8 @@ function finishComposerBrowserTask(
   run.queuePosition = null;
   updateAgentPageIndicator();
   for (const dismiss of [...run.pendingApprovals]) dismiss();
+  if (status === 'completed') rememberCompletedRun(run);
+  else downloadCards.dismiss(run.runId);
   run.controls.setRunning(false);
   releaseComposerHeldByRun(run, ownsConversation);
   const assistant = run.message;
@@ -10180,7 +10239,12 @@ async function confirmComposerBrowserRun(run: ComposerBrowserRun): Promise<void>
     (state?.running === true && state.runId === run.runId) ||
     (state?.runs ?? []).some((entry) => entry.runId === run.runId) ||
     (state?.queued ?? []).some((entry) => entry.runId === run.runId);
-  if (state?.success === true && !tracked && run.pendingApprovals.size === 0) {
+  if (
+    state?.success === true &&
+    !tracked &&
+    run.pendingApprovals.size === 0 &&
+    !downloadCards.waitingFor(run.runId)
+  ) {
     finishComposerBrowserTask(
       run,
       run.finalMessage ?? 'The background service is no longer tracking this browser task.',
@@ -10420,6 +10484,21 @@ function skippedBrowserApprovalKey(toolName: string, tabId: number, description:
   return JSON.stringify([toolName, tabId, description]);
 }
 
+/** A question about a download a page started; its card stays in the turn when the task is done. */
+function showDownloadQuestion(run: ComposerBrowserRun, message: Record<string, unknown>): void {
+  downloadCards.ask(message, {
+    show: (card) => {
+      browserControlsByMessageId.set(run.messageId, run.controls);
+      run.controls.cards.prepend(card);
+      browserTaskStatusChanged();
+      if (!showsTurnOf(run)) return;
+      _ctx.needsMessageRebuild = true;
+      renderMessages();
+    },
+    onSettled: browserTaskStatusChanged,
+  });
+}
+
 function showInlineBrowserApproval(
   run: ComposerBrowserRun,
   message: Record<string, unknown>,
@@ -10453,10 +10532,12 @@ function showInlineBrowserApproval(
   }
   // A question about a download a page started is its own question each time (another file, another
   // site): a decline or an expiry of one is never carried to the next.
+  if (message['question'] === 'download') {
+    showDownloadQuestion(run, message);
+    return;
+  }
   const skippedKey =
-    toolName === 'upload_file' || message['question'] === 'download'
-      ? null
-      : skippedBrowserApprovalKey(toolName, tabId, description);
+    toolName === 'upload_file' ? null : skippedBrowserApprovalKey(toolName, tabId, description);
   if (skippedKey && skippedBrowserApprovalsByTurn.get(run.messageId)?.has(skippedKey)) {
     deny();
     recordComposerRunActivity(run, [
@@ -10602,7 +10683,12 @@ function noteComposerRunLeftQueue(run: ComposerBrowserRun): void {
 function applyComposerBrowserMessage(message: Record<string, unknown>): void {
   const runId = message['runId'];
   const run = typeof runId === 'string' ? composerBrowserRuns.get(runId) : undefined;
-  if (!run) return;
+  if (message['type'] === DOWNLOAD_OUTCOME_MESSAGE) downloadCards.report(message);
+  if (!run) {
+    const completed = typeof runId === 'string' ? completedBrowserRuns.get(runId) : undefined;
+    if (completed && message['question'] === 'download') showDownloadQuestion(completed, message);
+    return;
+  }
   // A run taken back on reopen learns its generation from the worker's own events.
   if (run.follower && run.runGeneration === null && typeof message['runGeneration'] === 'number')
     run.runGeneration = message['runGeneration'];
@@ -18233,6 +18319,8 @@ function buildUI(): void {
 
   const cuPanel: ComputerUsePanelAPI = buildComputerUsePanel();
   dismissNativeTaskApprovals = () => cuPanel.dismissApprovals();
+  // This tab's tasks that can ask about a download, also after they completed.
+  const downloadQuestionRuns = new Set<string>();
   cuPanel.panelEl.setAttribute('role', 'tabpanel');
   cuPanel.panelEl.setAttribute('aria-labelledby', 'sp-tab-computer-use');
   cuPanel.panelEl.setAttribute('aria-hidden', 'true');
@@ -18273,6 +18361,8 @@ function buildUI(): void {
   cuPanel.panelEl.querySelector('.sp-cu-clear-btn')?.addEventListener(
     'click',
     (event) => {
+      for (const runId of downloadQuestionRuns) downloadCards.dismiss(runId);
+      downloadQuestionRuns.clear();
       const run = openComposerBrowserRun();
       if (!run) return;
       event.stopImmediatePropagation();
@@ -18536,6 +18626,8 @@ function buildUI(): void {
       ) {
         const stoppedBecause = describeCancellationReason(m['reason']);
         cuPanel.setRunState(false, runId as string);
+        if (status === 'completed') downloadQuestionRuns.add(runId as string);
+        else downloadCards.dismiss(runId as string);
         if (status !== 'completed' && stoppedBecause) {
           cuPanel.showHandoffBanner(stoppedBecause, 'run_stopped');
           switchTab('computer-use');
@@ -18566,6 +18658,16 @@ function buildUI(): void {
       cuPanel.showHandoffBanner(reason, 'browser_error');
       switchTab('computer-use');
     } else if (m['type'] === 'AGI_CU_APPROVE_REQUEST') {
+      if (
+        m['question'] === 'download' &&
+        typeof runId === 'string' &&
+        (cuPanel.ownsRun(runId) || downloadQuestionRuns.has(runId))
+      ) {
+        downloadQuestionRuns.add(runId);
+        switchTab('computer-use');
+        downloadCards.ask(m, { show: cuPanel.showCard });
+        return;
+      }
       if (!cuPanel.ownsRun(runId)) return;
       cuPanel.noteRunActivity();
       const requestId = typeof m['requestId'] === 'string' ? m['requestId'] : '';
@@ -21541,6 +21643,7 @@ setInterval(refreshAccountWhileOpen, ACCOUNT_REFRESH_WHILE_OPEN_MS);
 setInterval(() => refreshAgentActivityClocks(document), 1000);
 subscribeBrowserActivity(refreshAccountOnReturn);
 window.addEventListener('pagehide', () => void flushProductEvents());
+window.addEventListener('pagehide', () => downloadCards.dismiss());
 window.addEventListener('pagehide', () => {
   void chrome.runtime
     .sendMessage({

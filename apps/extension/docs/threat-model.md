@@ -935,8 +935,10 @@ on as well unless the very page is named. A tab that came up during the step, on
 opened are never outside it. For the task's downloads: unless the
 click was approved as a download, or the person's words asked for it (which covers one file, not every file a page pushes), it is
 paused the moment it is seen and put to the person on one card naming the file and the site. Yes resumes it. Only the deny button is
-a no and cancels it, in one notice that says so. A card that was dismissed, that expired, or whose task ended is no answer, and
-neither is YOLO, which does not ask: nothing is saved and a notice says so. A file with less than 1 MiB left to come (or of unknown
+a no and cancels it, in one notice that says so. A task that completes leaves the card in its turn, for five minutes from the
+question, and the worker stays awake for the answer; the card then says what became of the file. A card that expired or was
+dismissed (the task was stopped or failed, the panel closed, another account) is no answer, and neither is YOLO, which does not
+ask: nothing is saved and a notice says so. A file with less than 1 MiB left to come (or of unknown
 size with less than that received) is cancelled, because Chrome can finish such a file by itself; a larger one stays paused. A program or a script is asked about
 regardless, found by the address, a query or fragment value, a content disposition, the final address, the name Chrome saved it
 under or its media type; for `download_file` the same card is shown when the file turns out to be one, and the receipt says it is
@@ -981,7 +983,8 @@ native read and the result of typing): an ordinary field's current value, and fo
 recovery phrase is withheld too, in each of the 17 languages above; text is shortened before the unbroken run of characters at the cut, so no half of a key is left there; and a key or token inside any other value or page text is removed before the native
 read or a step's result goes to the model. The step list and the saved activity name no typed text. The fallback read withholds by the reader's own
 rules (autocomplete tokens, labels, values that are a card or an identity number); a test holds the two to the same
-decisions. A card does not outlive its turn: a new chat or the next message resolves each pending card as skipped.
+decisions. A card does not outlive its turn: a new chat or the next message resolves each pending card as skipped,
+except the question about a download a page started, which stays in its turn as said above.
 The grant buttons on a card are disabled, visibly, for the short arming delay that keeps the person's own typing
 from answering it. The debugger stays attached after an action that starts a navigation until the page's address
 is on record, so an ordinary site is not mistaken for a private one for want of an event.

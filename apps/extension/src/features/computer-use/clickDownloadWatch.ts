@@ -4,11 +4,13 @@ import {
   notifyDownloadOutcome,
   notifyDownloadStopped,
   type DownloadAnswer,
+  type DownloadCardOutcome,
   type DownloadOutcome,
   type DownloadQuestion,
+  type DownloadReply,
 } from '../browser-tools/downloadKind';
 
-export type { DownloadAnswer, DownloadQuestion };
+export type { DownloadAnswer, DownloadReply, DownloadQuestion };
 import { evaluateSiteAccess } from '../site-policy/store';
 import {
   downloadHoldOf,
@@ -59,7 +61,7 @@ export interface ClickDownloadWatchOptions {
    * `decline` cancels it, `unanswered` (nobody answered, or the task ended) saves nothing: what Chrome
    * would finish by itself is cancelled, and what is still coming in stays paused.
    */
-  ask?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadAnswer>;
+  ask?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadReply>;
   signal?: AbortSignal;
   /** Tells the person what became of a download that was held, declined or could not be paused. */
   onOutcome?: (outcome: DownloadOutcome, name: string, host: string) => void;
@@ -88,6 +90,7 @@ interface FetchedAgain {
   readonly code: boolean;
   readonly reported: boolean;
   readonly onTaken: () => void;
+  readonly tell: ((outcome: DownloadCardOutcome) => void) | undefined;
 }
 
 function isHttpAddress(address: string | undefined): address is string {
@@ -237,6 +240,8 @@ function openWatch(
   const open = new Map<number, Listener<[chrome.downloads.DownloadDelta]>>();
   // Downloads a block ended: they are not paused or asked about afterwards.
   const refused = new Set<number>();
+  // Who asked about a download, to be told what became of it.
+  const askers = new Map<number, (outcome: DownloadCardOutcome) => void>();
 
   const find = async (id: number): Promise<chrome.downloads.DownloadItem | undefined> =>
     (await api.search({ id }).catch(() => []))[0];
@@ -267,6 +272,7 @@ function openWatch(
     await cancel(id);
     hold.note(id, 'blocked');
     foreignStopped(address);
+    askers.get(id)?.('blocked');
   };
 
   /** The first of these addresses the download rule refuses, or null. */
@@ -317,6 +323,12 @@ function openWatch(
     // saves nothing and says so. A download the person asked for proceeds, and so does one whose
     // click they approved as a download. Nothing is deleted, and nothing is cancelled unannounced.
     let ended = false;
+    let approved = again !== undefined;
+    if (again?.tell) askers.set(item.id, again.tell);
+    const say = (outcome: DownloadOutcome, name: string, host: string): void => {
+      told(outcome, name, host);
+      askers.get(item.id)?.(outcome);
+    };
     let held = false;
     let codeAsked = false;
     let queue: Promise<void> = Promise.resolve();
@@ -349,27 +361,32 @@ function openWatch(
       return (await find(item.id))?.state !== 'complete';
     };
 
+    /** The address that can be asked for a second time; how the page asked is known only for a while. */
+    const repeatable = (known: { finalUrl?: string }): string | undefined =>
+      [item.url, known.finalUrl || item.finalUrl].find(
+        (address) =>
+          isHttpAddress(address) &&
+          (options.requestMethod?.(address) ?? 'GET').toUpperCase() === 'GET',
+      );
+
     const fetchAgain = async (
+      url: string | undefined,
       known: { finalUrl?: string; mime?: string },
       name: string,
       host: string,
       code: boolean,
     ): Promise<void> => {
       const finalUrl = known.finalUrl || item.finalUrl;
-      const url = [item.url, finalUrl].find(
-        (address) =>
-          isHttpAddress(address) &&
-          (options.requestMethod?.(address) ?? 'GET').toUpperCase() === 'GET',
-      );
       const notAgain = (): void => {
         hold.note(item.id, 'not-again');
-        told('not-again', name, host);
+        say('not-again', name, host);
       };
       if (!url || !api.download || item.incognito === true) return notAgain();
       const blocked = await refusedAmong([item.referrer, url, finalUrl]);
       if (blocked) {
         hold.note(item.id, 'blocked');
         foreignStopped(blocked);
+        askers.get(item.id)?.('blocked');
         return;
       }
       let taken = false;
@@ -383,7 +400,7 @@ function openWatch(
         api,
         hold,
         { ...options, announced: true, approvedCode: false },
-        { url, mime, name, host, code, reported, onTaken },
+        { url, mime, name, host, code, reported, onTaken, tell: askers.get(item.id) },
       );
       const sleepAgain = options.stayAwake?.();
       try {
@@ -422,44 +439,55 @@ function openWatch(
       // A file that had already finished cannot be paused, so it cannot be asked about: the
       // person is told it is there, unopened.
       if (!paused) {
-        told(code ? 'found' : 'late', name, host);
+        say(code ? 'found' : 'late', name, host);
         return;
       }
       hold.note(item.id, 'waiting');
       let ending: Promise<boolean> | undefined;
       hold.atLimit(item.id, () => (ending ??= endUnlessComingIn()));
-      const answer = await (
+      const address = repeatable(known);
+      if (again) askers.get(item.id)?.('asked-again');
+      askers.delete(item.id);
+      approved = false;
+      const reply = await (
         options.ask?.({ name, host, code }, options.signal) ??
-        Promise.resolve<DownloadAnswer>('unanswered')
-      ).catch((): DownloadAnswer => 'unanswered');
+        Promise.resolve<DownloadReply>('unanswered')
+      ).catch((): DownloadReply => 'unanswered');
+      const answer = typeof reply === 'string' ? reply : reply.answer;
+      if (typeof reply !== 'string') askers.set(item.id, reply.tell);
       hold.atLimit(item.id, undefined);
       ended = (await ending) === true;
-      if (refused.has(item.id)) return;
+      if (refused.has(item.id)) return void askers.get(item.id)?.('blocked');
       const now = await find(item.id);
       if (answer === 'allow') {
         if (ended || now?.state === 'interrupted') {
           ended = true;
-          return fetchAgain(known, name, host, code);
+          return fetchAgain(address, known, name, host, code);
         }
+        // The answer can come minutes later: a site blocked meanwhile still ends the download.
+        await judge(item.id, [item.referrer, item.url, known.finalUrl, now?.finalUrl]);
+        if (refused.has(item.id)) return;
+        approved = true;
+        if (now?.state === 'complete') askers.get(item.id)?.('saved');
         hold.note(item.id, undefined);
         await api.resume?.(item.id)?.catch(() => undefined);
         return;
       }
       if (!ended && now?.state === 'complete') {
         hold.note(item.id, undefined);
-        told(code ? 'found' : 'late', name, host);
+        say(code ? 'found' : 'late', name, host);
         return;
       }
       if (answer === 'decline') {
         if (!ended) await cancel(item.id);
         ended = true;
         hold.note(item.id, 'declined');
-        told('declined', name, host);
+        say('declined', name, host);
         return;
       }
       ended ||= await endUnlessComingIn();
       hold.note(item.id, 'unanswered');
-      told(ended ? 'dropped' : 'unanswered', name, host);
+      say(ended ? 'dropped' : 'unanswered', name, host);
     };
     const question = (
       known: { filename?: string; finalUrl?: string; url?: string; mime?: string },
@@ -500,7 +528,7 @@ function openWatch(
       ended = true;
       await cancel(item.id);
       hold.note(item.id, 'not-again');
-      told('not-again', again.name, again.host);
+      say('not-again', again.name, again.host);
     };
     const onChanged: Listener<[chrome.downloads.DownloadDelta]> = (delta) => {
       if (delta.id !== item.id) return;
@@ -514,11 +542,14 @@ function openWatch(
       if (delta.state?.current === undefined || delta.state.current === 'in_progress') return;
       settle(item.id);
       hold.release(item.id);
+      if (approved && delta.state.current === 'complete') askers.get(item.id)?.('saved');
+      else if (approved && !again && !ended && !refused.has(item.id))
+        askers.get(item.id)?.('failed');
       if (delta.state.current !== 'interrupted' || !again || ended || refused.has(item.id)) return;
       if (delta.error?.current === 'USER_CANCELED') return;
       ended = true;
       hold.note(item.id, 'not-again');
-      told('not-again', again.name, again.host);
+      say('not-again', again.name, again.host);
     };
     open.set(item.id, onChanged);
     api.onChanged.addListener(onChanged);
@@ -528,7 +559,7 @@ function openWatch(
       ended = true;
       await cancel(item.id);
       hold.note(item.id, 'unanswered');
-      told('dropped', again.name, again.host);
+      say('dropped', again.name, again.host);
       return;
     }
     await endIfPage(item.mime);
@@ -556,6 +587,8 @@ function openWatch(
     const current = await find(item.id);
     if (current) inspect(current);
     if (current?.state !== undefined && current.state !== 'in_progress') {
+      if (open.has(item.id) && approved && current.state === 'complete')
+        askers.get(item.id)?.('saved');
       settle(item.id);
       hold.release(item.id);
     } else if (current?.finalUrl) await judge(item.id, [current.finalUrl]);
@@ -615,11 +648,11 @@ function savedName(item: chrome.downloads.DownloadItem, given: string | undefine
 function describeEndedDownload(state: HeldDownloadState | undefined, name: string): string | null {
   switch (state) {
     case 'waiting':
-      return `A page started the download of ${name} and the person has not answered the card about it. Nothing is saved; if they say yes, it is fetched again.`;
+      return `A page started the download of ${name} and the person has not answered the card about it. Nothing is saved unless they say yes. The card waits a few minutes, also after this task is done; a yes fetches the file again, or tells them to press the button again where that cannot be done.`;
     case 'declined':
       return `The person said no to the download of ${name}, so it was cancelled and nothing was saved. Do not start it again.`;
     case 'unanswered':
-      return `Nobody answered the question about the download of ${name}, so it was cancelled and nothing was saved.`;
+      return `The download of ${name} was not approved: nobody answered, or this mode does not ask. It was cancelled and nothing was saved.`;
     case 'fetched-again':
       return `The first download of ${name} had been cancelled when the person said yes, so it is fetched again as a new download.`;
     case 'not-again':
@@ -647,9 +680,14 @@ export function describeDownloadItem(
       `Chrome did not finish the download of ${name}: ${item.error ?? 'interrupted'}.`
     );
   if (item.paused)
-    return held.state === 'unanswered'
-      ? `Nobody answered the question about the download of ${name}. It stays paused in the person's downloads and is not finished.`
-      : `The download of ${name} is paused, waiting for the person's answer on the card. Nothing is saved until they say yes.`;
+    switch (held.state) {
+      case 'waiting':
+        return `The download of ${name} is paused, waiting for the person's answer on the card. Nothing is saved unless they say yes. The card waits a few minutes, also after this task is done.`;
+      case 'unanswered':
+        return `The download of ${name} was not approved: nobody answered, or this mode does not ask. It stays paused in the person's downloads and is not finished.`;
+      default:
+        return `The download of ${name} is paused in the person's downloads and is not finished.`;
+    }
   const total = item.totalBytes > 0 ? ` of ${item.totalBytes}` : '';
   return `The download of ${name} is still in progress (${item.bytesReceived}${total} bytes so far); it was not confirmed finished.`;
 }

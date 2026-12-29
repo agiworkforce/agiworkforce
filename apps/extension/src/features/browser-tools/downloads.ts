@@ -12,8 +12,9 @@ import {
   isDangerousDownloadUrl,
   notifyDownloadOutcome,
   notifyDownloadStopped,
-  type DownloadAnswer,
+  type DownloadCardOutcome,
   type DownloadQuestion,
+  type DownloadReply,
 } from './downloadKind';
 
 export const DOWNLOAD_LEDGER_STORAGE_KEY = 'agi_session_downloads';
@@ -282,7 +283,7 @@ export async function resolveDownloadUrl(
 
 export interface DownloadStartOptions {
   /** The question to put to the person when the file turns out to be a program or a script. */
-  readonly ask?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadAnswer>;
+  readonly ask?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadReply>;
   readonly signal?: AbortSignal;
   readonly assertCurrent?: () => void | Promise<void>;
   /** What the task that downloads was itself allowed. */
@@ -374,12 +375,14 @@ export function guardFinalDownloadUrl(
   id: number,
   rules?: WebDomainRules,
   requestedUrl?: string,
-  ask?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadAnswer>,
+  ask?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadReply>,
   signal?: AbortSignal,
 ): void {
   if (!chrome.downloads?.onChanged?.addListener || !chrome.downloads.search) return;
   let settled = false;
   let held = false;
+  let approved = false;
+  let tell: ((outcome: DownloadCardOutcome) => void) | undefined;
   const latest: { filename?: string; finalUrl?: string; mime?: string } = {};
   // The address that was asked for looked like a program: the person was asked about exactly that.
   const askedAboutCode = requestedUrl !== undefined && isDangerousDownloadUrl(requestedUrl);
@@ -405,6 +408,7 @@ export function guardFinalDownloadUrl(
     // The entry stays, and the ledger says why, so the receipt tells the model and the person the
     // truth ("stopped: the file came from a site you blocked") and not "still downloading".
     note(reason, 'interrupted');
+    tell?.('blocked');
     // The person is told as well: a download that stops without a word is a download nobody can explain.
     if (latest.finalUrl) notifyDownloadStopped(latest.finalUrl);
   };
@@ -446,16 +450,22 @@ export function guardFinalDownloadUrl(
     };
     if (!paused) return foundFinished();
     note(`Paused: the file is a program or a script (${name}). The person is being asked.`);
-    const answer = await (
-      ask?.({ name, host, code: true }, signal) ?? Promise.resolve<DownloadAnswer>('unanswered')
-    ).catch((): DownloadAnswer => 'unanswered');
+    const reply = await (
+      ask?.({ name, host, code: true }, signal) ?? Promise.resolve<DownloadReply>('unanswered')
+    ).catch((): DownloadReply => 'unanswered');
+    const answer = typeof reply === 'string' ? reply : reply.answer;
+    if (typeof reply !== 'string') tell = reply.tell;
+    if (settled) return tell?.('blocked');
     if (answer === 'allow') {
+      approved = true;
+      if (await finished()) tell?.('saved');
       await Promise.resolve()
         .then(() => chrome.downloads.resume(id))
         .catch(() => undefined);
       note('The person allowed this program or script; the download was resumed.');
     } else if (await finished()) {
       foundFinished();
+      tell?.('found');
     } else if (answer === 'decline') {
       settled = true;
       chrome.downloads.onChanged.removeListener(onChanged);
@@ -465,11 +475,13 @@ export function guardFinalDownloadUrl(
         'interrupted',
       );
       notifyDownloadOutcome('declined', name, host);
+      tell?.('declined');
     } else {
       note(
         `Paused: the file is a program or a script (${name}) and nobody answered. It stays paused.`,
       );
       notifyDownloadOutcome('unanswered', name, host);
+      tell?.('unanswered');
     }
   };
   const judge = (done: boolean) => {
@@ -497,6 +509,8 @@ export function guardFinalDownloadUrl(
     if (delta.finalUrl?.current) latest.finalUrl = delta.finalUrl.current;
     if (delta.filename?.current) latest.filename = delta.filename.current;
     if (delta.mime?.current) latest.mime = delta.mime.current;
+    if (approved && delta.state?.current === 'complete') tell?.('saved');
+    else if (approved && delta.state?.current === 'interrupted' && !settled) tell?.('failed');
     judge(delta.state?.current !== undefined && delta.state.current !== 'in_progress');
   };
   chrome.downloads.onChanged.addListener(onChanged);

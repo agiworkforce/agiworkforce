@@ -235,6 +235,14 @@ export function notifyDownloadOutcome(outcome: DownloadOutcome, name: string, ho
 
 export type DownloadAnswer = 'allow' | 'decline' | 'unanswered';
 
+/** What became of the file a card asked about: `asked-again` is another file, with a card of its own. */
+export type DownloadCardOutcome = DownloadOutcome | 'saved' | 'failed' | 'blocked' | 'asked-again';
+
+/** The person's answer; `tell` hears what became of the file, also long after the answer. */
+export type DownloadReply =
+  | DownloadAnswer
+  | { readonly answer: DownloadAnswer; readonly tell: (outcome: DownloadCardOutcome) => void };
+
 export interface DownloadQuestion {
   readonly name: string;
   readonly host: string;
