@@ -321,6 +321,7 @@ function messageMetadataForSync(message: ChatMessage): Record<string, unknown> |
       toolCallId: call.toolCallId as string,
       name: call.name,
       ...(call.input !== undefined ? { input: call.input } : {}),
+      ...(call.approvalActionHash ? { actionHash: call.approvalActionHash } : {}),
       ...(call.approvalDecision ? { approvalDecision: call.approvalDecision } : {}),
       ...(call.approvalDecision === 'approved' && call.approvalScope
         ? { approvalScope: approvalScopeOfDecision(call.approvalScope) }

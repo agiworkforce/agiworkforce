@@ -163,7 +163,7 @@ function pausedForApproval(firstSequence: number) {
   ];
 }
 
-async function pauseOnCodeApproval(timesAsked = 1): Promise<string> {
+async function pauseOnCodeApproval(timesAsked = 1, actionHash?: string): Promise<string> {
   mockStreamChat.mockImplementation(async (_body, callbacks: StreamCallbacks) => {
     callbacks.onRunReference?.({
       runId: RUN_ID,
@@ -184,6 +184,7 @@ async function pauseOnCodeApproval(timesAsked = 1): Promise<string> {
           tool_call_id: 'call_0',
           name: 'execute_code',
           args: CODE_ARGS,
+          ...(actionHash ? { action_hash: actionHash } : {}),
           ...CODE_REVIEW,
         },
       });
@@ -322,6 +323,69 @@ describe('a declined tool request whose resumed turn ends without text', () => {
       approval: { decision: 'denied' },
     });
     expect(isApprovalTurnLive(assistantId)).toBe(false);
+  });
+});
+
+// WEB-AGENT-APPROVAL-LEVEL-WIRING-01: the server refuses an approval of an agent's step that
+// does not name the action it approves.
+describe('the action an answer names', () => {
+  const HASH = 'a'.repeat(64);
+
+  it('is the one the person was shown when they allow it', async () => {
+    const assistantId = await pauseOnCodeApproval(1, HASH);
+    mockStreamResume.mockImplementationOnce(async (_body, callbacks: StreamCallbacks) => {
+      callbacks.onDone();
+    });
+
+    await useChatExecutionStore
+      .getState()
+      .resolveToolApproval(CONV_ID, assistantId, 'call_0', 'approved');
+
+    expect(mockStreamResume.mock.calls[0]![0]).toMatchObject({
+      tool_approvals: [{ tool_call_id: 'call_0', decision: 'approved', action_hash: HASH }],
+    });
+  });
+
+  it('is left out when they decline it, or when the server named none', async () => {
+    const declined = await pauseOnCodeApproval(1, HASH);
+    await useChatExecutionStore
+      .getState()
+      .resolveToolApproval(CONV_ID, declined, 'call_0', 'rejected');
+
+    expect(mockStreamResume.mock.calls[0]![0]).toMatchObject({
+      tool_approvals: [{ tool_call_id: 'call_0', decision: 'rejected' }],
+    });
+    expect(JSON.stringify(mockStreamResume.mock.calls[0]![0])).not.toContain('action_hash');
+  });
+
+  it('is the newest one when the server asks again', async () => {
+    const assistantId = await pauseOnCodeApproval(1, HASH);
+    const again = 'b'.repeat(64);
+    mockStreamResume.mockImplementationOnce(async (_body, callbacks: StreamCallbacks) => {
+      for (const action_hash of [HASH, again]) {
+        callbacks.onDelta({
+          x_tool_approval_request: {
+            tool_call_id: 'call_0',
+            name: 'execute_code',
+            args: CODE_ARGS,
+            action_hash,
+            ...CODE_REVIEW,
+          },
+        });
+      }
+      for (const delta of pausedForApproval(8)) callbacks.onDelta(delta);
+      callbacks.onDone();
+    });
+    const answer = () =>
+      useChatExecutionStore
+        .getState()
+        .resolveToolApproval(CONV_ID, assistantId, 'call_0', 'approved');
+    await answer();
+    await answer();
+
+    expect(mockStreamResume.mock.calls[1]![0]).toMatchObject({
+      tool_approvals: [{ tool_call_id: 'call_0', action_hash: again }],
+    });
   });
 });
 
