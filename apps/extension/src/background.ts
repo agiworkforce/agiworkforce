@@ -7869,7 +7869,7 @@ async function handleMessageAsync(
       }
 
       let computerUseModel: string;
-      let fallbackAfterProviderRejection: ReturnType<typeof browserModelFallback>;
+      let fallbackAfterProviderFailure: ReturnType<typeof browserModelFallback>;
       try {
         if (cuMsg.modelSelection !== undefined && typeof cuMsg.modelSelection !== 'string') {
           return failStart(
@@ -7879,7 +7879,7 @@ async function handleMessageAsync(
         const modelAccess = await getManagedModelAccess(authContext.token);
         applyTaskSlotLimit(modelAccess.subscriptionTier);
         computerUseModel = resolveManagedComputerUseModel(modelAccess, cuMsg.modelSelection);
-        fallbackAfterProviderRejection = browserModelFallback(modelAccess, cuMsg.modelSelection);
+        fallbackAfterProviderFailure = browserModelFallback(modelAccess, cuMsg.modelSelection);
       } catch (error) {
         return failStart(
           error instanceof Error ? error.message : 'AGI Cloud model access could not be verified.',
@@ -8422,7 +8422,7 @@ async function handleMessageAsync(
         },
         captureReviewFrames: true,
         model: computerUseModel,
-        fallbackAfterProviderRejection,
+        fallbackAfterProviderFailure,
         ...(cuMsg.pageContext ? { pageContext: cuMsg.pageContext } : {}),
         runId: lease.runId,
         accountId: lease.authOwner.accountId,

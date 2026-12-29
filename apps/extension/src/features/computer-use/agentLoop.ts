@@ -23,13 +23,12 @@ import {
 } from './cdpDriver';
 import {
   callCloud,
-  CloudAgentGatewayError,
   getAuthToken,
   resolveGatewayBase,
   type AgentMessage,
   type ToolCall,
 } from './cloudAgentClient';
-import { requestModelWithRetry } from './modelRequestRetry';
+import { failedAtProvider, requestModelWithRetry } from './modelRequestRetry';
 import { DOM_SUMMARY_HEADING, pruneObservationHistory } from './historyBudget';
 import {
   KeyOutcomeLedger,
@@ -203,7 +202,8 @@ export interface AgentLoopOptions {
    */
   onDebuggerDetachedByUser?: (tabId: number) => void;
   model?: string;
-  fallbackAfterProviderRejection?: (model: string) => string | undefined;
+  /** The next model when the provider of this one fails. Only Auto gives one. */
+  fallbackAfterProviderFailure?: (model: string) => string | undefined;
   pageContext?: string;
   /**
    * Hands the tab to the user and resolves when they hand it back. A run with
@@ -1867,6 +1867,7 @@ export async function runAgentLoop(
     await cdp.keepPageFocused(tabId, options.signal).catch(() => undefined);
     const gatewayBase = await runOwnedOperation(options, resolveGatewayBase);
     let model = options.model;
+    let leftForMoney = false;
 
     await runOwnedOperation(options, () => waitForStable(tabId, { signal: options.signal }));
     const initialDom = await readGuardedPageContent(tabId, options);
@@ -1988,15 +1989,11 @@ export async function runAgentLoop(
         } catch (error) {
           throwIfCancelled(options.signal);
           if (waited) noteWait('failed');
-          if (
-            !(error instanceof CloudAgentGatewayError) ||
-            error.status !== 401 ||
-            error.code !== 'provider_credentials_rejected' ||
-            !model
-          )
-            throw error;
-          const fallback = options.fallbackAfterProviderRejection?.(model);
+          const failure = failedAtProvider(error, leftForMoney);
+          if (!failure || !model) throw error;
+          const fallback = options.fallbackAfterProviderFailure?.(model);
           if (!fallback || fallback === model) throw error;
+          if (failure === 'money') leftForMoney = true;
           model = fallback;
         }
       }

@@ -130,12 +130,14 @@ AGI already had a permission mode switch in the composer; it showed as a sparkle
 now shows its name and a chevron ("Auto"), as Claude does; the model button reads "model . effort"
 with a chevron; a shared page is one line (globe, host, inline close) like Gemini's tab chip.
 
-**R7a. Auto falls back when its model fails.** P0. Open.
+**R7a. Auto falls back when its model fails.** P0. Fixed in the extension on 2026-12-29; not seen live.
 On 2026-12-12 Auto picked the same model for a browser task twice and both runs failed after three steps
 with "This model is temporarily unavailable because of a service configuration problem on our side"
 (references `d55a3a00782099328924b2728c843ed4`, `8291d6219435754c8f12b6e8ca287559`); choosing a
 Claude model by hand worked at once (models named in EXT-AUTO-NO-FALLBACK-ON-MODEL-FAILURE-01). Auto must move to the next model on such a failure instead
 of showing the error, and the failing route needs fixing on the server.
+A browser task now moves on for every failure of a provider, also one that arrives after the answer
+began (`failedAtProvider`); a provider account without money is left once. Open: the failing route.
 
 **R8. @ mentions reach connected connectors.** P1. Partial.
 ChatGPT and Perplexity offer connectors from the composer; AGI's @ menu offers tabs, skills and
