@@ -4236,7 +4236,7 @@ function frameReaderExpression(start: number, maxChars: number, maxElements: num
       .map(node => ({ name: reader.shorten(String(reader.labelFor(node) || node.id || node.localName), ${ELEMENT_LABEL_MAX_CHARS}), text: reader.shorten((node.innerText || '').trim(), 160) }))
       .filter(entry => entry.text);
     const text = reader.shorten((${NEUTRALIZE_FENCE_WORDS_JS})((document.body?.innerText || '').replace(/\\s+/g, ' ').trim()), Math.max(0, budget));
-    return JSON.stringify({ title: reader.shorten(document.title, 120), lines, indexMap, found: interactable.length, inspected: inspected.elements.length, limited: limited || inspected.blockedFrames > 0, statuses, text });
+    return JSON.stringify({ lines, indexMap, found: interactable.length, inspected: inspected.elements.length, limited: limited || inspected.blockedFrames > 0, statuses, text });
   })()`;
 }
 
@@ -4465,7 +4465,6 @@ async function readCrossOriginFrames(
     });
     const value = result?.exceptionDetails ? null : result?.result.value;
     let parsed: {
-      title?: unknown;
       lines?: unknown;
       indexMap?: Record<string, Partial<IndexedElement>>;
       found?: unknown;

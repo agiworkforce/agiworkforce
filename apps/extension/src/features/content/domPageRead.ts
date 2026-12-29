@@ -302,20 +302,15 @@ export function readDomPage(
         start = 0;
       }
     }
-    // A read starts and ends between words: half of a key is not known as one when keys are taken out.
-    const wordStart = (at: number): number => {
-      let first = at;
-      while (
-        first > 0 &&
-        at - first < 512 &&
-        /^[!-~]{2}/u.test(bodyText.slice(first - 1, first + 1))
-      )
-        first -= 1;
-      return at - first < 512 ? first : at;
-    };
-    start = wordStart(Math.min(start, bodyText.length));
-    let end = Math.min(bodyText.length, start + room);
-    if (wordStart(end) > start) end = wordStart(end);
+    // Half of a key is not known as one when keys are taken out, so a part ends before it.
+    const cuts = reader.textCuts(bodyText);
+    start = cuts.before(Math.min(start, bodyText.length));
+    let end = cuts.before(Math.min(bodyText.length, start + room));
+    let shown = bodyText.slice(start, end);
+    if (end <= start && start < bodyText.length && room > 0) {
+      end = cuts.after(start + 1);
+      shown = `[${end - start} characters left out: a private key, or text without a space that is too long to show]`;
+    }
     if (request.start !== undefined && start >= bodyText.length && bodyText.length > 0)
       lines.push(
         `The page has ${bodyText.length} characters of text, so nothing starts at character ${request.start}.`,
@@ -327,7 +322,7 @@ export function readDomPage(
             ? `Read on with read_dom start ${end}, or look for words with find.`
             : 'This is the end of the page.'),
       );
-    statuses.push(bodyText.slice(start, end));
+    statuses.push(shown);
   }
   lines.push(...statuses, words.fenceEnd);
   return { summary: lines.join('\n'), indexMap, total: controls.length };

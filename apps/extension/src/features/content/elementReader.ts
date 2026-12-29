@@ -243,6 +243,59 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     return `${kept.slice(0, kept.length - run.length)}${whole}…`;
   }
 
+  /**
+   * Where a long text can be cut in parts without leaving part of a key in one of them: never inside
+   * a run of characters without a space, between a name and its value, or in a private key block,
+   * whose lines are only known as a key together with its first line. A very long run, such as a page
+   * of data without spaces, is cut after a separator, which no key contains.
+   */
+  function textCuts(text: string): {
+    before: (at: number) => number;
+    after: (at: number) => number;
+  } {
+    const longestWholeRun = 1_000;
+    const longestKeyBlock = 20_000;
+    const blocks: Array<readonly [from: number, to: number]> = [];
+    const opening = /-----BEGIN [A-Z ]{0,30}PRIVATE KEY(?: BLOCK)?-----/gu;
+    for (let found = opening.exec(text); found; found = opening.exec(text)) {
+      const lines = text.slice(opening.lastIndex, opening.lastIndex + longestKeyBlock);
+      const closing = /-----END [A-Z ]{0,30}PRIVATE KEY(?: BLOCK)?-----/u.exec(lines);
+      // Without its end, a block goes on for as long as its lines look like a key's.
+      const length = closing
+        ? closing.index + closing[0].length
+        : /^(?:\s+(?:(?:Proc-Type|DEK-Info): \S+|[A-Za-z0-9+/]{40,}={0,2}))*(?:\s+[A-Za-z0-9+/]{1,80}={0,2}(?=\s|$))?/u.exec(
+            lines,
+          )![0].length;
+      blocks.push([found.index, opening.lastIndex + length]);
+      opening.lastIndex += length;
+    }
+    const inked = (at: number): boolean => {
+      const code = text.charCodeAt(at);
+      return code > 32 && code < 127;
+    };
+    const joined = (at: number): boolean => {
+      if (inked(at - 1) && inked(at)) return true;
+      const space = text[at] === ' ' ? at : text[at - 1] === ' ' ? at - 1 : -1;
+      return space > 0 && /(?:[:=]|bearer)$/iu.test(text.slice(Math.max(0, space - 6), space));
+    };
+    const separated = (at: number): boolean => ',;&{}'.includes(text[at - 1]!);
+    const cut = (at: number, step: 1 | -1): number => {
+      if (at <= 0 || at >= text.length) return Math.min(Math.max(at, 0), text.length);
+      const inside = (place: number) => blocks.find(([from, to]) => from < place && place < to);
+      const edge = (place: number): number => {
+        const block = inside(place);
+        return block ? block[step === 1 ? 1 : 0] : place;
+      };
+      const from = edge(at);
+      let place = from;
+      while (place > 0 && place < text.length && joined(place)) place += step;
+      if (Math.abs(place - from) > longestWholeRun)
+        for (let near = from; near !== place; near += step) if (separated(near)) return edge(near);
+      return edge(place);
+    };
+    return { before: (at) => cut(at, -1), after: (at) => cut(at, 1) };
+  }
+
   /** A value that is itself a card number (Luhn) or a social security number. */
   function valueLooksProtected(value: string): boolean {
     const digits = value.replace(/[\s-]/gu, '');
@@ -587,6 +640,7 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     valueLooksProtected,
     valueReport,
     shorten,
+    textCuts,
     /** The label words above other than the English ones, for the reader that cannot use this one. */
     labelPatterns: {
       latin: [latinLabelPhrases.source, latinPrivatePhrases.source],
@@ -603,5 +657,5 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
   };
 }
 
-/** The same shortening for text that reaches the worker whole and is cut there. */
-export const { shorten: shortenPageText } = createDomElementReader();
+/** The same for text that reaches the worker whole and is cut there. */
+export const { shorten: shortenPageText, textCuts: pageTextCuts } = createDomElementReader();
