@@ -5247,7 +5247,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/settings/email/__tests__/route.test.ts",
-          "name": "refuses a repeated attempt while the account is held, before announcing it"
+          "name": "refuses a repeated attempt while the account is held, before weighing it"
         },
         {
           "kind": "test",
@@ -5270,7 +5270,7 @@
         {
           "kind": "copy",
           "file": "apps/web/app/api/settings/email/route.ts",
-          "text": "await identity.removeEmailAddress(previousId);"
+          "text": "await identity.removeEmailAddress(addressId);"
         },
         {
           "kind": "test",
@@ -5280,7 +5280,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/settings/email/__tests__/route.test.ts",
-          "name": "does not upgrade a repeat request to confirmed completion after %s"
+          "name": "finishes the profile, the billing address and the old address"
         },
         {
           "kind": "copy",
@@ -7517,13 +7517,13 @@
       "kind": "prose",
       "sentence": "Some providers' terms may allow training on what you send; to keep your chats out of training, turn on **Only use models that do not train on your chats** in Settings, Privacy.",
       "implementation": [
-        "apps/web/features/settings/sections/PrivacySection.tsx",
+        "apps/web/features/settings/lib/settings-rows.ts",
         "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts#export function createFailoverPlan"
       ],
       "proof": [
         {
           "kind": "copy",
-          "file": "apps/web/features/settings/sections/PrivacySection.tsx",
+          "file": "apps/web/features/settings/lib/settings-rows.ts",
           "text": "Only use models that do not train on your chats"
         },
         {

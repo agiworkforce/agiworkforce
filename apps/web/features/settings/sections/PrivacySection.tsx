@@ -120,7 +120,8 @@ function Chevron({ open }: { open: boolean }) {
 const PROCESSING_LOCATIONS: ReadonlyArray<{ feature: string; where: string }> = [
   {
     feature: 'Chat',
-    where: 'Cloud, then the AI provider that serves the model you chose.',
+    where:
+      'Cloud, then the AI provider that serves the model you chose. Titles, suggested follow-ups, summaries and memory can use a small OpenAI or Anthropic model instead.',
   },
   {
     feature: 'Files you attach',
@@ -128,7 +129,8 @@ const PROCESSING_LOCATIONS: ReadonlyArray<{ feature: string; where: string }> = 
   },
   {
     feature: 'Memory and past-chat search',
-    where: 'Stored in Cloud and added to your message before it reaches the model provider.',
+    where:
+      'Stored in Cloud and added to your message before it reaches the model provider. For search, the text goes to a Google model, directly or through Vercel’s gateway.',
   },
   {
     feature: 'Web search and Deep Research',
@@ -137,7 +139,7 @@ const PROCESSING_LOCATIONS: ReadonlyArray<{ feature: string; where: string }> = 
   {
     feature: 'Image and video generation',
     where:
-      'Cloud sends your prompt to Google, OpenAI or Stability for images, and to Runway, Google or OpenRouter for video.',
+      'Cloud sends your prompt to OpenAI or Google for images, and to Google or OpenRouter for video.',
   },
   {
     feature: 'Dictation',
@@ -519,9 +521,8 @@ export function PrivacySection() {
             >
               /subprocessors
             </SettingsPageLink>
-            . On the Free plan, AGI chooses the provider for the default model from the free
-            capacity it holds, and some of those providers&rsquo; terms may allow them to train on
-            what you send, unless you turn on Only use models that do not train on your chats above.
+            . On the Free plan, a chat on the default model goes to OpenAI, or to Anthropic when
+            OpenAI cannot answer.
           </p>
           <p style={{ margin: 'var(--space-2) 0 0' }}>
             How long we keep it: a chat stays in your history until you delete it, and a deleted

@@ -65,7 +65,7 @@ const WHAT_HAPPENS: readonly LedgerRow[] = [
   {
     label: 'We tell the user',
     value:
-      'We contact the account that published the material, with a copy of the notice, so they can counter-notify. A person sends that message; the product does not send it automatically. We do not disclose your contact details beyond what the notice itself contains.',
+      'Once we disable the material, a person sends the account that published it a copy of the notice, so they can counter-notify; the product does not send it automatically. Your name, address, phone and email are part of the notice, so they are in that copy. We do not disclose your contact details beyond what the notice itself contains.',
   },
   {
     label: 'They can counter-notify',

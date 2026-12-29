@@ -85,6 +85,13 @@ describe('trust surface, the honest-gap sections stay present', () => {
     expect(source).not.toMatch(/\d+ of \d+ hosted API route files/);
   });
 
+  it('/security agrees with /trust that user-scoped routes also reach the owner connection', () => {
+    const source = read('security');
+    expect(source).toContain('can also reach the owner connection');
+    expect(source).toContain('The counts are on /trust.');
+    expect(source).not.toMatch(/independently of the application|do not publish a route count/u);
+  });
+
   it('/security names the audit-log schedule that actually owns the purge', () => {
     const source = read('security');
     expect(source).toContain('Retention is 90 days and it is scheduled');

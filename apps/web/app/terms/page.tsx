@@ -362,8 +362,9 @@ export default function TermsPage() {
             licence to host, store, transmit, display and process that content{' '}
             <em>solely to operate the service for you</em>, including transmitting prompt content to
             the model provider serving the model you select, or, for the Free plan&rsquo;s default
-            model, the provider AGI chooses for that turn. That licence ends when the content is
-            deleted, subject to the deletion mechanics in section 12.
+            model, the provider AGI chooses for that turn, and to the providers that run helper
+            steps and the search index. That licence ends when the content is deleted, subject to
+            the deletion mechanics in section 12.
           </p>
           <p>
             We do not train AGI-owned models on your content. You are responsible for having the
@@ -378,10 +379,13 @@ export default function TermsPage() {
             Qwen; a chat on that Qwen model goes through OpenRouter to Alibaba Cloud, which
             processes it in its US East region. No model on the free models list is served while
             Alibaba Cloud Model Studio&rsquo;s own route is held under review. The reply shows the
-            model that answered. Those third parties handle that content under their applicable
-            terms and data-use policies. Our statement that AGI does not train AGI-owned models is
-            not a promise about a third party&rsquo;s handling. The current provider list is
-            published at <PageLink href="/subprocessors">/subprocessors</PageLink>.
+            model that answered. Helper steps, such as writing a chat&rsquo;s title, and the search
+            index can use another provider; section 01 of the{' '}
+            <PageLink href="/privacy#s-01">privacy policy</PageLink> names them. Those third parties
+            handle that content under their applicable terms and data-use policies. Our statement
+            that AGI does not train AGI-owned models is not a promise about a third party&rsquo;s
+            handling. The current provider list is published at{' '}
+            <PageLink href="/subprocessors">/subprocessors</PageLink>.
           </p>
           <p>
             <strong>Provider terms to review.</strong> The following links lead to the

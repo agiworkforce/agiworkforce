@@ -55,6 +55,9 @@ describe('restricted user export reader', () => {
               surface: 'web',
               outcome: 'success',
               properties: {},
+              ...(/select [^;]*client_device_class, client_os/u.test(sql)
+                ? { client_device_class: 'mobile', client_os: 'ios' }
+                : {}),
               occurred_at: new Date('2026-09-19T00:00:00.000Z'),
             },
             { event_name: 42 },
@@ -72,6 +75,8 @@ describe('restricted user export reader', () => {
           surface: 'web',
           outcome: 'success',
           properties: {},
+          client_device_class: 'mobile',
+          client_os: 'ios',
           occurred_at: '2026-09-19T00:00:00.000Z',
         },
       ],

@@ -121,7 +121,7 @@ export default function ReferralTermsPage() {
             <Link href={CANONICAL_POLICY_ROUTES.refunds}>refund policy</Link> applies.
           </p>
           <p>
-            A trial is available once per person, and only to an account that has never held a paid
+            A trial is available once per account, and only to an account that has never held a paid
             subscription. Paid upgrades are opening in stages, so the trial becomes available when
             your account can upgrade.
           </p>
