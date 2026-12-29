@@ -168,10 +168,7 @@ describe.skipIf(!live)('Places content in rows saved before the place ID rule', 
     await database!.execute(`delete from public.cloud_agent_runs where user_id = $1`, [owner]);
     await database!.execute(`delete from public.web_conversations where user_id = $1`, [owner]);
     await database!.execute(`delete from public.profiles where id = $1`, [owner]);
-    await database!.execute(
-      `delete from public.security_audit_logs where details ->> 'operator' = $1`,
-      [operator],
-    );
+    // The audit row of the run stays: the log is append-only for its owner too.
     await database!.dispose();
   });
 

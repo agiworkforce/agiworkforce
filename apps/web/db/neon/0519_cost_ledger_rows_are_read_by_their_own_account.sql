@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0550: the customer role sees only its own rows of the cost ledger
+-- Migration 0519: the customer role sees only its own rows of the cost ledger
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running on any
 --                   shared or production database.
@@ -19,7 +19,7 @@
 --
 -- Depends: 0127 (the tables), 0037 (current_app_user_id, app_rls)
 -- Order  : before or after the code; no build depends on it.
--- Reverse: down/0550_cost_ledger_rows_are_read_by_their_own_account.down.sql
+-- Reverse: down/0519_cost_ledger_rows_are_read_by_their_own_account.down.sql
 -- =============================================================================
 
 begin;

@@ -958,7 +958,7 @@ const ALLOWLIST = [
       '`user_id` is nullable attribution that account erasure nulls while the row survives (0127). ' +
       'These modules sum or reconcile every row for a cron, for the staff console and for the ' +
       'spend bound of a promotion, or count the chat sessions of a model; none lists a row back to ' +
-      'a customer, so there is no owner to constrain by. app_rls reaches its own rows only (0550).',
+      'a customer, so there is no owner to constrain by. app_rls reaches its own rows only (0519).',
   },
   {
     match: /lib\/services\/security-monitoring-service\.ts$/,
@@ -2333,7 +2333,7 @@ const CROSS_TENANT_TABLES = new Map([
     'the non-provider half of the cost-of-goods ledger, processing fees, refunds, chargebacks, ' +
       'discounts and goodwill. Its `user_id` is nullable attribution that account erasure nulls ' +
       'while the row survives (0127). It is written by store and billing jobs and read as ' +
-      'platform-wide sums, all on the service connection, and 0550 closes it to app_rls.',
+      'platform-wide sums, all on the service connection, and 0519 closes it to app_rls.',
   ],
   [
     'routing_decision_traces',

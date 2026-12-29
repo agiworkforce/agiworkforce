@@ -530,6 +530,16 @@
       "file": "apps/web/lib/early-access/free-usage-program.ts",
       "migration": 516,
       "reason": "migration before code: release-rollback.md applies pending migrations before this code is promoted; 0516 replaces the bodies of functions that 0462 already made, so without it a trip nobody received is dropped after a day, as today"
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 520,
+      "reason": "The function has been in the database since 0020 and works before and after 0520, which only puts the audit guard's setting around its delete; the code calls it the same way and needs neither order"
+    },
+    {
+      "file": "apps/web/lib/server/security-log-retention.ts",
+      "migration": 520,
+      "reason": "The function has been in the database since 0020 and works before and after 0520, which only puts the audit guard's setting around its delete; the code calls it the same way and needs neither order"
     }
   ]
 }

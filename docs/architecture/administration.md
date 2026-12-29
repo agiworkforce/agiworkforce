@@ -338,9 +338,10 @@ workspace's own trail, `enterprise_audit_events`.
 - **"Last changed by" and "Roll back" read the same rows**
   (`apps/web/lib/server/audit-last-change.ts`). When the row is gone, the console has nothing to roll
   back to and you set the value directly.
-- **What protects it.** Customers' database role cannot change a row. From migration 0551 the service
-  connection can remove one only through the retention and erasure functions. Someone who holds that
-  connection's credential could still take the guard away: `STAFF-AUDIT-OWNER-MUTABLE-01`.
+- **What protects it.** Customers' database role cannot change a row. From migration 0520 a statement
+  on the service connection cannot either, outside the retention and erasure functions. Someone who
+  holds that connection's credential can still turn the guard off by hand:
+  `STAFF-AUDIT-OWNER-MUTABLE-01`.
 - **Reading it.** Safety shows recent events. The capability `audit.read_full` is reserved, and no
   route uses it yet.
 

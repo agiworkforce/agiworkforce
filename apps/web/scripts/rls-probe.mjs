@@ -72,7 +72,7 @@ async function refusalOf(client, sql, params = []) {
 
 /**
  * The customer role reads and adds its own provider cost rows, changes none and
- * never reaches the adjustments (migration 0550).
+ * never reaches the adjustments (migration 0519).
  */
 export async function probeCostLedgerIsolation(client) {
   const [mine, theirs] = [randomUUID(), randomUUID()].map((id) => `cost-probe-${id}`);
@@ -102,7 +102,7 @@ export async function probeCostLedgerIsolation(client) {
   }
 }
 
-/** Audit rows change only inside the retention and erasure purges, for the owner too (0551). */
+/** Audit rows change only inside the retention and erasure purges, for the owner too (0520). */
 export async function probeAuditTrailIsAppendOnly(client) {
   const subject = `audit-probe-${randomUUID()}`;
   const rowsLeft = async () => {
@@ -635,6 +635,55 @@ async function runProbe(client, fixture, failures) {
   }
 }
 
+/**
+ * What the customer role can reach with no row-level security of its own: the
+ * default grants of 0037 open every new table to it. A person's own request
+ * uses these, so each needs a policy before its rights can shrink. A table or
+ * view that is not named here fails the probe; one that was closed leaves the
+ * list.
+ */
+export const OPEN_TO_CUSTOMER_ROLE = Object.freeze([
+  'agent_tool_executions',
+  'agent_tools',
+  'beta_applications',
+  'beta_invites',
+  'cloud_code_agent_approvals',
+  'cloud_code_agent_steps',
+  'cloud_code_agent_turns',
+  'cloud_managed_waitlist',
+  'cloud_waitlist',
+  'device_authorization_codes',
+  'device_refresh_token_families',
+  'device_refresh_tokens',
+  'feature_flags',
+  'messaging_connections',
+  'plugin_package_scans',
+  'shared_conversations',
+  'support_ticket_replies',
+  'support_tickets',
+  'waitlist',
+  'website_auto_economy_trial_usage',
+]);
+
+export async function probeRelationsWithoutRowSecurity(client) {
+  const { rows } = await client.query(
+    `select c.relname
+       from pg_class c
+      where c.relnamespace = 'public'::regnamespace
+        and c.relkind in ('r', 'p', 'v', 'm', 'f')
+        and not c.relrowsecurity
+        and coalesce(array_to_string(c.reloptions, ','), '') !~ 'security_invoker=(true|on|1)'
+        and (has_table_privilege('app_rls', c.oid, 'select, insert, update, delete, truncate')
+             or has_any_column_privilege('app_rls', c.oid, 'select, insert, update'))
+      order by c.relname collate "C"`,
+  );
+  assert.deepEqual(
+    rows.map((row) => row.relname),
+    [...OPEN_TO_CUSTOMER_ROLE],
+    'a table or view open to app_rls needs row-level security, or its rights revoked',
+  );
+}
+
 async function main() {
   const connectionString = databaseUrl();
   if (!connectionString) {
@@ -663,6 +712,7 @@ async function main() {
     await probeMembershipAuthorization(client);
     await probeCostLedgerIsolation(client);
     await probeAuditTrailIsAppendOnly(client);
+    await probeRelationsWithoutRowSecurity(client);
     await seed(client, fixture);
     await runProbe(client, fixture, failures);
   } finally {

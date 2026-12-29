@@ -1,4 +1,4 @@
--- Reversal of 0550: the customer role has every right on the cost ledger again.
+-- Reversal of 0519: the customer role has every right on the cost ledger again.
 --
 -- WHAT THIS COSTS: no row. The customer role can again read and change the cost
 -- rows of every account.
@@ -16,6 +16,6 @@ grant select, insert, update, delete on public.provider_cost_events to app_rls;
 grant select, insert, update, delete on public.cogs_adjustments to app_rls;
 
 delete from public.schema_migrations
- where filename = '0550_cost_ledger_rows_are_read_by_their_own_account.sql';
+ where filename = '0519_cost_ledger_rows_are_read_by_their_own_account.sql';
 
 commit;
