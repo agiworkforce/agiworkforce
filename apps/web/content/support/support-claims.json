@@ -625,6 +625,45 @@
       ]
     },
     {
+      "id": "connectors-ask-before-sends-changes-and-unknown-tools",
+      "doc": "connectors-and-mcp",
+      "section": "Tool permissions",
+      "kind": "prose",
+      "sentence": "AGI asks for approval before a connector's tool sends, posts or changes anything, and before any connector tool it does not know.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#policyAutoApprovesTool"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before a send, a post, a connector write and a tool with no metadata"
+        }
+      ]
+    },
+    {
+      "id": "connectors-known-reads-run-unless-every-action-asks",
+      "doc": "connectors-and-mcp",
+      "section": "Tool permissions",
+      "kind": "prose",
+      "sentence": "A tool it knows only reads runs without asking, unless your account is set to ask before every action.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#policyAutoApprovesTool"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.approval-policy.test.ts",
+          "name": "runs a declared read-only tool without asking when the account opts into read-only auto-approval"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.approval-policy.test.ts",
+          "name": "asks for approval on a read-only tool when the account keeps the fail-closed default"
+        }
+      ]
+    },
+    {
       "id": "connectors-always-allow-is-remembered",
       "doc": "connectors-and-mcp",
       "section": "Tool permissions",
@@ -1435,7 +1474,7 @@
       "doc": "workspace-policy",
       "section": "Exceptions",
       "kind": "prose",
-      "sentence": "Policy can be overridden for a role, a directory group, or a single user, so one team can keep a capability the rest of the workspace does not have.",
+      "sentence": "Policy can be overridden for a role, a directory group, or a single user, and an override can only narrow what the workspace allows.",
       "implementation": ["packages/contracts/types/src/enterprise/workspace-controls.ts"],
       "proof": [
         {
@@ -1462,6 +1501,36 @@
           "kind": "test",
           "file": "packages/contracts/types/src/__tests__/workspace-controls.test.ts",
           "name": "never raises a reasoning cap, widens a country list or adds a surface"
+        }
+      ]
+    },
+    {
+      "id": "policy-exception-cannot-turn-a-feature-back-on",
+      "doc": "workspace-policy",
+      "section": "Exceptions",
+      "kind": "prose",
+      "sentence": "If the workspace turns Work off, an override that turns it on for one team changes nothing: that team still has no Work.",
+      "implementation": ["packages/contracts/types/src/enterprise/workspace-controls.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/workspace-controls.test.ts",
+          "name": "keeps an organization-wide deny that a group and a user exception both try to lift"
+        }
+      ]
+    },
+    {
+      "id": "policy-one-team-keeps-a-feature-the-others-lose",
+      "doc": "workspace-policy",
+      "section": "Exceptions",
+      "kind": "prose",
+      "sentence": "To let only one team use a feature, leave it on for the workspace and turn it off for the other roles, groups or people.",
+      "implementation": ["packages/contracts/types/src/enterprise/workspace-controls.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/workspace-controls.test.ts",
+          "name": "turns a feature off for one group and leaves it on for everyone else"
         }
       ]
     },
@@ -7245,7 +7314,7 @@
         {
           "kind": "copy",
           "file": "apps/cli/src/sandbox.rs",
-          "text": "Sandboxed exec is unsupported on Windows"
+          "text": "Windows has no command sandbox, so the agent runs no command here."
         }
       ]
     },
