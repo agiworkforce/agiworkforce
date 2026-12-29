@@ -1550,6 +1550,13 @@ the baseline and the guard refuses their return.
    the read and the write. The sweep leaves the newer value in place. Run it
    again until the count is 0.
 
+   `unreadable=N` counts rows with a secret that opens under none of the
+   configured keys. Each one is named by table, column and id, never by its
+   content, and stays as it is; the sweep goes on with the other rows and
+   targets, and the command ends with exit code 1. The audit row of each target
+   carries the count. Find the missing key, or have the owner connect the
+   account again, before a key is retired.
+
    `plaintext=N` in the summary counts rows deliberately left alone:
    pre-encryption TOTP secrets still stored as plain Base32, which
    `openTotpSecret` refuses to decrypt and which belong to no key. They are
@@ -1560,7 +1567,7 @@ the baseline and the guard refuses their return.
    one stays unbound for `scripts/reseal-connector-secrets.mjs` to bind.
 
 6. **Drop `_RETIRED`** from the deployed env once a last dry run of `all`
-   reports `rewritten=0` and `stamped=0` for every target, and redeploy. Wait
+   reports `rewritten=0`, `stamped=0` and `unreadable=0` for every target, and redeploy. Wait
    for the last instance that still seals with the old key to be gone before
    that run, and ten minutes more for the two `code_verifier_enc` columns. Keep
    the old key in a sealed record until the next rotation, it is the only way

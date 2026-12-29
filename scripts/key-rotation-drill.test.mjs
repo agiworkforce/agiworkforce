@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { test } from 'node:test';
 import { sealEnvelope } from '../apps/web/lib/crypto/envelope.ts';
 import { REENCRYPT_TARGETS } from './reencrypt.mjs';
-import { parseArgs, runRotationDrill } from './key-rotation-drill.mjs';
+import { parseArgs, rotationDrillFailed, runRotationDrill } from './key-rotation-drill.mjs';
 
 function fakeFetch({ onDelete } = {}) {
   return async (url, options) => {
@@ -171,4 +171,11 @@ test('runRotationDrill requires an api key and a project id', async () => {
     }),
     /NEON_PROJECT_ID/,
   );
+});
+
+test('a row the sweep could not open fails the drill', () => {
+  const sample = { checked: 1, failed: 0 };
+  const report = (unreadable) => ({ targets: { 'bank-accounts': { unreadable, sample } } });
+  assert.equal(rotationDrillFailed(report([])), false);
+  assert.equal(rotationDrillFailed(report([{ id: 'b1', column: 'access_token_enc' }])), true);
 });

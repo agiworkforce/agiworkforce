@@ -14,6 +14,7 @@ import {
   recordKeyRotationAudit,
   reencryptTarget,
   resolveOperator,
+  runSweep,
 } from './reencrypt.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -255,6 +256,78 @@ test('a token the product replaced while the sweep ran is left alone', async () 
   assert.match(update.text, /and access_token_enc = \$4/);
   assert.equal(update.params[3], row.access_token_enc);
   assert.deepEqual([outcome.rewritten, outcome.changedMeanwhile], [0, 1]);
+});
+
+test('a secret that does not open is named and left, and the rest and the later targets go on', async () => {
+  const lostKey = { id: 'k0', material: Buffer.alloc(32, 9) };
+  const secret = 'xoxb-never-printed';
+  const lost = {
+    id: 's1',
+    bot_token_enc: sealEnvelope(
+      { active: lostKey, retired: [] },
+      secret,
+      'hex-triple',
+      'slack-bot-token',
+    ),
+  };
+  const moved = { id: 's2', bot_token_enc: sealedBefore('bot-2', 'slack-bot-token') };
+  const bank = { id: 'b1', access_token_enc: sealedBefore('bank-1', 'plaid-access-token') };
+  const client = fakeClient([[lost, moved], [], [bank]]);
+  const printed = [];
+  const print = { log: (line) => printed.push(line), error: (line) => printed.push(line) };
+
+  const complete = await runSweep({
+    names: ['slack-installations', 'bank-accounts'],
+    client,
+    apply: true,
+    format: 'preserve',
+    operator: 'tester',
+    ringFor: () => rotatedRing,
+    print,
+  });
+
+  assert.equal(complete, false);
+  const written = client.queries.filter((entry) => /^\s*update/i.test(entry.text));
+  assert.deepEqual(
+    written.map((entry) => entry.params[0]),
+    ['s2', 'b1'],
+  );
+  const audits = client.queries
+    .filter((entry) => /^\s*insert into security_audit_logs/i.test(entry.text))
+    .map((entry) => JSON.parse(entry.params[2]));
+  assert.deepEqual(
+    audits.map(({ resourceId, count, unreadable }) => [resourceId, count, unreadable]),
+    [
+      ['slack-installations', 1, 1],
+      ['bank-accounts', 1, 0],
+    ],
+  );
+  const output = printed.join('\n');
+  assert.match(output, /slack_installations\.bot_token_enc of id=s1 does not open/);
+  assert.ok(!output.includes(secret) && !output.includes(lost.bot_token_enc));
+});
+
+test('a row already moved is audited when the database fails after it', async () => {
+  const row = (id) => ({ id, bot_token_enc: sealedBefore(id, 'slack-bot-token') });
+  const client = fakeClient([[row('s1'), row('s2')]]);
+  const { query } = client;
+  client.query = (text, params) => {
+    if (/^\s*update/i.test(text) && params[0] === 's2') throw new Error('connection lost');
+    return query(text, params);
+  };
+  const audited = [];
+
+  await assert.rejects(
+    reencryptTarget({
+      target: REENCRYPT_TARGETS['slack-installations'],
+      ring: rotatedRing,
+      client,
+      apply: true,
+      audit: (outcome) => audited.push(outcome.rewritten),
+    }),
+    /connection lost/,
+  );
+  assert.deepEqual(audited, [1]);
 });
 
 function declaredConnectorSecretColumns() {

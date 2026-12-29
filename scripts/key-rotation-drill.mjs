@@ -85,6 +85,13 @@ export async function runRotationDrill({
   return report;
 }
 
+/** A row the sweep could not open, or a sampled one that does not open afterwards, fails the drill. */
+export function rotationDrillFailed(report) {
+  return Object.values(report.targets).some(
+    (outcome) => outcome.unreadable.length > 0 || outcome.sample.failed > 0,
+  );
+}
+
 function printReport(report) {
   console.log(
     `Key rotation drill on branch ${report.branchId}${report.kept ? ' (kept)' : ' (deleted)'}`,
@@ -93,6 +100,7 @@ function printReport(report) {
     console.log(
       `  ${name}: scanned=${outcome.scanned} rewritten=${outcome.rewritten} ` +
         `stamped=${outcome.stamped} plaintext=${outcome.plaintext} ` +
+        `unreadable=${outcome.unreadable.length} ` +
         `sample=${outcome.sample.checked - outcome.sample.failed}/${outcome.sample.checked} decrypted`,
     );
   }
@@ -117,9 +125,8 @@ async function main(argv) {
 
   printReport(report);
 
-  const anyFailure = Object.values(report.targets).some((outcome) => outcome.sample.failed > 0);
-  if (anyFailure) {
-    console.error('At least one sampled row failed to decrypt under the new key.');
+  if (rotationDrillFailed(report)) {
+    console.error('At least one row did not open, before the sweep or in the sample after it.');
     process.exitCode = 1;
   }
 }

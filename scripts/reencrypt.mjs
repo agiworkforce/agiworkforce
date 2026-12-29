@@ -119,6 +119,7 @@ export const REENCRYPT_TARGETS = {
 };
 
 const DEFAULT_BATCH_SIZE = 200;
+const MAX_NAMED_ROWS = 100;
 
 function isSkippableValue(target, value) {
   return Boolean(target.plaintextValue?.test(value));
@@ -219,10 +220,27 @@ export async function reencryptTarget({
   batchSize = DEFAULT_BATCH_SIZE,
   audit = null,
 }) {
+  const outcome = {
+    scanned: 0,
+    rewritten: 0,
+    stamped: 0,
+    plaintext: 0,
+    changedMeanwhile: 0,
+    unreadable: [],
+  };
+
+  // Rows moved before a failure were moved: the audit says so whatever ended the sweep.
+  try {
+    await sweepRows({ target, ring, client, apply, format, batchSize }, outcome);
+  } finally {
+    if (apply && audit) await audit(outcome);
+  }
+  return outcome;
+}
+
+async function sweepRows({ target, ring, client, apply, format, batchSize }, outcome) {
   const activeId = ring.active.id;
   const columns = target.secretColumns;
-  const outcome = { scanned: 0, rewritten: 0, stamped: 0, plaintext: 0, changedMeanwhile: 0 };
-
   let cursor = null;
   for (;;) {
     const params = target.keyVersionColumn ? [activeId, batchSize] : [batchSize];
@@ -240,12 +258,20 @@ export async function reencryptTarget({
       }
 
       const updates = [];
+      let unreadableColumn = null;
       for (const column of columns) {
         const value = row[column];
         if (value === null || value === undefined || value === '') continue;
         // A row goes back with the binding it came with: binding a legacy row
         // is scripts/reseal-connector-secrets.mjs's job, not the rotation's.
-        const { opened, sealing } = openStored(target, ring, row, column);
+        let stored;
+        try {
+          stored = openStored(target, ring, row, column);
+        } catch {
+          unreadableColumn = column;
+          break;
+        }
+        const { opened, sealing } = stored;
         const layout = format === 'versioned' ? 'versioned' : opened.layout;
         if (opened.keyId === activeId && opened.layout === layout) continue;
         const context = opened.contextBound ? sealing.context : undefined;
@@ -254,6 +280,11 @@ export async function reencryptTarget({
           value,
           sealEnvelope(sealing.ring, opened.plaintext, layout, context),
         ]);
+      }
+      // The row stays whole and keeps its key version, so the next sweep finds it again.
+      if (unreadableColumn !== null) {
+        outcome.unreadable.push({ id: String(row[target.idColumn]), column: unreadableColumn });
+        continue;
       }
       if (updates.length === 0 && !target.keyVersionColumn) continue;
 
@@ -282,9 +313,6 @@ export async function reencryptTarget({
       else outcome.stamped += 1;
     }
   }
-
-  if (apply && audit) await audit(outcome);
-  return outcome;
 }
 
 export async function recordKeyRotationAudit({
@@ -310,6 +338,7 @@ export async function recordKeyRotationAudit({
     scanned: outcome.scanned,
     plaintextSkipped: outcome.plaintext,
     changedMeanwhile: outcome.changedMeanwhile ?? 0,
+    unreadable: outcome.unreadable?.length ?? 0,
     operator,
     source: 'scripts/reencrypt.mjs',
   };
@@ -356,6 +385,68 @@ function parseArgs(argv) {
   return args;
 }
 
+/**
+ * Sweeps the named targets one after another and answers whether every row could be opened. A
+ * target that fails does not keep the later ones from their sweep. A row that cannot be opened is
+ * named by table, column and id, never by what it holds.
+ */
+export async function runSweep({
+  names,
+  client,
+  apply,
+  format,
+  operator,
+  ringFor = (target) => loadKeyRing(target.keyEnv, { encoding: target.keyEncoding }),
+  print = console,
+}) {
+  let complete = true;
+  for (const name of names) {
+    const target = REENCRYPT_TARGETS[name];
+    try {
+      const ring = ringFor(target);
+      const outcome = await reencryptTarget({
+        target,
+        ring,
+        client,
+        apply,
+        format,
+        audit: (written) =>
+          recordKeyRotationAudit({
+            client,
+            name,
+            target,
+            keyVersion: ring.active.id,
+            outcome: written,
+            operator,
+          }),
+      });
+      print.log(
+        `${apply ? 'rotated' : 'would rotate'} ${name} -> key ${ring.active.id}: ` +
+          `scanned=${outcome.scanned} rewritten=${outcome.rewritten} ` +
+          `stamped=${outcome.stamped} plaintext=${outcome.plaintext} ` +
+          `changedMeanwhile=${outcome.changedMeanwhile} unreadable=${outcome.unreadable.length}`,
+      );
+      if (outcome.changedMeanwhile > 0) {
+        print.log(`${name}: run it again, rows changed while it ran and were left alone.`);
+      }
+      if (outcome.unreadable.length > 0) complete = false;
+      for (const { id, column } of outcome.unreadable.slice(0, MAX_NAMED_ROWS)) {
+        print.error(
+          `${name}: ${target.table}.${column} of ${target.idColumn}=${id} does not open under any ` +
+            'configured key and was left as it is.',
+        );
+      }
+      if (outcome.unreadable.length > MAX_NAMED_ROWS) {
+        print.error(`${name}: and ${outcome.unreadable.length - MAX_NAMED_ROWS} more.`);
+      }
+    } catch (error) {
+      complete = false;
+      print.error(`${name}: stopped, ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  return complete;
+}
+
 async function main(argv) {
   const args = parseArgs(argv);
   const names = args.target === 'all' ? Object.keys(REENCRYPT_TARGETS) : [args.target];
@@ -371,38 +462,20 @@ async function main(argv) {
   const sql = neon(databaseUrl);
   const client = { query: (text, params) => sql.query(text, params) };
 
-  for (const name of names) {
-    const target = REENCRYPT_TARGETS[name];
-    const ring = loadKeyRing(target.keyEnv, { encoding: target.keyEncoding });
-    const outcome = await reencryptTarget({
-      target,
-      ring,
-      client,
-      apply: args.apply,
-      format: args.format,
-      audit: (written) =>
-        recordKeyRotationAudit({
-          client,
-          name,
-          target,
-          keyVersion: ring.active.id,
-          outcome: written,
-          operator,
-        }),
-    });
-    console.log(
-      `${args.apply ? 'rotated' : 'would rotate'} ${name} -> key ${ring.active.id}: ` +
-        `scanned=${outcome.scanned} rewritten=${outcome.rewritten} ` +
-        `stamped=${outcome.stamped} plaintext=${outcome.plaintext} ` +
-        `changedMeanwhile=${outcome.changedMeanwhile}`,
-    );
-    if (outcome.changedMeanwhile > 0) {
-      console.log(`${name}: run it again, rows changed while it ran and were left alone.`);
-    }
-  }
+  const complete = await runSweep({
+    names,
+    client,
+    apply: args.apply,
+    format: args.format,
+    operator,
+  });
 
   if (!args.apply) {
     console.log('Dry run. Re-run with --apply to write.');
+  }
+  if (!complete) {
+    console.error('Not every row was moved. Keep the retired key until the rows named above are.');
+    process.exitCode = 1;
   }
 }
 

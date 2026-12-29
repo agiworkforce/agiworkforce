@@ -1560,6 +1560,20 @@
       ]
     },
     {
+      "id": "unreadable-secrets-are-named-not-shown",
+      "section": "Rotating a key",
+      "kind": "prose",
+      "sentence": "Each one is named by table, column and id, never by its content, and stays as it is; the sweep goes on with the other rows and targets, and the command ends with exit code 1.",
+      "implementation": ["scripts/reencrypt.mjs"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "scripts/reencrypt.test.mjs",
+          "name": "a secret that does not open is named and left, and the rest and the later targets go on"
+        }
+      ]
+    },
+    {
       "id": "plaintext-totp-rows-are-reported-not-stamped",
       "section": "Rotating a key",
       "kind": "prose",
@@ -5314,7 +5328,7 @@
       "id": "retired-key-is-dropped-after-the-sweep",
       "section": "Rotating a key",
       "kind": "prose",
-      "sentence": "**Drop `_RETIRED`** from the deployed env once a last dry run of `all` reports `rewritten=0` and `stamped=0` for every target, and redeploy.",
+      "sentence": "**Drop `_RETIRED`** from the deployed env once a last dry run of `all` reports `rewritten=0`, `stamped=0` and `unreadable=0` for every target, and redeploy.",
       "implementation": ["scripts/reencrypt.mjs"],
       "why": "operator-procedure"
     },
