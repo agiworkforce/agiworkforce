@@ -33,6 +33,8 @@ umask 077
 ETC=${AGI_ETC:-/etc/agi-host}
 OPT=${AGI_OPT:-/opt/agi-host}
 VAR=${AGI_VAR:-/var/lib/agi-host}
+SELF=${AGI_OPT:+$AGI_OPT/agi-host}
+SELF=${SELF:-/usr/local/sbin/agi-host}
 # Tests give a folder of their own, and their services with it.
 UNITS=${AGI_ETC:+$AGI_ETC/units}
 UNITS=${UNITS:-/etc/systemd/system}
@@ -513,7 +515,7 @@ APT
   install -d -m 700 -o "$NODE_ID" -g "$NODE_ID" "$VAR/schedule"
   install -d -m 700 -o "$POSTGRES_ID" -g "$POSTGRES_ID" "$WORK"
   create_secrets
-  if [ "$0" != /usr/local/sbin/agi-host ]; then install -m 755 "$0" /usr/local/sbin/agi-host; fi
+  if [ "$0" != "$SELF" ]; then take_script "$0"; fi
   install_units
 
   ufw default deny incoming >/dev/null
@@ -549,6 +551,14 @@ unlock() {
 
 # ---------------------------------------------------------------- releases
 
+# What was written in the last half minute is empty after a power cut. This script came back like that,
+# and then every command and the nightly backup did nothing and called it done.
+take_script() {
+  install -m 755 "$1" "$SELF.part"
+  sync
+  mv -f "$SELF.part" "$SELF"
+}
+
 receive_release() {
   is_commit "$1" || fail "$1 is not a full commit."
   local target="$RELEASES/$1"
@@ -558,6 +568,7 @@ receive_release() {
   [ -f "$target.part/vercel.json" ] && [ -f "$target.part/infrastructure/self-host/compose.yaml" ] ||
     fail "the release files are incomplete."
   rm -rf "$target"
+  sync
   mv "$target.part" "$target"
 }
 
@@ -622,8 +633,22 @@ is_well() {
   fi
 }
 
+# A program that keeps falling over is started again by Docker while Compose replaces it, and then the
+# new one cannot take its name. These hold no data of their own.
+clear_unwell() {
+  local service id
+  for service in web relay scanner; do
+    for id in $(docker ps --all --quiet --filter label=com.docker.compose.project=agi \
+      --filter "label=com.docker.compose.service=$service"); do
+      [ "$(docker inspect -f '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$id")" = "running healthy" ] ||
+        docker rm --force "$id" >/dev/null
+    done
+  done
+}
+
 bring_up() {
   write_compose_settings "$1"
+  clear_unwell
   if [ -n "$(relay_host)" ]; then
     compose_for "$1" up --detach --wait --wait-timeout 180 postgres || return 1
     relay_login "$(cat "$ETC/secrets/relay-password")" |
@@ -659,7 +684,7 @@ activate() {
   need_migrations "$commit"
   if bring_up "$commit"; then
     ln -sfn "$RELEASES/$commit" "$CURRENT"
-    install -m 755 "$RELEASES/$commit/infrastructure/self-host/host.sh" /usr/local/sbin/agi-host
+    take_script "$RELEASES/$commit/infrastructure/self-host/host.sh"
     bash "$RELEASES/$commit/infrastructure/self-host/host.sh" units ||
       say "The services of the machine stay those of the version before. Look with: live.sh logs watch"
     forget_old_releases
@@ -1310,7 +1335,7 @@ uninstall_machine() {
   rm -f "$UNITS"/agi-* /etc/apt/apt.conf.d/52agi
   systemctl daemon-reload
   docker image ls -q 'agi-*' 2>/dev/null | xargs -r docker image rm --force >/dev/null 2>&1 || true
-  rm -rf "$ETC" "$OPT" "$VAR" /usr/local/sbin/agi-host
+  rm -rf "$ETC" "$OPT" "$VAR" "$SELF"
   say "Removed: the product, its database, its secrets and its files. The backups in R2 are still there."
 }
 

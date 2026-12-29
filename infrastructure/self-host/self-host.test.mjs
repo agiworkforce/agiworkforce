@@ -111,6 +111,10 @@ function machine(
     'docker',
     [
       'case "$*" in',
+      '  *"ps --all --quiet"*service=web*) echo falling ;;',
+      '  *"ps --all --quiet"*service=relay*) echo steady ;;',
+      '  "inspect -f"*State.Status*falling) echo "restarting unhealthy" ;;',
+      '  "inspect -f"*State.Status*steady) echo "running healthy" ;;',
       `  "inspect -f"*Health*) cat "${health}" ;;`,
       `  *pg_database_size*) echo "${database}" ;;`,
       `  *" logs "*" --since "*) echo '${complaint}' ;;`,
@@ -124,7 +128,8 @@ function machine(
   );
   stub('chown');
   stub('systemctl');
-  stub('install', 'exit 0');
+  stub('install', 'case "$*" in *agi-host.part) cp "${@: -2:1}" "${@: -1}" ;; esac');
+  stub('sync');
   // The script runs on a Linux server. On a developer's Mac these are missing.
   if (process.platform === 'darwin') {
     stub('flock');
@@ -173,6 +178,25 @@ test('a version that is well goes live', (t) => {
   assert.equal(result.status, 0, result.stderr + result.stdout);
   assert.match(result.stdout, /bbbbbbbbb is live and well/);
   assert.equal(host.live(), NEW);
+});
+
+test('a program that keeps falling over is out of the way before the next one starts', (t) => {
+  const host = machine(t);
+  assert.equal(host.run('activate', NEW).status, 0);
+  const calls = host.calls();
+  assert.match(calls, /^docker rm --force falling$/m);
+  assert.doesNotMatch(calls, /rm --force steady|rm --force .*(postgres|redis)/);
+  assert.ok(calls.indexOf('rm --force falling') < calls.indexOf(' up --detach'));
+});
+
+test('a new version is on the disk before the machine counts on it', (t) => {
+  const host = machine(t);
+  assert.equal(host.run('activate', NEW).status, 0);
+  assert.equal(
+    readFileSync(path.join(host.opt, 'agi-host'), 'utf8'),
+    readFileSync(path.join(HERE, 'host.sh'), 'utf8'),
+  );
+  assert.match(host.calls(), /install -m 755 .*agi-host\.part\nsync /);
 });
 
 test('a version that is not well is replaced by the one before, without help', (t) => {
@@ -939,9 +963,17 @@ test('check looks, reaches the machine over SSH and changes nothing', (t) => {
   assert.match(result.stdout, /forged headers are ignored/);
   assert.match(
     studio.calls(),
-    /ssh .*root@192\.0\.2\.1 sudo -n \/usr\/local\/sbin\/agi-host status/,
+    /ssh .*root@192\.0\.2\.1 .*sudo -n \/usr\/local\/sbin\/agi-host status/,
   );
   assert.match(mac(t, { settings: '' }).run('check').stdout, /Nothing is prepared yet/);
+});
+
+test('a machine that lost its own script is not called well', (t) => {
+  const studio = mac(t, { answers: { ssh: 'exit 97' } });
+  const result = studio.run('backup');
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /lost its own script\. Run: live\.sh prepare, then live\.sh update/);
+  assert.match(studio.calls(), /test -s \/usr\/local\/sbin\/agi-host \|\| exit 97/);
 });
 
 test('check refuses an address that believes a forged header, or knows no country', (t) => {

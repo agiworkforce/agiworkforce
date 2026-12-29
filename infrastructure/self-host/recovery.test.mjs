@@ -518,7 +518,11 @@ function machine(
     stub('awk', 'case "$*" in */proc/meminfo) echo 16000 ;; *) exec /usr/bin/awk "$@" ;; esac');
   }
   stub('df', `echo header; echo "/dev/x 102400000 1 71680000 ${used}% /"`);
-  stub('install', 'case "$*" in *web.imported.env) cp "${@: -2:1}" "${@: -1}" ;; esac');
+  stub(
+    'install',
+    'case "$*" in *web.imported.env | *agi-host.part) cp "${@: -2:1}" "${@: -1}" ;; esac',
+  );
+  stub('sync');
   stub(
     'age',
     `case "$*" in *--decrypt*) cat "$3" >"${root}/identities"; cat >/dev/null; cd "${bundle}"; tar -cf - * ;; *) tar -xOf - made >"${root}/made" ;; esac`,
