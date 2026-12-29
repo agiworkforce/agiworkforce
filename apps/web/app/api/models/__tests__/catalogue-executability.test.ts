@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { explainRouteAdmission } from '@agiworkforce/routing';
 import {
   getRoutingSlotModel,
   listCanonicalModels,
@@ -341,6 +342,34 @@ describe('model catalogue · configured is not the same as healthy', () => {
       expect(model.routes.length).toBeGreaterThan(0);
       for (const route of model.routes) expect(route.status).toBe('degraded');
     }
+  });
+
+  it('does not count a healthy route that routing never uses', async () => {
+    const providers = new Set(
+      listCanonicalModels().flatMap((model) =>
+        listManagedRoutesForModel(model.id).map((route) => route.provider),
+      ),
+    );
+    mockConfiguredProviders.mockReturnValue(providers);
+    const request = {
+      selection: 'auto',
+      taskType: 'general',
+      trustMode: 'managed_cloud',
+      runtimeProfileId: 'web/cloud-chat',
+    } as const;
+    const isUsed = ({ routeId }: { routeId: string }) =>
+      explainRouteAdmission(routeId, request).length === 0;
+    const model = (await buildCatalogueEntries('max')).find(
+      ({ routes }) => routes.some(isUsed) && !routes.every(isUsed),
+    );
+    if (!model) throw new Error('no listed model has a route that routing refuses');
+
+    mockAvailability.mockResolvedValue(
+      Object.fromEntries(model.routes.filter(isUsed).map(({ provider }) => [provider, DEGRADED])),
+    );
+    const after = (await buildCatalogueEntries('max')).find(({ id }) => id === model.id);
+
+    expect(after?.temporarilyUnavailable).toBe(true);
   });
 
   it('leaves a model with a healthy route alone', async () => {
