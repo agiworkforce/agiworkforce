@@ -14,6 +14,7 @@ import {
   RECURRING_HINT,
   isCheckoutEntryName,
   DOCUMENTATION_ADDRESS,
+  OFFICE_ORDER_PATH,
   isCartEditName,
   isBillingCycleToggle,
   isMessageName,
@@ -550,6 +551,7 @@ function pageStepOf(url: string | null | undefined): PageStep {
     .split(/[/?#]/u)
     .filter((segment) => segment.length > 0);
   let step: PageStep = CHECKOUT_HOST.test(parsed.hostname) ? 'payment' : 'none';
+  if (OFFICE_ORDER_PATH.test(parsed.pathname) && !route.startsWith('/')) return step;
   for (const [at, segment] of segments.entries()) {
     // A step can be two segments (`/order/place`): the pair is read as well as each one.
     // A cart word before it ("/cart/view", "/checkout/cart/index") makes the segment a part of the cart,
@@ -586,7 +588,7 @@ function pathIsCheckout(url: string | null | undefined): boolean {
   // A single-page store keeps its route in the fragment: "#/checkout", "#!/cart".
   const route = parsed.hash.replace(/^#!?/u, '');
   return (
-    CHECKOUT_PATH.test(`${parsed.pathname}?`) ||
+    (CHECKOUT_PATH.test(`${parsed.pathname}?`) && !OFFICE_ORDER_PATH.test(parsed.pathname)) ||
     (route.startsWith('/') && CHECKOUT_PATH.test(`${route}?`)) ||
     CHECKOUT_HOST.test(parsed.hostname)
   );

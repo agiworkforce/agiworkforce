@@ -1512,6 +1512,10 @@ export function isCheckoutEntryName(rawName: string): boolean {
   return name.length > 0 && !hasPrice(name) && CHECKOUT_ENTRY.test(name);
 }
 
+/** Another person's order in a shop's own back office, or a page about one: nothing is bought there. */
+export const OFFICE_ORDER_PATH =
+  /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:admin|docs?)\/order\/(?:summary|confirmation)\/?$/i;
+
 /** Documentation, help and blog addresses describe checkouts; they are not one. */
 export const DOCUMENTATION_ADDRESS = {
   host: /^(?:docs?|developers?|help|support|learn|blog|wiki|kb|community|status)\./i,

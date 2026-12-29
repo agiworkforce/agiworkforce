@@ -286,3 +286,27 @@ describe('the click download watch and the person’s own downloads', () => {
     expect(downloads.api.removeFile).not.toHaveBeenCalled();
   });
 });
+
+describe('the order pages of a shop’s own office and of its documentation', () => {
+  const decide = (address: string) =>
+    approvalRequirement({
+      toolName: 'click',
+      args: { index: 1 },
+      pageUrl: `https://${address}`,
+      targetSignature: 'button||button||Go on|Go on',
+    }).alwaysAsk;
+
+  it.each(['shop.example.com/admin/order/summary', 'shop.example.com/en/docs/order/confirmation/'])(
+    '%s is no checkout',
+    (address) => expect(decide(address)).toBe(false),
+  );
+
+  it.each([
+    'shop.example.com/admin/order/place',
+    'shop.example.com/admin/checkout',
+    'shop.example.com/admin/order/summary/payment',
+    'shop.example.com/admin/order/summary#/checkout',
+    'checkout.example.com/admin/order/summary',
+    'shop.example.com/office/order/summary',
+  ])('%s still is one', (address) => expect(decide(address)).toBe(true));
+});
