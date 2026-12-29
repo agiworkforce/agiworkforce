@@ -224,7 +224,7 @@ export function createGoogleAdapter(config: GoogleAdapterConfig = {}): ProviderA
       // failure, the same as every other adapter, never as an escaped throw.
       try {
         const watched = withStreamIdleWatchdog(
-          translateGeminiStream(parseGeminiStream(res.body)),
+          translateGeminiStream(parseGeminiStream(res.body), req.model),
           alwaysThinks ? { request, idleMs: LONG_REASONING_STREAM_IDLE_TIMEOUT_MS } : { request },
         );
         for await (const chunk of watched) {
