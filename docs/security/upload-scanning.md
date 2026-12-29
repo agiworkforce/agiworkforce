@@ -46,7 +46,10 @@ no new company receives a file.
 2. `scanUploadForCredentials` refuses a name that carries a path
    (`unsafe_filename`), a name that is itself a credential file
    (`sensitive_filename`), and high-confidence secrets in textual content
-   (`credential_material`). Low-confidence entropy hits are logged, not refused.
+   (`credential_material`). A low-confidence hit does not refuse a file by itself:
+   for a chat attachment, a project source and a custom agent's file the workspace's
+   setting for sensitive data decides (`upload-data-policy.ts`). A personal account
+   keeps the file; a workspace refuses it unless it chose to be warned only.
    A notebook is read as a document: the detectors that name a key format read its
    bytes, and every detector reads its decoded cells, so a rendered picture's base64
    is not taken for a credential.

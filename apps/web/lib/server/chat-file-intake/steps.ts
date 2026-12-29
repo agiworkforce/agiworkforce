@@ -5,10 +5,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { CHAT_LARGE_FILE_POLICY } from '@/lib/chat-attachment-policy';
 import { logger } from '@/lib/logger';
-import {
-  inspectOutboundContent,
-  type OutboundFinding,
-} from '@/lib/security/outbound-content-inspection';
+import { inspectUploadDataPolicy } from '@/lib/security/upload-data-policy';
 import {
   readSourceScan,
   submitSourceScan,
@@ -30,7 +27,6 @@ import {
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { requestMediaAssetReindex } from '@/lib/services/retrieval-index-service';
-import { resolveSecretHandlingPolicy } from '@/lib/services/organization-policy-gate';
 import {
   credentialScanContinuesAfterHead,
   credentialScanMimeType,
@@ -155,23 +151,6 @@ const REFUSAL_BY_FINDING: Partial<Record<UploadScanFinding['code'], ChatFileInta
 function refusalForFindings(findings: readonly UploadScanFinding[]): ChatFileIntakeRefusalCode {
   const rejecting = findings.find((finding) => uploadFindingRejects(finding));
   return (rejecting && REFUSAL_BY_FINDING[rejecting.code]) ?? 'type_mismatch';
-}
-
-function reportedUploadFindings(findings: readonly UploadScanFinding[]): OutboundFinding[] {
-  const counts = new Map<string, OutboundFinding>();
-  for (const finding of findings) {
-    if (uploadFindingRejects(finding)) continue;
-    const existing = counts.get(finding.code);
-    if (existing) existing.count += 1;
-    else
-      counts.set(finding.code, {
-        scanner: 'upload_scan',
-        name: finding.code,
-        severity: 'medium',
-        count: 1,
-      });
-  }
-  return [...counts.values()];
 }
 
 function mimeEssence(value: string | undefined): string | undefined {
@@ -865,17 +844,15 @@ export async function runChatFileIntakeStep(
 
 function uploadContentInspector(db: DatabaseAdapter): ChatFileIntakeDeps['inspectContent'] {
   return async (row, head, findings) => {
-    const verdict = await inspectOutboundContent({
-      channel: 'upload',
-      value: { fileName: row.fileName, mimeType: row.mimeType, content: head },
+    const verdict = await inspectUploadDataPolicy({
+      db,
       userId: row.userId,
       organizationId: row.organizationId,
       resourceId: row.stagingKey,
-      priorFindings: reportedUploadFindings(findings),
-      resolveMode: async () => {
-        const policy = await resolveSecretHandlingPolicy(db, row.userId);
-        return policy.mode === 'redact' ? { ...policy, mode: 'block' } : policy;
-      },
+      fileName: row.fileName,
+      mimeType: row.mimeType,
+      content: head,
+      findings,
     });
     return verdict.action === 'allowed' ? 'allowed' : 'blocked';
   };

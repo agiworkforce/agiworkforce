@@ -13,6 +13,7 @@ import {
 
 type AgentRouteModule = typeof import('@/lib/agents/agent-route');
 type AgentServiceModule = typeof import('@/lib/services/custom-agent-service');
+type PolicyGateModule = typeof import('@/lib/services/organization-policy-gate');
 type WholeUploadScanModule = typeof import('@/lib/security/upload-scan-whole');
 
 const mocks = vi.hoisted(() => ({
@@ -23,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   listAgentFiles: vi.fn(),
   addAgentFile: vi.fn(),
   refuseUnsafeWholeUpload: vi.fn(),
+  resolveSecretHandlingPolicy: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -41,6 +43,11 @@ vi.mock('@/lib/services/custom-agent-service', async (importOriginal) => ({
 vi.mock('@/lib/security/upload-scan-whole', async (importOriginal) => ({
   ...(await importOriginal<WholeUploadScanModule>()),
   refuseUnsafeWholeUpload: mocks.refuseUnsafeWholeUpload,
+}));
+
+vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
+  ...(await importOriginal<PolicyGateModule>()),
+  resolveSecretHandlingPolicy: mocks.resolveSecretHandlingPolicy,
 }));
 
 const { GET, POST } = await import('./route');
@@ -69,7 +76,7 @@ describe('/api/custom-agents/[id]/files', () => {
     mocks.requireOwnedAgent.mockResolvedValue(agentRow());
     mocks.listAgentFiles.mockResolvedValue([FILE]);
     mocks.addAgentFile.mockResolvedValue(FILE);
-    mocks.refuseUnsafeWholeUpload.mockResolvedValue(undefined);
+    mocks.refuseUnsafeWholeUpload.mockResolvedValue({ ok: true, findings: [] });
   });
 
   it('GET lists the files of an agent the caller can read, uncached', async () => {
@@ -117,6 +124,28 @@ describe('/api/custom-agents/[id]/files', () => {
     expect(response.status).toBe(400);
     expect(mocks.addAgentFile).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['block', 400],
+    ['redact', 400],
+    ['warn', 201],
+  ] as const)(
+    'POST holds a file with a possible secret to the workspace policy: %s',
+    async (mode, status) => {
+      mocks.resolveSecretHandlingPolicy.mockResolvedValue({ mode, organizationId: 'org-1' });
+      mocks.refuseUnsafeWholeUpload.mockResolvedValue({
+        ok: true,
+        findings: [{ code: 'credential_material', detail: 'Generic Secret' }],
+      });
+      const form = new FormData();
+      form.set('file', new File(['payload'], 'notes.txt', { type: 'text/plain' }));
+
+      const response = await POST(upload(form), agentContext());
+
+      expect(response.status).toBe(status);
+      expect(mocks.addAgentFile).toHaveBeenCalledTimes(status === 201 ? 1 : 0);
+    },
+  );
 
   it('POST asks for a file when the form carries none', async () => {
     const response = await POST(upload(new FormData()), agentContext());

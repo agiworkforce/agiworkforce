@@ -29,6 +29,7 @@ import {
   sealedProjectKnowledgeKey,
 } from '@/lib/server/project-knowledge-object-storage';
 import { recordModerationEvent } from '@/lib/moderation';
+import { inspectUploadDataPolicy } from '@/lib/security/upload-data-policy';
 import { MAX_PROJECT_KNOWLEDGE_FILES, validateAttachmentMeta } from '@agiworkforce/types';
 import { attachmentSizeRefusal } from '@/lib/server/attachment-allowance';
 import type { ManagedCloudProjectKnowledgeRegisterRequest } from '@agiworkforce/cloud-contracts';
@@ -447,6 +448,25 @@ export async function registerProjectKnowledgeFile(
     }
     logger.error({ error, projectId }, 'Failed to extract project knowledge file');
     throw createError.internal('Failed to process the uploaded file');
+  }
+
+  const dataPolicy = await inspectUploadDataPolicy({
+    db,
+    userId,
+    organizationId,
+    resourceId: extraction.objectKey,
+    fileName: body.fileName.trim(),
+    mimeType: extraction.contentType,
+    content: extraction.bytes,
+    findings: extraction.findings,
+  });
+  if (dataPolicy.action === 'blocked') {
+    logger.warn(
+      { userId, projectId, objectKey: extraction.objectKey },
+      '[knowledge-files] rejected a project source that the workspace data policy blocks',
+    );
+    await purgeUploadedKnowledgeObject(db, userId, projectId, extraction.objectKey);
+    throw createError.validation(dataPolicy.message);
   }
 
   // The presigned PUT for the uploaded key stays writable for the rest of its

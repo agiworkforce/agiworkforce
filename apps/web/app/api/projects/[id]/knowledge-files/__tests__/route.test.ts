@@ -252,6 +252,7 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
       objectKey: UPLOADED_KEY,
       etag: '"etag-1"',
       bytes: Buffer.from('inspected'),
+      findings: [],
       contentType: 'application/pdf',
     });
     mockSealProjectKnowledgeObject.mockResolvedValue({
@@ -355,6 +356,9 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
       anchors: [],
       objectKey: UPLOADED_KEY,
       etag: '"etag-1"',
+      bytes: Buffer.from('inspected'),
+      findings: [],
+      contentType: 'text/plain',
     });
 
     const res = await POST(
@@ -619,6 +623,7 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
       objectKey: SEALED_KEY,
       etag: '"etag-1"',
       bytes: Buffer.from('inspected'),
+      findings: [],
       contentType: 'application/pdf',
     });
     mockSealProjectKnowledgeObject.mockResolvedValue(null);
@@ -660,6 +665,9 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
       anchors: [],
       objectKey: UPLOADED_KEY,
       etag: '"etag-1"',
+      bytes: Buffer.from('inspected'),
+      findings: [],
+      contentType: 'text/plain',
     });
 
     const res = await POST(
@@ -725,6 +733,9 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
       anchors: [],
       objectKey: UPLOADED_KEY,
       etag: '"etag-1"',
+      bytes: Buffer.from('inspected'),
+      findings: [],
+      contentType: 'text/plain',
     });
 
     const res = await POST(
@@ -762,6 +773,9 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
       anchors: [],
       objectKey: UPLOADED_KEY,
       etag: '"etag-1"',
+      bytes: Buffer.from('inspected'),
+      findings: [],
+      contentType: 'text/plain',
     });
 
     const res = await POST(
@@ -797,6 +811,9 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
       anchors: [],
       objectKey: UPLOADED_KEY,
       etag: '"etag-1"',
+      bytes: Buffer.from('inspected'),
+      findings: [],
+      contentType: 'text/plain',
     });
 
     const res = await POST(

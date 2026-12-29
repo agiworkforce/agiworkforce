@@ -283,6 +283,8 @@ export interface ProjectKnowledgeExtraction {
   etag: string | undefined;
   bytes: Buffer;
   contentType: string;
+  /** What the scan reported without refusing the file; the workspace's data policy decides. */
+  findings: readonly UploadScanFinding[];
 }
 
 export async function extractProjectKnowledgeFile(
@@ -383,6 +385,7 @@ export async function extractProjectKnowledgeFile(
     etag: object.etag,
     bytes: object.data,
     contentType: declaredMimeType,
+    findings: scan.findings,
   };
 
   if (declaredMimeType === 'application/pdf') {

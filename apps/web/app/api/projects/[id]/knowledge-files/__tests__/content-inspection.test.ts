@@ -1,4 +1,5 @@
 type OriginalObjectStorageModule = typeof import('@/lib/server/object-storage');
+type OriginalPolicyGateModule = typeof import('@/lib/services/organization-policy-gate');
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createHash } from 'node:crypto';
 import { NextRequest } from 'next/server';
@@ -11,6 +12,7 @@ const {
   mockDeleteObject,
   mockCopyPrivateObjectIfUnchanged,
   mockPutPrivateObject,
+  mockSecretHandling,
 } = vi.hoisted(() => ({
   mockGetClerkAuthUser: vi.fn(),
   mockNeonQuery: vi.fn(),
@@ -19,6 +21,7 @@ const {
   mockDeleteObject: vi.fn(),
   mockCopyPrivateObjectIfUnchanged: vi.fn(),
   mockPutPrivateObject: vi.fn(async () => ({ key: 'sealed' })),
+  mockSecretHandling: vi.fn(),
 }));
 
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn().mockResolvedValue(null) }));
@@ -41,6 +44,10 @@ vi.mock('@/lib/server/rls-db', () => ({
     userId: (await mockGetClerkAuthUser()).userId,
     organizationId: null,
   })),
+}));
+vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
+  ...(await importOriginal<OriginalPolicyGateModule>()),
+  resolveSecretHandlingPolicy: mockSecretHandling,
 }));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: { getSubscription: vi.fn(async () => ({ plan_tier: 'premium' })) },
@@ -228,6 +235,33 @@ describe('POST /api/projects/[id]/knowledge-files, content inspection', () => {
     expect(insertWasAttempted()).toBe(false);
     expect(mockDeletePrivateObject).toHaveBeenCalledWith(STORAGE_URI);
   });
+
+  it.each([
+    ['block', 400],
+    ['redact', 400],
+    ['warn', 201],
+  ] as const)(
+    'holds a source with a possible secret to the workspace policy: %s',
+    async (mode, status) => {
+      mockSecretHandling.mockResolvedValue({ mode, organizationId: 'org-1' });
+
+      const res = await post(
+        Buffer.from('value = "Xk7pQ2vLm9RtZa4YbW3CnH8sJfE6dU1gOiPy5N0qBx"\n', 'utf8'),
+        'text/plain',
+        'notes.txt',
+      );
+
+      expect(res.status).toBe(status);
+      expect(mockSecretHandling).toHaveBeenCalledWith(expect.anything(), 'user-abc');
+      expect(insertWasAttempted()).toBe(status === 201);
+      expect(mockDeletePrivateObject).toHaveBeenCalledWith(STORAGE_URI);
+      if (status === 400) {
+        const json = (await res.json()) as { error?: { message?: string } };
+        expect(json.error?.message).toMatch(/appears to contain sensitive data/);
+        expect(mockPutPrivateObject).not.toHaveBeenCalled();
+      }
+    },
+  );
 
   it('never leaks which detector fired', async () => {
     const elf = Buffer.concat([Buffer.from([0x7f, 0x45, 0x4c, 0x46]), Buffer.alloc(64, 0x41)]);

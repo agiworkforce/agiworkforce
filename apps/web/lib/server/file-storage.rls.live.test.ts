@@ -80,6 +80,7 @@ vi.mock('@/lib/server/project-knowledge-extraction', async (importOriginal) => (
     objectKey: input.storageUri,
     etag: 'etag-1',
     bytes: doubles.objects.get(input.storageUri) ?? Buffer.alloc(0),
+    findings: [],
     contentType: 'text/plain',
   })),
 }));

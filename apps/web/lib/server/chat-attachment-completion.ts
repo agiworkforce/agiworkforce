@@ -22,17 +22,8 @@ import {
   type BoundedStoredObject,
 } from '@/lib/server/object-storage';
 import { scanWholeUpload } from '@/lib/security/upload-scan-whole';
-import {
-  UPLOAD_INSPECTION_BYTES,
-  scanUploadBytes,
-  uploadFindingRejects,
-  uploadRefusalMessage,
-} from '@/lib/security/upload-scan';
-import {
-  inspectOutboundContent,
-  type OutboundFinding,
-} from '@/lib/security/outbound-content-inspection';
-import { resolveSecretHandlingPolicy } from '@/lib/services/organization-policy-gate';
+import { scanUploadBytes, uploadRefusalMessage } from '@/lib/security/upload-scan';
+import { inspectUploadDataPolicy } from '@/lib/security/upload-data-policy';
 import { matchDenylistedUpload, recordModerationEvent } from '@/lib/moderation';
 import { logger } from '@/lib/logger';
 import {
@@ -138,25 +129,6 @@ async function resolveUploadConversation(
   }
   if (!row) return { temporary: declaredTemporary, conversationId: null };
   return { temporary: row.is_temporary === true, conversationId: row.id };
-}
-
-function reportedUploadFindings(
-  findings: Awaited<ReturnType<typeof scanUploadBytes>>['findings'],
-): OutboundFinding[] {
-  const counts = new Map<string, OutboundFinding>();
-  for (const finding of findings) {
-    if (uploadFindingRejects(finding)) continue;
-    const existing = counts.get(finding.code);
-    if (existing) existing.count += 1;
-    else
-      counts.set(finding.code, {
-        scanner: 'upload_scan',
-        name: finding.code,
-        severity: 'medium',
-        count: 1,
-      });
-  }
-  return [...counts.values()];
 }
 
 export async function purgeChatAttachmentUpload(userId: string, storageKey: string): Promise<void> {
@@ -510,21 +482,15 @@ export async function completeChatAttachmentUpload(
     throw createError.validation(new ModelImageUnreadableError(fileName).message);
   }
 
-  const dlp = await inspectOutboundContent({
-    channel: 'upload',
-    value: {
-      fileName,
-      mimeType,
-      content: object.data.subarray(0, UPLOAD_INSPECTION_BYTES),
-    },
+  const dlp = await inspectUploadDataPolicy({
+    db,
     userId,
     organizationId,
     resourceId: scannedKey,
-    priorFindings: reportedUploadFindings(scan.findings),
-    resolveMode: async () => {
-      const policy = await resolveSecretHandlingPolicy(db, userId);
-      return policy.mode === 'redact' ? { ...policy, mode: 'block' } : policy;
-    },
+    fileName,
+    mimeType,
+    content: object.data,
+    findings: scan.findings,
   });
   if (dlp.action === 'blocked') {
     logger.warn(
