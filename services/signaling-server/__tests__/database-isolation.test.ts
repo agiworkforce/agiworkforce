@@ -5,7 +5,7 @@ import {
   assertDatabaseIsolation,
 } from '../src/database-isolation.js';
 
-const REMOTE = 'postgresql://user:secret-password@db.example.com/relay';
+const REMOTE = 'postgresql://user:pass@db.example.com/relay';
 const LOCAL = [
   'postgresql://test:test@localhost:54321/test',
   'postgresql://test:test@127.0.0.1:54321/test',
@@ -27,7 +27,7 @@ describe('the pairing database a runtime may open', () => {
 
   it('names the host and never the credentials', () => {
     expect(() => assertDatabaseIsolation(REMOTE, {})).toThrow(
-      expect.objectContaining({ message: expect.not.stringContaining('secret-password') }),
+      expect.objectContaining({ message: expect.not.stringContaining('user:pass') }),
     );
   });
 
