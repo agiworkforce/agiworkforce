@@ -4,7 +4,7 @@ Status: Current
 Owner: Founder, with the engineering owner named on each risk
 Last updated: 2026-12-26
 
-Risks to the public Free launch (the founder's internal target of 2027-01-01, not yet announced)
+Risks to the public Free launch (two calm weeks after the move to the Mac Studio, D-2026-12-29-01, not yet announced)
 and to the business behind it. A defect lives in
 `known-flaws.md`, a release blocker in `../blockers/`, a founder step in
 `../decisions/founder-actions.md`; this register only names the exposure those items add up to,
@@ -250,7 +250,7 @@ LR-07, LR-08, LR-11 and LR-13 to LR-16 were read on 2026-12-26, the others on 20
 - Likelihood: Low since the launch follows the move by two calm weeks (D-2026-12-29-01). Impact: High (new
   people meet a sign-in or a first answer that nobody has tried in production).
 - Owner: Founder, with release-readiness-auditor for the verdict.
-- Rests on: the target of 2027-01-01 is also about the day the paused database answers again. No Free
+- Rests on: the first target, 2027-01-01, was about the day the paused database answers again. No Free
   journey is recorded as seen working in production on any surface
   (`knowledge-base/70-qa/start-here/free-launch-readiness.md`), the code on `main` has never met the
   production database, and launch traffic would use the new month's allowance while its size under

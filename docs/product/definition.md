@@ -192,10 +192,9 @@ is not recorded it is listed under "Open founder questions", not inferred.
   enterprise deck are prepared by agents and released only by the founder
   (`docs/marketing/README.md`, Founder approval list). Search and AI-search visibility:
   `docs/marketing/seo.md`.
-- 2027-01-01 is the internal, unannounced target for the public Free launch
-  (`docs/runbooks/public-launch.md`, Dates and what they mean; `docs/compliance/compliance-matrix.md`,
-  Priority). No decision record sets it. The same date is the earliest day subscriptions may be
-  sold (R-07), which is recorded. `LAUNCH.publicLabel` in `apps/web/lib/marketing-constants.ts`
+- The public Free launch follows the move to the Mac Studio by two calm weeks (D-2026-12-29-01;
+  `docs/runbooks/public-launch.md`, Dates and what they mean). It has no date yet; the earlier internal
+  target was 2027-01-01, which stays the earliest day subscriptions may be sold (R-07). `LAUNCH.publicLabel` in `apps/web/lib/marketing-constants.ts`
   reads "Release date to be announced", and public copy names no date until it changes.
 
 ### Enterprise path
@@ -239,7 +238,7 @@ is not recorded it is listed under "Open founder questions", not inferred.
 Business choices no record settles. Until answered, nothing here or in public copy assumes an
 answer. Questions that already have an owner are pointed to, not restated.
 
-1. **Public launch date.** Recording 2027-01-01, or another date, as public is open question 21 in
+1. **Public launch date.** Which date becomes public, once the move is done, is open question 21 in
    `audit/decisions/open-questions.md`, also listed in
    `docs/marketing/README.md` (Founder approval list, item 5) and
    `docs/runbooks/public-launch.md` ("Open decisions", item 4).

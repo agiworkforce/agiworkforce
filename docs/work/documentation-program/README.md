@@ -131,8 +131,8 @@ Each has a home where it is tracked; none is repeated in detail here.
 
 ## Remaining work, in order
 
-1. **Decide the order of 2027-01-01.** The launch, the move and the return of the database share a day
-   (open question 43). `docs/runbooks/public-launch.md` proposes an order.
+1. **The order is decided** (D-2026-12-29-01): the database returns, the move, two calm weeks, the Free
+   launch. `docs/runbooks/public-launch.md` holds it.
 2. **Do not deploy `main` to the present hosting** until its policy text and its home agree, and apply
    migrations 0487 to 0506 first (`docs/architecture/release-architecture.md`).
 3. **Merge pull request 734**, the update of the code scanning action.

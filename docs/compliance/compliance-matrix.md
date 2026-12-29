@@ -118,7 +118,7 @@ exists.
 and state of formation decide several thresholds below. They are not in the public repository
 (D-2026-12-02-18), and every row that depends on them says so.
 
-**Priority** is for the public launch of 2027-01-01: P0 settled, or accepted in writing by the
+**Priority** is for the public launch, which follows the move to the Mac Studio (D-2026-12-29-01): P0 settled, or accepted in writing by the
 founder, before launch; P1 within the first quarter after launch or before the named effective
 date or trigger; P2 when a trigger (a threshold, a new market, a first enterprise contract) occurs.
 

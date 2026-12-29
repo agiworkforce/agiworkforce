@@ -132,9 +132,10 @@ Founder business decisions:
     (offices, universities); (C) add a per-account limit across reservation types, engineering
     work that refuses more heavy users. Related: item 43 of `founder-decisions.md` (the per-account
     daily share).
-21. **When 2027-01-01 becomes a public date.** It is the founder's internal target for the Free
-    launch on six surfaces; the site says "Release date to be announced" (`docs/runbooks/public-launch.md`,
-    Dates and what they mean). Options: (A) announce it now, which lets marketing plan but makes a
+21. **When the launch gets a public date.** The Free launch on six surfaces follows the move to the
+    Mac Studio by two calm weeks (D-2026-12-29-01), so its date is known only after the switch; the
+    site says "Release date to be announced" (`docs/runbooks/public-launch.md`, Dates and what they
+    mean). Options: (A) announce it on the day of the switch, which lets marketing plan but makes a
     slip public; (B) announce once the launch gates close, later notice for press and partners;
     (C) launch without a pre-announced date, no slip risk and no build-up.
 22. **Free evidence on released builds.** On 2026-12-04 the founder limited Free checks to local

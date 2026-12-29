@@ -121,8 +121,8 @@ Every item below is a founder action; agents prepare drafts and stop.
 3. Decide whether short formats may use a labelled time skip ("1 minute later") for long steps, or
    whether those steps stay out of short formats (open question, `video-briefs.md`).
 4. Approve the Product Hunt listing, its date and gallery.
-5. Set the public launch date in `LAUNCH` before any copy names it. The internal target for the
-   Free launch is 2027-01-01 (`docs/runbooks/public-launch.md`, which also lists the decision to take first), not announced: the site reads
+5. Set the public launch date in `LAUNCH` before any copy names it. The Free launch
+   follows the move to the Mac Studio by two calm weeks (`docs/runbooks/public-launch.md`), without a date yet: the site reads
    "Release date to be announced" (`LAUNCH` in `apps/web/lib/marketing-constants.ts`), and no copy names a
    date until that label changes.
 6. Approve the press kit, one-pager and enterprise deck before they leave the company, and supply
