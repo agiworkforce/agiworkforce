@@ -154,7 +154,10 @@ test(
     sql(
       'CREATE ROLE agi_test_owner LOGIN BYPASSRLS; CREATE ROLE agi_test_reader NOLOGIN; CREATE ROLE agi_test_app LOGIN BYPASSRLS; GRANT agi_test_reader TO agi_test_app',
     );
-    sql(`CREATE DATABASE ${SOURCE} OWNER agi_test_owner`);
+    // The two homes may sort text differently: these two functions change places between C and English.
+    sql(
+      `CREATE DATABASE ${SOURCE} OWNER agi_test_owner TEMPLATE template0 LC_COLLATE 'C' LC_CTYPE 'C'`,
+    );
     sql(
       `CREATE EXTENSION pg_trgm;
      SET ROLE agi_test_owner;
@@ -168,7 +171,9 @@ test(
      GRANT SELECT ON notes TO agi_test_reader;
      ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO agi_test_reader;
      CREATE FUNCTION touch() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN NEW.at = now(); RETURN NEW; END';
-     CREATE TRIGGER touched BEFORE UPDATE ON notes FOR EACH ROW EXECUTE FUNCTION touch();`,
+     CREATE TRIGGER touched BEFORE UPDATE ON notes FOR EACH ROW EXECUTE FUNCTION touch();
+     CREATE FUNCTION read_note(text) RETURNS text LANGUAGE sql AS 'SELECT $1';
+     CREATE FUNCTION read_note_all() RETURNS int LANGUAGE sql AS 'SELECT 1';`,
       SOURCE,
     );
     // Neon ends a session that waits inside a transaction, here far sooner than a slow copy takes.
