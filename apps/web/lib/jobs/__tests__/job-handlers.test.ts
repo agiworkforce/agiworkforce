@@ -581,10 +581,26 @@ describe('file-processing and research settlement', () => {
   it('deletes the uploaded object the request could not', async () => {
     const handler = BACKGROUND_JOB_HANDLERS['file-processing.purge-upload-object']!;
 
+    const objectKey = 'knowledge-files/projects/p1/notes.txt';
+
     await expect(
-      handler(context({ objectKey: 'knowledge/u1/p1/file' }, { queue: 'file-processing' })),
+      handler(context({ objectKey, projectId: 'p1' }, { queue: 'file-processing' })),
     ).resolves.toMatchObject({ deleted: true });
-    expect(mocks.deleteProjectKnowledgeObject).toHaveBeenCalledWith('knowledge/u1/p1/file');
+    expect(mocks.deleteProjectKnowledgeObject).toHaveBeenCalledWith(objectKey);
+  });
+
+  it.each([
+    ['a stored file', 'knowledge-files/projects/p1/sealed/notes.txt'],
+    ['an upload of another project', 'knowledge-files/projects/p2/notes.txt'],
+    ['a file outside projects', 'chat-attachments/user-1/photo.png'],
+    ['a path that climbs', 'knowledge-files/projects/p1/..'],
+  ])('refuses to delete %s and does not retry', async (_name, objectKey) => {
+    const handler = BACKGROUND_JOB_HANDLERS['file-processing.purge-upload-object']!;
+
+    await expect(
+      handler(context({ objectKey, projectId: 'p1' }, { queue: 'file-processing' })),
+    ).rejects.toBeInstanceOf(PermanentJobError);
+    expect(mocks.deleteProjectKnowledgeObject).not.toHaveBeenCalled();
   });
 
   it('writes the settled research cost onto the report it paid for', async () => {
