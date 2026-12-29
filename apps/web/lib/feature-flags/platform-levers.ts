@@ -89,7 +89,7 @@ export const PLATFORM_LEVERS: readonly PlatformLever[] = [
     onEffect:
       'The nightly sweep permanently deletes every soft-deleted resource past its recovery window, for every account. Rows under a legal hold are kept. Deleted rows cannot be restored.',
     offEffect:
-      'The nightly sweep only reports what it would delete. Soft-deleted resources stay recoverable.',
+      'The nightly sweep deletes nothing, so data people deleted stays past the 30 days the privacy page promises.',
     typedPhrase: { on: SOFT_DELETED_PURGE_PHRASE },
   },
   {
