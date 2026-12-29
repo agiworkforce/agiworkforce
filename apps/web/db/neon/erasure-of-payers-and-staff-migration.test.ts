@@ -17,6 +17,13 @@ describe('0514 erasure of payers and staff', () => {
     expect(up).not.toMatch(/update public\.token_credits|on delete set null/);
   });
 
+  it('lets no role call the functions that see and end the periods of others', () => {
+    for (const name of ['require_funding_subscription', 'end_periods_of_deleted_subscription']) {
+      expect(up).toContain(`revoke all on function public.${name}() from public, app_rls`);
+      expect(down).toContain(`drop function if exists public.${name}()`);
+    }
+  });
+
   it('never clears the date of a revocation, which would give the access back', () => {
     expect(up).not.toMatch(/revoked_at\s*(:=|=)\s*null/);
     expect(up).toContain('check (revoked_by_user_id is null or revoked_at is not null)');

@@ -14,6 +14,11 @@ alter table public.organization_admin_delegations
 drop trigger if exists support_tickets_unassigned_has_no_date on public.support_tickets;
 drop function if exists public.clear_assignment_date_with_assignee();
 
+drop trigger if exists subscriptions_end_funded_periods on public.subscriptions;
+drop function if exists public.end_periods_of_deleted_subscription();
+drop trigger if exists token_credits_require_funding_subscription on public.token_credits;
+drop function if exists public.require_funding_subscription();
+
 comment on column public.token_credits.subscription_id is null;
 alter table public.token_credits
   add constraint token_credits_subscription_id_fkey

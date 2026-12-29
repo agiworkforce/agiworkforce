@@ -20,7 +20,7 @@ import {
   finishVoiceSessionsForErasure,
   waitsForVoiceSettlement,
 } from '@/lib/server/voice-session-erasure';
-import { endPlanCreditPeriod } from '@/lib/services/prepaid-credit-service';
+import { lockCreditAccount } from '@/lib/services/prepaid-credit-service';
 import { handOverSharedAgents, handOverSharedProjects } from '@/lib/server/shared-content-handover';
 import { organizationHoldReachesOwnerSql } from '@/lib/services/legal-hold-gate';
 import { avatarKeyPrefix, ownAvatarObjectKey } from '@/lib/server/avatar-url';
@@ -1160,24 +1160,28 @@ async function destroyCloudComputersOf(
 }
 
 /**
- * A Team's members hold usage periods funded by the payer's subscription. Their open ones end with
- * it, and what they bought or were given themselves moves on to a period of their own (0500). The
- * periods keep the id of the subscription, which is no foreign key since 0514.
+ * A Team's members hold usage periods funded by the payer's subscription. Deleting it ends their
+ * open ones in the same transaction (0514), and what they bought or were given moves on to a period
+ * of their own (0500). Their accounts are locked first and in one order, as a turn or a purchase
+ * does before it touches a period, so neither side waits for the other.
  */
-async function endSeatPeriodsFundedBy(
+async function deleteSubscriptionOf(
   db: ReturnType<typeof getNeonDb>,
   payerUserId: string,
 ): Promise<void> {
-  const seats = await db.query<{ user_id: string; subscription_id: string }>(
-    `select distinct seat.user_id, seat.subscription_id
-       from public.token_credits seat
-       join public.subscriptions funding on funding.id = seat.subscription_id
-      where funding.user_id = $1
-        and seat.user_id <> $1
-        and seat.period_end > now()`,
-    [payerUserId],
-  );
-  for (const seat of seats) await endPlanCreditPeriod(db, seat.user_id, seat.subscription_id);
+  await db.transaction(async (tx) => {
+    const holders = await tx.query<{ user_id: string }>(
+      `select distinct seat.user_id
+         from public.token_credits seat
+         join public.subscriptions funding on funding.id = seat.subscription_id
+        where funding.user_id = $1
+          and seat.period_end > now()
+        order by seat.user_id`,
+      [payerUserId],
+    );
+    for (const holder of holders) await lockCreditAccount(tx, holder.user_id);
+    await tx.execute(`delete from public.${SUBSCRIPTIONS_TABLE} where user_id = $1`, [payerUserId]);
+  });
 }
 
 export async function eraseUserAccountData(
@@ -1323,7 +1327,11 @@ export async function eraseUserAccountData(
       const subject =
         alsoColumn === undefined ? `${target} = $1` : `(${target} = $1 or ${alsoColumn} = $1)`;
       try {
-        if (table === SUBSCRIPTIONS_TABLE) await endSeatPeriodsFundedBy(db, userId);
+        if (table === SUBSCRIPTIONS_TABLE) {
+          await deleteSubscriptionOf(db, userId);
+          recordTableOutcome(tables, table, { deleted: true });
+          continue;
+        }
         await db.execute(
           `delete from public.${table} where ${subject}${retainExportJobs ? ' and kind <> $2' : ''}`,
           retainExportJobs ? [userId, DATA_EXPORT_BUILD_ARCHIVE_JOB] : [userId],

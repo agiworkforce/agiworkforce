@@ -67,6 +67,7 @@ async function expectErased(userId: string): Promise<void> {
 // llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; it removes what it made.
 describe.skipIf(!live)('erasing an account other records point at (0514)', () => {
   afterEach(async () => {
+    await db.execute('delete from public.managed_usage_requests where user_id = any($1)', [people]);
     await db.execute('delete from public.credit_transactions where user_id = any($1)', [people]);
     await db.execute('delete from public.token_credits where user_id = any($1)', [people]);
     await db.execute('delete from public.subscriptions where user_id = any($1)', [people]);
@@ -119,6 +120,134 @@ describe.skipIf(!live)('erasing an account other records point at (0514)', () =>
       [null, true, 7_000_000],
     ]);
     await expectErased(member);
+  });
+
+  async function teamWithOpenSeat(): Promise<{
+    payer: string;
+    member: string;
+    subscriptionId: string;
+  }> {
+    const payer = await person('payer');
+    const member = await person('member');
+    const [subscription] = await db.query<{ id: string }>(
+      `insert into public.subscriptions (user_id, plan_tier, status)
+       values ($1, 'team', 'active') returning id`,
+      [payer],
+    );
+    await openSeat(db, member, subscription!.id);
+    return { payer, member, subscriptionId: subscription!.id };
+  }
+
+  async function openSeat(
+    on: Pick<PostgresDatabaseAdapter, 'query'>,
+    member: string,
+    subscriptionId: string,
+  ): Promise<void> {
+    await on.query(
+      `select public.get_or_create_credit_account_microusd(
+         $1, $2::uuid, date_trunc('day', now()), date_trunc('day', now()) + interval '30 days',
+         30000000)`,
+      [member, subscriptionId],
+    );
+  }
+
+  const balance = async (member: string): Promise<number> => {
+    const [row] = await db.query<{ left: string }>(
+      'select credits_remaining_microusd as left from public.get_credit_balance_microusd($1)',
+      [member],
+    );
+    return Number(row!.left);
+  };
+
+  const admit = async (member: string): Promise<string> =>
+    db.transaction(async (tx) => {
+      await tx.query(
+        `select set_config('request.jwt.claim.sub', $1, true),
+                set_config('agi.breaker_user_daily_max_microusd', 'unbounded', true)`,
+        [member],
+      );
+      const [row] = await tx.query<{ decision: string }>(
+        `select reservation_decision as decision
+           from public.reserve_managed_usage_request_with_limits_microusd(
+             $1, $2, repeat('a', 64), 'provider', 'model', 1000, $3, 60,
+             null, null, null, false, 0, null)`,
+        [member, `turn-${randomUUID()}`, randomUUID()],
+      );
+      return row!.decision;
+    });
+
+  // The release before this one deletes the subscription and nothing else.
+  it('leaves a member nothing to spend when only the subscription is deleted', async () => {
+    const { payer, member } = await teamWithOpenSeat();
+    expect(await balance(member)).toBe(30_000_000);
+    expect(await admit(member)).toBe('acquired');
+
+    await db.execute('delete from public.subscriptions where user_id = $1', [payer]);
+
+    expect(await balance(member)).toBe(0);
+    expect(await admit(member)).toBe('declined');
+  });
+
+  it('opens no seat under a subscription that is gone', async () => {
+    const { payer, member, subscriptionId } = await teamWithOpenSeat();
+    await db.execute('delete from public.subscriptions where user_id = $1', [payer]);
+    const late = await person('late');
+
+    await expect(openSeat(db, late, subscriptionId)).rejects.toMatchObject({ code: '23503' });
+    expect(await balance(late)).toBe(0);
+    expect(await balance(member)).toBe(0);
+  });
+
+  it('ends a seat that was being opened while the payer was erased', async () => {
+    const { payer, subscriptionId } = await teamWithOpenSeat();
+    const late = await person('late');
+    let erased: Promise<void> | undefined;
+
+    await db.transaction(async (tx) => {
+      await openSeat(tx, late, subscriptionId);
+      erased = db
+        .execute('delete from public.subscriptions where user_id = $1', [payer])
+        .then(() => undefined);
+      await vi.waitFor(
+        async () => {
+          const [row] = await db.query<{ waiting: boolean }>(
+            `select exists (select 1 from pg_stat_activity
+                             where wait_event_type = 'Lock'
+                               and query like 'delete from public.subscriptions%') as waiting`,
+          );
+          expect(row!.waiting).toBe(true);
+        },
+        { timeout: 2_000 },
+      );
+    });
+    await erased;
+
+    expect(await balance(late)).toBe(0);
+  });
+
+  it('keeps the payer when the seats cannot be ended', async () => {
+    const { payer, member, subscriptionId } = await teamWithOpenSeat();
+    await db.execute(
+      `create or replace function public.erasure_link_refuse() returns trigger
+       language plpgsql as $$ begin raise exception 'refused by the test'; end; $$`,
+    );
+    await db.execute(
+      `create trigger erasure_link_refuse before update of period_end on public.token_credits
+         for each row when (old.subscription_id = '${subscriptionId}')
+         execute function public.erasure_link_refuse()`,
+    );
+    try {
+      const report = await eraseUserAccountData(payer);
+      expect(report.complete).toBe(false);
+      expect(report.tables['subscriptions']?.deleted).toBe(false);
+      expect(
+        await db.query('select id from public.subscriptions where user_id = $1', [payer]),
+      ).toEqual([{ id: subscriptionId }]);
+      expect(await balance(member)).toBe(30_000_000);
+    } finally {
+      await db.execute('drop trigger erasure_link_refuse on public.token_credits');
+      await db.execute('drop function public.erasure_link_refuse()');
+    }
   });
 
   it('erases a staff member and leaves the case open for the next one', async () => {
