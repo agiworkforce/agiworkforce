@@ -19,6 +19,7 @@ import { TERMINAL_AGENT_TASK_STATES, AGENT_EVENT_SCHEMA_VERSION } from '@agiwork
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 import { releaseManagedTurnSlotsOf } from '@/lib/managed-turn-slots';
 import { checkToolApprovalActions } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-action';
+import { checkpointMessagesForStorage } from '@/lib/places/agent-run-storage';
 import {
   APPROVAL_CHECKPOINT_TTL_HOURS,
   EXECUTOR_HELD_TASK_STATES,
@@ -29,7 +30,6 @@ import {
   completeCloudAgentApprovalCheckpoint,
   saveCloudAgentInputCheckpoint,
   saveCloudAgentPauseCheckpoint,
-  checkpointMessagesForStorage,
   createCloudAgentRun,
   findActiveCloudAgentRunForConversation,
   getCloudAgentRun,

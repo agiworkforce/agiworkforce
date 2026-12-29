@@ -181,6 +181,38 @@ describe('cloud agent device checkpoints', () => {
     );
   });
 
+  it('stores a device checkpoint without the text of a Places result', async () => {
+    vi.mocked(db.query)
+      .mockResolvedValueOnce([{ id: RUN_ID }])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ next_version: 1 }])
+      .mockResolvedValueOnce([CHECKPOINT_ROW])
+      .mockResolvedValueOnce(DEVICE_EVENTS.map(({ sequence }) => ({ sequence })))
+      .mockResolvedValueOnce([{ ...RUN_ROW, state: 'awaiting_input', last_event_sequence: 5 }])
+      .mockResolvedValueOnce([{ ...RUN_ROW, state: 'awaiting_input' }]);
+    const places = { name: 'search_places', arguments: '{}' };
+
+    await saveCloudAgentDeviceCheckpoint(
+      db,
+      saveArgs({
+        messages: [
+          { role: 'user', content: 'find coffee, then read my notes' },
+          {
+            role: 'assistant',
+            content: '',
+            tool_calls: [{ id: 'call-places', type: 'function', function: places }],
+          },
+          { role: 'tool', tool_call_id: 'call-places', content: 'Blue Bottle, 66 Mint St' },
+          CHECKPOINT_ROW.messages[1],
+        ],
+      }),
+    );
+
+    const written = JSON.stringify(vi.mocked(db.query).mock.calls[3]?.[1]);
+    expect(written).not.toContain('Blue Bottle');
+    expect(written).toContain('Place details are not saved');
+  });
+
   it('refuses a boundary whose events name a different device', async () => {
     await expect(
       saveCloudAgentDeviceCheckpoint(
