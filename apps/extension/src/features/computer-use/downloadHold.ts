@@ -1,6 +1,8 @@
 /** Chrome waits 15 seconds for a name; what must not be saved is ended well before that. */
 export const NAME_HOLD_LIMIT_MS = 12_000;
 const REMEMBERED_DOWNLOADS = 100;
+/** What does not answer by then is taken as not known, and the download is asked about. */
+export const DOWNLOAD_LOOKUP_LIMIT_MS = 2_500;
 /** Long enough for the event that woke the worker to arrive. */
 const LEFTOVER_ANSWERED_MS = 1_000;
 
@@ -63,6 +65,18 @@ function remember<Value>(map: Map<number, Value>, id: number, value: Value): voi
     if (map.size <= REMEMBERED_DOWNLOADS) break;
     map.delete(oldest);
   }
+}
+
+/** The answer, or `otherwise` when it fails or does not come in time. */
+export function withinLimit<Value>(answer: Promise<Value>, otherwise: Value): Promise<Value> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(otherwise), DOWNLOAD_LOOKUP_LIMIT_MS);
+    const settle = (value: Value): void => {
+      clearTimeout(timer);
+      resolve(value);
+    };
+    answer.then(settle, () => settle(otherwise));
+  });
 }
 
 /**
@@ -181,26 +195,43 @@ export class DownloadHold {
     if (this.listening) this.held.set(item.id, { onNamed: [] });
     const own = await this.startedByAgi(item);
     // A download AGI started has its own checks; the one it fetches again after a yes is taken here.
-    const candidates = watching.filter((holder) =>
-      own ? holder.own === item.url : holder.own === undefined,
-    );
+    const again = watching.filter((holder) => holder.own === item.url);
+    const watches = watching.filter((holder) => holder.own === undefined);
+    // Without a record, or without another watch, the address tells: it is never left unchecked.
+    const candidates =
+      own || (own === undefined && again.length > 0) || !watches.length ? again : watches;
     if (candidates.length === 0) return this.release(item.id);
     const newest = candidates[candidates.length - 1]!;
-    if (candidates.every((holder) => holder.outside) && (await this.fromOutside(item, candidates)))
+    if (
+      candidates.every((holder) => holder.outside) &&
+      (await withinLimit(this.fromOutside(item, candidates), false))
+    )
       return newest.take(item, 'person');
-    for (const holder of [...candidates].reverse())
-      if (await holder.owns(item).catch(() => false)) return holder.take(item, 'task');
-    newest.take(item, 'unknown');
+    const owner = await withinLimit(this.ownerOf(item, candidates), undefined);
+    if (owner) owner.take(item, 'task');
+    else newest.take(item, 'unknown');
   }
 
-  /** Chrome's event does not name the extension that began a download; its record right after it does. */
-  private async startedByAgi(item: chrome.downloads.DownloadItem): Promise<boolean> {
+  private async ownerOf(
+    item: chrome.downloads.DownloadItem,
+    holders: readonly DownloadHolder[],
+  ): Promise<DownloadHolder | undefined> {
+    for (const holder of [...holders].reverse())
+      if (await holder.owns(item).catch(() => false)) return holder;
+    return undefined;
+  }
+
+  /**
+   * Chrome's event does not name the extension that began a download; its record right after it does.
+   * Undefined when there is no record.
+   */
+  private async startedByAgi(item: chrome.downloads.DownloadItem): Promise<boolean | undefined> {
     const ownId = typeof chrome === 'undefined' ? undefined : chrome.runtime?.id;
     if (ownId === undefined) return false;
     const [record] = item.byExtensionId
       ? [item]
-      : await this.api.search({ id: item.id }).catch(() => []);
-    return record?.byExtensionId === ownId;
+      : await withinLimit(this.api.search({ id: item.id }), []);
+    return record && record.byExtensionId === ownId;
   }
 
   /** Only when it is outside every task being watched: a page of any of them makes it a task's. */

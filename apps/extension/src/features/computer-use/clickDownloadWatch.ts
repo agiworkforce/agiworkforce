@@ -1,5 +1,6 @@
 import { isUserBlockedSite } from '../site-policy/userBlocklist';
 import {
+  fileNamesInAddress,
   isDangerousDownloadItem,
   isDangerousDownloadUrl,
   notifyDownloadOutcome,
@@ -15,6 +16,7 @@ export type { DownloadAnswer, DownloadReply, DownloadQuestion };
 import { evaluateSiteAccess } from '../site-policy/store';
 import {
   downloadHoldOf,
+  withinLimit,
   type ClickDownloadApi,
   type DownloadHold,
   type HeldDownloadState,
@@ -112,19 +114,24 @@ interface ApprovedFile {
   readonly mime?: string;
   /** The question said that it is a program or a script. */
   readonly code: boolean;
+  /** The address of the link whose click was approved, and every file name in it. */
+  readonly address?: string;
+  readonly names?: readonly string[];
+}
+
+function withoutFragment(address: string): string {
+  return address.replace(/#.*$/su, '');
 }
 
 function fileAtAddress(address: string): ApprovedFile {
-  let name: string | undefined;
-  try {
-    name = decodeURIComponent(new URL(address).pathname.split('/').pop() ?? '');
-  } catch {
-    name = undefined;
-  }
+  const names = fileNamesInAddress(address);
+  const [name] = names;
   return {
     name: name && /[^.]\.[^.]+$/u.test(name) ? name : undefined,
     host: hostOfAddress(address),
     code: isDangerousDownloadUrl(address),
+    address,
+    names: names.map(plainName),
   };
 }
 
@@ -250,7 +257,7 @@ function openWatch(
   const askers = new Map<number, (outcome: DownloadCardOutcome) => void>();
 
   const find = async (id: number): Promise<chrome.downloads.DownloadItem | undefined> =>
-    (await api.search({ id }).catch(() => []))[0];
+    (await withinLimit(api.search({ id }), []))[0];
 
   const settle = (id: number): void => {
     const listener = open.get(id);
@@ -362,10 +369,13 @@ function openWatch(
       return hostOf(known.finalUrl ?? known.url) || 'a file';
     };
 
-    /** Cancels a file Chrome would finish by itself. False when it is there already or still coming in. */
+    /**
+     * Cancels a file Chrome would finish by itself, or has no record of. False when it is there already
+     * or still coming in.
+     */
     const endUnlessComingIn = async (): Promise<boolean> => {
       const now = await find(item.id);
-      if (now === undefined || now.state !== 'in_progress' || stillComingIn(now)) return false;
+      if (now && (now.state !== 'in_progress' || stillComingIn(now))) return false;
       await cancel(item.id);
       return (await find(item.id))?.state !== 'complete';
     };
@@ -522,11 +532,13 @@ function openWatch(
       if (!file || ended || askedAgain) return;
       const kind = mediaType(known.mime);
       const code = isDangerousDownloadItem(known);
+      const name = known.filename && plainName(known.filename);
       const same =
-        (!known.filename || !file.name || plainName(known.filename) === plainName(file.name)) &&
+        (!file.address || withoutFragment(item.url) === withoutFragment(file.address)) &&
+        (!name || !file.name || name === plainName(file.name)) &&
         (!known.finalUrl || hostOfAddress(known.finalUrl) === file.host) &&
         (!kind || !again || (again.mime ? kind === again.mime : kind !== 'text/html')) &&
-        (!code || file.code);
+        (!code || (file.code && (!name || !file.names || file.names.includes(name))));
       if (same) return;
       askedAgain = true;
       question(known, code);

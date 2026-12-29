@@ -784,13 +784,21 @@ export interface ManagedCodeExecution {
 export interface ApprovalAction {
   toolCallId: string;
   actionHash?: string;
+  /** The live request names no agent: a tool of the chat itself. A run's record cannot tell. */
+  ofChat?: true;
 }
 
 function parseApprovalActionDelta(value: unknown): ApprovalAction | null {
   const toolCallId = (value as { tool_call_id?: unknown } | null | undefined)?.tool_call_id;
   if (typeof toolCallId !== 'string' || !toolCallId) return null;
   const { actionHash } = readToolApprovalRequestContext(value);
-  return { toolCallId, ...(actionHash ? { actionHash } : {}) };
+  // Read from the request itself: an agent that is badly described is still an agent.
+  const agent = (value as { agent?: unknown }).agent ?? null;
+  return {
+    toolCallId,
+    ...(actionHash ? { actionHash } : {}),
+    ...(agent === null ? { ofChat: true as const } : {}),
+  };
 }
 
 /** The same names out of a run's own record: a replayed run has no live request to read them from. */

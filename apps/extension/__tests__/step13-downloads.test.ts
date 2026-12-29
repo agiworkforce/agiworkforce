@@ -387,7 +387,7 @@ describe('a download that turns out to be a program or a script', () => {
       created.forEach((listener) =>
         listener({
           id: 9,
-          url: 'https://invoices.example.com/get?id=5',
+          url: 'https://invoices.example.com/setup.exe',
           referrer: 'https://invoices.example.com/page',
         } as chrome.downloads.DownloadItem),
       );

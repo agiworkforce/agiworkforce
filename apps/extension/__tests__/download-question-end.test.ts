@@ -212,6 +212,15 @@ describe('a download of the person’s own while a step is watched', () => {
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
+  it('is asked about when what is open cannot be read in time', async () => {
+    const { fake, ask, watch } = setup({ openPages: () => new Promise(() => undefined) });
+    watch();
+    fake.start(MINE);
+    await pass(60_000);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(fake.saved()).toEqual([]);
+  });
+
   it('is still stopped when its site is blocked', async () => {
     const stopped = vi.fn();
     const { fake, watch } = setup({
@@ -227,8 +236,43 @@ describe('a download of the person’s own while a step is watched', () => {
   });
 });
 
+describe('when Chrome’s own record of a download is missing', () => {
+  it.each<[string, () => Promise<chrome.downloads.DownloadItem[]>]>([
+    ['empty', async () => []],
+    ['never given', () => new Promise(() => undefined)],
+  ])('%s: the file is asked about, and nothing is saved unanswered', async (_what, search) => {
+    const { fake, ask, watch } = setup();
+    fake.api.search = search;
+    watch();
+    fake.start(REPORT);
+    await pass(60_000);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(fake.saved()).toEqual([]);
+  });
+
+  it.each([true, false])(
+    'the second fetch is still checked, with another watch open: %s',
+    async (watched) => {
+      const { fake, ask, watch, reply } = setup();
+      fake.second.answer = { name: 'other.csv' };
+      const stop = watch();
+      fake.start(REPORT);
+      await pass(40_000);
+      stop();
+      if (watched) watch({ takeAskedFor: () => true, askedFor: true });
+      fake.api.search = async () => [];
+      reply('allow');
+      await pass(60_000);
+      expect(fake.requested).toEqual([REPORT.url]);
+      expect(ask).toHaveBeenCalledTimes(2);
+      expect(fake.saved()).toEqual([]);
+    },
+  );
+});
+
 describe('a click the person approved as a download', () => {
   const SITE = 'https://reports.example.com';
+  const at = (path: string, name: string) => ({ url: `${SITE}${path}`, name });
   const approve = (path: string) => setup({ approvedAddress: `${SITE}${path}` }, 'unanswered');
 
   it.each<[string, string, Partial<FakeStart>]>([
@@ -238,6 +282,8 @@ describe('a click the person approved as a download', () => {
     ['the program it names', '/setup.exe', { name: 'setup.exe' }],
     ['any harmless file when it names none', '/get?id=5', { name: 'anything.zip' }],
     ['a program its question names', '/get?file=tool.exe', { name: 'tool.exe' }],
+    ['a link with a fragment', '/report.csv#top', at('/report.csv', 'report.csv')],
+    ['a name with a loose percent sign', '/report%.pdf', { name: 'report%.pdf' }],
   ])('saves %s without a card', async (_what, path, more) => {
     const { fake, ask, watch } = approve(path);
     watch();
@@ -254,6 +300,16 @@ describe('a click the person approved as a download', () => {
     ['another site, no file named', '/get?id=5', { finalUrl: 'https://other.example/x' }, false],
     ['a program where no file is named', '/get?id=5', { name: 'setup.exe' }, true],
     ['the type of a program', '/report.csv', { mime: 'application/x-msdownload' }, true],
+    [
+      'a program with another name than the link gave',
+      '/get?file=tool.exe',
+      { name: 'x.exe' },
+      true,
+    ],
+    ['a name where the address is badly written', '/report%.pdf', { name: 'payload.zip' }, false],
+    ['a program from another address', '/get?file=tool.exe', at('/x', 'evil.scr'), true],
+    ['another number', '/get?id=5', at('/get?id=999', 'anything.csv'), false],
+    ['another folder', '/2024/invoice.pdf', at('/other-person/invoice.pdf', 'invoice.pdf'), false],
   ])('asks about %s, and saves nothing unanswered', async (_what, path, more, code) => {
     const { fake, ask, watch } = approve(path);
     watch();

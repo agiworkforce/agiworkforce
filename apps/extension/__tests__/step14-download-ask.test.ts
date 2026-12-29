@@ -271,7 +271,7 @@ describe('a program or a script asks anyway', () => {
   it('is not asked about again when the click was approved as that program', async () => {
     const fake = setup();
     const { ask } = watch(fake, { approvedAddress: 'https://invoices.example.com/setup.exe' });
-    fake.start(OWNED);
+    fake.start({ ...OWNED, url: 'https://invoices.example.com/setup.exe' });
     fake.change({ filename: { current: '/Users/someone/Downloads/setup.exe' } });
     await settle();
     expect(ask).not.toHaveBeenCalled();

@@ -6635,6 +6635,9 @@ function scrollToBottom(): void {
 }
 
 const toolsAllowedForChat = new Map<string, Set<string>>();
+// Tool calls the chat itself asked about while this panel was open. Not kept: a reply that is opened
+// again or replayed does not say whether an agent asked.
+const toolCallsOfChat = new Set<string>();
 const approvalGuidanceDrafts = new Map<string, string>();
 const connectorInputResponses = new Map<
   string,
@@ -6646,14 +6649,17 @@ function setApprovalGuidanceDraft(toolCallId: string, guidance: string): void {
   else approvalGuidanceDrafts.delete(toolCallId);
 }
 
+/** A yes to an agent's step covers the one action it names, never the next one of the same tool. */
+function mayAllowForChat(message: ChatMessage, toolCallId: string): boolean {
+  return !message.cloudApprovalActions || toolCallsOfChat.has(toolCallId);
+}
+
 function approveToolsAllowedForChat(assistantMessageId: string): void {
   const allowed = toolsAllowedForChat.get(_ctx.conversationId);
   if (!allowed?.size) return;
   const assistant = _ctx.messages.find(
     (message) => message.id === assistantMessageId && message.role === 'assistant',
   );
-  // A yes to an agent's step covers the one action it names, never the next one of the same tool.
-  if (assistant?.cloudApprovalActions) return;
   for (const entry of assistant?.agentActivity?.entries ?? []) {
     if (
       entry.kind !== 'tool' ||
@@ -6663,6 +6669,7 @@ function approveToolsAllowedForChat(assistantMessageId: string): void {
       entry.approval.riskLevel === 'high' ||
       entry.inputRequest ||
       !allowed.has(entry.name) ||
+      !mayAllowForChat(assistant!, entry.toolCallId) ||
       assistant?.cloudApprovalDecisions?.[entry.toolCallId]
     ) {
       continue;
@@ -7244,12 +7251,8 @@ function renderMessages(): void {
               approvalConversationId,
               approvalGeneration,
             ),
-          ...(msg.cloudApprovalActions
-            ? {}
-            : {
-                onApproveForChat: (_toolCallId: string, toolName: string) =>
-                  approveToolForChat(msg.id, toolName),
-              }),
+          mayAllowForChat: (toolCallId) => mayAllowForChat(msg, toolCallId),
+          onApproveForChat: (_toolCallId, toolName) => approveToolForChat(msg.id, toolName),
           onApprovalGuidanceChange: setApprovalGuidanceDraft,
           connectorInput: connectorInputBinding(msg),
           ...agiWorkPlanReviewOption(msg, i),
@@ -21368,7 +21371,9 @@ chrome.runtime.onMessage.addListener((msg: unknown) => {
     const asked = _ctx.messages.find((message) => message.id === chunk.id);
     if (asked) {
       const actions = { ...asked.cloudApprovalActions };
-      for (const { toolCallId, actionHash } of chunk.approvalActions) {
+      for (const { toolCallId, actionHash, ofChat } of chunk.approvalActions) {
+        if (ofChat) toolCallsOfChat.add(toolCallId);
+        else toolCallsOfChat.delete(toolCallId);
         if (actionHash) actions[toolCallId] = actionHash;
         else delete actions[toolCallId];
       }

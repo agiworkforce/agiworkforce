@@ -931,8 +931,10 @@ download?") and an explanation ("how to export the data") do not. Every download
 start one (a click, a key, a tap, a typed line break, a navigation, a reload, history, a dropdown choice, a new tab, a drag, a swipe, a tool the site registers) is the task's
 unless a page the person has open outside the task referred it, on a site that no page or frame of the task is on: that one is
 their own, and only a block applies to it. Where the task is on the site too, in a frame or a page of its own, the download counts
-as the task's, whatever address is named, because the page chooses both. The frames are read before the step and when the download
-arrives; when they cannot be read no download is the person's own, and neither is one the task's tab was seen to ask for. No
+as the task's, whatever address is named, because the page chooses both. A download whose record Chrome does not give, or
+whose origin is not known within 2.5 seconds, is asked about, and without a record it is cancelled when nobody answers. The frames are read before the step and when the download
+arrives; when they cannot be read, or AGI does not hold access to every http and https site (Chrome then leaves
+frames out without a word), no download is the person's own, and neither is one the task's tab was seen to ask for. No
 referrer, a blob address and a page that is not open any more all count as the task's. A tab that came up during the step, one
 opened from a task's tab and one the task's page opened are never outside it. Chrome names the active tab as the opener of a plain
 new tab, so a tab the person opens while they look at the task's tab counts as the task's too, and its downloads are asked about.
@@ -944,8 +946,8 @@ question, and the worker stays awake for the answer; the card then says what bec
 dismissed (the task was stopped or failed, the panel closed, another account) is no answer, and neither is YOLO, which does not
 ask: nothing is saved and a notice says so. A file with less than 1 MiB left to come (or of unknown
 size with less than that received) is cancelled, because Chrome can finish such a file by itself; a larger one stays paused. A click
-approved as a download is a yes to one file: the first that comes, when its name and its site are those of the approved address and
-it is no program the address did not name. An address that names no file is held to the site and the program check only, and one
+approved as a download is a yes to one file: the first that comes, when it is asked for at the approved address, its name and its site are those
+of that address and it is no program under a name the address does not give. An address that names no file is held to the site and the program check only, and one
 that names a script (`/download.php`) is asked about again. A program or a script is asked about
 regardless, found by the address, a query or fragment value, a content disposition, the final address, the name Chrome saved it
 under or its media type; for `download_file` the same card is shown when the file turns out to be one, and the receipt says it is

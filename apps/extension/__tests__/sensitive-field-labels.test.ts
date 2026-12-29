@@ -220,6 +220,31 @@ describe('a PIN code, which is a postal code in India', () => {
       expect(await read(`<label>${label}<input data-it name="address_1"></label>`)).toBe('private');
   });
 
+  it.each([
+    'Visa',
+    'Mastercard',
+    'Master Card',
+    'Amex',
+    'RuPay',
+    'Netbanking',
+    'Cards',
+    'Accounts',
+    'Create',
+    'Choose',
+    'Withdraw',
+    'Withdrawal',
+  ])('is private with "%s" beside the word address', async (word) => {
+    const html = `<label>${word} pincode, address on file<input data-it name="x"></label>`;
+    expect(await read(html)).toBe('private');
+  });
+
+  it.each([
+    ['Pincodes', 'private'],
+    ['Shipping pincodes', 'ordinary'],
+  ])('reads "%s" as %s', async (label, as) => {
+    expect(await read(`<label>${label}<input data-it name="x"></label>`)).toBe(as);
+  });
+
   it.each(['email_address_pincode', 'ip_address_pin_code', 'capacity_pincode'])(
     'is private when %s only looks like an address',
     async (name) => {

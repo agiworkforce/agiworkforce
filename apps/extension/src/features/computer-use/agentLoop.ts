@@ -99,6 +99,7 @@ import {
 import { PAGE_DIALOG_TOOL } from './approvalWording';
 import { authorizeUpload } from '../browser-tools/tabAuthority';
 import { BLOCKED_FRAME_MESSAGE, everyFrameAddress } from './blockedFrames';
+import { hasAllSitesPermission } from './browserControlConsent';
 import {
   reportDownloads,
   watchClickDownloads,
@@ -742,6 +743,8 @@ async function allTabs(): Promise<chrome.tabs.Tab[]> {
 
 /** The addresses in the task's tabs, frames included; null when a tab did not answer for its frames. */
 async function taskAddresses(tabs: readonly chrome.tabs.Tab[]): Promise<string[] | null> {
+  // Chrome leaves out the frames AGI may not enter without a word, so they are read only with access to all.
+  if (!(await hasAllSitesPermission())) return null;
   const all = await Promise.all(
     tabs.map(async ({ id, url }) => {
       const frames = await everyFrameAddress(id ?? -1);

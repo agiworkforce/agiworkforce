@@ -288,7 +288,8 @@ describe('the click download watch and the person’s own downloads', () => {
 });
 
 // On a console, buying seats can end on /admin/order/summary: an address does not say who buys there.
-describe('an order page under an office or documentation address', () => {
+// An address that begins with /docs is documentation and is left out of the checkout rule.
+describe('an order page under an office address, or under /docs behind a language folder', () => {
   it.each([
     'console.example.com/admin/order/summary',
     'console.example.com/en/admin/order/confirmation',
