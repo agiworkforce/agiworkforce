@@ -116,12 +116,11 @@ From reading the code. Not a test result.
 - Continuity: the current model is kept when eligible, affordable, and the task is unchanged or the cache route is preferred (auto.ts:1885-1925, routing-policies.json continuity block).
 - No route gives an 'unavailable' decision with code and reasons (auto.ts:473-489, 1838-1850).
 - Managed failover for Auto may cross models; a named model only rotates across routes of the same model (apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts:1-40).
-- Chrome and Mobile run the shared TypeScript router on the device before sending (apps/extension/src/features/cloud-bridge/managedChatRouting.ts:38-57, apps/mobile/src/features/chat/utils/cloudDispatchRouting.ts:46-101); Chrome then sends the Auto alias so the server routes again (managedChatHandler.ts:772).
+- Chrome and Mobile run the shared TypeScript router on the device before sending (apps/extension/src/features/cloud-bridge/managedChatRouting.ts:38-57, apps/mobile/src/features/chat/utils/cloudDispatchRouting.ts:46-101); both then send the Auto alias, so the server chooses the model (managedChatHandler.ts:772; apps/mobile/stores/chat/chatExecutionStore.ts `isAutoSelection`).
 - CLI Cloud sessions send the Auto alias to the gateway, which routes (agent/chat.rs:896-935); CLI own-key sessions re-resolve every turn with the Rust resolver (agent/chat.rs:660-740).
 
 **Incomplete**
 
-- On Free, Mobile sends Auto and the server chooses; on a paid plan it sends the already-chosen concrete model (apps/mobile/stores/chat/chatExecutionStore.ts:3360-3379), and the on-device call passes no credit budget, no no-training flag, no zero-retention flag, no workspace policy and no region (cloudDispatchRouting.ts:82-96). [inferred] the server then treats it as a named model, so credit-aware dropping is not applied to Mobile Auto.
 - The Rust resolver used by the CLI for launch and own-key sessions has no budget, no no-training, no zero-retention and no workspace-policy fields (crates/agiworkforce-model-registry/src/lib.rs:122-139).
 - VS Code Auto picker rows lock by plan through isAutoReachableForTier (modelConstants.ts:67-79); the actual routing for VS Code runs in the developer session host, whose source was only partly read (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:5370-5413).
 

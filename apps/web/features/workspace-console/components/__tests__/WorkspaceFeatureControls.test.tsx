@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS } from '@agiworkforce/compliance';
 import { listRetiredModels } from '@agiworkforce/model-registry';
 import {
   DEFAULT_ENTERPRISE_ADMIN_POLICY,
@@ -20,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   upsertOverride: vi.fn(),
   deleteOverride: vi.fn(),
   overrides: vi.fn(),
+  models: [] as { id: string; name: string; live: boolean }[],
 }));
 
 vi.mock('@/features/settings/hooks/use-settings-queries', () => ({
@@ -31,7 +33,7 @@ vi.mock('@/features/settings/hooks/use-settings-queries', () => ({
 }));
 
 vi.mock('../../hooks/use-model-policy', () => ({
-  useModelPolicy: () => ({ data: { catalog: { models: [], providers: [] } } }),
+  useModelPolicy: () => ({ data: { catalog: { models: mocks.models, providers: [] } } }),
 }));
 
 vi.mock('../../hooks/use-workspace-roles', () => ({
@@ -68,6 +70,7 @@ function withPolicy(
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.models = [];
   mocks.overrides.mockReturnValue({
     data: {
       overrides: [
@@ -150,6 +153,27 @@ describe('WorkspaceFeatureControls', () => {
     fireEvent.change(select, { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save features and defaults' }));
     expect(mocks.updatePolicy.mock.calls[1]![0].controls.defaultModelId).toBeNull();
+  });
+
+  it('offers no default a member must turn on by name, and says a stored one is not used', () => {
+    const live = listChatModels().filter(isModelLive);
+    mocks.models = live.map(({ id, name }) => ({ id, name, live: true }));
+    const named = live.filter((model) => AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS.has(model.provider));
+    expect(named.length).toBeGreaterThan(1);
+    const stored = named[0]!;
+    withPolicy(true, true, { ...DEFAULT_WORKSPACE_CONTROLS, defaultModelId: stored.id });
+    render(<WorkspaceFeatureControls />);
+
+    const select = screen.getByRole('combobox', { name: /Default model/ });
+    const offered = within(select)
+      .getAllByRole('option')
+      .map((option) => (option as HTMLOptionElement).value);
+    expect(offered).toHaveLength(live.length - named.length + 2);
+    expect(offered.filter((id) => named.some((model) => model.id === id))).toEqual([stored.id]);
+    expect(select).toHaveAccessibleDescription(/is not used as the default/);
+
+    fireEvent.change(select, { target: { value: '' } });
+    expect(screen.queryByText(/is not used as the default/)).toBeNull();
   });
 
   it('says so when the default model is listed but not available', () => {

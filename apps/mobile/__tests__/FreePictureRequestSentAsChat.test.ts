@@ -91,6 +91,7 @@ import {
 } from '../src/features/auth/services/cloudAccountSession';
 import { useFreeQuotaCatalogueStore } from '../src/features/model-picker/freeQuotaCatalogue';
 import { isFreeQuotaTurnModelId } from '../src/features/model-picker/service';
+import { resolveMobileCloudDispatch } from '../src/features/chat/utils/cloudDispatchRouting';
 import { resolveMobileImageGenerationRequest } from '../src/features/chat/actions/resolveMobileImageGenerationRequest';
 
 const mockStreamChat = streamChat as jest.MockedFunction<typeof streamChat>;
@@ -144,18 +145,14 @@ describe('what an Auto turn asks the server for', () => {
     return mockStreamChat.mock.calls.map(([body]) => body.model);
   }
 
-  it('says Auto on Free, for the turn and its continuation, so the server may move it past an outage', async () => {
-    const auto = requireAutoMode().id;
+  it.each(['free', 'premium'] as const)(
+    'says Auto on %s, for the turn and its continuation, so the server may move it past an outage',
+    async (tier) => {
+      const auto = requireAutoMode().id;
 
-    expect(await sentModels('free')).toEqual([auto, auto]);
-  });
-
-  it('still names the model the phone resolved on a paid plan', async () => {
-    const asked = await sentModels('premium');
-
-    expect(asked).toHaveLength(2);
-    expect(asked).not.toContain(requireAutoMode().id);
-  });
+      expect(await sentModels(tier)).toEqual([auto, auto]);
+    },
+  );
 });
 
 describe('a typed picture request on a plan without image generation', () => {
@@ -199,6 +196,46 @@ describe('a typed picture request on a plan without image generation', () => {
       'This request requires the AGI Cloud media workflow.',
     );
     expect(mockStreamChat).not.toHaveBeenCalled();
+  });
+});
+
+describe('an Auto message the phone has no route for', () => {
+  const NEEDS_TOOLS = 'Create a PDF with three illustrations';
+  const send = async (planKnown: boolean) => {
+    useTierStore.setState({
+      tier: planKnown ? 'premium' : 'free',
+      billingTier: planKnown ? 'premium' : 'free',
+      capabilityHandshakeReceived: planKnown,
+      refreshTier: jest.fn(async () => false),
+    });
+    const auto = requireAutoMode().id;
+    seedConversation(auto);
+    mockStreamChat.mockImplementation(async (_body, callbacks: StreamCallbacks) => {
+      callbacks.onDone?.();
+    });
+    const accepted = await useChatExecutionStore.getState().sendMessage(CONV_ID, NEEDS_TOOLS, auto);
+    return { accepted, auto };
+  };
+  const { refreshTier } = useTierStore.getState();
+  afterEach(() => useTierStore.setState({ refreshTier }));
+
+  it('has no route on the phone, or the next test proves nothing', () => {
+    expect(
+      resolveMobileCloudDispatch({
+        selection: requireAutoMode().id,
+        message: NEEDS_TOOLS,
+        subscriptionTier: 'premium',
+      }).status,
+    ).toBe('unavailable');
+  });
+
+  it.each([true, false])('goes to the server, which chooses (plan known: %s)', async (known) => {
+    const { accepted, auto } = await send(known);
+    expect(useChatExecutionStore.getState().error).toBeNull();
+    expect(accepted).toBe(true);
+    expect(mockStreamChat).toHaveBeenCalledTimes(1);
+    const body = mockStreamChat.mock.calls[0]![0] as { model: string };
+    expect(body.model).toBe(auto);
   });
 });
 

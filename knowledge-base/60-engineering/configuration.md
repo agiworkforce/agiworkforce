@@ -81,7 +81,7 @@ A name starting NEXT_PUBLIC_, VITE_ or EXPO_PUBLIC_ is compiled into client code
 | UPSTASH_REDIS_REST_URL/TOKEN (alias KV_REST_API_URL/TOKEN) | Shared rate-limit and session state; required in production [code] (apps/web/.env.example:199-203; scripts/env-doctor.mjs requiredGroups) |
 | AGI_KV_PROVIDER, AGI_KV_REDIS_URL, AGI_KV_BREAKER_FAILURE_THRESHOLD, AGI_KV_BREAKER_COOLDOWN_MS | Pick upstash, redis, memory or none; circuit breaker tuning [code] (apps/web/.env.example:205-215; packages/platform/key-value/src/factory.ts:19) |
 | AGI_RATE_LIMIT_REDIS_OUTAGE_POLICY | `fail-open` is forbidden in production [code] (scripts/env-doctor.mjs productionForbiddenValues; apps/web/lib/validate-env.ts:370-378) |
-| NEON_DATABASE_URL (or DATABASE_URL) | Signaling service store [code] (services/signaling-server/.env.example; scripts/env-doctor.mjs signaling) |
+| NEON_DATABASE_URL (or DATABASE_URL) | Signaling service store; outside a Fly, Railway or `AGI_DEPLOY_ENV` deployment only a loopback one opens; no role or setting is checked [code] (services/signaling-server/src/database-isolation.ts; services/signaling-server/.env.example; scripts/env-doctor.mjs signaling) |
 | AGI_DATA_REGION, AGI_DATA_REGION_<REGION>_* | Data residency; a region is provisioned only when all its pieces are set [code] (apps/web/.env.example:159-172) |
 
 ### Providers (inference)

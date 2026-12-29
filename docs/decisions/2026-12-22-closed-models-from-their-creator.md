@@ -54,6 +54,7 @@ Which service answers a managed chat model. The routes themselves are owned by
     Moonshot's Kimi, and Anthropic's Opus and Sonnet. Each answered on 2026-12-23 or 2026-12-24.
     The versions before them retire, by the newest-version rule. The way back is the previous
     deployment.
+    Note of 2026-12-29: for Kimi, "Auto included" is replaced by D-2026-12-29-02.
   - **Added for people who pick them:** Google's two larger models, its newer image model and
     ByteDance's newer video model. Nothing defaults to them, and none has answered a request from
     this account yet.

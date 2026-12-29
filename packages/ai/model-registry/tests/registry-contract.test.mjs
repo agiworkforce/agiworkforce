@@ -205,12 +205,14 @@ test('emits separated registry records and cross-language artifacts', () => {
       Object.values(registry.policies.auto.tasks).map((task) => task.preferredSlots),
     ).includes('"fast_anthropic"'),
     false,
-    'no task may prefer the fast Anthropic slot; Auto reaches it only as the Free plan fallback',
+    'no task may prefer the fast Anthropic slot; Auto reaches it only as a plan fallback',
   );
   assert.deepEqual(
     registry.policies.auto.tierFallbackSlots,
-    { free: ['fast_anthropic'] },
-    'only Free ends its Auto ladder on the fast Anthropic slot (D-2026-12-01-04, settled 2026-12-02)',
+    Object.fromEntries(
+      ['free', 'premium', 'max', 'enterprise'].map((tier) => [tier, ['fast_anthropic']]),
+    ),
+    'every managed plan ends its Auto ladder on the fast Anthropic slot (D-2026-12-01-08, D-2026-12-29-03)',
   );
   // Owner decisions of 2026-12-01: Free may pick Qwen Flash and Premium Qwen Plus
   // through slots declared pick-only, so no Auto path may name them and the

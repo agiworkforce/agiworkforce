@@ -35,6 +35,7 @@ import {
   ToolApprovalResumeErrorResponseSchema,
   type ToolApprovalResumeErrorResponse,
 } from '@agiworkforce/cloud-contracts';
+import { AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS } from '@agiworkforce/compliance';
 import { scanSecrets } from '@agiworkforce/utils/logger';
 import { classifyRetryError, readRetryAfterMs } from '@agiworkforce/utils/retry-policy';
 import { resolveAutoRoute } from '@agiworkforce/routing';
@@ -67,7 +68,12 @@ export function resolveManagedComputerUseModel(
   }
   let modelId = requestedSelection;
   if (isAutoModeModelId(requestedSelection)) {
-    if (access.modelIds.length === 0)
+    // Nobody named a model here, so a provider a person has to turn on by name is not a choice.
+    const modelIds = access.modelIds.filter((id) => {
+      const provider = getModelMetadataById(id)?.provider;
+      return provider !== undefined && !AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS.has(provider);
+    });
+    if (modelIds.length === 0)
       throw new Error('No models are available for browser actions on this account.');
     const attempt = (taskType: 'computer-use' | 'agentic', runtimeProfileId: string) =>
       resolveAutoRoute({
@@ -80,7 +86,7 @@ export function resolveManagedComputerUseModel(
         organizationPolicy: {
           allowedProviders: [],
           blockedProviders: [],
-          allowedModels: [...access.modelIds],
+          allowedModels: modelIds,
           blockedModels: [],
         },
       });
@@ -91,7 +97,7 @@ export function resolveManagedComputerUseModel(
     if (route.status !== 'selected') route = attempt('agentic', CHROME_MANAGED_RUNTIME_PROFILE);
     if (route.status === 'selected') modelId = route.modelKey;
     else {
-      const capable = access.modelIds.find((id) => {
+      const capable = modelIds.find((id) => {
         const candidate = getModelMetadataById(id);
         return (
           candidate &&

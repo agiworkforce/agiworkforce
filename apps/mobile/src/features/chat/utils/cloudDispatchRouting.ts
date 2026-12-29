@@ -1,3 +1,4 @@
+import { AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS } from '@agiworkforce/compliance';
 import {
   applyConversationContext,
   classifyTaskLocally,
@@ -8,7 +9,6 @@ import {
   type SelectedAutoRoute,
   type UnavailableAutoRoute,
 } from '@agiworkforce/routing';
-import { isAutoModeModelId, isFreeBillingPlanTier } from '@agiworkforce/types';
 import {
   canAccessCloudModelForTier,
   isCloudManagedModelId,
@@ -27,25 +27,12 @@ export interface MobileCloudDispatchRequest {
    * reply says where image generation starts. The server routes it the same way.
    */
   pictureRequestAsChat?: boolean;
+  /** Route the message as plain chat whatever it asks for, to size a turn the server will route. */
+  asPlainChat?: boolean;
 }
 
 export type MobileCloudDispatchDecision =
   (SelectedAutoRoute & { dispatch: 'chat' | 'media' }) | UnavailableAutoRoute;
-
-/**
- * The model id a chat request carries. On Free an Auto turn goes out as Auto:
- * the server reads a named model as the person's pick, and never moves a pick
- * to another provider when its own is down.
- */
-export function managedChatModel(turn: {
-  selection: string;
-  resolvedModel: string;
-  subscriptionTier: string | null | undefined;
-}): string {
-  return isAutoModeModelId(turn.selection) && isFreeBillingPlanTier(turn.subscriptionTier)
-    ? turn.selection
-    : turn.resolvedModel;
-}
 
 export function resolveMobileCloudDispatch(
   request: MobileCloudDispatchRequest,
@@ -86,6 +73,8 @@ export function resolveMobileCloudDispatch(
     classifier = { ...classifier, type: 'general' };
   }
 
+  if (request.asPlainChat) classifier = { ...classifier, type: 'general' };
+
   const route = resolveAutoRoute({
     selection: request.selection,
     taskType: classifier.type,
@@ -94,6 +83,7 @@ export function resolveMobileCloudDispatch(
     runtimeProfileId: 'mobile/cloud-chat',
     currentModelKey: request.currentModelKey,
     fallbackToAutoForCapabilityMismatch: true,
+    excludedProviders: AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS,
     ...(request.preferSlots && request.preferSlots.length > 0
       ? { preferSlots: request.preferSlots }
       : {}),

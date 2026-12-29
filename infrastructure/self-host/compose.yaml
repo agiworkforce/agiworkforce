@@ -71,6 +71,8 @@ services:
     env_file: [/etc/agi-host/relay.env]
     environment:
       NODE_ENV: production
+      # Without it the relay takes itself for a developer machine and refuses this database.
+      AGI_DEPLOY_ENV: production
       NODE_OPTIONS: --max-old-space-size=192
       # The gateway writes one address, the visitor's, so one step back is the visitor.
       TRUST_PROXY: 'true'

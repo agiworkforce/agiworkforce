@@ -1185,6 +1185,30 @@ export async function isProprietaryShareSpent(input: {
   }
 }
 
+/** When the proprietary share opens again, or null when that cannot be read. */
+export async function readProprietaryShareResetAt(input: {
+  db: DatabaseAdapter;
+  userId: string;
+  planTier: string;
+}): Promise<string | null> {
+  try {
+    const allowance = await resolveReservationAllowance(input.db, input.userId, input.planTier);
+    const cap = getPlanFlagshipWeeklyUsageCapMicrousd(allowance);
+    if (cap === null) return null;
+    const usage = await getRollingUsage(
+      input.db,
+      input.userId,
+      ROLLING_WEEKLY_WINDOW_HOURS,
+      true,
+      cap,
+    );
+    return rollingResetAt(usage.halfUsedAt, ROLLING_WEEKLY_WINDOW_HOURS);
+  } catch (error) {
+    logger.warn({ error, userId: input.userId }, 'The proprietary share reset could not be read');
+    return null;
+  }
+}
+
 /**
  * The plan catalog the caps come from. Purchased headroom is not read here: the
  * reservation functions read it under the per-user lock (0347), so concurrent

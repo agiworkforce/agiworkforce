@@ -1,3 +1,4 @@
+import { AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS } from '@agiworkforce/compliance';
 import { isAutoModeModelId } from '@agiworkforce/types';
 import type { ToolDefinition } from '../computer-use/browserToolDefinitions';
 import {
@@ -78,6 +79,7 @@ export function resolveChromeManagedChatRoute(
       currentModelKey: request.currentModelKey,
       previousTaskType: request.previousTaskType,
       admittedModelKeys: request.admittedModelKeys,
+      excludedProviders: AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS,
       fallbackToAutoForCapabilityMismatch: true,
     });
   const first = route(taskType);

@@ -242,6 +242,18 @@ and Dockerfile paths. The Railway workflow uploads the repository root and
 copies the service's Docker build configuration to the archive root. Railway
 service settings must retain the repository root as their build root.
 
+The relay opens a database on another computer only when it knows that it is a deployment: a Fly
+machine, a Railway deployment, or `AGI_DEPLOY_ENV` set to `production` or `preview`. The Compose file
+here sets it. A plain `docker run` does not, so the container stops at start and says which address it
+refused:
+
+```
+docker run --env-file <your env file> -e AGI_DEPLOY_ENV=production -p 4000:4000 signaling-server
+```
+
+The check looks only at where the database is. It reads no setting of the database and does not check
+which role the address signs in with (`src/database-isolation.ts`).
+
 ## Restart behaviour
 
 `closeAllConnections` releases each connection's bookkeeping as it closes the

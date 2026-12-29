@@ -9,7 +9,6 @@ import {
 } from '@agiworkforce/client-runtime';
 import {
   APPLIED_EFFORT_HEADER,
-  getDefaultModelFor,
   getModelMetadataById,
   getProviderOffering,
   isAutoModeModelId,
@@ -17,7 +16,10 @@ import {
   messageKindForAgentEvent,
   MOVED_FROM_MODEL_HEADER,
   MOVED_REASON_HEADER,
+  readServedModelFrame,
   REQUESTED_EFFORT_HEADER,
+  RESOLVED_MODEL_HEADER,
+  SERVED_MODEL_DELTA_KEY,
   type CloudWorkMode,
   type CloudWorkModeRequest,
   type Effort,
@@ -240,6 +242,8 @@ export interface StreamCallbacks {
   onProjectSources?: (citations: ProjectFileCitation[]) => void;
   onPastChatSources?: (citations: PastChatCitation[]) => void;
   onModelSubstitution?: (substitution: ModelSubstitution) => void;
+  /** The model answering now, as the server names it: once at the start, again if it changes. */
+  onServedModel?: (modelId: string) => void;
   onTurnNotices?: (notices: TurnNoticeHeaders) => void;
 }
 
@@ -298,6 +302,7 @@ function accountStreamCallbacks(
     onProjectSources: guard(callbacks.onProjectSources),
     onPastChatSources: guard(callbacks.onPastChatSources),
     onModelSubstitution: guard(callbacks.onModelSubstitution),
+    onServedModel: guard(callbacks.onServedModel),
     onTurnNotices: guard(callbacks.onTurnNotices),
   };
 }
@@ -371,6 +376,7 @@ function frameStreamCallbacks(callbacks: StreamCallbacks, signal?: AbortSignal):
     onProjectSources: inOrder(callbacks.onProjectSources),
     onPastChatSources: inOrder(callbacks.onPastChatSources),
     onModelSubstitution: inOrder(callbacks.onModelSubstitution),
+    onServedModel: inOrder(callbacks.onServedModel),
     onTurnNotices: inOrder(callbacks.onTurnNotices),
   };
 }
@@ -445,6 +451,8 @@ function processSseData(data: string, callbacks: StreamCallbacks): SseOutcome {
     // The function budget ended this connection, not the run: the [DONE]
     // that follows is not the end of the answer.
     if (choice?.delta?.x_run_detached) return 'detached';
+    const served = readServedModelFrame(choice?.delta?.[SERVED_MODEL_DELTA_KEY]);
+    if (served) callbacks.onServedModel?.(served.model);
     if (choice?.delta) {
       sanitizeToolEventFields(choice.delta);
       callbacks.onDelta(choice.delta);
@@ -856,6 +864,8 @@ async function attemptStream(
     if (projectSources.length > 0) callbacks.onProjectSources?.(projectSources);
     const pastChatSources = readPastChatCitationsHeader(response.headers);
     if (pastChatSources.length > 0) callbacks.onPastChatSources?.(pastChatSources);
+    const servedModel = response.headers.get(RESOLVED_MODEL_HEADER)?.trim();
+    if (servedModel) callbacks.onServedModel?.(servedModel);
     const substitution = readModelSubstitution(response.headers);
     if (substitution) callbacks.onModelSubstitution?.(substitution);
     const turnNotices = readTurnNoticeHeaders(response.headers);
@@ -992,10 +1002,9 @@ export async function streamFreeQuotaChat(
 }
 
 function resolveProviderFromModel(modelId: string | undefined): Provider {
-  // Only a Free turn goes out as Auto, and Free's own model is what answers it.
-  const metadata = getModelMetadataById(
-    isAutoModeModelId(modelId) ? getDefaultModelFor('free', 'chat') : modelId,
-  );
+  // The server chooses for Auto, and never a provider that needs its own opt-in.
+  if (isAutoModeModelId(modelId)) return 'managed_cloud';
+  const metadata = getModelMetadataById(modelId);
   if (!metadata) {
     throw new Error(`Unsupported model: ${modelId ?? 'missing model'}`);
   }

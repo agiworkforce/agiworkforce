@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS } from '@agiworkforce/compliance';
 import { listRetiredModels } from '@agiworkforce/model-registry';
 import {
   DEFAULT_WORKSPACE_CONTROLS,
@@ -52,7 +53,13 @@ describe('workspaceFeaturesForChatRequest', () => {
   });
 });
 
-const WORKSPACE_DEFAULT = listChatModels().find(isModelLive)!.id;
+const answersOnlyByName = (provider: string) => AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS.has(provider);
+const WORKSPACE_DEFAULT = listChatModels().find(
+  (model) => isModelLive(model) && !answersOnlyByName(model.provider),
+)!.id;
+const NAMED_ONLY_DEFAULTS = listChatModels()
+  .filter((model) => isModelLive(model) && answersOnlyByName(model.provider))
+  .map((model) => model.id);
 const retiredIds = listRetiredModels().map((model) => model.id);
 const RETIRED_WITH_SUCCESSOR = retiredIds.find((id) => resolveRetiredModelSuccessor(id))!;
 const RETIRED_FOR_GOOD = retiredIds.find(
@@ -145,6 +152,16 @@ describe('applyWorkspaceDefaultModel', () => {
         },
       }),
     );
+    expect(request.model).toBe('auto');
+  });
+
+  it('has a model each person turns on by name, or the next test proves nothing', () => {
+    expect(NAMED_ONLY_DEFAULTS.length).toBeGreaterThan(0);
+  });
+
+  it.each(NAMED_ONLY_DEFAULTS)('stays on Auto when the stored default is %s', async (modelId) => {
+    const request = { model: 'auto' };
+    await applyWorkspaceDefaultModel(request, controls({ defaultModelId: modelId }), noPolicy);
     expect(request.model).toBe('auto');
   });
 

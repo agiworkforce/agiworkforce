@@ -1,4 +1,3 @@
-import { getDefaultModelFor, getModelMetadataById } from '@agiworkforce/types';
 import { requireAutoMode, requireMobileCloudModel } from '../test-utils/modelFixtures';
 
 const guardedFetchMock = jest.fn();
@@ -63,7 +62,7 @@ describe('model-tier-gate 403 handling', () => {
     jest.dontMock('@/src/features/waitlist/store');
   });
 
-  it("sends Auto, asking leave for the provider of the Free plan's own model", async () => {
+  it('sends Auto, asking leave for AGI Cloud and for no single provider', async () => {
     const { streamChat } = await loadStreamingService();
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { ensureLlmGateOpen } = require('../services/llmGate') as {
@@ -82,9 +81,7 @@ describe('model-tier-gate 403 handling', () => {
       makeCallbacks(),
     );
 
-    expect(ensureLlmGateOpen).toHaveBeenCalledWith(
-      getModelMetadataById(getDefaultModelFor('free', 'chat'))!.provider,
-    );
+    expect(ensureLlmGateOpen).toHaveBeenCalledWith('managed_cloud');
     const [, init] = guardedFetchMock.mock.calls[0]!;
     expect(JSON.parse(String(init.body))).toMatchObject({ model: auto });
   });
