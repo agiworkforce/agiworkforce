@@ -148,9 +148,9 @@ facts to know before you quote either:
   that Mac, and the app opens only the signed-in account's. The feature is not released.
 - A legal hold stops deletion ([`legal-hold-and-ediscovery.md`](legal-hold-and-ediscovery.md)).
 
-`release_downloads` has no row in the matrix, because it names no account. The database has a function that
-would delete its rows after 90 days, `cleanup_old_download_records`, and nothing calls it
-(`apps/web/db/neon/0136_release_download_ip_pepper.sql` says the same). So its rows have no maximum age today.
+`release_downloads` has no row in the matrix, because it names no account. Its rows are deleted after 90 days by
+`cleanup_old_download_records`, which `/api/cron/purge-security-audit-logs` calls every night
+(`apps/web/lib/server/release-download-retention.ts`).
 
 ## Transfers to other countries
 
@@ -192,8 +192,5 @@ a year together with the vendor review, and on the day of the move to our own ma
 1. Should each activity marked "not stated" get a published basis, or be covered by an existing row?
 2. Is a data protection impact assessment needed? None is in the repository (`compliance-matrix.md`, CM-02).
 3. Who signs this record, and where is the signed copy kept?
-4. Which maximum age should `release_downloads` have? The page also says its address hash uses a fixed salt.
-   The code uses a secret key since migration 0136 (`apps/web/lib/server/ip-hash.ts`), so that sentence needs
-   a correction.
-5. The advertising trial is switched off and the page says we run no advertising. The page must change before
+4. The advertising trial is switched off and the page says we run no advertising. The page must change before
    the trial is switched on.

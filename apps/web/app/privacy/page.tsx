@@ -19,6 +19,7 @@ import {
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 import { ERASED_TABLE_COUNT } from '@/lib/legal/published-counts';
 import { PUBLISHED_RETENTION_CRON_TIMES } from '@/lib/legal/published-cron-schedules';
+import { DOWNLOAD_RECORD_RETENTION_DAYS } from '@/lib/server/release-download-retention';
 import {
   PRODUCT_ANALYTICS_RETENTION_KEY,
   settingDefinition,
@@ -530,9 +531,9 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
         <strong>Why, and how it is protected:</strong> delivering notifications you asked for,
         connecting the devices you paired, and understanding which builds are being downloaded.{' '}
         <strong>
-          Two caveats. The hash in the download record uses a fixed salt, so it is pseudonymous
-          rather than anonymous: anyone holding both the hash and a candidate address can confirm a
-          match. And the download endpoint separately writes the raw IP to application logs for
+          Two caveats. The hash in the download record is made with a secret key we hold, so it is
+          pseudonymous rather than anonymous: with that key and a candidate address, a match can be
+          confirmed. And the download endpoint separately writes the raw IP to application logs for
           abuse detection, which the hashing does not cover.
         </strong>{' '}
         Both are improvements we owe you rather than controls we are claiming.
@@ -666,7 +667,7 @@ const BASIS_LEDGER: readonly LedgerRow[] = [
         country, plus the raw IP in server logs, as section 01 says.
         <br />
         <strong>Basis:</strong> <strong>legitimate interests.</strong> Narrow. The caveats about the
-        fixed salt and the raw log entry are in section 01.
+        hash and the raw log entry are in section 01.
       </>
     ),
   },
@@ -967,6 +968,17 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
         This entry previously said the routine was run by an administrator rather than on a
         schedule; that stopped being true when the cron was added, and the policy is corrected here
         rather than left understating what happens.
+      </>
+    ),
+  },
+  {
+    label: 'Download records',
+    value: (
+      <>
+        <strong>Retention:</strong> {DOWNLOAD_RECORD_RETENTION_DAYS} days.
+        <br />
+        <strong>Enforced by:</strong> the same nightly job deletes older records. They name no
+        account, so account deletion does not reach them sooner.
       </>
     ),
   },
