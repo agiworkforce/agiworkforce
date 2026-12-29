@@ -202,6 +202,53 @@ describe('browser activity never keeps what a run typed', () => {
       expect(saved.filter((event) => event.type === 'tool-execution-end')).toEqual([
         expect.objectContaining({ toolCallId: 'run-9:1', output: null }),
         expect.objectContaining({ toolCallId: 'run-9:2', output: null }),
+        expect.objectContaining({ toolCallId: 'run-9:3', output: null }),
+      ]);
+    });
+
+    it('gives each result to its own step when a step it took over as open had already ended', () => {
+      const click = (stepNumber: number) =>
+        ({ kind: 'tool_call', stepNumber, toolName: 'click', toolArgs: { index: 1 } }) as const;
+      const translator = BrowserRunActivityTranslator.resuming('run-12', [
+        {
+          type: 'tool-execution-start',
+          toolCallId: 'run-12:1',
+          name: 'click',
+          category: 'computer-use',
+          summary: 'Clicking',
+          input: null,
+        },
+      ]);
+
+      const ends = [
+        ...translator.step(click(2)),
+        ...translator.step({
+          kind: 'tool_result',
+          stepNumber: 2,
+          toolName: 'click',
+          toolResult: 'Clicked Save',
+        }),
+        ...translator.step(click(3)),
+        ...translator.step({
+          kind: 'error',
+          stepNumber: 3,
+          toolName: 'click',
+          errorMessage: 'Nothing there',
+        }),
+      ].filter((event) => event.type === 'tool-execution-end');
+
+      expect(ends).toEqual([
+        expect.objectContaining({ toolCallId: 'run-12:1', output: null, isError: false }),
+        expect.objectContaining({
+          toolCallId: 'run-12:2',
+          output: 'Clicked Save',
+          isError: false,
+        }),
+        expect.objectContaining({
+          toolCallId: 'run-12:3',
+          output: 'Nothing there',
+          isError: true,
+        }),
       ]);
     });
 
