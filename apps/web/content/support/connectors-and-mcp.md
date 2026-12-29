@@ -4,7 +4,7 @@ title: Connectors and MCP
 path: /connectors
 category: connectors
 tags: connector, connectors, mcp, integration, github, tools, revoke, disconnect, permissions, always allow
-updated: 2026-12-26
+updated: 2026-12-29
 description: What connectors do, how to add and remove one and how tool permissions work.
 scope: public
 ---
@@ -25,7 +25,9 @@ is added there too, with its own URL.
 
 ## Tool permissions
 
-When a connector's tool runs for the first time, AGI asks for approval. Choosing
+AGI asks for approval before a connector's tool sends, posts or changes anything,
+and before any connector tool it does not know. A tool it knows only reads runs
+without asking, unless your account is set to ask before every action. Choosing
 "Always allow" saves that verdict so the same tool can run without prompting again.
 
 ## Removing a connector
@@ -35,6 +37,12 @@ permissions at the same time, so a later reconnect starts from a clean approval
 state. AGI asks the provider to revoke every account you connected through it,
 not only the one AGI treated as the default, and deletes the credentials it held
 for them.
+
+Disconnecting a Google connector also removes what it sent to your chats and
+routine runs, and this cannot be undone. It starts when you disconnect and a
+daily check removes anything left. Your messages and the answers stay, even
+where they quote a mail or a file, and so do Drive files you added to a project;
+delete the chat or the file to remove those.
 
 ## Custom MCP connections and plans
 

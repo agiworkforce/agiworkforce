@@ -10,6 +10,7 @@ import {
   expireDataExportArchive,
   sendDataExportReadyEmailJob,
 } from '@/lib/server/data-export-archive';
+import { deletePrivateObject } from '@/lib/server/object-storage';
 import { deleteProjectKnowledgeObject } from '@/lib/server/project-knowledge-object-storage';
 import { runProjectKnowledgeCleanup } from '@/lib/server/project-knowledge-cleanup';
 import {
@@ -313,9 +314,12 @@ async function eraseAccountOnSchedule(
   return { mode, ...result };
 }
 
+const CHAT_ATTACHMENTS_PREFIX = 'chat-attachments/';
+
 async function purgeUploadObject(context: JobHandlerContext): Promise<Record<string, unknown>> {
   const objectKey = readString(context.job.payload, 'objectKey');
-  await deleteProjectKnowledgeObject(objectKey);
+  if (objectKey.startsWith(CHAT_ATTACHMENTS_PREFIX)) await deletePrivateObject(objectKey);
+  else await deleteProjectKnowledgeObject(objectKey);
   return { objectKey, deleted: true };
 }
 

@@ -151,6 +151,7 @@
       "testKnowledgeLifecycle": "pnpm --filter @agiworkforce/web test:knowledge-lifecycle",
       "probeProjectContentHold": "pnpm db:hold-probe -- --target local",
       "normalizeKnowledgeKeys": "pnpm --filter @agiworkforce/web normalize:knowledge-keys",
+      "scrubPlacesContent": "pnpm --filter @agiworkforce/web scrub:places-content report",
       "testE2e": "pnpm --filter @agiworkforce/web test:e2e",
       "notices": "pnpm --filter @agiworkforce/web notices",
       "build": "pnpm --filter @agiworkforce/web build"
@@ -333,6 +334,7 @@
     "surfaces.web.testSingle": "light",
     "surfaces.web.testKnowledgeLifecycle": "heavy",
     "surfaces.web.normalizeKnowledgeKeys": "light",
+    "surfaces.web.scrubPlacesContent": "light",
     "surfaces.web.testE2e": "heavy",
     "surfaces.web.notices": "light",
     "surfaces.web.build": "heavy",

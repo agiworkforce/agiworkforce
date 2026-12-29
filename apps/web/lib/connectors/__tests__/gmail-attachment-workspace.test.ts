@@ -207,7 +207,7 @@ describe('Gmail draft attachment workspace authority', () => {
 
   it.each([
     [GMAIL_SEND_DRAFT_ACTION, { draft_id: 'fixture-draft' }, 1, 0],
-    [GMAIL_READ_ATTACHMENTS_ACTION, { message_id: 'fixture-message' }, 0, 1],
+    [GMAIL_READ_ATTACHMENTS_ACTION, { message_id: 'fixture-message' }, 1, 0],
   ])('leaves %s independent of local attachment scope', async (action, input, calls, fetches) => {
     mocks.membership.mockRejectedValue(new Error('must not run'));
     const result = await executeGmailAction(USER_ID, action, input, ORGANIZATION_ID, mocks.call);

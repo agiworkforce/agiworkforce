@@ -344,7 +344,13 @@ impl DirectoryAuthority {
         let Ok(base) = crate::config::CliConfig::config_dir() else {
             return Vec::new();
         };
-        let Ok(records) = storage(&base, false) else {
+        // The folder exists before any program starts: a Linux sandbox hides
+        // only what is there when it is launched.
+        let Ok(records) = std::fs::create_dir_all(&base)
+            .map_err(Into::into)
+            .and_then(|()| storage(&base, true))
+            .or_else(|_: anyhow::Error| storage(&base, false))
+        else {
             return Vec::new();
         };
         let Ok(entries) = confined::read_base_dir(&records.file) else {
@@ -753,6 +759,21 @@ mod tests {
         let mode = |path: &Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode(&record), 0o600);
         assert_eq!(mode(record.parent().unwrap()), 0o700);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_folder_of_the_records_is_there_once_a_folder_is_granted() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = crate::config::CliConfig::config_dir()
+            .unwrap()
+            .join(DIRECTORY);
+        let _ = std::fs::remove_dir(&folder);
+        let root = tempfile::tempdir().unwrap();
+        WorkspaceFileAuthority::new(root.path()).unwrap();
+        let made = std::fs::metadata(&folder).unwrap();
+        assert!(made.is_dir());
+        assert_eq!(made.permissions().mode() & 0o777, 0o700);
     }
 
     #[test]

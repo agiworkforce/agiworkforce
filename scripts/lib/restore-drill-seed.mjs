@@ -5,6 +5,7 @@ export const DRILL_FIXTURE_ORGANIZATION = '00000000-0000-4000-8000-0000000d5111'
 export const DRILL_FIXTURE_CONVERSATION = '00000000-0000-4000-8000-0000000d5222';
 export const DRILL_FIXTURE_CREDIT = '00000000-0000-4000-8000-0000000d5333';
 export const DRILL_FIXTURE_GRANT = '00000000-0000-4000-8000-0000000d5444';
+export const DRILL_ERASED_BEFORE_THE_DUMP = 'restore_drill_erased_user';
 
 /**
  * The seed writes rows, so it is allowed nowhere but a database on this
@@ -56,6 +57,12 @@ const SEED_STATEMENTS = [
              'https://connector.example.invalid/token')
      on conflict (id) do nothing`,
     values: [DRILL_FIXTURE_GRANT, DRILL_FIXTURE_USER],
+  },
+  {
+    text: `insert into public.erasure_tombstones (user_id, last_swept_at, erased_at)
+     values ($1, timestamptz '2026-01-01 00:00:00+00', timestamptz '2026-01-01 00:00:00+00')
+     on conflict (user_id) do nothing`,
+    values: [DRILL_ERASED_BEFORE_THE_DUMP],
   },
 ];
 

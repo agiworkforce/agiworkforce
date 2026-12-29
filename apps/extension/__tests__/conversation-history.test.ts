@@ -512,6 +512,7 @@ describe('conversation-history', () => {
           state: 'running',
         },
         cloudApprovalDecisions: { 'call-1': 'approved' },
+        cloudApprovalActions: { 'call-1': 'a'.repeat(64), 'call-2': 'not a hash' },
         cloudApprovalError: 'Approval continuation was interrupted.',
       },
     ];
@@ -523,6 +524,7 @@ describe('conversation-history', () => {
       cloudApprovalDecisions: { 'call-1': 'approved' },
       cloudApprovalError: 'Approval continuation was interrupted.',
     });
+    expect(saved?.messages[1]?.cloudApprovalActions).toEqual({ 'call-1': 'a'.repeat(64) });
     expect((await getActiveConversation())?.messages[1]).toMatchObject(saved?.messages[1] ?? {});
   });
 

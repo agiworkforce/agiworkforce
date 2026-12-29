@@ -138,6 +138,25 @@ export async function notifyAccountCompromiseContained(
   await emailSecurityNotice(db, notice, await recordNotification(db, notice));
 }
 
+/** Goes out when the alert is closed, so an owner who did not close it learns of it. */
+export async function notifyAccountCompromiseClosed(
+  db: DatabaseAdapter,
+  input: { userId: string; responseId: string; sessionsEnded: number },
+): Promise<void> {
+  const notice: SecurityNotice = {
+    userId: input.userId,
+    category: 'security',
+    severity: 'warning',
+    title: 'Account security alert closed',
+    message:
+      `Someone signed in to your account closed the alert about a possible account compromise and signed out ${input.sessionsEnded} other session${input.sessionsEnded === 1 ? '' : 's'}. ` +
+      'If that was not you, reset your password now and contact support.',
+    target: { kind: 'settings', id: 'security' },
+    dedupeKey: `account-compromise-closed:${input.responseId}`,
+  };
+  await emailSecurityNotice(db, notice, await recordNotification(db, notice));
+}
+
 export async function notifyDeviceSignInApproved(
   db: DatabaseAdapter,
   input: { userId: string; deviceRef: string },

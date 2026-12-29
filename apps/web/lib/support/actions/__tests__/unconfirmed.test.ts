@@ -22,6 +22,7 @@ vi.mock('@/lib/services/managed-usage-summary-service', () => ({
 }));
 vi.mock('@/lib/connectors/oauth-access', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule0>()),
+  connectorOAuthCacheContexts: vi.fn(async () => []),
   disconnectConnectorOAuthGrant: vi.fn(async () => ({
     disconnected: true,
     vendorRevocation: { status: 'revoked' },

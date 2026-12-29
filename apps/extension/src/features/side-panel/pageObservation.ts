@@ -1,3 +1,4 @@
+import { createDomElementReader } from '../content/elementReader';
 import type { PageTextWindowRequest } from '../content/pageTextWindow';
 import {
   readPageDocument,
@@ -88,6 +89,8 @@ export function isRetryableReadFailure(message: string): boolean {
   );
 }
 
+type DomLabelPatterns = ReturnType<typeof createDomElementReader>['labelPatterns'];
+
 /**
  * The second route for reading a page: the visible text, read by a function the browser runs in
  * the page itself, with no content script involved. It carries no form snapshot, so it answers a
@@ -100,7 +103,7 @@ export async function readTabObservationByScript(
 ): Promise<{ text: string; truncated: boolean; documentId: string }> {
   const [observed] = await chrome.scripting.executeScript({
     target: { tabId },
-    func: (limit: number) => {
+    func: (limit: number, labelPatterns: DomLabelPatterns) => {
       // The fields' current values come first, as the page's own reader gives them: the live value
       // of each ordinary field, never of a password, card, code or identity field, and never a
       // value that is itself a card number or a social security number. Without them a filled form
@@ -112,13 +115,32 @@ export async function readTabObservationByScript(
         ),
       );
       const phrases =
-        /\b(?:social security|social insurance|national insurance number|national id(?:entity)?(?: number| card)?|identity number|id number|passport|driver s licen[cs]e|drivers licen[cs]e|driving licen[cs]e|licen[cs]e number|security code|verification code|one time code|one time password|recovery code|api key|private key|account number|routing number|sort code|swift code|bic code|tax id|card holder|cardholder|card number|credit card|debit card|expiry date|expiration date|date of birth|birth date|birthday|dob|bday)\b/;
-      const holdsText = (text: string): boolean => {
-        const words = text
+        /\b(?:social security|social insurance|national insurance number|national id(?:entity)?(?: number| card)?|identity number|id number|passport|driver s licen[cs]e|drivers licen[cs]e|driving licen[cs]e|licen[cs]e number|security code|verification code|one time code|one time password|recovery code|api key|private key|account number|routing number|sort code|swift code|bic code|tax id|card holder|cardholder|card number|credit card|debit card|expiry date|expiration date|date of birth|birth date|birthday|dob|bday|secrets?|passphrase|apikey|access key|(?:access|api|auth|bearer|refresh|session) token|seed phrase|recovery phrase|mnemonic|security answer)\b/;
+      const asWritten = (text: string): string =>
+        text
           .replace(/([a-z])([A-Z])/g, '$1 $2')
+          .normalize('NFKD')
           .toLowerCase()
+          .replace(/\u0640|[\u064b-\u0652]/g, '')
+          .normalize('NFC')
+          .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ');
+      const { postalPin } = labelPatterns;
+      const holdsText = (text: string, postal: boolean, italian: boolean): boolean => {
+        const whole = asWritten(text);
+        const written = postal ? whole.replace(new RegExp(postalPin.pair, 'gu'), ' ') : whole;
+        const words = written
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/ß/g, 'ss')
+          .replace(/[đłı]/g, (letter) => (letter === 'đ' ? 'd' : letter === 'ł' ? 'l' : 'i'))
           .replace(/[^a-z0-9]+/g, ' ');
-        return phrases.test(words) || words.split(' ').some((token) => nameTokens.has(token));
+        return (
+          phrases.test(words) ||
+          labelPatterns.latin.some((source) => new RegExp(source, 'u').test(words)) ||
+          labelPatterns.script.some((source) => new RegExp(source, 'u').test(written)) ||
+          (!italian && new RegExp(labelPatterns.loneParola, 'u').test(words)) ||
+          words.split(' ').some((token) => nameTokens.has(token))
+        );
       };
       const looksProtected = (value: string): boolean => {
         const digits = value.replace(/[\s-]/g, '');
@@ -152,15 +174,28 @@ export async function readTabObservationByScript(
         const own = ['name', 'id', 'aria-label', 'placeholder', 'data-testid', 'title']
           .map((attribute) => element.getAttribute(attribute) ?? '')
           .join(' ');
-        if (holdsText(own)) return true;
-        for (const label of Array.from(element.labels ?? []).slice(0, 16))
-          if (holdsText(label.textContent ?? '')) return true;
+        const labels = Array.from(element.labels ?? [])
+          .slice(0, 16)
+          .map((label) => label.textContent ?? '');
         const referenced = (element.getAttribute('aria-labelledby') ?? '')
           .split(/\s+/)
           .slice(0, 16)
           .map((id) => (id ? (document.getElementById(id)?.textContent ?? '') : ''))
           .join(' ');
-        return holdsText(referenced) || looksProtected(element.value);
+        const all = asWritten([own, referenced, ...labels].join(' '));
+        const language = (element.closest('[lang]')?.getAttribute('lang') ?? '')
+          .toLowerCase()
+          .split('-')[0];
+        const says = (source: string): boolean => new RegExp(source, 'u').test(all);
+        const postal =
+          !says(postalPin.secret) &&
+          language !== 'nl' &&
+          (says(postalPin.place) ||
+            /\bpostal-code\b/i.test(element.getAttribute('autocomplete') ?? ''));
+        return (
+          [own, referenced, ...labels].some((text) => holdsText(text, postal, language === 'it')) ||
+          looksProtected(element.value)
+        );
       };
       const fields: Array<Record<string, unknown>> = [];
       const held: string[] = [];
@@ -210,7 +245,7 @@ export async function readTabObservationByScript(
         body;
       return { url: location.href, text: text.slice(0, limit), truncated: text.length > limit };
     },
-    args: [MAX_PAGE_TEXT_CHARACTERS],
+    args: [MAX_PAGE_TEXT_CHARACTERS, createDomElementReader().labelPatterns],
   });
   const result = observed?.result as
     { url?: unknown; text?: unknown; truncated?: unknown } | undefined;

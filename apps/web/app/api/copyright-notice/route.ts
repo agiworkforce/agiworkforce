@@ -154,6 +154,8 @@ async function alertOperators(input: {
     'NEXT STEP',
     'Nothing has been unpublished. To remove it, POST /api/admin/takedown as an',
     `admin with { "token": "${target.token}", "reason": "${copy.label} ${reference}" }.`,
+    'Once it is unpublished, send the publisher account a copy of this notice and say how to',
+    'answer it. The product does not send that message.',
   ].join('\n');
 
   const sent = await sendSupportEmail({

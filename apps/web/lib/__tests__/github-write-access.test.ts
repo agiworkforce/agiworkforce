@@ -103,7 +103,7 @@ describe('resolveRepositoryToken', () => {
     expect(resolved?.installationId).toBe(7);
     expect(mocks.mint).toHaveBeenCalledWith(7, {
       repositories: ['app'],
-      permissions: { contents: 'read', issues: 'read', pull_requests: 'read' },
+      permissions: { issues: 'read' },
     });
   });
 

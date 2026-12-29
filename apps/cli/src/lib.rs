@@ -7571,7 +7571,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                     Some(ConnectorsSubcommand::Disconnect { connector, yes }) => {
                         if !confirm_destructive(
                             &format!(
-                                "Disconnect {connector} from your account? Its saved sign-in and tool permissions are removed, and every surface loses it until you connect it again."
+                                "Disconnect {connector} from your account? Its saved sign-in and tool permissions are removed, and every surface loses it until you connect it again. What a Google connector sent to your chats is removed too and cannot be brought back."
                             ),
                             *yes,
                         ) {

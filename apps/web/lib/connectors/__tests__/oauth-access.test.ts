@@ -50,6 +50,7 @@ const mocks = vi.hoisted(() => {
     revokeDiscovered: vi.fn(),
     customClient: vi.fn(),
     record: vi.fn(),
+    removeGoogleResults: vi.fn(),
     revokeAtProvider: vi.fn(),
     getProvider: vi.fn(),
     dbQuery: vi.fn(),
@@ -97,6 +98,11 @@ vi.mock('@/lib/connectors/oauth-client', async (importOriginal) => ({
   TOKEN_REQUEST_TIMEOUT_MS: 10_000,
 }));
 
+vi.mock('@/lib/connectors/google-disconnect-results', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  removeDisconnectedGoogleResults: (...a: unknown[]) => mocks.removeGoogleResults(...a),
+}));
+
 vi.mock('@/lib/connectors/oauth-registry', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getConnectorOAuthProvider: (...a: unknown[]) => mocks.getProvider(...a),
@@ -126,6 +132,7 @@ vi.mock('@/lib/connectors/mcp-custom-connections', async (importOriginal) => ({
 import {
   connectorUnreachableMessage,
   disconnectConnectorOAuthGrant,
+  disconnectNotice,
   resolveConnectorAccessToken,
   revokeAllConnectorTokensAtProviders,
   vendorRevocationNotice,
@@ -503,6 +510,23 @@ describe('disconnectConnectorOAuthGrant', () => {
     });
     expect(mocks.revokeAtProvider).not.toHaveBeenCalled();
     expect(mocks.captureGrant).toHaveBeenCalledWith('u1', 'linear', undefined);
+  });
+
+  it('takes back what a Google connector returned once its grant is gone', async () => {
+    mocks.getProvider.mockReturnValue({ ...PROVIDER, revocationUrl: undefined });
+    mocks.listRevocable.mockResolvedValue([revocable()]);
+    mocks.removeGoogleResults.mockResolvedValueOnce('pending');
+
+    const outcome = await disconnectConnectorOAuthGrant('u1', 'gmail');
+
+    expect(mocks.removeGoogleResults).toHaveBeenCalledWith('u1', 'gmail');
+    expect(mocks.captureGrant.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.removeGoogleResults.mock.invocationCallOrder[0]!,
+    );
+    expect(outcome.googleResults).toBe('pending');
+    const notice = disconnectNotice('Gmail', outcome, 'web');
+    expect(notice).toContain('access was not revoked at');
+    expect(notice).toContain('What Gmail sent is still being removed');
   });
 
   it('revokes the captured refresh token after local removal', async () => {

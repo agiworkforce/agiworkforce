@@ -33,7 +33,20 @@ vi.mock('@/lib/server/step-up-auth', () => ({
 vi.mock('@/lib/server/step-up/second-factor', () => ({
   readSecondFactorStatus: async (...args: unknown[]) => {
     const enrolled = await mocks.hasEnrolledSecondFactor(...(args as []));
-    return { authenticator: enrolled, backupCodes: enrolled, anySecondFactor: enrolled };
+    if (enrolled === 'earlier') {
+      return {
+        authenticator: false,
+        backupCodes: false,
+        anySecondFactor: false,
+        earlierEnrollmentPending: true,
+      };
+    }
+    return {
+      authenticator: enrolled,
+      backupCodes: enrolled,
+      anySecondFactor: enrolled,
+      earlierEnrollmentPending: false,
+    };
   },
 }));
 vi.mock('@/lib/services/identity-events', () => ({
@@ -309,6 +322,16 @@ describe('/api/settings/security/compromise', () => {
       { id: 'identity' },
       expect.objectContaining({ secondFactorVerified: false }),
     );
+  });
+
+  it('demands the factor from an account whose authenticator the provider does not hold', async () => {
+    mocks.hasEnrolledSecondFactor.mockResolvedValue('earlier');
+    mocks.requireStepUp.mockRejectedValue(createError.forbidden('Confirm it is you.'));
+
+    const response = await patch();
+
+    expect(response.status).toBe(403);
+    expect(mocks.resolve).not.toHaveBeenCalled();
   });
 
   it('still demands the factor from an account that has one', async () => {

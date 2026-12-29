@@ -74,8 +74,10 @@ async function handleResolve(request: NextRequest): Promise<NextResponse> {
   const responseId = await readResponseId(request);
 
   // An account with no second factor cannot mint a grant, and demanding one
-  // would make the hold permanent for exactly those accounts.
-  const enrolled = (await readSecondFactorStatus(db, userId)).anySecondFactor;
+  // would make the hold permanent for exactly those accounts. An authenticator
+  // the provider does not hold yet still counts: its owner can answer for it.
+  const factors = await readSecondFactorStatus(db, userId);
+  const enrolled = factors.anySecondFactor || factors.earlierEnrollmentPending;
   if (enrolled) {
     await requireStepUp({
       userId,

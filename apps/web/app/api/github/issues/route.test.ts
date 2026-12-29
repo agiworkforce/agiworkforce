@@ -263,7 +263,7 @@ describe('POST /api/github/issues', () => {
     expect(response.status).toBe(200);
     expect(mockInstallationToken).toHaveBeenCalledWith(5, {
       repositories: ['widgets'],
-      permissions: { contents: 'read', issues: 'read', pull_requests: 'read' },
+      permissions: { issues: 'read' },
     });
   });
 

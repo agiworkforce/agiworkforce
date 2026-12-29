@@ -107,6 +107,50 @@ describe('DELETE /api/settings/sessions/[sessionId]', () => {
     expect(mockRevokeSessionIntent).toHaveBeenCalledWith({}, 'user-1', 'sess_current');
   });
 
+  describe('when the provider refuses to end the session', () => {
+    const active = { id: 'sess_other', userId: 'user-1', status: 'active' };
+    beforeEach(() => {
+      mockRevokeSession.mockRejectedValue(new Error('400'));
+    });
+
+    it.each([
+      ['has ended', () => mockGetSession.mockResolvedValueOnce({ ...active, status: 'ended' })],
+      [
+        'is unknown to it',
+        () =>
+          mockGetSession.mockRejectedValueOnce(
+            new IdentityRequestRejectedError('Session not found', 'resource_not_found', true),
+          ),
+      ],
+    ])('finishes the sign-out of a session that %s', async (_label, answerAgain) => {
+      mockGetSession.mockResolvedValueOnce(active);
+      answerAgain();
+
+      const response = await request('sess_other');
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({
+        message: 'Session was already inactive',
+        isCurrent: false,
+      });
+      expect(mockRevokeSessionIntent).toHaveBeenCalledWith({}, 'user-1', 'sess_other');
+    });
+
+    it.each([
+      ['is still active', () => mockGetSession.mockResolvedValueOnce(active)],
+      ['cannot be read', () => mockGetSession.mockRejectedValueOnce(new Error('timeout'))],
+    ])('says that a session that %s was not signed out', async (_label, answerAgain) => {
+      mockGetSession.mockResolvedValueOnce(active);
+      answerAgain();
+
+      const response = await request('sess_other');
+
+      expect(response.status).toBe(503);
+      expect(mockRevokeSessionIntent).not.toHaveBeenCalled();
+      expect(mockIdentityEvent).not.toHaveBeenCalled();
+    });
+  });
+
   it('says a session is gone only when the provider holds no such session', async () => {
     mockGetSession.mockRejectedValue(
       new IdentityRequestRejectedError('Session not found', 'resource_not_found', true),

@@ -47,8 +47,6 @@ import {
   CLOUD_COMPUTER_ACTION_CLASSES,
   MAX_DEVICE_STEP_IMAGE_BASE64_LENGTH,
   MAX_DEVICE_STEPS_PER_PAUSE,
-  PLACES_RESULT_NOT_SAVED_TEXT,
-  isPlacesContentTool,
 } from '@agiworkforce/cloud-contracts';
 import type { AgentEventEnvelope, AgentTaskState } from '@agiworkforce/types/protocol';
 import { z } from 'zod';
@@ -57,6 +55,11 @@ import {
   type ToolApprovalPausePoint,
 } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-action';
 import { logger } from '@/lib/logger';
+import {
+  CheckpointMessageSchema,
+  checkpointMessagesForStorage,
+  type CloudAgentCheckpointMessage,
+} from '@/lib/places/agent-run-storage';
 import { releaseManagedTurnSlotsOf } from '@/lib/managed-turn-slots';
 import { OBSERVABILITY_ATTRIBUTE } from '@/lib/observability/attributes';
 import { recordFailure } from '@/lib/observability/metrics';
@@ -260,70 +263,6 @@ interface CloudAgentEventRow extends Record<string, unknown> {
   emitted_at: string | Date;
 }
 
-const CheckpointThinkingBlockSchema = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal('thinking'),
-    thinking: z.string(),
-    signature: z.string().optional(),
-  }),
-  z.object({
-    type: z.literal('redacted_thinking'),
-    data: z.string(),
-  }),
-]);
-
-const CheckpointBlockOrderEntrySchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('thinking'), index: z.number().int().nonnegative() }),
-  z.object({
-    type: z.literal('text'),
-    start: z.number().int().nonnegative(),
-    end: z.number().int().nonnegative(),
-  }),
-  z.object({ type: z.literal('tool_use'), id: z.string().min(1).max(256) }),
-]);
-
-const CheckpointMessageSchema = z
-  .object({
-    role: z.enum(['system', 'user', 'assistant', 'tool']),
-    content: z.string(),
-    tool_calls: z.array(z.unknown()).optional(),
-    tool_call_id: z.string().optional(),
-    __canonicalThinking: z.array(CheckpointThinkingBlockSchema).optional(),
-    __canonicalBlockOrder: z.array(CheckpointBlockOrderEntrySchema).optional(),
-    __retainedToolResultReference: z.string().uuid().optional(),
-  })
-  .passthrough();
-
-/**
- * What of a run's messages a checkpoint may keep. A checkpoint is replayed to the model on resume
- * and held until the run settles, and a Places tool's result in it is the words the model read,
- * which hold names, addresses and ratings; Maps Platform terms let a store keep the place ID and
- * nothing else Places returns (WEB-PLACES-CONTENT-IN-AGENT-RUN-STORES-01). A `tool` message that
- * answers a Places tool call keeps the note in place of its text, and the model that resumes can
- * search again. The tool is found from the assistant message that made the call, the only place the
- * checkpoint records the name.
- */
-export function checkpointMessagesForStorage(raw: unknown[]): CloudAgentCheckpointMessage[] {
-  const messages = z.array(CheckpointMessageSchema).parse(raw);
-  const placesCallIds = new Set<string>();
-  for (const message of messages) {
-    if (message.role !== 'assistant') continue;
-    for (const call of message.tool_calls ?? []) {
-      if (!call || typeof call !== 'object') continue;
-      const { id, function: fn } = call as { id?: unknown; function?: { name?: unknown } };
-      if (typeof id === 'string' && typeof fn?.name === 'string' && isPlacesContentTool(fn.name)) {
-        placesCallIds.add(id);
-      }
-    }
-  }
-  if (placesCallIds.size === 0) return messages;
-  return messages.map((message) =>
-    message.role === 'tool' && message.tool_call_id && placesCallIds.has(message.tool_call_id)
-      ? { ...message, content: PLACES_RESULT_NOT_SAVED_TEXT }
-      : message,
-  );
-}
-
 const PendingToolCallSchema = z.object({
   id: z.string().min(1).max(256),
   qualifiedName: z.string().min(1).max(512),
@@ -392,7 +331,7 @@ interface CloudAgentApprovalCheckpointRow extends Record<string, unknown> {
 }
 
 export type CloudAgentApprovalCheckpointState = z.infer<typeof CheckpointStateSchema>;
-export type CloudAgentCheckpointMessage = z.infer<typeof CheckpointMessageSchema>;
+export type { CloudAgentCheckpointMessage };
 export type CloudAgentPendingToolCall = z.infer<typeof PendingToolCallSchema>;
 
 export interface CloudAgentApprovalCheckpoint {

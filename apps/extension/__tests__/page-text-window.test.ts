@@ -52,6 +52,23 @@ describe('page text windows', () => {
     );
   });
 
+  it.each<[string, (row: number) => string]>([
+    ['separators', (row) => `{"id":${row},"name":"plain-${row}","note":"some-text"},`],
+    [
+      'none, in runs of a million characters',
+      (row) => (row % 25_000 ? 'name' : ' name').repeat(10),
+    ],
+    ['a match in every run', () => `name${'aB3dE5gH7j'.repeat(150)} `],
+  ])('searches two million characters without spaces in good time: %s', (_what, row) => {
+    const text = [];
+    for (let at = 0, length = 0; length < 2_000_000; at += 1)
+      length += text[text.push(row(at)) - 1]!.length;
+    const began = performance.now();
+    const part = windowPageText(text.join(''), { find: 'name' }, 2_100);
+    expect(performance.now() - began).toBeLessThan(2_000);
+    expect(part.matchCount).toBeGreaterThan(1_000);
+  });
+
   it('finds a phrase as plain text in any case, with offsets and context', () => {
     const full = collapsePageText(ledger);
     const part = windowPageText(full, { find: 'section 2500:' });

@@ -82,8 +82,8 @@
       "reason": "cron sweep of expired temporary chats across every owner, runs with no request user"
     },
     {
-      "path": "apps/web/app/api/cron/replicate-object-backups/route.ts",
-      "reason": "scheduler-only backup replication gated by verifyCronRequest, it copies every tenant's stored objects by design and has no caller identity to scope to"
+      "path": "apps/web/lib/server/object-backup-queue.ts",
+      "reason": "platform sweep reached only from api/cron/replicate-object-backups behind verifyCronRequest: it queues every tenant's stored files for their backup copy by design and has no caller identity to scope to; it returns object keys and nothing else of the rows. A purge or an erasure that has just deleted files also removes exactly their keys from the queue"
     },
     {
       "path": "apps/web/app/api/cron/reset-credits/route.ts",
@@ -184,6 +184,10 @@
     {
       "path": "apps/web/lib/connectors/mcp-custom-connections.ts",
       "reason": "getCustomConnectorOAuthClient serves token refresh, discovery and the authorization callback, none of which carries the request connection, so it wraps the schema-owner pool in createClaimedUserScopedDb bound to the connector's owner in the personal workspace and the read runs under RLS as that user; every other statement in the module runs on the caller's scoped db"
+    },
+    {
+      "path": "apps/web/lib/connectors/google-disconnect-results.ts",
+      "reason": "removes what an ended Google connection returned, from a disconnect and from the cron-authenticated daily pass: a disconnect reaches every workspace the person used the connector in, which a connection bound to one workspace cannot, and app_rls may not update run logs or delete app views; every statement names the owner the grant row carries, rows under a legal hold are skipped, and nothing of a row is returned to the caller"
     },
     {
       "path": "apps/web/lib/connectors/mcp-background-task-recovery.ts",

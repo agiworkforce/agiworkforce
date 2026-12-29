@@ -1560,6 +1560,20 @@
       ]
     },
     {
+      "id": "unreadable-secrets-are-named-not-shown",
+      "section": "Rotating a key",
+      "kind": "prose",
+      "sentence": "Each one is named by table, column and id, never by its content, and stays as it is; the sweep goes on with the other rows and targets, and the command ends with exit code 1.",
+      "implementation": ["scripts/reencrypt.mjs"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "scripts/reencrypt.test.mjs",
+          "name": "a secret that does not open is named and left, and the rest and the later targets go on"
+        }
+      ]
+    },
+    {
       "id": "plaintext-totp-rows-are-reported-not-stamped",
       "section": "Rotating a key",
       "kind": "prose",
@@ -2286,59 +2300,40 @@
       ]
     },
     {
-      "id": "derived-connector-stores-are-not-swept",
+      "id": "columns-without-a-key-version-are-swept",
       "section": "What is encrypted, and with which key",
       "kind": "prose",
-      "sentence": "The two HKDF rows are sealed under a ring derived from the connector key per user or per workspace, and re-sealing one needs that derived ring and the row's associated data, which the sweep does not build; `runOrganizationKeyRewrap` covers a workspace only once it has brought its own key.",
-      "implementation": [
-        "apps/web/lib/server/organization-encryption-keys.ts",
-        "apps/web/lib/services/developer-webhook-service.ts",
-        "apps/web/lib/services/audit-streaming-service.ts",
-        "scripts/reencrypt.mjs"
-      ],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope · a ciphertext belongs to one tenant and one key version"
-        },
-        {
-          "kind": "test",
-          "file": "apps/web/lib/crypto/cmek.test.ts",
-          "name": "which ring an organization gets"
-        }
-      ]
-    },
-    {
-      "id": "unswept-connector-rows-need-the-retired-key",
-      "section": "Rotating a key",
-      "kind": "prose",
-      "sentence": "The rows marked \"not swept\" in the first table are still sealed under the old version, and dropping it leaves every one of them unreadable, so users would have to reconnect Slack, bank accounts, MCP clients and OAuth connectors and re-create webhook and audit destination secrets.",
-      "implementation": ["scripts/reencrypt.mjs", "apps/web/lib/crypto/envelope.ts"],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "scripts/reencrypt.test.mjs",
-          "name": "every connector secret column has a rotation sweep target or a recorded reason it has none"
-        },
-        {
-          "kind": "test",
-          "file": "apps/web/lib/crypto/envelope.test.ts",
-          "name": "key ring"
-        }
-      ]
-    },
-    {
-      "id": "connector-key-rotation-keeps-the-exposed-key",
-      "section": "Rotating a key",
-      "kind": "prose",
-      "sentence": "A rotation of this key on suspected exposure therefore does not yet take the exposed key out of service.",
+      "sentence": "The six rows marked \"every row opened\" have no `*_key_version` column.",
       "implementation": ["scripts/reencrypt.mjs"],
       "proof": [
         {
           "kind": "test",
           "file": "scripts/reencrypt.test.mjs",
-          "name": "every connector secret column has a rotation sweep target or a recorded reason it has none"
+          "name": "a table with no key-version column is swept by opening its rows"
+        },
+        {
+          "kind": "test",
+          "file": "scripts/reencrypt.test.mjs",
+          "name": "a secret under a derived tenant key moves to the active key and keeps its context"
+        }
+      ]
+    },
+    {
+      "id": "a-rotation-sweep-can-be-run-again",
+      "section": "Rotating a key",
+      "kind": "prose",
+      "sentence": "Interrupting the script is safe: a re-run picks up the rows it had not reached, from the `*_key_version` column where there is one and by opening every row where there is none.",
+      "implementation": ["scripts/reencrypt.mjs"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "scripts/reencrypt.test.mjs",
+          "name": "a table with no key-version column is swept by opening its rows"
+        },
+        {
+          "kind": "test",
+          "file": "scripts/reencrypt.test.mjs",
+          "name": "a token the product replaced while the sweep ran is left alone"
         }
       ]
     },
@@ -5341,7 +5336,7 @@
       "id": "retired-key-is-dropped-after-the-sweep",
       "section": "Rotating a key",
       "kind": "prose",
-      "sentence": "**Drop `_RETIRED`** from the deployed env once the sweep reports `scanned=0` for every target, and redeploy.",
+      "sentence": "**Drop `_RETIRED`** from the deployed env once a last dry run of `all` reports `rewritten=0`, `stamped=0` and `unreadable=0` for every target, and redeploy.",
       "implementation": ["scripts/reencrypt.mjs"],
       "why": "operator-procedure"
     },

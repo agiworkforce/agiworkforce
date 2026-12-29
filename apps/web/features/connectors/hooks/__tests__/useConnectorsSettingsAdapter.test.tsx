@@ -121,6 +121,7 @@ vi.mock('@/features/connectors/components/ConnectorScopeList', () => ({
 }));
 
 import {
+  disconnectConfirmDescription,
   useConnectorsSettingsAdapter,
   type ConnectorsSettingsAdapterResult,
 } from '../useConnectorsSettingsAdapter';
@@ -1297,6 +1298,19 @@ describe('disconnecting asks first', () => {
     await confirmation.run();
     expect(deletes()).toHaveLength(1);
     expect(String(deletes()[0]?.[0])).toBe('/api/connectors?connectorId=notion');
+  });
+
+  it('names what a Google connector sent among what the disconnect removes', () => {
+    const forGmail = disconnectConfirmDescription('Gmail', { id: 'gmail' });
+    expect(forGmail).toContain('What Gmail sent to your chats is removed too');
+    expect(forGmail).toContain('cannot be brought back');
+    expect(forGmail).toContain('Your messages and the answers stay');
+    expect(forGmail).not.toContain('Chats keep');
+    const custom = (url: string | null) =>
+      disconnectConfirmDescription('My server', { id: 'custom:1', url });
+    expect(custom('https://drivemcp.googleapis.com/mcp')).toContain('What My server sent');
+    expect(custom('https://googleapis.com.attacker.example/mcp')).toContain('Chats keep');
+    expect(custom(null)).toContain('Chats keep');
   });
 });
 

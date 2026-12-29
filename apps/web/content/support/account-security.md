@@ -4,7 +4,7 @@ title: Passkeys, two-factor and active sessions
 path: /security
 category: account
 tags: passkey, two factor, 2fa, mfa, totp, authenticator, backup codes, recovery codes, advanced account security, security key, recovery key, change password, forgot password, reset password, password reset email, cannot log in, locked out, sessions, log out all devices, revoke session, api keys
-updated: 2026-12-26
+updated: 2026-12-29
 description: How to manage passkeys, two-factor authentication, your password, active sessions and API keys.
 scope: public
 ---
@@ -112,7 +112,7 @@ minutes, so a second change right after the first does not ask again.
 - **Lost the phone with your authenticator.** Enter one of your backup codes at
   the second-factor screen. Each backup code works once.
 - **Lost the authenticator and every backup code, or the email address.** Ask
-  for account recovery at /recover. A person reads the request. We can restore
+  for account recovery at [/recover](https://agiworkforce.com/recover). A person reads the request. We can restore
   access only when we can confirm that the account is yours, and that may not be
   possible. The account owner is told a recovery was requested, and every other
   session is signed out when access is restored.

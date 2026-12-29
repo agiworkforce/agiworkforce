@@ -34,10 +34,11 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 
-import { readSecondFactorStatus, stepUpLevelFor } from '../step-up/second-factor';
+import { readSecondFactorStatus, stepUpRequirementFor } from '../step-up/second-factor';
 
 const ACCOUNT = 'product-account-7';
 const SUBJECT = 'native-subject-9';
+const CONFIRMED_AT_PROVIDER = { level: 'second_factor', earlierCode: false };
 const DB: DatabaseAdapter = {
   query: mocks.query,
   execute: vi.fn(),
@@ -90,7 +91,7 @@ describe('second factor lookup identity', () => {
   it('retains the two-argument API for existing same-ID callers', async () => {
     mocks.getUser.mockResolvedValue({ ...user(true), id: ACCOUNT });
 
-    await expect(stepUpLevelFor(DB, ACCOUNT)).resolves.toBe('second_factor');
+    await expect(stepUpRequirementFor(DB, ACCOUNT)).resolves.toEqual(CONFIRMED_AT_PROVIDER);
 
     expect(mocks.getUser).toHaveBeenCalledExactlyOnceWith(ACCOUNT);
     expect(mocks.query).toHaveBeenCalledWith(expect.stringContaining('from user_two_factor'), [
@@ -107,7 +108,9 @@ describe('second factor lookup identity', () => {
     async (_label, providerUser) => {
       mocks.getUser.mockResolvedValue(providerUser);
 
-      await expect(stepUpLevelFor(DB, ACCOUNT, SUBJECT)).rejects.toMatchObject({ statusCode: 401 });
+      await expect(stepUpRequirementFor(DB, ACCOUNT, SUBJECT)).rejects.toMatchObject({
+        statusCode: 401,
+      });
 
       expect(mocks.query).not.toHaveBeenCalled();
       expect(mocks.registerSecondFactor).not.toHaveBeenCalled();
@@ -119,7 +122,7 @@ describe('second factor lookup identity', () => {
     const failure = new Error('Identity provider unavailable');
     mocks.getUser.mockRejectedValue(failure);
 
-    await expect(stepUpLevelFor(DB, ACCOUNT, SUBJECT)).rejects.toBe(failure);
+    await expect(stepUpRequirementFor(DB, ACCOUNT, SUBJECT)).rejects.toBe(failure);
 
     expect(mocks.query).not.toHaveBeenCalled();
   });
@@ -151,7 +154,9 @@ describe('earlier authenticator enrollment registration', () => {
   });
 
   it('uses second-factor assurance after registering an earlier product-account enrollment', async () => {
-    await expect(stepUpLevelFor(DB, ACCOUNT, SUBJECT)).resolves.toBe('second_factor');
+    await expect(stepUpRequirementFor(DB, ACCOUNT, SUBJECT)).resolves.toEqual(
+      CONFIRMED_AT_PROVIDER,
+    );
 
     expect(mocks.registerSecondFactor).toHaveBeenCalledWith(SUBJECT, expect.anything());
   });
@@ -159,7 +164,9 @@ describe('earlier authenticator enrollment registration', () => {
   it('cleans up a matching old row without re-registering an already enrolled native user', async () => {
     mocks.getUser.mockResolvedValue(user(true));
 
-    await expect(stepUpLevelFor(DB, ACCOUNT, SUBJECT)).resolves.toBe('second_factor');
+    await expect(stepUpRequirementFor(DB, ACCOUNT, SUBJECT)).resolves.toEqual(
+      CONFIRMED_AT_PROVIDER,
+    );
 
     expect(mocks.registerSecondFactor).not.toHaveBeenCalled();
     expect(mocks.openSecret).not.toHaveBeenCalled();
@@ -175,7 +182,9 @@ describe('earlier authenticator enrollment registration', () => {
       new IdentityRequestRejectedError('Already enrolled', 'already_registered'),
     );
 
-    await expect(stepUpLevelFor(DB, ACCOUNT, SUBJECT)).resolves.toBe('second_factor');
+    await expect(stepUpRequirementFor(DB, ACCOUNT, SUBJECT)).resolves.toEqual(
+      CONFIRMED_AT_PROVIDER,
+    );
 
     expect(mocks.getUser.mock.calls).toEqual([[SUBJECT], [SUBJECT]]);
     expect(mocks.rememberEnrollment).toHaveBeenCalledWith(ACCOUNT, true);
@@ -191,7 +200,10 @@ describe('earlier authenticator enrollment registration', () => {
       mocks.getUser.mockResolvedValueOnce(user()).mockResolvedValueOnce(afterFailure);
       mocks.registerSecondFactor.mockRejectedValue(new Error('Registration unavailable'));
 
-      await expect(stepUpLevelFor(DB, ACCOUNT, SUBJECT)).rejects.toMatchObject({ statusCode: 503 });
+      await expect(stepUpRequirementFor(DB, ACCOUNT, SUBJECT)).resolves.toEqual({
+        level: 'first_factor',
+        earlierCode: true,
+      });
 
       expect(mocks.getUser.mock.calls).toEqual([[SUBJECT], [SUBJECT]]);
       expect(mocks.query).toHaveBeenCalledTimes(1);

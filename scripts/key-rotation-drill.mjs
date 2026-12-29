@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
-import { openEnvelope, loadKeyRing } from '../apps/web/lib/crypto/envelope.ts';
-import { REENCRYPT_TARGETS, reencryptTarget } from './reencrypt.mjs';
+import { loadKeyRing } from '../apps/web/lib/crypto/envelope.ts';
+import { REENCRYPT_TARGETS, reencryptTarget, sampleSweptRows } from './reencrypt.mjs';
 import {
   createDrillBranch,
   deleteDrillBranch,
@@ -40,31 +40,6 @@ export function parseArgs(argv) {
   return args;
 }
 
-async function sampleDecrypt({ query, target, ring, sampleSize }) {
-  const columns = [target.idColumn, ...target.secretColumns].join(', ');
-  const rows = await query(
-    `select ${columns} from ${target.table} where ${target.keyVersionColumn} = $1 order by random() limit $2`,
-    [ring.active.id, sampleSize],
-  );
-
-  let checked = 0;
-  let failed = 0;
-  for (const row of rows) {
-    for (const column of target.secretColumns) {
-      const value = row[column];
-      if (value === null || value === undefined || value === '') continue;
-      checked += 1;
-      try {
-        const opened = openEnvelope(ring, value, target.legacyLayout);
-        if (opened.keyId !== ring.active.id) failed += 1;
-      } catch {
-        failed += 1;
-      }
-    }
-  }
-  return { checked, failed };
-}
-
 export async function runRotationDrill({
   targetName,
   apiKey,
@@ -98,7 +73,7 @@ export async function runRotationDrill({
       const target = REENCRYPT_TARGETS[name];
       const ring = loadRing(target);
       const sweep = await reencryptTarget({ target, ring, client: { query }, apply: true });
-      const sample = await sampleDecrypt({ query, target, ring, sampleSize });
+      const sample = await sampleSweptRows({ target, ring, client: { query }, sampleSize });
       report.targets[name] = { ...sweep, sample };
     }
   } finally {
@@ -110,6 +85,13 @@ export async function runRotationDrill({
   return report;
 }
 
+/** A row the sweep could not open, or a sampled one that does not open afterwards, fails the drill. */
+export function rotationDrillFailed(report) {
+  return Object.values(report.targets).some(
+    (outcome) => outcome.unreadable.length > 0 || outcome.sample.failed > 0,
+  );
+}
+
 function printReport(report) {
   console.log(
     `Key rotation drill on branch ${report.branchId}${report.kept ? ' (kept)' : ' (deleted)'}`,
@@ -118,6 +100,7 @@ function printReport(report) {
     console.log(
       `  ${name}: scanned=${outcome.scanned} rewritten=${outcome.rewritten} ` +
         `stamped=${outcome.stamped} plaintext=${outcome.plaintext} ` +
+        `unreadable=${outcome.unreadable.length} ` +
         `sample=${outcome.sample.checked - outcome.sample.failed}/${outcome.sample.checked} decrypted`,
     );
   }
@@ -142,9 +125,8 @@ async function main(argv) {
 
   printReport(report);
 
-  const anyFailure = Object.values(report.targets).some((outcome) => outcome.sample.failed > 0);
-  if (anyFailure) {
-    console.error('At least one sampled row failed to decrypt under the new key.');
+  if (rotationDrillFailed(report)) {
+    console.error('At least one row did not open, before the sweep or in the sample after it.');
     process.exitCode = 1;
   }
 }

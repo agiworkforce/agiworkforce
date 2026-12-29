@@ -88,18 +88,36 @@ function databaseWith(rows: unknown[][]): DatabaseAdapter {
 async function requestWith(db: DatabaseAdapter) {
   return requestDataExportArchive({
     db,
+    serviceDb: db,
     userId: USER_ID,
     origin: 'https://agiworkforce.com',
     collect: async () => ({ account: { id: USER_ID } }),
   });
 }
 
+interface QueuedJob {
+  kind: string;
+  userId: string | null;
+  runAfter: Date;
+  payload: Record<string, unknown>;
+}
+
+function queuedJobs(): QueuedJob[] {
+  return mocks.enqueueJob.mock.calls.map((call) => (call as unknown as [unknown, QueuedJob])[1]);
+}
+
+/** Everything queued besides the job that deletes an object nothing else points at. */
+function jobsAfterCustody(): QueuedJob[] {
+  return queuedJobs().slice(1);
+}
+
 function enqueuedPayload(): Record<string, unknown> {
-  const [, input] = mocks.enqueueJob.mock.calls[0] as unknown as [
-    DatabaseAdapter,
-    { payload: Record<string, unknown> },
-  ];
-  return input.payload;
+  return jobsAfterCustody()[0]!.payload;
+}
+
+/** The answer to the custody job every write queues first. */
+function acceptCustody(): void {
+  mocks.enqueueJob.mockResolvedValueOnce({ id: 'custody-job', status: 'queued', created: true });
 }
 
 beforeEach(() => {
@@ -210,13 +228,19 @@ describe('requestDataExportArchive staging order', () => {
     mocks.putPrivateObject.mockImplementationOnce(async () => {
       order.push('put');
     });
-    mocks.enqueueJob.mockImplementationOnce(async () => {
-      order.push('enqueue');
-      return { id: 'job-1', status: 'queued', created: true };
-    });
+    mocks.enqueueJob
+      .mockImplementationOnce(async () => {
+        order.push('custody');
+        return { id: 'custody-job', status: 'queued', created: true };
+      })
+      .mockImplementationOnce(async () => {
+        order.push('enqueue');
+        return { id: 'job-1', status: 'queued', created: true };
+      });
 
     const { archive, created } = await requestDataExportArchive({
       db,
+      serviceDb: db,
       userId: USER_ID,
       origin: 'https://agiworkforce.com',
       collect: async () => {
@@ -227,8 +251,10 @@ describe('requestDataExportArchive staging order', () => {
 
     expect(order).toEqual([
       'existing',
+      'workspaces',
       'collect',
       'workspaces',
+      'custody',
       'put',
       'lock',
       'existing',
@@ -242,7 +268,13 @@ describe('requestDataExportArchive staging order', () => {
       contentType: 'application/json',
       contentLength: Buffer.byteLength(JSON.stringify(account, null, 2)),
     });
-    expect(mocks.enqueueJob).toHaveBeenCalledOnce();
+    const [custody] = queuedJobs();
+    expect(custody).toMatchObject({
+      kind: 'data-export.expire-archive',
+      userId: null,
+      payload: { keys: [`exports/${USER_ID}/${archive.id}/export.json`] },
+    });
+    expect(jobsAfterCustody()).toHaveLength(1);
     expect(enqueuedPayload()).toMatchObject({
       exportId: archive.id,
       workspaces: [null, workspaceId],
@@ -259,7 +291,16 @@ describe('requestDataExportArchive staging order', () => {
     await expect(requestWith(databaseWith([[], []]))).rejects.toBe(error);
 
     expect(mocks.putPrivateObject).toHaveBeenCalledOnce();
-    expect(mocks.enqueueJob).not.toHaveBeenCalled();
+    expect(queuedJobs().map((job) => job.kind)).toEqual(['data-export.expire-archive']);
+  });
+
+  it('writes nothing when the deletion of what it writes cannot be queued', async () => {
+    const error = new Error('queue unavailable');
+    mocks.enqueueJob.mockRejectedValueOnce(error);
+
+    await expect(requestWith(databaseWith([]))).rejects.toBe(error);
+
+    expect(mocks.putPrivateObject).not.toHaveBeenCalled();
   });
 });
 
@@ -274,13 +315,13 @@ describe('requestDataExportArchive concurrent admission', () => {
       },
       result: null,
     };
-    const db = databaseWith([[], [], [], [admitted]]);
+    const db = databaseWith([[], [], [], [], [admitted]]);
 
     const { archive, created } = await requestWith(db);
 
     expect(created).toBe(false);
     expect(archive).toMatchObject({ id: 'export-first', status: 'preparing' });
-    expect(mocks.enqueueJob).not.toHaveBeenCalled();
+    expect(jobsAfterCustody()).toEqual([]);
     expect(mocks.deletePrivateObject).toHaveBeenCalledOnce();
     expect(mocks.deletePrivateObject).toHaveBeenCalledWith(
       expect.stringMatching(new RegExp(`^exports/${USER_ID}/[^/]+/export\\.json$`)),
@@ -297,6 +338,7 @@ describe('requestDataExportArchive concurrent admission', () => {
       query,
       transaction: async (callback: (tx: unknown) => Promise<unknown>) => callback(db),
     } as unknown as DatabaseAdapter;
+    acceptCustody();
     mocks.enqueueJob.mockImplementationOnce(async () => {
       statements.push('enqueue');
       return { id: 'job-1', status: 'queued', created: true };
@@ -406,6 +448,36 @@ describe('completed archive timestamp validation', () => {
     });
   });
 
+  const workspace = '00000000-0000-4000-8000-000000000001';
+  const other = '00000000-0000-4000-8000-000000000002';
+  const madeIn = (...workspaces: string[]) => {
+    const row = completedJob();
+    return { ...row, payload: { ...row.payload, workspaces: [null, ...workspaces] } };
+  };
+
+  it('withholds an archive once one of its workspaces is closed to the owner', async () => {
+    const row = madeIn(workspace, other);
+    const left = [{ organization_id: other }];
+    const db = databaseWith([[row], left, [row], left]);
+
+    await expect(readDataExportArchive(db, USER_ID, exportId)).resolves.toMatchObject({
+      status: 'expired',
+      volumes: [],
+    });
+    await expect(resolveDataExportDownload(db, USER_ID, exportId, 1)).rejects.toMatchObject({
+      statusCode: 404,
+    });
+  });
+
+  it('keeps an archive whose workspaces are all still open to the owner', async () => {
+    const row = madeIn(workspace);
+    const db = databaseWith([[row], [{ organization_id: other }, { organization_id: workspace }]]);
+
+    await expect(resolveDataExportDownload(db, USER_ID, exportId, 1)).resolves.toMatchObject({
+      key,
+    });
+  });
+
   it.each([
     { status: 'queued', done: true, expected: 'preparing' },
     { status: 'running', done: true, expected: 'preparing' },
@@ -475,6 +547,7 @@ describe('final volume expiry', () => {
   });
 
   it('publishes the deadline of the expiry job a prior attempt already queued', async () => {
+    acceptCustody();
     mocks.enqueueJob.mockResolvedValueOnce({ id: 'expiry-job', status: 'queued', created: false });
 
     const result = await buildDataExportArchiveVolume(finalVolumeContext());
@@ -485,6 +558,7 @@ describe('final volume expiry', () => {
   });
 
   it('reads the queued deadline only from the expiry job of this account', async () => {
+    acceptCustody();
     mocks.enqueueJob.mockResolvedValueOnce({ id: 'expiry-job', status: 'queued', created: false });
     const context = finalVolumeContext();
     const query = (context.db as unknown as { query: ReturnType<typeof vi.fn> }).query;
@@ -503,16 +577,18 @@ describe('final volume expiry', () => {
   });
 
   it('computes the deadline from now when it queues the expiry job itself', async () => {
+    acceptCustody();
     mocks.enqueueJob.mockResolvedValueOnce({ id: 'expiry-job', status: 'queued', created: true });
     const before = Date.now();
 
     const result = await buildDataExportArchiveVolume(finalVolumeContext());
 
-    const [, expiryInput] = mocks.enqueueJob.mock.calls[0] as unknown as [
-      unknown,
-      { runAfter: Date },
-    ];
-    expect(result['expiresAt']).toBe(expiryInput.runAfter.toISOString());
+    const [custody, expiry] = queuedJobs();
+    expect(result['expiresAt']).toBe(expiry!.runAfter.toISOString());
+    expect(custody!.payload['keys']).toEqual([
+      `exports/${USER_ID}/${exportId}/agi-export-part-1.zip`,
+    ]);
+    expect(custody!.runAfter.getTime()).toBeGreaterThan(expiry!.runAfter.getTime());
     expect(Date.parse(String(result['readyAt']))).toBeGreaterThanOrEqual(before);
   });
 });
@@ -586,13 +662,8 @@ describe('resumed export volume with unavailable files', () => {
     const result = await buildDataExportArchiveVolume(resumedVolumeContext());
 
     expect(result).toEqual({ exportId: 'export-resumed', volume: 2, done: false });
-    expect(mocks.enqueueJob).toHaveBeenCalledOnce();
-    const [, next] = mocks.enqueueJob.mock.calls[0] as unknown as [
-      unknown,
-      { payload: { volume: number; cursor: { afterId: string } } },
-    ];
-    expect(next.payload.volume).toBe(3);
-    expect(next.payload.cursor.afterId).toBe(rows[0]?.id);
+    expect(jobsAfterCustody()).toHaveLength(1);
+    expect(enqueuedPayload()).toMatchObject({ volume: 3, cursor: { afterId: rows[0]?.id } });
     const uploaded = multipartStore.uploadPart.mock.calls.flatMap(([input]) =>
       (input as { body: Buffer }).body.toString('latin1'),
     );

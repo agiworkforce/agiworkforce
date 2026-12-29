@@ -28,6 +28,7 @@ import { userAuthoredGoalText } from '../src/features/computer-use/chatBrowserTo
 import { asksInAutoMode } from '../src/features/computer-use/crucialActions';
 import { describeComputerUseAction } from '../src/features/computer-use/describeAction';
 import { APPROVAL_TIMEOUT_MS } from '../src/features/computer-use/agentLoop';
+import type { DownloadReply } from '../src/features/computer-use/clickDownloadWatch';
 import { normalizeApprovedSiteOrigin } from '../src/features/options/site-allowlist';
 import { isTrustedExtensionPageSender } from '../src/background/policy';
 import {
@@ -65,6 +66,8 @@ type OnBeforeAction = (
 function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal = '') {
   let permissionMode = initialMode;
   let runCurrent = true;
+  const released = vi.fn();
+  const openDownloadQuestions = new Set<{ endUnanswered: () => void }>();
   let selectorSignatures: string[] = [];
   const pendingComputerUseApprovals = new Map<
     string,
@@ -118,6 +121,10 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal =
     parseBrowserUploadedFilesMetadata,
     sameBrowserUploadBinding,
     isTrustedExtensionPageSender,
+    sendComputerUseLifecycle: (message: unknown) => sent.push(message as (typeof sent)[number]),
+    openDownloadQuestions,
+    beginScheduledTaskHeartbeat: () => released,
+    callerTask: undefined,
     broadcastComputerUseForCurrentRun: (_lease: unknown, message: unknown) =>
       sent.push(message as (typeof sent)[number]),
     describeComputerUseAction,
@@ -132,9 +139,11 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal =
   const snippet = [...declarations.values()]
     .map((node) => `const ${node.getText(program)};`)
     .join('\n');
-  const compiled = ts.transpileModule(`${snippet}\nreturn { onBeforeAction, askAboutDownload };`, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-  });
+  const compiled = ts.transpileModule(
+    `let completed = false;\n${snippet}
+     return { onBeforeAction, askAboutDownload, complete: () => { completed = true; } };`,
+    { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
+  );
   // llm-guardrail-allow: executes repository-owned browser code inside this isolated test fixture.
   const built = new Function(...Object.keys(dependencies), compiled.outputText)(
     ...Object.values(dependencies),
@@ -143,9 +152,16 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal =
     askAboutDownload: (
       question: { name: string; host: string; code: boolean },
       signal?: AbortSignal,
-    ) => Promise<'allow' | 'decline' | 'unanswered'>;
+    ) => Promise<DownloadReply>;
+    complete: () => void;
   };
-  const { onBeforeAction, askAboutDownload } = built;
+  const { onBeforeAction } = built;
+  const askAboutDownload = async (
+    ...asked: Parameters<typeof built.askAboutDownload>
+  ): Promise<string> => {
+    const reply = await built.askAboutDownload(...asked);
+    return typeof reply === 'string' ? reply : reply.answer;
+  };
 
   const decide = (toolName: string, args: Record<string, unknown>, targetSignature?: string) =>
     onBeforeAction(
@@ -184,6 +200,13 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal =
     setMode,
     endRun,
     askAboutDownload,
+    askForReply: built.askAboutDownload,
+    completeRun: () => {
+      runCurrent = false;
+      built.complete();
+    },
+    released,
+    openDownloadQuestions,
     pending: pendingComputerUseApprovals,
   };
 }
@@ -379,7 +402,49 @@ describe('production browser approval of a download a page started', () => {
     await expect(answer).resolves.toBe('unanswered');
   });
 
-  it('leaves the download paused, with no card, when the task has already ended', async () => {
+  it('stays open when the task completes, keeps the worker awake, and still takes the yes', async () => {
+    const test = harness('auto');
+    const reply = test.askForReply(QUESTION);
+    await vi.waitFor(() => expect(test.sent).toHaveLength(1));
+    test.completeRun();
+    await Promise.resolve();
+    expect(test.pending.size).toBe(1);
+    expect(test.released).not.toHaveBeenCalled();
+    test.answer(true);
+    const answered = await reply;
+    expect(test.released).toHaveBeenCalledOnce();
+    expect(answered).toMatchObject({ answer: 'allow' });
+    if (typeof answered === 'string') throw new Error('nobody hears what became of the file');
+    answered.tell('saved');
+    expect(test.sent[1]).toMatchObject({
+      type: 'AGI_CU_DOWNLOAD_OUTCOME',
+      requestId: test.sent[0]!.requestId,
+      runId: 'run-a',
+      outcome: 'saved',
+    });
+  });
+
+  it('asks about another file after the task completed', async () => {
+    const test = harness('auto');
+    test.completeRun();
+    const answer = test.askAboutDownload(QUESTION);
+    await vi.waitFor(() => expect(test.sent).toHaveLength(1));
+    test.answer(false, false, true);
+    await expect(answer).resolves.toBe('decline');
+  });
+
+  it('ends unanswered when the worker takes the question back', async () => {
+    const test = harness('auto');
+    const answer = test.askAboutDownload(QUESTION);
+    await vi.waitFor(() => expect(test.openDownloadQuestions.size).toBe(1));
+    test.completeRun();
+    for (const question of [...test.openDownloadQuestions]) question.endUnanswered();
+    await expect(answer).resolves.toBe('unanswered');
+    expect(test.openDownloadQuestions.size).toBe(0);
+    expect(test.released).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the download paused, with no card, when the task was stopped', async () => {
     const test = harness('auto');
     test.endRun();
     await expect(test.askAboutDownload(QUESTION)).resolves.toBe('unanswered');
@@ -423,7 +488,7 @@ describe('production browser approval of a download a page started', () => {
     expect(test.pending.size).toBe(0);
   });
 
-  it('is not asked in YOLO, which does not ask: the download stays paused', async () => {
+  it('is not asked in YOLO, which does not ask: that is no answer, never a yes', async () => {
     const test = harness('yolo');
     await expect(test.askAboutDownload(QUESTION)).resolves.toBe('unanswered');
     expect(test.sent).toHaveLength(0);

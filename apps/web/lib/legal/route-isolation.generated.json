@@ -1,6 +1,7 @@
 {
-  "rlsScoped": 300,
-  "ownerConnection": 202,
-  "noDatabase": 198,
-  "databaseBacked": 502
+  "callerBound": 471,
+  "callerBoundAndOwner": 471,
+  "ownerOnly": 224,
+  "noDatabase": 5,
+  "databaseBacked": 695
 }

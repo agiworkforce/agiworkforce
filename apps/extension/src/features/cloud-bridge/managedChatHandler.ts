@@ -36,6 +36,7 @@ import {
   type ManagedCloudChatAttachment,
 } from '@agiworkforce/cloud-contracts';
 import {
+  type ApprovalAction,
   AccountUnavailableError,
   createMultimodalUserContent,
   getAuthToken,
@@ -199,6 +200,7 @@ export interface ChromeManagedChatDependencies {
     chunk: Extract<FreeTrialChunk, { type: 'code-execution' }>,
   ) => void | Promise<void>;
   onAgentEvent?: (chunk: Extract<FreeTrialChunk, { type: 'agent-event' }>) => void | Promise<void>;
+  onApprovalActions?: (actions: ApprovalAction[]) => void | Promise<void>;
   onGeneratedFiles?: (
     chunk: Extract<FreeTrialChunk, { type: 'generated-files' }>,
   ) => void | Promise<void>;
@@ -256,6 +258,7 @@ export interface ChromeManagedApprovalDependencies {
     chunk: Extract<FreeTrialChunk, { type: 'code-execution' }>,
   ) => void | Promise<void>;
   onAgentEvent?: (chunk: Extract<FreeTrialChunk, { type: 'agent-event' }>) => void | Promise<void>;
+  onApprovalActions?: (actions: ApprovalAction[]) => void | Promise<void>;
   onGeneratedFiles?: (
     chunk: Extract<FreeTrialChunk, { type: 'generated-files' }>,
   ) => void | Promise<void>;
@@ -982,6 +985,10 @@ export async function executeChromeManagedChat(
           await dependencies.onAgentEvent?.(chunk);
           continue;
         }
+        if (chunk.type === 'approval-actions') {
+          await dependencies.onApprovalActions?.(chunk.actions);
+          continue;
+        }
         if (chunk.type === 'generated-files') {
           await dependencies.onGeneratedFiles?.(chunk);
           continue;
@@ -1295,6 +1302,10 @@ async function relayManagedResume(
       await dependencies.onAgentEvent?.(chunk);
       continue;
     }
+    if (chunk.type === 'approval-actions') {
+      await dependencies.onApprovalActions?.(chunk.actions);
+      continue;
+    }
     if (chunk.type === 'generated-files') {
       await dependencies.onGeneratedFiles?.(chunk);
       continue;
@@ -1479,6 +1490,7 @@ export function createChromeManagedChatDependencies(
     | 'onRouting'
     | 'onCodeExecution'
     | 'onAgentEvent'
+    | 'onApprovalActions'
     | 'onGeneratedFiles'
     | 'onInteractiveCard'
     | 'onSources'
@@ -1498,6 +1510,7 @@ export function createChromeManagedApprovalDependencies(
     ChromeManagedApprovalDependencies,
     | 'onCodeExecution'
     | 'onAgentEvent'
+    | 'onApprovalActions'
     | 'onGeneratedFiles'
     | 'onInteractiveCard'
     | 'onSources'

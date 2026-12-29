@@ -21,6 +21,7 @@ import {
   isLoopbackConnection,
   seedDrillFixtures,
 } from './lib/restore-drill-seed.mjs';
+import { assertErasureReplay } from './lib/restore-drill-erasure.mjs';
 import {
   buildPgDumpInvocation,
   buildPgRestoreInvocation,
@@ -89,6 +90,7 @@ export async function runLogicalRestoreDrill(options) {
     seed = false,
     maxSeconds = DEFAULT_MAX_SECONDS,
     clock = () => performance.now(),
+    replayErasures,
   } = options;
 
   if (!sourceUrl) throw new Error(`${SOURCE_URL_ENV} is not set`);
@@ -185,6 +187,16 @@ export async function runLogicalRestoreDrill(options) {
 
       report.pass =
         missing.length === 0 && countResult.pass && report.ledger.match && fingerprintResult.pass;
+
+      // Last, because it writes to the restored copy the checks above compare.
+      if (report.seeded) {
+        report.erasureReplay = await assertErasureReplay({
+          query: scratchQuery,
+          scratchUrl: targetScratchUrl,
+          replay: replayErasures,
+        });
+        report.pass = report.pass && report.erasureReplay.pass;
+      }
     } finally {
       if (scratchClient) await scratchClient.end();
       if (sourceClient) await sourceClient.end();
@@ -230,6 +242,13 @@ function printReport(report) {
   }
   for (const [table, result] of Object.entries(report.fingerprints ?? {})) {
     console.log(`  ${table} contents: ${result.match ? 'identical' : 'DIFFERENT'}`);
+  }
+  if (report.erasureReplay) {
+    for (const [check, held] of Object.entries(report.erasureReplay.checks)) {
+      console.log(`  erasure replay, ${check}: ${held ? 'yes' : 'NO'}`);
+    }
+  } else {
+    console.log('  erasure replay: not checked, no fixture rows were seeded');
   }
 }
 

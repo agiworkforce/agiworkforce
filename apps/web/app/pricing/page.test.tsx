@@ -1656,7 +1656,8 @@ describe('PricingPage', () => {
     expect(comparisonRow(CAPABILITY.skills).label).not.toMatch(/connector/i);
     expect(comparisonRow(CAPABILITY.skills).note).toBe('');
     expect(comparisonRow(CAPABILITY.connectors).note).toBe(connectorNote);
-    expect(comparisonRow('compareRowCustomMcp').note).toBe(connectorNote);
+    // Its cells say "Coming soon", so it must not repeat that some apps connect today.
+    expect(comparisonRow('compareRowCustomMcp').note).toBe('');
   });
 
   it('keeps unreleased connectors, MCP servers and CLI access out of the plan cards', async () => {

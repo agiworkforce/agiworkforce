@@ -512,6 +512,44 @@ describe('security review fixes', () => {
   });
 });
 
+describe('a key where the text of a frame is cut', () => {
+  const KEY = `ghp_${'a1B2c3D4e5F6'.repeat(3)}`;
+  const words = 'plain words '.repeat(4_000);
+
+  /** The frame with this body, whose words jsdom gives as the browser would. */
+  const readFrame = async (body: string): Promise<string> => {
+    loadPages(body);
+    const win = framed.window as unknown as Window & typeof globalThis;
+    Object.defineProperty(win.HTMLElement.prototype, 'innerText', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.textContent ?? '';
+      },
+    });
+    win.Element.prototype.checkVisibility = () => true;
+    return readPage();
+  };
+
+  it.each<[string, (cut: number) => string, boolean?]>([
+    ['its page text', (cut) => `<p>${words.slice(0, cut - 10)}${KEY} end</p>`, true],
+    ['all frames together', (cut) => `<p>${words.slice(0, cut - 10)}${KEY} end</p>`],
+    ['a status line', () => `<output>${words.slice(0, 149)}${KEY}</output>`],
+    [
+      'the name of a status line',
+      () => `<output aria-label="${words.slice(0, 50)}${KEY}">Ready</output>`,
+    ],
+  ])('leaves no part of it in %s', async (_where, body, twoFrames = false) => {
+    withInner = twoFrames;
+    // Where the frame's text is cut depends on what is listed before it, so the cut is found first.
+    const shown = (await readFrame(`<p>${words}</p>`)).split('Frame from ')[1]!;
+    const cut = /plain[^\u2026\n]*/u.exec(shown)?.[0].length ?? 0;
+    expect(cut).toBeGreaterThan(1_000);
+    const read = await readFrame(body(cut));
+    expect(read).toContain('\u2026');
+    expect(sanitizePageText(read)).not.toContain('ghp_');
+  });
+});
+
 describe('security review fixes, reading', () => {
   it('does not take a frame\u2019s host name for instruction-like text (5)', async () => {
     frameUrl = 'https://exfiltrate.example/form';

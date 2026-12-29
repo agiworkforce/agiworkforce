@@ -766,6 +766,7 @@ describe('side-panel chat state', () => {
           state: 'running',
         },
         cloudApprovalDecisions: { 'tool-1': 'approved' },
+        cloudApprovalActions: { 'tool-1': 'a'.repeat(64) },
         cloudApprovalError: 'Continuation interrupted.',
         managedQuickMode: true,
       },
@@ -777,6 +778,7 @@ describe('side-panel chat state', () => {
       agentActivity: { lastSequence: 2, status: 'running' },
       cloudAgentRun: { runId, lastSequence: 2 },
       cloudApprovalDecisions: { 'tool-1': 'approved' },
+      cloudApprovalActions: { 'tool-1': 'a'.repeat(64) },
       cloudApprovalError: 'Continuation interrupted.',
       managedQuickMode: true,
     });

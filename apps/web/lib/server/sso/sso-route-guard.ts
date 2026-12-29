@@ -31,11 +31,12 @@ export interface SSOPrincipal {
 }
 
 /**
- * Enterprise single sign-on is Coming soon (decision D-2026-12-01-12): until the
- * release state in @agiworkforce/types is turned on, no SSO admin route may read
- * or change a connection, whatever the caller's plan or role.
+ * Enterprise single sign-on is Coming soon (decision D-2026-12-01-12): until the release state in
+ * @agiworkforce/types is turned on, no connection may be active, whatever the caller's plan or
+ * role. An inactive one may exist, because it carries the verified domain that directory
+ * provisioning needs.
  */
-export function ssoComingSoonRefusal(): Response | null {
+export function ssoActivationRefusal(): Response | null {
   if (enterpriseSsoReleased()) return null;
   return NextResponse.json(
     { error: ENTERPRISE_SSO_COMING_SOON_MESSAGE, code: ENTERPRISE_SSO_COMING_SOON_CODE },
@@ -47,9 +48,6 @@ async function identifySSOCaller(
   request: NextRequest,
   endpoint: string,
 ): Promise<{ userId: string; response: null } | { userId: null; response: Response }> {
-  const comingSoon = ssoComingSoonRefusal();
-  if (comingSoon) return { userId: null, response: comingSoon };
-
   try {
     const { userId } = await getClerkAuthUser(request);
     return { userId, response: null };

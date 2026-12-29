@@ -244,6 +244,11 @@ export async function deleteBackupObject(
 
 const REPLICA_TABLE = 'object_backup_replicas';
 
+/** A copy is compared with the main bucket about once a day, however often the cron runs. */
+const RECHECK_AFTER_MS = 20 * 60 * 60 * 1000;
+
+const RECONCILE_CONCURRENCY = 10;
+
 export interface BackupReplicaSummary {
   tracked: number;
   newestReplicatedAt: string | null;
@@ -267,15 +272,43 @@ export async function recordBackupReplica(
   );
 }
 
-export async function replicasDueForReconciliation(limit: number): Promise<string[]> {
-  const rows = await getNeonDb().query<{ object_key: string }>(
-    `select object_key
+interface TrackedReplica {
+  object_key: string;
+  /** As text: a JavaScript date drops the microseconds the next page starts from. */
+  verified_at: string;
+}
+
+async function replicasDueForReconciliation(
+  limit: number,
+  verifiedBefore: string,
+  after: TrackedReplica | null,
+): Promise<TrackedReplica[]> {
+  return getNeonDb().query<TrackedReplica>(
+    `select object_key, verified_at::text as verified_at
        from public.${REPLICA_TABLE}
-      order by verified_at asc
+      where verified_at < $2::timestamptz
+        and ($3::timestamptz is null or (verified_at, object_key) > ($3::timestamptz, $4::text))
+      order by verified_at, object_key
       limit $1`,
-    [limit],
+    [limit, verifiedBefore, after?.verified_at ?? null, after?.object_key ?? null],
   );
-  return rows.map((row) => row.object_key);
+}
+
+/**
+ * Puts copies that could not be deleted at the head of the next sweep. A copy whose own record was
+ * never written gets one here, because nothing else would know that it exists.
+ */
+export async function queueBackupDeletions(
+  keys: ReadonlyArray<string>,
+  backupBucket: string,
+): Promise<void> {
+  if (keys.length === 0) return;
+  await getNeonDb().execute(
+    `insert into public.${REPLICA_TABLE} (object_key, backup_bucket, bytes, verified_at)
+     select distinct unnest($1::text[]), $2, 0, 'epoch'::timestamptz
+     on conflict (object_key) do update set verified_at = excluded.verified_at`,
+    [keys, backupBucket],
+  );
 }
 
 /**
@@ -378,34 +411,24 @@ export interface BackupReconciliation {
   failed: number;
 }
 
-/**
- * The backup is a copy of what exists, so a deletion the primary has already
- * made has to reach it or an erased object survives in the second bucket. The
- * sweep asks the primary about each tracked key rather than trusting a delete
- * notification that no path guarantees. An object that is gone while the product
- * still lists its file was lost, not deleted, and its copy is what a repair needs.
- */
-export async function reconcileBackupDeletions(
-  limit: number,
-  options: { source?: ObjectStore; target?: BackupTarget | null; sourceBucket?: string } = {},
-): Promise<BackupReconciliation> {
-  const result: BackupReconciliation = {
-    checked: 0,
-    deleted: 0,
-    retained: 0,
-    missingPrimary: 0,
-    failed: 0,
-  };
-  const target = options.target === undefined ? resolveObjectBackupTarget() : options.target;
-  if (!target) return result;
+async function inParallel<T>(items: readonly T[], each: (item: T) => Promise<void>): Promise<void> {
+  for (let start = 0; start < items.length; start += RECONCILE_CONCURRENCY) {
+    await Promise.all(items.slice(start, start + RECONCILE_CONCURRENCY).map(each));
+  }
+}
 
-  const source = options.source ?? getObjectStore();
-  const { privateBucket, publicBucket } = objectStorageConfig();
-  const sourceBucket = options.sourceBucket ?? privateBucket;
-  if (!sourceBucket) return result;
+interface ReconciliationStores {
+  source: ObjectStore;
+  sourceBucket: string;
+  publicBucket: string | undefined;
+  target: BackupTarget;
+}
 
-  const keys = await replicasDueForReconciliation(limit);
-  result.checked = keys.length;
+async function reconcilePage(
+  keys: readonly string[],
+  { source, sourceBucket, publicBucket, target }: ReconciliationStores,
+  result: BackupReconciliation,
+): Promise<void> {
   const attempt = async (key: string, check: () => Promise<void>): Promise<void> => {
     try {
       await check();
@@ -419,21 +442,21 @@ export async function reconcileBackupDeletions(
   };
 
   const gone: string[] = [];
-  for (const key of keys) {
-    await attempt(key, async () => {
+  await inParallel(keys, (key) =>
+    attempt(key, async () => {
       if (!(await source.head(sourceBucket, key))) {
         gone.push(key);
         return;
       }
       await markReplicaVerified(key);
       result.retained += 1;
-    });
-  }
+    }),
+  );
 
   const listed = await keysStillListed(gone);
   const orphaned: string[] = [];
-  for (const key of gone) {
-    await attempt(key, async () => {
+  await inParallel(gone, (key) =>
+    attempt(key, async () => {
       if (!listed.has(key)) {
         await deleteBackupObject(key, { target });
         orphaned.push(key);
@@ -450,10 +473,65 @@ export async function reconcileBackupDeletions(
         { key },
         'A stored file is gone from the main bucket while the product still lists it; its backup copy is kept. After a database restore its owner may have deleted it, so check that before copying it back',
       );
-    });
-  }
+    }),
+  );
 
   await forgetBackupReplicas(orphaned);
-  result.deleted = orphaned.length;
+  result.deleted += orphaned.length;
+}
+
+/**
+ * The backup is a copy of what exists. A purge deletes the copy with the file; this sweep is the
+ * net under it, for a copy that could not be deleted then or was written a moment after. It asks
+ * the primary about each tracked key, page after page until `until`, and always finishes one page.
+ * An object that is gone while the product still lists its file was lost, not deleted, and its
+ * copy is what a repair needs.
+ */
+export async function reconcileBackupDeletions(
+  pageSize: number,
+  options: {
+    source?: ObjectStore;
+    target?: BackupTarget | null;
+    sourceBucket?: string;
+    /** Epoch milliseconds after which no further page is started. */
+    until?: number;
+  } = {},
+): Promise<BackupReconciliation> {
+  const result: BackupReconciliation = {
+    checked: 0,
+    deleted: 0,
+    retained: 0,
+    missingPrimary: 0,
+    failed: 0,
+  };
+  const target = options.target === undefined ? resolveObjectBackupTarget() : options.target;
+  if (!target) return result;
+
+  const { privateBucket, publicBucket } = objectStorageConfig();
+  const sourceBucket = options.sourceBucket ?? privateBucket;
+  if (!sourceBucket) return result;
+  const stores = {
+    source: options.source ?? getObjectStore(),
+    sourceBucket,
+    publicBucket,
+    target,
+  };
+
+  const verifiedBefore = new Date(Date.now() - RECHECK_AFTER_MS).toISOString();
+  let after: TrackedReplica | null = null;
+  do {
+    const page = await replicasDueForReconciliation(pageSize, verifiedBefore, after);
+    const failedBefore = result.failed;
+    result.checked += page.length;
+    await reconcilePage(
+      page.map((replica) => replica.object_key),
+      stores,
+      result,
+    );
+    if (page.length < pageSize) break;
+    // Nothing answered: the store is down, and every further key would only wait for its timeout.
+    if (result.failed - failedBefore === page.length) break;
+    after = page[page.length - 1] ?? null;
+  } while (Date.now() < (options.until ?? 0));
   return result;
 }

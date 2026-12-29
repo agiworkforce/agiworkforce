@@ -218,6 +218,7 @@ export function docsLlmsFullText(): string {
 function plainText(markdown: string): string {
   return markdown
     .replace(/```[a-z]*\n([\s\S]*?)```/g, '$1')
+    .replace(/^\s*\|[\s:|-]+\|\s*$/gm, ' ')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[`*>|#]/g, ' ')
     .replace(/\s+/g, ' ')

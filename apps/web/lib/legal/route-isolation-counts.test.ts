@@ -1,6 +1,6 @@
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
   PHASE_DEVELOPMENT_SERVER,
   PHASE_PRODUCTION_BUILD,
@@ -11,20 +11,61 @@ import { measureRouteIsolation, writeRouteIsolationCounts } from './route-isolat
 
 const temporaryRoots: string[] = [];
 
+const SOURCES: Readonly<Record<string, string>> = {
+  'lib/server/neon-db.ts': 'export function getNeonDb() {}',
+  'lib/server/claimed-user-scope-db.ts': 'export function createClaimedUserScopedDb() {}',
+  'lib/server/rls-db.ts': `
+    import { getNeonDb } from '@/lib/server/neon-db';
+    export function getUserScopedDb() { return getNeonDb(); }
+  `,
+  'lib/agents/service.ts': `
+    import { getNeonDb } from '@/lib/server/neon-db';
+    export const serviceDb = () => getNeonDb();
+    export function label() { return 'service'; }
+  `,
+  'lib/agents/index.ts': "export * from './service';",
+  'app/api/scoped/route.ts': `
+    import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
+    export async function GET() { return createClaimedUserScopedDb(); }
+  `,
+  'app/api/mixed/route.ts': `
+    import { getUserScopedDb } from '@/lib/server/rls-db';
+    export async function GET() { return getUserScopedDb(); }
+  `,
+  'app/api/owner/route.ts': `
+    import { getNeonDb } from '@/lib/server/neon-db';
+    export async function GET() { return getNeonDb(); }
+  `,
+  'app/api/owner-through-helper/route.ts': `
+    import { serviceDb } from '@/lib/agents';
+    function open() { return serviceDb(); }
+    export const GET = async () => open();
+  `,
+  'app/api/owner-loaded-late/route.ts': `
+    export async function GET() {
+      const { serviceDb } = await import('@/lib/agents/service');
+      return serviceDb();
+    }
+  `,
+  'app/api/public/route.ts': `
+    import type { serviceDb } from '@/lib/agents';
+    import { label } from '@/lib/agents';
+    export type Service = typeof serviceDb;
+    export async function GET() { return Response.json({ getNeonDb: label() }); }
+  `,
+  'app/api/__tests__/route.ts': `
+    import { getNeonDb } from '@/lib/server/neon-db';
+    export const GET = getNeonDb;
+  `,
+};
+
 function fixtureRoot(): string {
   const root = mkdtempSync(join(tmpdir(), 'agi-route-isolation-'));
   temporaryRoots.push(root);
   mkdirSync(join(root, 'lib', 'legal'), { recursive: true });
-  for (const [route, source] of [
-    ['scoped', 'getUserScopedDb'],
-    ['owner', 'getNeonDb'],
-    ['mixed', 'getRlsCapableDb getStripeWebhookDb'],
-    ['public', 'NextResponse.json'],
-    ['__tests__/ignored', 'getNeonDb'],
-  ]) {
-    const directory = join(root, 'app', 'api', route!);
-    mkdirSync(directory, { recursive: true });
-    writeFileSync(join(directory, 'route.ts'), source!);
+  for (const [path, source] of Object.entries(SOURCES)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), source);
   }
   return root;
 }
@@ -34,12 +75,13 @@ afterEach(() => {
 });
 
 describe('build-time route isolation counts', () => {
-  it('counts mixed accessor routes as owner-connected and excludes tests', () => {
-    expect(measureRouteIsolation(join(fixtureRoot(), 'app', 'api'))).toEqual({
-      rlsScoped: 1,
-      ownerConnection: 2,
+  it('follows helpers, re-exports and lazy imports to the connection a route can reach', () => {
+    expect(measureRouteIsolation(fixtureRoot())).toEqual({
+      callerBound: 2,
+      callerBoundAndOwner: 1,
+      ownerOnly: 3,
       noDatabase: 1,
-      databaseBacked: 3,
+      databaseBacked: 5,
     });
   });
 
@@ -52,7 +94,7 @@ describe('build-time route isolation counts', () => {
         join(root, 'lib', 'legal', 'route-isolation.generated.json'),
         'utf8',
       );
-      expect(JSON.parse(contents)).toEqual(measureRouteIsolation(join(root, 'app', 'api')));
+      expect(JSON.parse(contents)).toEqual(measureRouteIsolation(root));
     },
   );
 

@@ -469,7 +469,7 @@ describe('a tab a click of the task opened', () => {
     });
     const [, second, third] = (await tasks.list()).tabs;
     expect(second!.url.length).toBeLessThan(130);
-    expect(second!.url).toMatch(/^https:\/\/reports\.example\/a+\u2026$/u);
+    expect(second!.url).toBe('https://reports.example/\u2026');
     expect(third!.url).toContain('withheld');
   });
 

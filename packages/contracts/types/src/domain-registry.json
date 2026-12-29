@@ -758,6 +758,8 @@
       "tables": [
         "erasure_ledger_replays",
         "erasure_tombstones",
+        "object_backup_backfills",
+        "object_backup_queue",
         "object_backup_replicas",
         "organization_domain_retention_policies",
         "organization_domain_retention_sweeps",

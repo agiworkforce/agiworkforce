@@ -38,7 +38,7 @@ function fakeClient(rows: Record<string, unknown>[]) {
         return selectCount === 1 ? rows : [];
       }
       updates.push({ sql, params });
-      return [];
+      return [{ user_id: params[0] }];
     },
   };
 }

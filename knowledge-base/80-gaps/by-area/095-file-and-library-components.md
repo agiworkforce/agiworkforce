@@ -566,12 +566,12 @@ revision: "f51d16e747"
 
 ## GAP-F095-09-02
 
-**Desktop and mobile export JSON only and not the file archive.**
+**Mobile exports JSON only and not the file archive.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F095-09](../../20-features/095-file-and-library-components/F095-09-download-and-export.md)
-- Detail: Affects: surface:desktop, surface:mobile.. Work needed: Use POST /api/user/export and the archives routes or deep-link to web.
-- Evidence: apps/desktop/src/api/cloudAccountData.ts:6; apps/mobile/services/cloudDataExport.ts:49.
+- Detail: Affects: surface:mobile.. Work needed: Use POST /api/user/export and the archives routes or deep-link to web.
+- Evidence: apps/mobile/services/cloudDataExport.ts:49.
 
 ## GAP-F095-09-03
 

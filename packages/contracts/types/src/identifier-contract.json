@@ -44,7 +44,13 @@
   "sequentialKeys": [
     {
       "table": "cloud_agent_events",
-      "why": "An append-only run transcript read only in order, by the owner of the run it hangs off. The sequence is what puts the events back in order after a reconnect, and no route addresses an event by id."
+      "why": "An append-only run transcript read only in order, by the owner of the run it hangs off. The sequence is what puts the events back in order after a reconnect, and no route addresses an event by id.",
+      "redactedBy": [
+        {
+          "file": "apps/web/lib/connectors/google-disconnect-results.ts",
+          "why": "Google does not let us keep what a connector returned after a person disconnects it, so the output of those calls is replaced by a note. The event keeps its id, its place and its type, so a reader that reconnects still finds every event in order."
+        }
+      ]
     },
     {
       "table": "cloud_code_agent_steps",

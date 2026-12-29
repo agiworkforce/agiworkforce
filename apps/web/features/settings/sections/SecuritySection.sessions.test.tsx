@@ -106,6 +106,9 @@ vi.mock('@features/settings/components/Settings/TwoFactorEnrollment', () => ({
 vi.mock('@features/settings/components/AuditLogPanel', () => ({
   AuditLogPanel: () => null,
 }));
+vi.mock('@features/settings/components/OpenTakeoverNotice', () => ({
+  OpenTakeoverNotice: () => null,
+}));
 vi.mock('@features/settings/components/DeviceSignInToggle', () => ({
   DeviceSignInToggle: () => null,
 }));

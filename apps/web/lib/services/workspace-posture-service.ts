@@ -3,7 +3,13 @@ import 'server-only';
 import { X509Certificate } from 'node:crypto';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { creditsFromMicrousd, formatCredits } from '@agiworkforce/types';
+import {
+  creditsFromMicrousd,
+  ENTERPRISE_SSO_COMING_SOON_DETAIL,
+  ENTERPRISE_SSO_COMING_SOON_LABEL,
+  enterpriseSsoReleased,
+  formatCredits,
+} from '@agiworkforce/types';
 
 import {
   auditStreamContinuity,
@@ -320,6 +326,7 @@ export async function readWorkspacePosture(
   const licensedSeats = org?.licensed_seats ?? null;
   const seatsConsumed = org?.seats_consumed ?? null;
 
+  const ssoReleased = enterpriseSsoReleased();
   const activeSso = ssoRows.filter((row) => row.is_active);
   const verifiedDomains = ssoRows.filter((row) => row.domain_verified_at !== null);
   const activeDirectory = directoryRows.filter((row) => row.is_active);
@@ -368,15 +375,20 @@ export async function readWorkspacePosture(
           value:
             activeSso.length > 0
               ? `${plural(activeSso.length, 'connection', 'connections')} active`
-              : ssoRows.length > 0
-                ? `${plural(ssoRows.length, 'connection', 'connections')} configured, none active`
-                : 'Not configured',
-          state: activeSso.length > 0 ? 'ok' : ssoRows.length > 0 ? 'attention' : 'off',
+              : !ssoReleased
+                ? ENTERPRISE_SSO_COMING_SOON_LABEL
+                : ssoRows.length > 0
+                  ? `${plural(ssoRows.length, 'connection', 'connections')} configured, none active`
+                  : 'Not configured',
+          state:
+            activeSso.length > 0 ? 'ok' : ssoReleased && ssoRows.length > 0 ? 'attention' : 'off',
           enforcement: activeSso.length > 0 ? 'enforced' : 'unconfigured',
           detail:
             activeSso.length > 0
               ? `${activeSso.map((row) => `${row.domain} (${row.provider_type.toUpperCase()})`).join(', ')}. A connection only activates after its domain is verified and the IdP is provisioned.`
-              : 'Members authenticate with whatever method their account allows. Connect your identity provider to centralise authentication.',
+              : ssoReleased
+                ? 'Members authenticate with whatever method their account allows. Connect your identity provider to centralise authentication.'
+                : ENTERPRISE_SSO_COMING_SOON_DETAIL,
           href: '/workspace/identity',
         },
         {
@@ -400,8 +412,8 @@ export async function readWorkspacePosture(
           enforcement: verifiedDomains.length > 0 ? 'enforced' : 'unconfigured',
           detail:
             verifiedDomains.length > 0
-              ? 'Verified by DNS TXT record. A connection cannot activate on an unverified domain.'
-              : 'Verify a domain you own before an SSO connection can be activated on it.',
+              ? 'Verified by DNS TXT record. Your directory can add people whose address is on it.'
+              : 'Your directory can add people only on a domain you have verified, and single sign-on needs one too.',
           href: '/workspace/identity',
         },
         certificateSignal(activeSso),
@@ -716,6 +728,7 @@ export async function readWorkspacePosture(
     groups,
     recommendations: buildRecommendations({
       configured,
+      ssoReleased,
       activeSsoCount: activeSso.length,
       activeDirectoryCount: activeDirectory.length,
       verifiedDomainCount: verifiedDomains.length,
@@ -1094,6 +1107,7 @@ function dataRegionSignal(regionState: OrganizationRegionState): PostureSignal {
  */
 function buildRecommendations(input: {
   configured: boolean;
+  ssoReleased: boolean;
   activeSsoCount: number;
   activeDirectoryCount: number;
   verifiedDomainCount: number;
@@ -1115,13 +1129,13 @@ function buildRecommendations(input: {
     out.push({
       id: 'verify-domain',
       title: 'Verify a company domain',
-      body: 'Domain verification is the prerequisite for activating an SSO connection. It is a single DNS TXT record.',
+      body: 'Your directory can add people only on a domain you have verified, and single sign-on needs one too. It is a single DNS TXT record.',
       href: '/workspace/identity',
       cta: 'Verify domain',
     });
   }
 
-  if (input.activeSsoCount === 0) {
+  if (input.ssoReleased && input.activeSsoCount === 0) {
     out.push({
       id: 'configure-sso',
       title: 'Connect your identity provider',

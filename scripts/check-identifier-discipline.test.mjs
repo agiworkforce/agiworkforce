@@ -151,6 +151,44 @@ test('a sequential key fails until it is recorded, and a recorded one that is re
   );
 });
 
+test('a sequential log may be redacted only by a named file with a reason', () => {
+  const migration =
+    'create table entries (\n  id bigint generated always as identity primary key,\n  body text\n);\n';
+  const errorsFor = (redactedBy, files) =>
+    checkIdentifierDiscipline(
+      fixture(
+        migration,
+        { sequentialKeys: [{ table: 'entries', why: 'append-only log', redactedBy }] },
+        files,
+      ),
+    ).errors;
+  const statement = 'export const sql = `update entries set body = $1`;';
+  const redactor = { file: 'apps/web/lib/redact.ts', why: 'the person asked for it' };
+
+  assert.deepEqual(errorsFor([redactor], { 'apps/web/lib/redact.ts': statement }), []);
+
+  const another = errorsFor([redactor], {
+    'apps/web/lib/redact.ts': statement,
+    'apps/web/lib/other.ts': statement,
+  });
+  assert.ok(
+    another.some((error) => error.includes('rewrites it in place')),
+    another.join('\n'),
+  );
+
+  const silent = errorsFor([{ ...redactor, why: ' ' }], { 'apps/web/lib/redact.ts': statement });
+  assert.ok(
+    silent.some((error) => error.includes('without a reason')),
+    silent.join('\n'),
+  );
+
+  const stale = errorsFor([redactor], { 'apps/web/lib/other.ts': 'export {};' });
+  assert.ok(
+    stale.some((error) => error.includes('no longer rewrites')),
+    stale.join('\n'),
+  );
+});
+
 test('a uuid key with no default fails until the contract says what mints it', () => {
   const migration = 'create table widgets (\n  id uuid primary key,\n  name text\n);\n';
   const unrecorded = checkIdentifierDiscipline(fixture(migration));

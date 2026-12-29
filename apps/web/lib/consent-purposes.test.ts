@@ -73,7 +73,8 @@ describe('the purposes people have already agreed to', () => {
     ]);
   });
 
-  // The first dropped "SSO,", which was never live, with the India notice of 2026-12-25.
+  // The first dropped "SSO,", which was never live, and the second the names of the two extensions
+  // that are released, with the India notice of 2026-12-25.
   it('keeps the wording of the three waitlist purposes exactly as it was published', () => {
     expect(findConsentPurpose('enterprise_waitlist')).toEqual({
       id: 'enterprise_waitlist',
@@ -86,7 +87,7 @@ describe('the purposes people have already agreed to', () => {
       id: 'platform_availability_waitlist',
       label: 'Store my email address so we can tell you when this platform ships.',
       description:
-        'Your address is stored so we can email you once Mobile, the Chrome extension or the VS Code extension has a verified installer to download. It is used for that and nothing else, and is unrelated to the Enterprise contract-access contact list.',
+        'Your address is stored so we can email you once Mobile has a verified installer to download. It is used for that and nothing else, and is unrelated to the Enterprise contract-access contact list.',
       necessaryForRequest: true,
     });
     expect(findConsentPurpose('product_updates')).toEqual({

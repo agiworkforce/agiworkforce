@@ -60,6 +60,19 @@ export function redactBrowserTypingActivity(event: AgentEvent): AgentEvent {
     return { ...event, summary: t('spBrowserStepTyping'), input: null };
   if (event.type === 'tool-execution-end' && event.name === 'type')
     return { ...event, output: null };
+  // An earlier version kept the character of a key press in the step's words and its result.
+  if (
+    event.type === 'tool-execution-start' &&
+    event.name === 'press_key' &&
+    /^Pressing .$/u.test(event.summary)
+  )
+    return { ...event, summary: t('spBrowserStepTyping'), input: null };
+  if (
+    event.type === 'tool-execution-end' &&
+    event.name === 'press_key' &&
+    /^Pressed (?:Shift\+)?.(?:\.|$)/u.test(typeof event.output === 'string' ? event.output : '')
+  )
+    return { ...event, output: null };
   return event;
 }
 
@@ -68,7 +81,7 @@ export function redactBrowserTypingActivity(event: AgentEvent): AgentEvent {
  * model that types a value key by key must not leave it in the step detail.
  * Named keys and shortcut chords carry no typed text.
  */
-function pressesTypedCharacter(args: Record<string, unknown> | undefined): boolean {
+export function pressesTypedCharacter(args: Record<string, unknown> | undefined): boolean {
   const key = args?.['key'];
   const modifiers = args?.['modifiers'];
   return (
@@ -178,6 +191,7 @@ export class BrowserRunActivityTranslator {
   private readonly pending = new Map<string, string[]>();
   private readonly typedCalls = new Set<string>();
   private tookOverRun = false;
+  private tookOverOpenSteps = false;
 
   constructor(private readonly runId: string) {}
 
@@ -188,6 +202,7 @@ export class BrowserRunActivityTranslator {
   static resuming(runId: string, events: readonly AgentEvent[]): BrowserRunActivityTranslator {
     const translator = new BrowserRunActivityTranslator(runId);
     translator.tookOverRun = true;
+    translator.tookOverOpenSteps = true;
     const prefix = `${runId}:`;
     for (const event of events) {
       if (event.type !== 'tool-execution-start' && event.type !== 'tool-execution-end') continue;
@@ -210,11 +225,13 @@ export class BrowserRunActivityTranslator {
   step(step: AgentLoopStep): AgentEvent[] {
     const name = step.toolName ?? 'action';
     if (step.kind === 'tool_call') {
+      const unseen = this.endStepsTakenOver();
       const toolCallId = `${this.runId}:${(this.callCount += 1)}`;
       this.pending.set(name, [...(this.pending.get(name) ?? []), toolCallId]);
       if (name === 'press_key' && pressesTypedCharacter(step.toolArgs))
         this.typedCalls.add(toolCallId);
       return [
+        ...unseen,
         {
           type: 'tool-execution-start',
           toolCallId,
@@ -290,6 +307,23 @@ export class BrowserRunActivityTranslator {
       );
     }
     return events;
+  }
+
+  /** A run does one step at a time, so a new one says that those taken over as open have ended. */
+  private endStepsTakenOver(): AgentEvent[] {
+    if (!this.tookOverOpenSteps) return [];
+    this.tookOverOpenSteps = false;
+    const ends = [...this.pending].flatMap(([name, open]) =>
+      open.map((toolCallId): AgentEvent => ({
+        type: 'tool-execution-end',
+        toolCallId,
+        name,
+        output: null,
+        isError: false,
+      })),
+    );
+    this.pending.clear();
+    return ends;
   }
 
   state(state: BrowserRunState, summary?: string): AgentEvent {

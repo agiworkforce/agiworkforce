@@ -27,8 +27,8 @@ import { findDirectoryTargetByRemoteUrl } from '@/lib/connectors/mcp-directory-t
 import { createCustomConnector } from '@/lib/connectors/custom-connector-creation';
 import {
   disconnectConnectorOAuthGrant,
+  disconnectNotice,
   vendorRevocationAuditStatus,
-  vendorRevocationNotice,
 } from '@/lib/connectors/oauth-access';
 import { resolveClientRedirectUri } from '@/lib/connectors/mcp-client-metadata';
 import { getUserConnectorOAuthGrantSummaries } from '@/lib/connectors/oauth-store';
@@ -216,9 +216,7 @@ async function handleDelete(request: NextRequest) {
   }
 
   const vendorNotice =
-    existing && disconnect
-      ? vendorRevocationNotice(existing.name, disconnect.vendorRevocation)
-      : null;
+    existing && disconnect ? disconnectNotice(existing.name, disconnect, surface) : null;
   return NextResponse.json({
     success: true,
     ...(vendorNotice ? { vendorNotice } : {}),

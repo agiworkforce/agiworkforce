@@ -72,6 +72,8 @@ export interface SidePanelChatMessage {
   browserReviewFrames?: BrowserReviewFrame[];
   cloudAgentRun?: ManagedCloudAgentRunReference;
   cloudApprovalDecisions?: Record<string, 'approved' | 'rejected'>;
+  /** The server's name for the call each open approval card shows; an Allow sends it back. */
+  cloudApprovalActions?: Record<string, string>;
   cloudApprovalError?: string;
   managedQuickMode?: boolean;
   agiWorkPlanDeclined?: boolean;
@@ -118,6 +120,8 @@ export interface StoredSidePanelChatMessage {
   browserReviewFrames?: BrowserReviewFrame[];
   cloudAgentRun?: ManagedCloudAgentRunReference;
   cloudApprovalDecisions?: Record<string, 'approved' | 'rejected'>;
+  /** The server's name for the call each open approval card shows; an Allow sends it back. */
+  cloudApprovalActions?: Record<string, string>;
   cloudApprovalError?: string;
   managedQuickMode?: boolean;
   agiWorkPlanDeclined?: boolean;
@@ -390,6 +394,9 @@ export function hydrateStoredChatMessage(
     ...(message.cloudApprovalDecisions
       ? { cloudApprovalDecisions: { ...message.cloudApprovalDecisions } }
       : {}),
+    ...(message.cloudApprovalActions
+      ? { cloudApprovalActions: { ...message.cloudApprovalActions } }
+      : {}),
     ...(message.cloudApprovalError ? { cloudApprovalError: message.cloudApprovalError } : {}),
     ...(message.managedQuickMode ? { managedQuickMode: true } : {}),
     ...(message.agiWorkPlanDeclined ? { agiWorkPlanDeclined: true } : {}),
@@ -524,12 +531,21 @@ export function isEmptyAssistantTurn(message: SidePanelChatMessage): boolean {
   if (message.codeExecution || message.videoTaskId || message.council) return false;
   const activity = message.agentActivity;
   if (activity?.status === 'cancelled' || activity?.status === 'paused') return false;
-  return !activity?.entries.some(
-    (entry) =>
-      entry.kind === 'artifact' ||
-      (entry.kind === 'tool' &&
-        (entry.status === 'awaiting-approval' || Boolean(entry.inputRequest))),
+  return !activity?.entries.some((entry) => entry.kind === 'artifact' || awaitsPerson(entry));
+}
+
+function awaitsPerson(entry: AgentActivityState['entries'][number]): boolean {
+  return (
+    entry.kind === 'tool' && (entry.status === 'awaiting-approval' || Boolean(entry.inputRequest))
   );
+}
+
+/** The run stopped on a question to the person, and it has not ended since. */
+export function replyAwaitsPerson(message: SidePanelChatMessage): boolean {
+  const state = message.cloudAgentRun?.state;
+  if (state !== undefined && isAgentActivityTerminal(agentActivityStatusForTaskState(state)))
+    return false;
+  return message.agentActivity?.entries.some(awaitsPerson) ?? false;
 }
 
 export function applyCanonicalAgentEvent(

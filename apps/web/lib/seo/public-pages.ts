@@ -532,7 +532,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   {
     path: '/sitemap-page',
     label: 'Sitemap',
-    summary: 'Every public page in one list.',
+    summary: 'The main public pages, grouped by section.',
     section: 'resources',
   },
 ];
