@@ -5,6 +5,11 @@ const { queryMock, getSubscriptionMock } = vi.hoisted(() => ({
   getSubscriptionMock: vi.fn(),
 }));
 
+type CommitOrderModule = typeof import('@/lib/server/commit-order');
+vi.mock('@/lib/server/commit-order', async (importOriginal) => ({
+  ...(await importOriginal<CommitOrderModule>()),
+  commitOrderCeiling: vi.fn(async () => '9223372036854775807'),
+}));
 vi.mock('@/lib/server/rls-db', () => {
   const db = {
     query: queryMock,

@@ -11,6 +11,11 @@ type GoogleUserDataModule = typeof import('@/lib/connectors/google-user-data');
 
 const { mockQuery, mockWarn } = vi.hoisted(() => ({ mockQuery: vi.fn(), mockWarn: vi.fn() }));
 
+type CommitOrderModule = typeof import('@/lib/server/commit-order');
+vi.mock('@/lib/server/commit-order', async (importOriginal) => ({
+  ...(await importOriginal<CommitOrderModule>()),
+  commitOrderCeiling: vi.fn(async () => '9223372036854775807'),
+}));
 vi.mock('server-only', () => ({}));
 // The pull reads a database without 0464 here, so the probe answers no and
 // the three pulls are the only statements.

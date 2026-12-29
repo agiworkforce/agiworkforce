@@ -6,6 +6,11 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { BILLING_PLAN_UNRECOGNIZED_MESSAGE, ErrorCode } from '@agiworkforce/types';
 
+type CommitOrderModule = typeof import('@/lib/server/commit-order');
+vi.mock('@/lib/server/commit-order', async (importOriginal) => ({
+  ...(await importOriginal<CommitOrderModule>()),
+  commitOrderCeiling: vi.fn(async () => '9223372036854775807'),
+}));
 vi.mock('server-only', () => ({}));
 
 const { mockQuery, mockGetSubscription, releaseContents, transactionState, mockFeatureGate } =
