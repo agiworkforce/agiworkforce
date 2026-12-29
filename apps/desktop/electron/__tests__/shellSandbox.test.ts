@@ -1264,11 +1264,22 @@ describe('tools a manager installed in the home folder', () => {
 
     expect(
       await homeToolchainFolders({ RUSTUP_HOME: path.join(fakeHome, 'tools', 'rust') }, fakeHome),
-    ).toEqual([path.join(fakeHome, 'tools', 'rust')]);
+    ).toEqual([path.join(fakeHome, 'tools', 'rust', 'toolchains')]);
     for (const wide of [fakeHome, path.dirname(fakeHome), '/', path.join(fakeHome, 'Library')]) {
       await fs.mkdir(wide, { recursive: true });
       expect(await homeToolchainFolders({ RUSTUP_HOME: wide }, fakeHome), wide).toEqual([]);
     }
+  });
+
+  it('keeps the cargo sign-in closed when rustup and cargo share one folder', async () => {
+    await put('.rust/toolchains/stable/bin/cargo', 'x');
+    await put('.rust/registry/cache/crate', 'x');
+    await put('.rust/credentials.toml', 'x');
+    const shared = path.join(fakeHome, '.rust');
+
+    expect(
+      await homeToolchainFolders({ RUSTUP_HOME: shared, CARGO_HOME: shared }, fakeHome),
+    ).toEqual([path.join(shared, 'toolchains'), path.join(shared, 'registry')]);
   });
 
   it('leaves out a part that is a link out of its manager', async () => {
@@ -1355,6 +1366,8 @@ describe('tools a manager installed in the home folder', () => {
           '.config/mise/config.toml',
           'Documents/letter.txt',
           'notes.txt',
+          '.volta/tools/image/node/1/etc/npmrc',
+          '.pyenv/versions/3.12/pip.conf',
         ];
         for (const file of closed) await put(file, 'private\n');
         await put('.cargo/registry/open.txt', 'open\n');
@@ -2176,7 +2189,7 @@ describe.runIf(process.platform === 'darwin' && existsSync(SEATBELT_EXECUTABLE))
         policy: { allow: ['node'], deny: [] },
         sandbox: seatbelt,
         network: 'deny',
-        approve: vi.fn().mockResolvedValue(false),
+        approve: vi.fn().mockResolvedValue({ approved: true, allowNetwork: false }),
         emit: () => undefined,
       });
     }
@@ -2502,7 +2515,7 @@ describe.runIf(process.platform === 'darwin' && existsSync(SEATBELT_EXECUTABLE))
           policy: { allow: ['node'], deny: [] },
           sandbox: seatbelt,
           network: 'deny',
-          approve: vi.fn().mockResolvedValue(false),
+          approve: vi.fn().mockResolvedValue({ approved: true, allowNetwork: false }),
           emit: () => undefined,
         });
 

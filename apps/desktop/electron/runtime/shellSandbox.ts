@@ -446,6 +446,12 @@ export function seatbeltReadDenials(
   return rules;
 }
 
+/**
+ * The settings of npm and pip that sit inside an installed toolchain, where a
+ * registry login can be written into them. The rest of the folder is read.
+ */
+const SEATBELT_TOOLCHAIN_SETTINGS_RULE = '(deny file-read* (regex #"/(etc/npmrc|pip\\.conf)$"))';
+
 const SEATBELT_TERMINAL_RULES = [
   '(allow file-ioctl (regex #"^/dev/ttys[0-9]+$"))',
   '(allow file-write* (literal "/dev/tty"))',
@@ -492,7 +498,10 @@ export function seatbeltProfile(input: {
     `(allow mach-lookup ${machServices.map((name) => `(global-name "${name}")`).join(' ')})`,
     ...(input.network === 'allow' ? SEATBELT_NETWORK_RULES : []),
     `(allow file-read* ${subpaths(SEATBELT_SYSTEM_READ_PATHS)} (literal "/"))`,
-    `(allow file-read* ${subpaths([...input.writableRoots, ...input.readableRoots])})`,
+    ...(input.readableRoots.length > 0
+      ? [`(allow file-read* ${subpaths(input.readableRoots)})`, SEATBELT_TOOLCHAIN_SETTINGS_RULE]
+      : []),
+    `(allow file-read* ${subpaths(input.writableRoots)})`,
     SEATBELT_XCODE_READ_RULE,
     SEATBELT_APPLICATIONS_METADATA_RULE,
     ...(input.network === 'allow' || !input.developerDirNamed ? [SEATBELT_VAR_LINK_RULE] : []),
@@ -1443,15 +1452,19 @@ export function toolchainRoots(entry: string, homes: readonly string[]): string[
  * Only parts that hold programs, packages and version names are listed, never
  * a manager's whole folder, because some keep a sign-in or settings with keys
  * beside them: `~/.cargo/credentials.toml` and `config.toml`,
- * `~/.local/share/uv/credentials`, `~/.config/mise`. A manager whose PATH
- * folder holds all it needs, such as nvm or fnm, has no entry.
+ * `~/.local/share/uv/credentials`, `~/.config/mise`. rustup keeps none, but it
+ * and cargo can be told to share one folder. A manager whose PATH folder holds all it needs, such as nvm or fnm, has no entry.
  */
 const HOME_TOOLCHAINS: ReadonlyArray<{
   variable?: string;
   folder: string;
   parts: readonly string[];
 }> = [
-  { variable: 'RUSTUP_HOME', folder: '.rustup', parts: [''] },
+  {
+    variable: 'RUSTUP_HOME',
+    folder: '.rustup',
+    parts: ['toolchains', 'settings.toml', 'update-hashes'],
+  },
   { variable: 'CARGO_HOME', folder: '.cargo', parts: ['bin', 'git', 'registry'] },
   { variable: 'GOPATH', folder: 'go', parts: ['bin', 'pkg'] },
   { variable: 'VOLTA_HOME', folder: '.volta', parts: ['bin', 'tools'] },

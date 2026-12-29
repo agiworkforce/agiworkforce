@@ -2138,7 +2138,7 @@ export function shellApprovalDialog({
   ].join('\n\n');
   const whyAsked =
     verdict.reason === 'names-credential-file'
-      ? `You are asked although ${program} is on the allowed list, because the command names a file that usually holds keys or passwords. What the command prints of it is sent to the chat.`
+      ? `You are asked although ${program} is on the allowed list, because the name of a file that usually holds keys or passwords is in the command. What the command prints of it is sent to the chat.`
       : `Add ${program} to the allowed list in Settings if you want it to run without asking.`;
   return sandboxed
     ? {

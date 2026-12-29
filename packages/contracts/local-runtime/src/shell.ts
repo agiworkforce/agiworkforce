@@ -231,14 +231,19 @@ function namesPath(program: string): boolean {
 }
 
 /**
- * Whether an argument names a credential file, on its own, after an `=` as in
- * `--env-file=.env`, or inside a script handed to a shell. A name is all this
- * sees: a program that walks the folder reads what it finds there.
+ * What parts one name from the next in a script or an argument: `cat .env|head`,
+ * `readFileSync('.env')`, `HEAD:.npmrc`, `@.npmrc`, `--env-file=.env`.
+ */
+const BETWEEN_NAMES = /[\s;|&()<>'"`@:=,]+/u;
+
+/**
+ * Whether an argument names a credential file, on its own or inside a script
+ * handed to a shell or an interpreter. A name is all this sees: a program that
+ * walks the folder, or a pattern such as `.en*`, reads what it finds there.
  */
 function namesCredentialFile(args: readonly string[]): boolean {
   return args
-    .flatMap((arg) => [arg, ...(parseCommandLine(arg) ?? [])])
-    .flatMap((word) => [word, word.slice(word.indexOf('=') + 1)])
+    .flatMap((arg) => [arg, ...(parseCommandLine(arg) ?? []), ...arg.split(BETWEEN_NAMES)])
     .some(isCredentialPath);
 }
 
