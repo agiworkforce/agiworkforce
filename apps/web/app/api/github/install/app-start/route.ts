@@ -14,6 +14,7 @@ import { startAppInstall } from '@/lib/github-install-app-return';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { buildWorkspaceCodeGateResponse } from '@/lib/services/organization-policy-code-gate';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 async function handlePost(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'default');
@@ -38,7 +39,7 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
   }
 
   const state = await startAppInstall(userId);
-  const target = new URL(GITHUB_INSTALL_CONNECT_PAGE_PATH, request.url);
+  const target = new URL(GITHUB_INSTALL_CONNECT_PAGE_PATH, publicOrigin(request));
   target.searchParams.set('state', state);
 
   return NextResponse.json({ url: target.toString() } satisfies GitHubInstallAppStartResponse, {

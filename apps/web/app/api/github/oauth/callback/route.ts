@@ -25,6 +25,7 @@ import {
   linkVerifiedGitHubInstallation,
 } from '@/lib/github-install-app-return';
 import { clearHostStateCookie, readHostStateCookie } from '@/lib/security/host-state-cookie';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 const GITHUB_STATE_PATTERN = /^[a-f0-9]{64}$/i;
 const MAX_OAUTH_CODE_LENGTH = 512;
@@ -63,7 +64,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     if (isAuthGateRefusal(authError)) {
       return unauthorizedResponseFor(authError);
     }
-    const loginUrl = new URL('/login', request.url);
+    const loginUrl = new URL('/login', publicOrigin(request));
     loginUrl.searchParams.set('redirectTo', '/connectors');
     return NextResponse.redirect(loginUrl);
   }
@@ -82,7 +83,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
       cookieStore.get(GITHUB_CONNECT_RETURN_COOKIE)?.value,
     );
     if (!returnPath) {
-      return NextResponse.redirect(new URL(`/connectors?github=${status}`, request.url));
+      return NextResponse.redirect(new URL(`/connectors?github=${status}`, publicOrigin(request)));
     }
     cookieStore.set({
       name: GITHUB_CONNECT_RETURN_COOKIE,
@@ -94,7 +95,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
       path: '/',
     });
     return NextResponse.redirect(
-      new URL(githubConnectReturnLocation(returnPath, status), request.url),
+      new URL(githubConnectReturnLocation(returnPath, status), publicOrigin(request)),
     );
   };
 
@@ -132,7 +133,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     return finish('oauth_failed');
   }
 
-  const callbackUrl = new URL('/api/github/oauth/callback', request.url).toString();
+  const callbackUrl = new URL('/api/github/oauth/callback', publicOrigin(request)).toString();
 
   try {
     const userAccessToken = await exchangeGitHubOAuthCode(code, callbackUrl);

@@ -44,6 +44,7 @@ import {
 } from '@/lib/slack/slack-links';
 import { linkedMessage } from '@/lib/slack/slack-messages';
 import { slackPlanAllowed } from '@/lib/slack/slack-settings';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 function statesMatch(expected: string, received: string): boolean {
   const a = Buffer.from(expected, 'utf8');
@@ -65,7 +66,7 @@ async function handleGet(request: NextRequest): Promise<Response> {
     scope = await getUserScopedDb(request, { resolveOrganization: true });
   } catch (authError) {
     if (isAuthGateRefusal(authError)) return unauthorizedResponseFor(authError);
-    const loginUrl = new URL('/login', request.url);
+    const loginUrl = new URL('/login', publicOrigin(request));
     loginUrl.searchParams.set('redirectTo', SLACK_LINK_PATH);
     return NextResponse.redirect(loginUrl);
   }
@@ -75,7 +76,7 @@ async function handleGet(request: NextRequest): Promise<Response> {
 
   const origin = slackAppOrigin();
   const credentials = slackAppCredentials();
-  if (!origin) return NextResponse.redirect(new URL('/chat', request.url));
+  if (!origin) return NextResponse.redirect(new URL('/chat', publicOrigin(request)));
   if (!credentials || !isSlackAppConfigured()) return finish(origin, 'unavailable');
 
   const params = new URL(request.url).searchParams;

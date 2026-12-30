@@ -14,6 +14,7 @@ import {
   DATA_EXPORT_DOWNLOAD_URL_TTL_SECONDS,
   resolveDataExportDownload,
 } from '@/lib/server/data-export-archive';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 export const runtime = 'nodejs';
 
@@ -30,7 +31,7 @@ function isBrowserNavigation(request: NextRequest): boolean {
 
 function signInRedirect(request: NextRequest): NextResponse {
   const signInRoute = getIdentityProvider().middleware.signInRoute();
-  const url = new URL(signInRoute.path, request.url);
+  const url = new URL(signInRoute.path, publicOrigin(request));
   url.searchParams.set(
     signInRoute.redirectParam,
     `${request.nextUrl.pathname}${request.nextUrl.search}`,

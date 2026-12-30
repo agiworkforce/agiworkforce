@@ -6,6 +6,7 @@ import {
   REFERRAL_WELCOME_PATH,
   normalizeReferralCode,
 } from '@/lib/services/referral-program';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 const SECONDS_PER_DAY = 86_400;
 
@@ -16,7 +17,7 @@ export async function GET(
   const { code } = await context.params;
   const referralCode = normalizeReferralCode(code);
   const response = NextResponse.redirect(
-    new URL(referralCode ? REFERRAL_WELCOME_PATH : AUTH_SIGNUP_PATH, request.url),
+    new URL(referralCode ? REFERRAL_WELCOME_PATH : AUTH_SIGNUP_PATH, publicOrigin(request)),
   );
   if (referralCode) {
     response.cookies.set({

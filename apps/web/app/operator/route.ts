@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,5 +10,5 @@ export const dynamic = 'force-dynamic';
  * browser, and the console maps those old tab names to its sections.
  */
 export function GET(request: NextRequest): NextResponse {
-  return NextResponse.redirect(new URL('/admin', request.url), 308);
+  return NextResponse.redirect(new URL('/admin', publicOrigin(request)), 308);
 }
