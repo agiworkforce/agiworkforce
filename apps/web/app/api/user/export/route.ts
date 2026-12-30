@@ -104,6 +104,10 @@ const profileExportSchema = z.object({
   email: z.string().nullable(),
   display_name: z.string().nullable(),
   avatar_url: z.string().nullable(),
+  terms_version: z.string().nullable(),
+  terms_accepted_at: nullableTimestampSchema,
+  terms_accepted_surface: z.string().nullable(),
+  privacy_notice_version: z.string().nullable(),
   created_at: timestampSchema,
   updated_at: timestampSchema,
 });
@@ -2933,7 +2937,8 @@ async function collectUserData(
 
   const profileRows = await queryExportRows({
     db,
-    sql: `select id, email, display_name, avatar_url, created_at, updated_at
+    sql: `select id, email, display_name, avatar_url, terms_version, terms_accepted_at,
+                 terms_accepted_surface, privacy_notice_version, created_at, updated_at
           from profiles where id = $1 limit 1`,
     values: [user.id],
     schema: profileExportSchema,

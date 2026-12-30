@@ -107,7 +107,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Web terms record: recordTermsAcceptance writes terms_version, terms_accepted_at and terms_accepted_surface on public.profiles; surfaces are web-signup, web-login, mobile-auth (apps/web/lib/server/terms.ts:24,186-212).
+- Web terms record: recordTermsAcceptance writes terms_version, terms_accepted_at, terms_accepted_surface and, since migration 0522, privacy_notice_version (the Privacy Policy linked beside the agreement: shown, not consented to; empty for older acceptances) on public.profiles; surfaces are web-signup, web-login, mobile-auth (apps/web/lib/server/terms.ts:24,186-212).
 - Standing logic: no record means 'required'; older version means 'notice' unless a binding revision's date has passed (terms.ts:93-113).
 - POST /api/terms/accept checks CSRF, version match (409 otherwise), confirmed email, new-account rule for sign-up, adult eligibility, then records, optionally records marketing consent and referral attribution (apps/web/app/api/terms/accept/route.ts:100-195).
 - GET /api/terms/accept returns currentVersion and accepted = standing is not required (route.ts:198-203). This already reports the standing, so the brief's pending patch note looks superseded.
@@ -148,7 +148,7 @@ From reading the code. Not a test result.
 1. A new web account cannot reach /chat or /welcome until age and Terms are done.
 2. Accepting with a stale version returns 409 TERMS_VERSION_OUTDATED and the page reloads the current version.
 3. An under-18 answer shows the refusal and the account stays refused when a higher age is typed later.
-4. After acceptance profiles has the version, time and surface (web-signup, web-login or mobile-auth).
+4. After acceptance profiles has the version, time and surface (web-signup, web-login or mobile-auth) and the version of the privacy notice.
 5. On mobile, the age screen appears before onboarding and before Local chat on a fresh install.
 6. A CLI sign-in for an account that has not accepted prints the Terms link and finishes after acceptance on the web.
 7. A VS Code sign-in in the same state shows a message with the link and does not sign in.
@@ -180,7 +180,7 @@ From reading the code. Not a test result.
 | service | decideAdultEligibility | `packages/contracts/types/src/account-eligibility.ts` | Single rule that turns evidence into a verdict on every surface. |
 | service | LLM gateway auth gate | `apps/web/app/api/llm/v1/chat/completions/lib/auth-gate.ts` | Refuses chat calls with terms_acceptance_required or the age refusal. |
 | endpoint | Device approve and token routes | `apps/web/app/api/auth/device/approve/route.ts` | Block device sign-in until Terms and age are done (token/route.ts too). |
-| table | profiles (terms and eligibility columns) | `apps/web/lib/server/terms.ts` | terms_version, terms_accepted_at, terms_accepted_surface, adult_eligibility_* columns. |
+| table | profiles (terms and eligibility columns) | `apps/web/lib/server/terms.ts` | terms_version, terms_accepted_at, terms_accepted_surface, privacy_notice_version, adult_eligibility_* columns. |
 | screen | Mobile age gate | `apps/mobile/app/(public)/age-gate.tsx` | First-run age screen. |
 | service | Mobile ageGate service | `apps/mobile/src/features/auth/services/ageGate.ts` | Device record, region rule, OS age signal, refusal stickiness. |
 | service | Mobile root routing | `apps/mobile/src/features/auth/services/rootRouting.ts` | Sends every route through the age gate first. |
@@ -206,7 +206,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Terms version, acceptance time, surface | public.profiles columns terms_version, terms_accepted_at, terms_accepted_surface | Server is the record; mobile keeps only an in-memory standing | Overwritten on each new acceptance; retention beyond the profile not read. |
+| Terms version, acceptance time, surface, privacy notice version | public.profiles columns terms_version, terms_accepted_at, terms_accepted_surface, privacy_notice_version | Server is the record; mobile keeps only an in-memory standing | Overwritten on each new acceptance; part of the data export; deleted with the profile. |
 | Adult eligibility outcome, minimum age, method, surface, time | public.profiles adult_eligibility_* columns | Server record; web guest check keeps a minimum age in browser local storage under agi.guest-age-checked-minimum | Refusal stands until support reviews it (adult-eligibility.ts:98-103). |
 | Device age record {confirmed,isMinor,confirmedAt,regionCode,threshold} | store:mmkv key age-gate:v1 on the phone | Not synced; the typed age is not kept, only the verdict | Removed only by clearAgeGate (ageGate.ts:172). |
 | Marketing-email consent (optional, first acceptance only) | Consent ledger (recordConsent) | Server | Ledger; withdrawal respected (route.ts:96-100). |
@@ -260,7 +260,8 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/api/eligibility/route.test.ts`: Eligibility route.
 - `apps/web/__tests__/adult-eligibility-page-gates.test.ts`: Pages that require adult eligibility.
 - `apps/web/features/auth/__tests__/AgeConfirmationStep.test.tsx`: Age step.
-- `apps/web/db/neon/terms-acceptance-migration.test.ts`: Terms columns migration.
+- `apps/web/db/neon/terms-acceptance-migration.test.ts`: Terms and privacy notice columns migrations.
+- `apps/web/lib/server/terms-acceptance.live.test.ts`: both versions stored on a real database.
 - `apps/mobile/__tests__/age-gate.test.ts`: Mobile age rules.
 - `apps/mobile/__tests__/AgeGateContract.test.tsx`: Age gate screen contract.
 - `apps/mobile/__tests__/age-gate-guards-cloud-not-local.test.ts`: Age gate sits before onboarding and app, Local included.

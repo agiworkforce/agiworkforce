@@ -30,4 +30,15 @@ describe('terms acceptance migration', () => {
       expect(statement).not.toMatch(/default/i);
     }
   });
+
+  it('adds the privacy notice version without claiming one for existing accounts', async () => {
+    const sql = await readFile(
+      join(process.cwd(), 'db/neon/0522_privacy_notice_shown_at_acceptance.sql'),
+      'utf8',
+    );
+
+    expect(sql.replace(/--[^\n]*/g, '')).toMatch(
+      /alter table public\.profiles\s+add column if not exists privacy_notice_version text;/i,
+    );
+  });
 });
