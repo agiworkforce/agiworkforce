@@ -351,7 +351,7 @@ export function applyRemoteWindowPolicy(win: BrowserWindow, handlers?: RemoteWin
   const appOrigin = CLOUD_APP_ORIGIN;
 
   win.webContents.userAgent = win.webContents.userAgent
-    .replace(/\sAGI ?(?:Cloud|Desktop)\/[\d.]+/i, '')
+    .replace(/\sAGI ?(?:Cloud|Desktop)\/\S+/i, '')
     .replace(/\sElectron\/[\d.]+/i, '');
 
   win.webContents.setWindowOpenHandler(({ url, frameName }) => {

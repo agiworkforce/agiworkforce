@@ -51,6 +51,11 @@ export async function checkForAutoUpdate(): Promise<void> {
   }
 }
 
+/** macOS refused the downloaded app because its signature is not this app's. */
+function signatureRefused(error: Error & { domain?: unknown }): boolean {
+  return error.domain === 'SQRLCodeSignatureErrorDomain';
+}
+
 export function startAutoUpdate(
   architecture: DesktopCloudMacArchitecture,
   onReady: (version: string) => void,
@@ -86,7 +91,11 @@ export function startAutoUpdate(
   });
   autoUpdater.on('error', (error) => {
     if (phase !== 'ready') phase = 'failed';
-    recordDesktopEvent({ domain: 'updater', outcome: 'failed', cause: 'network' });
+    recordDesktopEvent({
+      domain: 'updater',
+      outcome: 'failed',
+      cause: signatureRefused(error) ? 'signature' : 'network',
+    });
     console.warn('[auto-update] the update could not be downloaded or installed:', error);
     onError();
   });

@@ -29,12 +29,20 @@ nothing; files and updates come from the downloads address on Cloudflare.
 Before a public release, `node scripts/check-audit-progress.mjs` must show no release-blocking row for this app
 (`docs/standards/qa-governance.md`, section 16).
 
-One-time setup. `scripts/release/mac-release.sh check` says what is missing and changes nothing:
+One-time setup, complete on the Mac Studio since 2026-12-30. `scripts/release/mac-release.sh check` says what is
+missing and changes nothing:
 
 1. The certificate: in Xcode, **Settings**, **Accounts**, AGI AUTOMATION LLC, **Manage Certificates**,
-   **+**, **Developer ID Application**. Only the account holder can make it.
+   **+**, **Developer ID Application**. Only the account holder can make it; anyone else gets
+   "Communication with Apple failed". From a Mac that has it: Keychain Access, **My Certificates**, export it
+   as a `.p12` with a password and open that file on the new Mac. A `.cer` file lacks the private key.
+   At the first build macOS asks whether **codesign** may use the key. **Allow** is asked again for every
+   program in the app, dozens of times. **Always Allow** is asked once, and from then on any program
+   of this Mac account can sign as the company without a question. The founder chose it on 2026-12-30;
+   it holds for this certificate only, not for the store's key below.
 2. Apple's checking key: `scripts/release/mac-release.sh notary <AuthKey file> <key id> <issuer id>`
-   with an App Store Connect API key. It tries the key with Apple before it keeps it.
+   with an App Store Connect API key. It tries the key with Apple before it keeps it. The issuer id stands
+   above the list of keys in App Store Connect, **Users and Access**, **Integrations**.
 3. The downloads store's key: `scripts/release/mac-release.sh store`
    (`docs/runbooks/private-repository.md`, Part 1). The keychain entry trusts no program, so macOS asks
    you for it at each release: choose **Allow**, never **Always Allow**.
