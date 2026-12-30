@@ -1187,8 +1187,8 @@ describe('SchedulesPage shared schedules and refused fields', () => {
   }
 
   it.each([
-    ['Execution Limits', 'Maximum runs', '0'],
-    ['When It May Run, And What Happens If It Fails', 'Retries After A Failed Run', '7'],
+    ['Run limits', 'Maximum runs', '0'],
+    ['When it may run, and what happens if it fails', 'Retries after a failed run', '7'],
   ])('opens the fold "%s" and focuses the refused field', async (fold, label, value) => {
     const api = createApi();
     const { user, dialog } = await openCreateDialog(api);

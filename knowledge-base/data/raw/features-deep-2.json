@@ -74274,7 +74274,7 @@
               ],
               "screens_and_controls": [
                 "Web form fields: Schedule Name, Task Instructions, Model, Frequency, Local Time, Time Zone, Active After Save, notification toggles (ScheduleForm.tsx:293-801).",
-                "Web 'What Each Run Can Use': source checkboxes and connector list (ScheduleAccessFields.tsx:93).",
+                "Web 'What each run can use': source checkboxes and connector list (ScheduleAccessFields.tsx:93).",
                 "Mobile: Daily brief switch, Time row opening 'Daily Brief Time' picker with quick times 07:00, 08:00, 09:00 (index.tsx:138-142).",
                 "Chrome: name, prompt, repeat (Every day etc.), days, Time, Time zone fields (schedulesSection.ts:487-664).",
                 "CLI flags: --name, --schedule, --prompt, --timezone, --model, --description, --paused, --json."
@@ -74844,7 +74844,7 @@
               "Selected connected sources",
               "Dismiss topic",
               "Add topic",
-              "What Each Run Can Use",
+              "What each run can use",
               "S42.02",
               "S42.03",
               "S42.13",
@@ -74869,7 +74869,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: schedule create or edit form, section 'What Each Run Can Use' with 'Sources' and 'Connectors' (apps/web/features/schedules/components/ScheduleAccessFields.tsx:93).",
+                "Web: schedule create or edit form, section 'What each run can use' with 'Sources' and 'Connectors' (apps/web/features/schedules/components/ScheduleAccessFields.tsx:93).",
                 "Desktop (Tauri build): the same section from DesktopScheduleAccessFields (apps/desktop/src/features/schedules/DesktopScheduleAccessFields.tsx).",
                 "Mobile, CLI, VS Code: no source or topic control found (no 'sources' in apps/mobile/src/features/schedules).",
                 "Chrome: no checkbox control; the form sends the template's sources unchanged (schedulesSection.ts:672,773).",

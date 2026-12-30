@@ -415,7 +415,7 @@
    }
   ],
   "needs": "a routine with a recurring schedule and a run that was actually missed (the tester cannot force this easily)",
-  "note": "The note text is built in code (a template string), so the full sentence is not one literal; the setting label \"If A Run Is Missed\" is in apps/web/features/schedules/components/ScheduleForm.tsx. The desktop Recent results section (apps/desktop/src/features/schedules/DesktopCloudSchedules.tsx) also shows the same timing note. Whether a missed run is shown in a live test was not verified.",
+  "note": "The note text is built in code (a template string), so the full sentence is not one literal; the setting label \"If a run is missed\" is in apps/web/features/schedules/components/ScheduleForm.tsx. The desktop Recent results section (apps/desktop/src/features/schedules/DesktopCloudSchedules.tsx) also shows the same timing note. Whether a missed run is shown in a live test was not verified.",
   "reachable": "yes",
   "where": "Scheduled > (routine card) > Run History (clock icon) > run row shows \"skipped\" and a note such as \"Skipped the run scheduled for ...\" or \"Ran late: scheduled for ...\""
  }

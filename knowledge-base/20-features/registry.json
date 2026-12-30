@@ -50570,7 +50570,7 @@
    ],
    "use": "Per routine choice of what a run may read (project files, memory, the web, recent chats), which connected tools it may use, which custom agent it runs as, and which model.",
    "how_people_use_it": [
-    "In the create or edit form open 'What Each Run Can Use'.",
+    "In the create or edit form open 'What each run can use'.",
     "Tick or untick Project, Memory, The web, Recent chats.",
     "Tick the connected connectors to allow; leave all ticked for the default.",
     "Pick 'Run as agent' from the dropdown (shown only when agents exist).",

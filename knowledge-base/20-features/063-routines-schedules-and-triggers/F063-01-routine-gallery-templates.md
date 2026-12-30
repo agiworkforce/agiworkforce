@@ -241,7 +241,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Mobile briefing loses recent chats**
   1. On mobile in Cloud mode choose 'Daily briefing'
   2. Save
-  3. Open the same routine on web and open 'What Each Run Can Use'
+  3. Open the same routine on web and open 'What each run can use'
   - Expected: Expected by the shared list: Recent chats ticked. Code suggests it will be unticked (gap)
 - **Chrome template fill**
   1. Open the Schedules section

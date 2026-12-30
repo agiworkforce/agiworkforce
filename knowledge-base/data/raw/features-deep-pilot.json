@@ -3421,7 +3421,7 @@
                   "steps": [
                     "On mobile in Cloud mode choose 'Daily briefing'",
                     "Save",
-                    "Open the same routine on web and open 'What Each Run Can Use'"
+                    "Open the same routine on web and open 'What each run can use'"
                   ],
                   "expected": "Expected by the shared list: Recent chats ticked. Code suggests it will be unticked (gap)"
                 },
@@ -4190,7 +4190,7 @@
           {
             "id": "F063-03",
             "aliases": [
-              "What Each Run Can Use",
+              "What each run can use",
               "Sources",
               "Connectors",
               "Run as agent",
@@ -4217,7 +4217,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and public Electron Desktop: create or edit dialog, section 'What Each Run Can Use' with 'Sources' and 'Connectors'; fields 'Model' and 'Run as agent' (ScheduleAccessFields.tsx:70-125; ScheduleForm.tsx:229-284).",
+                "Web and public Electron Desktop: create or edit dialog, section 'What each run can use' with 'Sources' and 'Connectors'; fields 'Model' and 'Run as agent' (ScheduleAccessFields.tsx:70-125; ScheduleForm.tsx:229-284).",
                 "Tauri desktop: access fields with Project instructions and files, Saved memories, The web (apps/desktop/src/features/schedules/DesktopScheduleAccessFields.tsx:29-38); model select with 'Select a model' (DesktopCloudSchedules.tsx:1624).",
                 "Mobile: create screen sections 'Agent' (chips 'No agent' and agent names) and 'Connectors' (ScheduleAccessSection.tsx:68-140); model chip in the form (ScheduleForm.tsx:273).",
                 "Chrome: 'Model' select in the Schedules form (schedulesSection.ts:518).",
@@ -4238,7 +4238,7 @@
               ],
               "journey": [
                 "Open create or edit",
-                "Open 'What Each Run Can Use'",
+                "Open 'What each run can use'",
                 "Untick sources you do not want",
                 "Choose connectors (when released) and an agent",
                 "Pick a model",
@@ -4599,7 +4599,7 @@
                   "name": "Connector picker hidden",
                   "steps": [
                     "Open the web form",
-                    "Open 'What Each Run Can Use'"
+                    "Open 'What each run can use'"
                   ],
                   "expected": "Text 'Connectors for scheduled runs are coming soon.'"
                 }
@@ -4760,8 +4760,8 @@
               "Recurrence Rule",
               "Time Zone",
               "Only Run During (dayparts)",
-              "Retries After A Failed Run",
-              "If A Run Is Missed",
+              "Retries after a failed run",
+              "If a run is missed",
               "S63.11 S63.12 S63.13 S63.14"
             ],
             "summary": "Sets when a routine runs: once at a future time, daily, weekly, monthly, or advanced (fixed interval, custom cron, calendar recurrence rule), always read in a chosen IANA time zone. The cloud checks every 15 minutes, or once an hour while the database low-power mode is on, and faster rates are refused. Mobile and Chrome offer only once, daily, weekly, monthly. The CLI takes cron only.",
@@ -4783,7 +4783,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and public Electron Desktop: form field 'Frequency' with One Time, Daily, Weekly, Monthly, Interval, Custom Cron, Recurrence Rule, When An Event Happens; fields 'Run At', 'Local Time', 'Days of Week', 'Day of Month', 'Cron Expression', 'Recurrence Rule', 'Time Zone', 'End date (optional)', 'Only Run During', 'Retries After A Failed Run', 'If A Run Is Missed' (ScheduleForm.tsx:293-312, 321-560, 562-660).",
+                "Web and public Electron Desktop: form field 'Frequency' with One Time, Daily, Weekly, Monthly, Interval, Custom Cron, Recurrence Rule, When An Event Happens; fields 'Run At', 'Local Time', 'Days of Week', 'Day of Month', 'Cron Expression', 'Recurrence Rule', 'Time Zone', 'End date (optional)', 'Only Run During', 'Retries after a failed run', 'If a run is missed' (ScheduleForm.tsx:293-312, 321-560, 562-660).",
                 "Tauri desktop: select options One time, Daily, Weekly, Monthly, Interval, Custom cron (DesktopCloudSchedules.tsx:1646-1651); no recurrence rule or event option in the form.",
                 "Mobile: form with recurrence picker (Once, Daily, Weekly, Monthly), date-time field and time zone picker (RecurrencePicker.tsx; ScheduleDateTimeField.tsx; TimezonePickerField.tsx), and a cadence note.",
                 "Chrome: 'Repeat' select with Once, Every day, On chosen days of the week, Once a month; 'Time', 'Run at', 'Time zone' (schedulesSection.ts:486-524).",

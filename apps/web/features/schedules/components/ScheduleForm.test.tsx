@@ -94,6 +94,16 @@ describe('ScheduleForm missed runs', () => {
   });
 });
 
+describe('ScheduleForm scroll area', () => {
+  it('holds the invisible checkboxes of its switches, so they never stretch the window', () => {
+    renderForm({ recurrence: 'daily' });
+
+    const hidden = document.querySelectorAll('form input[type="checkbox"][aria-hidden="true"]');
+    expect(hidden.length).toBeGreaterThan(0);
+    for (const input of hidden) expect(input.closest('form > .relative')).not.toBeNull();
+  });
+});
+
 describe('ScheduleForm end date', () => {
   it('offers an optional end date for a recurring schedule and writes it to the expiry', () => {
     const onChange = renderForm({ recurrence: 'daily', timezone: 'UTC' });
@@ -110,7 +120,7 @@ describe('ScheduleForm end date', () => {
     renderForm({ recurrence: 'weekly' });
 
     expect(screen.getAllByLabelText(/End date|Expire/)).toHaveLength(1);
-    expect(screen.getByText('Execution Limits').closest('details')).not.toContainElement(
+    expect(screen.getByText('Run limits').closest('details')).not.toContainElement(
       screen.getByLabelText('End date (optional)'),
     );
   });

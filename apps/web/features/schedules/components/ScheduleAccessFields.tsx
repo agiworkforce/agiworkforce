@@ -96,7 +96,7 @@ export function ScheduleAccessFields({
       className="space-y-5 rounded-xl border border-border bg-card p-4"
     >
       <h3 id="schedule-access-heading" className="text-sm font-medium text-foreground">
-        {t('taskForm.access', 'What Each Run Can Use')}
+        {t('taskForm.access', 'What each run can use')}
       </h3>
 
       <fieldset className="space-y-3">

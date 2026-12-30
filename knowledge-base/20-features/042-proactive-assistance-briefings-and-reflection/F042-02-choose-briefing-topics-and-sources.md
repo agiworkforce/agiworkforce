@@ -2,7 +2,7 @@
 id: "F042-02"
 type: "feature"
 title: "Choose briefing topics and sources"
-aliases: ["Briefing topics", "Selected connected sources", "Dismiss topic", "Add topic", "What Each Run Can Use", "S42.02", "S42.03", "S42.13", "S42.14"]
+aliases: ["Briefing topics", "Selected connected sources", "Dismiss topic", "Add topic", "What each run can use", "S42.02", "S42.03", "S42.13", "S42.14"]
 area: "42 Proactive assistance, briefings, and reflection"
 available_on: ["web", "desktop"]
 implementation: {web: "partial", desktop: "partial", mobile: "missing", cli: "missing", vscode: "missing", chrome: "missing"}
@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: schedule create or edit form, section 'What Each Run Can Use' with 'Sources' and 'Connectors' (apps/web/features/schedules/components/ScheduleAccessFields.tsx:93).
+- Web: schedule create or edit form, section 'What each run can use' with 'Sources' and 'Connectors' (apps/web/features/schedules/components/ScheduleAccessFields.tsx:93).
 - Desktop (Tauri build): the same section from DesktopScheduleAccessFields (apps/desktop/src/features/schedules/DesktopScheduleAccessFields.tsx).
 - Mobile, CLI, VS Code: no source or topic control found (no 'sources' in apps/mobile/src/features/schedules).
 - Chrome: no checkbox control; the form sends the template's sources unchanged (schedulesSection.ts:672,773).

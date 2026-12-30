@@ -153,18 +153,18 @@ First run: to confirm
 | 15 | Choose "Recurrence rule" | A box "Recurrence rule" with grey words "FREQ=MONTHLY;BYDAY=-1FR;BYHOUR=17;BYMINUTE=0" | 2 s |
 | 16 | Type `FREQ=WEEKLY;BYDAY=MO;BYHOUR=9;BYMINUTE=0` | The note under the box now ends "Reads as:" followed by words for every Monday at 9 | 2 s |
 | 17 | Click the list "Frequency" | The list opens | 1 s |
-| 18 | Choose "When an event happens" | "Runs when a trigger fires it. Add triggers after saving." The fold "When It May Run, And What Happens If It Fails" is gone | 2 s |
+| 18 | Choose "When an event happens" | "Runs when a trigger fires it. Add triggers after saving." The fold "When it may run, and what happens if it fails" is gone | 2 s |
 | 19 | Click the list "Frequency" | The list opens | 1 s |
 | 20 | Choose "Daily" | "Local time" is back | 2 s |
-| 21 | Click "When It May Run, And What Happens If It Fails" | "Only run during" with "Any time", "Retries After A Failed Run" with 0, "First Retry After (Minutes)" with 5, "If A Run Is Missed" with "Run it once, late", and "Only run when this page changes" with grey words "https://example.com/status.json" | 2 s |
+| 21 | Click "When it may run, and what happens if it fails" | "Only run during" with "Any time", "Retries after a failed run" with 0, "First retry after (minutes)" with 5, "If a run is missed" with "Run it once, late", and "Only run when this page changes" with grey words "https://example.com/status.json" | 2 s |
 | 22 | Click the list "Only run during" | "Any time", "Business hours (Mon to Fri, 09:00 to 17:00)", "Mornings (every day, 06:00 to 12:00)", "Evenings (every day, 18:00 to 23:00)" and "Weekends (Sat and Sun, 09:00 to 21:00)" | 2 s |
 | 23 | Press Escape | The list closes, the dialog stays | 1 s |
-| 24 | Click the list "If A Run Is Missed" | "Run it once, late" and "Skip it and wait for the next occurrence", and "A missed occurrence is recorded on the run history and written to the audit log either way."; with "One time" chosen, "A one-time task over a day late is paused." follows | 2 s |
+| 24 | Click the list "If a run is missed" | "Run it once, late" and "Skip it and wait for the next occurrence", and "A missed occurrence is recorded on the run history and written to the audit log either way."; with "One time" chosen, "A one-time task over a day late is paused." follows | 2 s |
 | 25 | Press Escape | The list closes | 1 s |
 | 26 | Scroll to "Routine notifications" | Switches "When completed", "When failed, skipped or paused", "When approval is needed", "Mobile push" and "Email", all on, under "Push and email also follow your account notification settings." | 2 s |
 | 27 | Click the switch "Email" | It is off | 1 s |
-| 28 | Scroll to "What Each Run Can Use" | "Sources" with "Saved memories", "The web" and "Recent chats", and under "Connectors" the line "Connectors for scheduled runs are coming soon." | 2 s |
-| 29 | Click "Execution Limits" | "Maximum runs" and "Credit cap", both with grey words "No limit…", and "Pauses once runs use this many credits. A run already started finishes." | 2 s |
+| 28 | Scroll to "What each run can use" | "Sources" with "Saved memories", "The web" and "Recent chats", and under "Connectors" the line "Connectors for scheduled runs are coming soon." | 2 s |
+| 29 | Click "Run limits" | "Maximum runs" and "Credit cap", both with grey words "No limit…", and "Pauses once runs use this many credits. A run already started finishes." | 2 s |
 | 30 | Click the x at the top right ("Close the task editor") | A question "Discard unsaved changes?" with "Keep editing" and "Discard changes" | 2 s |
 | 31 | Click "Keep editing" | The form is as you left it | 2 s |
 
@@ -174,12 +174,12 @@ First run: to confirm
 | --- | --- | --- | --- | --- |
 | 32 | Input limits | Click "Create task" | "Enter instructions for the scheduled task." under "Task instructions", "Enter a name for the task." under the name, the cursor jumps to the name, nothing is saved | 2 s |
 | 33 | Input limits | Type `QA form` in "Task instructions" | The words stand in the field, the cursor stays there and its red line is gone. The red line under "Task name" stays | 2 s |
-| 34 | Input limits | Type `7` in "Retries After A Failed Run" in place of 0 | The field shows 7 | 2 s |
-| 35 | Input limits | Click "When It May Run, And What Happens If It Fails" | The fold closes and its fields are gone | 2 s |
-| 36 | Input limits | Click "Create task" | The fold opens again, the cursor is in "Retries After A Failed Run" with "Use a whole number of retries from 0 to 5." under it, nothing saved | 2 s |
-| 37 | Input limits | Clear the field "Retries After A Failed Run" | The field is empty, which counts as 0 | 2 s |
+| 34 | Input limits | Type `7` in "Retries after a failed run" in place of 0 | The field shows 7 | 2 s |
+| 35 | Input limits | Click "When it may run, and what happens if it fails" | The fold closes and its fields are gone | 2 s |
+| 36 | Input limits | Click "Create task" | The fold opens again, the cursor is in "Retries after a failed run" with "Use a whole number of retries from 0 to 5." under it, nothing saved | 2 s |
+| 37 | Input limits | Clear the field "Retries after a failed run" | The field is empty, which counts as 0 | 2 s |
 | 38 | Input limits | Type `0` in "Maximum runs" | The field shows 0 | 2 s |
-| 39 | Input limits | Click "Execution Limits" | The fold closes | 2 s |
+| 39 | Input limits | Click "Run limits" | The fold closes | 2 s |
 | 40 | Input limits | Click "Create task" | The fold opens again, the cursor is in "Maximum runs" with "Use a whole number from 1 to 1,000,000." under it | 2 s |
 | 41 | Input limits | Clear the field "Maximum runs" | The grey words are back | 1 s |
 | 42 | Input limits | Type `1000001` in "Credit cap" | The field shows the number | 2 s |

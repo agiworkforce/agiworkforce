@@ -75,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Web form fields: Schedule Name, Task Instructions, Model, Frequency, Local Time, Time Zone, Active After Save, notification toggles (ScheduleForm.tsx:293-801).
-- Web 'What Each Run Can Use': source checkboxes and connector list (ScheduleAccessFields.tsx:93).
+- Web 'What each run can use': source checkboxes and connector list (ScheduleAccessFields.tsx:93).
 - Mobile: Daily brief switch, Time row opening 'Daily Brief Time' picker with quick times 07:00, 08:00, 09:00 (index.tsx:138-142).
 - Chrome: name, prompt, repeat (Every day etc.), days, Time, Time zone fields (schedulesSection.ts:487-664).
 - CLI flags: --name, --schedule, --prompt, --timezone, --model, --description, --paused, --json.

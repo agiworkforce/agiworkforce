@@ -232,7 +232,9 @@ export function ScheduleForm({
         onSubmit();
       }}
     >
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-1 pb-6 pe-3">
+      {/* Positioned: a switch keeps an invisible checkbox for the form, which would otherwise
+          stretch the window itself, and scrolling on at the end would show it empty. */}
+      <div className="relative min-h-0 flex-1 space-y-5 overflow-y-auto px-1 pb-6 pe-3">
         <div className="space-y-2 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
           <p>Runs in Cloud and returns text. Pauses when it needs approval.</p>
         </div>
@@ -658,7 +660,7 @@ export function ScheduleForm({
         {draft.recurrence !== 'event' && (
           <details className="rounded-xl border border-border bg-card p-4">
             <summary className="cursor-pointer text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              {t('taskForm.whenItMayRun', 'When It May Run, And What Happens If It Fails')}
+              {t('taskForm.whenItMayRun', 'When it may run, and what happens if it fails')}
             </summary>
             <div className="mt-4 space-y-4">
               {draft.recurrence !== 'once' && (
@@ -697,7 +699,7 @@ export function ScheduleForm({
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor={fieldId('retryMaxAttempts')}>
-                    {t('taskForm.retries', 'Retries After A Failed Run')}
+                    {t('taskForm.retries', 'Retries after a failed run')}
                   </Label>
                   <Input
                     id={fieldId('retryMaxAttempts')}
@@ -721,7 +723,7 @@ export function ScheduleForm({
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor={fieldId('retryBackoffMinutes')}>
-                    {t('taskForm.firstRetry', 'First Retry After (Minutes)')}
+                    {t('taskForm.firstRetry', 'First retry after (minutes)')}
                   </Label>
                   <Input
                     id={fieldId('retryBackoffMinutes')}
@@ -750,7 +752,7 @@ export function ScheduleForm({
 
               <div className="space-y-2">
                 <Label htmlFor={fieldId('missedExecutionPolicy')}>
-                  {t('taskForm.ifMissed', 'If A Run Is Missed')}
+                  {t('taskForm.ifMissed', 'If a run is missed')}
                 </Label>
                 <select
                   id={fieldId('missedExecutionPolicy')}
@@ -839,7 +841,7 @@ export function ScheduleForm({
 
         <details className="rounded-xl border border-border bg-card p-4">
           <summary className="cursor-pointer text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            {t('taskForm.limits', 'Execution Limits')}
+            {t('taskForm.limits', 'Run limits')}
           </summary>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
