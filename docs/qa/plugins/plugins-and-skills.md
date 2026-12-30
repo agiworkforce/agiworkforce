@@ -190,7 +190,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/settings/skills` | The list with "Skills" selected | 30 s |
 | 2 | Click "Add" | The menu with "Create a skill" | 3 s |
-| 3 | Click "Create a skill" | A dialog "New skill" with "Import a SKILL.md", "Name" (grey "release-notes"), "Description", "Instructions" (grey "Step-by-step instructions the model follows when this skill is selected."), "Cancel" and "Create skill" | 5 s |
+| 3 | Click "Create a skill" | A dialog "New skill" with "Import a SKILL.md", "Name" (grey "release-notes"), "Description" (grey "What this does and when to use it."), "Instructions" (grey "Step-by-step instructions the model follows when this skill is selected."), "Cancel" and "Create skill" | 5 s |
 | 4 | Click "Import a SKILL.md" | The file window (its field is read aloud as "Import a SKILL.md file") | 3 s |
 | 5 | Press Escape | The dialog "New skill" again, still empty | 3 s |
 | 6 | Click "Create skill" | Red lines "Name is required.", "Description is required." and "Skill instructions are required." | 3 s |

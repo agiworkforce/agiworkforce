@@ -36,7 +36,7 @@ First run: to confirm
 | 3 | Click "Copy" (read aloud "Copy image") | The button reads "Copied" for two seconds. ("Copy failed", read aloud "Copying the image failed", means the browser refused the clipboard: write FAIL) | 3 s |
 | 4 | Click the three dots ("More actions") | A list with "Made with" and the model, "Download", "Share" and "New version". No "Save to Library": that is offered in a temporary chat only | 3 s |
 | 5 | Choose "Download" | A picture file in Downloads | 15 s |
-| 6 | Click "Share image" | A box "Share image" with "Copy link", "Download" and an x ("Close"), and "Preview of" the picture | 5 s |
+| 6 | Click "Share image" | A box "Share image" with "Copy link", "Download" and an x ("Close"), and "Preview of" the picture; in a workspace also "Only people signed in to this workspace can open this link." | 5 s |
 | 7 | Click "Copy link" | The button reads "Copied"; if it fails it reads "Copy failed" ("Copying the link failed") | 5 s |
 | 8 | Click "Download" in the box | A picture file in Downloads | 15 s |
 | 9 | Click the x ("Close") | The box closes | 3 s |
@@ -133,7 +133,7 @@ First run: to confirm
 | 4 | Press Escape | The list closes | 3 s |
 | 5 | Look at "Variation" | Its tip says "A new take on the image above" or "This image model cannot revise an existing image", and it matches what the button allows | 3 s |
 | 6 | Click "Variation", only if it is not greyed out | "Generating a new version of this image", then a new picture. Greyed out: its tip says "This image model cannot revise an existing image"; write BLOCKED | 60 s |
-| 7 | Click "Select area" when it can be pressed | You can paint on the picture; the line reads "Paint over the part to change, then describe the change." and more; "Clear selection" and "Cancel selection" are there; "Add mask" is greyed with "Cancel the area selection to attach a mask instead" | 5 s |
+| 7 | Click "Select area" when it can be pressed | You can paint on the picture; the line reads "Paint over the part to change, then describe the change." and more; "Clear selection" and "Cancel selection" are there; "Add mask" (tip "Attach a PNG of the same size, transparent where the image should change" when it can be pressed) is greyed with "Cancel the area selection to attach a mask instead" | 5 s |
 | 8 | Drag a short line across the middle of the picture | The painted mark is shown | 3 s |
 | 9 | Click "Clear selection" | The mark is gone | 3 s |
 | 10 | Click "Cancel selection" | Painting ends | 3 s |

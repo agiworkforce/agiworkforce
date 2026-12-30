@@ -503,8 +503,9 @@ export function PrivacySection() {
             own keys work in the CLI. {BYOK_SURFACES.availability}
           </p>
           <p style={{ margin: 0 }}>
-            Cloud chats are encrypted in transit and at rest. We don&rsquo;t sell your data or train
-            our own models on it. Your messages go to the provider of the model you pick, under that
+            Cloud chats are encrypted in transit and at rest. We don&rsquo;t sell your data, and we
+            do not use your prompts, responses, files or voice recordings to train or improve
+            AGI-owned models. Your messages go to the provider of the model you pick, under that
             provider&rsquo;s terms. See the list at{' '}
             <SettingsPageLink
               href="/subprocessors"

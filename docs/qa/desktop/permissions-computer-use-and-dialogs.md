@@ -88,13 +88,13 @@ First run: to confirm
 | 37 | Click "Cancel" | "inner" is not in the list "Folders" | 5 s |
 | 38 | Drag your home folder from Finder onto the window | The same question for your home folder | 5 s |
 | 39 | Click "Approve folder" | A second window says that this location cannot be approved, with "OK". The folder is not listed | 10 s |
-| 40 | Look for three more things | BLOCKED: typing into a program that runs asks "Let AGI type this into …?" with "Cancel" and "Type it", but no line of the test model starts one without the folder's own number. "Allow local models" shows only in an older program. On a PC without a sandbox a command asks "Run … in this folder with no sandbox?" with "Run without a sandbox". The notification "An earlier version is not in the Trash" with "The Trash did not take it, so AGI Desktop keeps it and tries again at its next start. Click to see it." shows only when the Trash of macOS refuses a file | 2 s |
+| 40 | Look for three more things | BLOCKED: typing into a program that runs asks "Let AGI type this into …?" with "Cancel" and "Type it", but no line of the test model starts one without the folder's own number. "Allow local models" shows only in an older program. On a PC without a sandbox a command asks "Run … in this folder with no sandbox?" with "Run without a sandbox". The notification "An earlier version is not in the Trash" with "Couldn't move it to the Trash. AGI Desktop tries again at its next start. Click to see it." shows only when the Trash of macOS refuses a file | 2 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 41 | Loading | Click "Run a local command" in the plus menu | A turning ring until the folders are known, never "No folders are approved yet." first when there is one | 5 s |
+| 41 | Loading | Click "Run a local command" in the plus menu | A turning ring until the folders are known, never "No folders approved. Choose one first." when there is one | 5 s |
 | 42 | Repeated press | Type `ls` in "Command" | The word is there | 2 s |
 | 43 | Repeated press | Triple-click "Run" | The command runs once and no question comes, because "ls" is allowed now | 15 s |
 | 44 | Repeated press | Press Escape | The dialog closes | 2 s |

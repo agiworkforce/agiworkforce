@@ -182,7 +182,7 @@ export default function AgentPermissionsPage() {
               },
               {
                 title: 'Allow for this task ends with the task',
-                body: "When a card offers it, Allow for this task lets that one tool run without asking again until the task ends. It is never offered when the level is Ask every time, or for spending money, deletes that can't be recovered, or steps on your own computer, and a Block you saved still wins.",
+                body: 'When a card offers it, Allow for this task lets that one tool run without asking again until the task ends. It is never offered when the level is Ask every time, or for spending money, deletes that cannot be recovered, or steps on your own computer, and a Block you saved still wins.',
               },
               {
                 title: 'Your answer names the call you saw',

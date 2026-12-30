@@ -530,7 +530,7 @@
         {
           "kind": "copy",
           "file": "apps/web/lib/temporary-chat-policy.ts",
-          "text": "a connector asks before every call even where you saved Always allow"
+          "text": "Connectors ask before every call"
         }
       ]
     },
@@ -1371,7 +1371,7 @@
         {
           "kind": "copy",
           "file": "packages/ui/i18n/locales/en/settings.json",
-          "text": "Explanations stay in English. Conversations are unaffected."
+          "text": "Explanations stay in English."
         }
       ]
     },
@@ -1908,7 +1908,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/settings/sections/AccountSection.tsx",
-          "text": "requires us to keep is kept. Choose Continue after scheduling to sign out."
+          "text": "Some records are kept, including what the law or a legal hold requires."
         },
         {
           "kind": "test",
@@ -2460,7 +2460,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/chat/components/share/ShareConversationDialog.tsx",
-          "text": "Messages added after it was shared stay private until you update the link"
+          "text": "New messages stay private until you update the link."
         }
       ]
     },
@@ -2804,7 +2804,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/settings/sections/TeamSection.tsx",
-          "text": "Billing does not move."
+          "text": "Billing doesn't move."
         }
       ]
     },
@@ -4661,7 +4661,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/settings/sections/BillingSection.tsx",
-          "text": "Spend your credits when a usage limit stops you."
+          "text": "Use credits when you reach a limit."
         }
       ]
     },
@@ -4768,7 +4768,7 @@
         {
           "kind": "copy",
           "file": "apps/web/lib/temporary-chat-policy.ts",
-          "text": "a connector asks before every call even where you saved Always allow"
+          "text": "Isn't saved to history, search, memory or your Library. Connectors ask before every call"
         }
       ]
     },
@@ -5285,7 +5285,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/settings/components/EmailAddressChange.tsx",
-          "text": "The server reported that your previous address was kept. Check your sign-in"
+          "text": "Your old address was kept. Check your sign-in methods before removing it."
         }
       ]
     },
@@ -5600,7 +5600,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/account-security/components/AdvancedAccountSecurityPanel.tsx",
-          "text": "AGI support cannot turn this off, add a sign-in method or restore access for you."
+          "text": "AGI support can't restore it."
         }
       ]
     },
@@ -5640,7 +5640,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/account-security/components/AdvancedAccountSecurityPanel.tsx",
-          "text": "Your passkeys and security keys stay on your account."
+          "text": "Your recovery keys are deleted; your passkeys and security keys stay."
         }
       ]
     },
@@ -5875,7 +5875,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/chat/components/dialogs/GlobalSearchDialog.tsx",
-          "text": "This removes your recent searches. This cannot be undone."
+          "text": "This removes your recent searches. This can't be undone."
         }
       ]
     },
@@ -7827,7 +7827,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/auth/authContract.ts",
-          "text": "Passwords that are easy to guess or found in a data breach are not accepted."
+          "text": "Avoid common or leaked passwords."
         },
         {
           "kind": "copy",
@@ -7943,13 +7943,13 @@
       "doc": "signing-up",
       "section": "If sign-up does not complete",
       "kind": "prose",
-      "sentence": "A sign-up that needs a detail the screen cannot collect ends with a message that starts \"This sign-up also needs\" and tells you to contact support.",
+      "sentence": "A sign-up that needs a detail the screen cannot collect ends with a message that starts \"We can't collect\" and tells you to contact support.",
       "implementation": ["apps/web/features/auth/IdentityAuthAdapter.tsx"],
       "proof": [
         {
           "kind": "copy",
           "file": "apps/web/features/auth/IdentityAuthAdapter.tsx",
-          "text": "'We can't collect {{fields}} here. Contact support to finish creating your account.'"
+          "text": "We can't collect {{fields}} here. Contact support to finish creating your account."
         }
       ]
     },
@@ -9654,7 +9654,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx",
-          "text": "We include your app version, browser type, current AGI page and, when a conversation is open, its ID."
+          "text": "Includes app version, browser, page and chat ID."
         }
       ]
     },
@@ -9687,11 +9687,6 @@
           "kind": "test",
           "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.test.tsx",
           "name": "attaches the web bundle by default, with the switch and its notice shown"
-        },
-        {
-          "kind": "copy",
-          "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx",
-          "text": "On unless you turn it off."
         },
         {
           "kind": "test",
@@ -10115,7 +10110,7 @@
         {
           "kind": "copy",
           "file": "apps/mobile/app/(app)/settings/storage.tsx",
-          "text": "Your conversations and downloaded models are not affected."
+          "text": "Your chats and downloaded models stay."
         }
       ]
     },
@@ -10404,7 +10399,7 @@
         {
           "kind": "copy",
           "file": "packages/ui/i18n/locales/en/vscode.json",
-          "text": "Saves a rule so AGI stops asking for this in every session."
+          "text": "AGI stops asking for this in every session."
         },
         {
           "kind": "test",
@@ -10776,7 +10771,7 @@
         {
           "kind": "copy",
           "file": "apps/cli/src/lib.rs",
-          "text": "from your account? Its saved sign-in and tool permissions are removed"
+          "text": "from your account on every app? Its sign-in and tool permissions are removed."
         },
         {
           "kind": "copy",
@@ -10801,7 +10796,7 @@
         {
           "kind": "copy",
           "file": "apps/cli/src/lib.rs",
-          "text": "every surface loses it until you connect it again"
+          "text": "from your account on every app?"
         }
       ]
     },

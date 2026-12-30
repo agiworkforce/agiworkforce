@@ -245,7 +245,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click the three dots on "QA Edit" | The list with "Edit details", in sight without scrolling | 3 s |
-| 2 | Click "Edit details" | A window "Project settings": "Project name" reads "QA Edit", "Description" shows grey "What is this project for?" and "0 / 2,000", "Instructions" shows "0 / 10,000" | 5 s |
+| 2 | Click "Edit details" | A window "Project settings": "Project name" reads "QA Edit", "Description" shows grey "What is this project for?" and "0 / 2,000", "Instructions" shows grey "e.g. "Respond in Spanish. Keep answers short."" and "0 / 10,000" | 5 s |
 | 3 | Scroll down inside the window | "Default model", "New chats start with" ("Run code", "Research", "Skill"), "Personalization", "Memory", each with its boxes, then "Files" | 5 s |
 | 4 | Scroll up inside the window | "Project name" again | 5 s |
 | 5 | Click the box "Project name" | The cursor is in it | 2 s |

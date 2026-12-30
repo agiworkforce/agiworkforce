@@ -2911,7 +2911,7 @@
           "ordinal": 4,
           "heading": "If sign-up does not complete",
           "headingPath": "Create an account and send your first message › If sign-up does not complete",
-          "text": "- A password or code screen after **Continue**, when you meant to create an\n  account, means the address has an account already. Log in with it, or press\n  **Edit** beside the address to use another one.\n- A refused password keeps you on the password screen with the reason under the\n  field. A password refused as too weak also lists suggestions for a stronger\n  one.\n- A sign-up that needs a detail the screen cannot collect ends with a message\n  that starts \"This sign-up also needs\" and tells you to contact support. Email\n  {{CONTACT.email}} to finish creating the account."
+          "text": "- A password or code screen after **Continue**, when you meant to create an\n  account, means the address has an account already. Log in with it, or press\n  **Edit** beside the address to use another one.\n- A refused password keeps you on the password screen with the reason under the\n  field. A password refused as too weak also lists suggestions for a stronger\n  one.\n- A sign-up that needs a detail the screen cannot collect ends with a message\n  that starts \"We can't collect\" and tells you to contact support. Email\n  {{CONTACT.email}} to finish creating the account."
         }
       ]
     },
@@ -3162,7 +3162,7 @@
           "ordinal": 3,
           "heading": "What you cannot do with one",
           "headingPath": "Temporary chats › What you cannot do with one",
-          "text": "A temporary chat cannot be shared. The share control refuses with \"A temporary\nchat cannot be shared. Turn off temporary chat to keep it, then share it.\" Turn\nthe control off first, which starts saving the conversation, and then share it.\n\nA temporary chat cannot be part of a project, so the composer does not offer\n**Temporary chat** inside one. A chat with a model on this device is always\ntemporary, so it cannot be started inside a project. A chat you start inside a\nproject is always saved to it, and when new chats would otherwise start\ntemporary the composer says \"Temporary chat isn't available in projects. This\nchat will be saved to the project.\""
+          "text": "A temporary chat cannot be shared. The share control refuses with \"A temporary\nchat cannot be shared. Turn off temporary chat to keep it, then share it.\" Turn\nthe control off first, which starts saving the conversation, and then share it.\n\nA temporary chat cannot be part of a project, so the composer does not offer\n**Temporary chat** inside one. A chat with a model on this device is always\ntemporary, so it cannot be started inside a project. A chat you start inside a\nproject is always saved to it, and when new chats would otherwise start\ntemporary the composer says \"Temporary chat isn't available in projects. This chat is saved to the project.\""
         }
       ]
     },
@@ -3301,7 +3301,7 @@
           "ordinal": 4,
           "heading": "A message will not send",
           "headingPath": "Troubleshooting: when something does not work › A message will not send",
-          "text": "- \"Your previous message was still starting, so this one is back here. Send it\n  again.\" Send it once more; nothing was lost.\n- \"Your queued message was not sent: you switched chats before the reply\n  finished.\" It was saved as a draft in the original chat. Its attachments were\n  not kept, so re-attach them.\n- A plan-limited refusal names the plan, not a fault. Where Settings shows a usage\n  meter, check it for the current allowance and reset time."
+          "text": "- \"Your last message was still starting. Send this one again.\" Send it once more; nothing was lost.\n- \"Your queued message was not sent: you switched chats before the reply\n  finished.\" It was saved as a draft in the original chat. Its attachments were\n  not kept, so re-attach them.\n- A plan-limited refusal names the plan, not a fault. Where Settings shows a usage\n  meter, check it for the current allowance and reset time."
         },
         {
           "id": "troubleshooting#5",
