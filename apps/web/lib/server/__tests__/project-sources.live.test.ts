@@ -62,6 +62,7 @@ vi.mock('@/lib/server/project-knowledge-extraction', async (importOriginal) => (
   extractProjectKnowledgeFile: vi.fn(async (input: { storageUri: string }) => ({
     extractedText: doubles.objects.get(input.storageUri)?.toString() ?? '',
     anchors: [],
+    findings: [],
     objectKey: input.storageUri,
     etag: 'etag-1',
     bytes: doubles.objects.get(input.storageUri) ?? Buffer.alloc(0),

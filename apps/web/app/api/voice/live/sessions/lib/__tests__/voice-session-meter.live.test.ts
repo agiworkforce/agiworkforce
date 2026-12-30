@@ -368,6 +368,10 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('the server meter of a live voice bac
 
   it('charges a reply that was still being written when the tab hung up', async () => {
     const session = await startCall({});
+    await control.execute(
+      `update public.voice_sessions set started_at = started_at - interval '2 seconds' where id = $1`,
+      [session.voiceSessionId],
+    );
     ProviderSocket.writing = { id: 'resp_last' };
 
     await hangUp(session);
