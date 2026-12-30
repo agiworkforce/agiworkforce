@@ -434,22 +434,22 @@ through this table instead.
 request 742.
 
 **Read the second gate for one app.** `check-audit-progress.mjs` covers all apps at once, has no filter
-by app and prints only the first 20 rows. On 2026-12-26 it fails with 388 release-blocking rows:
+by app and prints only the first 20 rows. On 2026-12-29 it fails with 273 release-blocking rows:
 
 | Section of the register                | Rows |
 | -------------------------------------- | ---- |
-| Web                                    | 153  |
-| Infrastructure, release and compliance | 57   |
-| Billing                                | 51   |
-| Mobile                                 | 27   |
-| CLI                                    | 22   |
-| Models, routing and providers          | 21   |
-| Chrome extension                       | 19   |
-| Desktop                                | 18   |
-| Connectors                             | 12   |
+| Web                                    | 88   |
+| Infrastructure, release and compliance | 48   |
+| Billing                                | 42   |
+| Mobile                                 | 24   |
+| Models, routing and providers          | 18   |
+| Desktop                                | 15   |
+| CLI                                    | 13   |
+| Chrome extension                       | 12   |
+| Connectors                             | 6    |
 | VS Code extension                      | 5    |
-| Cross-surface parity                   | 2    |
 | Documentation                          | 1    |
+| Cross-surface parity                   | 1    |
 
 To count again or list one section, run this from the repository root. Send `--json` to a file outside
 the repository, never through a pipe: a pipe cuts it off without an error.
