@@ -148,10 +148,21 @@ export function redactPathTokens(value: string): string {
 
 const MAX_REDACTION_DEPTH = 8;
 
+const MAX_BUNDLED_ERRORS = 5;
+
+/** A refused connection is an AggregateError without words of its own: they are in its parts. */
+function errorText(error: Error): string {
+  if (error.message || !(error instanceof AggregateError)) return error.message;
+  return error.errors
+    .slice(0, MAX_BUNDLED_ERRORS)
+    .map((part: unknown) => (part instanceof Error ? part.message : String(part)))
+    .join('; ');
+}
+
 function redactErrorLike(error: Error): Record<string, unknown> {
   return {
     type: error.constructor?.name ?? error.name,
-    message: maskSecretText(error.message),
+    message: maskSecretText(errorText(error)),
     ...(error.stack ? { stack: maskSecretText(error.stack) } : {}),
   };
 }

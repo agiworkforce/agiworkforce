@@ -168,6 +168,13 @@ an important variable; `apps/web/lib/validate-env.ts` warns when it is unset.
 Unset, only the deployment origin is accepted, so a session from another origin
 is rejected as coming from an unrecognised party.
 
+**With test keys, about one sign-in in twelve lands back on the login page.**
+Clerk's browser script rewrites its test-mode cookie (`__clerk_db_jwt`) right
+after a sign-in. When the page moves from `/login/complete` to `/chat` in that
+instant, the server sees no test browser, starts a new empty one and the session
+is gone. Sign in again. Clerk's server code takes that branch only for a
+development instance, so a live key is not affected.
+
 **An environment variable in `.env.local` has no effect.** A value already
 exported in the shell wins: the loader does not override `process.env`. Check the
 shell first (`env | grep AGI_`), then the file. `pnpm check:env-contract` checks

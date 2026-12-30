@@ -7,6 +7,8 @@ import type { TurnAttachment } from '@/lib/e2b/attachment-staging';
 import { getActiveWorkspaceMediaAssetById } from '@/lib/server/media-assets';
 import { readStoredMedia } from '@/lib/server/media-storage';
 import { MAX_GENERATED_FILE_BYTES } from '@/lib/server/generated-file-persist';
+import { extractOfficeDocumentText, officeDocumentKind } from '@/lib/server/office-document-text';
+import { untrustedDocumentText } from '@/lib/server/untrusted-document-text';
 
 /**
  * Office files the assistant made earlier in this conversation, offered as edit
@@ -28,6 +30,9 @@ const EDITABLE_MIME_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 const MAX_LISTED_FILES = 10;
+
+/** A few hundred rows or several pages. The extractor says so where a longer file is cut. */
+const MAX_CURRENT_TEXT_CHARS = 20_000;
 
 export interface EarlierOfficeFile {
   readonly id: string;
@@ -51,9 +56,16 @@ export interface EarlierOfficeFileScope {
  * is offered, and a false positive costs one indexed query.
  */
 const CHANGE_VERB =
-  /\b(?:edit|update|modify|change|revise|add|insert|append|remove|delete|fix|correct|rename|replace|rewrite|reword|extend|shorten|lengthen|expand|make|translate|tweak|polish|format|reformat|summari[sz]e|simplify|proofread|adjust|improve|save)\b/iu;
+  /\b(?:edit|update|modify|change|revise|add|insert|append|remove|delete|fix|correct|rename|replace|rewrite|reword|extend|shorten|lengthen|expand|make|translate|tweak|polish|format|reformat|summari[sz]e|simplify|proofread|adjust|improve|save|set(?=\s[^?!\n]{1,120}\sto\s))\b/iu;
+const NEW_THING =
+  /\b(?:make|write|create|draft|generate|build)\s+(?:(?:me|us)\s+)?(?:an?|another|some|new)\b/iu;
 const EARLIER_FILE_REFERENCE =
   /\b(?:(?:that|the|this|same|your|previous|last|earlier)\s+(?:(?:word|excel|pdf)\s+)?(?:document|doc|docx|file|spreadsheet|sheet|workbook|xlsx|table|report|memo|letter|note)|save\s+(?:it\s+|that\s+|this\s+)?as|(?:to|into|in)\s+it\b|(?:make|translate|shorten|expand|polish|format|rewrite|simplify|summari[sz]e)\s+(?:it|that)\b)/iu;
+
+/** Whether the words ask for a change of something, whatever they call it. */
+export function namesAChange(text: string): boolean {
+  return CHANGE_VERB.test(text);
+}
 
 export function asksToChangeEarlierOfficeFile(text: string): boolean {
   return CHANGE_VERB.test(text) && EARLIER_FILE_REFERENCE.test(text);
@@ -154,4 +166,108 @@ export async function loadEarlierOfficeFile(
     mimeType: asset.mimeType,
     base64: stored.data.toString('base64'),
   };
+}
+
+const NAME_CHARACTER = /[\p{L}\p{N}_-]/u;
+const OFFICE_FILENAME = /[^\s"'()]+\.(?:docx|xlsx|pptx)\b/iu;
+const WORKBOOK_WORD = /\b(?:spreadsheet|workbook|sheet|excel)\b/iu;
+const DOCUMENT_WORD = /\b(?:document|doc|word|letter|memo|report)\b/iu;
+
+/** Whether the request holds this name on its own: "budget.xlsx" is not in "q3-budget.xlsx". */
+function holdsName(request: string, name: string): boolean {
+  const asked = request.toLowerCase();
+  const wanted = name.toLowerCase();
+  for (let at = asked.indexOf(wanted); at !== -1; at = asked.indexOf(wanted, at + 1)) {
+    if (
+      !NAME_CHARACTER.test(asked[at - 1] ?? '') &&
+      !NAME_CHARACTER.test(asked[at + wanted.length] ?? '')
+    )
+      return true;
+  }
+  return false;
+}
+
+/** The newest file with the longest name the request holds, so "my budget.xlsx" beats "budget.xlsx". */
+function fileNamedIn(
+  request: string,
+  files: readonly EarlierOfficeFile[],
+  nameOf: (filename: string) => string = (filename) => filename,
+): EarlierOfficeFile | undefined {
+  return files
+    .filter((file) => holdsName(request, nameOf(file.filename)))
+    .reduce<EarlierOfficeFile | undefined>(
+      (longest, file) =>
+        longest && longest.filename.length >= file.filename.length ? longest : file,
+      undefined,
+    );
+}
+
+const withoutEnding = (filename: string) => filename.replace(/\.[^.]+$/u, '');
+
+/** The file the request names, with or without its ending; otherwise the newest of the kind it says. */
+function fileOfRequest(
+  request: string,
+  files: readonly EarlierOfficeFile[],
+): EarlierOfficeFile | undefined {
+  const kind = WORKBOOK_WORD.test(request) ? 'xlsx' : DOCUMENT_WORD.test(request) ? 'docx' : null;
+  return (
+    fileNamedIn(request, files) ??
+    fileNamedIn(request, files, withoutEnding) ??
+    files.find(
+      (file) => kind !== null && officeDocumentKind(file.filename, file.mimeType) === kind,
+    ) ??
+    files[0]
+  );
+}
+
+/** "Make a deck", "write me a poem": the first thing asked for is new, not a change. */
+function asksForSomethingNew(request: string): boolean {
+  const made = NEW_THING.exec(request);
+  return made !== null && made.index <= (CHANGE_VERB.exec(request)?.index ?? 0);
+}
+
+/**
+ * Whether the request concerns one of these files. It does when it names one or points at one, and
+ * while the turns before were work on a file (`followsFileWork`), when it asks for a change at all.
+ * It does not when it names another file, brings one along, or asks for something new.
+ */
+export function changesEarlierOfficeFile(
+  request: string,
+  files: readonly EarlierOfficeFile[],
+  turn: { followsFileWork: boolean; bringsOfficeFile: boolean },
+): boolean {
+  if (files.length === 0 || !namesAChange(request)) return false;
+  if (fileNamedIn(request, files)) return true;
+  if (turn.bringsOfficeFile || OFFICE_FILENAME.test(request)) return false;
+  if (EARLIER_FILE_REFERENCE.test(request)) return true;
+  if (asksForSomethingNew(request)) return false;
+  return turn.followsFileWork || fileNamedIn(request, files, withoutEnding) !== undefined;
+}
+
+/**
+ * What the file a change concerns holds now, read from its bytes the way an attached file is. The
+ * record of the call that made it keeps only a part of what went in, so without this the model asks
+ * the person to attach a file it made itself. It is for the model alone and counts as outside
+ * content: the file can repeat what a page or a document said. Null when no file can be read.
+ */
+export async function currentTextOfEarlierOfficeFile(
+  scope: EarlierOfficeFileScope,
+  files: readonly EarlierOfficeFile[],
+  request: string,
+): Promise<string | null> {
+  const file = fileOfRequest(request, files);
+  const kind = file ? officeDocumentKind(file.filename, file.mimeType) : null;
+  const source = file && kind ? await loadEarlierOfficeFile(scope, file) : null;
+  if (!file || !kind || !source) return null;
+  const text = await extractOfficeDocumentText(
+    Buffer.from(source.base64, 'base64'),
+    file.filename,
+    kind,
+    { maxChars: MAX_CURRENT_TEXT_CHARS },
+  );
+  if (text.length === 0) return null;
+  return [
+    'A file you made earlier in this chat, as it stands now. Read it here instead of asking for it.',
+    untrustedDocumentText(file.filename, text),
+  ].join('\n');
 }

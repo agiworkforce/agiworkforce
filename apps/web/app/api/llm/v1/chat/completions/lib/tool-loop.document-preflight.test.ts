@@ -172,6 +172,7 @@ function sandbox(preflightOutput: string): E2BExecutor & { order: string[] } {
 }
 
 type TurnOptions = {
+  carriesEarlierOfficeFile?: boolean;
   sandbox: boolean;
   userId?: boolean;
   conversationId?: string;
@@ -231,6 +232,7 @@ function turn(options: TurnOptions): {
         tools,
       },
       killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
+      ...(options.carriesEarlierOfficeFile ? { carriesEarlierOfficeFile: true } : {}),
     } as unknown as ProcessedRequest,
     runOptions: {
       approvalMode: 'auto',
@@ -294,6 +296,17 @@ describe('a document skill on a turn with the code sandbox', () => {
     }
     expect(toolResult(1, 'call_skill_1')).toContain('<skill_result untrusted="true"');
     expect(toolResult(1, 'call_skill_1')).not.toContain('cannot be loaded');
+  });
+
+  it('offers create_office_file for a change of a file made earlier, which the sandbox does not hold', async () => {
+    mockGetE2BExecutor.mockResolvedValue(sandbox(READY_OUTPUT));
+
+    const { toolNames } = await run(
+      { sandbox: true, userId: true, carriesEarlierOfficeFile: true },
+      [answer],
+    );
+
+    expect(toolNames(0)).toContain('create_office_file');
   });
 
   it('refuses a create_office_file call it did not offer, without building a file', async () => {

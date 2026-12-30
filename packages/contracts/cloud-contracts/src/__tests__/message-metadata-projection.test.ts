@@ -119,6 +119,40 @@ describe('projectPersistedMessageMetadata', () => {
     );
   });
 
+  it('keeps the cells of a workbook the assistant made', () => {
+    const sheets = [{ name: 'Fruit', rows: [['Banana', '4', '=B2*2']] }];
+    const projected = projectPersistedMessageMetadata({
+      tools: [{ name: 'create_office_file', status: 'completed', parameters: { sheets } }],
+    });
+    expect(projected?.['tools']).toEqual([
+      { name: 'create_office_file', status: 'completed', parameters: { sheets } },
+    ]);
+  });
+
+  it('keeps the record of a call that made a large workbook, and of the calls beside it', () => {
+    const rows = Array.from({ length: 60 }, () => Array.from({ length: 6 }, () => 'x'.repeat(50)));
+    const call = (toolCallId: string) => ({
+      name: 'create_office_file',
+      status: 'completed',
+      toolCallId,
+      parameters: { filename: 'large.xlsx', sheets: [{ name: 'Data', rows }] },
+      result: 'Made large.xlsx.',
+    });
+    const tools = projectPersistedMessageMetadata({ tools: [call('call_1'), call('call_2')] })?.[
+      'tools'
+    ] as Array<Record<string, unknown>>;
+    expect(tools.map((tool) => [tool['toolCallId'], tool['result']])).toEqual([
+      ['call_1', 'Made large.xlsx.'],
+      ['call_2', 'Made large.xlsx.'],
+    ]);
+    const kept = tools[0]!['parameters'] as {
+      filename: string;
+      sheets: Array<{ rows: unknown[] }>;
+    };
+    expect(kept.filename).toBe('large.xlsx');
+    expect(kept.sheets[0]!.rows.length).toBeGreaterThan(0);
+  });
+
   it('never mutates the caller metadata', () => {
     const metadata = { searchResults: [source(1)] };
     const before = JSON.stringify(metadata);

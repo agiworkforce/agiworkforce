@@ -23,6 +23,7 @@ vi.mock('@/lib/server/media-assets', () => ({
 }));
 vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => ({}) }));
 
+import { logger } from '@/lib/logger';
 import {
   persistGeneratedFileBytes,
   generatedFileKind,
@@ -243,7 +244,9 @@ describe('persistGeneratedFileBytes', () => {
   });
 
   it('reports storage_error when the upload throws (never rejects)', async () => {
-    storeMedia.mockRejectedValue(new Error('r2 down'));
+    const refused = new AggregateError([new Error('connect ECONNREFUSED 127.0.0.1:9443')]);
+    storeMedia.mockRejectedValue(refused);
+    const warned = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
     const outcome = await persistGeneratedFileBytes({
       userId: 'u',
       organizationId: null,
@@ -254,6 +257,11 @@ describe('persistGeneratedFileBytes', () => {
       origin: 'code-execution',
     });
     expect(outcome).toEqual({ ok: false, reason: 'storage_error' });
+    expect(warned).toHaveBeenCalledWith(
+      expect.objectContaining({ err: refused }),
+      expect.stringContaining('Failed to persist generated file bytes'),
+    );
+    warned.mockRestore();
   });
 
   it('removes staged private bytes when the catalog insert throws', async () => {

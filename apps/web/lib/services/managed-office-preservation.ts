@@ -5,7 +5,13 @@ import JSZip from 'jszip';
 import { posix } from 'node:path';
 import { SaxesParser } from 'saxes';
 import { decompressionBudget, readArchiveMember } from '@/lib/security/archive-bounds';
+import { styleIndex } from '@agiworkforce/unified-chat/workbook-cell-formats';
+import {
+  displayCellNumber,
+  storedCellNumber,
+} from '@agiworkforce/unified-chat/workbook-number-formats';
 import { MAX_GENERATED_FILE_BYTES } from '@/lib/server/generated-file-persist';
+import { cellStyleFormats, workbookCountsFrom1904 } from '@/lib/server/office-document-text';
 import {
   asciiLowercase,
   attributeValue,
@@ -1593,6 +1599,8 @@ export async function editManagedWorkbook(
   assertDistinctWorksheetNames(parts.get('xl/workbook.xml')!.toString('utf8'));
   const sheets = worksheetParts(parts);
   const shared = sharedStrings(parts);
+  const formats = cellStyleFormats(parts.get('xl/styles.xml')?.toString('utf8') ?? '');
+  const date1904 = workbookCountsFrom1904(parts.get('xl/workbook.xml')!.toString('utf8'));
   const editsByPart = new Map<string, Map<string, ManagedWorkbookSource['edits'][number]>>();
   for (const edit of source.edits) {
     const part = sheets.get(edit.sheet);
@@ -1628,8 +1636,16 @@ export async function editManagedWorkbook(
       const type = cellAttribute(cell, 't');
       const current = currentCellValue(cell, shared);
       const expected = comparableCellValue(edit.expected);
+      // The model reads a number the way the sheet shows it: a date, a price, a percentage.
+      const format = formats[styleIndex(cellAttribute(cell, 's') || '0')] ?? null;
+      const shown =
+        typeof current === 'number' ? displayCellNumber(String(current), format, date1904) : null;
       // An empty cell reads as 0 in a formula, so either expectation names it.
-      if (comparableCellValue(current) !== expected && !(current === '' && expected === 0))
+      if (
+        comparableCellValue(current) !== expected &&
+        shown !== edit.expected &&
+        !(current === '' && expected === 0)
+      )
         throw new ManagedOfficeSourceMismatchError(
           'A workbook cell differs from the expected value; refresh the source before editing.',
         );
@@ -1638,6 +1654,8 @@ export async function editManagedWorkbook(
       const textCell =
         formula === undefined && (type === 's' || type === 'inlineStr' || type === 'str');
       if (!textCell && isNumericCellText(edit.value)) return open + `<v>${edit.value}</v></c>`;
+      const stored = textCell ? null : storedCellNumber(edit.value, format, date1904);
+      if (stored !== null) return open + `<v>${stored}</v></c>`;
       if (edit.value.startsWith('=')) return open + `<f>${xmlText(edit.value.slice(1))}</f></c>`;
       return (
         open.replace(/>$/, ' t="inlineStr">') +

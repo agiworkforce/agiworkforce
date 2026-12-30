@@ -173,10 +173,15 @@ function boundCitations(value: unknown): unknown {
 
 /** Bounds an argument payload in place of its own shape: strings clipped,
  *  arrays capped, nesting stopped. A reader gets a smaller object, never a
- *  string where it expected one. */
-const ARG_MAX_DEPTH = 4;
+ *  string where it expected one. The cells of a workbook sit five levels down
+ *  (sheets, sheet, rows, row); one level less stores every workbook as empty. */
+const ARG_MAX_DEPTH = 5;
 const ARG_MAX_ARRAY_ENTRIES = 20;
 const ARG_MAX_OBJECT_KEYS = 40;
+/** What one call's arguments may take of the row's share for tools, so a large file cannot push
+ *  out the record of the call that made it, or of the calls beside it. */
+const ARG_MAX_SERIALIZED_CHARS = 2_000;
+const TOOL_ARGUMENT_KEYS: ReadonlySet<string> = new Set(['parameters', 'rawArgs', 'input']);
 
 function boundArgValue(value: unknown, depth = 0): unknown {
   if (typeof value === 'string') return clip(value, PERSISTED_METADATA_MAX_TOOL_ARG_CHARS);
@@ -213,7 +218,9 @@ export function boundPersistedToolEntries(value: unknown): unknown {
       const bounded =
         typeof raw === 'string' && (key === 'name' || key === 'status' || key === 'statusPhrase')
           ? clip(raw, ESSENTIAL_STRING_MAX_CHARS)
-          : boundArgValue(raw);
+          : TOOL_ARGUMENT_KEYS.has(key)
+            ? fitToBudget(boundArgValue(raw), ARG_MAX_SERIALIZED_CHARS)
+            : boundArgValue(raw);
       if (bounded !== undefined) tool[key] = bounded;
     }
     out.push(tool);
@@ -636,10 +643,12 @@ function fitToBudget(value: unknown, budget: number): unknown {
   if (Array.isArray(value)) {
     const out = [...value];
     let passes = 0;
-    while (out.length > 0 && serializedLength(out) > budget && passes++ < SHRINK_MAX_PASSES) {
+    while (out.length > 1 && serializedLength(out) > budget && passes++ < SHRINK_MAX_PASSES) {
       out.pop();
     }
-    return out;
+    if (serializedLength(out) <= budget) return out;
+    const first = out.length === 1 ? fitToBudget(out[0], budget - 2) : undefined;
+    return first === undefined ? [] : [first];
   }
   if (isRecord(value)) {
     const out: Record<string, unknown> = { ...value };

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   builtInNumberFormat,
   displayCellNumber,
+  storedCellNumber,
   parseNumberFormat,
 } from './workbook-number-formats';
 
@@ -144,5 +145,29 @@ describe('displayCellNumber', () => {
     expect(displayCellNumber('1E+20', parseNumberFormat('0'), false)).toBe('100000000000000000000');
     expect(displayCellNumber('9.995', fixed, false)).toBe('10.00');
     expect(displayCellNumber('0.004', parseNumberFormat('0'), false)).toBe('0');
+  });
+});
+
+describe('the number behind a shown value', () => {
+  it.each([
+    ['m/d/yyyy', '46365'],
+    ['yyyy-mm-dd hh:mm', '46365.5'],
+    ['h:mm', '0.75'],
+    ['$#,##0.00', '1200.5'],
+    ['0%', '0.25'],
+    ['0.00', '-3.5'],
+  ])('is found again for %s', (code, stored) => {
+    const format = parseNumberFormat(code);
+    expect(format).not.toBeNull();
+    for (const date1904 of [false, true]) {
+      const shown = displayCellNumber(stored, format, date1904);
+      expect(storedCellNumber(shown, format, date1904)).toBeCloseTo(Number(stored), 9);
+    }
+  });
+
+  it('is null for text the format would not show', () => {
+    expect(storedCellNumber('free', parseNumberFormat('$#,##0.00'), false)).toBeNull();
+    expect(storedCellNumber('2026-02-30', parseNumberFormat('m/d/yyyy'), false)).toBeNull();
+    expect(storedCellNumber('12', null, false)).toBeNull();
   });
 });
