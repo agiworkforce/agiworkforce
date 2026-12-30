@@ -54,7 +54,7 @@ describe('Mobile first-run shell', () => {
   it(
     'offers AGI Cloud and this device on one welcome page',
     async () => {
-      await waitFor(element(by.text('Stop switching AI apps')))
+      await waitFor(element(by.id('hero-tagline')))
         .toBeVisible()
         .withTimeout(NEXT_SCREEN_TIMEOUT_MS);
       for (const choice of ['hero-cloud-btn', 'hero-start-chatting-btn']) {

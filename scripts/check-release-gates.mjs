@@ -373,6 +373,19 @@ export function checkMobileReleaseGates(workflow) {
     if (!jobText(deviceMatrix).includes('test:e2e:ios:ci')) {
       failures.push('device-matrix-e2e must run the mobile end-to-end suite');
     }
+    for (const script of [
+      'react-native-executorch/scripts/download-libs.js',
+      'llama.rn/install/download-native-artifacts.js',
+    ]) {
+      if (!jobText(deviceMatrix).includes(script)) {
+        failures.push(`device-matrix-e2e must run ${script}, or the app does not link`);
+      }
+    }
+    if (!deviceMatrix.env?.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY) {
+      failures.push(
+        'device-matrix-e2e needs the test sign-in key, or the first run offers no AGI Cloud',
+      );
+    }
   }
 
   for (const jobId of ['release-ios', 'release-android']) {

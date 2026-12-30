@@ -184,6 +184,9 @@ jobs:
     env:
       APP_ENV: development
       EXPO_NO_DOTENV: '1'
+      # The repository-level test key. Without one the app offers no AGI Cloud,
+      # which the first-run test looks for.
+      EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY }}
       EXPO_PUBLIC_AGI_VISUAL_QA_DISABLE_BIOMETRIC: '1'
     steps:
       - name: Checkout the exact validated release commit
@@ -202,6 +205,12 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Fetch the native frameworks the mobile pods vendor
+        # pnpm skips the postinstall hooks that download them, as in CI's Mobile E2E.
+        run: |
+          pnpm --filter @agiworkforce/mobile exec node node_modules/react-native-executorch/scripts/download-libs.js
+          pnpm --filter @agiworkforce/mobile exec node node_modules/llama.rn/install/download-native-artifacts.js
 
       - name: Install Detox simulator utilities
         run: |
