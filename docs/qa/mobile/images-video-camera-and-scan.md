@@ -18,6 +18,7 @@ Making and changing pictures, video, the camera, text scanning and translation o
 - `sheet:mobile/image-change`
 - `dialog:mobile/image-area-editor`
 - `mobile:/camera`
+- `panel:mobile/camera-access-page`
 - `mobile:/scan`
 - `mobile:/translate`
 - `panel:mobile/video-gen-progress`
@@ -150,7 +151,7 @@ Take a screenshot of the whole phone screen, and write the step number, what you
 
 ## Flow MOBILE-IMAGES-02: Take a photo and scan text (real phone)
 
-Covers: `mobile:/camera`, `mobile:/scan`
+Covers: `mobile:/camera`, `mobile:/scan`, `panel:mobile/camera-access-page`
 
 First run: to confirm
 

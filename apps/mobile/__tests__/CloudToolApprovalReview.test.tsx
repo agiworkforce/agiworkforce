@@ -69,7 +69,7 @@ describe('CloudToolApprovalControls reads the server review', () => {
     const view = renderControls();
     expect(view.getByText('Repo')).toBeTruthy();
     expect(view.getByText('agi/web')).toBeTruthy();
-    expect(view.getByText('["bug"]')).toBeTruthy();
+    expect(view.getByText('bug')).toBeTruthy();
     expect(view.getByText('Check it first')).toBeTruthy();
     expect(view.queryByTestId('tool-approval.raw-json')).toBeNull();
 

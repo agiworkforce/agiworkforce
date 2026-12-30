@@ -9,7 +9,8 @@ import {
   savePreferenceNamespace,
 } from './preferences-client';
 
-vi.mock('@/lib/client/csrf', () => ({
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   getCsrfToken: vi.fn(),
   addCsrfHeaders: vi.fn(async (headers: HeadersInit) => headers),
   clearCsrfToken: vi.fn(),

@@ -58,7 +58,7 @@ describe('the exact action an approval card shows', () => {
 
     expect(view.otherRows).toEqual([
       { key: 'query', value: 'q'.repeat(2_000) },
-      { key: 'nested', value: '{"a":[1,2]}' },
+      { key: 'nested', value: 'a: 1, 2' },
     ]);
   });
 });
@@ -100,6 +100,104 @@ describe('the approval request context', () => {
     );
     expect(toolApprovalReasonText('always_asks')).toBe(
       'Spending money and deletes that cannot be recovered always ask first.',
+    );
+  });
+
+  it('writes a list of records as one readable line each, never as raw data', () => {
+    const view = toolApprovalActionView({
+      questions: [
+        {
+          header: 'Colour',
+          question: 'Which one?',
+          options: [{ label: 'Red' }, { label: 'Blue' }],
+        },
+        { header: 'Size', question: 'How big?', multi_select: false },
+      ],
+    });
+    expect(view.otherRows).toEqual([
+      {
+        key: 'questions',
+        value:
+          '1. header: Colour · question: Which one? · options: (label: Red); (label: Blue)\n' +
+          '2. header: Size · question: How big? · multi select: false',
+      },
+    ]);
+  });
+
+  it('marks a line break inside an entry, so it cannot pose as another entry', () => {
+    const view = toolApprovalActionView({ steps: [{ run: 'ls\n2. run: rm' }, { run: 'pwd' }] });
+    expect(view.otherRows[0]?.value).toBe('1. run: "ls ↵ 2. run: rm"\n2. run: pwd');
+  });
+
+  function shown(value: unknown): string | undefined {
+    return toolApprovalActionView({ setting: value }).otherRows[0]?.value;
+  }
+
+  it('shows two different requests as two different texts', () => {
+    expect(shown(['a, b'])).toBe('"a, b"');
+    expect(shown(['a', 'b'])).toBe('a, b');
+    expect(shown({ note: 'x · delete: false' })).toBe('note: "x · delete: false"');
+    expect(shown({ note: 'x', delete: false })).toBe('note: x · delete: false');
+    expect(shown({ 'note: x · delete': false })).toBe('"note: x · delete": false');
+    expect(shown({ on: [{ label: 'Red' }], delete: true })).toBe('on: (label: Red) · delete: true');
+    expect(shown({ on: [{ label: 'Red', delete: true }] })).toBe('on: (label: Red · delete: true)');
+  });
+
+  it('shows that something is emptied', () => {
+    expect(shown([])).toBe('[]');
+    expect(shown({})).toBe('{}');
+    expect(shown('')).toBe('""');
+    expect(shown({ labels: [], owner: '' })).toBe('labels: [] · owner: ""');
+  });
+
+  it.each(['\r', '\n', '\r\n', '\u0085', '\u2028', '\u2029'])(
+    'marks the line break %j in a value and in a key',
+    (lineBreak) => {
+      expect(shown({ run: `ls${lineBreak}rm` })).toBe('run: ls ↵ rm');
+      expect(shown({ [`run${lineBreak}rm`]: 'ls' })).toBe('"run ↵ rm": ls');
+    },
+  );
+
+  it('shows what comes with a recipient, and a list of recipients that is emptied', () => {
+    const recipients = (value: unknown) =>
+      toolApprovalActionView({ attendees: value }).recipients.map((row) => row.value);
+    expect(recipients([{ name: 'Ana', email: 'ana@example.com', role: 'owner' }])).toEqual([
+      'Ana <ana@example.com> (role: owner)',
+    ]);
+    expect(recipients([])).toEqual(['[]']);
+    expect(recipients('')).toEqual(['""']);
+  });
+
+  it('keeps an amount’s currency in view when it is not a plain word', () => {
+    const view = toolApprovalActionView({ amount: 5, currency: { code: 'USD', rate: 2 } });
+    expect(view.otherRows).toEqual([{ key: 'currency', value: 'code: USD · rate: 2' }]);
+
+    const two = toolApprovalActionView({ amount: 5, currency: 'USD', Currency: 'BTC' });
+    expect(two.amounts).toEqual([{ field: 'amount', value: '5 USD' }]);
+    expect(two.otherRows).toEqual([{ key: 'Currency', value: 'BTC' }]);
+    expect(toolApprovalActionView({ amount: 5, currency: '' }).otherRows).toEqual([
+      { key: 'currency', value: '""' },
+    ]);
+  });
+
+  it('tells a name with a space from one with an underscore, and text from an empty list', () => {
+    expect(shown({ delete_all: 1 })).toBe('delete all: 1');
+    expect(shown({ 'delete all': 1 })).toBe('"delete all": 1');
+    expect(shown('[]')).toBe('"[]"');
+    expect(shown({ labels: '[]' })).toBe('labels: "[]"');
+  });
+
+  it('reads every underscore in the name of a field as a space', () => {
+    expect(shown({ reply_to_message_id: 7 })).toBe('reply to message id: 7');
+  });
+
+  it('takes out characters that turn the reading direction', () => {
+    expect(shown('safe\u202Egnp.exe')).toBe('safe�gnp.exe');
+    expect(toolApprovalActionView({ body: 'safe\u202Egnp.exe' }).content[0]?.text).toBe(
+      'safe�gnp.exe',
+    );
+    expect(toolApprovalActionView({ to: 'a\u202Eb@example.com' }).recipients[0]?.value).toBe(
+      'a�b@example.com',
     );
   });
 });

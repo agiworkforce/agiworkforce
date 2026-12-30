@@ -13,6 +13,7 @@ import {
 } from '@/lib/releases/github-desktop-releases';
 import { releasesComeFromIndex } from '@/lib/releases/release-index';
 import { isTrustedReleaseAssetUrl } from '@/lib/releases/trusted-release-asset-url';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 type MacArchitecture = 'arm64' | 'x64';
 
@@ -153,7 +154,7 @@ async function handleDownload(request: NextRequest) {
     revalidateSeconds: 0,
   });
   if (release && version !== null && release.version !== version) {
-    const response = NextResponse.redirect(new URL(DOWNLOAD_PAGE_PATH, request.url), 303);
+    const response = NextResponse.redirect(new URL(DOWNLOAD_PAGE_PATH, publicOrigin(request)), 303);
     response.headers.set('Cache-Control', LATEST_CACHE_CONTROL);
     return response;
   }

@@ -1,4 +1,14 @@
+import { translateUi } from '@agiworkforce/ui/translate';
+import { isCsrfRejectionBody } from '@/lib/client/csrf-rejection';
+
 export function apiErrorMessage(body: unknown, fallback: string): string {
+  if (isCsrfRejectionBody(body)) {
+    return translateUi(
+      'errors',
+      'http.notSent',
+      'Nothing was sent. Reload the page and try again.',
+    );
+  }
   if (body && typeof body === 'object') {
     const error = (body as { error?: unknown }).error;
     if (typeof error === 'string' && error) return error;

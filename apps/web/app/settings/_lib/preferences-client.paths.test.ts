@@ -17,7 +17,8 @@ vi.mock('@agiworkforce/cloud-contracts', async (importOriginal) => {
 vi.mock('@shared/lib/get-auth-token', () => ({
   getAuthToken: vi.fn(),
 }));
-vi.mock('@/lib/client/csrf', () => ({
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   getCsrfToken: vi.fn(),
   addCsrfHeaders: vi.fn(),
   clearCsrfToken: vi.fn(),

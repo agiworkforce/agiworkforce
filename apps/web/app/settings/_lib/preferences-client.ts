@@ -7,7 +7,7 @@ import {
   type RequestAuthority,
   type SessionAuthority,
 } from '@/lib/identity/request-authority';
-import { addCsrfHeaders } from '@/lib/client/csrf';
+import { sendWithCsrfRetry } from '@/lib/client/csrf-retry';
 import { apiErrorMessage } from '@/shared/utils/api-error';
 
 export const PREFERENCE_NAMESPACE_SAVED_EVENT = 'agi:preference-namespace-saved';
@@ -307,13 +307,14 @@ export async function fetchPreferenceNamespace<T extends object>(
 }
 
 export async function saveDisplayName(displayName: string): Promise<void> {
-  const headers = await addCsrfHeaders({ 'Content-Type': 'application/json' });
-  const response = await fetch('/api/me', {
-    method: 'PATCH',
-    headers,
-    credentials: 'include',
-    body: JSON.stringify({ display_name: displayName }),
-  });
+  const response = await sendWithCsrfRetry({ 'Content-Type': 'application/json' }, (headers) =>
+    fetch('/api/me', {
+      method: 'PATCH',
+      headers,
+      credentials: 'include',
+      body: JSON.stringify({ display_name: displayName }),
+    }),
+  );
   if (!response.ok) {
     throw refusal(response, await response.json().catch(() => null), 'Failed to save your name');
   }
@@ -350,20 +351,21 @@ export async function savePreferenceNamespace<T extends object>(
 ): Promise<PreferenceSaveResult> {
   const authority = options?.authority;
   authority?.assertCurrent();
-  const headers = await addCsrfHeaders({ 'Content-Type': 'application/json' });
-  authority?.assertCurrent();
-  const response = await (authority?.fetch ?? fetch)(MANAGED_CLOUD_SETTINGS_PREFERENCES_PATH, {
-    method: 'PUT',
-    headers,
-    credentials: 'include',
-    keepalive: options?.keepalive === true,
-    body: JSON.stringify({
-      namespace,
-      ...(options?.merge ? { patch: value } : { value }),
-      ...(options?.expectedVersion === undefined
-        ? {}
-        : { expectedVersion: options.expectedVersion }),
-    }),
+  const response = await sendWithCsrfRetry({ 'Content-Type': 'application/json' }, (headers) => {
+    authority?.assertCurrent();
+    return (authority?.fetch ?? fetch)(MANAGED_CLOUD_SETTINGS_PREFERENCES_PATH, {
+      method: 'PUT',
+      headers,
+      credentials: 'include',
+      keepalive: options?.keepalive === true,
+      body: JSON.stringify({
+        namespace,
+        ...(options?.merge ? { patch: value } : { value }),
+        ...(options?.expectedVersion === undefined
+          ? {}
+          : { expectedVersion: options.expectedVersion }),
+      }),
+    });
   });
   if (!response.ok) {
     const data = (await response.json().catch(() => ({}))) as {

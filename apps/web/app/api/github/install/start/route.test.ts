@@ -59,6 +59,17 @@ describe('GitHub installation start ownership proof', () => {
     expect(mocks.cookieSet).not.toHaveBeenCalled();
   });
 
+  it('leads back to the public site when the server only knows its own port', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://site.example');
+    const response = await GET(new NextRequest('https://localhost:3001/api/github/install/start'));
+    vi.unstubAllEnvs();
+
+    expect(response.headers.get('location')).toBe(
+      'https://site.example/connectors?github=ownership_proof_required',
+    );
+  });
+
   it('issues a short-lived state cookie before redirecting to the App installation page', async () => {
     mocks.linkingAvailable.mockReturnValue(true);
 

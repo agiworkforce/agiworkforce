@@ -18,6 +18,7 @@ import {
 import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { recordAuditEvent } from '@/lib/security-audit';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 function respond(status: GitHubInstallCompleteStatus): NextResponse {
   return NextResponse.json({ status } satisfies GitHubInstallCompleteResponse, {
@@ -44,7 +45,7 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
 
   if (code && !error) {
     try {
-      const callbackUrl = new URL('/api/github/oauth/callback', request.url).toString();
+      const callbackUrl = new URL('/api/github/oauth/callback', publicOrigin(request)).toString();
       await verifyAppInstall(userId, state, code, callbackUrl);
     } catch (caught) {
       logger.error({ error: caught, userId }, 'GitHub app install proof failed at completion');

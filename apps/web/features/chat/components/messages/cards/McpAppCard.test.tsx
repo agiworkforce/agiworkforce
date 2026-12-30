@@ -308,7 +308,7 @@ describe('McpAppCallArguments', () => {
     expect(rows.textContent).toContain('title');
     expect(rows.textContent).toContain('Ship it');
     expect(rows.textContent).toContain('labels');
-    expect(rows.textContent).toContain('["a","b"]');
+    expect(rows.textContent).toContain('a, b');
     expect(rows.textContent).toContain('count');
     expect(rows.textContent).toContain('3');
   });

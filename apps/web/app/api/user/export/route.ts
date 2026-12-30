@@ -36,6 +36,7 @@ import type {
 } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { z } from 'zod';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 async function handleExportUserData(request: NextRequest) {
   const rateLimitResponse = await withRateLimit(request, 'user-data-export');
@@ -2895,7 +2896,7 @@ const MEDIA_DOWNLOADS_DOCUMENTATION = {
 
 function exportOrigin(request: NextRequest): string {
   const configured = (process.env['NEXT_PUBLIC_APP_URL'] ?? '').trim().replace(/\/$/, '');
-  return configured || request.nextUrl.origin;
+  return configured || publicOrigin(request);
 }
 
 async function readExportAccountEmail(

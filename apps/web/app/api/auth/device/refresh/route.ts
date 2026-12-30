@@ -35,6 +35,7 @@ import {
 import { adultEligibilityStateOf } from '@/lib/server/adult-eligibility';
 import type { AdultEligibilityState } from '@agiworkforce/cloud-contracts';
 import { deviceAdultEligibilityResponse } from '../adult-eligibility-refusal';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 export const runtime = 'nodejs';
 
@@ -63,7 +64,7 @@ interface RefreshTokenRow {
 }
 
 function termsAcceptanceUrl(request: NextRequest, returnTo = '/'): string {
-  const url = new URL('/login/complete', new URL(request.url).origin);
+  const url = new URL('/login/complete', publicOrigin(request));
   url.searchParams.set('redirectTo', returnTo);
   return url.toString();
 }
@@ -311,7 +312,7 @@ async function handleDeviceRefresh(request: NextRequest): Promise<NextResponse> 
         error_description: result.message,
         reason: result.reason,
         ...(result.recoveryPath
-          ? { recovery_url: new URL(result.recoveryPath, new URL(request.url).origin).toString() }
+          ? { recovery_url: new URL(result.recoveryPath, publicOrigin(request)).toString() }
           : {}),
       } satisfies DeviceTokenError,
       { status: 403, headers: { 'Cache-Control': 'no-store' } },

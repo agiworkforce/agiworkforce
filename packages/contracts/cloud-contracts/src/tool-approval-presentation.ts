@@ -101,9 +101,71 @@ export interface ToolApprovalParameterRow {
   value: string;
 }
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+const LINE_BREAKS = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/gu;
+/** What parts one entry from the next below, and what would hide at the edge of a value. */
+const READS_AS_STRUCTURE = /^$|^\s|\s$|^(?:\[\]|\{\})$|[,;·"]|:\s/u;
+/** They turn the reading direction of everything after them, so a row could read backwards. */
+const DIRECTION_OVERRIDES = /[\u202a-\u202e\u2066-\u2069]/gu;
+
+function withoutOverrides(text: string): string {
+  return text.replace(DIRECTION_OVERRIDES, '�');
+}
+
+/** One entry on one line, in quotes where its own text could pass for another entry. */
+function entryText(value: string): string {
+  const line = value.replace(LINE_BREAKS, ' ↵ ');
+  return READS_AS_STRUCTURE.test(line) ? JSON.stringify(line) : line;
+}
+
+function fieldText(key: string): string {
+  const text = entryText(key);
+  return /\s/u.test(text) && !text.startsWith('"')
+    ? JSON.stringify(text)
+    : text.replace(/_/gu, ' ');
+}
+
+/** A record inside another value stands in brackets, so what follows it cannot pass for its own. */
+function nestedText(value: unknown, depth: number, inside = false): string {
+  if (typeof value === 'string') return entryText(value);
+  if (typeof value !== 'object' || value === null) return String(value);
+  const entries = Object.entries(value);
+  if (depth === 0 || entries.length === 0) {
+    return JSON.stringify(value).replace(LINE_BREAKS, ' ↵ ');
+  }
+  if (Array.isArray(value)) {
+    const several = value.length > 1;
+    const separator = value.some((entry) => typeof entry === 'object') ? '; ' : ', ';
+    return value.map((entry) => nestedText(entry, depth - 1, inside || several)).join(separator);
+  }
+  const text = entries
+    .map(([key, entry]) => `${fieldText(key)}: ${nestedText(entry, depth - 1, true)}`)
+    .join(' · ');
+  return inside ? `(${text})` : text;
+}
+
+const NESTED_DEPTH = 4;
+
+/** The whole value in words a person can check: one line for each entry of a list of records. */
+function readableValue(value: unknown): string {
+  return withoutOverrides(valueText(value));
+}
+
+function valueText(value: unknown): string {
+  if (typeof value === 'string') return /^(?:|\[\]|\{\})$/u.test(value) ? `"${value}"` : value;
+  if (Array.isArray(value) && value.length > 1 && value.some(isPlainRecord)) {
+    return value
+      .map((entry, index) => `${index + 1}. ${nestedText(entry, NESTED_DEPTH)}`)
+      .join('\n');
+  }
+  return nestedText(value, NESTED_DEPTH);
+}
+
 export function toolApprovalParameterValue(value: unknown): string {
-  const text = typeof value === 'string' ? value : JSON.stringify(value);
-  if (text === undefined) return String(value);
+  const text = readableValue(value);
   return text.length > MAX_PARAMETER_VALUE_CHARS
     ? `${text.slice(0, MAX_PARAMETER_VALUE_CHARS)}…`
     : text;
@@ -364,30 +426,39 @@ const AMOUNT_FIELDS = new Set([
 const CURRENCY_FIELD = 'currency';
 
 function fullValue(value: unknown): string {
-  return typeof value === 'string' ? value : (JSON.stringify(value) ?? String(value));
+  return readableValue(value);
+}
+
+function firstTextKey(
+  record: Record<string, unknown>,
+  keys: readonly string[],
+): string | undefined {
+  return keys.find((key) => typeof record[key] === 'string' && record[key] !== '');
 }
 
 function recipientText(value: unknown): string {
-  if (value && typeof value === 'object' && !Array.isArray(value)) {
-    const record = value as Record<string, unknown>;
-    const address = [record['email'], record['address'], record['emailAddress']].find(
-      (candidate): candidate is string => typeof candidate === 'string' && candidate.length > 0,
-    );
-    const name = [record['displayName'], record['name']].find(
-      (candidate): candidate is string => typeof candidate === 'string' && candidate.length > 0,
-    );
-    if (address) return name ? `${name} <${address}>` : address;
+  if (isPlainRecord(value)) {
+    const addressKey = firstTextKey(value, ['email', 'address', 'emailAddress']);
+    const nameKey = firstTextKey(value, ['displayName', 'name']);
+    if (addressKey) {
+      const address = String(value[addressKey]);
+      const recipient = nameKey ? `${String(value[nameKey])} <${address}>` : address;
+      const rest = Object.entries(value).filter(([key]) => key !== addressKey && key !== nameKey);
+      const details = rest.length > 0 ? ` (${fullValue(Object.fromEntries(rest))})` : '';
+      return `${withoutOverrides(recipient)}${details}`;
+    }
   }
   return fullValue(value);
 }
 
 function recipientValues(value: unknown): string[] {
-  if (Array.isArray(value)) return value.flatMap(recipientValues);
+  if (Array.isArray(value)) return value.length > 0 ? value.flatMap(recipientValues) : ['[]'];
   if (typeof value === 'string') {
-    return value
+    const parts = value
       .split(/[,;]/)
-      .map((part) => part.trim())
+      .map((part) => withoutOverrides(part.trim()))
       .filter((part) => part.length > 0);
+    return parts.length > 0 ? parts : ['""'];
   }
   return [recipientText(value)];
 }
@@ -402,7 +473,9 @@ export function toolApprovalActionView(
 ): ToolApprovalActionView {
   const view: ToolApprovalActionView = { recipients: [], content: [], amounts: [], otherRows: [] };
   const entries = Object.entries(parameters ?? {});
-  const currency = entries.find(([key]) => key.toLowerCase() === CURRENCY_FIELD)?.[1];
+  const currency = entries.find(
+    ([key, value]) => key.toLowerCase() === CURRENCY_FIELD && typeof value === 'string' && value,
+  );
   const hasAmount = entries.some(([key]) => AMOUNT_FIELDS.has(key.toLowerCase()));
   for (const [key, value] of entries) {
     const field = key.toLowerCase();
@@ -411,13 +484,13 @@ export function toolApprovalActionView(
         view.recipients.push({ field: key, value: recipient });
       }
     } else if (CONTENT_FIELDS.has(field) && typeof value === 'string') {
-      view.content.push({ field: key, text: value });
+      view.content.push({ field: key, text: withoutOverrides(value) });
     } else if (AMOUNT_FIELDS.has(field)) {
       view.amounts.push({
         field: key,
-        value: typeof currency === 'string' ? `${fullValue(value)} ${currency}` : fullValue(value),
+        value: currency ? `${fullValue(value)} ${fullValue(currency[1])}` : fullValue(value),
       });
-    } else if (!(field === CURRENCY_FIELD && hasAmount)) {
+    } else if (!(hasAmount && key === currency?.[0])) {
       view.otherRows.push({ key, value: fullValue(value) });
     }
   }
