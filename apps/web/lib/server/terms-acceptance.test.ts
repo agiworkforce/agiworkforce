@@ -131,7 +131,13 @@ describe('recordTermsAcceptance', () => {
     });
     const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
     expect(sql).toMatch(/insert into public\.profiles/i);
-    expect(params).toEqual(['user_123', CURRENT_TERMS_VERSION, 'web-signup']);
+    expect(sql).toMatch(/privacy_notice_version = excluded\.privacy_notice_version/i);
+    expect(params).toEqual([
+      'user_123',
+      CURRENT_TERMS_VERSION,
+      'web-signup',
+      POLICY_LAST_UPDATED.privacy,
+    ]);
   });
 
   it('keeps the first acceptance of a version when the flow is re-entered', async () => {
@@ -253,6 +259,7 @@ describe('POST /api/terms/accept', () => {
       'user_abc',
       CURRENT_TERMS_VERSION,
       'web-login',
+      POLICY_LAST_UPDATED.privacy,
     ]);
   });
 
