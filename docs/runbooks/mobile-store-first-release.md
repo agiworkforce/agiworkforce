@@ -930,6 +930,11 @@ tagged run, the iOS build log must show no "Failed to authenticate" warning.
 
 If it goes wrong:
 
+- "Runtime version mismatch" in the phase Configure expo-updates: the app's
+  configuration differs before and inside the build. Both builds of 2026-12-30
+  stopped there (Android version code 17, iOS build 8, nothing uploaded),
+  because a library added an entitlement only when `EAS_BUILD_PROFILE` was set.
+  `apps/mobile/__tests__/build-fingerprint-config.test.ts` now compares both.
 - "Missing entitlement" or a capability error: tick the capability on the App
   ID (5.1 item 2), then choose **Provisioning Profile: Delete one from your
   project** and run **All** again.

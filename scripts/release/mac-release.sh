@@ -100,6 +100,11 @@ save_notary() {
   echo "Apple accepts the key. It is in ${folder}, readable by you only; the file you gave is unchanged."
 }
 
+ask_shown() {
+  printf '%s: ' "$2" >/dev/tty
+  IFS= read -r "$1" </dev/tty
+}
+
 ask() {
   printf '%s: ' "$2" >/dev/tty
   IFS= read -rs "$1" </dev/tty
@@ -107,10 +112,14 @@ ask() {
 }
 
 save_store() {
-  ask release_endpoint "The store's address, https://....r2.cloudflarestorage.com"
-  ask release_bucket "The name of the downloads bucket"
-  ask release_access_key_id "Access Key ID"
-  ask release_secret_access_key "Secret Access Key"
+  ask_shown release_endpoint "The store's address, https://....r2.cloudflarestorage.com"
+  until [[ "$release_endpoint" =~ ^https?://[^/[:space:]]+/?$ ]]; do
+    ask_shown release_endpoint "That is no full address. It starts with https:// and names no bucket"
+  done
+  release_endpoint="${release_endpoint%/}"
+  ask_shown release_bucket "The name of the downloads bucket"
+  ask release_access_key_id "Access Key ID (not shown as you paste it)"
+  ask release_secret_access_key "Secret Access Key (not shown as you paste it)"
   try_store || release_fail "the store refuses these values; nothing was saved"
   save_store_keys
   echo "The store lets this key write and delete. It is in the keychain as \"${RELEASE_KEYCHAIN_ITEM}\"."

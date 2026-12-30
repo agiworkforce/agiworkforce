@@ -39,6 +39,9 @@ private repository answers 404 to everyone else, so they move to Cloudflare firs
 
 ### Set up Cloudflare (you, about 15 minutes)
 
+All four steps are done since 2026-12-30: `r2.dev` is off, the address has a valid certificate and refuses TLS below
+1.2, and the key is in the keychain of the Mac Studio. They stay here for another Mac or another store.
+
 1. Open <https://dash.cloudflare.com>, **R2 object storage**, **Create bucket**. Name it
    `agi-downloads`, location automatic, storage class **Standard**. Make a new bucket: never use the
    one that holds customers' files.
@@ -51,14 +54,15 @@ private repository answers 404 to everyone else, so they move to Cloudflare firs
    - Buckets: **Apply to specific buckets only**, `agi-downloads`.
    - Create it and keep the page open: the secret is shown once.
 4. In a terminal on the release Mac, in the repository, run `scripts/release/mac-release.sh store` and
-   answer its four questions from that page. It writes and removes one small file with them, then keeps
+   answer its four questions from that page. The store's address is the S3 endpoint for all jurisdictions, without a
+   bucket name. It writes and removes one small file with them, then keeps
    them in this Mac's keychain, where macOS asks you before a program may read them: choose **Allow**,
    never **Always Allow**. They are never stored on GitHub.
 
 ### Copy what is already published (engineering, two minutes)
 
 `scripts/release/mac-release.sh copy v-cli-0.0.1`. The output lists each file with its checksum, and
-`offered: v-cli-0.0.1` last. It checks the release signature and every checksum before uploading, reads
+`offered: v-cli-0.0.1` last. Done on 2026-12-30: all nine files download and verify from the new address. It checks the release signature and every checksum before uploading, reads
 each file back and compares it, and writes the list that offers the version only at the end. AGI Desktop
 has no published version yet.
 
