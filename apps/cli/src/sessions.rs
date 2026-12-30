@@ -2138,7 +2138,7 @@ mod tests {
         );
         assert_eq!(list_sessions(&conn, 10).unwrap()[0].id, "legacy-session");
         assert!(
-            imported.message().contains("cannot be resumed"),
+            imported.message().contains("can't be resumed"),
             "{}",
             imported.message()
         );

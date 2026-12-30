@@ -76,8 +76,8 @@ function LeverCard({
       <p className="mt-3 text-sm">{lever.effective === 'on' ? lever.onEffect : lever.offEffect}</p>
       {pinned ? (
         <p className="mt-3 text-sm text-danger">
-          {lever.envVar} = {lever.envValue ?? 'off'} keeps this lever off. Remove the variable or
-          set it to true and redeploy first.
+          {lever.envVar}={lever.envValue ?? 'off'} keeps this lever off. Remove the variable or set
+          it to true and redeploy first.
         </p>
       ) : null}
       <p className="mt-3 text-sm text-muted-foreground">
