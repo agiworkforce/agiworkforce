@@ -44,7 +44,7 @@ test('the provider list the build profile carries is the one checked', () => {
   assert.deepEqual(
     checkIosLoginService({
       easJson: easJsonWith({ [VARIABLE]: 'google,github,apple' }),
-      processValue: undefined,
+      processValue: '',
     }),
     ['google', 'github', 'apple'],
   );
@@ -52,7 +52,7 @@ test('the provider list the build profile carries is the one checked', () => {
     () =>
       checkIosLoginService({
         easJson: easJsonWith({ [VARIABLE]: 'google,github' }),
-        processValue: undefined,
+        processValue: '',
       }),
     /requires Apple/u,
   );
@@ -108,7 +108,7 @@ test('the checked-in store profiles carry Apple to the iOS build', () => {
   const easJson = JSON.parse(readFileSync(new URL('../../eas.json', import.meta.url), 'utf8'));
   for (const profile of ['production', 'beta']) {
     assert.ok(
-      checkIosLoginService({ profile, easJson, processValue: undefined }).includes('apple'),
+      checkIosLoginService({ profile, easJson, processValue: '' }).includes('apple'),
       profile,
     );
   }
