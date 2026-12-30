@@ -8,7 +8,7 @@ Last updated: 2026-12-30
 
 Written by `node scripts/qa/write-index.mjs` from `scripts/qa/modules.json` and the code. Change those, not this file. How to run a file is in [README.md](README.md), how to write one in [TEMPLATE.md](TEMPLATE.md).
 
-167 files cover 3145 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
+167 files cover 3146 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
 
 ## Smoke path, 20 minutes
 
@@ -192,7 +192,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [cli/commands-projects-artifacts-and-images.md](cli/commands-projects-artifacts-and-images.md) | CLI: projects, artifacts and pictures | second | `lane-cli` | Mac | 19 | 31 | `apps/cli/src` | 3 flows, 0 confirmed |
 | [cli/commands-schedules-marketplaces-and-code.md](cli/commands-schedules-marketplaces-and-code.md) | CLI: schedules, marketplaces and cloud Code | second | `lane-cli` | Mac | 37 | 27 | `apps/cli/src` | 4 flows, 0 confirmed |
 
-## Writer 7: 11 files, 228 parts, 1009 labels
+## Writer 7: 11 files, 229 parts, 1009 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -205,7 +205,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [mobile/limits-and-plans.md](mobile/limits-and-plans.md) | Phone: limits, paywall, plans, billing | first | `free`, `lane-mobile` | simulator | 11 | 49 | `apps/mobile/src/features/chat/components`, `apps/mobile/app/(app)/settings` and 2 more | 4 flows, 0 confirmed |
 | [mobile/chat-answers-and-cards.md](mobile/chat-answers-and-cards.md) | Phone chat: tables, code, cards, maps, sources, tools | second | `lane-mobile` | simulator | 37 | 132 | `apps/mobile/src/features/chat/components`, `apps/mobile/src/features/chat/components/cards` | 3 flows, 0 confirmed |
 | [mobile/artifacts-and-files.md](mobile/artifacts-and-files.md) | Phone: artifacts, viewers, study sets, generated files | second | `lane-mobile` | simulator | 23 | 103 | `apps/mobile/src/features/chat/components`, `apps/mobile/src/features/chat/components/artifact-viewers` and 4 more | 4 flows, 0 confirmed |
-| [mobile/images-video-camera-and-scan.md](mobile/images-video-camera-and-scan.md) | Phone: images, video, camera, scan, translate | second | `lane-mobile` | simulator | 13 | 76 | `apps/mobile/src/features/chat/components`, `apps/mobile/app/(app)` and 2 more | 4 flows, 0 confirmed |
+| [mobile/images-video-camera-and-scan.md](mobile/images-video-camera-and-scan.md) | Phone: images, video, camera, scan, translate | second | `lane-mobile` | simulator | 14 | 76 | `apps/mobile/src/features/chat/components`, `apps/mobile/app/(app)` and 2 more | 4 flows, 0 confirmed |
 | [mobile/voice.md](mobile/voice.md) | Phone: voice conversation, voices, languages | second | `lane-mobile` | simulator | 11 | 69 | `apps/mobile/src/features/voice/components`, `apps/mobile/app/(app)/settings` and 3 more | 3 flows, 0 confirmed |
 
 ## Writer 8: 21 files, 236 parts, 1071 labels

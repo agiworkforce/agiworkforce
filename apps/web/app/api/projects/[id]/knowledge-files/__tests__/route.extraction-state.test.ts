@@ -171,7 +171,7 @@ describe('POST knowledge-files records why a file has no extracted text', () => 
     expect(res.status).toBe(201);
     const summary = insertParams()[7];
     expect(summary).toContain('Not readable');
-    expect(summary).toContain('images');
+    expect(summary).toContain('only the name of this picture');
   });
 
   it('stores a not-readable summary for a document that yielded no text', async () => {
@@ -191,7 +191,7 @@ describe('POST knowledge-files records why a file has no extracted text', () => 
     expect(res.status).toBe(201);
     const summary = insertParams()[7];
     expect(summary).toContain('Not readable');
-    expect(summary).toContain('no text could be extracted');
+    expect(summary).toContain('no text found');
   });
 
   it('leaves the summary null when text was extracted', async () => {

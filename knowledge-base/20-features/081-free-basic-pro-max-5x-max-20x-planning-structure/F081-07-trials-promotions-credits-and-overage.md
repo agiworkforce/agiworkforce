@@ -81,7 +81,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Screens and controls**
 
 - Top-up panel: preset packs of 10, 20, 50, 100 and 250 dollars, an 'Other' amount, and a 'Buy <credits>' button (packages/contracts/types/src/billing-topups.ts TOP_UP_PRESET_AMOUNTS_USD; TopUpPanel.tsx).
-- Overage switch labelled 'Keep going after a usage limit' with the text 'Spend your credits when a usage limit stops you.' and the available credits, or 'Buy credits above to use this.' (BillingSection.tsx:1212-1214).
+- Overage switch labelled 'Keep going after a usage limit' with the text 'Use credits when you reach a limit.' and the available credits, or 'Buy some above first.' (BillingSection.tsx:1212-1214).
 - Promotion code box on the upgrade dialog, with Remove and an inline alert for errors (UpgradePromotionCode.tsx:105-111).
 - Credit history table (BillingSection.tsx:1239).
 - Trial cancel page reached by an emailed link (apps/web/app/trial/cancel/TrialCancelControls.tsx).

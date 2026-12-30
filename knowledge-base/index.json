@@ -5388,7 +5388,7 @@
    "type": "feature",
    "title": "Add files and text sources",
    "path": "20-features/037-notebook-and-knowledge-workspace-product/F037-05-add-files-and-text-sources.md",
-   "words": 3436,
+   "words": 3431,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10378,7 +10378,7 @@
    "type": "feature",
    "title": "Trials, promotions, credits and overage",
    "path": "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-07-trials-promotions-credits-and-overage.md",
-   "words": 5226,
+   "words": 5222,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11858,7 +11858,7 @@
    "type": "feature",
    "title": "Building the search index",
    "path": "20-features/093-search-retrieval-and-context-components/F093-05-building-the-search-index.md",
-   "words": 3101,
+   "words": 3096,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12688,7 +12688,7 @@
    "type": "feature",
    "title": "Background jobs, schedules, connector sync and indexing",
    "path": "20-features/102-runtime-inventory/F102-03-background-jobs-schedules-connector-sync-and-index.md",
-   "words": 2833,
+   "words": 2828,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

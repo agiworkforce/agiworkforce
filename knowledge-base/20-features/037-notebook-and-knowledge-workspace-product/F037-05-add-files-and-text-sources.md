@@ -92,7 +92,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Web progress by file name; toast notices from the server (for example a withheld scan notice); modal error 'Could not add this source.' or a specific message (AddSourcesModal.tsx:88, 121; SourcesPanel.tsx:176-190).
 - Server refusals: 'This project already has the maximum of 40 knowledge files. Remove a file before adding another.', 'This file is already in the project as ''<name>''.', archived message (project-knowledge-files.ts:235, 247-262).
-- Unreadable file summary: 'Not readable: text is not extracted from images, so only this file name reaches the model.' or the no-text variant (project-knowledge-files.ts:164-169).
+- Unreadable file summary: 'Not readable: the model sees only the name of this picture.' or the no-text variant (project-knowledge-files.ts:164-169).
 - Mobile alerts 'Some sources were not added', 'Text was not added' (ProjectSourcesTab.tsx:594, 644).
 - CLI receipt line and optional JSON.
 

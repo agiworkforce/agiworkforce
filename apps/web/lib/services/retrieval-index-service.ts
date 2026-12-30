@@ -123,21 +123,18 @@ export interface PreparedChunk {
 }
 
 export const RETRIEVAL_FAILURE_MESSAGES: Readonly<Record<RetrievalEmbeddingFailureCode, string>> = {
-  no_route: 'Semantic indexing is not configured on this deployment; keyword search still works.',
-  not_entitled:
-    'Semantic indexing needs managed compute on your plan or workspace; keyword search still works.',
+  no_route: "Keyword search only. Search by meaning isn't set up here.",
+  not_entitled: "Keyword search only. Your plan or workspace doesn't include search by meaning.",
   billing_refused:
-    'Semantic indexing was paused by your usage limits; keyword search still works and indexing retries automatically.',
-  provider_failed:
-    'The embedding provider did not respond; keyword search still works and indexing retries automatically.',
-  daily_limit:
-    'Semantic search reached the Free plan daily limit; keyword search still works and semantic search resumes tomorrow.',
+    'Keyword search only for now. You reached a usage limit; this retries by itself.',
+  provider_failed: 'Keyword search only for now. This retries by itself.',
+  daily_limit: "Keyword search only until tomorrow. You reached the Free plan's daily limit.",
 };
 
-const INDEX_WRITE_FAILED_MESSAGE = 'This source could not be indexed. Retry indexing to try again.';
+const INDEX_WRITE_FAILED_MESSAGE = "Couldn't prepare this source for search. Retry indexing.";
 
 const PREPARED_SOURCE_UNREADABLE_MESSAGE =
-  "This file's prepared text could not be read for indexing; indexing retries automatically.";
+  "Couldn't read this file for search yet. This retries by itself.";
 
 export class PreparedSourceUnreadableError extends Error {
   constructor(
