@@ -16,10 +16,10 @@ Evidence words on this page follow `knowledge-base/00-start/evidence-and-status.
 
 ## Not done or not verified
 
-- **No released or production build, and no build under the new name, has been seen working.** A locally signed and notarized candidate (0.0.8-e10, installed on 2026-11-30) passed signature, Gatekeeper, notarization and the bundled CLI handshake, and reached the production login screen; its renderer acceptance timed out (`packaged-acceptance.mjs` record, partial). Not exercised in any installed build: authenticated handoff, update installation, renderer acceptance, the renamed `AGI Desktop` package, packaged fuses and asar integrity, OS routing of `agiworkforce-cloud://` links, single instance, crash recovery. [executed] (packaged-acceptance 2026-11-30; S70.01, S70.30, records of 2026-12-05; blocker 38)
-- **Links and notification clicks opening the right screen (S70.30) are blocked**, not partial: the run only injected the sign-in callback. It needs an installed build that macOS registers for the scheme. [executed]
+- **No release exists.** Signed and notarized candidates of the renamed app were seen working on 2026-12-30 (`0.0.1-rc.1` and `0.0.1-rc.2`, Apple silicon, against local servers): signature, Gatekeeper, ticket, bundled CLI, sign-in through the browser with the `agiworkforce-cloud://` link routed by macOS, a chat, the update from one to the other with settings, session and chat kept, and an update with another signature refused. The fuses read from the package match `electron-builder.yml`. Not exercised: the Intel build, updates from the public address, signing in on the live site, single instance, crash recovery. [executed] (records of 2026-12-30 for `desktopAutoUpdate.test.ts` and `signInScreen.test.ts`)
+- **Notification clicks and links to a page opening the right screen (S70.30) are not verified.** Only the sign-in link was routed by macOS to an installed build (2026-12-30). [executed]
 - **No Free-bundle check beyond the picker and limit notice on Desktop**: no locked model or paid tool was tried (S81.02 is partial). [executed]
-- **The release path has not run**: `scripts/release/build-desktop-mac-local.sh` and `scripts/release/publish-desktop-mac-local.sh` have produced no published release, and no signed build of the renamed app has gone through `verify-desktop-mac-release.sh` (blocker 38, step 1 note). The 2026-11-30 signed candidate predates the rename. [code]
+- **Nothing has been published.** `scripts/release/build-desktop-mac-local.sh` and `verify-desktop-mac-release.sh` ran from start to end with the real certificate on 2026-12-30 (`0.0.1-rc.2`); `publish-desktop-mac-local.sh` has not (blocker 38). [executed]
 - **No run has shown the plan rule on Desktop Code.** The rule itself is settled: AGI plan use needs Premium or higher, and Local models and a person's own key need no AGI plan (D-2026-12-24-04; see Free versus subscribed). [requirement] [code]
 - **Tauri as a second public app is decided and not built.** D-2026-09-15-04 (2026-10-24 note) and `docs/decisions/wire-or-cut.md` ("Recorded, planned") plan it after the Electron batch, loading the hosted web app; today the Tauri window still shows its own Vite renderer. [requirement] [code]
 - **Production `GITHUB_TOKEN` validity is unchecked**: an invalid one makes every download and update lookup answer 503 (WEB-DESKTOP-RELEASE-TOKEN-401-01). [unknown]
@@ -222,12 +222,12 @@ Levels follow AGENTS.md section 13: implemented, statically checked, tested, see
 | Window security flags and the persistent partition | implemented | `main.ts`; `config.ts` |
 | Browser sign-in with challenge, 10 minute window and deep-link completion | seen working in an unpackaged build (OS link routing not seen) | S70.01 partial; `browserSignIn.ts` |
 | Free journey (stream, history, limit notice, Upgrade only, Log out) | seen working in an unpackaged build on local data | S17.02, S5.10, S10.28, S4.39, S86.09 |
-| Links and notification clicks open the right screen | not verified (blocked) | S70.30 |
+| Links and notification clicks open the right screen | not verified; only the sign-in link was seen routed by macOS | S70.30; `signInScreen.test.ts` record of 2026-12-30 |
 | Bundle names on an unsigned package | statically checked | `check:product-names` record |
-| Packaged fuses | implemented (configured), not read from a built package | `electron-builder.yml`; blocker 38 |
-| Signed, notarized, installed build | seen in part: 2026-11-30 candidate passed signature, Gatekeeper, notarization and CLI handshake and reached the login screen; renderer acceptance, authenticated handoff and the renamed build not seen | `packaged-acceptance.mjs` record (partial); blocker 38 |
-| Auto-update installation | not verified | `packaged-acceptance.mjs` record limitations |
-| Release script `scripts/release/publish-desktop-mac-local.sh` | implemented, tested with stand-ins for Apple, never run with the real certificate | `scripts/release/mac-release.test.mjs` |
+| Packaged fuses | read from the signed package on 2026-12-30, as configured | `electron-builder.yml`; blocker 38 |
+| Signed, notarized, installed build | seen working on Apple silicon against local servers, 2026-12-30; Intel not started | `desktopAutoUpdate.test.ts` and `signInScreen.test.ts` records; blocker 38 |
+| Auto-update installation | seen working between two signed candidates from a local server, 2026-12-30 | `desktopAutoUpdate.test.ts` record |
+| Release script `scripts/release/publish-desktop-mac-local.sh` | implemented, tested with stand-ins; its build and verify steps ran with the real certificate on 2026-12-30, the upload did not | `scripts/release/mac-release.test.mjs`; blocker 38 |
 | Public label "Coming soon", macOS only | implemented | `apps/web/lib/surface-status.ts` |
 | Device heartbeat to `/api/devices/heartbeat` | implemented, not seen working | `device-heartbeat.ts`; route |
 | Tauri is not public today and is planned as a second public app; GPUI is an opt-in migration host | requirement (planned, not built) | D-2026-09-15-04; `docs/decisions/wire-or-cut.md`; README |

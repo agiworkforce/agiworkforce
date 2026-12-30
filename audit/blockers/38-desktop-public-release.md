@@ -21,8 +21,8 @@ Re-checked 2026-12-12 at `241fadb64b`: nothing in this file has changed. No `v-c
   S17.02, S5.10, S10.28, S4.39 and S86.09 pass; S70.01 and S81.02 partial (the OS never routed
   the link; no locked model or paid tool was tried); S70.30 blocked (no navigation link or
   notification click was sent).
-- **Not proven:** a packaged, signed or installed build (fuses, asar integrity, the bundled CLI,
-  OS link routing, the updater), and any production check.
+- **Not proven then:** a packaged, signed or installed build and any production check. Steps 3 to 5 say what was
+  proven on 2026-12-30.
 
 ## Engineering steps, in order
 
@@ -46,8 +46,10 @@ Desktop`, and an unsigned arm64 `--dir` package is `AGI Desktop.app` with execut
    are the ones accepted and later uploaded. Publishing an `-rc.N` version puts it on the downloads
    address as a prerelease, ignored by the stable feed but not private.
    Rehearsed unsigned on 2026-12-30 on the Mac Studio (`0.0.1-rc.0`, seven and a half minutes): installers and
-   archives for both Mac kinds are made, 501 MB together, each with programs of its own kind. Signing, Apple's check
-   and the acceptance below have not run.
+   archives for both Mac kinds are made, 501 MB together, each with programs of its own kind.
+   Signed on 2026-12-30: `0.0.1-rc.1` and `0.0.1-rc.2`, both kinds, five and a half minutes each, signed as
+   `D2PR62RLT4` and accepted by Apple. The build's last check had to be repaired first
+   (`scripts/release/verify-cli-protocol-handshake.mjs`); `rc.2` went through from start to end.
 
 4. **Accept the packaged builds.** On Apple silicon, install the `<version>-rc.1` app under a
    temporary folder whose name starts with `agi-`, then run, with `AGI_ACCEPTANCE_OUTPUT_DIR` set:
@@ -57,23 +59,31 @@ Desktop`, and an unsigned arm64 `--dir` package is `AGI Desktop.app` with execut
      --update-zip "<the <version> arm64 zip>" --update-version <version>
    ```
 
+   Done on 2026-12-30 for Apple silicon with `rc.1` and `rc.2`: `rc.1` found, downloaded and installed `rc.2` after a
+   quit and kept its settings, the updated app passed again, and an `rc.2` signed by nobody was refused. Open: the
+   same with `<version>`, and Intel, which the Mac Studio cannot run without Rosetta.
+
    It checks the signature, Gatekeeper and the notarization ticket, and that the shell
    downloads, verifies and installs the signed update after a normal quit. Run it once more without the update options on the
    `<version>` app itself. For Intel, `verify-desktop-candidate.yml` runs the same acceptance on
    `macos-26-intel` against an x64 zip held in an unpublished draft release and named in
    `releaseContinuation.intelCandidate` of `audit/ledger/claude-desktop-implementation.json`.
 
-5. **Run the Free journey on the installed candidate** with the wave 7 driver adapted to a
-   packaged build (`--agi-cloud-app-origin=` pointing at a local server; a packaged build ignores
-   the data-folder variable, so use a separate macOS user rather than the founder's own data).
+5. **Run the Free journey on the installed candidate.** Done on 2026-12-30 with `0.0.1-rc.1` in Applications: the
+   sign-in screen, Continue in browser, the link macOS hands back to the app, an answer from Claude, quit, the same
+   data opened by `rc.2` with the session and the chat kept, Usage, Log out. The default browser opened the page; a
+   test browser finished the sign-in there. On the live site only the signed-out start was looked at. Repeat it with
+   `<version>`, and add the Free limit's refusal.
+   How: `HOME` and `CFFIXED_USER_HOME` at an empty folder with a keychain of its own (`prepareProfile` in
+   `packaged-acceptance.mjs`), `--agi-cloud-app-origin=` at a local server, and `VITE_CLERK_PUBLISHABLE_KEY` with the
+   test instance's key, without which the app refuses the test sign-in service and says "Can't reach AGI".
 6. **After publication**, set `SURFACE_STATUS.desktop` to "Available now" with its test, and
    check `/api/download?platform=mac&app=cloud` and the update feed answer with the new release.
 
 ## Founder steps
 
-1. **Give the Mac Studio its keys.** The app is signed there and nowhere else (D-2026-12-30-01). Open on
-   2026-12-30: the Developer ID Application certificate, which was on the earlier Mac, and Apple's checking key
-   ("[Release] Give the release Mac its keys" in `audit/decisions/founder-actions.md`).
+1. **Give the Mac Studio its keys.** Done on 2026-12-30. The app is signed there and nowhere else
+   (D-2026-12-30-01).
 2. **Say publish.** An agent then tags the accepted commit and runs
    `scripts/release/publish-desktop-mac-local.sh <version>`, which sends the accepted files to the downloads
    address (`docs/runbooks/desktop-electron-macos-release.md`).

@@ -32,6 +32,7 @@ export const DESKTOP_TELEMETRY_CAUSES = [
   'out_of_memory',
   'parse',
   'permission_denied',
+  'signature',
   'timeout',
   'unresponsive',
   'unsupported',

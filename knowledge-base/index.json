@@ -13848,7 +13848,7 @@
    "type": "surface",
    "title": "desktop app",
    "path": "30-surfaces/desktop.md",
-   "words": 5385,
+   "words": 5393,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "main after PR 742, 2026-12-26"

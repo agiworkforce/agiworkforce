@@ -28,7 +28,7 @@ function run(binary, args, options) {
   return new Promise((resolve) => {
     const child = spawn(binary, args, { ...options, stdio: 'ignore' });
     child.on('close', (code) => resolve(code));
-    child.on('error', () => resolve(1));
+    child.on('error', (error) => resolve(error.message));
   });
 }
 
@@ -67,11 +67,12 @@ async function handshake(binary, workspace, home, protocolVersion) {
 }
 
 async function main() {
-  const binary = process.argv[2];
-  if (!binary) {
+  if (!process.argv[2]) {
     console.error('usage: verify-cli-protocol-handshake.mjs <path-to-unpacked-agi>');
     process.exit(2);
   }
+  // The program is started from another folder, where a relative path would name nothing.
+  const binary = path.resolve(process.argv[2]);
   const expected = declaredProtocolVersion(readFileSync(PROTOCOL_SOURCE, 'utf8'));
   const workspace = mkdtempSync(path.join(tmpdir(), 'agi-protocol-workspace-'));
   const home = mkdtempSync(path.join(tmpdir(), 'agi-protocol-home-'));
@@ -83,7 +84,7 @@ async function main() {
     env: { ...process.env, HOME: home },
   });
   if (initialized !== 0) {
-    console.error(`ERROR: ${binary} init failed with exit code ${initialized}`);
+    console.error(`ERROR: ${binary} init failed: ${initialized}`);
     process.exit(1);
   }
 
