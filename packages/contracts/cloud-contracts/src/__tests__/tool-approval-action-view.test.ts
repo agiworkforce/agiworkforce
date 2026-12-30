@@ -154,7 +154,36 @@ describe('the approval request context', () => {
     'marks the line break %j in a value and in a key',
     (lineBreak) => {
       expect(shown({ run: `ls${lineBreak}rm` })).toBe('run: ls ↵ rm');
-      expect(shown({ [`run${lineBreak}rm`]: 'ls' })).toBe('run ↵ rm: ls');
+      expect(shown({ [`run${lineBreak}rm`]: 'ls' })).toBe('"run ↵ rm": ls');
     },
   );
+
+  it('shows what comes with a recipient, and a list of recipients that is emptied', () => {
+    const recipients = (value: unknown) =>
+      toolApprovalActionView({ attendees: value }).recipients.map((row) => row.value);
+    expect(recipients([{ name: 'Ana', email: 'ana@example.com', role: 'owner' }])).toEqual([
+      'Ana <ana@example.com> (role: owner)',
+    ]);
+    expect(recipients([])).toEqual(['[]']);
+    expect(recipients('')).toEqual(['""']);
+  });
+
+  it('keeps an amount’s currency in view when it is not a plain word', () => {
+    const view = toolApprovalActionView({ amount: 5, currency: { code: 'USD', rate: 2 } });
+    expect(view.otherRows).toEqual([{ key: 'currency', value: 'code: USD · rate: 2' }]);
+  });
+
+  it('tells a name with a space from one with an underscore, and text from an empty list', () => {
+    expect(shown({ delete_all: 1 })).toBe('delete all: 1');
+    expect(shown({ 'delete all': 1 })).toBe('"delete all": 1');
+    expect(shown('[]')).toBe('"[]"');
+    expect(shown({ labels: '[]' })).toBe('labels: "[]"');
+  });
+
+  it('takes out characters that turn the reading direction', () => {
+    expect(shown('safe\u202Egnp.exe')).toBe('safe�gnp.exe');
+    expect(toolApprovalActionView({ to: 'a\u202Eb@example.com' }).recipients[0]?.value).toBe(
+      'a�b@example.com',
+    );
+  });
 });
