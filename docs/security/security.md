@@ -201,7 +201,8 @@ as a saved `allow` (rank 8), so a connector tool the person allowed runs; rank
 per-tool verdicts and workspace restrictions outrank that default. The shared
 `DEFAULT_TOOL_APPROVAL_POLICY` remains `ask_every_time` for unreadable policy
 data, missing identity, and other fail-closed paths; under it
-`policyAutoApprovesTool` auto-approves nothing.
+`policyAutoApprovesTool` auto-approves only a question to the person
+(`asksThePerson`), which has no effect besides being asked.
 
 Every declared platform tool, and what each policy does with it. The rows are
 `PLATFORM_TOOL_METADATA` in `tool-metadata.ts` and the answers are
@@ -219,7 +220,7 @@ Every declared platform tool, and what each policy does with it. The rows are
 | `get_stock_quote`              | asks                   | runs                           | runs               | read, reversible                                                                        |
 | `get_weather`                  | asks                   | runs                           | runs               | read, reversible                                                                        |
 | `search_places`                | asks                   | runs                           | runs               | read, reversible, acceptsUntrustedContent, createsEgressPath, autoInReadOnlyMode        |
-| `ask_clarifying_questions`     | asks                   | runs                           | runs               | read, reversible                                                                        |
+| `ask_clarifying_questions`     | runs                   | runs                           | runs               | read, reversible, asksThePerson                                                         |
 | `plan_itinerary`               | asks                   | runs                           | runs               | read, reversible                                                                        |
 | `compare_products`             | asks                   | runs                           | runs               | read, reversible                                                                        |
 | `render_answer_ui`             | asks                   | runs                           | runs               | read, reversible                                                                        |

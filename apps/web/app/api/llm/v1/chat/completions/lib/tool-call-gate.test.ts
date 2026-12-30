@@ -233,6 +233,8 @@ function escalationHolds(combination: Combination): boolean {
   return trifectaHolds(combination) || plantsStandingText(combination);
 }
 
+const QUESTION_TOOL = 'ask_clarifying_questions';
+
 function gateOf(combination: Combination): ToolCallGate {
   return resolveToolCallGate(combination.request, combination.context);
 }
@@ -370,7 +372,24 @@ describe('every combination of policy, tool class, attendance and context legs',
         continue;
       }
       const gate = gateOf(combination);
+      if (request.qualifiedName === QUESTION_TOOL) {
+        expect(gate.verdict, describeCase(combination)).toBe('allow');
+        continue;
+      }
       expect(gate.verdict, describeCase(combination)).not.toBe('allow');
+    }
+  });
+
+  it('asks its question under every policy without a permission first, and still obeys a deny', () => {
+    const own = COMBINATIONS.filter(({ request }) => request.qualifiedName === QUESTION_TOOL);
+    expect(own.length).toBeGreaterThan(0);
+    for (const combination of own) {
+      const { savedLevel } = combination.request;
+      if (savedLevel === undefined) {
+        expect(gateOf(combination).verdict, describeCase(combination)).toBe('allow');
+      } else if (savedLevel === 'deny') {
+        expect(gateOf(combination).verdict, describeCase(combination)).toBe('deny');
+      }
     }
   });
 
@@ -562,7 +581,9 @@ describe('the account policy decides only where the gate reaches it', () => {
     for (const combination of reached) {
       expect(combination.context.approvalMode, describeCase(combination)).toBe('manual');
       expect(combination.request.savedLevel).toBeUndefined();
-      expect(combination.context.toolApprovalPolicy).not.toBe('ask_every_time');
+      if (combination.request.qualifiedName !== QUESTION_TOOL) {
+        expect(combination.context.toolApprovalPolicy).not.toBe('ask_every_time');
+      }
       expect(escalationHolds(combination)).toBe(false);
     }
   });

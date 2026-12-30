@@ -58,7 +58,7 @@ describe('the exact action an approval card shows', () => {
 
     expect(view.otherRows).toEqual([
       { key: 'query', value: 'q'.repeat(2_000) },
-      { key: 'nested', value: '{"a":[1,2]}' },
+      { key: 'nested', value: 'a: 1, 2' },
     ]);
   });
 });
@@ -101,5 +101,31 @@ describe('the approval request context', () => {
     expect(toolApprovalReasonText('always_asks')).toBe(
       'Spending money and deletes that cannot be recovered always ask first.',
     );
+  });
+
+  it('writes a list of records as one readable line each, never as raw data', () => {
+    const view = toolApprovalActionView({
+      questions: [
+        {
+          header: 'Colour',
+          question: 'Which one?',
+          options: [{ label: 'Red' }, { label: 'Blue' }],
+        },
+        { header: 'Size', question: 'How big?', multi_select: false },
+      ],
+    });
+    expect(view.otherRows).toEqual([
+      {
+        key: 'questions',
+        value:
+          '1. header: Colour · question: Which one? · options: label: Red; label: Blue\n' +
+          '2. header: Size · question: How big? · multi select: false',
+      },
+    ]);
+  });
+
+  it('marks a line break inside an entry, so it cannot pose as another entry', () => {
+    const view = toolApprovalActionView({ steps: [{ run: 'ls\n2. run: rm' }, { run: 'pwd' }] });
+    expect(view.otherRows[0]?.value).toBe('1. run: ls ↵ 2. run: rm\n2. run: pwd');
   });
 });

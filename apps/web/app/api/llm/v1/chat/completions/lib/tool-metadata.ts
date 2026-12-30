@@ -94,6 +94,11 @@ export interface ToolMetadata {
    */
   autoInReadOnlyMode?: boolean;
   /**
+   * Its whole effect is a question shown to the person who would be asked. It runs under every
+   * policy: a permission to be asked is a second question about the first. A saved deny still holds.
+   */
+  asksThePerson?: boolean;
+  /**
    * Writes nothing outside the chat's own sandbox workspace. Attachments and
    * stored files arrive there as copies and a changed file comes back as a
    * new download, so the person's stored data is never touched; `autonomous`
@@ -224,6 +229,7 @@ export const PLATFORM_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Ob
     acceptsUntrustedContent: false,
     createsEgressPath: false,
     declared: true,
+    asksThePerson: true,
   },
   plan_itinerary: {
     actionClass: 'read',
@@ -1416,7 +1422,7 @@ function autonomousRunsUnasked(
  * routing that decides whether a turn needs an approval mode at all has to be
  * able to ask it without pulling a server-only module into its import graph.
  *
- * `ask_every_time` auto-approves nothing, which is what the setting says. Under
+ * `ask_every_time` auto-approves nothing but a question to the person. Under
  * `auto_approve_read_only` a tool runs on its own when it is all four things:
  * declared by us (an MCP or connector tool we know nothing about never
  * qualifies), observing rather than changing state, undoable, and unable to
@@ -1442,6 +1448,7 @@ export function policyAutoApprovesTool(
   qualifiedName: string,
   annotations?: ToolAnnotations,
 ): boolean {
+  if (PLATFORM_TOOL_METADATA[qualifiedName]?.asksThePerson === true) return true;
   if (
     policy === 'ask_every_time' ||
     isDeviceStepTool(qualifiedName) ||

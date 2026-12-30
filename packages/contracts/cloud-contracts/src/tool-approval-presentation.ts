@@ -101,9 +101,39 @@ export interface ToolApprovalParameterRow {
   value: string;
 }
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** A line break inside a list or a record is marked, so a value cannot pose as another entry. */
+function nestedText(value: unknown, depth: number): string {
+  if (typeof value === 'string') return value.replace(/\r?\n/gu, ' ↵ ');
+  if (typeof value !== 'object' || value === null) return String(value);
+  if (depth === 0) return JSON.stringify(value);
+  if (Array.isArray(value)) {
+    const separator = value.some((entry) => typeof entry === 'object') ? '; ' : ', ';
+    return value.map((entry) => nestedText(entry, depth - 1)).join(separator);
+  }
+  return Object.entries(value)
+    .map(([key, entry]) => `${key.replaceAll('_', ' ')}: ${nestedText(entry, depth - 1)}`)
+    .join(' · ');
+}
+
+const NESTED_DEPTH = 4;
+
+/** The whole value in words a person can check: one line for each entry of a list of records. */
+function readableValue(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value) && value.length > 1 && value.some(isPlainRecord)) {
+    return value
+      .map((entry, index) => `${index + 1}. ${nestedText(entry, NESTED_DEPTH)}`)
+      .join('\n');
+  }
+  return nestedText(value, NESTED_DEPTH);
+}
+
 export function toolApprovalParameterValue(value: unknown): string {
-  const text = typeof value === 'string' ? value : JSON.stringify(value);
-  if (text === undefined) return String(value);
+  const text = readableValue(value);
   return text.length > MAX_PARAMETER_VALUE_CHARS
     ? `${text.slice(0, MAX_PARAMETER_VALUE_CHARS)}…`
     : text;
@@ -364,7 +394,7 @@ const AMOUNT_FIELDS = new Set([
 const CURRENCY_FIELD = 'currency';
 
 function fullValue(value: unknown): string {
-  return typeof value === 'string' ? value : (JSON.stringify(value) ?? String(value));
+  return readableValue(value);
 }
 
 function recipientText(value: unknown): string {
