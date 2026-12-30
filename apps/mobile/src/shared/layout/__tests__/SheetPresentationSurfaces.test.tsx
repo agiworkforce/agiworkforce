@@ -47,6 +47,7 @@ jest.mock('@/services/connectors', () => ({
   saveConnectorApiKey: jest.fn(),
 }));
 
+import { agiEntryRadii } from '@agiworkforce/design-tokens';
 import { ActionMenuSheet } from '@/src/features/conversation-actions';
 import {
   LibraryFeaturePromoSheet,
@@ -245,22 +246,17 @@ describe('Library first-visit tip', () => {
 
     expect(styleOf(view.getByTestId('library-promo-sheet'))).toMatchObject({
       maxWidth: READING_COLUMN_MAX_WIDTH,
-      borderTopLeftRadius: 28,
+      borderTopLeftRadius: agiEntryRadii.box,
     });
-    expect(styleOf(view.getByLabelText('Learn more')).maxWidth).toBeUndefined();
   });
 
-  it('is a centred card with a form-width button on an iPad', () => {
+  it('is a centred card on an iPad', () => {
     onDevice(IPAD_PRO_13_LANDSCAPE);
     const view = render(<LibraryFeaturePromoSheet />);
 
     expect(styleOf(view.getByTestId('library-promo-sheet'))).toMatchObject({
       width: FORM_SHEET_MAX_WIDTH,
-      borderRadius: sheetRadius,
-    });
-    expect(styleOf(view.getByLabelText('Learn more'))).toMatchObject({
-      maxWidth: FORM_COLUMN_MAX_WIDTH,
-      alignSelf: 'center',
+      borderRadius: agiEntryRadii.box,
     });
   });
 });

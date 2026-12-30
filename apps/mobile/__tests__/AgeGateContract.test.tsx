@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { Alert, ScrollView, StyleSheet } from 'react-native';
+import { Alert } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { ACCOUNT_AGE_REQUIREMENT_NOTICE, ACCOUNT_MINIMUM_AGE } from '@agiworkforce/types';
 import {
@@ -12,6 +12,7 @@ import {
   type AgeGateRecord,
 } from '@/src/features/auth/services/ageGate';
 import { SessionNotEndedError } from '@/services/endClerkSession';
+import { sitsInColumn } from '../test-utils/sheetColumn';
 import AgeGateScreen, { resolveReturnPath } from '@/app/(public)/age-gate';
 import { useAdultEligibilityStore } from '@/src/features/auth/store/adultEligibilityStore';
 import {
@@ -22,6 +23,11 @@ import {
 const mockStore = new Map<string, string>();
 // The key the Cloud account record uses; a device that never signed in has none.
 const CLOUD_OWNER_KEY = 'cloud-cache-owner-id';
+
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context'),
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
 
 jest.mock('@/lib/mmkv', () => ({
   ...jest.requireActual('@/lib/mmkv'),
@@ -344,27 +350,13 @@ describe('the age screen', () => {
     expect(screen.queryByTestId('age-gate-error')).toBeNull();
   });
 
-  it('keeps the question to a centred form column that never exceeds an iPhone window', () => {
+  it('keeps the question and the refusal to one centred card that fits an iPhone window', () => {
     render(<AgeGateScreen />);
+    expect(sitsInColumn(screen.getByTestId('age-gate-input'), 'form')).toBe(true);
 
-    const style = StyleSheet.flatten(
-      screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle,
-    );
-    expect(style.maxWidth).toBe(440);
-    expect(style.width).toBe('100%');
-    expect(style.alignSelf).toBe('center');
-  });
-
-  it('keeps the refusal in the same form column', () => {
-    render(<AgeGateScreen />);
     fireEvent.changeText(screen.getByTestId('age-gate-input'), String(ACCOUNT_MINIMUM_AGE - 1));
     fireEvent.press(screen.getByTestId('age-gate-continue-btn'));
-
-    const style = StyleSheet.flatten(
-      screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle,
-    );
-    expect(style.maxWidth).toBe(440);
-    expect(style.alignSelf).toBe('center');
+    expect(sitsInColumn(screen.getByTestId('age-gate-refusal'), 'form')).toBe(true);
   });
 
   it('refuses a typed 17 with the shared notice and moves them nowhere', () => {

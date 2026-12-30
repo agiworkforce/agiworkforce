@@ -122,6 +122,7 @@ import {
 import { useAuthStore } from '../src/features/auth/store';
 import { ApprovalPolicySummary } from '../src/features/settings/cloud-connectors/ApprovalPolicySummary';
 import { TOOL_APPROVAL_POLICY_OPTIONS } from '@agiworkforce/types';
+import { useContinuityIntroRequest } from '../src/features/continuity/continuity-onboarding';
 import CapabilitiesScreen from '../src/features/settings/capabilities';
 import { useWaitlistStore } from '../src/features/waitlist/store';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
@@ -212,7 +213,7 @@ describe('Capabilities settings screen', () => {
       getByLabelText('Image generation. Allow eligible Cloud chats to create generated images.'),
     ).toBeTruthy();
     expect(
-      getByLabelText('Cross-device continuity. Managed Cloud tasks across mobile, web and desktop'),
+      getByLabelText('Tasks. How work in AGI Cloud keeps going after you close the app'),
     ).toBeTruthy();
     expect(queryAllByRole('switch')).toHaveLength(3);
     expect(getByLabelText(WEB_SEARCH_LABEL)).toBeDisabled();
@@ -229,9 +230,9 @@ describe('Capabilities settings screen', () => {
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/memory');
 
     fireEvent.press(
-      getByLabelText('Cross-device continuity. Managed Cloud tasks across mobile, web and desktop'),
+      getByLabelText('Tasks. How work in AGI Cloud keeps going after you close the app'),
     );
-    expect(mockPush).toHaveBeenCalledWith('/(app)/continuity');
+    expect(useContinuityIntroRequest.getState().requested).toBe(true);
   });
 
   it('tracks the stored approval policy across every policy the server accepts', () => {

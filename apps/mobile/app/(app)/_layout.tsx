@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Drawer, type DrawerContentComponentProps } from 'expo-router/drawer';
 import { DrawerContent } from '@/src/features/drawer/components/DrawerContent';
-import { ContinuityOnboardingGate } from '@/src/features/continuity';
+import { ContinuityIntro } from '@/src/features/continuity';
 import { AppLockOffer } from '@/src/features/auth/components/AppLockOffer';
 import { IdleAccountGate } from '@/src/features/auth/components/IdleAccountCover';
 import { useDeviceRegistryHeartbeat } from '@/src/features/device-registry';
@@ -106,7 +106,6 @@ export default function AppLayout() {
             <Drawer.Screen name="connectors/oauth" options={HIDDEN} />
             <Drawer.Screen name="connectors/bank-complete" options={HIDDEN} />
             <Drawer.Screen name="github/installed" options={HIDDEN} />
-            <Drawer.Screen name="continuity/index" options={HIDDEN} />
             <Drawer.Screen name="skills/index" options={HIDDEN} />
             <Drawer.Screen name="skills/[name]" options={HIDDEN} />
             <Drawer.Screen name="customize/index" options={HIDDEN} />
@@ -166,7 +165,7 @@ export default function AppLayout() {
             <Drawer.Screen name="share-preview" options={HIDDEN} />
             <Drawer.Screen name="error" options={HIDDEN} />
           </Drawer>
-          <ContinuityOnboardingGate />
+          <ContinuityIntro />
           <WorkspaceMfaBanner />
           <LocalDataResetNotice />
           <AppLockOffer />

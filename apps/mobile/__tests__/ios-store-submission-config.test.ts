@@ -772,7 +772,8 @@ describe('the text pasted into the store review fields', () => {
       'AGI Cloud',
       'Your age',
       'Erase this device’s data',
-      'Sign in to use Cloud',
+      'Continue with AGI Cloud',
+      'Chat on this device',
       'Apple Intelligence',
       'sells nothing',
       'Web search',
@@ -798,9 +799,9 @@ describe('the text pasted into the store review fields', () => {
       /const model = getDefaultModel\(\);\s*return \{ \.\.\.model, needsDownload: true \};/,
     );
     expect(onboarding).toContain('Download ${model.displayName}');
-    expect(onboarding).toContain(
-      '{formatAttachmentSize(model.fileSizeBytes)} download · Wi-Fi recommended',
-    );
+    expect(onboarding).toContain('label="Continue with AGI Cloud"');
+    expect(onboarding).toContain("'Chat on this device'");
+    expect(onboarding).toContain('${formatAttachmentSize(model.fileSizeBytes)}, Wi-Fi recommended');
     const text = pasteBlock('REVIEWER-NOTES-IOS.md', '## Paste this into App Review notes');
     const offered = getDefaultModel();
     const lite = getLiteModeModel()!;

@@ -132,7 +132,7 @@ for node in root.iter("node"):
         continue
     selector = node.get("resource-id", "").rsplit("/", 1)[-1]
     label = node.get("content-desc")
-    button = selector in {"hero-start-chatting-btn", "disclosure-accept-btn"} or label == "Start chatting"
+    button = selector in {"hero-cloud-btn", "hero-start-chatting-btn"} or label == "Continue with AGI Cloud"
     age_input = selector == "age-gate-input" or label == "Enter your age in years"
     bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
     if bounds:

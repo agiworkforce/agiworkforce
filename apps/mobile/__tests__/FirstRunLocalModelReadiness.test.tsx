@@ -242,6 +242,7 @@ import {
 } from '@agiworkforce/local-llm';
 import { storage } from '../lib/mmkv';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
+import { useModelStore } from '../src/features/model-picker/store';
 import { isSelectableLocalCatalogModel } from '../src/features/model-picker/service';
 
 const DOWNLOADABLE_MODEL = getDefaultModel();
@@ -257,6 +258,7 @@ beforeEach(() => {
   mockInstalledModelIds = [];
   mockReadySystemModelIds = [];
   useChatAppModeStore.setState({ appMode: 'local' });
+  useModelStore.setState(useModelStore.getInitialState());
 });
 
 describe('the system-runtime row is selectable for chat', () => {
@@ -271,27 +273,17 @@ async function reachDeviceTier(getByTestId: (id: string) => unknown) {
 }
 
 describe('onboarding on a tier-1 (Apple Intelligence) device', () => {
-  it('recommends the detected built-in model without a download', async () => {
-    const { getByTestId, queryByText } = render(<OnboardingScreen />);
+  it('goes straight to the chat with the built-in model, with no setup page', async () => {
+    const { getByTestId, queryByTestId } = render(<OnboardingScreen />);
 
     await act(async () => {
       fireEvent.press(getByTestId('hero-start-chatting-btn'));
       await Promise.resolve();
     });
-    await reachDeviceTier(getByTestId);
-    await waitFor(() => {
-      expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy();
-    });
 
-    await waitFor(() => {
-      expect(getByTestId('device-tier-download-btn').props.accessibilityLabel).toBe('Continue');
-    });
-    expect(queryByText('Already on your device · Zero download')).toBeTruthy();
-    expect(queryByText('A local model is ready to use on this device.')).toBeTruthy();
-    expect(
-      queryByText('Download one local model to start private chats on this device.'),
-    ).toBeNull();
-    expect(mockReplace).not.toHaveBeenCalled();
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(app)' }));
+    expect(useModelStore.getState().selectedModel).toBe(SYSTEM_RUNTIME_MODEL.id);
+    expect(queryByTestId('onboarding-device-tier-screen')).toBeNull();
   });
 });
 

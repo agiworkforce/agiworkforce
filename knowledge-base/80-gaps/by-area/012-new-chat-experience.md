@@ -542,12 +542,12 @@ revision: "f51d16e747"
 
 ## GAP-F012-10-02
 
-**Mobile onboarding does not explain Local, own key and Cloud in plain words as the requirement asks.**
+**Mobile onboarding explains Local and Cloud with one line each; own key is not explained because Mobile v1 has none.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F012-10](../../20-features/012-new-chat-experience/F012-10-first-use-introduction.md)
-- Detail: Affects: Mobile. Work needed: Add the explanation or update the requirement.
-- Evidence: apps/mobile/app/(public)/onboarding.tsx:700 versus docs/product/requirements.md:944
+- Detail: Affects: Mobile. Work needed: None for v1; requirement M-ONB-002 names the two modes (2026-12-29).
+- Evidence: apps/mobile/app/(public)/onboarding.tsx and docs/product/requirements.md, 10.5
 
 ## GAP-F012-10-03
 

@@ -59,7 +59,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Mobile onboarding screen 'Set up local chat on <device name>.' (onboarding.tsx:~700).
+- Mobile onboarding page 'Download a model' (onboarding.tsx).
 - Mobile Settings, Performance: 'Device Tier', 'Benchmark This Device', 'Show performance chip in chat' (performance.tsx:594,940,1077).
 - Desktop Tauri build (retained internal): local model server health monitor (App.tsx:746-752).
 
@@ -70,8 +70,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- 'Recommended' badge, 'Pick a different model', 'Continue without downloading', 'Sign in to use Cloud', 'Continue' and 'Skip for now' (onboarding.tsx:648-810).
-- When unsupported: '<model> is unavailable on this device.', 'Browse local models', 'Continue without a local model' (onboarding.tsx:684-686,777-794).
+- The model's name and size, 'Change', 'Download over cellular too', 'Download <model>' and 'Skip for now' (onboarding.tsx).
+- When no model runs on the device: 'Continue without an account' on the welcome page, 'You can look around, but no AI model runs on this device.' (onboarding.tsx).
 - Download screen: 'The download continues if you leave this screen.', 'Try again', 'Continue to chat' (onboarding.tsx:880-916).
 
 **Journey**
@@ -207,7 +207,7 @@ From reading the code. Not a test result.
 
 | Rule | What the code does |
 |---|---|
-| Account | No account (Clerk sign-in) is needed for Local (doc: requirements.md M-US-001; rootRouting.ts:44-57; onboarding.tsx:804-808 'Sign in to use Cloud'), but the first-run age gate must be passed first (rootRouting.ts:38-43; ageGate.ts:1-58). Cloud use needs sign-in. |
+| Account | No account (Clerk sign-in) is needed for Local (doc: requirements.md M-US-001; rootRouting.ts:44-57; onboarding.tsx 'Continue with AGI Cloud'), but the first-run age gate must be passed first (rootRouting.ts:38-43; ageGate.ts:1-58). Cloud use needs sign-in. |
 | Permissions | Storage for models; secure storage for the key. |
 | Subscription | No entitlement check found in the local-llm files read; Local is free where technically available (doc: docs/product/commercial.md Launch Posture). |
 | Limits and metering | Context is clamped to 4096-8192 tokens for mobile, defaulting to 4096 when the catalog gives no context (tier3.ts:45-46,70-75); RAM minimum for multimodal (MULTIMODAL_MIN_RAM_MB); the second tier needs 3500 MB of RAM, or unknown RAM with the ExecuTorch runtime present (capabilities.ts:4,75-77). Local use is not metered by the code read. |
@@ -321,7 +321,7 @@ A second reader checked 10 statements of this page against the code: 6 correct, 
 
 - **Partly wrong (section 3):** "Schema migrations on open using PRAGMA user_version (db.ts:105-122)" The code shows: The behaviour is right, but runMigrations is at db.ts:114-128, so the cited range misses part of it. (apps/mobile/storage/db.ts:114-128). **Corrected:** Cite db.ts:114-128.
 - **Partly wrong (section 7):** "Limits: context window bounded to 4096 minimum and 8192 maximum for mobile (tier3.ts:60-70); device tier minimum RAM 3500 MB for the second tier (capabilities.ts:5)" The code shows: The values are right. tier3.ts:45-46 defines DEFAULT_CONTEXT_TOKENS = 4096 and MAX_MOBILE_CONTEXT_TOKENS = 8192. The clamp is at tier3.ts:70-75, and it falls back to 4096 when the catalog gives no context. capabilities.ts:4 defines the 3500 constant, used at line 76 (tier 2 is available when RAM is at least 3500, or RAM is unknown and the ExecuTorch runtime exists). The page cites the wrong lines. (packages/platform/local-llm/src/tier3.ts:45-46,70-75; capabilities.ts:4,75-77). **Corrected:** Context is clamped to 4096-8192, defaulting to 4096 (tier3.ts:45-46,70-75). Tier 2 needs 3500 MB of RAM, or unknown RAM with the ExecuTorch runtime present (capabilities.ts:4,75-77).
-- **Partly wrong (section 7):** "Account: Not required for Local. Cloud route in onboarding needs sign-in." The code shows: No Clerk sign-in is needed for Local (rootRouting.ts:44-57, onboarding.tsx:804-808 'Sign in to use Cloud'). But a first-launch age gate comes first. rootRouting.ts:38-43 sends anyone with ageGateConfirmed false to /age-gate before onboarding, and ageGate.ts applies region thresholds. So the person confirms their age before reaching Local chat. This matches the owner decision that every surface is 18 and over. (apps/mobile/src/features/auth/services/rootRouting.ts:38-43; apps/mobile/src/features/auth/services/ageGate.ts:1-58; apps/mobile/app/(public)/age-gate.tsx). **Corrected:** No account is needed for Local, but the first-run age gate must be passed first. Cloud use needs sign-in.
+- **Partly wrong (section 7):** "Account: Not required for Local. Cloud route in onboarding needs sign-in." The code shows: No Clerk sign-in is needed for Local (rootRouting.ts:44-57, onboarding.tsx 'Continue with AGI Cloud'). But a first-launch age gate comes first. rootRouting.ts:38-43 sends anyone with ageGateConfirmed false to /age-gate before onboarding, and ageGate.ts applies region thresholds. So the person confirms their age before reaching Local chat. This matches the owner decision that every surface is 18 and over. (apps/mobile/src/features/auth/services/rootRouting.ts:38-43; apps/mobile/src/features/auth/services/ageGate.ts:1-58; apps/mobile/app/(public)/age-gate.tsx). **Corrected:** No account is needed for Local, but the first-run age gate must be passed first. Cloud use needs sign-in.
 - **Partly wrong (section 7):** "Subscription: no entitlement check found in the local-llm files read; Local is free where technically available" The code shows: docs/product/commercial.md:22 says Local is 'Free to use where technically available'. The grep for entitlement, plan and subscription in packages/platform/local-llm/src matched only catalog.ts, so the page's 'not found' is consistent with the code. I did not open that hit to see what it is. The page also flags this as unverified. (docs/product/commercial.md:22; packages/platform/local-llm/src/catalog.ts). **Corrected:** Acceptable as worded. It is an absence-of-evidence statement, not a verified rule.
 
 **Facts the page missed**

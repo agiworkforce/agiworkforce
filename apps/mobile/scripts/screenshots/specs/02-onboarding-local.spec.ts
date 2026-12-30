@@ -2,7 +2,7 @@ import { device, element, by, waitFor } from 'detox';
 
 jest.setTimeout(540000);
 
-describe('Onboarding, local setup with cloud invite gate', () => {
+describe('Onboarding: age, welcome, then this device', () => {
   beforeAll(async () => {
     await device.launchApp({
       newInstance: true,
@@ -22,63 +22,39 @@ describe('Onboarding, local setup with cloud invite gate', () => {
     await element(by.id('age-gate-continue-btn')).tap();
   });
 
-  it('shows the hero screen once the age is answered', async () => {
+  it('shows the welcome page once the age is answered', async () => {
     await waitFor(element(by.id('onboarding-hero-screen')))
       .toBeVisible()
       .withTimeout(8000);
   });
 
-  it('shows the locked tagline "Your AI workspace for everyday work."', async () => {
-    await waitFor(element(by.id('hero-tagline')))
-      .toBeVisible()
-      .withTimeout(4000);
-    await waitFor(element(by.text('Your AI workspace for everyday work.')))
-      .toBeVisible()
-      .withTimeout(4000);
-  });
-
-  it('shows the "Start chatting" CTA', async () => {
-    await waitFor(element(by.id('hero-start-chatting-btn')))
-      .toBeVisible()
-      .withTimeout(4000);
+  it('offers AGI Cloud and this device, with the notice in view', async () => {
+    for (const id of [
+      'hero-tagline',
+      'hero-cloud-btn',
+      'hero-start-chatting-btn',
+      'hero-legal-line',
+    ]) {
+      await waitFor(element(by.id(id)))
+        .toBeVisible()
+        .withTimeout(4000);
+    }
     await device.takeScreenshot('02-onboarding-local');
   });
 
-  it('tapping "Start chatting" opens the disclosure modal', async () => {
+  it('goes on to the model page, or straight to the chat when a model is ready', async () => {
     await element(by.id('hero-start-chatting-btn')).tap();
-    await waitFor(element(by.id('disclosure-accept-btn')))
-      .toBeVisible()
-      .withTimeout(6000);
-  });
-
-  it('accepting disclosure shows the device-tier detection screen', async () => {
-    await element(by.id('disclosure-accept-btn')).tap();
-    await waitFor(element(by.id('onboarding-device-tier-screen')))
-      .toBeVisible()
-      .withTimeout(6000);
-  });
-
-  it('shows the device-tier headline with the detected device name', async () => {
-    await waitFor(element(by.id('device-tier-headline')))
-      .toBeVisible()
-      .withTimeout(4000);
-  });
-
-  it('shows the download / Continue button', async () => {
-    await waitFor(element(by.id('device-tier-download-btn')))
-      .toBeVisible()
-      .withTimeout(4000);
-  });
-
-  it('tapping the download button advances through installed or download flow', async () => {
-    await element(by.id('device-tier-download-btn')).tap();
     try {
-      await waitFor(element(by.id('onboarding-download-screen')))
+      await waitFor(element(by.id('device-tier-download-btn')))
         .toBeVisible()
-        .withTimeout(4000);
+        .withTimeout(8000);
     } catch {
       return;
     }
+    await element(by.id('device-tier-download-btn')).tap();
+    await waitFor(element(by.id('onboarding-download-screen')))
+      .toBeVisible()
+      .withTimeout(8000);
   });
 
   it('shows the download percent counter', async () => {

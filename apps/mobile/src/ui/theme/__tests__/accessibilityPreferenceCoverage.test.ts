@@ -9,7 +9,8 @@ const CORE_MOTION = /\bAnimated\.(timing|spring|loop|decay)\s*\(|\bLayoutAnimati
 const READS_PREFERENCE = /\buseReduceMotion\b/;
 const OPTS_OUT = /ReduceMotion\.Never/;
 
-const THEME_SOURCES = /\buseThemeColors\b|\buseTheme\b|from '\.\/tokens'|from '@\/src\/ui\/theme'/;
+const THEME_SOURCES =
+  /\buseThemeColors\b|\buseTheme\b|\buseEntryColors\b|from '\.\/tokens'|from '@\/src\/ui\/theme'/;
 // A leaf that takes its palette as a prop is still theme-driven: the caller
 // resolved it, and the caller is covered by the same rule.
 const THEME_BY_PROP =

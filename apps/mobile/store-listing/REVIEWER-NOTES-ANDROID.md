@@ -23,7 +23,7 @@ the field's character counter in Play Console.
 ```text
 AGI is for people 18 and over. Local Mode works without an account. AGI Cloud needs the sign-in above; no one-time code is needed.
 1. First launch shows the age step before anything else, Local Mode included: share the age signal if Android asks, or enter an age of 18 or more under "Your age" and tap Continue. It is asked once per device.
-2. Tap I understand, continue, then Sign in to use Cloud. Later, Cloud is in the Local/Cloud switch (side menu or Settings).
+2. Tap Continue with AGI Cloud. The other button starts Local Mode without an account; Cloud is then in the Local/Cloud switch (side menu or Settings).
 3. Sign in with the email and password above, and accept the Terms if asked. The review account already holds an 18 and over decision; if the app asks "Your age" again, enter 18 or more.
 4. Before AGI Cloud opens, the app asks "Share with AI providers?": tap Allow. Not now keeps Local Mode, and tapping Cloud asks again. To withdraw: Settings > Data controls > Privacy > Share with AI providers, off.
 No plan or credit can be bought in this app: it has no purchase, upgrade or price. The review account is on the Free plan, which every account gets: Settings > Account > Plan shows Free.
@@ -517,9 +517,9 @@ opened by `lib/safeOpenURL.ts`, so the person never leaves the app. Through
 About opens `/privacy`, `/terms`, `/acceptable-use`, `/help` and `/status`
 (`app/(app)/about.tsx`); the same menu opens the Help Center, Terms of Use and
 Privacy Policy (`src/features/settings/index.tsx`); Settings → General → Permissions opens a help article
-(`src/features/settings/permissions/index.tsx`); the first-run disclosure opens
+(`src/features/settings/permissions/index.tsx`); the welcome page opens
 `/privacy`, `/terms` and the India notice at `/privacy/india`
-(`src/features/onboarding/components/FirstRunDisclosureModal.tsx`); the cloud
+(`src/features/onboarding/components/FirstRunDisclosure.tsx`); the cloud
 provider consent opens `/privacy` and the provider list at `/subprocessors`
 (`src/features/settings/cloud-privacy/NamedProviderConsentModal.tsx`,
 `services/providerConsent.ts`). A notification whose target has no screen in
@@ -634,14 +634,14 @@ The web-facing deletion URL declared for Data safety is
 
 ## AI disclosure
 
-First run shows a blocking disclosure, "Before you start", before the
-device-tier screen (`app/(public)/onboarding.tsx` →
+The welcome page, which nobody can pass without choosing one of its two buttons,
+carries the disclosure (`app/(public)/onboarding.tsx` →
 `composeShortFirstRunDisclosure`, drawn by
-`src/features/onboarding/components/FirstRunDisclosureModal.tsx`, accepted via
+`src/features/onboarding/components/FirstRunDisclosure.tsx`, accepted via
 `recordDisclosureAcceptance`). It states, verbatim, "You are chatting with an
-AI, and it can make mistakes.", says what Local Mode and AGI Cloud collect, and
-links to the Privacy Policy and the India DPDP notice. **Why we show this**
-expands the EU AI Act Article 50(1) text verbatim
+AI, and it can make mistakes.", and links to the Terms of Use and the Privacy
+Policy. **Your data and this notice** opens what each mode collects, the India
+DPDP notice and the EU AI Act Article 50(1) text verbatim
 (`packages/contracts/compliance/src/article50-disclosure.ts`). Acceptance is
 recorded with a hash of the copy.
 
@@ -664,9 +664,9 @@ rendered from `getProvenance` in
 `src/features/chat/components/MessageBubble.tsx`). The footer names the system
 rather than printing the literal words "AI-generated".
 
-Before any model is downloaded, the device-tier screen names the recommended
-model and its download size, and offers "Pick a different model", the user is
-never given a model without being told which one it is.
+Before any model is downloaded, the page "Download a model" names the
+recommended model and its download size, and "Change" offers the others: the
+user is never given a model without being told which one it is.
 
 We do not claim full compliance with India's DPDP Act 2023. The itemised notice
 is published at https://agiworkforce.com/privacy/india; consent withdrawal and

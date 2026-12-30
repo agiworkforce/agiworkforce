@@ -35,18 +35,20 @@ describe('Mobile first-run shell', () => {
   );
 
   it(
-    'lands on the local-first onboarding hero',
+    'offers AGI Cloud and this device on one welcome page',
     async () => {
       await waitFor(element(by.id('onboarding-hero-screen')))
         .toBeVisible()
         .withTimeout(NEXT_SCREEN_TIMEOUT_MS);
-      await waitFor(element(by.text('Your AI workspace for everyday work.')))
+      await waitFor(element(by.text('Stop switching AI apps')))
         .toBeVisible()
         .withTimeout(NEXT_SCREEN_TIMEOUT_MS);
-      await waitFor(element(by.id('hero-start-chatting-btn')))
-        .toBeVisible()
-        .withTimeout(NEXT_SCREEN_TIMEOUT_MS);
+      for (const choice of ['hero-cloud-btn', 'hero-start-chatting-btn']) {
+        await waitFor(element(by.id(choice)))
+          .toBeVisible()
+          .withTimeout(NEXT_SCREEN_TIMEOUT_MS);
+      }
     },
-    3 * NEXT_SCREEN_TIMEOUT_MS + ACTIONS_ALLOWANCE_MS,
+    4 * NEXT_SCREEN_TIMEOUT_MS + ACTIONS_ALLOWANCE_MS,
   );
 });

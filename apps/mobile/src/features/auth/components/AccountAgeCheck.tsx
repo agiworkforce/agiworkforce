@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 import {
   ACCOUNT_AGE_REQUIREMENT_NOTICE,
   ACCOUNT_MINIMUM_AGE,
@@ -8,11 +7,16 @@ import {
   evaluateAccountAge,
   toAsciiDigits,
 } from '@agiworkforce/types';
-import { PressableBox as Pressable } from '@/components/ui/PressableBox';
-import { Text } from '@/components/ui/Text';
-import { useThemeColors } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
-import { contentColumn } from '@/src/shared/layout/contentColumn';
+import {
+  EntryBody,
+  EntryButton,
+  EntryCard,
+  EntryError,
+  EntryField,
+  EntryHeading,
+  EntryLinkButton,
+  EntryPage,
+} from '@/src/ui/entry';
 import { AgeRefused } from '@/src/features/auth/components/AgeRefused';
 import { useAdultEligibilityStore } from '@/src/features/auth/store/adultEligibilityStore';
 
@@ -23,7 +27,6 @@ type AccountAgeCheckProps = {
 };
 
 export function AccountAgeCheck({ userId, onContinueLocal, onSignOut }: AccountAgeCheckProps) {
-  const colors = useThemeColors();
   const status = useAdultEligibilityStore((state) => state.status);
   const storeError = useAdultEligibilityStore((state) => state.error);
   const [ageText, setAgeText] = useState('');
@@ -57,27 +60,19 @@ export function AccountAgeCheck({ userId, onContinueLocal, onSignOut }: AccountA
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surfaceBase }}>
-      <ScrollView
-        testID="mobile-age-check"
-        style={{ flex: 1 }}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: 24, flexGrow: 1 }}
-      >
-        <View testID="mobile-age-check-column" style={{ ...contentColumn('form'), gap: 18 }}>
-          <Text
-            style={{ color: colors.textPrimary, fontSize: typeScale.title2, fontWeight: '700' }}
-          >
-            {asking ? 'Your age' : 'AGI Cloud sign-in could not finish'}
-          </Text>
-          <Text
-            style={{ color: colors.textSecondary, fontSize: typeScale.subhead, lineHeight: 21 }}
-          >
-            {asking ? ACCOUNT_AGE_REQUIREMENT_NOTICE : storeError}
-          </Text>
-          {asking ? (
-            <>
-              <TextInput
+    <EntryPage>
+      <EntryCard scrollTestID="mobile-age-check" cardTestID="mobile-age-check-column">
+        <EntryHeading>
+          {asking ? 'Confirm your age' : 'AGI Cloud sign-in could not finish'}
+        </EntryHeading>
+        <EntryBody style={styles.lead}>
+          {asking ? ACCOUNT_AGE_REQUIREMENT_NOTICE : storeError}
+        </EntryBody>
+        {asking ? (
+          <>
+            <View style={styles.field}>
+              <EntryField
+                label="Your age"
                 testID="mobile-age-check-input"
                 value={ageText}
                 onChangeText={(text) => {
@@ -86,75 +81,43 @@ export function AccountAgeCheck({ userId, onContinueLocal, onSignOut }: AccountA
                 }}
                 keyboardType="number-pad"
                 maxLength={3}
-                placeholder="Enter your age"
-                placeholderTextColor={colors.textMuted}
                 returnKeyType="done"
                 onSubmitEditing={submit}
                 accessibilityLabel="Enter your age in years"
-                style={{
-                  minHeight: 52,
-                  borderRadius: 12,
-                  borderWidth: 1,
-                  borderColor: message ? colors.agentError : colors.border,
-                  paddingHorizontal: 16,
-                  color: colors.textPrimary,
-                  fontSize: typeScale.title3,
-                }}
+                invalid={message !== null}
               />
-              {message ? (
-                <Text
-                  testID="mobile-age-check-error"
-                  accessibilityRole="alert"
-                  style={{ color: colors.agentError, fontSize: typeScale.footnote }}
-                >
-                  {message}
-                </Text>
-              ) : null}
-              <Pressable
-                testID="mobile-age-check-continue"
-                accessibilityRole="button"
-                accessibilityState={{ disabled: ageText.length === 0 }}
-                disabled={ageText.length === 0}
-                onPress={submit}
-                style={{
-                  minHeight: 48,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: 12,
-                  backgroundColor: colors.teal,
-                  opacity: ageText.length === 0 ? 0.5 : 1,
-                }}
-              >
-                <Text style={{ color: colors.surfaceBase, fontWeight: '700' }}>Continue</Text>
-              </Pressable>
-            </>
-          ) : (
-            <Pressable
-              testID="mobile-age-check-retry"
-              accessibilityRole="button"
-              onPress={() => void useAdultEligibilityStore.getState().verify(userId)}
-              style={{ minHeight: 44, justifyContent: 'center' }}
-            >
-              <Text style={{ color: colors.teal, fontWeight: '700' }}>Retry</Text>
-            </Pressable>
-          )}
-          <Pressable
-            accessibilityRole="button"
-            onPress={onContinueLocal}
-            style={{ minHeight: 44, justifyContent: 'center' }}
-          >
-            <Text style={{ color: colors.textSecondary }}>Continue in Local Mode</Text>
-          </Pressable>
-          <Pressable
-            testID="mobile-age-check-sign-out"
-            accessibilityRole="button"
-            onPress={onSignOut}
-            style={{ minHeight: 44, justifyContent: 'center' }}
-          >
-            <Text style={{ color: colors.textSecondary }}>Log out</Text>
-          </Pressable>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+              {message ? <EntryError testID="mobile-age-check-error">{message}</EntryError> : null}
+            </View>
+            <EntryButton
+              testID="mobile-age-check-continue"
+              label="Continue"
+              disabled={ageText.length === 0}
+              onPress={submit}
+              style={styles.action}
+            />
+          </>
+        ) : (
+          <EntryButton
+            testID="mobile-age-check-retry"
+            label="Try again"
+            onPress={() => void useAdultEligibilityStore.getState().verify(userId)}
+            style={styles.field}
+          />
+        )}
+        <EntryLinkButton
+          label="Continue in Local Mode"
+          onPress={onContinueLocal}
+          style={styles.asides}
+        />
+        <EntryLinkButton testID="mobile-age-check-sign-out" label="Log out" onPress={onSignOut} />
+      </EntryCard>
+    </EntryPage>
   );
 }
+
+const styles = StyleSheet.create({
+  lead: { marginTop: 8 },
+  field: { marginTop: 24 },
+  action: { marginTop: 20 },
+  asides: { marginTop: 12 },
+});

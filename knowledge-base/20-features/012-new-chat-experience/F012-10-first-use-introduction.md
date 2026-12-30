@@ -17,7 +17,7 @@ corrected_on: "2026-12-26"
 ---
 # F012-10 First-use introduction
 
-Short first-run flows on each app. Web has a two-step wizard at /welcome with starter prompts. Mobile has hero, about-you and device-setup screens. The CLI has a terminal setup wizard. VS Code has a walkthrough and a first-run panel. Chrome opens no page on install; the side panel shows a short Before you start note with the data-handling notes, then a tour and a pin prompt. Each can be skipped except the Chrome note, which needs Got it.
+Short first-run flows on each app. Web has a two-step wizard at /welcome with starter prompts. Mobile has an age page, one welcome page and, when a model must be downloaded, a model page. The CLI has a terminal setup wizard. VS Code has a walkthrough and a first-run panel. Chrome opens no page on install; the side panel shows a short Before you start note with the data-handling notes, then a tour and a pin prompt. Each can be skipped except the Chrome note, which needs Got it.
 
 Area: [12. New-chat experience](README.md). Requirement items: [S12.22](../../10-requirements/capabilities/012-new-chat-experience.md#s1222).
 
@@ -38,7 +38,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Greets a first-time person, asks for light personalization or setup, and then lands them in the first chat. Web asks for a preferred name and work description, then offers starter prompts. Mobile asks to accept terms, collects name and work, then offers a local model download or sign in to Cloud. (apps/web/features/onboarding/components/OnboardingWizard.tsx:36) (apps/mobile/app/(public)/onboarding.tsx:280)
+**What it does.** Greets a first-time person, asks for light personalization or setup, and then lands them in the first chat. Web asks for a preferred name and work description, then offers starter prompts. Mobile offers AGI Cloud or a chat on this device on one page that carries the notice and the terms, then opens sign-in, the chat or a local model download. (apps/web/features/onboarding/components/OnboardingWizard.tsx:36) (apps/mobile/app/(public)/onboarding.tsx:280)
 
 **Why it exists.** The brief says first-time users are shown a short introduction to key features before or at their first chat (doc: knowledge-base/data/area-briefs/012-new-chat-experience.md, S12.22). Mobile requirements: onboarding shows brand and privacy summary, explains Local, BYOK and Cloud, checks local model readiness and never blocks Local use (doc: docs/product/requirements.md, M-ONB-001 to M-ONB-005).
 
@@ -78,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web step 1 'What should we call you?': 'Preferred name', 'What best describes your work?' select; 'Skip for now' (apps/web/features/onboarding/components/OnboardingWizard.tsx:199).
 - Web step 2 'What do you want to do first?': radio use cases, 'Start with one of these' prompts, 'How this works' notes (apps/web/features/onboarding/components/OnboardingWizard.tsx:41).
-- Mobile: hero 'Start chatting' with Terms and Privacy Policy links; first-run disclosure modal; about-you with 'Continue' and 'Skip for now'; device tier with 'Download <model>' / 'Continue', 'Pick a different model', 'Continue without downloading', 'Sign in to use Cloud' (apps/mobile/app/(public)/onboarding.tsx:569-804).
+- Mobile: welcome page with 'Continue with AGI Cloud', 'Chat on this device' ('Continue without an account' where no local model runs), Terms of Use and Privacy Policy links and 'Your data and this notice'; model page with 'Download <model>', 'Change' and 'Skip for now' (apps/mobile/app/(public)/onboarding.tsx).
 - CLI: menu 'Choose how to connect' with Local model, Provide your own API key, Other providers, AGI cloud, Skip for now (apps/cli/src/onboarding.rs:262).
 - VS Code walkthrough steps: Install the AGI CLI; Work in this repository; Follow background work from the IDE; Turn intent into a reviewed change; Set autonomy and verify the boundary (apps/extension-vscode/package.json:818-870).
 
@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 2. Step 1: enter name and work (prefilled from the account), press Continue.
 3. Step 2: pick a use case; pick a starter prompt; the wizard saves, then goes to /chat?starterPrompt=... and the composer is prefilled (apps/web/features/chat/pages/WebChatPage.tsx:1322).
 4. Or 'Skip for now': saves a completed marker and goes to /chat.
-5. Mobile: hero, terms and disclosure accept, about-you, device tier, download or skip, then the app main screen; 'onboarding-done' is stored (apps/mobile/app/(public)/onboarding.tsx:257).
+5. Mobile: age, welcome page, then Cloud sign-in, or the chat, or the model page with download or skip; 'onboarding-done' is stored (apps/mobile/app/(public)/onboarding.tsx).
 6. CLI: banner, trust current folder, choose connection, authenticate, choose model, marker file written (apps/cli/src/onboarding.rs:795).
 
 **What the person sees and gets**
@@ -150,7 +150,7 @@ From reading the code. Not a test result.
 2. 'Skip for now' lands in /chat and /welcome then redirects to /chat on later visits.
 3. Choosing a starter prompt lands in /chat with that prompt in the composer and removes the query parameter.
 4. A save failure shows an error and lets the person retry.
-5. Mobile first launch shows the hero, and after finishing, relaunch goes straight to the app.
+5. Mobile first launch shows the age page and the welcome page, and after finishing, relaunch goes straight to the app.
 6. CLI first run shows the connection menu once; re-run needs 'agi onboarding'.
 7. Chrome install opens no tab; the first side panel shows the Before you start note until Got it is pressed.
 
@@ -223,7 +223,7 @@ From reading the code. Not a test result.
 | Feature flags | Mobile FEATURES.auth affects the age gate input (apps/mobile/app/index.tsx:12). Others: none found. |
 | Model compatibility | Mobile recommends by device tier (tier1/tier2) (apps/mobile/app/(public)/onboarding.tsx:197). |
 | Provider restrictions | Mobile first-run disclosure records acceptance of certain providers (apps/mobile/app/(public)/onboarding.tsx:300). |
-| Local mode | CLI onboarding has a Local path that needs no account ('Local model, no account needed.') (apps/cli/src/onboarding.rs:841-844). Mobile offers 'Continue without downloading' and 'Sign in to use Cloud', but its age gate runs first and is keyed to the account age check (apps/mobile/app/index.tsx:11-13). |
+| Local mode | CLI onboarding has a Local path that needs no account ('Local model, no account needed.') (apps/cli/src/onboarding.rs:841-844). Mobile offers 'Chat on this device' and 'Continue with AGI Cloud', but its age gate runs first and is keyed to the account age check (apps/mobile/app/index.tsx:11-13). |
 
 ## 8. States and edge cases
 
@@ -276,8 +276,8 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Mobile fresh install**
   1. Install fresh.
   2. Confirm age.
-  3. Walk the hero to the device screen.
-  4. Choose 'Continue without downloading'.
+  3. Choose 'Chat on this device'.
+  4. On the model page, if it shows, choose 'Skip for now'.
   - Expected: App opens; relaunch skips onboarding.
 - **CLI first run**
   1. Use an empty config folder.

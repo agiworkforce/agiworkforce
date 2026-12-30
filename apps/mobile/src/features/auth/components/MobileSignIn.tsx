@@ -1,6 +1,5 @@
-import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
-import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useClerk, useSignIn } from '@clerk/expo';
 import { useSignInWithApple } from '@clerk/expo/apple';
 import { useSSO } from '@clerk/expo/experimental';
@@ -13,15 +12,24 @@ import {
   type AuthProviderId,
 } from '@agiworkforce/client-runtime';
 import { validateEmail } from '@agiworkforce/utils';
-import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import {
   EMAIL_CODE_LENGTH,
   isCompleteEmailCode,
   normalizeEmailCode,
 } from '@/src/features/auth/services/emailCode';
-import { Text } from '@/components/ui/Text';
-import { useTheme } from '@/src/ui/theme';
-import { radii, typeScale } from '@/src/ui/theme/tokens';
+import {
+  EntryAgreement,
+  EntryBody,
+  EntryButton,
+  EntryCard,
+  EntryError,
+  EntryField,
+  EntryHeading,
+  EntryLinkButton,
+  EntryOutlineButton,
+  EntryPasswordReveal,
+  EntryRule,
+} from '@/src/ui/entry';
 import {
   ACCOUNT_SUSPENDED_MESSAGE,
   authErrorMessage,
@@ -42,7 +50,8 @@ import {
   type RememberedAccount,
   type RememberedAccountMethod,
 } from '@/src/features/auth/services/rememberedAccount';
-import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
+import { useHardwareBack } from '@/src/shared/hooks/useHardwareBackDismiss';
+import { AuthProviderList } from './AuthProviderList';
 import { useAuthEmailFieldReveal } from './useAuthEmailFieldReveal';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -54,15 +63,16 @@ type CodeFactor = 'first' | 'second';
 export function MobileSignIn({
   addingAccount = false,
   initialEmail,
+  notice,
   onNativeFallback,
   onSignUp,
 }: {
   addingAccount?: boolean;
   initialEmail?: string;
+  notice?: ReactNode;
   onNativeFallback: () => void;
   onSignUp: (email?: string) => void;
 }) {
-  const { colors, isDark } = useTheme();
   const clerk = useClerk();
   const { signIn, fetchStatus } = useSignIn();
   const signInRef = useRef(signIn);
@@ -398,463 +408,201 @@ export function MobileSignIn({
       setCodeDeliveryFailed(false);
       setStep('email');
     });
+  useHardwareBack(step !== 'email', changeEmail);
 
   const emailReveal = useAuthEmailFieldReveal();
 
-  const button = (label: string, onPress: () => void, disabled: boolean, testID: string) => (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      disabled={disabled}
-      onPress={onPress}
-      style={{
-        minHeight: 52,
-        borderRadius: radii.xl,
-        backgroundColor: colors.textPrimary,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginTop: 28,
-        opacity: disabled ? 0.5 : 1,
-      }}
-    >
-      {busy ? (
-        <LoadingIndicator />
-      ) : (
-        <Text style={{ color: colors.surfaceBase, fontSize: typeScale.callout, fontWeight: '600' }}>
-          {label}
-        </Text>
-      )}
-    </Pressable>
-  );
-
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={keyboardAvoidingBehavior('screen')}
+    <EntryCard
       testID="mobile-custom-sign-in"
+      scrollRef={emailReveal.scrollRef}
+      scrollProps={emailReveal.scrollProps}
+      notice={notice}
     >
-      <ScrollView
-        ref={emailReveal.scrollRef}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          flexGrow: 1,
-          justifyContent: 'flex-start',
-          paddingHorizontal: 24,
-          paddingTop: 28,
-          paddingBottom: 32,
-        }}
-        {...emailReveal.scrollProps}
-      >
-        <View style={{ width: '100%', maxWidth: 392, alignSelf: 'center' }}>
-          <Text
-            accessibilityRole="header"
-            style={{
-              color: colors.textPrimary,
-              fontSize: typeScale.largeTitle,
-              fontWeight: '700',
-              textAlign: 'left',
-              marginBottom: 24,
-            }}
-          >
-            {step === 'email'
-              ? addingAccount
-                ? 'Add an account'
-                : 'Log in or sign up'
-              : step === 'password'
-                ? 'Enter your password'
-                : 'Check your email'}
-          </Text>
-          {step === 'email' ? (
-            <>
-              <View style={{ gap: 12 }}>
-                {providers.map((provider) =>
-                  provider.id === 'apple' ? (
-                    <View
-                      key={provider.id}
-                      testID="mobile-sign-in-apple"
-                      pointerEvents={busy ? 'none' : 'auto'}
-                      style={{ opacity: busy ? 0.5 : 1 }}
-                    >
-                      <AppleAuthentication.AppleAuthenticationButton
-                        buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-                        buttonStyle={
-                          isDark
-                            ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
-                            : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
-                        }
-                        cornerRadius={radii.xl}
-                        style={{ height: 52, width: '100%' }}
-                        onPress={startApple}
-                      />
-                    </View>
-                  ) : (
-                    <Pressable
-                      key={provider.id}
-                      testID={`mobile-sign-in-${provider.id}`}
-                      accessibilityRole="button"
-                      disabled={busy}
-                      onPress={() => startProvider(provider.id)}
-                      style={{
-                        minHeight: 52,
-                        borderRadius: radii.xl,
-                        borderWidth: 1,
-                        borderColor: colors.border,
-                        backgroundColor: colors.surfaceElevated,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        opacity: busy ? 0.5 : 1,
-                      }}
-                    >
-                      <Text
-                        style={{
-                          color: colors.textPrimary,
-                          fontSize: typeScale.callout,
-                          fontWeight: '500',
-                        }}
-                      >
-                        {pendingProvider === provider.id
-                          ? 'Opening…'
-                          : `Continue with ${provider.label}`}
-                      </Text>
-                    </Pressable>
-                  ),
-                )}
-                {continueAsAccount ? (
-                  <Pressable
-                    testID="mobile-sign-in-continue-as"
-                    accessibilityRole="button"
-                    accessibilityLabel={`Continue as ${continueAsAccount.email}`}
-                    disabled={busy}
-                    onPress={() => continueAs(continueAsAccount)}
-                    style={{
-                      minHeight: 52,
-                      borderRadius: radii.xl,
-                      borderWidth: 1,
-                      borderColor: colors.border,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      paddingHorizontal: 20,
-                      paddingVertical: 8,
-                      opacity: busy ? 0.5 : 1,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        color: colors.textPrimary,
-                        fontSize: typeScale.callout,
-                        fontWeight: '500',
-                        textAlign: 'center',
-                      }}
-                    >
-                      {`Continue as ${continueAsAccount.email}`}
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-              {continueAsAccount ? (
-                <Pressable
-                  testID="mobile-sign-in-not-you"
-                  accessibilityRole="button"
-                  accessibilityLabel={`Not you? Forget ${continueAsAccount.email} on this device`}
-                  disabled={busy}
-                  onPress={forgetAccount}
-                  style={{
-                    minHeight: 44,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginTop: 4,
-                  }}
-                >
-                  <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>
-                    Not you?
-                  </Text>
-                </Pressable>
-              ) : null}
-              {hasVisibleProvider || continueAsAccount ? (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 12,
-                    marginVertical: 24,
-                  }}
-                >
-                  <View style={{ height: 1, flex: 1, backgroundColor: colors.border }} />
-                  <Text
-                    style={{
-                      color: colors.textMuted,
-                      fontSize: typeScale.footnote,
-                      fontWeight: '600',
-                    }}
-                  >
-                    or
-                  </Text>
-                  <View style={{ height: 1, flex: 1, backgroundColor: colors.border }} />
-                </View>
-              ) : null}
-              <View {...emailReveal.blockProps}>
-                <Text
-                  style={{
-                    color: colors.textPrimary,
-                    fontSize: typeScale.subhead,
-                    fontWeight: '600',
-                    textAlign: 'left',
-                    marginBottom: 8,
-                  }}
-                >
-                  Email address
-                </Text>
-                <TextInput
-                  {...emailReveal.inputProps}
-                  placeholder="name@example.com"
-                  placeholderTextColor={colors.textMuted}
-                  testID="mobile-sign-in-email"
-                  accessibilityLabel="Email address"
-                  value={email}
-                  onChangeText={(value) => {
-                    setEmail(value);
-                    setAccountMissing(false);
-                    setError(null);
-                  }}
-                  keyboardType="email-address"
-                  textContentType="emailAddress"
-                  autoComplete="email"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  returnKeyType="go"
-                  onSubmitEditing={startEmail}
-                  style={{
-                    minHeight: 52,
-                    borderRadius: radii.xl,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    color: colors.textPrimary,
-                    backgroundColor: colors.surfaceElevated,
-                    fontSize: typeScale.callout,
-                    textAlign: 'left',
-                    paddingHorizontal: 16,
-                  }}
-                />
-                {button('Continue', startEmail, busy || !email.trim(), 'mobile-sign-in-continue')}
-              </View>
-            </>
-          ) : (
-            <>
-              <Text style={{ color: colors.textSecondary, textAlign: 'center', marginBottom: 24 }}>
-                {step === 'password'
-                  ? admittedEmail
-                  : codeDeliveryFailed
-                    ? `We couldn't send a code to ${codeRecipient || admittedEmail}. Try sending it again.`
-                    : `Enter the code sent to ${codeRecipient || admittedEmail}.`}
-              </Text>
-              {step === 'code' && codeDeliveryFailed ? null : (
-                <View>
-                  <Text
-                    style={{
-                      color: colors.textPrimary,
-                      fontSize: typeScale.subhead,
-                      fontWeight: '600',
-                      textAlign: 'left',
-                      marginBottom: 8,
-                    }}
-                  >
-                    {step === 'password' ? 'Password' : 'Verification code'}
-                  </Text>
-                  <View
-                    style={{
-                      minHeight: 52,
-                      borderRadius: radii.xl,
-                      borderWidth: 1,
-                      borderColor: colors.border,
-                      backgroundColor: colors.surfaceElevated,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <TextInput
-                      key={step}
-                      autoFocus
-                      testID={
-                        step === 'password' ? 'mobile-sign-in-password' : 'mobile-sign-in-code'
-                      }
-                      accessibilityLabel={step === 'password' ? 'Password' : 'Verification code'}
-                      placeholder={
-                        step === 'code' ? `${EMAIL_CODE_LENGTH}-digit code` : 'Your password'
-                      }
-                      placeholderTextColor={colors.textMuted}
-                      value={step === 'password' ? password : code}
-                      onChangeText={
-                        step === 'password'
-                          ? setPassword
-                          : (value) => {
-                              const digits = normalizeEmailCode(value);
-                              setCode(digits);
-                              if (isCompleteEmailCode(digits) && !busy) submitCode(digits);
-                            }
-                      }
-                      secureTextEntry={step === 'password' && !passwordShown}
-                      keyboardType={step === 'code' ? 'number-pad' : 'default'}
-                      textContentType={step === 'code' ? 'oneTimeCode' : 'password'}
-                      autoComplete={step === 'code' ? 'one-time-code' : 'current-password'}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      onSubmitEditing={step === 'password' ? submitPassword : () => submitCode()}
-                      style={{
-                        flex: 1,
-                        minHeight: 52,
-                        color: colors.textPrimary,
-                        fontSize: typeScale.callout,
-                        textAlign: 'left',
-                        paddingHorizontal: 16,
-                      }}
-                    />
-                    {step === 'password' ? (
-                      <Pressable
-                        testID="mobile-sign-in-show-password"
-                        accessibilityRole="button"
-                        accessibilityLabel={passwordShown ? 'Hide password' : 'Show password'}
-                        onPress={() => setPasswordShown((shown) => !shown)}
-                        style={{
-                          minHeight: 44,
-                          minWidth: 44,
-                          paddingHorizontal: 14,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>
-                          {passwordShown ? 'Hide' : 'Show'}
-                        </Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                </View>
-              )}
-              {step === 'code' && codeDeliveryFailed
-                ? null
-                : button(
-                    'Continue',
-                    step === 'password' ? submitPassword : () => submitCode(),
-                    busy || !(step === 'password' ? password : code.trim()),
-                    step === 'password'
-                      ? 'mobile-sign-in-submit-password'
-                      : 'mobile-sign-in-submit-code',
-                  )}
-              {step === 'code' ? (
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={busy}
-                  onPress={resendCode}
-                  style={{
-                    minHeight: 44,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginTop: 8,
-                  }}
-                >
-                  <Text style={{ color: colors.teal }}>Send a new code</Text>
-                </Pressable>
-              ) : null}
-              {step === 'password' && emailCodeAvailable ? (
-                <Pressable
-                  testID="mobile-sign-in-use-email-code"
-                  accessibilityRole="button"
-                  disabled={busy}
-                  onPress={switchToEmailCode}
-                  style={{
-                    minHeight: 44,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginTop: 8,
-                  }}
-                >
-                  <Text style={{ color: colors.teal }}>Use an email code instead</Text>
-                </Pressable>
-              ) : null}
-              <Pressable
-                accessibilityRole="button"
+      <EntryHeading>
+        {step === 'email'
+          ? addingAccount
+            ? 'Add an account'
+            : 'Log in or sign up'
+          : step === 'password'
+            ? 'Enter your password'
+            : 'Check your email'}
+      </EntryHeading>
+      {step === 'email' ? (
+        <>
+          <View style={styles.choices}>
+            <AuthProviderList
+              form="sign-in"
+              providers={providers}
+              pending={pendingProvider}
+              busy={busy}
+              onApple={startApple}
+              onProvider={startProvider}
+            />
+            {continueAsAccount ? (
+              <EntryOutlineButton
+                testID="mobile-sign-in-continue-as"
+                label={`Continue as ${continueAsAccount.email}`}
                 disabled={busy}
-                onPress={changeEmail}
-                style={{
-                  minHeight: 44,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginTop: 8,
-                }}
-              >
-                <Text style={{ color: colors.textSecondary }}>Use a different email</Text>
-              </Pressable>
-            </>
-          )}
-          {error ? (
-            <Text
-              accessibilityRole="alert"
-              style={{
-                color: colors.agentError,
-                textAlign: 'center',
-                fontSize: typeScale.subhead,
-                marginTop: 14,
-              }}
-            >
-              {error}
-            </Text>
-          ) : null}
-          {error === ACCOUNT_SUSPENDED_MESSAGE ? (
-            <Pressable
-              testID="mobile-sign-in-appeal"
-              accessibilityRole="button"
-              accessibilityLabel="Appeal this suspension"
-              onPress={() => void openUntrustedUrlInAppBrowser(suspensionAppealUrl())}
-              style={{
-                minHeight: 44,
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginTop: 6,
-              }}
-            >
-              <Text style={{ color: colors.textPrimary, fontWeight: '600' }}>
-                Appeal this suspension
-              </Text>
-            </Pressable>
-          ) : null}
-          {accountMissing && step === 'email' ? (
-            <Pressable
-              testID="mobile-sign-in-account-missing-sign-up"
-              accessibilityRole="button"
+                onPress={() => continueAs(continueAsAccount)}
+              />
+            ) : null}
+          </View>
+          {continueAsAccount ? (
+            <EntryLinkButton
+              testID="mobile-sign-in-not-you"
+              label="Not you?"
+              accessibilityLabel={`Not you? Forget ${continueAsAccount.email} on this device`}
               disabled={busy}
-              onPress={() => onSignUp()}
-              style={{
-                minHeight: 44,
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginTop: 8,
+              onPress={forgetAccount}
+            />
+          ) : null}
+          {hasVisibleProvider || continueAsAccount ? <EntryRule label="or" /> : null}
+          <View {...emailReveal.blockProps}>
+            <EntryField
+              label="Email address"
+              inputRef={emailReveal.inputProps.ref}
+              onFocus={emailReveal.inputProps.onFocus}
+              onBlur={emailReveal.inputProps.onBlur}
+              placeholder="name@example.com"
+              testID="mobile-sign-in-email"
+              value={email}
+              onChangeText={(value) => {
+                setEmail(value);
+                setAccountMissing(false);
+                setError(null);
               }}
-            >
-              <Text style={{ color: colors.teal, fontSize: typeScale.subhead, fontWeight: '600' }}>
-                Create an account instead
-              </Text>
-            </Pressable>
-          ) : null}
-          <Pressable
-            testID="mobile-sign-in-native-options"
-            accessibilityRole="button"
-            disabled={busy}
-            onPress={onNativeFallback}
-            style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 20 }}
-          >
-            <Text style={{ color: colors.teal, fontSize: typeScale.subhead, fontWeight: '600' }}>
-              {step === 'password' ? 'Forgot password or try another way' : 'More sign-in options'}
-            </Text>
-          </Pressable>
-          {step === 'email' ? (
-            <View style={{ gap: 8, marginTop: 20 }}>
-              <Text style={{ color: colors.textSecondary, fontSize: typeScale.footnote }}>
-                By continuing, you agree to the Terms of Use and acknowledge the Privacy Policy.
-              </Text>
+              keyboardType="email-address"
+              textContentType="emailAddress"
+              autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="go"
+              onSubmitEditing={startEmail}
+            />
+            {error ? <EntryError>{error}</EntryError> : null}
+            <EntryButton
+              testID="mobile-sign-in-continue"
+              label="Continue"
+              busy={busy}
+              disabled={!email.trim()}
+              onPress={startEmail}
+              style={styles.action}
+            />
+          </View>
+        </>
+      ) : (
+        <>
+          <EntryBody style={styles.lead}>
+            {step === 'password'
+              ? admittedEmail
+              : codeDeliveryFailed
+                ? `We couldn't send a code to ${codeRecipient || admittedEmail}. Try sending it again.`
+                : `Enter the code sent to ${codeRecipient || admittedEmail}.`}
+          </EntryBody>
+          {step === 'code' && codeDeliveryFailed ? null : (
+            <View style={styles.field}>
+              <EntryField
+                key={step}
+                label={step === 'password' ? 'Password' : 'Verification code'}
+                autoFocus
+                testID={step === 'password' ? 'mobile-sign-in-password' : 'mobile-sign-in-code'}
+                placeholder={step === 'code' ? `${EMAIL_CODE_LENGTH}-digit code` : 'Your password'}
+                value={step === 'password' ? password : code}
+                onChangeText={
+                  step === 'password'
+                    ? setPassword
+                    : (value) => {
+                        const digits = normalizeEmailCode(value);
+                        setCode(digits);
+                        if (isCompleteEmailCode(digits) && !busy) submitCode(digits);
+                      }
+                }
+                secureTextEntry={step === 'password' && !passwordShown}
+                keyboardType={step === 'code' ? 'number-pad' : 'default'}
+                textContentType={step === 'code' ? 'oneTimeCode' : 'password'}
+                autoComplete={step === 'code' ? 'one-time-code' : 'current-password'}
+                autoCapitalize="none"
+                autoCorrect={false}
+                onSubmitEditing={step === 'password' ? submitPassword : () => submitCode()}
+                trailing={
+                  step === 'password' ? (
+                    <EntryPasswordReveal
+                      testID="mobile-sign-in-show-password"
+                      shown={passwordShown}
+                      onToggle={() => setPasswordShown((shown) => !shown)}
+                    />
+                  ) : undefined
+                }
+              />
             </View>
-          ) : null}
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          )}
+          {error ? <EntryError>{error}</EntryError> : null}
+          {step === 'code' && codeDeliveryFailed ? null : (
+            <EntryButton
+              testID={
+                step === 'password'
+                  ? 'mobile-sign-in-submit-password'
+                  : 'mobile-sign-in-submit-code'
+              }
+              label="Continue"
+              busy={busy}
+              disabled={!(step === 'password' ? password : code.trim())}
+              onPress={step === 'password' ? submitPassword : () => submitCode()}
+              style={styles.action}
+            />
+          )}
+          <View style={styles.asides}>
+            {step === 'code' ? (
+              <EntryLinkButton label="Send a new code" disabled={busy} onPress={resendCode} />
+            ) : null}
+            {step === 'password' && emailCodeAvailable ? (
+              <EntryLinkButton
+                testID="mobile-sign-in-use-email-code"
+                label="Use an email code instead"
+                disabled={busy}
+                onPress={switchToEmailCode}
+              />
+            ) : null}
+            <EntryLinkButton label="Use a different email" disabled={busy} onPress={changeEmail} />
+          </View>
+        </>
+      )}
+      {error === ACCOUNT_SUSPENDED_MESSAGE ? (
+        <EntryLinkButton
+          testID="mobile-sign-in-appeal"
+          label="Appeal this suspension"
+          onPress={() => void openUntrustedUrlInAppBrowser(suspensionAppealUrl())}
+        />
+      ) : null}
+      {accountMissing && step === 'email' ? (
+        <EntryLinkButton
+          testID="mobile-sign-in-account-missing-sign-up"
+          label="Create an account instead"
+          disabled={busy}
+          onPress={() => onSignUp()}
+        />
+      ) : null}
+      {step === 'email' ? (
+        <EntryAgreement linkTestID="mobile-sign-in" style={styles.agreement} />
+      ) : null}
+      <EntryLinkButton
+        testID="mobile-sign-in-native-options"
+        label={step === 'password' ? 'Forgot password or try another way' : 'More sign-in options'}
+        disabled={busy}
+        onPress={onNativeFallback}
+        style={step === 'email' ? styles.moreOptions : undefined}
+      />
+    </EntryCard>
   );
 }
+
+const styles = StyleSheet.create({
+  lead: { marginTop: 8 },
+  choices: { marginTop: 24, gap: 10 },
+  field: { marginTop: 24 },
+  action: { marginTop: 20 },
+  asides: { marginTop: 12 },
+  agreement: { marginTop: 14 },
+  moreOptions: { marginTop: 8 },
+});

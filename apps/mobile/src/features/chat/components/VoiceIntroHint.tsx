@@ -6,8 +6,9 @@ import { typeScale } from '@/src/ui/theme/tokens';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { usePromptTurn } from '@/src/features/onboarding/promptCoordinator';
 
-const HINT_BOTTOM_OFFSET = 52;
-const HINT_HEIGHT = 36;
+// Above the 44 point voice button and still inside the message box, in the empty end of its text row.
+const HINT_BOTTOM_OFFSET = 46;
+const HINT_HEIGHT = 30;
 /**
  * The hint is drawn from inside the narrow send-button slot. An absolutely
  * positioned box with no width is measured against that slot's width, which
@@ -60,7 +61,7 @@ export function VoiceIntroHint() {
           flexShrink: 0,
           height: HINT_HEIGHT,
           justifyContent: 'center',
-          paddingHorizontal: 14,
+          paddingHorizontal: 12,
           borderRadius: radii.full,
           borderWidth: 1,
           borderColor: colors.border,

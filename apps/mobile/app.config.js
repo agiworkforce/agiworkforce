@@ -487,6 +487,7 @@ const config = {
     './native/android/withAGIAICore.cjs',
     './native/android/withAGIShareIntent.cjs',
     './native/android/withAGITabletOrientation.cjs',
+    './native/android/withAGIDialogLook.cjs',
     './native/android/withAGIWidget.cjs',
     './native/android/withAGIShortcuts.cjs',
     // Emits the iOS NSPinnedDomains and Android network_security_config pin-sets

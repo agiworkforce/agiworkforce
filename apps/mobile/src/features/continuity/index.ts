@@ -1,6 +1,2 @@
-export { default as ContinuityOnboardingScreen } from './ContinuityOnboardingScreen';
-export { ContinuityOnboardingGate } from './ContinuityOnboardingGate';
-export {
-  acknowledgeContinuityOnboarding,
-  hasAcknowledgedContinuityOnboarding,
-} from './continuity-onboarding';
+export { ContinuityIntro } from './ContinuityIntro';
+export { openContinuityIntro } from './continuity-onboarding';

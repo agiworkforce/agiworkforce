@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React from 'react';
-import { Alert, Platform, StyleSheet } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 const mockHasHardware = jest.fn();
@@ -12,9 +12,6 @@ let mockOwnerId = 'account-a';
 let mockAuthState = { isClerkSignedIn: true, clerkUserId: 'account-a' };
 let mockCloudUnlocked = true;
 let mockBiometricState = { hydrated: true, enabled: false, prompted: false };
-let mockPathname = '/';
-
-jest.mock('expo-router', () => ({ usePathname: () => mockPathname }));
 
 jest.mock('expo-local-authentication', () => ({
   hasHardwareAsync: (...args: unknown[]) => mockHasHardware(...args),
@@ -47,19 +44,13 @@ jest.mock('@/src/features/auth/services/cloudAccountSession', () => ({
 }));
 jest.mock('lucide-react-native', () => {
   const RN = require('react-native');
-  return { Fingerprint: () => <RN.View /> };
+  return { X: () => <RN.View /> };
 });
-jest.mock('@/src/ui/theme', () => ({
-  useThemeColors: () => ({
-    scrim: '#0008',
-    surfaceElevated: '#222',
-    surfaceBase: '#000',
-    teal: '#0aa',
-    textPrimary: '#fff',
-    textSecondary: '#aaa',
-  }),
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
 }));
 
+import { sitsInColumn } from '../test-utils/sheetColumn';
 import { AppLockOffer } from '@/src/features/auth/components/AppLockOffer';
 import {
   __resetPromptQueueForTests,
@@ -74,7 +65,6 @@ beforeEach(() => {
   mockCloudUnlocked = true;
   mockBiometricState = { hydrated: true, enabled: false, prompted: false };
   __resetPromptQueueForTests();
-  mockPathname = '/';
   mockHasHardware.mockResolvedValue(true);
   mockIsEnrolled.mockResolvedValue(true);
   mockAuthenticate.mockResolvedValue({ success: true });
@@ -100,13 +90,9 @@ describe('App Lock offer', () => {
     expect(unenrolled.queryByLabelText('Turn on App Lock')).toBeNull();
   });
 
-  it('keeps the card to a centred form column that never exceeds an iPhone window', async () => {
+  it('is a sheet that stops at the reading column', async () => {
     const screen = render(<AppLockOffer />);
-    const card = await screen.findByTestId('app-lock-offer-card');
-    const style = StyleSheet.flatten(card.props.style);
-    expect(style.maxWidth).toBe(440);
-    expect(style.width).toBe('100%');
-    expect(style.alignSelf).toBe('center');
+    expect(sitsInColumn(await screen.findByTestId('app-lock-offer-sheet'), 'reading')).toBe(true);
   });
 
   describe.each([
@@ -148,24 +134,19 @@ describe('App Lock offer', () => {
     expect(await screen.findByLabelText('Turn on App Lock')).toBeTruthy();
   });
 
-  it('hides an open offer immediately when continuity onboarding opens', async () => {
-    const screen = render(<AppLockOffer />);
-    await screen.findByLabelText('Turn on App Lock');
-
-    mockPathname = '/continuity';
-    screen.rerender(<AppLockOffer />);
-
-    expect(screen.queryByLabelText('Turn on App Lock')).toBeNull();
-  });
-
-  it('saves Skip without enabling or authenticating', async () => {
-    const screen = render(<AppLockOffer />);
-    const skip = await screen.findByLabelText('Skip App Lock');
-    fireEvent.press(skip);
-    await waitFor(() => expect(mockMarkPrompted).toHaveBeenCalledTimes(1));
-    expect(mockAuthenticate).not.toHaveBeenCalled();
-    expect(mockSetEnabled).not.toHaveBeenCalled();
-  });
+  it.each(['Skip App Lock', 'Close'])(
+    'saves %s without enabling or authenticating',
+    async (way) => {
+      const screen = render(<AppLockOffer />);
+      await screen.findByLabelText('Turn on App Lock');
+      fireEvent.press(
+        way === 'Close' ? screen.getByTestId('app-lock-offer-close') : screen.getByLabelText(way),
+      );
+      await waitFor(() => expect(mockMarkPrompted).toHaveBeenCalledTimes(1));
+      expect(mockAuthenticate).not.toHaveBeenCalled();
+      expect(mockSetEnabled).not.toHaveBeenCalled();
+    },
+  );
 
   it('enables only after successful device authentication', async () => {
     const screen = render(<AppLockOffer />);

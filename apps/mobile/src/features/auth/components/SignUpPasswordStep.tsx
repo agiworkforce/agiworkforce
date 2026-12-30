@@ -1,10 +1,14 @@
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
-import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
-import { PressableBox as Pressable } from '@/components/ui/PressableBox';
-import { Text } from '@/components/ui/Text';
-import { useTheme } from '@/src/ui/theme';
-import { radii, typeScale } from '@/src/ui/theme/tokens';
+import { StyleSheet, View } from 'react-native';
+import {
+  EntryBody,
+  EntryButton,
+  EntryError,
+  EntryField,
+  EntryLinkButton,
+  EntryNote,
+  EntryPasswordReveal,
+} from '@/src/ui/entry';
 import {
   MINIMUM_PASSWORD_LENGTH,
   isLongEnoughPassword,
@@ -13,15 +17,16 @@ import {
 export function SignUpPasswordStep({
   email,
   busy,
+  error,
   onSubmit,
   onUseDifferentEmail,
 }: {
   email: string;
   busy: boolean;
+  error: string | null;
   onSubmit: (password: string) => void;
   onUseDifferentEmail: () => void;
 }) {
-  const { colors } = useTheme();
   const [password, setPassword] = useState('');
   const [shown, setShown] = useState(false);
   const ready = isLongEnoughPassword(password) && !busy;
@@ -31,41 +36,11 @@ export function SignUpPasswordStep({
 
   return (
     <>
-      <Text
-        style={{
-          color: colors.textSecondary,
-          fontSize: typeScale.body,
-          textAlign: 'left',
-          marginBottom: 24,
-        }}
-      >
-        {`You will use it with ${email} to log in.`}
-      </Text>
-      <Text
-        style={{
-          color: colors.textPrimary,
-          fontSize: typeScale.subhead,
-          fontWeight: '600',
-          textAlign: 'left',
-          marginBottom: 8,
-        }}
-      >
-        Password
-      </Text>
-      <View
-        style={{
-          minHeight: 52,
-          borderRadius: radii.xl,
-          borderWidth: 1,
-          borderColor: colors.border,
-          backgroundColor: colors.surfaceElevated,
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}
-      >
-        <TextInput
+      <EntryBody style={styles.lead}>{`You will use it with ${email} to log in.`}</EntryBody>
+      <View style={styles.field}>
+        <EntryField
           testID="mobile-sign-up-password"
-          accessibilityLabel="Password"
+          label="Password"
           autoFocus
           value={password}
           onChangeText={setPassword}
@@ -75,76 +50,41 @@ export function SignUpPasswordStep({
           autoCapitalize="none"
           autoCorrect={false}
           onSubmitEditing={submit}
-          style={{
-            flex: 1,
-            minHeight: 52,
-            color: colors.textPrimary,
-            fontSize: typeScale.callout,
-            textAlign: 'left',
-            paddingHorizontal: 16,
-          }}
+          trailing={
+            <EntryPasswordReveal
+              testID="mobile-sign-up-show-password"
+              shown={shown}
+              onToggle={() => setShown((value) => !value)}
+            />
+          }
         />
-        <Pressable
-          testID="mobile-sign-up-show-password"
-          accessibilityRole="button"
-          accessibilityLabel={shown ? 'Hide password' : 'Show password'}
-          onPress={() => setShown((value) => !value)}
-          style={{
-            minHeight: 44,
-            minWidth: 44,
-            paddingHorizontal: 14,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>
-            {shown ? 'Hide' : 'Show'}
-          </Text>
-        </Pressable>
       </View>
-      <Text
-        style={{
-          color: colors.textSecondary,
-          fontSize: typeScale.footnote,
-          textAlign: 'left',
-          marginTop: 8,
-        }}
-      >
+      <EntryNote style={styles.rule}>
         {`Use at least ${MINIMUM_PASSWORD_LENGTH} characters. Passwords that are easy to guess or found in a data breach are not accepted.`}
-      </Text>
-      <Pressable
+      </EntryNote>
+      {error ? <EntryError>{error}</EntryError> : null}
+      <EntryButton
         testID="mobile-sign-up-create-password"
-        accessibilityRole="button"
+        label="Continue"
+        busy={busy}
         disabled={!ready}
         onPress={submit}
-        style={{
-          minHeight: 52,
-          borderRadius: radii.xl,
-          backgroundColor: colors.textPrimary,
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginTop: 28,
-          opacity: ready ? 1 : 0.5,
-        }}
-      >
-        {busy ? (
-          <LoadingIndicator />
-        ) : (
-          <Text
-            style={{ color: colors.surfaceBase, fontSize: typeScale.callout, fontWeight: '600' }}
-          >
-            Continue
-          </Text>
-        )}
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
+        style={styles.action}
+      />
+      <EntryLinkButton
+        label="Use a different email"
         disabled={busy}
         onPress={onUseDifferentEmail}
-        style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 12 }}
-      >
-        <Text style={{ color: colors.textSecondary }}>Use a different email</Text>
-      </Pressable>
+        style={styles.aside}
+      />
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  lead: { marginTop: 8 },
+  field: { marginTop: 24 },
+  rule: { marginTop: 8 },
+  action: { marginTop: 20 },
+  aside: { marginTop: 12 },
+});

@@ -2,6 +2,9 @@ import React, { isValidElement, type ReactNode } from 'react';
 import { Keyboard, Platform, ScrollView, TextInput } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
 jest.mock('@clerk/expo', () => ({
   useClerk: () => ({ user: null }),
   useSignIn: () => ({
@@ -45,7 +48,12 @@ import { MobileSignIn } from '../src/features/auth/components/MobileSignIn';
 import { MobileSignUp } from '../src/features/auth/components/MobileSignUp';
 
 type MeasureDone = (x: number, y: number, width: number, height: number) => void;
-type MeasuredProps = { accessibilityLabel?: string; collapsable?: boolean; children?: ReactNode };
+type MeasuredProps = {
+  accessibilityLabel?: string;
+  label?: string;
+  collapsable?: boolean;
+  children?: ReactNode;
+};
 type Measured = { props: MeasuredProps };
 type Measurer = { prototype: { measureInWindow: (this: Measured, done: MeasureDone) => void } };
 
@@ -76,7 +84,11 @@ function stubMeasure(component: Measurer, measure: Measurer['prototype']['measur
 function holdsLabel(node: ReactNode, label: string): boolean {
   if (Array.isArray(node)) return node.some((child) => holdsLabel(child, label));
   if (!isValidElement<MeasuredProps>(node)) return false;
-  return node.props.accessibilityLabel === label || holdsLabel(node.props.children, label);
+  return (
+    node.props.accessibilityLabel === label ||
+    node.props.label === label ||
+    holdsLabel(node.props.children, label)
+  );
 }
 
 function flushFrames() {

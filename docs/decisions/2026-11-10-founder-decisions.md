@@ -58,3 +58,5 @@ result and extended the same day to the launch and onboarding screens.
   the launch screen no longer waits for it.
 - Not covered: the Cloud sign-in screen still shows a small symbol with "AGI"
   in the sans-serif face beside it.
+- Amended on 2026-12-29 (D-2026-12-29-06): the welcome and sign-in pages show
+  the symbol alone in their header, at the header's size.

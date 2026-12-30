@@ -1,0 +1,114 @@
+import { useState, type ReactNode, type Ref } from 'react';
+import {
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputInstance,
+  type TextInputProps,
+} from 'react-native';
+import { agiEntryRadii } from '@agiworkforce/design-tokens';
+import { PressableBox } from '@/components/ui/PressableBox';
+import { Text } from '@/components/ui/Text';
+import { ENTRY_CONTROL_HEIGHT } from './EntryButton';
+import { entryType } from './entryType';
+import { useEntryColors } from './useEntryColors';
+
+interface EntryFieldProps extends Omit<TextInputProps, 'style'> {
+  label: string;
+  inputRef?: Ref<TextInputInstance>;
+  invalid?: boolean;
+  trailing?: ReactNode;
+}
+
+export function EntryField({
+  label,
+  inputRef,
+  invalid = false,
+  trailing,
+  accessibilityLabel,
+  onFocus,
+  onBlur,
+  ...input
+}: EntryFieldProps) {
+  const colors = useEntryColors();
+  const [focused, setFocused] = useState(false);
+  return (
+    <View>
+      <Text style={[entryType.label, styles.label, { color: colors.ink }]}>{label}</Text>
+      <View
+        style={[
+          styles.box,
+          {
+            backgroundColor: colors.ground,
+            borderColor: invalid ? colors.danger : focused ? colors.blue : colors.lineStrong,
+          },
+        ]}
+      >
+        <TextInput
+          {...input}
+          ref={inputRef}
+          accessibilityLabel={accessibilityLabel ?? label}
+          placeholderTextColor={colors.control}
+          onFocus={(event) => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
+          style={[styles.input, { color: colors.ink }]}
+        />
+        {trailing}
+      </View>
+    </View>
+  );
+}
+
+export function EntryPasswordReveal({
+  testID,
+  shown,
+  onToggle,
+}: {
+  testID: string;
+  shown: boolean;
+  onToggle: () => void;
+}) {
+  const colors = useEntryColors();
+  return (
+    <PressableBox
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={shown ? 'Hide password' : 'Show password'}
+      onPress={onToggle}
+      style={styles.reveal}
+    >
+      <Text style={[entryType.label, { color: colors.text }]}>{shown ? 'Hide' : 'Show'}</Text>
+    </PressableBox>
+  );
+}
+
+const styles = StyleSheet.create({
+  label: { marginBottom: 8 },
+  box: {
+    minHeight: ENTRY_CONTROL_HEIGHT,
+    borderWidth: 1,
+    borderRadius: agiEntryRadii.control,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  input: {
+    flex: 1,
+    minHeight: ENTRY_CONTROL_HEIGHT - 2,
+    paddingHorizontal: 14,
+    fontSize: entryType.body.fontSize,
+    textAlign: 'left',
+  },
+  reveal: {
+    minHeight: 44,
+    minWidth: 44,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

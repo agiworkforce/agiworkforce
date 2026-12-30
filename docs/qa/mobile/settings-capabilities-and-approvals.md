@@ -40,7 +40,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Set up PHONE-LINK settings/capabilities | "Capabilities" with "What AGI can use", "Cloud options also depend on your model and plan." and "Local Mode" reading "Off" with "New chats run on AGI Cloud servers." | 10 s |
-| 2 | Look | Under "On this device": "Memory", "Voice", "Camera and files". Under "Workflows": switches "Artifacts" (on and faded with "Required by code execution"), "Inline visualizations", "Code execution and file creation" and "Deep research", and the rows "Your artifacts" and "Action approvals". Under "AGI Cloud": switches "Web search" and "Image generation" and the row "Cross-device continuity". No "Desktop control" | 10 s |
+| 2 | Look | Under "On this device": "Memory", "Voice", "Camera and files". Under "Workflows": switches "Artifacts" (on and faded with "Required by code execution"), "Inline visualizations", "Code execution and file creation" and "Deep research", and the rows "Your artifacts" and "Action approvals". Under "AGI Cloud": switches "Web search" and "Image generation" and the row "Tasks". No "Desktop control" | 10 s |
 | 3 | Tap "Memory" | The page "Cloud Memory" | 5 s |
 | 4 | Tap the back arrow ("Go back") | "Capabilities" | 3 s |
 | 5 | Tap "Voice" | The page "Voice" with "Voice on this device" | 5 s |
@@ -51,8 +51,8 @@ First run: to confirm
 | 10 | Tap the back arrow ("Go back") | "Capabilities" | 3 s |
 | 11 | Tap "Action approvals" | The page "Action approvals" with "Review before AGI acts" | 5 s |
 | 12 | Tap the back arrow ("Go back") | "Capabilities" | 3 s |
-| 13 | Tap "Cross-device continuity" | A page "Tasks" with "Keep Cloud work going when you're on the go", "Start a chat" and "Not now" | 5 s |
-| 14 | Tap "Not now" | "Capabilities" | 3 s |
+| 13 | Tap "Tasks" | A sheet "Start a task, then step away" with three lines and "Start a chat" | 5 s |
+| 14 | Tap the x ("Close") | "Capabilities" | 3 s |
 | 15 | Tap the switch "Web search" | It was on and is off | 5 s |
 | 16 | Tap the switch "Deep research" | It was off and is on | 5 s |
 | 17 | Tap the switch "Image generation" | It was on and is off | 5 s |

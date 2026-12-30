@@ -32,17 +32,28 @@ describe('the first-use notice on the welcome screen', () => {
     mockOpenInAppBrowser.mockClear();
   });
 
-  it('says once that this is an AI that can make mistakes and keeps the statute behind its label', () => {
+  function openDetails(screen: ReturnType<typeof renderDisclosure>) {
+    fireEvent.press(screen.getByTestId('disclosure-details-toggle'));
+    return screen;
+  }
+
+  it('says once, without a tap, that this is an AI that can make mistakes', () => {
     const { getByText, getAllByText, queryByText } = renderDisclosure();
     expect(getByText(SHORT_DISCLOSURE_SUMMARY)).toBeTruthy();
     expect(getAllByText(/make mistakes/)).toHaveLength(1);
     expect(queryByText(copy.article50_1)).toBeNull();
-    fireEvent.press(getByText(SHORT_DISCLOSURE_DETAILS_LABEL));
-    expect(getByText(copy.article50_1)).toBeTruthy();
   });
 
-  it('keeps one label on the legal-detail control and reports whether it is open', () => {
-    const { getByTestId, queryByText } = renderDisclosure();
+  it('keeps the statute and its source under their label, one tap away', () => {
+    const { getByTestId } = openDetails(renderDisclosure());
+    const legal = within(getByTestId('disclosure-legal-detail'));
+    expect(legal.getByText(SHORT_DISCLOSURE_DETAILS_LABEL)).toBeTruthy();
+    expect(legal.getByText(copy.article50_1)).toBeTruthy();
+    expect(legal.getByText(copy.sourceUrl)).toBeTruthy();
+  });
+
+  it('keeps one label on the control and reports whether it is open', () => {
+    const { getByTestId } = renderDisclosure();
     expect(getByTestId('disclosure-details-toggle').props.accessibilityState).toEqual(
       expect.objectContaining({ expanded: false }),
     );
@@ -50,14 +61,11 @@ describe('the first-use notice on the welcome screen', () => {
     expect(getByTestId('disclosure-details-toggle').props.accessibilityState).toEqual(
       expect.objectContaining({ expanded: true }),
     );
-    expect(getByTestId('disclosure-details-toggle')).toHaveTextContent(
-      SHORT_DISCLOSURE_DETAILS_LABEL,
-    );
-    expect(queryByText('Hide legal detail')).toBeNull();
+    expect(getByTestId('disclosure-details-toggle')).toHaveTextContent('Your data and this notice');
   });
 
   it('names what each mode keeps and what the Cloud path uploads', () => {
-    const { getByTestId } = renderDisclosure();
+    const { getByTestId } = openDetails(renderDisclosure());
     const notices = within(getByTestId('hero-notices'));
     for (const phrase of [
       /stay on this device, encrypted/,
@@ -72,7 +80,7 @@ describe('the first-use notice on the welcome screen', () => {
   });
 
   it('offers no China-headquartered provider on first run', () => {
-    const { queryByText, queryByRole } = renderDisclosure();
+    const { queryByText, queryByRole } = openDetails(renderDisclosure());
     for (const id of CHINESE_HQ_PROVIDER_IDS) {
       expect(queryByText(chineseHqProviderDisplayName(id))).toBeNull();
     }
@@ -80,7 +88,7 @@ describe('the first-use notice on the welcome screen', () => {
   });
 
   it('opens the Terms, the Privacy Policy and the India DPDP notice on the configured site', () => {
-    const { getByTestId } = renderDisclosure();
+    const { getByTestId } = openDetails(renderDisclosure());
     fireEvent.press(getByTestId('hero-terms-link'));
     fireEvent.press(getByTestId('hero-privacy-link'));
     fireEvent.press(getByTestId('disclosure-dpdp-notice-link'));
@@ -92,7 +100,7 @@ describe('the first-use notice on the welcome screen', () => {
   });
 
   it('underlines every link', () => {
-    const { getByText } = renderDisclosure();
+    const { getByText } = openDetails(renderDisclosure());
     for (const label of ['Terms of Use', 'Privacy Policy', 'India DPDP notice']) {
       expect(StyleSheet.flatten(getByText(label).props.style).textDecorationLine).toBe('underline');
     }

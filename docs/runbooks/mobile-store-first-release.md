@@ -372,7 +372,7 @@ leaving a decision alone keeps it.
   paths back to both together. Needed before the tagged release (9.4).
 - **D20. An Android build gate before the Play upload.** Decided and built on
   2026-12-29: `.github/workflows/android-launch.yml` builds the store bundle and
-  opens it with `scripts/release/android-smoke.sh` on the oldest and the newest
+  opens it with `apps/mobile/scripts/release/android-smoke.sh` on the oldest and the newest
   Android version the app supports, with a sign-in service that never answers.
   `release-android` waits for it, and `scripts/check-release-gates.mjs` refuses a
   release workflow without it. Run it by hand on any branch.

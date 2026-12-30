@@ -1,6 +1,6 @@
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useClerk, useSignUp } from '@clerk/expo';
 import { useSignInWithApple } from '@clerk/expo/apple';
 import { useSSO } from '@clerk/expo/experimental';
@@ -13,23 +13,30 @@ import {
   type AuthProviderId,
 } from '@agiworkforce/client-runtime';
 import { validateEmail } from '@agiworkforce/utils';
-import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import {
   EMAIL_CODE_LENGTH,
   isCompleteEmailCode,
   normalizeEmailCode,
 } from '@/src/features/auth/services/emailCode';
-import { Text } from '@/components/ui/Text';
-import { openWebContentPage } from '@/src/platform/webContentPage';
-import { useTheme } from '@/src/ui/theme';
-import { radii, typeScale } from '@/src/ui/theme/tokens';
+import {
+  EntryAgreement,
+  EntryBody,
+  EntryButton,
+  EntryCard,
+  EntryError,
+  EntryField,
+  EntryHeading,
+  EntryLinkButton,
+  EntryRule,
+} from '@/src/ui/entry';
 import { authErrorMessage, isNativeAppleCancellation } from './authErrorMessage';
 import {
   appleFlowWithoutSession,
   buildIncludesSignInWithApple,
   loginProvidersToRender,
 } from '@/src/features/auth/services/loginProviders';
-import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
+import { useHardwareBack } from '@/src/shared/hooks/useHardwareBackDismiss';
+import { AuthProviderList } from './AuthProviderList';
 import { useAuthEmailFieldReveal } from './useAuthEmailFieldReveal';
 import { SignUpPasswordStep } from './SignUpPasswordStep';
 
@@ -41,12 +48,13 @@ export function MobileSignUp({
   onNativeFallback,
   onSignIn,
   initialEmail,
+  notice,
 }: {
   onNativeFallback: () => void;
   onSignIn: () => void;
   initialEmail?: string;
+  notice?: ReactNode;
 }) {
-  const { colors, isDark } = useTheme();
   const clerk = useClerk();
   const { signUp, fetchStatus } = useSignUp();
   const signUpRef = useRef(signUp);
@@ -312,436 +320,176 @@ export function MobileSignUp({
       }
     });
   };
+  useHardwareBack(verifying, () => void returnToEmail());
 
   const emailReveal = useAuthEmailFieldReveal();
 
   if (openingVerification) return <LoadingIndicator />;
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={keyboardAvoidingBehavior('screen')}
+    <EntryCard
       testID="mobile-custom-sign-up"
+      scrollRef={emailReveal.scrollRef}
+      scrollProps={emailReveal.scrollProps}
+      notice={notice}
     >
-      <ScrollView
-        ref={emailReveal.scrollRef}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          flexGrow: 1,
-          justifyContent: 'flex-start',
-          paddingHorizontal: 24,
-          paddingTop: 28,
-          paddingBottom: 32,
-        }}
-        {...emailReveal.scrollProps}
-      >
-        <View style={{ width: '100%', maxWidth: 392, alignSelf: 'center' }}>
-          <Text
-            accessibilityRole="header"
-            style={{
-              color: colors.textPrimary,
-              fontSize: typeScale.largeTitle,
-              fontWeight: '700',
-              textAlign: 'left',
-              marginBottom: 24,
-            }}
-          >
-            {creatingPassword
-              ? 'Create a password'
-              : verifying
-                ? 'Verify your email'
-                : 'Create an account'}
-          </Text>
-          {creatingPassword && verificationEmail ? (
-            <SignUpPasswordStep
-              email={verificationEmail}
-              busy={busy}
-              onSubmit={(password) => void submitPassword(password)}
-              onUseDifferentEmail={() => void returnToEmail()}
-            />
-          ) : verifying ? (
-            <>
-              <Text
-                style={{
-                  color: colors.textSecondary,
-                  fontSize: typeScale.body,
-                  textAlign: 'center',
-                  marginBottom: 24,
+      <EntryHeading>
+        {creatingPassword
+          ? 'Create a password'
+          : verifying
+            ? 'Check your email'
+            : 'Create an account'}
+      </EntryHeading>
+      {creatingPassword && verificationEmail ? (
+        <SignUpPasswordStep
+          email={verificationEmail}
+          busy={busy}
+          error={error}
+          onSubmit={(password) => void submitPassword(password)}
+          onUseDifferentEmail={() => void returnToEmail()}
+        />
+      ) : verifying ? (
+        <>
+          <EntryBody style={styles.lead}>
+            {codeDeliveryFailed
+              ? `We couldn't send a code to ${verificationEmail}. Try sending a new code.`
+              : `Enter the code sent to ${verificationEmail}.`}
+          </EntryBody>
+          {codeDeliveryFailed ? null : (
+            <View style={styles.field}>
+              <EntryField
+                testID="mobile-sign-up-code"
+                label="Verification code"
+                autoFocus
+                placeholder={`${EMAIL_CODE_LENGTH}-digit code`}
+                value={code}
+                onChangeText={(value) => {
+                  const digits = normalizeEmailCode(value);
+                  setCode(digits);
+                  if (isCompleteEmailCode(digits) && !busy) void verifyEmail(digits);
                 }}
-              >
-                {codeDeliveryFailed
-                  ? `We couldn't send a code to ${verificationEmail}. Try sending a new code.`
-                  : `Enter the code sent to ${verificationEmail}.`}
-              </Text>
-              {!codeDeliveryFailed ? (
-                <>
-                  <Text
-                    style={{
-                      color: colors.textPrimary,
-                      fontSize: typeScale.subhead,
-                      fontWeight: '600',
-                      textAlign: 'center',
-                      marginBottom: 10,
-                    }}
-                  >
-                    Verification code
-                  </Text>
-                  <TextInput
-                    testID="mobile-sign-up-code"
-                    accessibilityLabel="Verification code"
-                    autoFocus
-                    placeholder={`${EMAIL_CODE_LENGTH}-digit code`}
-                    placeholderTextColor={colors.textMuted}
-                    value={code}
-                    onChangeText={(value) => {
-                      const digits = normalizeEmailCode(value);
-                      setCode(digits);
-                      if (isCompleteEmailCode(digits) && !busy) void verifyEmail(digits);
-                    }}
-                    keyboardType="number-pad"
-                    textContentType="oneTimeCode"
-                    autoComplete="one-time-code"
-                    autoCapitalize="none"
-                    returnKeyType="go"
-                    onSubmitEditing={() => {
-                      if (canVerifyCode) void verifyEmail();
-                    }}
-                    style={{
-                      minHeight: 52,
-                      borderRadius: radii.xl,
-                      borderWidth: 1,
-                      borderColor: colors.border,
-                      color: colors.textPrimary,
-                      backgroundColor: colors.surfaceElevated,
-                      fontSize: typeScale.callout,
-                      textAlign: 'center',
-                      paddingHorizontal: 20,
-                    }}
-                  />
-                  <Pressable
-                    testID="mobile-sign-up-verify"
-                    accessibilityRole="button"
-                    disabled={!canVerifyCode}
-                    onPress={() => void verifyEmail()}
-                    style={{
-                      minHeight: 52,
-                      borderRadius: radii.xl,
-                      backgroundColor: colors.textPrimary,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      marginTop: 28,
-                      opacity: busy || !code.trim() ? 0.5 : 1,
-                    }}
-                  >
-                    {busy ? (
-                      <LoadingIndicator />
-                    ) : (
-                      <Text
-                        style={{
-                          color: colors.surfaceBase,
-                          fontSize: typeScale.callout,
-                          fontWeight: '600',
-                        }}
-                      >
-                        Verify and continue
-                      </Text>
-                    )}
-                  </Pressable>
-                </>
-              ) : null}
-              <Pressable
-                accessibilityRole="button"
-                disabled={busy}
-                onPress={() => void resendEmail()}
-                style={{
-                  minHeight: 44,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginTop: 8,
+                keyboardType="number-pad"
+                textContentType="oneTimeCode"
+                autoComplete="one-time-code"
+                autoCapitalize="none"
+                returnKeyType="go"
+                onSubmitEditing={() => {
+                  if (canVerifyCode) void verifyEmail();
                 }}
-              >
-                <Text style={{ color: colors.teal }}>Send a new code</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                disabled={busy}
-                onPress={() => void returnToEmail()}
-                style={{
-                  minHeight: 44,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginTop: 12,
-                }}
-              >
-                <Text style={{ color: colors.textSecondary }}>Use a different email</Text>
-              </Pressable>
-            </>
-          ) : (
-            <>
-              <View style={{ gap: 12 }}>
-                {providers.map((provider) =>
-                  provider.id === 'apple' ? (
-                    <View
-                      key={provider.id}
-                      testID="mobile-sign-up-apple"
-                      pointerEvents={busy ? 'none' : 'auto'}
-                      style={{ opacity: busy ? 0.5 : 1 }}
-                    >
-                      <AppleAuthentication.AppleAuthenticationButton
-                        buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-                        buttonStyle={
-                          isDark
-                            ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
-                            : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
-                        }
-                        cornerRadius={radii.xl}
-                        style={{ height: 52, width: '100%' }}
-                        onPress={() => void startApple()}
-                      />
-                    </View>
-                  ) : (
-                    <Pressable
-                      key={provider.id}
-                      testID={`mobile-sign-up-${provider.id}`}
-                      accessibilityRole="button"
-                      disabled={busy}
-                      onPress={() => void startProvider(provider.id)}
-                      style={{
-                        minHeight: 52,
-                        borderRadius: radii.xl,
-                        borderWidth: 1,
-                        borderColor: colors.border,
-                        backgroundColor: colors.surfaceElevated,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        opacity: busy ? 0.5 : 1,
-                      }}
-                    >
-                      <Text
-                        style={{
-                          color: colors.textPrimary,
-                          fontSize: typeScale.callout,
-                          fontWeight: '500',
-                        }}
-                      >
-                        {pendingProvider === provider.id
-                          ? 'Opening…'
-                          : `Continue with ${provider.label}`}
-                      </Text>
-                    </Pressable>
-                  ),
-                )}
-              </View>
-              {hasVisibleProvider ? (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 12,
-                    marginVertical: 24,
-                  }}
-                >
-                  <View style={{ height: 1, flex: 1, backgroundColor: colors.border }} />
-                  <Text
-                    style={{
-                      color: colors.textMuted,
-                      fontSize: typeScale.footnote,
-                      fontWeight: '600',
-                    }}
-                  >
-                    OR
-                  </Text>
-                  <View style={{ height: 1, flex: 1, backgroundColor: colors.border }} />
-                </View>
-              ) : null}
-              <View {...emailReveal.blockProps}>
-                <Text
-                  style={{
-                    color: colors.textPrimary,
-                    fontSize: typeScale.subhead,
-                    fontWeight: '600',
-                    textAlign: 'left',
-                    marginBottom: 8,
-                  }}
-                >
-                  Email address
-                </Text>
-                <TextInput
-                  {...emailReveal.inputProps}
-                  testID="mobile-sign-up-email"
-                  accessibilityLabel="Email address"
-                  value={email}
-                  onChangeText={(value) => {
-                    setEmail(value);
-                    setAccountExists(false);
-                    setError(null);
-                  }}
-                  keyboardType="email-address"
-                  textContentType="emailAddress"
-                  autoComplete="email"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  returnKeyType="go"
-                  onSubmitEditing={() => void startEmail()}
-                  style={{
-                    minHeight: 52,
-                    borderRadius: radii.xl,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    color: colors.textPrimary,
-                    backgroundColor: colors.surfaceElevated,
-                    fontSize: typeScale.callout,
-                    textAlign: 'left',
-                    paddingHorizontal: 16,
-                  }}
-                />
-                <Pressable
-                  testID="mobile-sign-up-continue"
-                  accessibilityRole="button"
-                  disabled={busy || !email.trim()}
-                  onPress={() => void startEmail()}
-                  style={{
-                    minHeight: 52,
-                    borderRadius: radii.xl,
-                    backgroundColor: colors.textPrimary,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginTop: 28,
-                    opacity: busy || !email.trim() ? 0.5 : 1,
-                  }}
-                >
-                  {busy ? (
-                    <LoadingIndicator />
-                  ) : (
-                    <Text
-                      style={{
-                        color: colors.surfaceBase,
-                        fontSize: typeScale.callout,
-                        fontWeight: '600',
-                      }}
-                    >
-                      Continue
-                    </Text>
-                  )}
-                </Pressable>
-              </View>
-            </>
+              />
+            </View>
           )}
-          {error ? (
-            <Text
-              accessibilityRole="alert"
-              style={{
-                color: colors.agentError,
-                textAlign: 'center',
-                fontSize: typeScale.subhead,
-                marginTop: 14,
+          {error ? <EntryError>{error}</EntryError> : null}
+          {codeDeliveryFailed ? null : (
+            <EntryButton
+              testID="mobile-sign-up-verify"
+              label="Continue"
+              busy={busy}
+              disabled={!canVerifyCode}
+              onPress={() => void verifyEmail()}
+              style={styles.action}
+            />
+          )}
+          <View style={styles.asides}>
+            <EntryLinkButton
+              label="Send a new code"
+              disabled={busy}
+              onPress={() => void resendEmail()}
+            />
+            <EntryLinkButton
+              label="Use a different email"
+              disabled={busy}
+              onPress={() => void returnToEmail()}
+            />
+          </View>
+        </>
+      ) : (
+        <>
+          <View style={styles.choices}>
+            <AuthProviderList
+              form="sign-up"
+              providers={providers}
+              pending={pendingProvider}
+              busy={busy}
+              onApple={() => void startApple()}
+              onProvider={(provider) => void startProvider(provider)}
+            />
+          </View>
+          {hasVisibleProvider ? <EntryRule label="or" /> : null}
+          <View {...emailReveal.blockProps}>
+            <EntryField
+              label="Email address"
+              inputRef={emailReveal.inputProps.ref}
+              onFocus={emailReveal.inputProps.onFocus}
+              onBlur={emailReveal.inputProps.onBlur}
+              placeholder="name@example.com"
+              testID="mobile-sign-up-email"
+              value={email}
+              onChangeText={(value) => {
+                setEmail(value);
+                setAccountExists(false);
+                setError(null);
               }}
-            >
-              {error}
-            </Text>
-          ) : null}
-          {accountExists && !verifying ? (
-            <Pressable
-              testID="mobile-sign-up-account-exists-sign-in"
-              accessibilityRole="button"
+              keyboardType="email-address"
+              textContentType="emailAddress"
+              autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="go"
+              onSubmitEditing={() => void startEmail()}
+            />
+            {error ? <EntryError>{error}</EntryError> : null}
+            <EntryButton
+              testID="mobile-sign-up-continue"
+              label="Continue"
+              busy={busy}
+              disabled={!email.trim()}
+              onPress={() => void startEmail()}
+              style={styles.action}
+            />
+          </View>
+        </>
+      )}
+      {accountExists && !verifying ? (
+        <EntryLinkButton
+          testID="mobile-sign-up-account-exists-sign-in"
+          label="Log in instead"
+          disabled={busy}
+          onPress={onSignIn}
+        />
+      ) : null}
+      {socialRecoveryAvailable ? (
+        <EntryLinkButton
+          testID="mobile-sign-up-native-recovery"
+          label="Continue with another sign-up method"
+          onPress={onNativeFallback}
+        />
+      ) : null}
+      {!verifying ? (
+        <>
+          <EntryAgreement act="signing up" linkTestID="mobile-sign-up" style={styles.agreement} />
+          {accountExists ? null : (
+            <EntryLinkButton
+              label="Log in"
+              accessibilityLabel="Already have an account? Log in"
+              lead="Already have an account?"
               disabled={busy}
               onPress={onSignIn}
-              style={{
-                minHeight: 44,
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginTop: 8,
-              }}
-            >
-              <Text style={{ color: colors.teal, fontSize: typeScale.subhead, fontWeight: '600' }}>
-                Log in instead
-              </Text>
-            </Pressable>
-          ) : null}
-          {socialRecoveryAvailable ? (
-            <Pressable
-              testID="mobile-sign-up-native-recovery"
-              accessibilityRole="button"
-              onPress={onNativeFallback}
-              style={{
-                minHeight: 44,
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginTop: 8,
-              }}
-            >
-              <Text style={{ color: colors.teal, fontSize: typeScale.subhead, fontWeight: '600' }}>
-                Continue with another sign-up method
-              </Text>
-            </Pressable>
-          ) : null}
-          {!verifying ? (
-            <>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginTop: 28,
-                }}
-              >
-                <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>
-                  Already have an account?
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={busy}
-                  onPress={onSignIn}
-                  style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 }}
-                >
-                  <Text
-                    style={{ color: colors.teal, fontSize: typeScale.subhead, fontWeight: '600' }}
-                  >
-                    Log in
-                  </Text>
-                </Pressable>
-              </View>
-              <Text
-                style={{
-                  color: colors.textSecondary,
-                  textAlign: 'center',
-                  fontSize: typeScale.footnote,
-                  lineHeight: 20,
-                  marginTop: 16,
-                }}
-              >
-                By signing up, you agree to the{' '}
-                <Text
-                  accessibilityRole="link"
-                  onPress={() => void openWebContentPage('/terms')}
-                  style={{
-                    color: colors.textSecondary,
-                    fontSize: typeScale.footnote,
-                    lineHeight: 20,
-                    textDecorationLine: 'underline',
-                  }}
-                >
-                  Terms of Use
-                </Text>{' '}
-                and acknowledge the{' '}
-                <Text
-                  accessibilityRole="link"
-                  onPress={() => void openWebContentPage('/privacy')}
-                  style={{
-                    color: colors.textSecondary,
-                    fontSize: typeScale.footnote,
-                    lineHeight: 20,
-                    textDecorationLine: 'underline',
-                  }}
-                >
-                  Privacy Policy
-                </Text>
-                .
-              </Text>
-            </>
-          ) : null}
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+              style={styles.switch}
+            />
+          )}
+        </>
+      ) : null}
+    </EntryCard>
   );
 }
+
+const styles = StyleSheet.create({
+  lead: { marginTop: 8 },
+  choices: { marginTop: 24, gap: 10 },
+  field: { marginTop: 24 },
+  action: { marginTop: 20 },
+  asides: { marginTop: 12 },
+  agreement: { marginTop: 14 },
+  switch: { marginTop: 8 },
+});

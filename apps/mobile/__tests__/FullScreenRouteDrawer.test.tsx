@@ -47,7 +47,7 @@ jest.mock('expo-router/drawer', () => {
 });
 
 jest.mock('@/src/features/drawer/components/DrawerContent', () => ({ DrawerContent: () => null }));
-jest.mock('@/src/features/continuity', () => ({ ContinuityOnboardingGate: () => null }));
+jest.mock('@/src/features/continuity', () => ({ ContinuityIntro: () => null }));
 jest.mock('@/src/features/auth/components/AppLockOffer', () => ({ AppLockOffer: () => null }));
 jest.mock('@/src/features/device-registry', () => ({
   useDeviceRegistryHeartbeat: () => undefined,

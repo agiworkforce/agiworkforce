@@ -38,6 +38,9 @@ function makeAttempt(factors: Factor[]): MockAttempt {
   return attempt;
 }
 
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
 jest.mock('@clerk/expo', () => ({
   useClerk: () => ({
     user: mockClerkEmail ? { primaryEmailAddress: { emailAddress: mockClerkEmail } } : null,
