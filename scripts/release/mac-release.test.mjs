@@ -287,6 +287,21 @@ test('no program may read a saved key by itself', onMac, async (t) => {
   assert.equal(existsSync(mac.at('state/opened')), false);
 });
 
+test("a new key from Apple keeps the address for the CLI's crash reports", onMac, async (t) => {
+  const mac = await releaseMac(t);
+  const reports = 'AGI_CLI_SENTRY_DSN=https://key@reports.example.test/1';
+  writeFileSync(mac.notaryFile, `APPLE_API_KEY=old\n${reports}\nAPPLE_API_KEY_ID=OLD\n`);
+  const file = mac.at('AuthKey_new.p8');
+  writeFileSync(file, privatePem(releaseKey));
+  const issuer = '01234567-89ab-cdef-0123-456789abcdef';
+  const args = ['scripts/release/mac-release.sh', 'notary', file, 'ABCDE12345', issuer];
+  const { ok, output } = await mac.run(args);
+  assert.ok(ok, output);
+  const saved = readFileSync(mac.notaryFile, 'utf8');
+  assert.match(saved, /^APPLE_API_KEY=.*AuthKey_ABCDE12345\.p8\nAPPLE_API_KEY_ID=ABCDE12345\n/);
+  assert.ok(saved.endsWith(`APPLE_API_ISSUER=${issuer}\n${reports}\n`), saved);
+});
+
 test('a stopped upload goes on with the same files', onMac, async (t) => {
   const mac = await releaseMac(t);
   let writes = 0;
@@ -468,6 +483,7 @@ test("only the list of this tag's own archives is attested", async (t) => {
   const older = attempt((name) => `older ${name}`);
   assert.equal(older.status, 1);
   assert.match(older.stderr, /does not name the agiworkforce-linux-arm64/);
+  assert.match(older.stderr, new RegExp(`delete dist/cli-release/${VERSION}`));
   writeFileSync(path.join(folder, 'state/run'), '');
   assert.match(attempt((name) => `archive ${name}`).stderr, /has no finished build/);
 });
