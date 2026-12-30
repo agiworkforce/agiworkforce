@@ -39,24 +39,13 @@ jest.mock('react-native-safe-area-context', () => ({
     const { View } = require('react-native');
     return <View {...rest}>{children}</View>;
   },
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 
 jest.mock('lucide-react-native', () => {
-  const { Text } = require('react-native');
-  const icon = ({ testID }: { testID?: string }) => <Text testID={testID}>icon</Text>;
-  return {
-    ChevronDown: icon,
-    ChevronUp: icon,
-    Clock: icon,
-    Cloud: icon,
-    Cpu: icon,
-    ShieldCheck: icon,
-    Smartphone: icon,
-    Lightbulb: icon,
-    Plane: icon,
-    Settings: icon,
-    Shield: icon,
-  };
+  const { View } = require('react-native');
+  const icon = () => <View />;
+  return { ChevronDown: icon, ChevronLeft: icon, ChevronUp: icon, X: icon };
 });
 
 jest.mock('../lib/mmkv', () => ({
@@ -250,7 +239,7 @@ describe('Onboarding → tier2 ExecuTorch download flow', () => {
     });
   });
 
-  it('shows the download screen (progress ring) while tier2LoadModel is pending', async () => {
+  it('shows the download screen while tier2LoadModel is pending', async () => {
     let resolveTier2: () => void;
     mockTier2LoadModel.mockImplementation(
       () =>
@@ -273,7 +262,7 @@ describe('Onboarding → tier2 ExecuTorch download flow', () => {
     });
   });
 
-  it('tier2LoadModel progress callback drives the radial ring (0..100 mapping)', async () => {
+  it('reports download progress in words, in figures and to screen readers', async () => {
     let capturedProgressCb: ((fractional: number) => void) | null = null;
     let resolveTier2: () => void;
     mockTier2LoadModel.mockImplementation(
@@ -296,8 +285,10 @@ describe('Onboarding → tier2 ExecuTorch download flow', () => {
       capturedProgressCb?.(0.5);
     });
     await waitFor(() => {
-      const label = getByTestId('download-percent');
-      expect(label.props.accessibilityLabel).toBe('50 percent downloaded');
+      const bar = getByTestId('download-progress');
+      expect(bar.props.accessibilityLabel).toBe('50 percent downloaded');
+      expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 100, now: 50 });
+      expect(getByTestId('download-percent')).toHaveTextContent('50%');
     });
 
     await act(async () => {
@@ -346,11 +337,23 @@ describe('Onboarding → tier2 ExecuTorch download flow', () => {
     });
     await waitFor(() => {
       const errEl = getByTestId('download-error');
-      expect(errEl.props.children).toContain(
+      expect(errEl).toHaveTextContent(
         'Download failed. You can try again or continue without the model.',
       );
-      expect(errEl.props.children).not.toContain('model shard');
+      expect(errEl).not.toHaveTextContent(/model shard/);
     });
+  });
+
+  it('stops saying that it downloads once the download has failed', async () => {
+    mockTier2LoadModel.mockRejectedValue(new Error('connection reset'));
+    const { getByTestId, queryByTestId } = await renderAtDeviceTier();
+    await act(async () => {
+      fireEvent.press(getByTestId('device-tier-download-btn'));
+      await Promise.resolve();
+    });
+    await waitFor(() => getByTestId('download-error'));
+    expect(getByTestId('download-headline')).toHaveTextContent('The download did not finish');
+    expect(queryByTestId('download-reassurance')).toBeNull();
   });
 
   it('does NOT call finishOnboarding when tier2LoadModel fails', async () => {
@@ -463,7 +466,7 @@ describe('Onboarding → tier2 ExecuTorch download flow', () => {
 
     await waitFor(() => {
       const errEl = getByTestId('download-error');
-      expect(errEl.props.children).toContain('cannot be downloaded yet');
+      expect(errEl).toHaveTextContent(/cannot be downloaded yet/);
     });
     expect(mockReplace).not.toHaveBeenCalled();
     expect(mockTier2LoadModel).not.toHaveBeenCalled();

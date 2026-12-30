@@ -27,7 +27,7 @@ What AGI Mobile shows near and at a usage limit, how it offers a plan, and the u
 These add to the shared steps of the README. Every flow starts with the app already on the simulator or emulator.
 
 - **PHONE-STACK.** Run "Start the stack" from the README, then start AGI Mobile as the README's table says. On the Android emulator also Run `adb reverse tcp:3000 tcp:3000`, so that the phone reaches the network gate.
-- **PHONE-SIGN-IN name.** Log out if another account is signed in (Settings, "Log out"). Tap the menu button at the top left, "Settings", "Cloud". On "Log in or sign up", type the account's address and tap "Continue"; if "Enter your password" shows, tap "Use an email code instead". Type `424242`. Agree to the Terms if asked. Close "Tasks" with "Not now" and App Lock with "Skip for now". Tap "Allow" on "Share with AI providers?".
+- **PHONE-SIGN-IN name.** Log out if another account is signed in (Settings, "Log out"). Tap the menu button at the top left, "Settings", "Cloud". On "Log in or sign up", type the account's address and tap "Continue"; if "Enter your password" shows, tap "Use an email code instead". Type `424242`. Agree to the Terms if asked. Close "Start a task, then step away" with its x and App Lock with "Skip for now". Tap "Allow" on "Share with AI providers?".
 - **PHONE-USAGE.** Tap the menu button, "Settings", "Account", "Usage".
 - **PHONE-PLAN.** Tap the menu button, "Settings", "Account", "Plan".
 - **PHONE-SEND words.** Type the words in the message box, then tap the arrow ("Send message").

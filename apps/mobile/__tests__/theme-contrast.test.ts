@@ -4,6 +4,7 @@ import {
   highContrastColors,
   highContrastLightColors,
 } from '@/src/ui/theme/tokens';
+import { entryColors } from '@/src/ui/entry/useEntryColors';
 
 /**
  * Mobile measured contrast only for code syntax, so the rest of the palette was
@@ -84,5 +85,37 @@ describe('artifact change highlights keep their text readable on their own fill'
         expect(ratio(theme[text], theme[fill])).toBeGreaterThanOrEqual(4.5);
       });
     }
+  }
+});
+
+describe('the first-run and sign-in pages are readable on their own paper', () => {
+  const ENTRY_THEMES = {
+    light: entryColors(false),
+    dark: entryColors(true),
+    'high contrast light': entryColors(false, true),
+    'high contrast dark': entryColors(true, true),
+  } as const;
+
+  for (const [themeName, entry] of Object.entries(ENTRY_THEMES)) {
+    for (const text of ['ink', 'text', 'link', 'danger'] as const) {
+      for (const surface of ['ground', 'card', 'pressed'] as const) {
+        it(`${themeName}: ${text} on ${surface}`, () => {
+          expect(ratio(entry[text], entry[surface])).toBeGreaterThanOrEqual(4.5);
+        });
+      }
+    }
+    it(`${themeName}: button labels`, () => {
+      expect(ratio(entry.onBlue, entry.blue)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(entry.onBlue, entry.bluePressed)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(entry.text, entry.disabled)).toBeGreaterThanOrEqual(4.5);
+    });
+    it(`${themeName}: the example in an empty field`, () => {
+      expect(ratio(entry.control, entry.ground)).toBeGreaterThanOrEqual(4.5);
+    });
+    it(`${themeName}: the edge of a field and the filled button stand out from the card`, () => {
+      expect(ratio(entry.control, entry.card)).toBeGreaterThanOrEqual(3);
+      expect(ratio(entry.control, entry.ground)).toBeGreaterThanOrEqual(3);
+      expect(ratio(entry.blue, entry.card)).toBeGreaterThanOrEqual(3);
+    });
   }
 });

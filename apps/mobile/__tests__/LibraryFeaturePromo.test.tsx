@@ -8,10 +8,9 @@ jest.mock('lucide-react-native', () => {
   return new Proxy({}, { get: (_target, name) => (name === '__esModule' ? true : Icon) });
 });
 
-jest.mock('../src/ui/theme', () => {
-  const actual = jest.requireActual('../src/ui/theme/tokens');
-  return { useThemeColors: () => actual.lightColors };
-});
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
+}));
 
 jest.mock('@/lib/mmkv', () => ({
   whenMmkvReady: jest.fn((callback) => callback()),

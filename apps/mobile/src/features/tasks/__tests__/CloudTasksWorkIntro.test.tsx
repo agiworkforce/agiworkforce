@@ -97,15 +97,20 @@ describe('Tasks empty state', () => {
   });
 
   it('points an empty list with no filter at a chat, and opens one', async () => {
-    const { findByText, getAllByLabelText, queryByText } = render(<CloudTasksScreen />);
+    const { findByText, getByLabelText, queryByText } = render(<CloudTasksScreen />);
 
     expect(await findByText('Ask for a task in a chat')).toBeTruthy();
     expect(queryByText('No Cloud tasks yet')).toBeNull();
 
-    const newChatControls = getAllByLabelText('New chat');
-    expect(newChatControls).toHaveLength(2);
-    fireEvent.press(newChatControls[0] as never);
+    fireEvent.press(getByLabelText('New chat'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/chat' });
+  });
+
+  it('says where a task runs when there is no connector to offer', async () => {
+    mockSources = { offered: false, needsConnect: false };
+    const { findByText } = render(<CloudTasksScreen />);
+
+    expect(await findByText('It keeps running when you close the app.')).toBeTruthy();
   });
 
   it('opens Customize from the connect control', async () => {
@@ -130,6 +135,7 @@ describe('Tasks empty state', () => {
     expect(await findByText('No tasks match this filter')).toBeTruthy();
     expect(queryByText('Ask for a task in a chat')).toBeNull();
     expect(queryByLabelText('Connect email and calendar')).toBeNull();
+    expect(queryByLabelText('New chat')).toBeTruthy();
   });
 
   it('keeps the plain empty message when the plan cannot start a task', async () => {

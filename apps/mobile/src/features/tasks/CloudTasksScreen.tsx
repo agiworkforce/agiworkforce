@@ -67,10 +67,7 @@ export const CLOUD_TASK_LIST_POLL_INTERVAL_MS = 15_000;
 export const CLOUD_TASK_SEARCH_DEBOUNCE_MS = 300;
 
 const SCREEN_TITLE = 'Tasks';
-const SCREEN_SUBTITLE = 'AGI Cloud';
-const SCOPE_NOTE = FEATURES.companion
-  ? `Every agent run on your AGI Cloud account; paired desktops are in ${MOBILE_REMOTE_SCREEN_LABEL}.`
-  : 'Every agent run on your AGI Cloud account.';
+const REMOTE_NOTE = `Every agent run on your AGI Cloud account; paired desktops are in ${MOBILE_REMOTE_SCREEN_LABEL}.`;
 const BACKGROUND_ALERTS_OFF_NOTE =
   'Approval alerts are off. Paused tasks wait silently while the app is closed.';
 
@@ -99,9 +96,6 @@ function Header({ onBack, onOpenSchedules }: { onBack: () => void; onOpenSchedul
       <View style={{ flex: 1 }}>
         <Text variant="subheading" style={{ color: colors.textPrimary }}>
           {SCREEN_TITLE}
-        </Text>
-        <Text style={{ color: colors.textMuted, fontSize: typeScale.caption }}>
-          {SCREEN_SUBTITLE}
         </Text>
       </View>
       <View
@@ -202,7 +196,7 @@ function CloudTasksGate({
   );
 }
 
-function ScopeNote({ onOpenRemote }: { onOpenRemote: () => void }) {
+function RemoteNote({ onOpenRemote }: { onOpenRemote: () => void }) {
   const colors = useThemeColors();
 
   return (
@@ -218,23 +212,21 @@ function ScopeNote({ onOpenRemote }: { onOpenRemote: () => void }) {
       }}
     >
       <Text style={{ color: colors.textSecondary, fontSize: typeScale.footnote, lineHeight: 19 }}>
-        {SCOPE_NOTE}
+        {REMOTE_NOTE}
       </Text>
-      {FEATURES.companion ? (
-        <PressableBox
-          onPress={onOpenRemote}
-          accessibilityRole="button"
-          accessibilityLabel={`Open ${MOBILE_REMOTE_SCREEN_LABEL}`}
-          hitSlop={6}
-          style={{ minHeight: 32, justifyContent: 'center' }}
+      <PressableBox
+        onPress={onOpenRemote}
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${MOBILE_REMOTE_SCREEN_LABEL}`}
+        hitSlop={6}
+        style={{ minHeight: 32, justifyContent: 'center' }}
+      >
+        <Text
+          style={{ color: colors.textPrimary, fontSize: typeScale.footnote, fontWeight: '700' }}
         >
-          <Text
-            style={{ color: colors.textPrimary, fontSize: typeScale.footnote, fontWeight: '700' }}
-          >
-            {`Open ${MOBILE_REMOTE_SCREEN_LABEL}`}
-          </Text>
-        </PressableBox>
-      ) : null}
+          {`Open ${MOBILE_REMOTE_SCREEN_LABEL}`}
+        </Text>
+      </PressableBox>
     </View>
   );
 }
@@ -254,12 +246,12 @@ function BackgroundAlertsNote({ onOpenSettings }: { onOpenSettings: () => void }
         flexDirection: 'row',
         alignItems: 'center',
         gap: 10,
-        backgroundColor: colors.warningSurface,
+        backgroundColor: colors.surfaceElevated,
         borderWidth: 1,
-        borderColor: colors.warningBorder,
+        borderColor: colors.border,
       }}
     >
-      <BellOff size={16} color={colors.agentWarning} />
+      <BellOff size={16} color={colors.textSecondary} />
       <Text
         style={{
           flex: 1,
@@ -269,6 +261,9 @@ function BackgroundAlertsNote({ onOpenSettings }: { onOpenSettings: () => void }
         }}
       >
         {BACKGROUND_ALERTS_OFF_NOTE}
+      </Text>
+      <Text style={{ color: colors.textPrimary, fontSize: typeScale.footnote, fontWeight: '600' }}>
+        Turn on
       </Text>
     </PressableBox>
   );
@@ -671,6 +666,8 @@ export function CloudTasksScreen() {
   }
 
   const canStartWork = grantedCapabilities.includes('canUseAgiWork');
+  const introOffersNewChat =
+    !error && runs.length === 0 && filter === CLOUD_RUN_FILTERS[0].key && !searchQuery;
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: pageBackground }}>
@@ -748,7 +745,7 @@ export function CloudTasksScreen() {
           }}
           ListHeaderComponent={
             <View style={{ gap: 10, paddingBottom: 12 }}>
-              <ScopeNote onOpenRemote={handleOpenRemote} />
+              {FEATURES.companion ? <RemoteNote onOpenRemote={handleOpenRemote} /> : null}
               {approvalAlertsOff ? (
                 <BackgroundAlertsNote onOpenSettings={handleOpenNotificationSettings} />
               ) : null}
@@ -824,7 +821,7 @@ export function CloudTasksScreen() {
         <CloudTasksSearchButton onPress={handleOpenSearch} />
       ) : null}
 
-      {canStartWork ? (
+      {canStartWork && !introOffersNewChat ? (
         <FloatingPrimaryAction
           label="New chat"
           icon={SquarePen}

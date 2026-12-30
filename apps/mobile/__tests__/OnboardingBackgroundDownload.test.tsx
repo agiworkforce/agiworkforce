@@ -39,24 +39,13 @@ jest.mock('react-native-safe-area-context', () => ({
     const { View } = require('react-native');
     return <View {...rest}>{children}</View>;
   },
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 
 jest.mock('lucide-react-native', () => {
-  const { Text } = require('react-native');
-  const icon = ({ testID }: { testID?: string }) => <Text testID={testID}>icon</Text>;
-  return {
-    ChevronDown: icon,
-    ChevronUp: icon,
-    Clock: icon,
-    Cloud: icon,
-    Cpu: icon,
-    ShieldCheck: icon,
-    Smartphone: icon,
-    Lightbulb: icon,
-    Plane: icon,
-    Settings: icon,
-    Shield: icon,
-  };
+  const { View } = require('react-native');
+  const icon = () => <View />;
+  return { ChevronDown: icon, ChevronLeft: icon, ChevronUp: icon, X: icon };
 });
 
 jest.mock('../lib/mmkv', () => ({

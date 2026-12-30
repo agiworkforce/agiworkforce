@@ -1134,13 +1134,13 @@ Acceptance criteria:
 
 Requirement IDs:
 
-| ID        | Requirement                                                                 | Acceptance                                                                     |
-| --------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| M-ONB-001 | First launch shows AGI brand, Local-first positioning, and privacy summary. | User can proceed without account.                                              |
-| M-ONB-002 | Onboarding explains the two Mobile modes, Local and Cloud.                  | No BYOK option appears (Mobile v1 has no BYOK, `definition.md` Surface Roles). |
-| M-ONB-003 | Local model readiness is checked.                                           | App shows installed/available/unavailable state.                               |
-| M-ONB-004 | User can enter main chat after onboarding.                                  | First chat opens to the unified composer.                                      |
-| M-ONB-005 | Cloud sign-in entry is reachable.                                           | Sign-in flow does not block Local use.                                         |
+| ID        | Requirement                                                                                                       | Acceptance                                                                                                |
+| --------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| M-ONB-001 | First launch shows the AGI brand, both ways to chat (Cloud, this device) and a privacy summary (D-2026-12-29-04). | User can proceed without account.                                                                         |
+| M-ONB-002 | Onboarding explains the two Mobile modes, Local and Cloud.                                                        | No BYOK option appears (Mobile v1 has no BYOK, `definition.md` Surface Roles).                            |
+| M-ONB-003 | Local model readiness is checked.                                                                                 | A ready model opens the chat; otherwise the app names the model to download, or says that none runs here. |
+| M-ONB-004 | User can enter main chat after onboarding.                                                                        | First chat opens to the unified composer.                                                                 |
+| M-ONB-005 | Cloud sign-in entry is reachable.                                                                                 | Sign-in flow does not block Local use.                                                                    |
 
 ### 10.6 Mobile Chat Requirements
 

@@ -59,29 +59,35 @@ export function useBottomSheetPresence(): readonly [boolean, BottomSheetPresence
 }
 
 /**
+ * The hardware back button while `active`. BackHandler calls the newest listener
+ * first, so the listener is registered once per activation and not again on
+ * every render, or a view underneath would jump ahead of the one on top.
+ */
+export function useHardwareBack(active: boolean, onBack: () => void): void {
+  const onBackRef = useRef(onBack);
+  useEffect(() => {
+    onBackRef.current = onBack;
+  });
+
+  useEffect(() => {
+    if (!active) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      onBackRef.current();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [active]);
+}
+
+/**
  * An inline sheet answers the hardware back button, and Escape on a hardware
- * keyboard, while it is open, ahead of the screen under it. BackHandler calls
- * the newest listener first, so the listener is registered once per opening and
- * not again on every render, or a sheet underneath would jump ahead of the one
- * on top. An open sheet also holds the first-run prompt queue, so no offer or
- * notice appears over it.
+ * keyboard, while it is open, ahead of the screen under it. An open sheet also
+ * holds the first-run prompt queue, so no offer or notice appears over it.
  */
 export function useHardwareBackDismiss(open: boolean, dismiss: () => void): void {
   usePromptHold(open, 'sheet');
   useEscapeKey(open, dismiss, 'close');
-  const dismissRef = useRef(dismiss);
-  useEffect(() => {
-    dismissRef.current = dismiss;
-  });
-
-  useEffect(() => {
-    if (!open) return;
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      dismissRef.current();
-      return true;
-    });
-    return () => subscription.remove();
-  }, [open]);
+  useHardwareBack(open, dismiss);
 }
 
 type SystemScreenLaunch = () => void | Promise<void>;

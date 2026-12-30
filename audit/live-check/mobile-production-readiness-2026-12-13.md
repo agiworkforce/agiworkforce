@@ -133,8 +133,8 @@ High, blocking a public release:
   simulator, then a real iPad.
 - MOBILE-PUSH-APNS-CREDENTIALS-01: no APNs key in the Expo project (owner).
 - MOBILE-EXPORT-COMPLIANCE-WEBRTC-01: the export-compliance answer (owner decision).
-- MOBILE-ANDROID-REVIEWER-NO-USABLE-PATH-01: on a device that cannot run a local model, a person
-  with no account has no AI path; Play Console needs a review account (owner).
+- MOBILE-ANDROID-REVIEWER-NO-USABLE-PATH-01: closed on 2026-12-29. On a device that cannot run a
+  local model, one tap now leads to Cloud sign-in, and Play Console holds a review account.
 - MOBILE-ANDROID-LAUNCH-REVIEW-REMOVAL-01: Play's "does not open" rejection is not reproduced; the
   release APK opened in 1.4 s on the emulator.
 

@@ -1,6 +1,6 @@
 # agiworkforce UI/UX gap tracker
 
-<!-- ui-gaps-csv-sha256: 715fd42c222ff40a2ad095d66cdcbf4ee924d65e8c2d462a718b539495e9f072 -->
+<!-- ui-gaps-csv-sha256: b82943cafde3f137dcf39e7f15eb978c8f38b1a653a8703ab45ea0753962d0a6 -->
 
 > Canonical comparison tracker normalized from the ChatGPT, Codex, and Claude UI/UX audit.
 > `audit/registers/ui-gaps.csv` is the source of truth; this document is generated with
@@ -21,7 +21,7 @@ record through `mergedFrom`, combined evidence, and both reference screenshots.
 ## Current snapshot
 
 - 344 normalized gaps: 11 P0, 126 P1, 164 P2, 43 P3.
-- Unresolved: 0 P0, 50 P1, 103 P2, 34 P3.
+- Unresolved: 0 P0, 50 P1, 103 P2, 33 P3.
 
 | Surface          | Gaps |
 | ---------------- | ---: |
@@ -33,12 +33,12 @@ record through `mergedFrom`, combined evidence, and both reference screenshots.
 
 | Status      | Gaps |
 | ----------- | ---: |
-| Open        |  176 |
+| Open        |  175 |
 | In Progress |   11 |
 | Blocked     |    0 |
 | Deferred    |    0 |
 | Done        |  129 |
-| Not Planned |   28 |
+| Not Planned |   29 |
 
 ## P0
 
@@ -404,11 +404,11 @@ Completed. Keep the drawer preview compact while preserving the unbounded Chats 
 
 **Gap**
 
-A full-screen continuity sheet now appears once per signed-in Cloud owner when that owner first enters Managed Cloud on the device. It carries the Beta state, a clear cross-device headline, three concrete benefits, a Start a task handoff into the Cloud composer, and a persisted Not now decision. Settings → Capabilities keeps the explanation replayable. The background-work promise explicitly names the existing completion notification route rather than implying that Local Mode runs after the app closes.
+A sheet over the chat (a card on an iPad) appears once per signed-in Cloud owner when that owner first enters Managed Cloud on the device. It carries one headline, three concrete benefits, a Start a chat handoff into the Cloud composer, and a close control whose use is remembered. Settings → Capabilities → Tasks opens it again (D-2026-12-29-05). The background-work promise explicitly names the existing completion notification route rather than implying that Local Mode runs after the app closes.
 
 **Evidence**
 
-src/features/continuity owns the account-scoped encrypted-MMKV acknowledgement, first-Cloud gate, accessible full-screen explanation, and Managed Cloud composer handoff. app/(app)/continuity/index.tsx registers the route, the authenticated drawer mounts the gate, and settings/capabilities/index.tsx exposes the replay row. ContinuityOnboarding.test.tsx covers owner isolation, Local and acknowledged suppression, benefits, start/not-now behavior, sign-in fallback, and the task_completed notification contract; CapabilitiesSettings.test.tsx covers replay routing, while CloudTasksScreen.test.tsx and notification-auth-gate.test.ts cover the real run and notification seams.
+src/features/continuity owns the account-scoped encrypted-MMKV acknowledgement, first-Cloud gate, the sheet (ContinuityIntro.tsx) and Managed Cloud composer handoff. The authenticated drawer mounts it and settings/capabilities/index.tsx exposes the replay row. ContinuityIntro.test.tsx covers owner isolation, Local and acknowledged suppression, benefits, start and close behavior, sign-in fallback, and the task_completed notification contract; CapabilitiesSettings.test.tsx covers replay, while CloudTasksScreen.test.tsx and notification-auth-gate.test.ts cover the real run and notification seams.
 
 **Suggested fix**
 
@@ -7025,22 +7025,22 @@ If a guided first-run onboarding wizard is desired for connectors generally, add
 
 ### GAP-302, Onboarding hero uses a bare brand glyph rather than layered device art showing the payoff
 
-- **Status:** Open
+- **Status:** Not Planned
 - **Owner:** Unassigned
 - **Surface/type:** mobile · visual-polish
 - **Reference:** Claude · iOS · Cowork cross-device continuity onboarding
 
 **Gap**
 
-The reference hero is a full-bleed warm-gradient collage of the actual payoff, a phone push notification ('Your daily brief task, Packed schedule today…') layered over a browser window at claude.com/cowork, with a floating circular close chip over the artwork, so the value is legible before any copy is read. agiworkforce's mobile onboarding renders a hand-built SVG brand mark on a plain background, showing the brand rather than the outcome.
+The reference hero is a full-bleed warm-gradient collage of the actual payoff, a phone push notification ('Your daily brief task, Packed schedule today…') layered over a browser window at claude.com/cowork, with a floating circular close chip over the artwork, so the value is legible before any copy is read. The founder asked on 2026-12-29 for the website's look instead: paper, one white card, the two ways to chat with one line each (D-2026-12-29-06). The website's own rules exclude gradient backdrops and made-up product pictures, so the collage is not built.
 
 **Evidence**
 
-apps/mobile/app/(public)/onboarding.tsx:52-67 (AgiMark spoke geometry drawn with react-native-svg), no screenshot/device-mockup asset in the flow; web has device mockups only for marketing (apps/web/features/marketing/components/DeviceMockups.tsx)
+apps/mobile/app/(public)/onboarding.tsx (welcome page), apps/mobile/src/features/continuity/ContinuityIntro.tsx, docs/decisions/2026-12-29-mobile-first-run.md
 
 **Suggested fix**
 
-Add a hero image slot to the onboarding and continuity sheets: a gradient backdrop with a mock push-notification card and a mock browser chrome window (reusable from the marketing DeviceMockups treatment), plus a translucent circular close button pinned top-left over the art rather than a header X.
+Not planned. The benefits are told in words with one symbol each; revisit only if the founder draws pictures for the first run.
 
 **Reference screenshot(s)**
 

@@ -43,7 +43,7 @@ Selection order in `localGenerate`: it refuses if the device is thermally thrott
 
 **What a person must do first.**
 1. Pass the age gate. It runs before everything, including Local Mode. The answer is held on the device, from an OS age range or a typed age. [code] (apps/mobile/app/index.tsx:12-14, apps/mobile/src/features/auth/services/ageGate.ts:98-106, apps/mobile/__tests__/age-gate-guards-cloud-not-local.test.ts:8-24)
-2. Finish onboarding. It shows a short first-run disclosure to accept, with managed cloud off. Then it asks for a name and work description (optional), detects the device tier, and offers a model. The person can skip the download and go to chat. [code] (apps/mobile/app/(public)/onboarding.tsx:299-312, :395-398)
+2. Choose on the welcome page. "Chat on this device" stands beside "Continue with AGI Cloud", with the AI notice and the Terms under both; the choice records the acceptance, with managed cloud off for Local. If the built-in model is ready the chat opens. Otherwise the page "Download a model" names one, and the person can skip it and go to chat. [code] (apps/mobile/app/(public)/onboarding.tsx, D-2026-12-29-04)
 3. Download a model, unless they use a system model. The default is a multi-GB download. The Apple and Google system models need no download, but only work where the OS offers them. [code] (service.ts:168, installStore.ts:152-176)
 4. Without a ready model the chat tab shows "Download a model to chat" or "No compatible local models", and the send is stopped. [code] (apps/mobile/app/(app)/(tabs)/chat.tsx:721-745, :1494)
 

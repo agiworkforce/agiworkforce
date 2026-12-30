@@ -22,7 +22,6 @@ ledger cells are updated.
 - [33-release-rollback-open-gaps.md](../blockers/33-release-rollback-open-gaps.md)
 - [34-business-continuity-open-gaps.md](../blockers/34-business-continuity-open-gaps.md)
 - [35-chrome-web-store-release-blockers.md](../blockers/35-chrome-web-store-release-blockers.md)
-- [36-android-store-screenshots.md](../blockers/36-android-store-screenshots.md)
 - [37-personal-data-breach-open-gaps.md](../blockers/37-personal-data-breach-open-gaps.md)
 - [38-desktop-public-release.md](../blockers/38-desktop-public-release.md)
 

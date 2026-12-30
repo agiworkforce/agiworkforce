@@ -44,8 +44,8 @@ describe('Live capability drive', () => {
       if (await present(by.id('hero-start-chatting-btn'), 8000)) {
         await element(by.id('hero-start-chatting-btn')).tap();
       }
-      if (await present(by.id('download-skip-btn'), 15000)) {
-        await element(by.id('download-skip-btn')).tap();
+      if (await present(by.id('device-tier-skip-btn'), 15000)) {
+        await element(by.id('device-tier-skip-btn')).tap();
       }
       record('first-run: onboarding', 'CLEARED', 'skipped to chat');
     }

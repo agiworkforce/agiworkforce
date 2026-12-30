@@ -2548,7 +2548,7 @@
    "type": "feature",
    "title": "First-use introduction",
    "path": "20-features/012-new-chat-experience/F012-10-first-use-introduction.md",
-   "words": 4033,
+   "words": 4070,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2568,7 +2568,7 @@
    "type": "feature",
    "title": "Guest use and sign-in prompt",
    "path": "20-features/012-new-chat-experience/F012-12-guest-use-and-sign-in-prompt.md",
-   "words": 3087,
+   "words": 3084,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12958,7 +12958,7 @@
    "type": "feature",
    "title": "On-device data and on-device models",
    "path": "20-features/104-named-technology-options-not-claims-about-competitor-interna/F104-06-on-device-data-and-on-device-models.md",
-   "words": 3333,
+   "words": 3335,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13858,7 +13858,7 @@
    "type": "surface",
    "title": "mobile app",
    "path": "30-surfaces/mobile.md",
-   "words": 4746,
+   "words": 4719,
    "has_metadata": true,
    "last_reviewed": "2026-12-13",
    "revision": "main after PR 742, 2026-12-26"
@@ -13998,7 +13998,7 @@
    "type": "system",
    "title": "Local inference",
    "path": "40-systems/local-inference.md",
-   "words": 6703,
+   "words": 6723,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19818,7 +19818,7 @@
    "type": "gap-list",
    "title": "Gaps: New-chat experience",
    "path": "80-gaps/by-area/012-new-chat-experience.md",
-   "words": 3604,
+   "words": 3611,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

@@ -738,6 +738,7 @@ describe('statements the build does not support', () => {
 describe('the text pasted into the store review fields', () => {
   const APPLE_NOTES_FIELD_BYTES = 4000;
   const NOTES_PASTE_BUDGET_BYTES = 3900;
+  const PLAY_APP_ACCESS_FIELD_CHARACTERS = 500;
 
   const pasteBlock = (file: string, heading: string): string => {
     const notes = readFileSync(join(storeListingDir, file), 'utf8');
@@ -772,7 +773,8 @@ describe('the text pasted into the store review fields', () => {
       'AGI Cloud',
       'Your age',
       'Erase this device’s data',
-      'Sign in to use Cloud',
+      'Continue with AGI Cloud',
+      'Chat on this device',
       'Apple Intelligence',
       'sells nothing',
       'Web search',
@@ -798,9 +800,9 @@ describe('the text pasted into the store review fields', () => {
       /const model = getDefaultModel\(\);\s*return \{ \.\.\.model, needsDownload: true \};/,
     );
     expect(onboarding).toContain('Download ${model.displayName}');
-    expect(onboarding).toContain(
-      '{formatAttachmentSize(model.fileSizeBytes)} download · Wi-Fi recommended',
-    );
+    expect(onboarding).toContain('label="Continue with AGI Cloud"');
+    expect(onboarding).toContain("'Chat on this device'");
+    expect(onboarding).toContain('${formatAttachmentSize(model.fileSizeBytes)}, Wi-Fi recommended');
     const text = pasteBlock('REVIEWER-NOTES-IOS.md', '## Paste this into App Review notes');
     const offered = getDefaultModel();
     const lite = getLiteModeModel()!;
@@ -847,7 +849,7 @@ describe('the text pasted into the store review fields', () => {
     ]) {
       expect([needed, text.includes(needed)]).toEqual([needed, true]);
     }
-    expect(Buffer.byteLength(text, 'utf8')).toBeLessThanOrEqual(NOTES_PASTE_BUDGET_BYTES);
+    expect(text.length).toBeLessThanOrEqual(PLAY_APP_ACCESS_FIELD_CHARACTERS);
   });
 
   it('tells App Review that nothing can be bought and that the demo account is on the Free plan', () => {
@@ -870,8 +872,8 @@ describe('the text pasted into the store review fields', () => {
     }
   });
 
-  it('tells Play that nothing is sold anywhere yet and that the review account is on the Free plan', () => {
-    const NOTHING_SOLD = /Nothing is sold on any platform before 1 January 2027/i;
+  it('tells Play that nothing can be bought in the app and that the review account is on the Free plan', () => {
+    const NOTHING_BOUGHT_IN_APP = /no plan or credit can be bought in this app/i;
     const REVIEW_ACCOUNT_ON_FREE = /review account is on the Free plan, which every account gets/;
     const PLAN_GRANTED_FOR_REVIEW = /plan was granted (?:to it )?for (?:this )?review/;
     const pasted = pasteBlock('REVIEWER-NOTES-ANDROID.md', '## Paste this into App access');
@@ -882,11 +884,14 @@ describe('the text pasted into the store review fields', () => {
     ];
     for (const [surface, text] of surfaces) {
       const flat = collapseWhitespace(text);
-      expect([surface, NOTHING_SOLD.test(flat)]).toEqual([surface, true]);
+      expect([surface, NOTHING_BOUGHT_IN_APP.test(flat)]).toEqual([surface, true]);
       expect([surface, REVIEW_ACCOUNT_ON_FREE.test(flat)]).toEqual([surface, true]);
       expect([surface, PLAN_GRANTED_FOR_REVIEW.test(flat)]).toEqual([surface, false]);
+      expect([surface, /\b2027\b/.test(flat)]).toEqual([surface, false]);
     }
-    expect(pasted).toContain(`Settings > Account > ${SUBSCRIPTION_SCREEN_TITLE} shows Free`);
+    expect(collapseWhitespace(surfaceText('REVIEWER-NOTES-ANDROID.md'))).toContain(
+      `Settings > Account > ${SUBSCRIPTION_SCREEN_TITLE} shows Free`,
+    );
     expect(pasted).not.toContain('Included with your account');
   });
 

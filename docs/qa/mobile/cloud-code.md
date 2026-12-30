@@ -16,7 +16,7 @@ AGI Code on the phone: the list of cloud sessions, the sheet that starts one, th
 - `mobile:/github/installed`
 - `panel:mobile/cloud-code-sessions-screen`
 - `panel:mobile/cloud-code-gate`
-- `dialog:mobile/code-approval-notice`
+- `panel:mobile/code-approval-notice`
 - `panel:mobile/code-devices-section`
 - `sheet:mobile/new-cloud-code-session`
 - `panel:mobile/code-index`
@@ -42,7 +42,7 @@ These add to the shared steps of the README, which holds PHONE-SIGN-IN, PHONE-KI
 
 ## Flow MOBILE-CODE-01: Look at the session list and fill in a new session
 
-Covers: `mobile:/cloud-code`, `panel:mobile/cloud-code-sessions-screen`, `panel:mobile/cloud-code-gate`, `dialog:mobile/code-approval-notice`, `panel:mobile/code-devices-section`, `sheet:mobile/new-cloud-code-session`
+Covers: `mobile:/cloud-code`, `panel:mobile/cloud-code-sessions-screen`, `panel:mobile/cloud-code-gate`, `panel:mobile/code-approval-notice`, `panel:mobile/code-devices-section`, `sheet:mobile/new-cloud-code-session`
 
 First run: to confirm
 
@@ -56,9 +56,9 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PHONE-CODE | A ring with "Loading cloud sessions", then "Sessions" with pills and "No sessions yet" with "Start one with New session." The first time on a phone a box "Code sessions use your approval setting" lies over it | 20 s |
-| 2 | Look at that box; BLOCKED when it was closed on this phone before | A sentence about your approval choice, "Got it" and "Learn more" | 3 s |
-| 3 | Tap "Got it"; BLOCKED where the row above is | The box closes and does not come back | 3 s |
+| 1 | Set up PHONE-CODE | A ring with "Loading cloud sessions", then "Sessions" with pills and "No sessions yet" with "Start one with New session." The first time on a phone a sheet "Code sessions use your approval setting" lies over it | 20 s |
+| 2 | Look at that sheet; BLOCKED when it was closed on this phone before | A sentence about your approval choice, an x ("Close"), "Got it" and "Change the setting" | 3 s |
+| 3 | Tap "Got it"; BLOCKED where the row above is | The sheet closes and does not come back | 3 s |
 | 4 | Look for a "Devices" part | There is none, and no "Add device": Remote is off in this build | 3 s |
 | 5 | Look at the pills | "Open" selected, then "Running", "Ready", "Provisioning", "Needs attention", "Closed", "Archived", "All" (swipe the row to see them) | 5 s |
 | 6 | Tap "Closed" (read as "Filter sessions: Closed") | "No sessions match this filter" with "Try a different title, repository or branch." | 10 s |

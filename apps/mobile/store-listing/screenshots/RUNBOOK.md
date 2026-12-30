@@ -158,8 +158,16 @@ the Mac or the simulator:
 `SIMCTL_CHILD_TZ=Asia/Tokyo xcrun simctl launch --terminate-running-process <udid> com.agiworkforce.app`.
 Frame 02 needs a fresh install and frame 03 a downloaded AGI Lite, so capture 01 and 03
 before reinstalling for 02. Upload in this order, so the store opens on a working chat:
-03, 01, 04, 06, 02. Still to capture: 04 (needs a signed-in Cloud account) and 06, and
-every Android frame. The Detox pipeline has not been run against the current app.
+03, 01, 04, 06, 02. Still to capture: 04 (needs a signed-in Cloud account) and 06.
+The Detox pipeline has not been run against the current app.
+
+State on 2026-12-29, Android: five phone pictures without a frame or heading, taken by
+hand from the release app and uploaded to the Play listing as a draft, in this order: a
+chat with an answer, code in dark mode, the menu with Local and Cloud, the start page, the
+first page. How: `adb shell wm size 1080x1920`, a clean status bar through
+`com.android.systemui.demo`, `adb exec-out screencap -p`, then `sips -s format jpeg`, which
+drops the alpha channel. Use a test account and a server on this Mac, never a customer's
+chats. Take them again when the start page, the menu or the first page changes.
 
 Re-run just the compositing (no simulator needed) after a heading or subhead edit:
 

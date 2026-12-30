@@ -45,7 +45,7 @@ The message box of AGI Mobile: write, send, stop, queue, the Add to Chat sheet, 
 These add to the shared steps of the README. Every flow starts with the app already on the simulator or emulator.
 
 - **PHONE-STACK.** Run "Start the stack" from the README, then start AGI Mobile as the README's table says. On the Android emulator also Run `adb reverse tcp:3000 tcp:3000`, so that the phone reaches the network gate.
-- **PHONE-SIGN-IN name.** Open AGI Mobile. Tap the menu button at the top left ("Open navigation drawer"), tap "Settings", tap "Cloud" at the top. On "Log in or sign up", tap "Email address", type the account's address and tap "Continue". If "Enter your password" shows, tap "Use an email code instead". Type `424242`. Agree to the Terms if asked. If "Tasks" shows, tap "Not now"; if "Protect AGI with App Lock" shows, tap "Skip for now".
+- **PHONE-SIGN-IN name.** Open AGI Mobile. Tap the menu button at the top left ("Open navigation drawer"), tap "Settings", tap "Cloud" at the top. On "Log in or sign up", tap "Email address", type the account's address and tap "Continue". If "Enter your password" shows, tap "Use an email code instead". Type `424242`. Agree to the Terms if asked. If "Start a task, then step away" shows, tap its x; if "Protect AGI with App Lock" shows, tap "Skip for now".
 - **First Cloud send.** When "Share with AI providers?" shows, tap "Allow". "Details" opens the provider list of the server the build talks to; on a local address nothing opens.
 - **PHONE-SEND words.** Type the words, then tap the arrow ("Send message").
 - **PHONE-ATTACH file.** Tap the plus, tap "File", choose the file.
@@ -470,7 +470,7 @@ First run: to confirm
 | 7 | Session ends while idle | Look on the chat screen for the project chips "No project" ("Select a project for this chat"), "Clear project" and "Active project: (name). Tap to change" | Not shown: the chat screens open the project list only from the Add to Chat sheet | 5 s |
 | 8 | Session ends mid-action | Look in the Add to Chat sheet for "Create video" | Not shown in this build. Where video is on: "Create video", lengths as a number and "seconds", "Back to text chat" | 5 s |
 | 9 | Input limits | Look at a style row with a screen reader | It is read "Concise style", with ", selected" on the chosen one; the style sheet closes with "Close style selector" | 5 s |
-| 10 | Empty | Look under the greeting in Local mode with no local model | A banner to download a model with "Run AI privately on this device, no account needed."; on a phone that can run none, "Switch to Cloud from the menu to use a hosted model." | 10 s |
+| 10 | Empty | Look under the greeting in Local mode with no local model | A banner to download a model with "Run AI privately on this device, no account needed."; on a phone that can run none, "No compatible local models" with "Tap to use AGI Cloud instead.", which opens the Cloud sign-in, or Cloud itself when you are signed in | 10 s |
 | 11 | Error | Tap a Cloud model in the picker of a Local chat that has messages | "Switch to AGI Cloud?" with "Sign in to use AGI Cloud; your local chat stays on this device.", "Cancel" and "Continue" (the other way round the button is "Switch") | 5 s |
 | 12 | Offline | Look at a Cloud chat with the whole network off on a real phone | A bar "You're offline. Local chats still work on this device."; the box says "Offline, message will send on reconnect" | 20 s |
 | 13 | Offline | Set up PHONE-SEND `QA short` in that chat | The message is kept in the chat and goes out once when the network returns | 60 s |

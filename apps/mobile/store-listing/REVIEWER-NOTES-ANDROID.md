@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Mobile lead
-Last updated: 2026-12-03
+Last updated: 2026-12-29
 Applies to: `com.agiworkforce.app`, version 0.0.1 (`app.config.js` → `version`,
 `android.package`)
 
@@ -15,20 +15,29 @@ answer the Play reviewer from it if they ask.
 
 ## Paste this into App access
 
-Google's pages read on 2026-11-15 (answers 15748846 and 9859455) allow up to
-five instruction sets and state no length limit for the instruction field, so
-this text is kept short rather than held to a known limit. When pasting, check
-the field's character counter in Play Console.
+The field holds 500 characters (its counter in Play Console, read on
+2026-12-29), so this text stays under that; Google allows up to five
+instruction sets (answers 15748846 and 9859455, read on 2026-11-15). It has
+been in Play Console as a change waiting to be sent since 2026-12-29.
 
 ```text
-AGI is for people 18 and over. Local Mode works without an account. AGI Cloud needs the sign-in above; no one-time code is needed.
-1. First launch shows the age step before anything else, Local Mode included: share the age signal if Android asks, or enter an age of 18 or more under "Your age" and tap Continue. It is asked once per device.
-2. Finish onboarding, then tap Cloud in the Local/Cloud switch (side menu or Settings).
-3. Sign in with the email and password above, and accept the Terms if asked. The review account already holds an 18 and over decision; if the app asks "Your age" again, enter 18 or more.
-4. Before AGI Cloud opens, the app asks "Share with AI providers?": tap Allow. Not now keeps Local Mode, and tapping Cloud asks again. To withdraw: Settings > Data controls > Privacy > Share with AI providers, off.
-Nothing is sold on any platform before 1 January 2027: the app has no purchase, upgrade or price, and no plan or credit can be bought on the web either. The review account is on the Free plan, which every account gets: Settings > Account > Plan shows Free.
-Report: three-dot menu under any answer. Delete Account: Settings > Account > Account details > Danger Zone; in Local Mode, Settings > Data controls > Delete account, then Check deletion status.
+18 and over only. Local Mode needs no account; AGI Cloud uses the sign-in above, no one-time code.
+1. Share the age signal or enter 18 or more under "Your age", then Continue.
+2. Tap Continue with AGI Cloud, sign in, accept the Terms if asked.
+3. "Share with AI providers?": tap Allow. The chat opens.
+No plan or credit can be bought in this app. The review account is on the Free plan, which every account gets.
+Report: menu under an answer. Delete Account: Settings > Account > Account details.
 ```
+
+What the reviewer may ask beyond it: the age step is asked once per device, and
+the review account already holds an 18 and over decision. "Chat on this device"
+starts Local Mode; Cloud is then in the Local/Cloud switch (side menu or
+Settings). Not now at the provider question keeps Local Mode, and tapping Cloud
+asks again; to withdraw: Settings > Data controls > Privacy > Share with AI
+providers, off. Settings > Account > Plan shows Free. Report is in the three-dot
+menu under any answer. Delete Account is in the Danger Zone of Account details;
+in Local Mode, Settings > Data controls > Delete account, then Check deletion
+status.
 
 Every statement below is checked against shipped code in `apps/mobile` (and, for
 server endpoints, `apps/web`). Each claim names the file it was verified in. When
@@ -172,7 +181,7 @@ too.
 higher one, since nothing in the app verifies a typed age. The **Age
 requirement** screen (`src/features/auth/components/AgeRefused.tsx`) appears on
 every path, Local Mode included, and says "This device recorded an age under 18. Only erasing AGI’s data on this device resets it." It offers **Export this device’s data** and **Erase this device’s data**, and,
-when an account is signed in, **Sign out** and **Account data and deletion**,
+when an account is signed in, **Log out** and **Account data and deletion**,
 which opens the web data-rights page (`/privacy/requests`).
 
 **No minor-safe mode, no parental controls.** The Parental Controls screen and
@@ -450,10 +459,8 @@ pricing, access codes, the waitlist or credits (`services/failureCopy.ts`), and
 server notices about billing are not shown. A model the plan does not include
 is not listed in the model picker.
 
-Paid plans exist for the AGI Cloud web product, but nothing is sold on any
-platform before 1 January 2027: no plan or credit can be bought in this app, on
-the web or anywhere else. The plans that exist were granted without a purchase.
-An account that holds one gets that plan's access after signing in here. The app
+Paid plans exist for the AGI Cloud web product, but no plan or credit can be
+bought in this app. An account that holds one gets that plan's access after signing in here. The app
 neither sells nor advertises plans, names no price, and has no link to a
 purchase.
 
@@ -519,9 +526,9 @@ opened by `lib/safeOpenURL.ts`, so the person never leaves the app. Through
 About opens `/privacy`, `/terms`, `/acceptable-use`, `/help` and `/status`
 (`app/(app)/about.tsx`); the same menu opens the Help Center, Terms of Use and
 Privacy Policy (`src/features/settings/index.tsx`); Settings → General → Permissions opens a help article
-(`src/features/settings/permissions/index.tsx`); the first-run disclosure opens
+(`src/features/settings/permissions/index.tsx`); the welcome page opens
 `/privacy`, `/terms` and the India notice at `/privacy/india`
-(`src/features/onboarding/components/FirstRunDisclosureModal.tsx`); the cloud
+(`src/features/onboarding/components/FirstRunDisclosure.tsx`); the cloud
 provider consent opens `/privacy` and the provider list at `/subprocessors`
 (`src/features/settings/cloud-privacy/NamedProviderConsentModal.tsx`,
 `services/providerConsent.ts`). A notification whose target has no screen in
@@ -636,14 +643,14 @@ The web-facing deletion URL declared for Data safety is
 
 ## AI disclosure
 
-First run shows a blocking disclosure, "Before you start", before the
-device-tier screen (`app/(public)/onboarding.tsx` →
+The welcome page, which nobody can pass without choosing one of its two buttons,
+carries the disclosure (`app/(public)/onboarding.tsx` →
 `composeShortFirstRunDisclosure`, drawn by
-`src/features/onboarding/components/FirstRunDisclosureModal.tsx`, accepted via
+`src/features/onboarding/components/FirstRunDisclosure.tsx`, accepted via
 `recordDisclosureAcceptance`). It states, verbatim, "You are chatting with an
-AI, and it can make mistakes.", says what Local Mode and AGI Cloud collect, and
-links to the Privacy Policy and the India DPDP notice. **Why we show this**
-expands the EU AI Act Article 50(1) text verbatim
+AI, and it can make mistakes.", and links to the Terms of Use and the Privacy
+Policy. **Your data and this notice** opens what each mode collects, the India
+DPDP notice and the EU AI Act Article 50(1) text verbatim
 (`packages/contracts/compliance/src/article50-disclosure.ts`). Acceptance is
 recorded with a hash of the copy.
 
@@ -666,9 +673,9 @@ rendered from `getProvenance` in
 `src/features/chat/components/MessageBubble.tsx`). The footer names the system
 rather than printing the literal words "AI-generated".
 
-Before any model is downloaded, the device-tier screen names the recommended
-model and its download size, and offers "Pick a different model", the user is
-never given a model without being told which one it is.
+Before any model is downloaded, the page "Download a model" names the
+recommended model and its download size, and "Change" offers the others: the
+user is never given a model without being told which one it is.
 
 We do not claim full compliance with India's DPDP Act 2023. The itemised notice
 is published at https://agiworkforce.com/privacy/india; consent withdrawal and

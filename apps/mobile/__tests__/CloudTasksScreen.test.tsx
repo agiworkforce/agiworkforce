@@ -330,7 +330,7 @@ describe('Mobile Cloud tasks screen', () => {
     const { getByLabelText, getByText, getAllByLabelText, queryByLabelText } = render(
       <CloudTasksScreen />,
     );
-    await waitFor(() => expect(mockListRuns).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(getByText('Audit the launch checklist')).toBeTruthy());
 
     expect(getAllByLabelText('New chat')).toHaveLength(1);
     expect(getByText('New chat')).toBeTruthy();

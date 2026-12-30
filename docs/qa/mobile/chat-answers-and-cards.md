@@ -53,7 +53,7 @@ What an answer can contain on AGI Mobile and what each part does when touched. T
 These add to the shared steps of the README. Every flow starts with the app already on the simulator or emulator.
 
 - **PHONE-STACK.** Run "Start the stack" from the README, then start AGI Mobile as the README's table says. On the Android emulator also Run `adb reverse tcp:3000 tcp:3000`, so that the phone reaches the network gate.
-- **PHONE-SIGN-IN name.** Open AGI Mobile. Tap the menu button at the top left, tap "Settings", tap "Cloud" at the top. On "Log in or sign up", tap "Email address", type the account's address and tap "Continue". If "Enter your password" shows, tap "Use an email code instead". Type `424242`. Agree to the Terms if asked. If "Tasks" shows, tap "Not now"; if "Protect AGI with App Lock" shows, tap "Skip for now". When "Share with AI providers?" shows, tap "Allow".
+- **PHONE-SIGN-IN name.** Open AGI Mobile. Tap the menu button at the top left, tap "Settings", tap "Cloud" at the top. On "Log in or sign up", tap "Email address", type the account's address and tap "Continue". If "Enter your password" shows, tap "Use an email code instead". Type `424242`. Agree to the Terms if asked. If "Start a task, then step away" shows, tap its x; if "Protect AGI with App Lock" shows, tap "Skip for now". When "Share with AI providers?" shows, tap "Allow".
 - **PHONE-KILL.** iPhone: swipe up from the bottom edge and pause, then swipe the AGI card up off the screen. Android: tap the square overview button, then swipe the AGI card away.
 - **PHONE-BACKGROUND.** iPhone: swipe up from the bottom edge. Android: tap the home button. Tap the AGI icon to return.
 - GATE steps cut only the traffic to the test server. They do not tell the phone that it is offline.

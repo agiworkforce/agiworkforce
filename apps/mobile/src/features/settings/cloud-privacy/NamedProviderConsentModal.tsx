@@ -4,7 +4,7 @@ import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { dialogPadding, typeScale } from '@/src/ui/theme/tokens';
 import { openWebContentPage } from '@/src/platform/webContentPage';
-import { PRIVACY_POLICY_PATH } from '@/src/features/onboarding/components/FirstRunDisclosure';
+import { PRIVACY_POLICY_PATH } from '@/src/ui/entry';
 import type { ChineseHqProviderId } from '@/services/providerConsent';
 import { chineseHqProviderDisplayName } from '@/services/providerConsent';
 import { contentColumn } from '@/src/shared/layout/contentColumn';

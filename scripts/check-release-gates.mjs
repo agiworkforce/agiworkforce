@@ -16,6 +16,7 @@ import {
 const WORKFLOW_DIR = '.github/workflows';
 const DESKTOP_WORKFLOW = `${WORKFLOW_DIR}/release-desktop.yml`;
 const MOBILE_WORKFLOW = `${WORKFLOW_DIR}/release-mobile.yml`;
+const ANDROID_LAUNCH_WORKFLOW = `${WORKFLOW_DIR}/android-launch.yml`;
 const WINDOWS_WORKFLOW = `${WORKFLOW_DIR}/build-windows-release.yml`;
 const TAURI_ACTION = 'tauri-apps/tauri-action@';
 const DEVTOOLS_CHECK = 'apps/desktop/scripts/check-no-devtools.mjs';
@@ -311,6 +312,44 @@ export function checkWindowsReleaseGates(workflow) {
   return failure ? [failure] : [];
 }
 
+const OPEN_BUNDLE =
+  /^bash apps\/mobile\/scripts\/release\/android-smoke\.sh --aab "\$GITHUB_WORKSPACE\/apps\/mobile\/android\/app\/build\/outputs\/bundle\/release\/app-release\.aab" --serial emulator-5554 --version-code 1$/u;
+
+export function readAndroidApiLevels(root) {
+  const config = fs.readFileSync(path.join(root, 'apps/mobile/app.config.js'), 'utf8');
+  return ['minSdkVersion', 'targetSdkVersion'].map((key) =>
+    Number(config.match(new RegExp(`${key}: (\\d+)`, 'u'))?.[1]),
+  );
+}
+
+/**
+ * Google rejected an Android bundle that showed only its logo, and nothing here
+ * had opened one before the upload. The bundle is opened, not an APK built
+ * beside it, and with a sign-in service that never answers.
+ */
+export function checkAndroidLaunchGate(workflow, apiLevels) {
+  const failures = [];
+  const job = workflow?.jobs?.launch;
+  const steps = job?.steps ?? [];
+  const build = steps.findIndex((step) => joinedCommand(step).includes(':app:bundleRelease'));
+  if (build === -1) failures.push('launch must build the store bundle (:app:bundleRelease)');
+  const opened = steps.filter(
+    (step, index) => index > build && OPEN_BUNDLE.test(String(step?.with?.script ?? '').trim()),
+  );
+  for (const level of apiLevels) {
+    if (!opened.some((step) => step.with['api-level'] === level)) {
+      failures.push(`launch must open the bundle on Android API ${level}`);
+    }
+  }
+  if ([job, ...opened].some((entry) => entry?.['continue-on-error'] || entry?.if)) {
+    failures.push('launch must not pass over a bundle that did not open');
+  }
+  if (!steps.some((step) => joinedCommand(step).includes('sign-in.invalid$'))) {
+    failures.push('launch must open the bundle with a sign-in service that never answers');
+  }
+  return failures;
+}
+
 export function checkMobileReleaseGates(workflow) {
   const failures = [];
   const jobs = workflow?.jobs ?? {};
@@ -347,6 +386,23 @@ export function checkMobileReleaseGates(workflow) {
     }
   }
 
+  const androidLaunch = jobs['android-launch'];
+  if (androidLaunch?.uses !== `./${ANDROID_LAUNCH_WORKFLOW}`) {
+    failures.push(
+      `android-launch must call ${ANDROID_LAUNCH_WORKFLOW}: no Android bundle is opened before the upload`,
+    );
+  } else if (androidLaunch.if) {
+    failures.push('android-launch must run on every release');
+  } else if (androidLaunch.with?.ref !== '${{ needs.validate.outputs.commit }}') {
+    failures.push('android-launch must open the commit validate validated, not a movable ref');
+  }
+  if (
+    jobs['release-android'] &&
+    !(jobs['release-android'].needs ?? []).includes('android-launch')
+  ) {
+    failures.push('release-android must not submit a bundle that was never opened');
+  }
+
   if (validate && !validate.outputs?.commit) {
     failures.push('validate must export the commit it validated');
   }
@@ -370,6 +426,10 @@ function main() {
     [DESKTOP_WORKFLOW, checkDesktopReleaseGates],
     [WINDOWS_WORKFLOW, checkWindowsReleaseGates],
     [MOBILE_WORKFLOW, checkMobileReleaseGates],
+    [
+      ANDROID_LAUNCH_WORKFLOW,
+      (workflow) => checkAndroidLaunchGate(workflow, readAndroidApiLevels(root)),
+    ],
   ]) {
     const absolute = path.join(root, relativePath);
     if (!fs.existsSync(absolute)) {
@@ -402,7 +462,7 @@ function main() {
     process.exit(1);
   }
   process.stdout.write(
-    'release gates present: SBOM, clean-machine install, upgrade + rollback, device matrix, privacy declarations, webview inspector refusal\n',
+    'release gates present: SBOM, clean-machine install, upgrade + rollback, device matrix, Android bundle launch, privacy declarations, webview inspector refusal\n',
   );
 }
 

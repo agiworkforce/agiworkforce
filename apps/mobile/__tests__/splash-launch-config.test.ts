@@ -72,17 +72,6 @@ describe('app.config.js, launch screen', () => {
     expect(width).toBeGreaterThanOrEqual(props.imageWidth! * 4);
   });
 
-  it('draws the onboarding symbol at the launch image size', () => {
-    const onboarding = fs.readFileSync(
-      path.join(__dirname, '..', 'app', '(public)', 'onboarding.tsx'),
-      'utf8',
-    );
-    const heroSize = Number(onboarding.match(/const HERO_SYMBOL_SIZE = (\d+);/)?.[1]);
-
-    expect(heroSize).toBe(getSplashPluginProps().imageWidth);
-    expect(onboarding).toContain('<AgiMark size={HERO_SYMBOL_SIZE} testID="hero-brand-mark" />');
-  });
-
   it('renders the symbol at a fixed dp width so it cannot fill the screen', () => {
     const props = getSplashPluginProps();
 

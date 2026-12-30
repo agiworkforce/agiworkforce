@@ -1,7 +1,6 @@
 {
   "why": "Mobile modules that still import Text, Pressable or a Touchable from react-native instead of the primitive layer in apps/mobile/components/ui. check:mobile-primitives refuses a new one and refuses an entry that has moved, so the list only shrinks.",
   "modules": [
-    "apps/mobile/app/(auth)/login.tsx",
     "apps/mobile/app/+not-found.tsx",
     "apps/mobile/app/error.tsx",
     "apps/mobile/src/features/auth/components/AppLockOverlay.tsx",

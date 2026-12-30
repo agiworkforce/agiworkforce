@@ -59,7 +59,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Tap the menu button | The side menu has no "Remote" row | 5 s |
 | 2 | Tap "More" | "Schedules", "Tasks", "Sites", "Agents", "Reports" and no "Remote" | 5 s |
-| 3 | Tap "Tasks" | The Tasks screen says "Every agent run on your AGI Cloud account." and has no "Open Remote" | 15 s |
+| 3 | Tap "Tasks" | The Tasks screen says nothing about paired desktops and has no "Open Remote" | 15 s |
 | 4 | Set up PHONE-LINK settings | The settings list has no "Remote control" row | 10 s |
 | 5 | Set up PHONE-LINK settings/code | The AGI Code settings have no "Remote control" row | 10 s |
 | 6 | Set up PHONE-LINK companion | "Remote is coming soon" with its sentence and "Go back", and no camera question | 10 s |

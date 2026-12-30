@@ -115,7 +115,7 @@ needs a Mac.
 2. Read what stops your app from being released:
    `audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`,
    `audit/blockers/35-chrome-web-store-release-blockers.md`,
-   `audit/blockers/36-android-store-screenshots.md` or `audit/blockers/38-desktop-public-release.md`.
+   `docs/runbooks/mobile-store-first-release.md` (section 2) or `audit/blockers/38-desktop-public-release.md`.
 3. Close one Low or Medium row of your app in `audit/registers/known-flaws.md`, and look for the same
    fault in the other apps.
 

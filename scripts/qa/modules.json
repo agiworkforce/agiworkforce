@@ -1992,14 +1992,14 @@
         "mobile:/",
         "mobile:/index",
         "mobile:/app/index",
-        "mobile:/continuity",
         "file:apps/mobile/src/features/auth/*",
         "file:apps/mobile/src/features/onboarding/*",
         "file:apps/mobile/src/features/continuity/*",
         "file:apps/mobile/app/*rror.tsx",
         "file:apps/mobile/app/+not-found.tsx",
         "file:apps/mobile/app/*/error.tsx",
-        "file:apps/mobile/components/ui/*"
+        "file:apps/mobile/components/ui/*",
+        "file:apps/mobile/src/ui/entry/*"
       ]
     },
     {

@@ -298,7 +298,7 @@ exports[`ChatInput expand to full-screen editor matches the composer snapshot in
             style={
               {
                 "alignItems": "flex-end",
-                "bottom": 52,
+                "bottom": 46,
                 "position": "absolute",
                 "right": 0,
                 "width": 240,
@@ -314,9 +314,9 @@ exports[`ChatInput expand to full-screen editor matches the composer snapshot in
                   "borderRadius": 9999,
                   "borderWidth": 1,
                   "flexShrink": 0,
-                  "height": 36,
+                  "height": 30,
                   "justifyContent": "center",
-                  "paddingHorizontal": 14,
+                  "paddingHorizontal": 12,
                 }
               }
               testID="chat.composer.voice-hint.chip"

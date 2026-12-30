@@ -187,7 +187,14 @@ jest.mock('../src/features/waitlist/store', () => ({
     { getState: () => mockWaitlistState },
   ),
 }));
-const mockTierState = { refreshTier: jest.fn().mockResolvedValue(false), tier: 'premium' };
+const mockTierState = {
+  refreshTier: jest.fn().mockResolvedValue(false),
+  tier: 'premium',
+  lastRefreshedAt: null,
+  capabilityHandshakeReceived: false,
+  isRefreshing: false,
+};
+const mockRefreshRemoteCapabilities = jest.fn();
 jest.mock('../src/features/billing/store', () => ({
   useTierStore: Object.assign(
     (selector: (state: typeof mockTierState) => unknown) => selector(mockTierState),
@@ -289,6 +296,7 @@ jest.mock('../src/integrations/universalLinks', () => ({
 }));
 jest.mock('../src/lib/Capabilities', () => ({
   CapabilityProvider: ({ children }: { children: React.ReactNode }) => children,
+  refreshRemoteCapabilities: () => mockRefreshRemoteCapabilities(),
 }));
 jest.mock('../src/features/chat/actions/resumeGeneratedMedia', () => ({
   resumeGeneratedMedia: jest.fn(),
@@ -850,6 +858,24 @@ describe('a Cloud start with no permission to share with AI providers', () => {
     expect(appMode()).toBe('cloud');
     expect(mockRegisterAppTransaction.mock.calls.slice(linkedAtSignIn)).toEqual([['person-a']]);
     expect(mockRefreshRolloutRings.mock.calls.length).toBe(ringsAtSignIn + 1);
+  });
+
+  it('asks for the plan again by itself when the first answer after Allow never came', async () => {
+    const screen = await launch();
+    await signInConfirmed(screen);
+    await answerQuestion(CLOUD_PROVIDER_CONSENT_ALLOW_LABEL);
+    const plansAsked = mockTierState.refreshTier.mock.calls.length;
+    const ringsAsked = mockRefreshRolloutRings.mock.calls.length;
+    mockRefreshRemoteCapabilities.mockClear();
+    mockTierState.refreshTier.mockResolvedValueOnce(true);
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(2_000);
+    });
+
+    expect(mockTierState.refreshTier.mock.calls.length).toBe(plansAsked + 1);
+    expect(mockRefreshRemoteCapabilities).toHaveBeenCalledTimes(1);
+    expect(mockRefreshRolloutRings.mock.calls.length).toBe(ringsAsked + 1);
   });
 
   it('stays in Local when the person answers Not now', async () => {

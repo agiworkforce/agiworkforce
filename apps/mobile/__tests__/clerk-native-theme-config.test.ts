@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+import { agiEntryRadii, agiMobileEntryColors } from '@agiworkforce/design-tokens';
 
 describe('Clerk native authentication theme', () => {
   it('registers the AGI theme with the Expo plugin for both native platforms', () => {
@@ -23,8 +24,30 @@ describe('Clerk native authentication theme', () => {
     };
 
     expect(() => nativePluginModule._testing.validateThemeJson(theme)).not.toThrow();
-    expect(theme.colors?.primary).toBeDefined();
-    expect(theme.darkColors?.primary).toBeDefined();
-    expect(theme.design?.borderRadius).toBeGreaterThanOrEqual(12);
+    expect(theme.design?.borderRadius).toBe(agiEntryRadii.control);
+    for (const [entry, colors] of [
+      [agiMobileEntryColors.light, theme.colors],
+      [agiMobileEntryColors.dark, theme.darkColors],
+    ] as const) {
+      expect(colors).toMatchObject(
+        Object.fromEntries(
+          Object.entries({
+            primary: entry.blue,
+            primaryForeground: entry.onBlue,
+            background: entry.card,
+            input: entry.card,
+            foreground: entry.ink,
+            inputForeground: entry.ink,
+            mutedForeground: entry.text,
+            neutral: entry.control,
+            // The form thins its border colour itself; a pale one leaves its fields without an edge.
+            border: entry.ink,
+            ring: entry.blue,
+            muted: entry.disabled,
+            danger: entry.danger,
+          }).map(([key, value]) => [key, value.toUpperCase()]),
+        ),
+      );
+    }
   });
 });

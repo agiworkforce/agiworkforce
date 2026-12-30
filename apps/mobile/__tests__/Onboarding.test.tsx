@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 
-import { Alert, Dimensions, StyleSheet } from 'react-native';
+import { Alert, BackHandler, StyleSheet } from 'react-native';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { PRODUCT_BRAND } from '@agiworkforce/types';
 
@@ -41,24 +41,13 @@ jest.mock('react-native-safe-area-context', () => ({
     const { View } = require('react-native');
     return <View {...rest}>{children}</View>;
   },
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
 }));
 
 jest.mock('lucide-react-native', () => {
-  const { Text } = require('react-native');
-  const icon = ({ testID }: { testID?: string }) => <Text testID={testID}>icon</Text>;
-  return {
-    ChevronDown: icon,
-    ChevronUp: icon,
-    Clock: icon,
-    Cloud: icon,
-    ShieldCheck: icon,
-    Smartphone: icon,
-    Cpu: icon,
-    Lightbulb: icon,
-    Plane: icon,
-    Settings: icon,
-    Shield: icon,
-  };
+  const { View } = require('react-native');
+  const icon = () => <View />;
+  return { ChevronDown: icon, ChevronLeft: icon, ChevronUp: icon, X: icon };
 });
 
 const mockStoredValues = new Map<string, string>();
@@ -129,7 +118,13 @@ jest.mock('../lib/safeOpenURL', () => ({
   openInAppBrowser: (...args: unknown[]) => mockOpenInAppBrowser(...args),
 }));
 
-const mockDetectCapabilities = jest.fn(() => new Promise(() => {}));
+const DOWNLOAD_DEVICE = {
+  totalRAMMB: 6144,
+  tier1Available: false,
+  tier1Runtime: null,
+  tier2Available: true,
+};
+const mockDetectCapabilities = jest.fn();
 const mockGetInstalledModel = jest.fn().mockResolvedValue(null);
 const DEFAULT_LOCAL_MODEL_ID = 'fixture-default-local-model';
 const LITE_LOCAL_MODEL_ID = 'fixture-lite-local-model';
@@ -149,7 +144,7 @@ function mockMakeLocalModelFixtures() {
     family: 'fixture-family',
     paramCountB: 1.5,
     fileSizeBytes: 1_073_741_824,
-    supportedRuntimes: ['gguf'],
+    supportedRuntimes: ['llama-rn'],
     contextWindow: 32768,
     capabilities: {
       text: true,
@@ -200,22 +195,29 @@ jest.mock('expo-constants', () => ({
   },
 }));
 
+import { sitsInColumn } from '../test-utils/sheetColumn';
 import OnboardingScreen from '../app/(public)/onboarding';
 import { getDefaultModel } from '@agiworkforce/local-llm';
-import {
-  PRIVACY_POLICY_PATH,
-  TERMS_OF_USE_PATH,
-} from '../src/features/onboarding/components/FirstRunDisclosure';
+import { PRIVACY_POLICY_PATH, TERMS_OF_USE_PATH } from '../src/ui/entry';
+import { useModelStore } from '../src/features/model-picker/store';
+import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { SHORT_DISCLOSURE_SUMMARY } from '@agiworkforce/compliance';
 import { webContentPageUrl } from '../src/platform/webContentPage';
 import { CLOUD_PROVIDER_CONSENT_KEY } from '../services/providerConsent';
 import {
   CLOUD_CHAT_POST_AUTH_INTENT,
   POST_AUTH_INTENT_PARAM,
+  consumePostAuthDestination,
+  stagePostAuthDestination,
 } from '../src/features/auth/services/postAuthIntent';
 
-async function reachDeviceTier(getByTestId: (id: string) => unknown) {
-  await waitFor(() => expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy());
+const mockSetModel = jest.fn();
+
+async function press(target: unknown) {
+  await act(async () => {
+    fireEvent.press(target as never);
+    await Promise.resolve();
+  });
 }
 
 describe('Onboarding', () => {
@@ -226,210 +228,114 @@ describe('Onboarding', () => {
     mockModelPickerProps = null;
     mockIsDisclosureSatisfied.mockReturnValue(false);
     mockGetInstalledModel.mockResolvedValue(null);
+    mockDetectCapabilities.mockResolvedValue(DOWNLOAD_DEVICE);
+    useModelStore.setState({ setModel: mockSetModel });
   });
 
-  describe('Hero screen (initial)', () => {
-    it('renders with testID onboarding-root', () => {
-      const { getByTestId } = render(<OnboardingScreen />);
-      expect(getByTestId('onboarding-root')).toBeTruthy();
-    });
+  async function renderWelcome() {
+    const utils = render(<OnboardingScreen />);
+    await act(async () => Promise.resolve());
+    return utils;
+  }
 
-    it('shows hero screen testID', () => {
-      const { getByTestId } = render(<OnboardingScreen />);
+  describe('The welcome page', () => {
+    it('is one page: a heading, the two ways to go on, and the notice', async () => {
+      const { getByRole, getByTestId, queryByTestId } = await renderWelcome();
       expect(getByTestId('onboarding-hero-screen')).toBeTruthy();
+      expect(getByRole('header', { name: 'Stop switching AI apps' })).toBe(
+        getByTestId('hero-tagline'),
+      );
+      expect(getByRole('button', { name: 'Continue with AGI Cloud' })).toBeTruthy();
+      expect(getByRole('button', { name: 'Chat on this device' })).toBeTruthy();
+      expect(getByTestId('first-run-disclosure')).toBeTruthy();
+      expect(queryByTestId('onboarding-device-tier-screen')).toBeNull();
+      expect(queryByTestId('onboarding-download-screen')).toBeNull();
+      expect(queryByTestId('onboarding-back-btn')).toBeNull();
     });
 
-    it('shows the logo symbol alone, named for screen readers, with no wordmark', () => {
-      const { getByTestId, getByLabelText, queryByTestId, queryByText } = render(
-        <OnboardingScreen />,
-      );
-      expect(getByTestId('hero-brand-mark')).toBeTruthy();
+    it('shows the logo symbol alone, named for screen readers, with no wordmark', async () => {
+      const { getByTestId, getByLabelText, queryByText } = await renderWelcome();
+      expect(getByTestId('entry-brand-mark', { includeHiddenElements: true })).toBeTruthy();
       expect(getByLabelText(PRODUCT_BRAND)).toBeTruthy();
-      expect(queryByTestId('hero-wordmark')).toBeNull();
       expect(queryByText('AGI')).toBeNull();
     });
 
-    it('makes the tagline the heading of the hero', () => {
-      const { getByRole } = render(<OnboardingScreen />);
-      expect(getByRole('header', { name: 'Your AI workspace for everyday work.' })).toBeTruthy();
+    it('says under each way where the chats go', async () => {
+      const { getByTestId } = await renderWelcome();
+      expect(getByTestId('hero-cloud-note')).toHaveTextContent(/AGI Cloud and the AI provider/);
+      expect(getByTestId('hero-local-note')).toHaveTextContent(/No account needed/);
+      expect(getByTestId('hero-local-note')).not.toHaveTextContent(/phone/i);
     });
 
-    it('shows the polished hero tagline', () => {
-      const { getByText } = render(<OnboardingScreen />);
-      expect(getByText('Your AI workspace for everyday work.')).toBeTruthy();
-    });
-
-    it('shows hero tagline testID', () => {
-      const { getByTestId } = render(<OnboardingScreen />);
-      expect(getByTestId('hero-tagline')).toBeTruthy();
-    });
-
-    it('shows locked footer copy', () => {
-      const { getByTestId } = render(<OnboardingScreen />);
-      expect(getByTestId('hero-footer')).toBeTruthy();
-    });
-
-    it('states the AI notice and what each mode keeps as plain rows, once each', () => {
-      const { getByTestId, getAllByText } = render(<OnboardingScreen />);
-      expect(getByTestId('hero-notice-ai')).toHaveTextContent(SHORT_DISCLOSURE_SUMMARY, {
-        exact: false,
-      });
-      for (const id of ['local', 'cloud', 'tracking']) {
-        expect(getByTestId(`hero-notice-${id}`)).toBeTruthy();
-      }
+    it('states once that this is an AI that can make mistakes', async () => {
+      const { getByTestId, getAllByText } = await renderWelcome();
+      expect(getByTestId('hero-notice-ai')).toHaveTextContent(SHORT_DISCLOSURE_SUMMARY);
       expect(getAllByText(/make mistakes/)).toHaveLength(1);
     });
 
-    it('sets the notice text at 17 points and keeps it left-aligned', () => {
-      const { getByText } = render(<OnboardingScreen />);
-      const style = StyleSheet.flatten(getByText(SHORT_DISCLOSURE_SUMMARY).props.style);
-      expect(style.fontSize).toBe(17);
-      expect(style.textAlign).toBe('left');
-    });
-
-    it('holds every step to one centred form column that never exceeds an iPhone window', () => {
-      const { getByTestId } = render(<OnboardingScreen />);
-      const style = StyleSheet.flatten(getByTestId('onboarding-column').props.style);
-      expect(style.maxWidth).toBe(440);
-      expect(style.width).toBe('100%');
-      expect(style.alignSelf).toBe('center');
-    });
-
-    it('names this device, not a phone, in the local notice', () => {
-      const { getByTestId } = render(<OnboardingScreen />);
-      expect(getByTestId('hero-notice-local')).not.toHaveTextContent(/phone/i);
-    });
-
-    it('shows the agreement line above the button with both links', () => {
-      const { getByTestId, getByRole } = render(<OnboardingScreen />);
+    it('shows the agreement once, in view, with both links', async () => {
+      const { getByTestId, getAllByText, getByRole } = await renderWelcome();
       expect(getByTestId('hero-legal-line')).toHaveTextContent(
         'By continuing, you agree to the Terms of Use and acknowledge the Privacy Policy.',
       );
+      expect(getAllByText('Terms of Use')).toHaveLength(1);
       expect(getByRole('link', { name: 'Read the terms of use' })).toBeTruthy();
       expect(getByRole('link', { name: 'Read the privacy policy' })).toBeTruthy();
     });
 
-    it('draws the two links at the size of the sentence around them', () => {
-      const { getByTestId, getByText } = render(<OnboardingScreen />);
-      for (const id of ['hero-terms-link', 'hero-privacy-link']) {
-        const link = getByTestId(id);
-        expect(link.props.className ?? '').not.toMatch(/\btext-(xs|sm)\b/);
-        const fontSize = StyleSheet.flatten(link.props.style)?.fontSize;
-        expect(fontSize === undefined || fontSize >= 16).toBe(true);
-      }
-      expect(getByText('Terms of Use')).toBe(getByTestId('hero-terms-link'));
-      expect(getByText('Privacy Policy')).toBe(getByTestId('hero-privacy-link'));
-    });
-
-    it('opens the Terms and the Privacy Policy without starting onboarding', () => {
-      const { getByTestId, queryByTestId } = render(<OnboardingScreen />);
+    it('opens the Terms and the Privacy Policy without starting onboarding', async () => {
+      const { getByTestId, queryByTestId } = await renderWelcome();
       fireEvent.press(getByTestId('hero-terms-link'));
       expect(mockOpenInAppBrowser).toHaveBeenLastCalledWith(webContentPageUrl(TERMS_OF_USE_PATH));
       fireEvent.press(getByTestId('hero-privacy-link'));
       expect(mockOpenInAppBrowser).toHaveBeenLastCalledWith(webContentPageUrl(PRIVACY_POLICY_PATH));
       expect(mockOpenInAppBrowser).toHaveBeenCalledTimes(2);
+      expect(mockRecordDisclosureAcceptance).not.toHaveBeenCalled();
       expect(queryByTestId('onboarding-device-tier-screen')).toBeNull();
     });
 
-    it('asks for the acknowledgement on the welcome button itself', () => {
-      const { getByTestId } = render(<OnboardingScreen />);
-      expect(getByTestId('hero-start-chatting-btn')).toHaveTextContent('I understand, continue');
+    it('holds the page to one centred card that never exceeds an iPhone window', async () => {
+      const { getByTestId } = await renderWelcome();
+      expect(sitsInColumn(getByTestId('hero-tagline'), 'form')).toBe(true);
     });
 
-    it('shows Continue when the recommended model is already installed', async () => {
-      mockIsDisclosureSatisfied.mockReturnValue(true);
-      mockGetInstalledModel.mockResolvedValue({
-        id: DEFAULT_LOCAL_MODEL_ID,
-        display_name: mockDefaultLocalModel.displayName,
-        runtime: 'local',
-        format: 'pte',
-        size_bytes: 1_073_741_824,
-        sha256: null,
-        local_path: null,
-        installed_at: Date.now(),
-        last_used_at: null,
-        capabilities: null,
-      });
-
-      const { getByTestId, getByText } = render(<OnboardingScreen />);
-      await act(async () => {
-        fireEvent.press(getByTestId('hero-start-chatting-btn'));
-        await Promise.resolve();
-      });
-      await reachDeviceTier(getByTestId);
-
-      await waitFor(() => expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy());
-      await waitFor(() => expect(getByText('Continue')).toBeTruthy());
-    });
-
-    it.each([
-      ['an iPhone', { width: 393, height: 852 }, false],
-      ['an iPad', { width: 1032, height: 1376 }, true],
-    ])('centres the local model step vertically only on %s', async (_name, screen, centred) => {
-      const realGet = Dimensions.get.bind(Dimensions);
-      const screenSpy = jest
-        .spyOn(Dimensions, 'get')
-        .mockImplementation((dim) =>
-          dim === 'screen' ? { ...screen, scale: 2, fontScale: 1 } : realGet(dim),
-        );
-      try {
-        mockIsDisclosureSatisfied.mockReturnValue(true);
-        const { getByTestId } = render(<OnboardingScreen />);
-        await act(async () => {
-          fireEvent.press(getByTestId('hero-start-chatting-btn'));
-          await Promise.resolve();
-        });
-        await reachDeviceTier(getByTestId);
-
-        const content = StyleSheet.flatten(
-          getByTestId('onboarding-device-tier-screen').props.contentContainerStyle,
-        );
-        expect(content.paddingTop).toBe(56);
-        if (centred) {
-          expect(content).toMatchObject({ flexGrow: 1, justifyContent: 'center' });
-        } else {
-          expect(content.justifyContent).toBeUndefined();
-          expect(content.flexGrow).toBeUndefined();
-        }
-      } finally {
-        screenSpy.mockRestore();
-      }
-    });
-
-    it('does NOT show device-tier screen on initial render', () => {
-      const { queryByTestId } = render(<OnboardingScreen />);
-      expect(queryByTestId('onboarding-device-tier-screen')).toBeNull();
-    });
-
-    it('does NOT show download screen on initial render', () => {
-      const { queryByTestId } = render(<OnboardingScreen />);
-      expect(queryByTestId('onboarding-download-screen')).toBeNull();
+    it('keeps the end of the page clear of the home bar', async () => {
+      const { UNSAFE_getAllByType } = await renderWelcome();
+      const { ScrollView } = require('react-native');
+      const content = StyleSheet.flatten(
+        UNSAFE_getAllByType(ScrollView)[0].props.contentContainerStyle,
+      );
+      expect(content.paddingBottom).toBeGreaterThan(34);
     });
   });
 
-  describe('First-use acknowledgement', () => {
-    async function acknowledge(getByTestId: (id: string) => unknown) {
-      await act(async () => {
-        fireEvent.press(getByTestId('hero-start-chatting-btn') as never);
-        await Promise.resolve();
-      });
-    }
-
-    it('records the acknowledgement and goes straight to local setup, with no second sheet or name step', async () => {
-      const { getByTestId, queryByTestId } = render(<OnboardingScreen />);
-      await acknowledge(getByTestId);
-      await reachDeviceTier(getByTestId);
-      expect(queryByTestId('disclosure-sheet')).toBeNull();
+  describe('Going on is the agreement', () => {
+    it.each([
+      ['on this device', 'hero-start-chatting-btn'],
+      ['with AGI Cloud', 'hero-cloud-btn'],
+    ])('records it before anything else when going on %s', async (_way, button) => {
+      mockGetInstalledModel.mockResolvedValue({ id: DEFAULT_LOCAL_MODEL_ID });
+      let finish: () => void = () => undefined;
+      mockRecordDisclosureAcceptance.mockImplementationOnce(
+        () => new Promise<void>((resolve) => (finish = resolve)),
+      );
+      const { getByTestId } = await renderWelcome();
+      await press(getByTestId(button));
       expect(mockRecordDisclosureAcceptance).toHaveBeenCalledTimes(1);
-    });
+      expect(mockStorageSet).not.toHaveBeenCalledWith('onboarding-done', expect.anything());
+      expect(mockReplace).not.toHaveBeenCalled();
 
-    it('records every China-headquartered provider as off and no Cloud acceptance', async () => {
-      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-      const { getByTestId } = render(<OnboardingScreen />);
-      await acknowledge(getByTestId);
+      await act(async () => finish());
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1));
       expect(mockRecordDisclosureAcceptance).toHaveBeenCalledWith(
         expect.objectContaining({ chineseHqProvidersAccepted: [], managedCloudAccepted: false }),
       );
+    });
+
+    it('asks nothing about Cloud providers yet', async () => {
+      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+      const { getByTestId } = await renderWelcome();
+      await press(getByTestId('hero-cloud-btn'));
       expect(alertSpy).not.toHaveBeenCalled();
       expect(mockStorageSet).not.toHaveBeenCalledWith(
         CLOUD_PROVIDER_CONSENT_KEY,
@@ -438,99 +344,32 @@ describe('Onboarding', () => {
       alertSpy.mockRestore();
     });
 
-    it('does not record the acknowledgement again once it is on file', async () => {
+    it('does not record it again once it is on file', async () => {
       mockIsDisclosureSatisfied.mockReturnValue(true);
-      const { getByTestId } = render(<OnboardingScreen />);
-      await acknowledge(getByTestId);
-      await reachDeviceTier(getByTestId);
+      const { getByTestId } = await renderWelcome();
+      await press(getByTestId('hero-start-chatting-btn'));
+      expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy();
       expect(mockRecordDisclosureAcceptance).not.toHaveBeenCalled();
+    });
+
+    it('ignores a second press while the first is still being recorded', async () => {
+      let finish: () => void = () => undefined;
+      mockRecordDisclosureAcceptance.mockImplementationOnce(
+        () => new Promise<void>((resolve) => (finish = resolve)),
+      );
+      const { getByTestId } = await renderWelcome();
+      await press(getByTestId('hero-cloud-btn'));
+      await press(getByTestId('hero-cloud-btn'));
+      await act(async () => finish());
+      expect(mockRecordDisclosureAcceptance).toHaveBeenCalledTimes(1);
+      expect(mockReplace).toHaveBeenCalledTimes(1);
     });
   });
 
-  describe('Device-tier screen', () => {
-    async function renderAtDeviceTier() {
-      mockIsDisclosureSatisfied.mockReturnValue(true);
-      const utils = render(<OnboardingScreen />);
-      await act(async () => {
-        fireEvent.press(utils.getByTestId('hero-start-chatting-btn'));
-        await Promise.resolve();
-      });
-      await reachDeviceTier(utils.getByTestId);
-      expect(utils.getByTestId('onboarding-device-tier-screen')).toBeTruthy();
-      return utils;
-    }
-
-    it('shows device-tier screen testID', async () => {
-      const { getByTestId } = await renderAtDeviceTier();
-      expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy();
-    });
-
-    it('shows device-tier headline testID', async () => {
-      const { getByTestId } = await renderAtDeviceTier();
-      expect(getByTestId('device-tier-headline')).toBeTruthy();
-    });
-
-    it('shows download button', async () => {
-      const { getByTestId } = await renderAtDeviceTier();
-      expect(getByTestId('device-tier-download-btn')).toBeTruthy();
-    });
-
-    it('offers model browsing and a skip path when the recommended download cannot run', async () => {
-      const defaultModel = getDefaultModel();
-      const unsupportedModel = {
-        ...defaultModel,
-        executorchPreset: {
-          modelName: 'test-preset',
-          modelSource: 'https://models.example.invalid/model.pte',
-          tokenizerSource: 'https://models.example.invalid/tokenizer.json',
-          tokenizerConfigSource: 'https://models.example.invalid/tokenizer_config.json',
-        },
-      };
-      jest
-        .mocked(getDefaultModel)
-        .mockReturnValueOnce(unsupportedModel)
-        .mockReturnValueOnce(unsupportedModel);
-      mockDetectCapabilities.mockResolvedValueOnce({
-        totalRAMMB: 3000,
-        tier1Available: false,
-        tier1Runtime: null,
-        tier2Available: false,
-      });
-
-      const { getAllByRole, getByRole, getByTestId, getByText, queryByTestId } =
-        await renderAtDeviceTier();
-      expect(getByText(`${defaultModel.displayName} is unavailable on this device.`)).toBeTruthy();
-      expect(queryByTestId('device-tier-download-btn')).toBeNull();
-      expect(queryByTestId('device-tier-cellular-toggle')).toBeNull();
-      expect(getByRole('button', { name: 'Browse local models' })).toBeTruthy();
-      const cloud = getByTestId('device-tier-cloud-btn');
-      expect(StyleSheet.flatten(cloud.props.style).borderRadius).toBe(9999);
-      expect(
-        getAllByRole('button').findIndex(
-          (button) => button.props.testID === 'device-tier-cloud-btn',
-        ),
-      ).toBe(0);
-      fireEvent.press(getByRole('button', { name: 'Continue without a local model' }));
-      expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(app)' });
-    });
-
-    it('shows model size without claiming a fixed download time', async () => {
-      const { getByText, queryByText } = await renderAtDeviceTier();
-      expect(getByText('1 GB download · Wi-Fi recommended')).toBeTruthy();
-      expect(getByText('Download time depends on your connection.')).toBeTruthy();
-      expect(queryByText(/Estimated download/)).toBeNull();
-    });
-
-    it('shows pick-a-different-model button', async () => {
-      const { getByTestId } = await renderAtDeviceTier();
-      expect(getByTestId('device-tier-pick-model-btn')).toBeTruthy();
-    });
-
-    it('carries an explicit Cloud intent into sign-in without persisting a mode', async () => {
-      const { getByTestId } = await renderAtDeviceTier();
-
-      fireEvent.press(getByTestId('device-tier-cloud-btn'));
-
+  describe('Continue with AGI Cloud', () => {
+    it('goes straight to sign-in with the Cloud intent and without persisting a mode', async () => {
+      const { getByTestId } = await renderWelcome();
+      await press(getByTestId('hero-cloud-btn'));
       expect(mockStorageSet).toHaveBeenCalledWith('onboarding-done', 'true');
       expect(mockStorageSet).not.toHaveBeenCalledWith('onboarding-mode', expect.anything());
       expect(mockStorageDelete).toHaveBeenCalledWith('onboarding-mode');
@@ -539,34 +378,166 @@ describe('Onboarding', () => {
         params: { [POST_AUTH_INTENT_PARAM]: CLOUD_CHAT_POST_AUTH_INTENT },
       });
     });
+  });
 
-    it('uses the selected picker model for the download card', async () => {
-      const { getByTestId, getByText } = await renderAtDeviceTier();
+  describe('Chat on this device', () => {
+    it.each([
+      ['a model on the device', { id: 'ready' }, null],
+      ['the download put off', null, 'device-tier-skip-btn'],
+    ])('leaves Cloud Mode that a sign-in link had opened, with %s', async (_case, ready, then) => {
+      useChatAppModeStore.setState({ appMode: 'cloud' });
+      stagePostAuthDestination('cloud-tasks');
+      mockGetInstalledModel.mockResolvedValue(ready ? { id: DEFAULT_LOCAL_MODEL_ID } : null);
+      const { getByTestId } = await renderWelcome();
+      await press(getByTestId('hero-start-chatting-btn'));
+      if (then) await press(getByTestId(then));
 
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(app)' }));
+      expect(useChatAppModeStore.getState().appMode).toBe('local');
+      expect(consumePostAuthDestination()).toBeNull();
+    });
+
+    it('opens the chat at once when a model is already on the device', async () => {
+      mockGetInstalledModel.mockResolvedValue({ id: DEFAULT_LOCAL_MODEL_ID });
+      const { getByTestId, queryByTestId } = await renderWelcome();
+      await press(getByTestId('hero-start-chatting-btn'));
+      expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(app)' });
+      expect(mockSetModel).toHaveBeenCalledWith(DEFAULT_LOCAL_MODEL_ID);
+      expect(queryByTestId('onboarding-device-tier-screen')).toBeNull();
+    });
+
+    it('says before the press, and opens the app, when the device can run no model', async () => {
+      const model = { ...getDefaultModel(), executorchPreset: { modelName: 'test-preset' } };
+      jest.mocked(getDefaultModel).mockReturnValue(model as never);
+      mockDetectCapabilities.mockResolvedValue({ ...DOWNLOAD_DEVICE, tier2Available: false });
+      try {
+        const { getByTestId } = await renderWelcome();
+        await waitFor(() =>
+          expect(getByTestId('hero-start-chatting-btn')).toHaveTextContent(
+            'Continue without an account',
+          ),
+        );
+        expect(getByTestId('hero-local-note')).toHaveTextContent(/no AI model runs on this device/);
+        await press(getByTestId('hero-start-chatting-btn'));
+        expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(app)' });
+      } finally {
+        jest.mocked(getDefaultModel).mockImplementation(() => mockMakeLocalModelFixtures()[0]);
+      }
+    });
+
+    it('goes on to the download page when the device never says what it can run', async () => {
+      mockDetectCapabilities.mockReturnValue(new Promise(() => {}));
+      const { getByTestId, queryByTestId } = await renderWelcome();
+      jest.useFakeTimers();
+      try {
+        await press(getByTestId('hero-start-chatting-btn'));
+        expect(getByTestId('hero-start-chatting-btn')).toBeBusy();
+        expect(queryByTestId('onboarding-device-tier-screen')).toBeNull();
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(3000);
+        });
+        expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('goes on to the download page when the device check fails', async () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      mockDetectCapabilities.mockRejectedValue(new Error('no native module'));
+      const { getByTestId } = await renderWelcome();
+      await press(getByTestId('hero-start-chatting-btn'));
+      expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy();
+      warn.mockRestore();
+    });
+  });
+
+  describe('The model page', () => {
+    async function renderAtModel() {
+      mockIsDisclosureSatisfied.mockReturnValue(true);
+      const utils = await renderWelcome();
+      await press(utils.getByTestId('hero-start-chatting-btn'));
+      expect(utils.getByTestId('onboarding-device-tier-screen')).toBeTruthy();
+      return utils;
+    }
+
+    it('names one model and its size, without a promised download time', async () => {
+      const { getByTestId, getByText, queryByText } = await renderAtModel();
+      expect(getByTestId('device-tier-headline')).toHaveTextContent('Download a model');
+      expect(getByText(mockDefaultLocalModel.displayName)).toBeTruthy();
+      expect(getByText('1 GB, Wi-Fi recommended')).toBeTruthy();
+      expect(queryByText(/minute|estimated/i)).toBeNull();
+      expect(getByTestId('device-tier-download-btn')).toHaveTextContent(
+        `Download ${mockDefaultLocalModel.displayName}`,
+      );
+    });
+
+    it('keeps cellular downloads off until they are turned on', async () => {
+      const { getByRole } = await renderAtModel();
+      const toggle = () => getByRole('switch', { name: 'Download over cellular too' });
+      expect(toggle()).not.toBeChecked();
+      await press(toggle());
+      expect(toggle()).toBeChecked();
+    });
+
+    it('uses the model chosen in the picker', async () => {
+      const { getByTestId, getByText } = await renderAtModel();
       await act(async () => {
         fireEvent.press(getByTestId('device-tier-pick-model-btn'));
         mockModelPickerProps?.onSelect?.(LITE_LOCAL_MODEL_ID);
         await Promise.resolve();
       });
-
-      expect(getByText('AGI Lite')).toBeTruthy();
-      expect(getByText('Download AGI Lite')).toBeTruthy();
+      expect(getByText(mockLiteLocalModel.displayName)).toBeTruthy();
+      expect(getByText(`Download ${mockLiteLocalModel.displayName}`)).toBeTruthy();
     });
-  });
 
-  describe('testID coverage (Detox acceptance gates)', () => {
-    const heroIds = [
-      'onboarding-root',
-      'onboarding-hero-screen',
-      'hero-brand-mark',
-      'hero-tagline',
-      'hero-start-chatting-btn',
-      'hero-footer',
-    ];
+    it('offers to start at once when the chosen model is already on the device', async () => {
+      mockGetInstalledModel.mockImplementation(async (id: string) =>
+        id === LITE_LOCAL_MODEL_ID ? { id } : null,
+      );
+      const { getByTestId, queryByTestId } = await renderAtModel();
+      await act(async () => {
+        mockModelPickerProps?.onSelect?.(LITE_LOCAL_MODEL_ID);
+        await Promise.resolve();
+      });
+      await waitFor(() =>
+        expect(getByTestId('device-tier-download-btn')).toHaveTextContent('Start chatting'),
+      );
+      expect(getByTestId('device-tier-headline')).toHaveTextContent('Your model is ready');
+      expect(queryByTestId('device-tier-cellular-toggle')).toBeNull();
+      await press(getByTestId('device-tier-download-btn'));
+      expect(mockSetModel).toHaveBeenCalledWith(LITE_LOCAL_MODEL_ID);
+      expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(app)' });
+    });
 
-    it.each(heroIds)('testID "%s" exists on hero screen', (id) => {
-      const { getByTestId } = render(<OnboardingScreen />);
-      expect(getByTestId(id)).toBeTruthy();
+    it('can be skipped', async () => {
+      const { getByTestId } = await renderAtModel();
+      await press(getByTestId('device-tier-skip-btn'));
+      expect(mockStorageSet).toHaveBeenCalledWith('onboarding-done', 'true');
+      expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(app)' });
+    });
+
+    it('goes back to the two ways with the page button and the system Back', async () => {
+      let systemBack: (() => boolean | null | undefined) | undefined;
+      const listen = jest
+        .spyOn(BackHandler, 'addEventListener')
+        .mockImplementation((_event, handler) => {
+          systemBack = handler as typeof systemBack;
+          return { remove: jest.fn() } as never;
+        });
+      try {
+        const { getByTestId } = await renderAtModel();
+        await press(getByTestId('onboarding-back-btn'));
+        expect(getByTestId('onboarding-hero-screen')).toBeTruthy();
+        await press(getByTestId('hero-start-chatting-btn'));
+        expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy();
+        await act(async () => {
+          expect(systemBack?.()).toBe(true);
+        });
+        expect(getByTestId('onboarding-hero-screen')).toBeTruthy();
+      } finally {
+        listen.mockRestore();
+      }
     });
   });
 });

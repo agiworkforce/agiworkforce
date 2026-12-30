@@ -4,11 +4,11 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-28
+Last updated: 2026-12-30
 
 Written by `node scripts/qa/write-index.mjs` from `scripts/qa/modules.json` and the code. Change those, not this file. How to run a file is in [README.md](README.md), how to write one in [TEMPLATE.md](TEMPLATE.md).
 
-167 files cover 3141 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
+167 files cover 3145 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
 
 ## Smoke path, 20 minutes
 
@@ -87,7 +87,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [projects/project-sharing.md](projects/project-sharing.md) | Share a project, members and rights | second | `team`, `team-member` | needs sign-in | 3 | 17 | `apps/web/features/projects/components`, `apps/web/shared/components/people` | 1 flows, 0 confirmed |
 | [code/local-code-in-desktop-panes.md](code/local-code-in-desktop-panes.md) | AGI Code in Desktop, web screens: files, terminal, browser, simulator, review | second | `lane-desktop` | Mac | 13 | 100 | `apps/web/features/code/components`, `packages/ui/unified-chat/src/lib` | 6 flows, 0 confirmed |
 
-## Writer 3: 18 files, 212 parts, 1050 labels
+## Writer 3: 18 files, 213 parts, 1052 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -96,10 +96,10 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [settings/general-appearance-keyboard.md](settings/general-appearance-keyboard.md) | General, Appearance, Keyboard, language | first | `free` | needs sign-in | 8 | 60 | `apps/web/features/settings/components`, `apps/web/features/settings/lib` and 1 more | 5 flows, 0 confirmed |
 | [settings/personalization-and-memory.md](settings/personalization-and-memory.md) | Personalization, instructions, memory | first | `free`, `premium` | needs sign-in | 10 | 72 | `apps/web/features/settings/components`, `apps/web/features/settings/sections` and 4 more | 4 flows, 0 confirmed |
 | [settings/account-and-deletion.md](settings/account-and-deletion.md) | Account, email change, API keys, export, delete the account | first | `free`, `new`, `premium` | needs sign-in | 12 | 63 | `apps/web/features/settings/components`, `apps/web/app/settings/account` and 4 more | 5 flows, 0 confirmed |
-| [settings/security-and-second-factor.md](settings/security-and-second-factor.md) | Password, second factor, passkeys, sessions, advanced security | first | `free`, `new` | needs sign-in | 14 | 70 | `apps/web/features/account-security/components`, `apps/web/features/settings/components/Settings` and 5 more | 3 flows, 0 confirmed |
+| [settings/security-and-second-factor.md](settings/security-and-second-factor.md) | Password, second factor, passkeys, sessions, advanced security | first | `free`, `new` | needs sign-in | 15 | 73 | `apps/web/features/account-security/components`, `apps/web/features/settings/components/Settings` and 5 more | 3 flows, 0 confirmed |
 | [settings/privacy-safety-and-chat-data.md](settings/privacy-safety-and-chat-data.md) | Privacy, safety, archived, deleted and shared chats | first | `free`, `new`, `premium` | needs sign-in | 16 | 35 | `apps/web/features/settings/sections`, `apps/web/features/settings/lib` and 2 more | 4 flows, 0 confirmed |
 | [settings/usage.md](settings/usage.md) | Usage: windows, credits, limits, history | first | `premium`, `window-nearly-full` | needs sign-in | 2 | 26 | `apps/web/features/settings/sections`, `apps/web/features/settings/lib` | 6 flows, 0 confirmed |
-| [billing/plans-and-upgrade.md](billing/plans-and-upgrade.md) | Pricing, upgrade, order, codes, waitlist | first | `free`, `stripe-premium` | needs sign-in | 15 | 62 | `apps/web/app/billing`, `apps/web/features/billing/components` and 5 more | 5 flows, 0 confirmed |
+| [billing/plans-and-upgrade.md](billing/plans-and-upgrade.md) | Pricing, upgrade, order, codes, waitlist | first | `free`, `stripe-premium` | needs sign-in | 15 | 61 | `apps/web/app/billing`, `apps/web/features/billing/components` and 5 more | 5 flows, 0 confirmed |
 | [billing/billing-invoices-and-top-ups.md](billing/billing-invoices-and-top-ups.md) | Billing, invoices, top-ups, auto-reload, credits, referrals | first | `stripe-premium`, `lane-credits` | needs sign-in | 12 | 31 | `apps/web/features/billing/components`, `apps/web/app/billing/invoices` and 4 more | 4 flows, 0 confirmed |
 | [billing/auto-reload-and-free-credits.md](billing/auto-reload-and-free-credits.md) | Auto-reload, credit expiry, credits without a plan | first | `free`, `lane-credits` | needs sign-in | 1 | 8 | `apps/web/features/billing/components` | 3 flows, 0 confirmed |
 | [billing/cancel-refunds-and-disputes.md](billing/cancel-refunds-and-disputes.md) | Cancel, resume, switch down, failed renewals, refunds and disputes | first | `lane-credits`, `stripe-premium` | needs sign-in | 7 | 27 | `apps/web/app/refund-policy`, `apps/web/app/trial/cancel` and 2 more | 7 flows, 0 confirmed |
@@ -110,13 +110,13 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [billing/team-dialog-and-waitlist.md](billing/team-dialog-and-waitlist.md) | Team upgrade dialog, upgrade waitlist, access codes | second | `free`, `stripe-premium` | needs sign-in | 2 | 15 | `apps/web/features/billing/components` | 2 flows, 0 confirmed |
 | [plugins/plugins-and-skills.md](plugins/plugins-and-skills.md) | Plugins and skills: browse, install, make, upload, marketplaces | second | `premium` | needs sign-in | 28 | 110 | `packages/ui/ui/src/directory`, `apps/web/features/directory/components` and 7 more | 5 flows, 0 confirmed |
 
-## Writer 4: 18 files, 323 parts, 905 labels
+## Writer 4: 18 files, 323 parts, 918 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [public/every-page.md](public/every-page.md) | Every page of the sitemap, in one run | first | `none` | here | 1 | 0 | `apps/web/app/sitemap-page` | 1 flows, 0 confirmed |
 | [public/header-footer-and-consent.md](public/header-footer-and-consent.md) | Header, menus, footer, theme, cookie choices, skip links | first | `none` | here | 54 | 44 | `apps/web`, `apps/web/features/site/components` and 5 more | 5 flows, 0 confirmed |
-| [public/home-and-apps.md](public/home-and-apps.md) | Home and the app pages | first | `none` | here | 30 | 63 | `apps/web/features/site/home`, `apps/web/features/site/apps/chrome` and 17 more | 5 flows, 0 confirmed |
+| [public/home-and-apps.md](public/home-and-apps.md) | Home and the app pages | first | `none` | here | 30 | 65 | `apps/web/features/site/home`, `apps/web/features/site/apps/chrome` and 17 more | 5 flows, 0 confirmed |
 | [public/download-and-status.md](public/download-and-status.md) | Download, status, release notes, offline and maintenance | first | `none` | here | 49 | 87 | `apps/web/app/api/cron/evaluate-slo-burn`, `apps/web/app/download` and 29 more | 4 flows, 0 confirmed |
 | [library/sites.md](library/sites.md) | Sites: publish, visits, access, domain, unpublish | second | `premium` | needs sign-in | 10 | 32 | `apps/web/features/sites/components`, `apps/web/app/chat/sites/[token]` and 1 more | 2 flows, 0 confirmed |
 | [public/contact-band-and-enterprise.md](public/contact-band-and-enterprise.md) | Contact band above the footer and the Enterprise dialog | second | `none` | here | 5 | 15 | `apps/web/features/marketing/components`, `apps/web/features/site/components` | 2 flows, 0 confirmed |
@@ -130,10 +130,10 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [public/feature-examples.md](public/feature-examples.md) | Working examples on the feature and use case pages | last | `none` | here | 17 | 5 | `apps/web/features/site/features`, `apps/web/features/site/use-cases` | 4 flows, 0 confirmed |
 | [public/company-and-organisations.md](public/company-and-organisations.md) | About, founder, press, careers, partners, teams, enterprise, contact | last | `none` | here | 21 | 96 | `apps/web/features/site/company`, `apps/web/app/partners` and 8 more | 3 flows, 0 confirmed |
 | [public/organisation-examples.md](public/organisation-examples.md) | Working examples on the organisation, security and trust pages | last | `none` | here | 15 | 40 | `apps/web/features/site/organisations` | 3 flows, 0 confirmed |
-| [public/trust-and-security.md](public/trust-and-security.md) | Trust, security, status of claims, accessibility, subprocessors, SLA | last | `none` | here | 7 | 104 | `apps/web/app/accessibility`, `apps/web/app/agent-permissions` and 5 more | 2 flows, 0 confirmed |
-| [public/legal.md](public/legal.md) | Terms, privacy, policies, archive, open source | last | `none` | here | 14 | 103 | `apps/web/app/legal/open-source`, `apps/web/app/acceptable-use` and 11 more | 2 flows, 0 confirmed |
+| [public/trust-and-security.md](public/trust-and-security.md) | Trust, security, status of claims, accessibility, subprocessors, SLA | last | `none` | here | 7 | 112 | `apps/web/app/accessibility`, `apps/web/app/agent-permissions` and 5 more | 2 flows, 0 confirmed |
+| [public/legal.md](public/legal.md) | Terms, privacy, policies, archive, open source | last | `none` | here | 14 | 106 | `apps/web/app/legal/open-source`, `apps/web/app/acceptable-use` and 11 more | 2 flows, 0 confirmed |
 
-## Writer 5: 19 files, 321 parts, 1049 labels
+## Writer 5: 19 files, 322 parts, 1049 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -144,7 +144,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [support/messenger.md](support/messenger.md) | Support messenger: ask, answer, a person, a refund, rating | first | `none`, `free` | here | 14 | 66 | `apps/web/features/support/components` | 2 flows, 0 confirmed |
 | [admin/console-improvement.md](admin/console-improvement.md) | Console: product improvement, approvals, AI employees | first | `staff` | needs sign-in | 16 | 65 | `apps/web/features/improvement/components`, `apps/web/features/admin/components` and 1 more | 3 flows, 0 confirmed |
 | [workspace/console-people-and-policy.md](workspace/console-people-and-policy.md) | Workspace console: people, roles, policy, sharing, identity, audit | first | `team` | needs sign-in | 21 | 116 | `apps/web/features/workspace-console/components`, `apps/web/features/settings/sections` and 9 more | 5 flows, 0 confirmed |
-| [messages/notifications.md](messages/notifications.md) | Notification bell, browser notifications, pushes | first | `premium` | needs sign-in | 42 | 26 | `apps/web/lib/services`, `apps/web/features/notifications/components` and 8 more | 4 flows, 0 confirmed |
+| [messages/notifications.md](messages/notifications.md) | Notification bell, browser notifications, pushes | first | `premium` | needs sign-in | 43 | 26 | `apps/web/lib/services`, `apps/web/features/notifications/components` and 8 more | 4 flows, 0 confirmed |
 | [code/web-code-changes-and-share.md](code/web-code-changes-and-share.md) | AGI Code on the web: changes, pull request, terminal, share, scan | second | `premium` | needs sign-in | 13 | 62 | `apps/web/features/code/components`, `apps/web/app/code/[sessionId]/security` and 4 more | 3 flows, 0 confirmed |
 | [account/recovery-and-suspension.md](account/recovery-and-suspension.md) | Recover an account, change a password, suspended and refused accounts | second | `none`, `free` | here | 7 | 18 | `apps/web/features/auth`, `apps/web/app/auth/error` and 3 more | 3 flows, 0 confirmed |
 | [support/desk.md](support/desk.md) | Support desk for staff: inbox, case, replies, refunds, review | second | `staff` | needs sign-in | 18 | 63 | `apps/web/features/support-desk/components`, `apps/web/app/admin/support` and 2 more | 5 flows, 0 confirmed |
@@ -192,15 +192,15 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [cli/commands-projects-artifacts-and-images.md](cli/commands-projects-artifacts-and-images.md) | CLI: projects, artifacts and pictures | second | `lane-cli` | Mac | 19 | 31 | `apps/cli/src` | 3 flows, 0 confirmed |
 | [cli/commands-schedules-marketplaces-and-code.md](cli/commands-schedules-marketplaces-and-code.md) | CLI: schedules, marketplaces and cloud Code | second | `lane-cli` | Mac | 37 | 27 | `apps/cli/src` | 4 flows, 0 confirmed |
 
-## Writer 7: 11 files, 226 parts, 1012 labels
+## Writer 7: 11 files, 228 parts, 1009 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [mobile/first-run-sign-in-and-age.md](mobile/first-run-sign-in-and-age.md) | First run, age, sign in, sign up, reset, app lock | first | `none`, `lane-mobile` | simulator | 27 | 90 | `apps/mobile/src/features/auth/components`, `apps/mobile/app/(auth)` and 8 more | 5 flows, 0 confirmed |
+| [mobile/first-run-sign-in-and-age.md](mobile/first-run-sign-in-and-age.md) | First run, age, sign in, sign up, reset, app lock | first | `none`, `lane-mobile` | simulator | 29 | 88 | `apps/mobile/src/features/auth/components`, `apps/mobile/app/(auth)` and 8 more | 5 flows, 0 confirmed |
 | [mobile/chat-composer.md](mobile/chat-composer.md) | Phone chat: composer, attach, modes, model, effort | first | `lane-mobile`, `free` | simulator | 29 | 136 | `apps/mobile/src/features/chat/components`, `apps/mobile/src/features/model-picker/components` and 4 more | 5 flows, 0 confirmed |
 | [mobile/council.md](mobile/council.md) | Phone: ask a council, follow it, read its report | first | `lane-mobile`, `free` | simulator | 7 | 16 | `apps/mobile/src/features/council/components` | 3 flows, 0 confirmed |
 | [mobile/chat-messages.md](mobile/chat-messages.md) | Phone chat: messages, actions, edit, retry, share, export | first | `lane-mobile` | simulator | 24 | 144 | `apps/mobile/src/features/chat/components`, `apps/mobile/app/(app)/chat` and 3 more | 5 flows, 0 confirmed |
-| [mobile/drawer-lists-and-search.md](mobile/drawer-lists-and-search.md) | Phone: drawer, tabs, chats list, search, library, notifications | first | `lane-mobile` | simulator | 19 | 101 | `apps/mobile/src/shared/components`, `apps/mobile/src/features/library` and 10 more | 5 flows, 0 confirmed |
+| [mobile/drawer-lists-and-search.md](mobile/drawer-lists-and-search.md) | Phone: drawer, tabs, chats list, search, library, notifications | first | `lane-mobile` | simulator | 19 | 100 | `apps/mobile/src/shared/components`, `apps/mobile/src/features/library` and 10 more | 5 flows, 0 confirmed |
 | [mobile/projects.md](mobile/projects.md) | Phone: projects, sources, instructions, notebook, sharing | first | `lane-mobile` | simulator | 25 | 96 | `apps/mobile/src/features/projects/components`, `apps/mobile/app/(app)/(tabs)` and 5 more | 4 flows, 0 confirmed |
 | [mobile/limits-and-plans.md](mobile/limits-and-plans.md) | Phone: limits, paywall, plans, billing | first | `free`, `lane-mobile` | simulator | 11 | 49 | `apps/mobile/src/features/chat/components`, `apps/mobile/app/(app)/settings` and 2 more | 4 flows, 0 confirmed |
 | [mobile/chat-answers-and-cards.md](mobile/chat-answers-and-cards.md) | Phone chat: tables, code, cards, maps, sources, tools | second | `lane-mobile` | simulator | 37 | 132 | `apps/mobile/src/features/chat/components`, `apps/mobile/src/features/chat/components/cards` | 3 flows, 0 confirmed |
@@ -208,7 +208,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [mobile/images-video-camera-and-scan.md](mobile/images-video-camera-and-scan.md) | Phone: images, video, camera, scan, translate | second | `lane-mobile` | simulator | 13 | 76 | `apps/mobile/src/features/chat/components`, `apps/mobile/app/(app)` and 2 more | 4 flows, 0 confirmed |
 | [mobile/voice.md](mobile/voice.md) | Phone: voice conversation, voices, languages | second | `lane-mobile` | simulator | 11 | 69 | `apps/mobile/src/features/voice/components`, `apps/mobile/app/(app)/settings` and 3 more | 3 flows, 0 confirmed |
 
-## Writer 8: 21 files, 236 parts, 1070 labels
+## Writer 8: 21 files, 236 parts, 1071 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -220,7 +220,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [mobile/settings-workspace.md](mobile/settings-workspace.md) | Phone settings: workspace, members, invitations | first | `lane-mobile` | simulator | 3 | 23 | `apps/mobile/src/features/team`, `apps/mobile/app/(app)/settings` | 2 flows, 0 confirmed |
 | [mobile/settings-privacy-and-data.md](mobile/settings-privacy-and-data.md) | Phone settings: privacy, data controls, archived chats | first | `lane-mobile` | simulator | 16 | 55 | `apps/mobile/src/features/settings/cloud-privacy`, `apps/mobile/app/(app)/settings` and 1 more | 3 flows, 0 confirmed |
 | [mobile/settings-storage-and-shared-links.md](mobile/settings-storage-and-shared-links.md) | Phone settings: shared links, storage, erase the phone | first | `lane-mobile` | simulator | 2 | 18 | `apps/mobile/app/(app)/settings` | 3 flows, 0 confirmed |
-| [mobile/tasks-research-and-reports.md](mobile/tasks-research-and-reports.md) | Phone: tasks, research runs, reports | second | `lane-mobile` | simulator | 17 | 84 | `apps/mobile/src/features/tasks/components`, `apps/mobile/src/features/chat/components/research` and 4 more | 4 flows, 0 confirmed |
+| [mobile/tasks-research-and-reports.md](mobile/tasks-research-and-reports.md) | Phone: tasks, research runs, reports | second | `lane-mobile` | simulator | 17 | 85 | `apps/mobile/src/features/tasks/components`, `apps/mobile/src/features/chat/components/research` and 4 more | 4 flows, 0 confirmed |
 | [mobile/study-mode.md](mobile/study-mode.md) | Phone: study mode | second | `lane-mobile` | simulator | 3 | 11 | `apps/mobile/src/features/study`, `apps/mobile/app/(app)` | 1 flows, 0 confirmed |
 | [mobile/schedule-triggers.md](mobile/schedule-triggers.md) | Phone: event triggers of a schedule | second | `lane-mobile` | simulator | 2 | 25 | `apps/mobile/app/(app)/schedules/triggers`, `apps/mobile/src/features/schedules` | 1 flows, 0 confirmed |
 | [mobile/agents-and-sites.md](mobile/agents-and-sites.md) | Phone: agents, sites | second | `lane-mobile` | simulator | 11 | 73 | `apps/mobile/src/features/sites`, `apps/mobile/app/(app)/agents` and 3 more | 4 flows, 0 confirmed |

@@ -35,6 +35,7 @@ import {
 } from '@/src/features/auth/store/adultEligibilityStore';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import { useTierStore } from '@/src/features/billing/store';
+import { usePlanLoadUntilKnown } from '@/src/features/model-picker/planLoad';
 import {
   clearLocalCloudAccountState,
   clearUnsentCloudWork,
@@ -141,7 +142,7 @@ import { ToastHost } from '@/src/shared/components/Toast';
 import { ActionMenuHost } from '@/src/shared/components/ActionMenuHost';
 import { AppleRevokeListener } from '@/src/features/auth/components/AppleRevokeListener';
 import { CloudSyncErrorNotice } from '@/src/features/edge-cases/components/CloudSyncErrorNotice';
-import { CapabilityProvider } from '@/src/lib/Capabilities';
+import { CapabilityProvider, refreshRemoteCapabilities } from '@/src/lib/Capabilities';
 import { refreshRolloutRings, useRolloutStore } from '@/src/features/rollout';
 import { registerAppTransactionForAccount } from '@/src/features/age-assurance/appTransaction';
 import { holdLaunchSplash, useLaunchSplashRelease } from '@/src/shared/hooks/useLaunchSplash';
@@ -853,6 +854,13 @@ export default function RootLayout() {
       clearInterval(outlasted);
     };
   }, [isMmkvReady, isClerkSignedIn, clerkUserId]);
+
+  // The plan, the switches and the staged rollouts come from one answer, so what failed with the
+  // plan is asked for again with it.
+  usePlanLoadUntilKnown(Boolean(isClerkSignedIn && clerkUserId && isCloud), () => {
+    void refreshRemoteCapabilities();
+    void refreshRolloutRings();
+  });
 
   useEffect(() => {
     const enteredCloud = isCloud && !previousIsCloudRef.current;

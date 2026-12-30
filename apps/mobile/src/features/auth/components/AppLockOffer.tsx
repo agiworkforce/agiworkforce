@@ -1,10 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Modal, View } from 'react-native';
-import { PressableBox } from '@/components/ui/PressableBox';
+import { Alert, StyleSheet } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
-import { Fingerprint } from 'lucide-react-native';
-import { usePathname } from 'expo-router';
-import { Text } from '@/components/ui/Text';
 import { useBiometricFlag } from '@/lib/biometricFlagStore';
 import { useAuthStore } from '@/src/features/auth/store';
 import { appLockWording } from '@/src/features/auth/services/appLockWording';
@@ -15,9 +11,7 @@ import {
 } from '@/src/features/auth/services/cloudAccountSession';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import { usePromptTurn } from '@/src/features/onboarding/promptCoordinator';
-import { useThemeColors } from '@/src/ui/theme';
-import { dialogPadding, typeScale } from '@/src/ui/theme/tokens';
-import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { EntryButton, EntryLinkButton, IntroSheet } from '@/src/ui/entry';
 
 function canOfferToAccount(account: CloudAccountEpoch | null): account is CloudAccountEpoch {
   return (
@@ -29,8 +23,6 @@ function canOfferToAccount(account: CloudAccountEpoch | null): account is CloudA
 }
 
 export function AppLockOffer() {
-  const colors = useThemeColors();
-  const pathname = usePathname();
   const signedIn = useAuthStore((state) => state.isClerkSignedIn);
   const clerkUserId = useAuthStore((state) => state.clerkUserId);
   const cloudUnlocked = useWaitlistStore((state) => state.cloudUnlocked);
@@ -41,15 +33,7 @@ export function AppLockOffer() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (
-      !signedIn ||
-      !clerkUserId ||
-      !cloudUnlocked ||
-      !hydrated ||
-      enabled ||
-      prompted ||
-      pathname === '/continuity'
-    ) {
+    if (!signedIn || !clerkUserId || !cloudUnlocked || !hydrated || enabled || prompted) {
       setOfferAccount(null);
       return;
     }
@@ -69,11 +53,11 @@ export function AppLockOffer() {
     return () => {
       cancelled = true;
     };
-  }, [signedIn, clerkUserId, cloudUnlocked, hydrated, enabled, prompted, pathname]);
+  }, [signedIn, clerkUserId, cloudUnlocked, hydrated, enabled, prompted]);
 
   const visible = usePromptTurn(
     'app-lock-offer',
-    canOfferToAccount(offerAccount) && pathname !== '/continuity' && !enabled && !prompted,
+    canOfferToAccount(offerAccount) && !enabled && !prompted,
   );
 
   const skip = async () => {
@@ -117,66 +101,33 @@ export function AppLockOffer() {
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={() => void skip()}>
-      <View
-        accessibilityViewIsModal
-        style={{
-          flex: 1,
-          justifyContent: 'center',
-          paddingHorizontal: 24,
-          backgroundColor: colors.scrim,
-        }}
-      >
-        <View
-          testID="app-lock-offer-card"
-          style={{
-            ...contentColumn('form'),
-            backgroundColor: colors.surfaceElevated,
-            borderRadius: 20,
-            padding: dialogPadding,
-            alignItems: 'center',
-            gap: 16,
-          }}
-        >
-          <Fingerprint size={36} color={colors.teal} />
-          <Text
-            style={{ color: colors.textPrimary, fontSize: typeScale.title3, fontWeight: '700' }}
-          >
-            Protect AGI with App Lock
-          </Text>
-          <Text style={{ color: colors.textSecondary, textAlign: 'center', lineHeight: 21 }}>
-            {appLockWording().offer}
-          </Text>
-          <PressableBox
-            accessibilityRole="button"
+    <IntroSheet
+      visible={visible}
+      onClose={() => void skip()}
+      testID="app-lock-offer"
+      closesOutside={false}
+      title="Protect AGI with App Lock"
+      body={appLockWording().offer}
+      footer={
+        <>
+          <EntryButton
+            label={busy ? 'Confirming…' : 'Turn on App Lock'}
             accessibilityLabel="Turn on App Lock"
             disabled={busy}
             onPress={() => void enable()}
-            style={{
-              minHeight: 48,
-              alignSelf: 'stretch',
-              justifyContent: 'center',
-              alignItems: 'center',
-              backgroundColor: colors.teal,
-              borderRadius: 12,
-              opacity: busy ? 0.6 : 1,
-            }}
-          >
-            <Text style={{ color: colors.surfaceBase, fontWeight: '700' }}>
-              {busy ? 'Confirming…' : 'Turn on App Lock'}
-            </Text>
-          </PressableBox>
-          <PressableBox
-            accessibilityRole="button"
-            accessibilityLabel="Skip App Lock"
+          />
+          <EntryLinkButton
+            label="Skip for now"
             disabled={busy}
             onPress={() => void skip()}
-            style={{ minHeight: 44, justifyContent: 'center' }}
-          >
-            <Text style={{ color: colors.textSecondary, fontWeight: '600' }}>Skip for now</Text>
-          </PressableBox>
-        </View>
-      </View>
-    </Modal>
+            style={styles.skip}
+          />
+        </>
+      }
+    />
   );
 }
+
+const styles = StyleSheet.create({
+  skip: { justifyContent: 'center' },
+});

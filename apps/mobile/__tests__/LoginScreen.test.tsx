@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React, { useEffect, useState } from 'react';
-import { Alert, Platform, StyleSheet, Text } from 'react-native';
+import { Alert, BackHandler, Platform, StyleSheet, Text } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 const mockReplace = jest.fn();
@@ -187,6 +187,7 @@ jest.mock('react-native-safe-area-context', () => {
   const { View } = require('react-native');
   return {
     SafeAreaView: ({ children }: { children: React.ReactNode }) => <View>{children}</View>,
+    useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
   };
 });
 
@@ -279,10 +280,8 @@ describe('LoginScreen', () => {
 
     expect(getByTestId('mobile-custom-sign-in')).toBeTruthy();
     expect(getByText('Log in or sign up')).toBeTruthy();
-    expect(getByText('AGI Cloud')).toBeTruthy();
-    expect(getByText('Terms')).toBeTruthy();
-    expect(getByText('Privacy')).toBeTruthy();
-    expect(getByText('Data use')).toBeTruthy();
+    expect(getByText('Terms of Use')).toBeTruthy();
+    expect(getByText('Privacy Policy')).toBeTruthy();
     fireEvent.press(getByTestId('mobile-sign-in-native-options'));
     fireEvent.press(getByTestId('cloud-auth-signUp'));
     expect(getByText('Already have an account?')).toBeTruthy();
@@ -351,6 +350,9 @@ describe('LoginScreen', () => {
     expect(mockSendEmailCode).toHaveBeenCalledTimes(1);
   });
 
+  const pressReturn = (field: ReturnType<ReturnType<typeof render>['getByTestId']>, text: string) =>
+    fireEvent(field, 'submitEditing', { nativeEvent: { text } });
+
   async function reachSignUpCode(screen: ReturnType<typeof render>) {
     mockSignInCreate.mockResolvedValueOnce({
       error: { code: 'form_identifier_not_found', message: 'Identifier not found' },
@@ -363,11 +365,11 @@ describe('LoginScreen', () => {
   it('verifies the code on a hardware-keyboard Return, as the Verify button does', async () => {
     const screen = render(<LoginScreen />);
     await reachSignUpCode(screen);
-    fireEvent(screen.getByTestId('mobile-sign-up-code'), 'submitEditing');
+    pressReturn(screen.getByTestId('mobile-sign-up-code'), '');
     expect(mockVerifyEmailCode).not.toHaveBeenCalled();
 
     fireEvent.changeText(screen.getByTestId('mobile-sign-up-code'), '12345');
-    fireEvent(screen.getByTestId('mobile-sign-up-code'), 'submitEditing');
+    pressReturn(screen.getByTestId('mobile-sign-up-code'), '12345');
     await waitFor(() => expect(mockVerifyEmailCode).toHaveBeenCalledWith({ code: '12345' }));
   });
 
@@ -462,6 +464,18 @@ describe('LoginScreen', () => {
       expect(mockSignInPassword).toHaveBeenCalledWith({ password: 'correct-horse' }),
     );
     await waitFor(() => expect(mockFinalizeSignIn).toHaveBeenCalledTimes(1));
+  });
+
+  it('signs in with what the field holds when Return overtakes the last letter', async () => {
+    const screen = render(<LoginScreen />);
+    const email = screen.getByTestId('mobile-sign-in-email');
+    fireEvent.changeText(email, 'person@example.co');
+    pressReturn(email, 'person@example.com');
+    await waitFor(() =>
+      expect(mockSignInCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ identifier: 'person@example.com' }),
+      ),
+    );
   });
 
   it('sends and verifies an email sign-in code', async () => {
@@ -636,10 +650,9 @@ describe('LoginScreen', () => {
     ]);
 
     await waitFor(() => expect(screen.getByText('AuthView:signIn')).toBeTruthy());
-    expect(StyleSheet.flatten(screen.getByTestId('cloud-native-auth-column').props.style)).toEqual({
-      flex: 1,
-      ...contentColumn('form'),
-    });
+    expect(
+      StyleSheet.flatten(screen.getByTestId('cloud-native-auth-column').props.style),
+    ).toMatchObject({ height: 560, ...contentColumn('form') });
     expect(FORM_COLUMN_MAX_WIDTH).toBeGreaterThanOrEqual(440);
   });
 
@@ -1274,6 +1287,95 @@ describe('LoginScreen', () => {
     expect(useModelStore.getState().selectedModel).toBe(DEFAULT_LOCAL_MODEL_ID);
   });
 
+  describe('the hardware back button', () => {
+    const listeners: (() => boolean | null | undefined)[] = [];
+    let add: jest.SpyInstance;
+
+    beforeEach(() => {
+      listeners.length = 0;
+      add = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener) => {
+        listeners.push(listener);
+        return { remove: () => void listeners.splice(listeners.indexOf(listener), 1) };
+      });
+    });
+    afterEach(() => add.mockRestore());
+
+    const pressBack = () => act(async () => void listeners.at(-1)?.());
+
+    it('leaves the first page for Local Mode, like its close button', async () => {
+      render(<LoginScreen />);
+      await pressBack();
+
+      expect(mockReplace).toHaveBeenCalledWith('/(app)');
+      expect(peekPostAuthIntent()).toBeNull();
+    });
+
+    it('returns from the other sign-in options to the form', async () => {
+      const screen = render(<LoginScreen />);
+      fireEvent.press(screen.getByTestId('mobile-sign-in-native-options'));
+      expect(screen.getByText('AuthView:signIn')).toBeTruthy();
+      await pressBack();
+
+      expect(screen.getByTestId('mobile-sign-in-email')).toBeTruthy();
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it('returns from the code to the email instead of leaving sign-in', async () => {
+      mockSignInCreate.mockImplementationOnce(async () => {
+        mockSignIn.status = 'needs_first_factor';
+        mockSignIn.supportedFirstFactors = [{ strategy: 'email_code' }];
+        return { error: null };
+      });
+      const screen = render(<LoginScreen />);
+      fireEvent.changeText(screen.getByTestId('mobile-sign-in-email'), 'person@example.com');
+      fireEvent.press(screen.getByTestId('mobile-sign-in-continue'));
+      await waitFor(() => expect(screen.getByTestId('mobile-sign-in-code')).toBeTruthy());
+      await pressBack();
+
+      await waitFor(() => expect(screen.getByTestId('mobile-sign-in-email')).toBeTruthy());
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it('leaves the questions after signing in for Local Mode, whatever page came before', async () => {
+      const screen = render(<LoginScreen />);
+      fireEvent.press(screen.getByTestId('mobile-sign-in-native-options'));
+      mockIsSignedIn = true;
+      mockUserId = 'fixture-checked-owner';
+      screen.rerender(<LoginScreen />);
+      await pressBack();
+
+      expect(mockReplace).toHaveBeenCalledWith('/(app)');
+      expect(useChatAppModeStore.getState().appMode).toBe('local');
+    });
+
+    it('offers the same step back on the page, for a phone without a back button', () => {
+      const screen = render(<LoginScreen />);
+      expect(screen.queryByTestId('cloud-native-auth-back')).toBeNull();
+      fireEvent.press(screen.getByTestId('mobile-sign-in-native-options'));
+      fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+
+      expect(screen.getByTestId('mobile-sign-in-email')).toBeTruthy();
+      expect(screen.queryByTestId('cloud-native-auth-back')).toBeNull();
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it('returns from the code of a new account to the email, then to signing in', async () => {
+      const screen = render(<LoginScreen />);
+      fireEvent.press(screen.getByTestId('mobile-sign-in-native-options'));
+      fireEvent.press(screen.getByTestId('cloud-auth-signUp'));
+      fireEvent.changeText(screen.getByTestId('mobile-sign-up-email'), 'person@example.com');
+      fireEvent.press(screen.getByTestId('mobile-sign-up-continue'));
+      await waitFor(() => expect(screen.getByTestId('mobile-sign-up-code')).toBeTruthy());
+      await pressBack();
+
+      await waitFor(() => expect(screen.getByTestId('mobile-sign-up-email')).toBeTruthy());
+      await pressBack();
+
+      expect(screen.getByTestId('mobile-sign-in-email')).toBeTruthy();
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+  });
+
   it('stages the validated route intent for the root Clerk bridge', () => {
     const href = beginCloudPostAuthIntent();
     mockSearchParams = href.params;
@@ -1508,17 +1610,15 @@ describe('LoginScreen', () => {
 
     try {
       const screen = render(<LoginScreen />);
-      expect(screen.getByTestId('mobile-terms-review').props.contentContainerStyle).toEqual(
-        expect.objectContaining({ flexGrow: 1 }),
-      );
+      expect(
+        StyleSheet.flatten(screen.getByTestId('mobile-terms-review').props.contentContainerStyle),
+      ).toMatchObject({ flexGrow: 1 });
       expect(
         screen.getByText(
           'Version dated current-policy. Your agreement will be recorded with your account.',
         ),
       ).toBeTruthy();
-      expect(screen.getByTestId('mobile-terms-accept').props.accessibilityState).toEqual({
-        disabled: true,
-      });
+      expect(screen.getByTestId('mobile-terms-accept')).toBeDisabled();
       fireEvent.press(screen.getByTestId('mobile-terms-checkbox'));
       fireEvent.press(screen.getByTestId('mobile-terms-accept'));
       expect(accept).toHaveBeenCalledWith('person-a');
@@ -1545,7 +1645,7 @@ describe('LoginScreen', () => {
       expect(screen.getByText('AGI Cloud sign-in could not finish')).toBeTruthy();
       expect(
         StyleSheet.flatten(screen.getByTestId('mobile-terms-retry').props.style).minHeight,
-      ).toBe(44);
+      ).toBeGreaterThanOrEqual(44);
       fireEvent.press(screen.getByTestId('mobile-terms-sign-out'));
       expect(signOut).toHaveBeenCalledTimes(1);
       await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(app)'));

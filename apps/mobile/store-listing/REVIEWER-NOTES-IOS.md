@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Mobile lead
-Last updated: 2026-12-03
+Last updated: 2026-12-29
 Applies to: `com.agiworkforce.app`, version 0.0.1
 
 `store-listing/LISTING-METADATA-IOS.json` points
@@ -38,11 +38,11 @@ Password: [DELETION TEST ACCOUNT PASSWORD]
 
 Local Mode, no account:
 1. The age step comes first: iOS 26 and later may ask to share an age range; otherwise enter 18 or more under "Your age" and tap Continue. An age under 18 locks AGI on that device ("Age requirement"), so please do not test it on the device you review with; "Erase this device’s data" there resets it.
-2. Tap Start chatting, then "I understand, continue", then Skip for now (or enter a name and tap Continue).
-3. With Apple Intelligence on (iOS 26 and later), the built-in model needs no download: tap Continue. Other devices offer "Download AGI Standard" (2.5 GB, Wi-Fi recommended); "Pick a different model" lists AGI Lite (1.1 GB).
+2. Tap "Chat on this device". (A device that can run no local model shows "Continue without an account" there; please use AGI Cloud on it.)
+3. With Apple Intelligence on (iOS 26 and later), the built-in model needs no download and the chat opens at once. Other devices offer "Download AGI Standard" (2.5 GB, Wi-Fi recommended); "Change" lists AGI Lite (1.1 GB).
 
 AGI Cloud:
-4. Tap "Sign in to use Cloud" on that screen, or later tap Cloud in the Local/Cloud switch in the side menu or Settings.
+4. Tap "Continue with AGI Cloud" on the welcome page, or later tap Cloud in the Local/Cloud switch in the side menu or Settings.
 5. Enter the demo email, tap Continue, then the password. If "Review the Terms for AGI Cloud" appears, accept it. Sign in with Apple is offered wherever Google or GitHub sign-in is.
 6. The app asks "Share with AI providers?" and names them. Allow opens AGI Cloud; Not now keeps Local Mode. To withdraw: Settings > Data controls > Privacy > Share with AI providers, off.
 7. Web search is on by default (+ > Web search); + also attaches photos and files.
@@ -153,7 +153,7 @@ under the earlier 13 or 16 rule is not accepted. An age under 18 shows
 **Age requirement** ("This device recorded an
 age under 18. Only erasing AGI’s data on this device resets it.") on every
 path, Local Mode included, with **Export this device’s data** and **Erase
-this device’s data**, and, when signed in, **Sign out** and **Account data
+this device’s data**, and, when signed in, **Log out** and **Account data
 and deletion** (`src/features/auth/components/AgeRefused.tsx`). There is no
 minor-safe mode and no Parental Controls screen; Settings → **Account** → **Age** shows
 only whether this device met the age.
@@ -167,22 +167,21 @@ and over decision, refuses Cloud chat, images, speech, live voice,
 transcription, embeddings and device sign-in tokens
 (`apps/web/lib/server/adult-eligibility-gate.ts`).
 
-1. **Local Mode requires no account at all.** After the age step, tap through
-   onboarding, and chat. This exercises the core product. Where iOS reports
+1. **Local Mode requires no account at all.** After the age step, tap
+   **Chat on this device**, and chat. This exercises the core product. Where iOS reports
    Apple Intelligence available (iOS 26 and later, turned on, model ready;
-   `native/ios/AGIFoundationModels.swift`), onboarding uses the built-in
-   system model without a download and offers **Continue**. Otherwise it
-   offers **Download AGI Standard**, shown as a 2.5 GB download with Wi-Fi
+   `native/ios/AGIFoundationModels.swift`), the chat opens at once with the
+   built-in system model. Otherwise the next page offers **Download AGI Standard**, shown as a 2.5 GB download with Wi-Fi
    recommended (the catalog's default model,
-   `packages/platform/local-llm/src/catalog.ts`); **Pick a different model**
-   lists AGI Lite, 1.1 GB. Please allow the download to finish, or tap
-   **Sign in to use Cloud** on that screen to skip it.
+   `packages/platform/local-llm/src/catalog.ts`); **Change**
+   lists AGI Lite, 1.1 GB. Please allow the download to finish, or go back and
+   tap **Continue with AGI Cloud**.
 2. **AGI Cloud.** In the side menu or Settings, tap **Cloud** in the
    Local/Cloud switch. Sign-in is the app's own form,
    not a browser (`app/(auth)/login.tsx`,
    `src/features/auth/components/MobileSignIn.tsx`): **Email address**,
    **Continue**, then a password or an emailed code. Sign in with Apple sits
-   beside Google and GitHub. Clerk's native sheet opens from **More sign-in
+   beside Google and GitHub. Clerk's native form opens from **More sign-in
    options** (on the password step, **Forgot password or try another way**),
    or when a sign-in needs a step this form does not handle. An account that has not accepted the current Terms sees
    **Review the Terms for AGI Cloud** first. Then the app asks about AI
@@ -372,9 +371,9 @@ the person never leaves the app. Through `openWebContentPage`: the Settings head
 About opens `/privacy`, `/terms`, `/acceptable-use`, `/help` and `/status`
 (`app/(app)/about.tsx`); the same menu opens the Help Center, Terms of Use and
 Privacy Policy (`src/features/settings/index.tsx`); Settings → General → Permissions opens a help article
-(`src/features/settings/permissions/index.tsx`); the first-run disclosure opens
+(`src/features/settings/permissions/index.tsx`); the welcome page opens
 `/privacy`, `/terms` and the India notice at `/privacy/india`
-(`src/features/onboarding/components/FirstRunDisclosureModal.tsx`); the cloud
+(`src/features/onboarding/components/FirstRunDisclosure.tsx`); the cloud
 provider consent opens `/privacy` and the provider list at `/subprocessors`
 (`src/features/settings/cloud-privacy/NamedProviderConsentModal.tsx`,
 `services/providerConsent.ts`). A notification whose target has no screen in
@@ -548,12 +547,12 @@ reason:
 
 Three separate mechanisms, described exactly so you can check each one:
 
-- **First run** shows a blocking disclosure, "Before you start", before the
-  app is usable. It states "You are chatting with an AI, and it can make
-  mistakes.", says what Local Mode and AGI Cloud collect, and links to the
-  Privacy Policy and the India DPDP notice. **Why we show this** expands the EU
-  AI Act Article 50(1) text verbatim
-  (`src/features/onboarding/components/FirstRunDisclosureModal.tsx`, copy from
+- **The welcome page** carries the disclosure, and nobody can pass it without
+  choosing one of its two buttons. It states "You are chatting with an AI, and
+  it can make mistakes." and links to the Terms of Use and the Privacy Policy.
+  **Your data and this notice** opens what each mode collects, the India DPDP
+  notice and the EU AI Act Article 50(1) text verbatim
+  (`src/features/onboarding/components/FirstRunDisclosure.tsx`, copy from
   `composeShortFirstRunDisclosure` in
   `packages/contracts/compliance/src/article50-disclosure.ts`). Acceptance is
   recorded against a hash of the copy (`recordDisclosureAcceptance`).

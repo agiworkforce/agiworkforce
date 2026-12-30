@@ -40,7 +40,7 @@ What a person does with messages already in a chat on AGI Mobile: actions, editi
 These add to the shared steps of the README. Every flow starts with the app already on the simulator or emulator.
 
 - **PHONE-STACK.** Run "Start the stack" from the README, then start AGI Mobile as the README's table says. On the Android emulator also Run `adb reverse tcp:3000 tcp:3000`, so that the phone reaches the network gate.
-- **PHONE-SIGN-IN name.** Open AGI Mobile. Tap the menu button at the top left, tap "Settings", tap "Cloud" at the top. On "Log in or sign up", tap "Email address", type the account's address and tap "Continue". If "Enter your password" shows, tap "Use an email code instead". Type `424242`. Agree to the Terms if asked. If "Tasks" shows, tap "Not now"; if "Protect AGI with App Lock" shows, tap "Skip for now". When "Share with AI providers?" shows, tap "Allow".
+- **PHONE-SIGN-IN name.** Open AGI Mobile. Tap the menu button at the top left, tap "Settings", tap "Cloud" at the top. On "Log in or sign up", tap "Email address", type the account's address and tap "Continue". If "Enter your password" shows, tap "Use an email code instead". Type `424242`. Agree to the Terms if asked. If "Start a task, then step away" shows, tap its x; if "Protect AGI with App Lock" shows, tap "Skip for now". When "Share with AI providers?" shows, tap "Allow".
 - **PHONE-SEND words.** Type the words, then tap the arrow ("Send message").
 - **PHONE-ACTIONS message.** Hold a finger on the message for one second.
 - **PHONE-ACTION "row" on a message.** Hold a finger on the message for one second, then tap the row.

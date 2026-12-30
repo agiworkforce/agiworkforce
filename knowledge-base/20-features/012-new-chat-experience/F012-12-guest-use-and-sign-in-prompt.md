@@ -55,7 +55,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - A visitor opens the chat page and sends a text message.
 - A visitor reaches the daily limit and is told to sign in.
-- A mobile newcomer uses an on-device model without an account and taps 'Sign in to use Cloud'.
+- A mobile newcomer uses an on-device model without an account and taps 'Continue with AGI Cloud'.
 - A CLI newcomer picks 'Local model: Run AI locally, no account required'.
 
 ## 2. User experience
@@ -64,7 +64,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Web: the chat page for signed-out visitors, only when guest chat is open: header buttons 'Log in' and 'Sign up for free', greeting, input with placeholder 'How can I help you today?' and a counter of messages left (apps/web/features/chat/guest/GuestChat.tsx:51-52, 229-249).
 - Desktop: not offered by ruling; the desktop shell sends a signed-out window to its sign-in screen (apps/desktop/electron/main.ts:764-772).
-- Mobile: Local chat needs no account; Cloud entry and the work switch push sign-in ('Sign in to use Cloud') (apps/mobile/app/(app)/(tabs)/chat.tsx:940).
+- Mobile: Local chat needs no account; Cloud entry and the work switch push sign-in ('Sign in to use Cloud') (apps/mobile/app/(app)/(tabs)/chat.tsx).
 - CLI: onboarding menu offers 'Local model: Run AI locally, no account required' and 'AGI cloud: Sign in to get started' (apps/cli/src/onboarding.rs:262).
 
 **Before you start**
@@ -177,7 +177,7 @@ From reading the code. Not a test result.
 | store | guest spend keys | `apps/web/lib/guest-chat/guest-chat-service.ts` | Key-value store keys guest-chat:spend:<scope>:<day> with a two-day expiry (lines 40-41). |
 | screen | Electron signed-out handling | `apps/desktop/electron/main.ts` | followSignedInState returns signed-out windows to the sign-in screen (line 764). |
 | screen | Mobile cloud sign-in entry | `apps/mobile/app/(app)/(tabs)/chat.tsx` | handleOpenCloudAccess and handleTapWorkMode push sign-in (lines 936-947). |
-| screen | Mobile onboarding sign-in | `apps/mobile/app/(public)/onboarding.tsx` | 'Sign in to use Cloud' after device setup (line 804). |
+| screen | Mobile onboarding sign-in | `apps/mobile/app/(public)/onboarding.tsx` | 'Continue with AGI Cloud' on the welcome page. |
 | service | CLI onboarding menu | `apps/cli/src/onboarding.rs` | Local no-account path and AGI cloud sign-in (line 262). |
 | test | guest-chat-service.test | `apps/web/lib/guest-chat/__tests__/guest-chat-service.test.ts` | Service tests. |
 | test | GuestChat.test | `apps/web/features/chat/guest/GuestChat.test.tsx` | UI tests. |

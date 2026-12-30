@@ -43,6 +43,7 @@ import { useArtifactVisualPreferences } from './useArtifactVisualPreferences';
 import type { ArtifactVisualSwitch } from './artifactVisualPreferencesService';
 import { useToolAccessPreference } from './useToolAccessPreference';
 import { TOOL_ACCESS_TITLE, ToolAccessOptions, toolAccessView } from './ToolAccessOptions';
+import { openContinuityIntro } from '@/src/features/continuity';
 import { describeMemoryFreshness } from '@/src/features/memory/services/consolidation';
 
 type CapabilityTone = 'active' | 'local' | 'device' | 'cloud' | 'desktop' | 'review';
@@ -56,6 +57,7 @@ interface CapabilityRowMeta {
   description: string;
   value?: string;
   href?: string;
+  onPress?: () => void;
   toggle?: ToggleCapability;
   accountSwitch?: ArtifactVisualSwitch;
 }
@@ -221,9 +223,9 @@ function makeSections(input: {
           key: 'continuity',
           icon: RefreshCw,
           tone: 'cloud',
-          label: 'Cross-device continuity',
-          description: 'Managed Cloud tasks across mobile, web and desktop.',
-          href: '/(app)/continuity',
+          label: 'Tasks',
+          description: 'How work in AGI Cloud keeps going after you close the app.',
+          onPress: openContinuityIntro,
         },
         {
           key: 'image-generation',
@@ -371,7 +373,7 @@ export default function CapabilitiesScreen() {
                   key={row.key}
                   row={row}
                   isLast={index === section.rows.length - 1}
-                  onPress={row.href ? () => navigate(row.href as string) : undefined}
+                  onPress={row.href ? () => navigate(row.href as string) : row.onPress}
                   toggleValue={toggle ? chatFeatures[toggle] : undefined}
                   onToggle={
                     toggle
