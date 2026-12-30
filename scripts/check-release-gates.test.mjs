@@ -101,6 +101,16 @@ test('submitting to a store without the device matrix is caught', () => {
   assert.ok(failures.some((message) => message.includes('release-ios must not submit')));
 });
 
+test('a device matrix that cannot build or show the first run is caught', () => {
+  const broken = structuredClone(mobile);
+  const job = broken.jobs['device-matrix-e2e'];
+  job.steps = job.steps.filter((step) => !String(step.run).includes('download-libs.js'));
+  delete job.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
+  const failures = checkMobileReleaseGates(broken);
+  assert.equal(failures.filter((message) => message.includes('the app does not link')).length, 2);
+  assert.ok(failures.some((message) => message.includes('the first run offers no AGI Cloud')));
+});
+
 test('uploading an Android bundle nobody opened is caught', () => {
   assert.deepEqual(checkAndroidLaunchGate(androidLaunch, apiLevels), []);
 

@@ -429,7 +429,7 @@ describe('a held council', () => {
     expect(field.props.value).toBe('18');
     fireEvent.changeText(field, '12');
     expect(screen.getByTestId('council-raise-limit').props.accessibilityState.disabled).toBe(true);
-    fireEvent.changeText(field, '30');
+    fireEvent.changeText(field, '30 %');
 
     mockAct.mockResolvedValueOnce(held('spend_limit', 'The council reached its limit.'));
     await press('council-raise-limit');

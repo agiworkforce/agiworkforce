@@ -252,6 +252,22 @@ describe('answer-ui cards on mobile', () => {
     expect(getByText('Hello Ana')).toBeTruthy();
   });
 
+  it('counts with a number typed with a thousands sign and a unit', () => {
+    const { getByLabelText, getByTestId } = renderCard([
+      {
+        type: 'input',
+        id: 'amount',
+        label: 'Amount',
+        inputType: 'number',
+        value: '250',
+        readout: 'Twice that is {= amount * 2}',
+      },
+    ]);
+    fireEvent.changeText(getByLabelText('Amount'), '1,500 kg');
+    expect(getByLabelText('Amount').props.value).toBe('1500');
+    expect(getByTestId('answer-ui-readout').props.children).toBe('Twice that is 3,000');
+  });
+
   it('ticks a checklist, shows progress, copies the exact checklist text and resets it', async () => {
     const { getByLabelText, getByTestId } = renderCard([
       {

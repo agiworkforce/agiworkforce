@@ -36,6 +36,7 @@ import { codeFontFamily } from '@/src/ui/theme/codeFont';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { numberKeyboard } from '@/src/shared/utils/numberKeyboard';
 
 type Stage =
   | { name: 'idle' }
@@ -386,7 +387,7 @@ export function TwoFactorSection({
                   }}
                   placeholder="6-digit code"
                   placeholderTextColor={colors.textMuted}
-                  keyboardType="number-pad"
+                  keyboardType={numberKeyboard('number-pad')}
                   textContentType="oneTimeCode"
                   autoComplete="one-time-code"
                   accessibilityLabel="Authenticator code"

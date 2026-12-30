@@ -87,9 +87,26 @@ jobs:
       - name: Generate the ignored Android project
         run: pnpm --filter @agiworkforce/mobile exec expo prebuild --platform android --clean --no-install
 
+      - name: Reclaim runner disk before the native build
+        # The on-device model libraries compile to more than ten gigabytes. This
+        # job uses none of the toolchains removed here.
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force > /dev/null
+          df -h /
+
       - name: Build the store bundle
+        # Every worker can run a C++ build that starts a compiler per core. Three
+        # of them beside the Gradle heap used up the machine, which then vanished
+        # with "The operation was canceled" and no reason. What is left of memory
+        # and disk is logged each minute, so another loss explains itself.
         working-directory: apps/mobile/android
-        run: ./gradlew :app:bundleRelease --console=plain --no-daemon
+        run: |
+          set -euo pipefail
+          (while sleep 60; do echo "left: $(free -m | awk '/^Mem/ {print $7}') MB memory, $(df -BG --output=avail / | tail -1 | tr -d ' ') disk"; done) &
+          trap 'kill %1' EXIT
+          ./gradlew :app:bundleRelease --console=plain --no-daemon --max-workers=2
 
       - name: Install the pinned bundletool
         run: |

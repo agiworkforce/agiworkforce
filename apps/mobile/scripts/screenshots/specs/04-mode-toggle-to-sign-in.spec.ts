@@ -17,7 +17,7 @@ describe('Mode toggle → cloud sign-in (public alpha)', () => {
   it('lands on the chat screen', async () => {
     let needsAge = false;
     try {
-      await waitFor(element(by.id('age-gate-root')))
+      await waitFor(element(by.id('age-gate-input')))
         .toBeVisible()
         .withTimeout(5000);
       needsAge = true;

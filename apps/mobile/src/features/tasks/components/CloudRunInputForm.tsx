@@ -28,6 +28,8 @@ import { openUntrustedUrlInAppBrowser } from '@/lib/safeOpenURL';
 import { useAnswerDraft } from '@/src/features/chat/components/answerDraftStore';
 import { useRevealInChat } from '@/src/features/chat/components/cards/ChatScrollIntoView';
 import { formatConnectorName } from '@/src/features/settings/cloud-connectors/connectorStatus';
+import { numberKeyboard } from '@/src/shared/utils/numberKeyboard';
+import { withDecimalPoint } from '@/src/shared/utils/typedNumber';
 import { ConnectorInputDateField } from './ConnectorInputDateField';
 
 type PendingInput = NonNullable<CloudAgentRun['pendingInput']>;
@@ -225,13 +227,15 @@ function FieldInput({
         ref={inputRef}
         label={label}
         value={text}
-        onChangeText={onChange}
+        onChangeText={
+          field.kind === 'number' ? (next) => onChange(withDecimalPoint(next)) : onChange
+        }
         editable={!disabled}
         accessibilityLabel={field.title}
         error={error ?? undefined}
         keyboardType={
           field.kind === 'number'
-            ? 'numeric'
+            ? numberKeyboard('numeric')
             : field.kind === 'text' && field.format === 'email'
               ? 'email-address'
               : field.kind === 'text' && field.format === 'uri'

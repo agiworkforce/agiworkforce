@@ -449,10 +449,14 @@ requireIncludes('.github/workflows/ci.yml', 'checkout.spec.ts');
 requireIncludes('apps/mobile/detox.config.js', 'ONLY_ACTIVE_ARCH=YES');
 requireIncludes('apps/mobile/detox.config.js', 'DETOX_IOS_DEVICE');
 requireIncludes('apps/mobile/package.json', '"test:e2e:ios:ci"');
-requireIncludes(
-  'apps/mobile/scripts/screenshots/specs/ci-smoke.spec.ts',
-  "by.id('onboarding-hero-screen')",
-);
+for (const seen of [
+  'age-gate-input',
+  'hero-tagline',
+  'hero-cloud-btn',
+  'hero-start-chatting-btn',
+]) {
+  requireIncludes('apps/mobile/scripts/screenshots/specs/ci-smoke.spec.ts', `'${seen}'`);
+}
 requireIncludes('.github/workflows/ci.yml', '--project=visual-regression');
 requireIncludes('.github/workflows/ci.yml', '--project=accessibility-audit');
 requireIncludes('.github/workflows/ci.yml', 'pnpm --filter @agiworkforce/web a11y:audit');

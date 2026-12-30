@@ -106,6 +106,17 @@ describe('CodeApprovalNotice', () => {
     expect(other.getByText(CODE_APPROVAL_NOTICE_TITLE)).toBeTruthy();
   });
 
+  it('closes on the VoiceOver escape gesture and offers the screen reader one Close', () => {
+    const screen = render(<CodeApprovalNotice accountKey="account-a" />);
+
+    const scrim = screen.getByTestId('code-approval-notice-scrim', { includeHiddenElements: true });
+    expect(scrim.props.importantForAccessibility).toBe('no');
+    expect(screen.getAllByLabelText('Close', { includeHiddenElements: true })).toHaveLength(1);
+    fireEvent(screen.getByTestId('code-approval-notice-sheet'), 'accessibilityEscape');
+
+    expect(screen.queryByText(CODE_APPROVAL_NOTICE_TITLE)).toBeNull();
+  });
+
   it('closes on Android back', () => {
     const screen = render(<CodeApprovalNotice accountKey="account-a" />);
 

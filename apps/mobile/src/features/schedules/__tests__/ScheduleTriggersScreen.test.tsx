@@ -146,6 +146,28 @@ describe('schedule triggers on mobile', () => {
     expect(queryByText(/Coming soon/)).toBeNull();
   });
 
+  it('keeps the waiting time when a unit is typed beside it', async () => {
+    mockPost.mockResolvedValue({
+      trigger: TRIGGER,
+      verificationCode: null,
+      signingSecret: null,
+      webhookPath: '/api/webhooks/triggers/trig-1',
+    });
+    const screen = render(<ScheduleTriggersScreen />);
+    fireEvent.press(await screen.findByLabelText('Add trigger'));
+    fireEvent.press(screen.getByText('Anything else (signed webhook)'));
+    const wait = screen.getByLabelText('Wait before running (seconds)');
+    fireEvent.changeText(wait, '1,030s');
+    expect(screen.getByLabelText('Wait before running (seconds)').props.value).toBe('1030');
+    fireEvent.press(screen.getByText('Save trigger'));
+    await waitFor(() =>
+      expect(mockPost).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ debounceSeconds: 1030 }),
+      ),
+    );
+  });
+
   it('adds a signed webhook trigger with a filter and shows its secret once', async () => {
     mockPost.mockResolvedValue({
       trigger: { ...TRIGGER, id: 'trig-2', source: 'connector', name: 'Webhook trigger' },

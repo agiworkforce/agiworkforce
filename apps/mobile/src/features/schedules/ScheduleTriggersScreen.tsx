@@ -23,6 +23,7 @@ import {
   type ManagedCloudTriggerSource,
   type TriggerConditionDraft,
 } from '@agiworkforce/cloud-contracts';
+import { toAsciiDigits } from '@agiworkforce/types';
 
 import { Button } from '@/components/ui/Button';
 import { PressableBox } from '@/components/ui/PressableBox';
@@ -46,6 +47,7 @@ import { useGoBack } from '@/src/shared/hooks/useGoBack';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { cloudActionError } from '@/src/shared/utils/cloudActionError';
+import { numberKeyboard } from '@/src/shared/utils/numberKeyboard';
 import {
   createScheduleTrigger,
   deleteScheduleTrigger,
@@ -439,9 +441,9 @@ function ScheduleTriggers({
             <TextField
               label="Wait before running (seconds)"
               value={debounce}
-              keyboardType="number-pad"
+              keyboardType={numberKeyboard('number-pad')}
               hint="Events that arrive inside this window start one run, not several."
-              onChangeText={setDebounce}
+              onChangeText={(text) => setDebounce(toAsciiDigits(text).replace(/\D/g, ''))}
             />
             <ConditionsEditor source={source} drafts={drafts} onChange={setDrafts} />
             <Button

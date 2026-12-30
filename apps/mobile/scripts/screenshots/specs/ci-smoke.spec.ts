@@ -7,6 +7,23 @@ const COLD_SIMULATOR_LAUNCH_TIMEOUT_MS = 5 * 60 * 1000;
 const FIRST_SCREEN_TIMEOUT_MS = 4 * 60 * 1000;
 const NEXT_SCREEN_TIMEOUT_MS = 60 * 1000;
 const ACTIONS_ALLOWANCE_MS = 2 * 60 * 1000;
+const REACHABLE_TIMEOUT_MS = 30 * 1000;
+const REACHABLE_RETRY_MS = 250;
+
+// Synchronization is off here, so a tap can be sent while the keyboard still slides in and the page
+// has not moved up yet. It then lands on the keyboard. A button that stays covered still fails.
+async function tapOnceReachable(id: string): Promise<void> {
+  const giveUpAt = Date.now() + REACHABLE_TIMEOUT_MS;
+  for (;;) {
+    try {
+      await element(by.id(id)).tap();
+      return;
+    } catch (error) {
+      if (Date.now() >= giveUpAt) throw error;
+      await new Promise((resolve) => setTimeout(resolve, REACHABLE_RETRY_MS));
+    }
+  }
+}
 
 describe('Mobile first-run shell', () => {
   beforeAll(async () => {
@@ -25,11 +42,11 @@ describe('Mobile first-run shell', () => {
   it(
     'asks for an age before onboarding',
     async () => {
-      await waitFor(element(by.id('age-gate-root')))
+      await waitFor(element(by.id('age-gate-input')))
         .toBeVisible()
         .withTimeout(FIRST_SCREEN_TIMEOUT_MS);
       await element(by.id('age-gate-input')).typeText('30');
-      await element(by.id('age-gate-continue-btn')).tap();
+      await tapOnceReachable('age-gate-continue-btn');
     },
     FIRST_SCREEN_TIMEOUT_MS + ACTIONS_ALLOWANCE_MS,
   );
@@ -37,10 +54,7 @@ describe('Mobile first-run shell', () => {
   it(
     'offers AGI Cloud and this device on one welcome page',
     async () => {
-      await waitFor(element(by.id('onboarding-hero-screen')))
-        .toBeVisible()
-        .withTimeout(NEXT_SCREEN_TIMEOUT_MS);
-      await waitFor(element(by.text('Stop switching AI apps')))
+      await waitFor(element(by.id('hero-tagline')))
         .toBeVisible()
         .withTimeout(NEXT_SCREEN_TIMEOUT_MS);
       for (const choice of ['hero-cloud-btn', 'hero-start-chatting-btn']) {
@@ -49,6 +63,6 @@ describe('Mobile first-run shell', () => {
           .withTimeout(NEXT_SCREEN_TIMEOUT_MS);
       }
     },
-    4 * NEXT_SCREEN_TIMEOUT_MS + ACTIONS_ALLOWANCE_MS,
+    3 * NEXT_SCREEN_TIMEOUT_MS + ACTIONS_ALLOWANCE_MS,
   );
 });

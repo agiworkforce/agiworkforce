@@ -209,7 +209,7 @@ test('server second-factor level and offered backup-code choice remain intact', 
   await flush();
   expect(start).toHaveBeenCalledWith({ level: 'second_factor' });
   fireEvent.press(view.getByText('Use a backup code instead'));
-  fireEvent.changeText(view.getByLabelText('Backup code'), 'fixture-backup-code');
+  fireEvent.changeText(view.getByLabelText('Backup code'), ' fixture-backup -code ');
   fireEvent.press(view.getByText('Confirm'));
   await flush();
   expect(attempt).toHaveBeenCalledWith({ strategy: 'backup_code', code: 'fixture-backup-code' });

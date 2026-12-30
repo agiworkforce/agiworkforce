@@ -67,8 +67,8 @@ export function IntroSheet({
         {closesOutside ? (
           <PressableBox
             testID={`${testID}-scrim`}
-            accessibilityRole="button"
-            accessibilityLabel={closeLabel}
+            accessible={false}
+            importantForAccessibility="no"
             onPress={onClose}
             style={[StyleSheet.absoluteFill, { backgroundColor: scrim }]}
           />
@@ -81,6 +81,7 @@ export function IntroSheet({
         <Reanimated.View
           testID={`${testID}-sheet`}
           accessibilityViewIsModal
+          onAccessibilityEscape={onClose}
           entering={
             card || reduceMotion
               ? FadeIn.duration(motion.quick)

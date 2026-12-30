@@ -10,6 +10,7 @@ import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSaf
 import { logOutOrReport } from '@/src/features/accounts/confirmSignOut';
 import { useAuthStore } from '@/src/features/auth/store';
 import { usePromptHold } from '@/src/features/onboarding/promptCoordinator';
+import { numberKeyboard } from '@/src/shared/utils/numberKeyboard';
 import { requestStepUpGrant, type StepUpChallenge, type StepUpSession } from '../services/stepUp';
 
 type Verification = Awaited<ReturnType<StepUpSession['startVerification']>>;
@@ -191,7 +192,7 @@ export function StepUpModal(props: StepUpModalProps) {
       current() && lifecycle.current.operation === renderedOperation && !lifecycle.current.locked,
     [current, renderedOperation],
   );
-  const entered = toAsciiDigits(value.trim());
+  const entered = toAsciiDigits(value.replace(/\s/g, ''));
   const submit = useCallback(() => {
     if (!interactionCurrent() || !entered) return;
     if (prompt.kind === 'second_factor') {
@@ -286,7 +287,7 @@ export function StepUpModal(props: StepUpModalProps) {
                     prompt.kind === 'password' ||
                     (prompt.kind === 'second_factor' && prompt.strategy === 'backup_code')
                       ? 'default'
-                      : 'number-pad'
+                      : numberKeyboard('number-pad')
                   }
                   textContentType={prompt.kind === 'password' ? 'password' : 'oneTimeCode'}
                   onSubmitEditing={submit}

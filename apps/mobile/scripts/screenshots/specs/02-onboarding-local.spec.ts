@@ -15,7 +15,7 @@ describe('Onboarding: age, welcome, then this device', () => {
   });
 
   it('asks for an age before anything else on first launch', async () => {
-    await waitFor(element(by.id('age-gate-root')))
+    await waitFor(element(by.id('age-gate-input')))
       .toBeVisible()
       .withTimeout(20000);
     await element(by.id('age-gate-input')).typeText('30');
@@ -23,18 +23,13 @@ describe('Onboarding: age, welcome, then this device', () => {
   });
 
   it('shows the welcome page once the age is answered', async () => {
-    await waitFor(element(by.id('onboarding-hero-screen')))
+    await waitFor(element(by.id('hero-tagline')))
       .toBeVisible()
       .withTimeout(8000);
   });
 
   it('offers AGI Cloud and this device, with the notice in view', async () => {
-    for (const id of [
-      'hero-tagline',
-      'hero-cloud-btn',
-      'hero-start-chatting-btn',
-      'hero-legal-line',
-    ]) {
+    for (const id of ['hero-cloud-btn', 'hero-start-chatting-btn', 'hero-legal-line']) {
       await waitFor(element(by.id(id)))
         .toBeVisible()
         .withTimeout(4000);
@@ -52,7 +47,7 @@ describe('Onboarding: age, welcome, then this device', () => {
       return;
     }
     await element(by.id('device-tier-download-btn')).tap();
-    await waitFor(element(by.id('onboarding-download-screen')))
+    await waitFor(element(by.id('download-headline')))
       .toBeVisible()
       .withTimeout(8000);
   });

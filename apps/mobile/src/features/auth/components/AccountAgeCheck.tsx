@@ -19,6 +19,7 @@ import {
 import { ageDigits } from '@/src/features/auth/services/ageDigits';
 import { AgeRefused } from '@/src/features/auth/components/AgeRefused';
 import { useAdultEligibilityStore } from '@/src/features/auth/store/adultEligibilityStore';
+import { numberKeyboard } from '@/src/shared/utils/numberKeyboard';
 
 type AccountAgeCheckProps = {
   userId: string;
@@ -79,7 +80,7 @@ export function AccountAgeCheck({ userId, onContinueLocal, onSignOut }: AccountA
                   setAgeText(ageDigits(text));
                   setEntryError(null);
                 }}
-                keyboardType="number-pad"
+                keyboardType={numberKeyboard('number-pad')}
                 maxLength={3}
                 returnKeyType="done"
                 onSubmitText={(text) => submit(ageDigits(text))}
