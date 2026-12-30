@@ -3063,7 +3063,7 @@
           "ordinal": 1,
           "heading": "Supported browsers",
           "headingPath": "System requirements and supported browsers › Supported browsers",
-          "text": "AGI names four browsers: Chrome, Edge, Firefox and Safari, each in a current\nversion. We publish no minimum version number, because the page checks features\nand not versions. When a page loads, it looks for a small set of modern\nJavaScript features. A browser that lacks one shows this notice at the top of\nthe page: \"This browser is too old to run AGI. Open it in a current version of\nChrome, Edge, Firefox or Safari.\"\n\nA browser with JavaScript turned off shows a notice that asks you to turn it on.\n\nOther browsers built on the same engines may work. We neither name them nor\ntest them."
+          "text": "AGI names four browsers: Chrome, Edge, Firefox and Safari, each in a current\nversion. We publish no minimum version number, because the page checks features\nand not versions. When a page loads, it looks for a small set of modern\nJavaScript features. A browser that lacks one shows this notice at the top of\nthe page: \"This browser is too old for AGI. Use a current version of Chrome, Edge,\nFirefox or Safari.\"\n\nA browser with JavaScript turned off shows a notice that asks you to turn it on.\n\nOther browsers built on the same engines may work. We neither name them nor\ntest them."
         },
         {
           "id": "system-requirements#2",
