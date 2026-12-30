@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import {
   KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -15,7 +16,7 @@ import { PRODUCT_BRAND } from '@agiworkforce/types';
 import { AgiMark } from '@/components/ui/AgiMark';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
-import { FORM_COLUMN_MAX_WIDTH } from '@/src/shared/layout/contentColumn';
+import { FORM_COLUMN_MAX_WIDTH, contentColumn } from '@/src/shared/layout/contentColumn';
 import { EntryPaper } from './EntryPaper';
 import { useEntryColors } from './useEntryColors';
 
@@ -27,6 +28,12 @@ const PAGE_FOOT = 32;
 const PAGE_EDGES: readonly Edge[] = ['top', 'left', 'right'];
 // Past this window width the site gives its card the wider padding.
 const ROOMY_WINDOW = 480;
+// The tallest step of the sign-in service's own form; past it the card would only hold empty space.
+const FRAME_HEIGHT = 560;
+const ANDROID_FRAME_HEIGHT = 660;
+// How much of the form's height is text, which grows with the text size set on the device.
+const ANDROID_FRAME_TEXT_SHARE = 0.3;
+const FRAME_FOOT = 12;
 
 interface EntryHeaderAction {
   testID: string;
@@ -149,7 +156,70 @@ export function EntryCard({
   );
 }
 
+// Android squashes the form's last rows when the card is lower than they need, so the card keeps
+// its height and the page scrolls.
+function useFrameHeight(): number {
+  const { fontScale } = useWindowDimensions();
+  if (Platform.OS !== 'android') return FRAME_HEIGHT;
+  return ANDROID_FRAME_HEIGHT * (1 + Math.max(0, fontScale - 1) * ANDROID_FRAME_TEXT_SHARE);
+}
+
+/** The card around a form this app does not draw. */
+export function EntryFrame({
+  testID,
+  foot,
+  children,
+}: {
+  testID?: string;
+  /** What belongs under the card, such as the way to the other form. */
+  foot?: ReactNode;
+  children: ReactNode;
+}) {
+  const colors = useEntryColors();
+  const { bottom } = useSafeAreaInsets();
+  const height = useFrameHeight();
+  return (
+    <KeyboardAvoidingView style={styles.page} behavior={keyboardAvoidingBehavior('screen')}>
+      <ScrollView
+        style={styles.page}
+        contentContainerStyle={[styles.framePage, { paddingBottom: FRAME_FOOT + bottom }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View
+          testID={testID}
+          style={[
+            styles.frame,
+            {
+              height,
+              backgroundColor: colors.card,
+              borderColor: colors.line,
+              boxShadow: colors.cardShadow,
+            },
+          ]}
+        >
+          {children}
+        </View>
+        {foot ? <View style={styles.frameFoot}>{foot}</View> : null}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
 const styles = StyleSheet.create({
+  framePage: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: PAGE_GUTTER,
+    paddingTop: 8,
+  },
+  frameFoot: { ...contentColumn('form'), paddingTop: 12, paddingHorizontal: 20 },
+  frame: {
+    ...contentColumn('form'),
+    borderWidth: 1,
+    borderRadius: agiEntryRadii.box,
+    overflow: 'hidden',
+  },
   page: { flex: 1 },
   header: {
     minHeight: 56,

@@ -972,7 +972,7 @@ export const agiMobileEntryColors = {
     cardShadow: '0px 22px 36px -14px rgba(17, 24, 39, 0.09)',
     line: '#e5e7eb',
     lineStrong: '#bdc2ca',
-    control: '#79818e',
+    control: '#6b7280',
     ink: '#111827',
     text: '#374151',
     blue: '#2563eb',

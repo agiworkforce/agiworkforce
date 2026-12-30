@@ -181,12 +181,11 @@ describe('Cloud tasks screen', () => {
     expect(getByText('Waiting for your approval')).toBeTruthy();
   });
 
-  it('states the scope with no Open Remote control while version 1 ships with Remote hidden', async () => {
+  it('says nothing about Remote while version 1 ships with Remote hidden', async () => {
     const { getByText, queryByLabelText, queryByText } = render(<CloudTasksScreen />);
 
     await waitFor(() => expect(getByText('Research task')).toBeTruthy());
-    expect(getByText('Every agent run on your AGI Cloud account.')).toBeTruthy();
-    expect(queryByText(/paired desktops/)).toBeNull();
+    expect(queryByText(/Every agent run|paired desktops/)).toBeNull();
     expect(queryByLabelText('Open Remote')).toBeNull();
   });
 

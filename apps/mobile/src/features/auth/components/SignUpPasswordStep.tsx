@@ -30,8 +30,8 @@ export function SignUpPasswordStep({
   const [password, setPassword] = useState('');
   const [shown, setShown] = useState(false);
   const ready = isLongEnoughPassword(password) && !busy;
-  const submit = () => {
-    if (ready) onSubmit(password);
+  const submit = (typed: string = password) => {
+    if (isLongEnoughPassword(typed) && !busy) onSubmit(typed);
   };
 
   return (
@@ -49,7 +49,7 @@ export function SignUpPasswordStep({
           autoComplete="new-password"
           autoCapitalize="none"
           autoCorrect={false}
-          onSubmitEditing={submit}
+          onSubmitText={submit}
           trailing={
             <EntryPasswordReveal
               testID="mobile-sign-up-show-password"
@@ -68,7 +68,7 @@ export function SignUpPasswordStep({
         label="Continue"
         busy={busy}
         disabled={!ready}
-        onPress={submit}
+        onPress={() => submit()}
         style={styles.action}
       />
       <EntryLinkButton

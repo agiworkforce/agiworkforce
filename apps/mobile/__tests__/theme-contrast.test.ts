@@ -109,8 +109,12 @@ describe('the first-run and sign-in pages are readable on their own paper', () =
       expect(ratio(entry.onBlue, entry.bluePressed)).toBeGreaterThanOrEqual(4.5);
       expect(ratio(entry.text, entry.disabled)).toBeGreaterThanOrEqual(4.5);
     });
+    it(`${themeName}: the example in an empty field`, () => {
+      expect(ratio(entry.control, entry.ground)).toBeGreaterThanOrEqual(4.5);
+    });
     it(`${themeName}: the edge of a field and the filled button stand out from the card`, () => {
       expect(ratio(entry.control, entry.card)).toBeGreaterThanOrEqual(3);
+      expect(ratio(entry.control, entry.ground)).toBeGreaterThanOrEqual(3);
       expect(ratio(entry.blue, entry.card)).toBeGreaterThanOrEqual(3);
     });
   }

@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ACCOUNT_AGE_REQUIREMENT_NOTICE, toAsciiDigits } from '@agiworkforce/types';
+import { ACCOUNT_AGE_REQUIREMENT_NOTICE } from '@agiworkforce/types';
 import {
   EntryBody,
   EntryButton,
@@ -15,6 +15,7 @@ import {
 } from '@/src/ui/entry';
 import { FEATURES } from '@/lib/v1FeatureFlags';
 import { useAuthStore } from '@/src/features/auth/store';
+import { ageDigits } from '@/src/features/auth/services/ageDigits';
 import {
   AGE_GATE_SESSION_RESTORE_MAX_MS,
   confirmAgeGate,
@@ -112,8 +113,8 @@ export default function AgeGateScreen() {
     });
   }, [accountCoversGate, handleComplete, refused, restoringSession]);
 
-  const handleContinue = useCallback(() => {
-    const parsed = parseInt(ageText.trim(), 10);
+  const handleContinue = (typed: string) => {
+    const parsed = parseInt(typed, 10);
     if (isNaN(parsed) || parsed < 1 || parsed > 120) {
       setError('Please enter a valid age.');
       return;
@@ -126,7 +127,7 @@ export default function AgeGateScreen() {
     }
     void useAdultEligibilityStore.getState().reportDeviceGateAnswer(parsed);
     handleComplete();
-  }, [ageText, handleComplete]);
+  };
 
   const handleSignOut = useCallback(async () => {
     await logOutOrReport(signOutAllAccounts());
@@ -176,13 +177,13 @@ export default function AgeGateScreen() {
             testID="age-gate-input"
             value={ageText}
             onChangeText={(text) => {
-              setAgeText(toAsciiDigits(text).replace(/[^0-9]/g, ''));
+              setAgeText(ageDigits(text));
               setError(null);
             }}
             keyboardType="number-pad"
             maxLength={3}
             returnKeyType="done"
-            onSubmitEditing={handleContinue}
+            onSubmitText={(text) => handleContinue(ageDigits(text))}
             accessibilityLabel="Enter your age in years"
             invalid={error !== null}
           />
@@ -192,7 +193,7 @@ export default function AgeGateScreen() {
           testID="age-gate-continue-btn"
           label="Continue"
           disabled={!canContinue}
-          onPress={handleContinue}
+          onPress={() => handleContinue(ageText)}
           style={styles.action}
         />
         <EntryNote testID="age-gate-policy-note" style={styles.note}>

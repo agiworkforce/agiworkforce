@@ -12,6 +12,10 @@ const mockApproval: { ready: boolean; status: string; policy: string } = {
 };
 const mockStorage = new Map<string, string>();
 
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
+}));
+
 jest.mock('expo-router', () => ({
   ...jest.requireActual('@/__mocks__/expo-router.mock').expoRouterMock(),
   useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn() }),
@@ -64,7 +68,7 @@ describe('CodeApprovalNotice', () => {
     expect(screen.getByText(CODE_APPROVAL_NOTICE_TITLE)).toBeTruthy();
     expect(screen.getByText(toolApprovalPolicyOption('autonomous').hint)).toBeTruthy();
     expect(screen.getByLabelText('Got it')).toBeTruthy();
-    expect(screen.getByLabelText('Learn more')).toBeTruthy();
+    expect(screen.getByLabelText('Change the setting')).toBeTruthy();
   });
 
   it('describes whichever policy the account has', () => {
@@ -114,16 +118,18 @@ describe('CodeApprovalNotice', () => {
   it('closes on a tap outside the card', () => {
     const screen = render(<CodeApprovalNotice accountKey="account-a" />);
 
-    fireEvent.press(screen.getByTestId('code-approval-notice-backdrop'));
+    fireEvent.press(
+      screen.getByTestId('code-approval-notice-scrim', { includeHiddenElements: true }),
+    );
 
     expect(screen.queryByText(CODE_APPROVAL_NOTICE_TITLE)).toBeNull();
     expect(useCodePreferences.getState().approvalNoticeSeenAccounts).toEqual(['account-a']);
   });
 
-  it('sets the flag, closes and opens the approval settings on Learn more', () => {
+  it('sets the flag, closes and opens the approval setting on Change the setting', () => {
     const screen = render(<CodeApprovalNotice accountKey="account-a" />);
 
-    fireEvent.press(screen.getByLabelText('Learn more'));
+    fireEvent.press(screen.getByLabelText('Change the setting'));
 
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/auto-approve');
     expect(screen.queryByText(CODE_APPROVAL_NOTICE_TITLE)).toBeNull();
@@ -160,9 +166,9 @@ describe('CodeApprovalNotice', () => {
     expect(screen.queryByText(CODE_APPROVAL_NOTICE_TITLE)).toBeNull();
   });
 
-  it('keeps the card at the form column on a wide window', () => {
+  it('is the sheet of every introduction and stops at the reading column', () => {
     const { getByTestId } = render(<CodeApprovalNotice />);
 
-    expect(sitsInColumn(getByTestId('code-approval-notice'), 'form')).toBe(true);
+    expect(sitsInColumn(getByTestId('code-approval-notice-sheet'), 'reading')).toBe(true);
   });
 });

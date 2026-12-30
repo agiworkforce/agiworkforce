@@ -1,7 +1,6 @@
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +17,7 @@ import {
   EntryButton,
   EntryCard,
   EntryError,
+  EntryFrame,
   EntryHeading,
   EntryLinkButton,
   EntryPage,
@@ -72,7 +72,6 @@ import {
 } from '@/src/features/auth/services/accountAddition';
 
 const TERMS_CHECKBOX_SIZE = 22;
-const NATIVE_FOOT_PADDING = 12;
 
 export default function LoginScreen() {
   const { t } = useTranslation();
@@ -87,7 +86,6 @@ export default function LoginScreen() {
   const leaving = useRef(false);
   const router = useRouter();
   const colors = useEntryColors();
-  const { bottom } = useSafeAreaInsets();
   const clerkAuth = useAuth(CLERK_NATIVE_AUTH_OPTIONS);
   const { isLoaded, userId } = clerkAuth;
   const isSignedIn = clerkAuth.isSignedIn && !isLoggedOutClerkSession(clerkAuth.sessionId);
@@ -211,12 +209,14 @@ export default function LoginScreen() {
     resetPostAuthDestinationToLocal();
     router.replace('/(app)');
   };
+  const showsServiceForm = authMode === 'signUp' ? nativeSignUpFallback : nativeSignInFallback;
+  const leaveServiceForm = () => {
+    setNativeSignUpFallback(false);
+    setNativeSignInFallback(false);
+  };
   useHardwareBack(FEATURES.auth, () => {
-    if (isSignedIn && !addingAccount) handleDismiss();
-    else if (authMode === 'signUp' ? nativeSignUpFallback : nativeSignInFallback) {
-      setNativeSignUpFallback(false);
-      setNativeSignInFallback(false);
-    } else if (authMode === 'signUp') setAuthMode('signIn');
+    if (showsServiceForm) leaveServiceForm();
+    else if (authMode === 'signUp') setAuthMode('signIn');
     else handleDismiss();
   });
 
@@ -391,6 +391,11 @@ export default function LoginScreen() {
   return (
     <EntryPage
       headerTestID="cloud-sign-in-header"
+      back={
+        showsServiceForm
+          ? { testID: 'cloud-native-auth-back', label: 'Back', onPress: leaveServiceForm }
+          : undefined
+      }
       close={{
         testID: 'cloud-sign-in-dismiss',
         label: addingAccount ? 'Close add account' : 'Close Cloud sign in',
@@ -401,7 +406,7 @@ export default function LoginScreen() {
       }}
     >
       <View style={styles.fill} testID="cloud-sign-in-screen">
-        {authMode === 'signIn' && !nativeSignInFallback ? (
+        {authMode === 'signIn' && !showsServiceForm ? (
           <MobileSignIn
             addingAccount={addingAccount}
             initialEmail={signInEmail}
@@ -413,7 +418,7 @@ export default function LoginScreen() {
               setAuthMode('signUp');
             }}
           />
-        ) : authMode === 'signUp' && !nativeSignUpFallback ? (
+        ) : authMode === 'signUp' && !showsServiceForm ? (
           <MobileSignUp
             initialEmail={signupEmail}
             notice={notice}
@@ -426,23 +431,26 @@ export default function LoginScreen() {
         ) : (
           <>
             {notice}
-            <View testID="cloud-native-auth-column" style={styles.nativeAuth}>
+            <EntryFrame
+              testID="cloud-native-auth-column"
+              foot={
+                <>
+                  <EntryLinkButton
+                    testID={`cloud-auth-${authMode === 'signIn' ? 'signUp' : 'signIn'}`}
+                    lead={authMode === 'signIn' ? 'New to AGI?' : 'Already have an account?'}
+                    label={authMode === 'signIn' ? 'Create an account' : 'Log in'}
+                    onPress={() => {
+                      leaveServiceForm();
+                      setSignupEmail(undefined);
+                      setAuthMode(authMode === 'signIn' ? 'signUp' : 'signIn');
+                    }}
+                  />
+                  <EntryAgreement linkTestID="cloud-native-auth" />
+                </>
+              }
+            >
               <AuthView key={authMode} mode={authMode} isDismissible={false} />
-            </View>
-            <View style={[styles.nativeFoot, { paddingBottom: NATIVE_FOOT_PADDING + bottom }]}>
-              <EntryLinkButton
-                testID={`cloud-auth-${authMode === 'signIn' ? 'signUp' : 'signIn'}`}
-                lead={authMode === 'signIn' ? 'New to AGI?' : 'Already have an account?'}
-                label={authMode === 'signIn' ? 'Create an account' : 'Log in'}
-                onPress={() => {
-                  setNativeSignUpFallback(false);
-                  setNativeSignInFallback(false);
-                  setSignupEmail(undefined);
-                  setAuthMode(authMode === 'signIn' ? 'signUp' : 'signIn');
-                }}
-              />
-              <EntryAgreement linkTestID="cloud-native-auth" />
-            </View>
+            </EntryFrame>
           </>
         )}
       </View>
@@ -454,8 +462,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   lead: { marginTop: 8 },
   notice: { ...contentColumn('form'), gap: 8, paddingHorizontal: 20, paddingBottom: 16 },
-  nativeAuth: { ...contentColumn('form'), flex: 1 },
-  nativeFoot: { ...contentColumn('form'), paddingHorizontal: 20 },
   checking: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20 },
   // The checkbox sits on the first line of the agreement, however many lines it wraps to.
   termsRow: {

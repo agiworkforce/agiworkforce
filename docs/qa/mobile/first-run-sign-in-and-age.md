@@ -246,7 +246,7 @@ First run: to confirm
 
 - Start: "Log in or sign up", signed out (Settings, "Cloud"). Onboarding was finished on this phone.
 - State: `lane-mobile` exists. `agi-dev-new2+clerk_test@example.com` from flow 02 has a password; if the sign-in service asks for none, steps 15 to 21 are BLOCKED.
-- Anchors: "Log in or sign up"; "Continue with Google" and "Continue with GitHub" (other builds can offer more), on iPhone also Apple's "Continue with Apple"; "or"; "Email address"; "Continue"; "By continuing, you agree to the Terms of Use and acknowledge the Privacy Policy."; "More sign-in options".
+- Anchors ("More sign-in options" opens the sign-in service's own form in the same card, with a back arrow): "Log in or sign up"; "Continue with Google" and "Continue with GitHub" (other builds can offer more), on iPhone also Apple's "Continue with Apple"; "or"; "Email address"; "Continue"; "By continuing, you agree to the Terms of Use and acknowledge the Privacy Policy."; "More sign-in options".
 
 ### Steps
 
@@ -351,7 +351,7 @@ First run: to confirm
 
 - Start: Set up FRESH-APP and finish the age and welcome pages. The phone has Face ID or a fingerprint enrolled (simulator: Features, Face ID, Enrolled) and a screen lock.
 - State: App Lock is off and was never offered on this install. Gate on Normal.
-- Anchors: a dialog with a fingerprint, "Protect AGI with App Lock", "Turn on App Lock" and "Skip for now".
+- Anchors: a sheet with an x at the top right, "Protect AGI with App Lock", "Turn on App Lock" and "Skip for now".
 
 ### Steps
 
@@ -390,7 +390,7 @@ First run: to confirm
 | 26 | Repeated press | Tap "Cancel" on the phone's question | The dialog stays and the button reads "Turn on App Lock" again | 5 s |
 | 27 | Repeated press | Triple-tap "Turn on App Lock" | One phone question, not three | 5 s |
 | 28 | Repeated press | Tap "Cancel" on the phone's question | The dialog is back | 5 s |
-| 29 | Repeated press | Rapid-tap "Skip for now" ("Skip App Lock") | The dialog closes once and does not come back | 5 s |
+| 29 | Repeated press | Rapid-tap "Skip for now" | The dialog closes once and does not come back | 5 s |
 | 30 | Session ends while idle | Tap the menu button | The side menu opens | 3 s |
 | 31 | Session ends while idle | Tap "Settings" | The Settings page | 3 s |
 | 32 | Session ends while idle | Tap "Safety" | A switch "App Lock", off | 5 s |

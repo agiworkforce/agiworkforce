@@ -172,7 +172,7 @@ too.
 higher one, since nothing in the app verifies a typed age. The **Age
 requirement** screen (`src/features/auth/components/AgeRefused.tsx`) appears on
 every path, Local Mode included, and says "This device recorded an age under 18. Only erasing AGI’s data on this device resets it." It offers **Export this device’s data** and **Erase this device’s data**, and,
-when an account is signed in, **Sign out** and **Account data and deletion**,
+when an account is signed in, **Log out** and **Account data and deletion**,
 which opens the web data-rights page (`/privacy/requests`).
 
 **No minor-safe mode, no parental controls.** The Parental Controls screen and

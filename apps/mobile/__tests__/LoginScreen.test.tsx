@@ -350,6 +350,9 @@ describe('LoginScreen', () => {
     expect(mockSendEmailCode).toHaveBeenCalledTimes(1);
   });
 
+  const pressReturn = (field: ReturnType<ReturnType<typeof render>['getByTestId']>, text: string) =>
+    fireEvent(field, 'submitEditing', { nativeEvent: { text } });
+
   async function reachSignUpCode(screen: ReturnType<typeof render>) {
     mockSignInCreate.mockResolvedValueOnce({
       error: { code: 'form_identifier_not_found', message: 'Identifier not found' },
@@ -362,11 +365,11 @@ describe('LoginScreen', () => {
   it('verifies the code on a hardware-keyboard Return, as the Verify button does', async () => {
     const screen = render(<LoginScreen />);
     await reachSignUpCode(screen);
-    fireEvent(screen.getByTestId('mobile-sign-up-code'), 'submitEditing');
+    pressReturn(screen.getByTestId('mobile-sign-up-code'), '');
     expect(mockVerifyEmailCode).not.toHaveBeenCalled();
 
     fireEvent.changeText(screen.getByTestId('mobile-sign-up-code'), '12345');
-    fireEvent(screen.getByTestId('mobile-sign-up-code'), 'submitEditing');
+    pressReturn(screen.getByTestId('mobile-sign-up-code'), '12345');
     await waitFor(() => expect(mockVerifyEmailCode).toHaveBeenCalledWith({ code: '12345' }));
   });
 
@@ -461,6 +464,18 @@ describe('LoginScreen', () => {
       expect(mockSignInPassword).toHaveBeenCalledWith({ password: 'correct-horse' }),
     );
     await waitFor(() => expect(mockFinalizeSignIn).toHaveBeenCalledTimes(1));
+  });
+
+  it('signs in with what the field holds when Return overtakes the last letter', async () => {
+    const screen = render(<LoginScreen />);
+    const email = screen.getByTestId('mobile-sign-in-email');
+    fireEvent.changeText(email, 'person@example.co');
+    pressReturn(email, 'person@example.com');
+    await waitFor(() =>
+      expect(mockSignInCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ identifier: 'person@example.com' }),
+      ),
+    );
   });
 
   it('sends and verifies an email sign-in code', async () => {
@@ -635,10 +650,9 @@ describe('LoginScreen', () => {
     ]);
 
     await waitFor(() => expect(screen.getByText('AuthView:signIn')).toBeTruthy());
-    expect(StyleSheet.flatten(screen.getByTestId('cloud-native-auth-column').props.style)).toEqual({
-      flex: 1,
-      ...contentColumn('form'),
-    });
+    expect(
+      StyleSheet.flatten(screen.getByTestId('cloud-native-auth-column').props.style),
+    ).toMatchObject({ height: 560, ...contentColumn('form') });
     expect(FORM_COLUMN_MAX_WIDTH).toBeGreaterThanOrEqual(440);
   });
 
@@ -1303,6 +1317,45 @@ describe('LoginScreen', () => {
       await pressBack();
 
       expect(screen.getByTestId('mobile-sign-in-email')).toBeTruthy();
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it('returns from the code to the email instead of leaving sign-in', async () => {
+      mockSignInCreate.mockImplementationOnce(async () => {
+        mockSignIn.status = 'needs_first_factor';
+        mockSignIn.supportedFirstFactors = [{ strategy: 'email_code' }];
+        return { error: null };
+      });
+      const screen = render(<LoginScreen />);
+      fireEvent.changeText(screen.getByTestId('mobile-sign-in-email'), 'person@example.com');
+      fireEvent.press(screen.getByTestId('mobile-sign-in-continue'));
+      await waitFor(() => expect(screen.getByTestId('mobile-sign-in-code')).toBeTruthy());
+      await pressBack();
+
+      await waitFor(() => expect(screen.getByTestId('mobile-sign-in-email')).toBeTruthy());
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it('leaves the questions after signing in for Local Mode, whatever page came before', async () => {
+      const screen = render(<LoginScreen />);
+      fireEvent.press(screen.getByTestId('mobile-sign-in-native-options'));
+      mockIsSignedIn = true;
+      mockUserId = 'fixture-checked-owner';
+      screen.rerender(<LoginScreen />);
+      await pressBack();
+
+      expect(mockReplace).toHaveBeenCalledWith('/(app)');
+      expect(useChatAppModeStore.getState().appMode).toBe('local');
+    });
+
+    it('offers the same step back on the page, for a phone without a back button', () => {
+      const screen = render(<LoginScreen />);
+      expect(screen.queryByTestId('cloud-native-auth-back')).toBeNull();
+      fireEvent.press(screen.getByTestId('mobile-sign-in-native-options'));
+      fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+
+      expect(screen.getByTestId('mobile-sign-in-email')).toBeTruthy();
+      expect(screen.queryByTestId('cloud-native-auth-back')).toBeNull();
       expect(mockReplace).not.toHaveBeenCalled();
     });
 

@@ -92,7 +92,6 @@ What stops a new submission, in order of weight:
 | No bundle with the repairs since version code 13 has been uploaded                                                                                     | Android | The tagged release (9.4) puts it on Internal testing; read Google's pre-launch report (7.9), then attach it to the Production release in place of version code 13 (7.10) |
 | No store build has been made with Xcode 27 and Expo SDK 58, and Apple takes no other from April 2027. Build 7 was made with Xcode 26.6 and Expo SDK 57 | iOS     | The tagged release (9.4). To send a new build, remove 0.0.1 from review first, which gives up its place in the queue                                                     |
 | Export compliance (D9) and the push key (`MOBILE-PUSH-APNS-CREDENTIALS-01`) are yours                                                                  | iOS     | Your answers                                                                                                                                                             |
-| No screen past the first has been used on an iPad (`MOBILE-IPAD-NOT-EXERCISED-01`)                                                                     | iOS     | A pass on an iPad simulator                                                                                                                                              |
 | Counsel has not confirmed 18 and over as the minimum age (D14), and nobody has confirmed that nothing can be bought (4.5)                              | Both    | You                                                                                                                                                                      |
 
 Done since the November list: signing on both stores, the review account and its
@@ -168,8 +167,9 @@ leaving a decision alone keeps it.
   support was built on purpose: wide windows get a permanent sidebar since
   2026-07-31, and since 2026-11-17 screens and sheets hold a readable column,
   the menu button gives way to the sidebar, and visible text says device, not
-  phone. Only the first-run screen has been seen on an iPad
-  (`MOBILE-IPAD-NOT-EXERCISED-01`). Needed before the first iOS build.
+  phone. The iPad simulator ran the first run, sign-in, a Cloud chat and the
+  menu, settings and account pages on 2026-12-29; no real iPad has
+  (`MOBILE-IPAD-NOT-EXERCISED-01`).
 - **D3. Android push notifications.** True now: no Firebase, so the Android
   Notifications screen says the device could not be registered and only local
   notifications (model download, reminders) work

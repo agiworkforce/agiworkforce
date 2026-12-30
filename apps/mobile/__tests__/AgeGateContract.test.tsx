@@ -292,6 +292,16 @@ describe('the age screen', () => {
     expect(isAgeGateConfirmed(true)).toBe(false);
   });
 
+  it('takes the whole age when Return overtakes the last digit, so 34 is never read as 3', () => {
+    const screen = render(<AgeGateScreen />);
+    const field = screen.getByTestId('age-gate-input');
+    fireEvent.changeText(field, '3');
+    fireEvent(field, 'submitEditing', { nativeEvent: { text: '34' } });
+
+    expect(isAgeGateConfirmed()).toBe(true);
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+
   it('returns to the requested Cloud sign-in after an adult confirms age', () => {
     beginCloudPostAuthIntent('cloud-schedules');
     mockSearchParams = { returnTo: '/(auth)/login' };

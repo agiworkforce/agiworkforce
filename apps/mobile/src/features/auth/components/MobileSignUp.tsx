@@ -115,40 +115,43 @@ export function MobileSignUp({
     [busy],
   );
 
-  const startEmail = useCallback(async () => {
-    const emailAddress = email.trim();
-    if (!emailAddress) return;
-    if (!validateEmail(emailAddress)) {
-      setError('Enter a valid email address.');
-      return;
-    }
-    await runRequest(async () => {
-      setError(null);
-      setAccountExists(false);
-      setCodeDeliveryFailed(false);
-      setSocialRecoveryAvailable(false);
-      try {
-        const created = await signUpRef.current.create({ emailAddress, legalAccepted: true });
-        if (created.error) {
-          const exists = classifyAuthError(created.error).kind === 'identifier_exists';
-          setAccountExists(exists);
-          setError(authErrorMessage(created.error, 'sign-up'));
-          return;
-        }
-        setVerificationEmail(emailAddress);
-        const sent = await signUpRef.current.verifications.sendEmailCode();
-        if (sent.error) {
-          setCodeDeliveryFailed(true);
-          setError(authErrorMessage(sent.error, 'send-code'));
-        }
-      } catch (cause) {
-        const exists = classifyAuthError(cause).kind === 'identifier_exists';
-        setAccountExists(exists);
-        setCodeDeliveryFailed(!exists);
-        setError(authErrorMessage(cause, 'sign-up'));
+  const startEmail = useCallback(
+    async (typed: string = email) => {
+      const emailAddress = typed.trim();
+      if (!emailAddress) return;
+      if (!validateEmail(emailAddress)) {
+        setError('Enter a valid email address.');
+        return;
       }
-    });
-  }, [email, runRequest]);
+      await runRequest(async () => {
+        setError(null);
+        setAccountExists(false);
+        setCodeDeliveryFailed(false);
+        setSocialRecoveryAvailable(false);
+        try {
+          const created = await signUpRef.current.create({ emailAddress, legalAccepted: true });
+          if (created.error) {
+            const exists = classifyAuthError(created.error).kind === 'identifier_exists';
+            setAccountExists(exists);
+            setError(authErrorMessage(created.error, 'sign-up'));
+            return;
+          }
+          setVerificationEmail(emailAddress);
+          const sent = await signUpRef.current.verifications.sendEmailCode();
+          if (sent.error) {
+            setCodeDeliveryFailed(true);
+            setError(authErrorMessage(sent.error, 'send-code'));
+          }
+        } catch (cause) {
+          const exists = classifyAuthError(cause).kind === 'identifier_exists';
+          setAccountExists(exists);
+          setCodeDeliveryFailed(!exists);
+          setError(authErrorMessage(cause, 'sign-up'));
+        }
+      });
+    },
+    [email, runRequest],
+  );
 
   useEffect(() => {
     if (!pendingEmail.current || busy) return;
@@ -373,9 +376,7 @@ export function MobileSignUp({
                 autoComplete="one-time-code"
                 autoCapitalize="none"
                 returnKeyType="go"
-                onSubmitEditing={() => {
-                  if (canVerifyCode) void verifyEmail();
-                }}
+                onSubmitText={(text) => void verifyEmail(normalizeEmailCode(text))}
               />
             </View>
           )}
@@ -436,7 +437,7 @@ export function MobileSignUp({
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="go"
-              onSubmitEditing={() => void startEmail()}
+              onSubmitText={(text) => void startEmail(text)}
             />
             {error ? <EntryError>{error}</EntryError> : null}
             <EntryButton

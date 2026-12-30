@@ -14,8 +14,8 @@ onboarding of our app" repaired, without duplication and in the look of the new 
   a phone without a built-in model has nothing to try before a download of gigabytes, which is also the
   likely reason why a store reviewer found nothing to use. Nobody is asked to sign in for Local Mode, and it
   stays the mode of whoever closes sign-in. The model page appears only when a model has to be downloaded.
-- **D-2026-12-29-05 Everything the app introduces by itself is one sheet.** Tasks, the Library tip and the
-  App Lock offer share one shape: a sheet on a phone, a card on an iPad, over the screen the person is on.
+- **D-2026-12-29-05 Everything the app introduces by itself is one sheet.** Tasks, the Library tip, AGI Code's
+  approval note and the App Lock offer share one shape: a sheet on a phone, a card on an iPad, over the screen the person is on.
   None has a page of its own, and none takes the whole screen.
 - **D-2026-12-29-06 These pages take the website's paper, card, letters and buttons.** Their colours and
   corners are `agiMobileEntryColors` and `agiEntryRadii` in `packages/ui/design-tokens`, and the sign-in
@@ -25,7 +25,7 @@ onboarding of our app" repaired, without duplication and in the look of the new 
 ## What this changes in older decisions
 
 - D-2026-12-27-07 (the Expo app follows the website in its values only, no moved controls) stands for the
-  rest of the app. The first run, sign-in and the three introductions are the exception the founder asked
+  rest of the app. The first run, sign-in and those introductions are the exception the founder asked
   for.
 - D-2026-11-10-03: the welcome page draws the symbol in its header like the website, no longer at the size
   of the launch image. The symbol stays without a wordmark.
@@ -40,6 +40,10 @@ onboarding of our app" repaired, without duplication and in the look of the new 
 | Local or Cloud, on the welcome page, the setup page and in the chat   | On the welcome page; in the chat only when no model can answer       |
 | A setup page that says a model is ready                               | No page: the chat opens                                              |
 | Two headings and two ways to close on the Tasks page                  | One heading and one x                                                |
+
+The line "Made by AGI Automation LLC, USA" left the welcome page; the company is named in Settings, About. The
+App Lock offer takes its answer only from its own controls: a touch beside it does nothing, because a
+refusal is kept.
 
 The sentence about the Terms stays on two pages because an account needs its own agreement, and a person can
 reach sign-in without passing the welcome page.

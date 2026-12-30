@@ -1,4 +1,4 @@
-export { EntryPage, EntryCard } from './EntryPage';
+export { EntryPage, EntryCard, EntryFrame } from './EntryPage';
 export { EntryButton, EntryOutlineButton, EntryLinkButton } from './EntryButton';
 export { EntryField, EntryPasswordReveal } from './EntryField';
 export {

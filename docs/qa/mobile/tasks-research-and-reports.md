@@ -51,20 +51,20 @@ First run: to confirm
 
 - Start: AGI Mobile signed in as `lane-mobile` in Cloud mode (Set up PHONE-SIGN-IN lane-mobile), phone upright.
 - State: Gate on Normal. Run `pnpm dev:accounts reset lane-mobile` first. No task was ever started. The phone was never asked about notifications: Set up FRESH-APP when it was.
-- Anchors: at the top a back arrow ("Go back"), "Tasks" with "AGI Cloud" under it, a badge with a cloud and "Cloud", a clock ("Scheduled tasks"); under them the pills "All", "Needs you", "Running", "Finished".
+- Anchors: at the top a back arrow ("Go back"), "Tasks", a badge with a cloud and "Cloud", a clock ("Scheduled tasks"); under them the pills "All", "Needs you", "Running", "Finished".
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PHONE-TASKS | "Loading Cloud tasks…" with a ring, then "Every agent run on your AGI Cloud account." in a box, "Ask for a task in a chat" and a button "New chat"; another "New chat" with a pencil floats at the bottom right. No "Connect email and calendar" and no "A task can read your email and calendar when you connect them": connectors are not released | 15 s |
-| 2 | Look under the first box | A box with a crossed-out bell: "Approval alerts are off. Paused tasks wait silently while the app is closed." | 5 s |
+| 1 | Set up PHONE-TASKS | "Loading Cloud tasks…" with a ring, then "Ask for a task in a chat", "It keeps running when you close the app." and one button "New chat"; no second "New chat" floats at the bottom right. No "Connect email and calendar" and no "A task can read your email and calendar when you connect them": connectors are not released | 15 s |
+| 2 | Look under the pills | A box with a crossed-out bell: "Approval alerts are off. Paused tasks wait silently while the app is closed." and "Turn on" | 5 s |
 | 3 | Tap that box (read "Open notification settings") | The notification settings, with "Turn on notifications" | 8 s |
 | 4 | Tap "Go back" | The Tasks screen | 5 s |
 | 5 | Tap "New chat" in the middle of the screen | An empty chat | 5 s |
 | 6 | Type `QA long run this as a task` | The words are in the message box | 3 s |
 | 7 | Tap the arrow ("Send message") | The answer starts and numbered lines arrive | 30 s |
-| 8 | Set up PHONE-TASKS | Under "Today" one card: a title, "Mobile" and "Task", "Updated" and a time, and "Running" for as long as the lines arrive | 15 s |
+| 8 | Set up PHONE-TASKS | "New chat" with a pencil floats at the bottom right, and under "Today" one card: a title, "Mobile" and "Task", "Updated" and a time, and "Running" for as long as the lines arrive | 15 s |
 | 9 | Tap the card (read as "Open", the title, the state and "Started on Mobile") | A sheet slides up with the title, a flag ("Report this task") once there is text, and an x ("Close task") | 10 s |
 | 10 | Look | A coloured dot with "Running" and "· Following live", the rows "Started on" with "Mobile", "Mode" with "Task", "Model" and "Activity", then "Latest output" with the numbered lines. No row "Cost" | 10 s |
 | 11 | Scroll to "Message the agent" while the task is running | A field with grey words "Add instructions or change course", the line "The agent reads your message at its next step and keeps its progress.", and "Send to the agent" faded. When the task ended before you got here this part is not there: start step 6 again | 5 s |

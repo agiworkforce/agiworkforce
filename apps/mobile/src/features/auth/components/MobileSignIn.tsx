@@ -293,12 +293,12 @@ export function MobileSignIn({
       await resolveState(identifier);
     });
 
-  const startEmail = () => signInWithEmail(email);
+  const startEmail = (typed: string = email) => signInWithEmail(typed);
 
-  const submitPassword = () =>
+  const submitPassword = (typed: string = password) =>
     void perform(async () => {
-      if (!password) return;
-      const result = await signInRef.current.password({ password });
+      if (!typed) return;
+      const result = await signInRef.current.password({ password: typed });
       if (result.error) {
         setError(authErrorMessage(result.error, 'sign-in'));
         return;
@@ -478,7 +478,7 @@ export function MobileSignIn({
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="go"
-              onSubmitEditing={startEmail}
+              onSubmitText={startEmail}
             />
             {error ? <EntryError>{error}</EntryError> : null}
             <EntryButton
@@ -486,7 +486,7 @@ export function MobileSignIn({
               label="Continue"
               busy={busy}
               disabled={!email.trim()}
-              onPress={startEmail}
+              onPress={() => startEmail()}
               style={styles.action}
             />
           </View>
@@ -524,7 +524,11 @@ export function MobileSignIn({
                 autoComplete={step === 'code' ? 'one-time-code' : 'current-password'}
                 autoCapitalize="none"
                 autoCorrect={false}
-                onSubmitEditing={step === 'password' ? submitPassword : () => submitCode()}
+                onSubmitText={
+                  step === 'password'
+                    ? submitPassword
+                    : (text) => submitCode(normalizeEmailCode(text))
+                }
                 trailing={
                   step === 'password' ? (
                     <EntryPasswordReveal
@@ -548,7 +552,7 @@ export function MobileSignIn({
               label="Continue"
               busy={busy}
               disabled={!(step === 'password' ? password : code.trim())}
-              onPress={step === 'password' ? submitPassword : () => submitCode()}
+              onPress={() => (step === 'password' ? submitPassword() : submitCode())}
               style={styles.action}
             />
           )}

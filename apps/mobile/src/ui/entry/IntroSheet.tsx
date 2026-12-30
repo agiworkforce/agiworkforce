@@ -27,6 +27,7 @@ export function IntroSheet({
   title,
   body,
   closeLabel = 'Close',
+  closesOutside = true,
   children,
   footer,
 }: {
@@ -36,6 +37,8 @@ export function IntroSheet({
   title: string;
   body: string;
   closeLabel?: string;
+  /** False where closing is an answer that is kept: a stray touch must not give it. */
+  closesOutside?: boolean;
   children?: ReactNode;
   footer: ReactNode;
 }) {
@@ -61,13 +64,20 @@ export function IntroSheet({
       onRequestClose={onClose}
     >
       <View style={layout.backdrop}>
-        <PressableBox
-          testID={`${testID}-scrim`}
-          accessibilityRole="button"
-          accessibilityLabel={closeLabel}
-          onPress={onClose}
-          style={[StyleSheet.absoluteFill, { backgroundColor: scrim }]}
-        />
+        {closesOutside ? (
+          <PressableBox
+            testID={`${testID}-scrim`}
+            accessibilityRole="button"
+            accessibilityLabel={closeLabel}
+            onPress={onClose}
+            style={[StyleSheet.absoluteFill, { backgroundColor: scrim }]}
+          />
+        ) : (
+          <View
+            testID={`${testID}-scrim`}
+            style={[StyleSheet.absoluteFill, { backgroundColor: scrim }]}
+          />
+        )}
         <Reanimated.View
           testID={`${testID}-sheet`}
           accessibilityViewIsModal

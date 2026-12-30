@@ -192,11 +192,11 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [cli/commands-projects-artifacts-and-images.md](cli/commands-projects-artifacts-and-images.md) | CLI: projects, artifacts and pictures | second | `lane-cli` | Mac | 19 | 31 | `apps/cli/src` | 3 flows, 0 confirmed |
 | [cli/commands-schedules-marketplaces-and-code.md](cli/commands-schedules-marketplaces-and-code.md) | CLI: schedules, marketplaces and cloud Code | second | `lane-cli` | Mac | 37 | 27 | `apps/cli/src` | 4 flows, 0 confirmed |
 
-## Writer 7: 11 files, 228 parts, 1010 labels
+## Writer 7: 11 files, 228 parts, 1009 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [mobile/first-run-sign-in-and-age.md](mobile/first-run-sign-in-and-age.md) | First run, age, sign in, sign up, reset, app lock | first | `none`, `lane-mobile` | simulator | 29 | 89 | `apps/mobile/src/features/auth/components`, `apps/mobile/app/(auth)` and 8 more | 5 flows, 0 confirmed |
+| [mobile/first-run-sign-in-and-age.md](mobile/first-run-sign-in-and-age.md) | First run, age, sign in, sign up, reset, app lock | first | `none`, `lane-mobile` | simulator | 29 | 88 | `apps/mobile/src/features/auth/components`, `apps/mobile/app/(auth)` and 8 more | 5 flows, 0 confirmed |
 | [mobile/chat-composer.md](mobile/chat-composer.md) | Phone chat: composer, attach, modes, model, effort | first | `lane-mobile`, `free` | simulator | 29 | 136 | `apps/mobile/src/features/chat/components`, `apps/mobile/src/features/model-picker/components` and 4 more | 5 flows, 0 confirmed |
 | [mobile/council.md](mobile/council.md) | Phone: ask a council, follow it, read its report | first | `lane-mobile`, `free` | simulator | 7 | 16 | `apps/mobile/src/features/council/components` | 3 flows, 0 confirmed |
 | [mobile/chat-messages.md](mobile/chat-messages.md) | Phone chat: messages, actions, edit, retry, share, export | first | `lane-mobile` | simulator | 24 | 144 | `apps/mobile/src/features/chat/components`, `apps/mobile/app/(app)/chat` and 3 more | 5 flows, 0 confirmed |
@@ -208,7 +208,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [mobile/images-video-camera-and-scan.md](mobile/images-video-camera-and-scan.md) | Phone: images, video, camera, scan, translate | second | `lane-mobile` | simulator | 13 | 76 | `apps/mobile/src/features/chat/components`, `apps/mobile/app/(app)` and 2 more | 4 flows, 0 confirmed |
 | [mobile/voice.md](mobile/voice.md) | Phone: voice conversation, voices, languages | second | `lane-mobile` | simulator | 11 | 69 | `apps/mobile/src/features/voice/components`, `apps/mobile/app/(app)/settings` and 3 more | 3 flows, 0 confirmed |
 
-## Writer 8: 21 files, 236 parts, 1070 labels
+## Writer 8: 21 files, 236 parts, 1071 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -220,7 +220,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [mobile/settings-workspace.md](mobile/settings-workspace.md) | Phone settings: workspace, members, invitations | first | `lane-mobile` | simulator | 3 | 23 | `apps/mobile/src/features/team`, `apps/mobile/app/(app)/settings` | 2 flows, 0 confirmed |
 | [mobile/settings-privacy-and-data.md](mobile/settings-privacy-and-data.md) | Phone settings: privacy, data controls, archived chats | first | `lane-mobile` | simulator | 16 | 55 | `apps/mobile/src/features/settings/cloud-privacy`, `apps/mobile/app/(app)/settings` and 1 more | 3 flows, 0 confirmed |
 | [mobile/settings-storage-and-shared-links.md](mobile/settings-storage-and-shared-links.md) | Phone settings: shared links, storage, erase the phone | first | `lane-mobile` | simulator | 2 | 18 | `apps/mobile/app/(app)/settings` | 3 flows, 0 confirmed |
-| [mobile/tasks-research-and-reports.md](mobile/tasks-research-and-reports.md) | Phone: tasks, research runs, reports | second | `lane-mobile` | simulator | 17 | 84 | `apps/mobile/src/features/tasks/components`, `apps/mobile/src/features/chat/components/research` and 4 more | 4 flows, 0 confirmed |
+| [mobile/tasks-research-and-reports.md](mobile/tasks-research-and-reports.md) | Phone: tasks, research runs, reports | second | `lane-mobile` | simulator | 17 | 85 | `apps/mobile/src/features/tasks/components`, `apps/mobile/src/features/chat/components/research` and 4 more | 4 flows, 0 confirmed |
 | [mobile/study-mode.md](mobile/study-mode.md) | Phone: study mode | second | `lane-mobile` | simulator | 3 | 11 | `apps/mobile/src/features/study`, `apps/mobile/app/(app)` | 1 flows, 0 confirmed |
 | [mobile/schedule-triggers.md](mobile/schedule-triggers.md) | Phone: event triggers of a schedule | second | `lane-mobile` | simulator | 2 | 25 | `apps/mobile/app/(app)/schedules/triggers`, `apps/mobile/src/features/schedules` | 1 flows, 0 confirmed |
 | [mobile/agents-and-sites.md](mobile/agents-and-sites.md) | Phone: agents, sites | second | `lane-mobile` | simulator | 11 | 73 | `apps/mobile/src/features/sites`, `apps/mobile/app/(app)/agents` and 3 more | 4 flows, 0 confirmed |

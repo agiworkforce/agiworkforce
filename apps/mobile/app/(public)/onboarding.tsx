@@ -47,6 +47,8 @@ import {
 import { getAutoRoutingProfiles, type OnDeviceModel } from '@agiworkforce/types';
 import { useHardwareBack } from '@/src/shared/hooks/useHardwareBackDismiss';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
+import { resetPostAuthDestinationToLocal } from '@/src/features/auth/actions/postAuthIntent';
+import { clearPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
 import { markAccountSetUpThisSession } from '@/src/features/onboarding/promptCoordinator';
 import { useModelStore } from '@/src/features/model-picker/store';
 import { formatAttachmentSize } from '@/src/features/chat/utils/attachmentSize';
@@ -219,6 +221,10 @@ export default function OnboardingScreen() {
   // download nobody had fetched.
   const finishOnboarding = useCallback(
     (activateModelId?: string) => {
+      // A sign-in link can reach Cloud Mode, or name a Cloud page to open, before this page. Every
+      // way out of here but the Cloud button promises that chats stay on the device.
+      clearPostAuthIntent();
+      resetPostAuthDestinationToLocal();
       if (activateModelId) useModelStore.getState().setModel(activateModelId);
       markAccountSetUpThisSession();
       storage.set('onboarding-done', 'true');

@@ -5,7 +5,6 @@ import {
   ACCOUNT_MINIMUM_AGE,
   accountAgeRefusalMessage,
   evaluateAccountAge,
-  toAsciiDigits,
 } from '@agiworkforce/types';
 import {
   EntryBody,
@@ -17,6 +16,7 @@ import {
   EntryLinkButton,
   EntryPage,
 } from '@/src/ui/entry';
+import { ageDigits } from '@/src/features/auth/services/ageDigits';
 import { AgeRefused } from '@/src/features/auth/components/AgeRefused';
 import { useAdultEligibilityStore } from '@/src/features/auth/store/adultEligibilityStore';
 
@@ -47,14 +47,14 @@ export function AccountAgeCheck({ userId, onContinueLocal, onSignOut }: AccountA
   const asking = status === 'age_required';
   const message = entryError ?? storeError;
 
-  const submit = () => {
-    const verdict = evaluateAccountAge(ageText);
+  const submit = (typed: string) => {
+    const verdict = evaluateAccountAge(typed);
     if (verdict === 'missing' || verdict === 'invalid') {
       setEntryError(accountAgeRefusalMessage(verdict));
       return;
     }
     setEntryError(null);
-    const age = Number(ageText.trim());
+    const age = Number(typed.trim());
     setAgeText('');
     void useAdultEligibilityStore.getState().submitAge(userId, age);
   };
@@ -76,13 +76,13 @@ export function AccountAgeCheck({ userId, onContinueLocal, onSignOut }: AccountA
                 testID="mobile-age-check-input"
                 value={ageText}
                 onChangeText={(text) => {
-                  setAgeText(toAsciiDigits(text).replace(/[^0-9]/g, ''));
+                  setAgeText(ageDigits(text));
                   setEntryError(null);
                 }}
                 keyboardType="number-pad"
                 maxLength={3}
                 returnKeyType="done"
-                onSubmitEditing={submit}
+                onSubmitText={(text) => submit(ageDigits(text))}
                 accessibilityLabel="Enter your age in years"
                 invalid={message !== null}
               />
@@ -92,7 +92,7 @@ export function AccountAgeCheck({ userId, onContinueLocal, onSignOut }: AccountA
               testID="mobile-age-check-continue"
               label="Continue"
               disabled={ageText.length === 0}
-              onPress={submit}
+              onPress={() => submit(ageText)}
               style={styles.action}
             />
           </>

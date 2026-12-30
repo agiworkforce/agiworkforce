@@ -105,6 +105,7 @@ export function AppLockOffer() {
       visible={visible}
       onClose={() => void skip()}
       testID="app-lock-offer"
+      closesOutside={false}
       title="Protect AGI with App Lock"
       body={appLockWording().offer}
       footer={
@@ -117,7 +118,6 @@ export function AppLockOffer() {
           />
           <EntryLinkButton
             label="Skip for now"
-            accessibilityLabel="Skip App Lock"
             disabled={busy}
             onPress={() => void skip()}
             style={styles.skip}

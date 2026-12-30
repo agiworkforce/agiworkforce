@@ -200,12 +200,15 @@ import OnboardingScreen from '../app/(public)/onboarding';
 import { getDefaultModel } from '@agiworkforce/local-llm';
 import { PRIVACY_POLICY_PATH, TERMS_OF_USE_PATH } from '../src/ui/entry';
 import { useModelStore } from '../src/features/model-picker/store';
+import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { SHORT_DISCLOSURE_SUMMARY } from '@agiworkforce/compliance';
 import { webContentPageUrl } from '../src/platform/webContentPage';
 import { CLOUD_PROVIDER_CONSENT_KEY } from '../services/providerConsent';
 import {
   CLOUD_CHAT_POST_AUTH_INTENT,
   POST_AUTH_INTENT_PARAM,
+  consumePostAuthDestination,
+  stagePostAuthDestination,
 } from '../src/features/auth/services/postAuthIntent';
 
 const mockSetModel = jest.fn();
@@ -311,9 +314,19 @@ describe('Onboarding', () => {
       ['on this device', 'hero-start-chatting-btn'],
       ['with AGI Cloud', 'hero-cloud-btn'],
     ])('records it before anything else when going on %s', async (_way, button) => {
+      mockGetInstalledModel.mockResolvedValue({ id: DEFAULT_LOCAL_MODEL_ID });
+      let finish: () => void = () => undefined;
+      mockRecordDisclosureAcceptance.mockImplementationOnce(
+        () => new Promise<void>((resolve) => (finish = resolve)),
+      );
       const { getByTestId } = await renderWelcome();
       await press(getByTestId(button));
       expect(mockRecordDisclosureAcceptance).toHaveBeenCalledTimes(1);
+      expect(mockStorageSet).not.toHaveBeenCalledWith('onboarding-done', expect.anything());
+      expect(mockReplace).not.toHaveBeenCalled();
+
+      await act(async () => finish());
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1));
       expect(mockRecordDisclosureAcceptance).toHaveBeenCalledWith(
         expect.objectContaining({ chineseHqProvidersAccepted: [], managedCloudAccepted: false }),
       );
@@ -368,6 +381,22 @@ describe('Onboarding', () => {
   });
 
   describe('Chat on this device', () => {
+    it.each([
+      ['a model on the device', { id: 'ready' }, null],
+      ['the download put off', null, 'device-tier-skip-btn'],
+    ])('leaves Cloud Mode that a sign-in link had opened, with %s', async (_case, ready, then) => {
+      useChatAppModeStore.setState({ appMode: 'cloud' });
+      stagePostAuthDestination('cloud-tasks');
+      mockGetInstalledModel.mockResolvedValue(ready ? { id: DEFAULT_LOCAL_MODEL_ID } : null);
+      const { getByTestId } = await renderWelcome();
+      await press(getByTestId('hero-start-chatting-btn'));
+      if (then) await press(getByTestId(then));
+
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(app)' }));
+      expect(useChatAppModeStore.getState().appMode).toBe('local');
+      expect(consumePostAuthDestination()).toBeNull();
+    });
+
     it('opens the chat at once when a model is already on the device', async () => {
       mockGetInstalledModel.mockResolvedValue({ id: DEFAULT_LOCAL_MODEL_ID });
       const { getByTestId, queryByTestId } = await renderWelcome();

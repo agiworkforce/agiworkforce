@@ -90,6 +90,15 @@ describe('App Lock offer', () => {
     expect(unenrolled.queryByLabelText('Turn on App Lock')).toBeNull();
   });
 
+  it('takes no answer from a touch beside the sheet, because a refusal is kept', async () => {
+    const screen = render(<AppLockOffer />);
+    await screen.findByLabelText('Turn on App Lock');
+    fireEvent.press(screen.getByTestId('app-lock-offer-scrim', { includeHiddenElements: true }));
+
+    expect(screen.getByLabelText('Turn on App Lock')).toBeTruthy();
+    expect(mockMarkPrompted).not.toHaveBeenCalled();
+  });
+
   it('is a sheet that stops at the reading column', async () => {
     const screen = render(<AppLockOffer />);
     expect(sitsInColumn(await screen.findByTestId('app-lock-offer-sheet'), 'reading')).toBe(true);
@@ -134,19 +143,16 @@ describe('App Lock offer', () => {
     expect(await screen.findByLabelText('Turn on App Lock')).toBeTruthy();
   });
 
-  it.each(['Skip App Lock', 'Close'])(
-    'saves %s without enabling or authenticating',
-    async (way) => {
-      const screen = render(<AppLockOffer />);
-      await screen.findByLabelText('Turn on App Lock');
-      fireEvent.press(
-        way === 'Close' ? screen.getByTestId('app-lock-offer-close') : screen.getByLabelText(way),
-      );
-      await waitFor(() => expect(mockMarkPrompted).toHaveBeenCalledTimes(1));
-      expect(mockAuthenticate).not.toHaveBeenCalled();
-      expect(mockSetEnabled).not.toHaveBeenCalled();
-    },
-  );
+  it.each(['Skip for now', 'Close'])('saves %s without enabling or authenticating', async (way) => {
+    const screen = render(<AppLockOffer />);
+    await screen.findByLabelText('Turn on App Lock');
+    fireEvent.press(
+      way === 'Close' ? screen.getByTestId('app-lock-offer-close') : screen.getByLabelText(way),
+    );
+    await waitFor(() => expect(mockMarkPrompted).toHaveBeenCalledTimes(1));
+    expect(mockAuthenticate).not.toHaveBeenCalled();
+    expect(mockSetEnabled).not.toHaveBeenCalled();
+  });
 
   it('enables only after successful device authentication', async () => {
     const screen = render(<AppLockOffer />);

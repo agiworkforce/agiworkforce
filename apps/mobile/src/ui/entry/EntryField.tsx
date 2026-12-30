@@ -13,11 +13,16 @@ import { ENTRY_CONTROL_HEIGHT } from './EntryButton';
 import { entryType } from './entryType';
 import { useEntryColors } from './useEntryColors';
 
-interface EntryFieldProps extends Omit<TextInputProps, 'style'> {
+interface EntryFieldProps extends Omit<TextInputProps, 'style' | 'onSubmitEditing'> {
   label: string;
   inputRef?: Ref<TextInputInstance>;
   invalid?: boolean;
   trailing?: ReactNode;
+  /**
+   * Return can arrive before the last keystroke has been drawn, so it hands over what the field
+   * holds. The value a page keeps may still be one character short.
+   */
+  onSubmitText?: (text: string) => void;
 }
 
 export function EntryField({
@@ -28,6 +33,7 @@ export function EntryField({
   accessibilityLabel,
   onFocus,
   onBlur,
+  onSubmitText,
   ...input
 }: EntryFieldProps) {
   const colors = useEntryColors();
@@ -36,11 +42,12 @@ export function EntryField({
     <View>
       <Text style={[entryType.label, styles.label, { color: colors.ink }]}>{label}</Text>
       <View
+        testID={input.testID ? `${input.testID}-box` : undefined}
         style={[
           styles.box,
           {
             backgroundColor: colors.ground,
-            borderColor: invalid ? colors.danger : focused ? colors.blue : colors.lineStrong,
+            borderColor: invalid ? colors.danger : focused ? colors.blue : colors.control,
           },
         ]}
       >
@@ -57,6 +64,9 @@ export function EntryField({
             setFocused(false);
             onBlur?.(event);
           }}
+          onSubmitEditing={
+            onSubmitText ? (event) => onSubmitText(event.nativeEvent.text) : undefined
+          }
           style={[styles.input, { color: colors.ink }]}
         />
         {trailing}
