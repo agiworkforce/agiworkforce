@@ -39,6 +39,9 @@ private repository answers 404 to everyone else, so they move to Cloudflare firs
 
 ### Set up Cloudflare (you, about 15 minutes)
 
+Steps 1 and 2 are done since 2026-12-30: the bucket is empty, `r2.dev` is off, and the address answers 404 with a
+valid certificate and refuses TLS below 1.2. Go on with step 3.
+
 1. Open <https://dash.cloudflare.com>, **R2 object storage**, **Create bucket**. Name it
    `agi-downloads`, location automatic, storage class **Standard**. Make a new bucket: never use the
    one that holds customers' files.

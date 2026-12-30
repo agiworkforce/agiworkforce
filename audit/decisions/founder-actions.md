@@ -584,10 +584,10 @@ scripts are built and tested with stand-ins. Only you can make a certificate, a 
 **Exact action** In the repository, on the Mac Studio. `scripts/release/mac-release.sh check` says at any time what is
 missing.
 
-1. Cloudflare: the bucket `agi-downloads`, its address `downloads.agiworkforce.com` and one token for that bucket
-   (`docs/runbooks/private-repository.md`, Part 1, steps 1 to 3). An agent can make the bucket and the address with your
-   yes; the token only you. Then `scripts/release/mac-release.sh store` asks for its four values. When a release
-   later makes macOS ask for a key, choose **Allow**, never **Always Allow**.
+1. Cloudflare: one token for the bucket `agi-downloads` (`docs/runbooks/private-repository.md`, Part 1, step 3). The
+   bucket and its address `downloads.agiworkforce.com` were made on 2026-12-30 with your yes; the store is empty. Then
+   `scripts/release/mac-release.sh store` asks for its four values. When a release later makes macOS ask for a key,
+   choose **Allow**, never **Always Allow**.
 2. The certificate **Developer ID Application**: Xcode, **Settings**, **Accounts**, AGI AUTOMATION LLC, **Manage
    Certificates**, **+**. It was on your earlier Mac on 2026-12-04; exporting it from there works too.
 3. Apple's checking key: in App Store Connect, **Users and Access**, **Integrations**, make an API key with the role
