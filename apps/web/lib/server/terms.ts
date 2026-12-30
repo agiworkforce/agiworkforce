@@ -14,6 +14,12 @@ import { sharedKeyValueStore } from '@/lib/server/shared-key-value-store';
 export const CURRENT_TERMS_VERSION: string = POLICY_LAST_UPDATED.terms;
 
 /**
+ * Every screen that takes an acceptance links the live Privacy Policy, so the
+ * version in force when the acceptance arrives is the one the person was shown.
+ */
+const SHOWN_PRIVACY_NOTICE_VERSION: string = POLICY_LAST_UPDATED.privacy;
+
+/**
  * The oldest accepted version that still lets an account work, and the date it
  * starts to bind. As ChatGPT and Claude do, a revision is announced ahead of
  * time and continued use accepts it: an account on an older version keeps
@@ -322,17 +328,18 @@ export async function recordTermsAcceptance(
 ): Promise<TermsAcceptance> {
   const db = createClaimedUserScopedDb(getNeonDb(), { userId, organizationId: null });
   const written = await db.query<TermsAcceptanceRow>(
-    `insert into public.profiles (id, terms_version, terms_accepted_at, terms_accepted_surface, updated_at)
-     values ($1, $2, now(), $3, now())
+    `insert into public.profiles (id, terms_version, terms_accepted_at, terms_accepted_surface, privacy_notice_version, updated_at)
+     values ($1, $2, now(), $3, $4, now())
      on conflict (id) do update
         set terms_version = excluded.terms_version,
             terms_accepted_at = excluded.terms_accepted_at,
             terms_accepted_surface = excluded.terms_accepted_surface,
+            privacy_notice_version = excluded.privacy_notice_version,
             updated_at = now()
       where public.profiles.terms_version is null
          or public.profiles.terms_version < excluded.terms_version
      returning terms_version, terms_accepted_at, terms_accepted_surface`,
-    [userId, CURRENT_TERMS_VERSION, surface],
+    [userId, CURRENT_TERMS_VERSION, surface, SHOWN_PRIVACY_NOTICE_VERSION],
   );
   const recorded = toAcceptance(written[0]) ?? (await readTermsAcceptance(userId));
   if (recorded) {

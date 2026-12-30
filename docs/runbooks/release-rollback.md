@@ -150,7 +150,8 @@ service tables closed to the customer role) may come before or after it. 0515 is
 metered is refused. Without 0512 the sync of chats, the audit stream and the backup copy of files ask for what does
 not exist. Without 0514 the payer of a Team and an administrator who revoked an access cannot be erased, as today.
 Without 0518 disconnecting a Google account fails and the account stays connected. 0513 builds its index while the
-table takes writes. 0516 and 0517 replace functions only and may come at any time. After 0512 the first run of the
+table takes writes. 0516 and 0517 replace functions only and may come at any time. 0522 adds the column that keeps the privacy notice an account was shown; without it nobody can
+accept the terms, so no new account can finish signing up. After 0512 the first run of the
 audit stream sends the newest events of a workspace a second time; receivers tell them apart by their id.
 
 These migrations were practised on 2026-12-29 on PostgreSQL 17 with 1.2 GB of made-up data and six writers going on:
