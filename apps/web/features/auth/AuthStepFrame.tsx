@@ -4,8 +4,8 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 import {
   AUTH_BODY_CLASS,
+  AUTH_DETAIL_CLASS,
   AUTH_HEADING_CLASS,
-  AUTH_MUTED_LINE_CLASS,
   AUTH_TAIL_CLASS,
 } from './authStyles';
 
@@ -41,7 +41,7 @@ export function AuthStepFrame({
       >
         {heading}
       </h1>
-      {detail ? <div className={`mt-3 ${AUTH_MUTED_LINE_CLASS}`}>{detail}</div> : null}
+      {detail ? <div className={AUTH_DETAIL_CLASS}>{detail}</div> : null}
       <div className={AUTH_BODY_CLASS}>{children}</div>
       {footer ? <div className={AUTH_TAIL_CLASS}>{footer}</div> : null}
     </section>

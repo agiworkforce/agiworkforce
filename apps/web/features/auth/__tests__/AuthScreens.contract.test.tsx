@@ -181,8 +181,7 @@ describe('the one screen, for an address no account uses', () => {
     renderScreen();
 
     const agreement = screen.getByTestId('auth-signup-agreement');
-    expect(agreement).toHaveClass('text-sm');
-    expect(agreement).not.toHaveClass('text-xs');
+    expect(agreement).toHaveClass('auth-agreement', 'text-text-secondary');
     for (const link of within(agreement).getAllByRole('link')) {
       expect(link).toHaveClass('text-text-primary');
       expect(link).not.toHaveClass('text-accent-text');

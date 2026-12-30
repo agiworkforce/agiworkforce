@@ -295,8 +295,11 @@
   margin: 0;
 }
 
+/* Sized so that the sentence stays on one line down to a 360px screen. */
 [data-auth-column] .auth-agreement {
   margin-block-start: 0.875rem;
+  font-size: clamp(0.6875rem, 3.05vw, 0.8125rem);
+  letter-spacing: -0.01em;
 }
 
 [data-auth-column] .auth-check-note {
@@ -308,6 +311,7 @@
   margin-block-start: 1.75rem;
   padding-block-start: 0.75rem;
   border-block-start: 1px solid var(--s-line);
+  text-align: center;
 }
 
 [data-auth-column] .auth-step {
