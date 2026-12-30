@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-27
+Last updated: 2026-12-29
 
 The defect gate in 8.10 was added on 2026-12-26, and what the move to Expo SDK
 58 asks for (4.3, 11.1) on 2026-12-27. The rest was last read on 2026-12-12.
@@ -77,25 +77,29 @@ Version 1 is free, sells nothing and hides Remote Control.
 - **Not in version 1:** purchases, Remote Control, the phone's large-file upload
   and over-the-air updates. Section 15 says what each needs later.
 
-## 2. Where things stand on 2026-11-16
+## 2. Where things stand on 2026-12-29
 
-Neither store can be submitted to today. What stops each one, in order of
-weight:
+Read in both consoles and on emulators on 2026-12-29. Google rejected Android
+version code 13 on 2026-11-26 (Broken Functionality: "Your app does not open or
+load", with a picture of the logo alone). Apple has rejected nothing: 0.0.1
+build 7 has waited for review since 2026-12-04.
 
-| Blocks                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Store   | Who                | Section    |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------------ | ---------- |
-| The work is committed on pull request 602, merged on 2026-11-19. Store builds are made by the tagged release from committed code on `main`, which now carries it.                                                                                                                                                                                                                                                                                                  | Both    | Owner              | 9.1, 9.4   |
-| No store build has been made with Xcode 27 and Expo SDK 58, and Apple takes no other from April 2027. Store builds 6 and 7 of 0.0.1 were made on 2026-12-04 with Xcode 26.6 and Expo SDK 57; Apple took build 7 with the warning ITMS-90725. The store image in `apps/mobile/eas.json` is `macos-tahoe-26.6-xcode-27.1` since 2026-12-25, with the move to Expo SDK 58, and nothing has been built on it. The Android app of Expo SDK 58 has not been built either | Both    | Owner, then Claude | 9          |
-| The first iOS signing credentials must be made in an interactive session signed in to Apple, unless the App Store Connect key has the role EAS needs                                                                                                                                                                                                                                                                                                               | iOS     | Owner              | 6.2        |
-| The built-in Apple model in Local, Help and Support against production, and the Reduce sensitive content switch have not been checked on a real iPhone. The built-in model shows ready on the simulator but cannot generate there                                                                                                                                                                                                                                  | iOS     | Owner              | 11.2       |
-| The build supports iPad, so a 13-inch iPad screenshot is required and App Review can test on iPad. A code audit and a layout pass for iPad were done on 2026-11-17, and the first-run screen was seen on an iPad Pro 13-inch simulator. No other screen has been used on an iPad and no iPad screenshot exists, because the simulator control needs your access grant for that device (`MOBILE-IPAD-NOT-EXERCISED-01`)                                             | iOS     | Owner              | D2, 8.8    |
-| Counsel has not confirmed 18 and over as the minimum age on `/privacy` and `/terms`, replacing the recorded 13 (D14); the 18+ override you chose is not yet set in App Store Connect, and the Parental Controls answer is yours (D13)                                                                                                                                                                                                                              | Both    | Owner, counsel     | D14, D13   |
-| No Android build contains both pull request 612 and the 18 and over change. Migration 0425 and the web build that reads it went live on 2026-11-21 and main carries both changes, so the next bundle is cut from main. Build 6 must not reach production                                                                                                                                                                                                           | Android | Owner              | 4.2a, 11.5 |
-| Nobody has confirmed that checkout is closed in production, that no access code was given out and that no Stripe subscription is live                                                                                                                                                                                                                                                                                                                              | Both    | Owner              | 4.5        |
-| The review account does not exist, and its plan must be granted by hand                                                                                                                                                                                                                                                                                                                                                                                            | Both    | Owner              | 10         |
-| Export compliance is open with counsel                                                                                                                                                                                                                                                                                                                                                                                                                             | iOS     | Owner, counsel     | D9, 8.6    |
-| Four iPhone frames for the required slot were captured on 2026-11-17 (8.8). No iPad frame, no Play phone frames, no Play feature graphic, no 512 px Play icon                                                                                                                                                                                                                                                                                                      | Both    | Owner and Claude   | 8.8, 7.7   |
-| The Android app has never been built or run, and no workflow builds it before the Play upload                                                                                                                                                                                                                                                                                                                                                                      | Android | Owner, then Claude | D20, 9, 11 |
+What stops a new submission, in order of weight:
+
+| Blocks                                                                                                                                                 | Store   | What lifts it                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The live service answers 503 because its database is paused until about 2027-01-01, so a reviewer cannot sign in or chat                               | Both    | `https://agiworkforce.com/api/health` is healthy, then the review account signs in on a fresh phone and gets an answer (section 10)                                      |
+| No bundle with the repairs since version code 13 has been uploaded                                                                                     | Android | The tagged release (9.4) puts it on Internal testing; read Google's pre-launch report (7.9), then attach it to the Production release in place of version code 13 (7.10) |
+| No store build has been made with Xcode 27 and Expo SDK 58, and Apple takes no other from April 2027. Build 7 was made with Xcode 26.6 and Expo SDK 57 | iOS     | The tagged release (9.4). To send a new build, remove 0.0.1 from review first, which gives up its place in the queue                                                     |
+| Export compliance (D9) and the push key (`MOBILE-PUSH-APNS-CREDENTIALS-01`) are yours                                                                  | iOS     | Your answers                                                                                                                                                             |
+| No screen past the first has been used on an iPad (`MOBILE-IPAD-NOT-EXERCISED-01`)                                                                     | iOS     | A pass on an iPad simulator                                                                                                                                              |
+| Counsel has not confirmed 18 and over as the minimum age (D14), and nobody has confirmed that nothing can be bought (4.5)                              | Both    | You                                                                                                                                                                      |
+
+Done since the November list: signing on both stores, the review account and its
+sign-in details in both consoles, the iPhone and iPad pictures, the Android
+listing text and five phone pictures (7.6, 7.7, saved as a draft on 2026-12-29),
+the upgrade to 18 and over, and a CI job that opens an Android bundle of the same
+commit before any upload (D20).
 
 The move to 18 and over (2026-11-20) closes, in the code and these records:
 the age step before every path, Local Mode included; the server-held 18 and
@@ -206,8 +210,8 @@ leaving a decision alone keeps it.
   puts the granted-plan wording back in the iOS notes. Needed before
   section 10.
 - **D7. Store payment rules and the sales date.** True now: the app sells
-  nothing, and nothing is sold on any platform before 1 January 2027, so every
-  plan that exists was granted without a purchase.
+  nothing, and nothing can be bought on the web either while its switches are
+  off (4.5), so every plan that exists was granted without a purchase.
   - **Apple.** Guideline 3.1.3(b) lets an app give access to what people
     "have acquired in your app on other platforms or your web site", "provided
     those items are also available as in-app purchases within the app"
@@ -215,9 +219,8 @@ leaving a decision alone keeps it.
     https://developer.apple.com/app-store/review/guidelines/). With nothing
     sold anywhere, nobody has acquired a plan elsewhere: the app gives access
     to nothing bought outside it, which removes most of the 3.1.3(b) risk. If
-    App Review asks, answer: "Nothing is sold on any platform before 1 January
-    2027: no plan or credit can be bought in the app, on our website or
-    anywhere else. The plans that exist, including the demo account's, were
+    App Review asks, answer, once 4.5 is confirmed that day: "No plan or
+    credit can be bought in the app, on our website or anywhere else. The plans that exist, including the demo account's, were
     granted without a purchase, so the app gives access to nothing bought
     outside it. Before we sell plans anywhere, a version that offers them as
     in-app purchases will be submitted for review."
@@ -362,30 +365,25 @@ leaving a decision alone keeps it.
   `apps/mobile/scripts/release/verify-production-associations.mjs` to the three
   paths the file then serves (`/auth/reset-password`, `/github/installed`,
   `/open/*`). Both lists have since gained a fourth, the conversation link
-  `/chat/<uuid>` (web in `bf1b22e6f3`, the verifier on 2026-12-19). Production, at
-  `e822c4fda6` on 2026-11-15 and with none of this work deployed, serves five (the
-  first three plus the two pairing paths), so the Android job's association check
-  fails until the web deploy lands: deploy the web app before the tagged release (9.4),
-  never after it. A change to either path list needs the other in the same
+  `/chat/<uuid>` (web in `bf1b22e6f3`, the verifier on 2026-12-19). Production
+  serves these four since the deployment of 2026-12-21, and the Android job's
+  association check passed against it on 2026-12-29. A change to either path list needs the other in the same
   commit, and a test compares them. When Remote Control ships, add the pairing
   paths back to both together. Needed before the tagged release (9.4).
-- **D20. An Android build gate before the Play upload.** True now: the release
-  workflow builds and runs only iOS simulators before your approval, so the
-  first time CI compiles the Android app is the upload to Internal testing, as
-  a draft. Alternative: Claude adds a job `android-build-gate` on
-  `ubuntu-latest` that needs `validate` and that `release-android` needs:
-  checkout, the pnpm and Node steps copied from `validate`,
-  `actions/setup-java` (Temurin 17) and `android-actions/setup-android`, each
-  pinned by commit, with the compile SDK and NDK that `expo-build-properties`
-  sets in `apps/mobile/app.config.js`; then
-  `pnpm --filter @agiworkforce/mobile exec expo prebuild --platform android --no-install`,
-  `./gradlew :app:assembleRelease` in the Android project that prebuild
-  generates, and
-  `reactivecircus/android-emulator-runner` (pinned) installing the APK and
-  checking that the launcher activity starts
-  (`adb shell am start -W -n com.agiworkforce.app/.MainActivity`, then
-  `pidof`). The workflow uses none of these actions today. Needed before the
-  tagged release, if you want it.
+- **D20. An Android build gate before the Play upload.** Decided and built on
+  2026-12-29: `.github/workflows/android-launch.yml` builds the store bundle and
+  opens it with `scripts/release/android-smoke.sh` on the oldest and the newest
+  Android version the app supports, with a sign-in service that never answers.
+  `release-android` waits for it, and `scripts/check-release-gates.mjs` refuses a
+  release workflow without it. Run it by hand on any branch.
+  What it does not prove: Expo builds the uploaded bundle again from the same
+  commit, with the live sign-in key, and an emulator is not a phone. Version
+  code 13 opened on emulators too, so Google's pre-launch report (7.9) stays the
+  last check before Production.
+  The bundle holds `arm64-v8a` and `x86_64` only (`buildArchs` in
+  `apps/mobile/app.config.js`): the on-device model libraries have no 32-bit
+  build, and nobody could test the app on such a phone. Add `armeabi-v7a` back
+  only with a phone to test it on.
 - **D21. Two choices already made in this build, both reversible.** True now:
   (a) Local Mode sends the on-device model no wellbeing instruction
   (`apps/mobile/stores/chat/localSystemPrompt.ts`). It was removed on
@@ -698,9 +696,12 @@ plans in the app", and the Remote Control `ALLOWED_ORIGINS` item.
 
 ### 4.5 Confirm that nothing can be bought
 
-Do this before each submission. The reviewer notes tell both stores that
-nothing is sold on any platform before 1 January 2027; it must be true of
-production, and the repository cannot see production's values. The web has
+Do this before each submission. The notes for Apple say that no plan
+or credit can be bought in the app, on the web or anywhere else; the notes for
+Google speak of the app alone. The first must be true of production on the day
+you submit and until Apple has decided, and the repository cannot see
+production's values. Opening sales on the web before then means changing the
+notes for Apple first. The web has
 two gates (`apps/web/app/api/checkout/route.ts`,
 `apps/web/lib/server/billing-waitlist-access.ts`), and both stop only new
 subscriptions, so the third check is that none is live:
@@ -1116,7 +1117,7 @@ Grow users, Store presence, Main store listing. Paste from
 | ----------------- | ------------------- | ---------------- | ------------ |
 | App name          | `app_name`          | 30 characters    | 10           |
 | Short description | `short_description` | 80 characters    | 62           |
-| Full description  | `full_description`  | 4,000 characters | 828          |
+| Full description  | `full_description`  | 4,000 characters | 849          |
 
 Google forbids "Free", price and ranking claims in the title, icon and short
 description; the short description has none. Source, read 2026-11-15:
@@ -1131,22 +1132,11 @@ you want one public (the JSON holds `__FOUNDER_TO_FILL__` there).
 Source, read 2026-11-15:
 https://support.google.com/googleplay/android-developer/answer/9866151.
 
-| Asset             | Google's rule                                                                                                                                                                                   | State on 2026-11-15                                                                       |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| App icon          | 512 x 512, "32-bit PNG (with alpha)", at most 1024 KB                                                                                                                                           | Not exported. `apps/mobile/assets/icon.png` is 1024 x 1024 with no alpha channel          |
-| Feature graphic   | 1024 x 500, JPEG or 24-bit PNG, no alpha                                                                                                                                                        | Does not exist (`feature_graphic` is `__DESIGN_TO_PRODUCE__` in the Android listing JSON) |
-| Phone screenshots | At least two to publish, up to 8; JPEG or 24-bit PNG, no alpha; each side 320 to 3840 px; long side at most twice the short. Four or more at 1080 x 1920 or larger to be eligible for promotion | None captured. The pipeline makes 1080 x 1920 frames (section 8.8)                        |
-
-Export the icon at 512 px with an alpha channel. On a Mac:
-
-```bash
-sips -z 512 512 apps/mobile/assets/icon.png --out play-icon-512.png
-```
-
-`sips -g hasAlpha play-icon-512.png` then reports `no`, because the source has
-no alpha channel; Google's rule asks for 32-bit with alpha, so open the file in
-any image editor and export it as a PNG with transparency (no transparent
-pixels needed). Whether Play refuses a 24-bit icon outright is unverified.
+| Asset             | Google's rule                                                                                                                                                                                   | State on 2026-12-29                                                                                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| App icon          | 512 x 512, "32-bit PNG (with alpha)", at most 1024 KB                                                                                                                                           | Uploaded 2026-11-20                                                                                                                                                                  |
+| Feature graphic   | 1024 x 500, JPEG or 24-bit PNG, no alpha                                                                                                                                                        | Uploaded 2026-11-20                                                                                                                                                                  |
+| Phone screenshots | At least two to publish, up to 8; JPEG or 24-bit PNG, no alpha; each side 320 to 3840 px; long side at most twice the short. Four or more at 1080 x 1920 or larger to be eligible for promotion | Five at 1080 x 1920, taken from the running release app on 2026-12-29: an answer, code in dark mode, the menu with Local and Cloud, the start page, the first page. Saved as a draft |
 
 ### 7.8 The closed test (personal accounts only)
 
@@ -1443,7 +1433,7 @@ picker. Upload in the order that runbook gives, so the store opens on a
 working chat, with 02 last or left out: Guideline 2.3.3 says screenshots show
 the app in use and "not merely the title art, login page, or splash screen",
 and 02 is a welcome screen. Frame
-`06-voice-recording` and every Android frame are not captured. Upload the
+`06-voice-recording` is not captured. Upload the
 `.jpg` files only: convert each composited PNG to JPEG first, which removes the
 alpha channel:
 
@@ -1678,9 +1668,8 @@ git push origin v-mobile-0.0.1
    release integrity, the store listings, the exported bundle and a clean
    native prebuild.
 2. **Runs the device matrix**: release simulator builds on the newest iPhone,
-   the smallest iPhone and an iPad. iOS only: unless you choose the Android
-   build gate (D20), nothing compiles or launches the Android app before the
-   Play upload.
+   the smallest iPhone and an iPad. Beside it, an Android bundle of the same
+   commit is opened on two Android versions (D20).
 3. **Waits for your approval** on the `mobile-store-release` environment.
 4. **iOS:** builds the `production` profile and submits that build to
    TestFlight.
@@ -1693,7 +1682,7 @@ The tag push is itself the validation run. Pushing a `v-mobile-*` tag starts
 the whole workflow, and the only thing between validation and the store builds
 is the approval in step 3. Open GitHub, Actions, Release Mobile Apps, the run
 for the tag. Approve the `mobile-store-release` deployment only when the
-validate and device matrix jobs are green. A manual run (Run workflow, tag
+validate, device matrix and Android launch jobs are green. A manual run (Run workflow, tag
 `v-mobile-0.0.1`, publish unticked) validates an existing tag again without
 building; it cannot come first, because the validate job checks out the tag and
 requires `git describe --tags --exact-match` to name it, so the tag must
@@ -2276,8 +2265,8 @@ for Google), quote the build, and say what you changed if anything.
 | Rejection                                              | Rule                                                                                                                                          | Prepared answer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Demo account did not work, or a code was asked         | Apple 2.1(a); Play App access                                                                                                                 | Fix first: sign in from a new device and network (section 10, item 3). Then: "The demo account signs in with email and password only and needs no one-time code. We confirmed it on a new device on <date>."                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Paid features without in-app purchase                  | Apple 3.1.1, 3.1.3(b)                                                                                                                         | Confirm section 4.5 first. Then the prepared answer in D7: "Nothing is sold on any platform before 1 January 2027: no plan or credit can be bought in the app, on our website or anywhere else. The plans that exist, including the demo account's, were granted without a purchase, so the app gives access to nothing bought outside it. Before we sell plans anywhere, a version that offers them as in-app purchases will be submitted for review." If Apple still refuses, move the review account to Free (D6) or bring the in-app purchase build forward (section 15).                                                                                                                    |
-| The app leads people to a payment outside Play billing | Play Payments policy, Sections 2 and 4 (https://support.google.com/googleplay/android-developer/answer/9858738)                               | Confirm section 4.5 and the pages check in 4.2. Then: "The app charges for nothing and contains no link, button or page that leads to a purchase. Nothing is sold on any platform before 1 January 2027; the review account's plan was granted without a purchase."                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Paid features without in-app purchase                  | Apple 3.1.1, 3.1.3(b)                                                                                                                         | Confirm section 4.5 first. Then the prepared answer in D7: "No plan or credit can be bought in the app, on our website or anywhere else. The plans that exist, including the demo account's, were granted without a purchase, so the app gives access to nothing bought outside it. Before we sell plans anywhere, a version that offers them as in-app purchases will be submitted for review." If Apple still refuses, move the review account to Free (D6) or bring the in-app purchase build forward (section 15).                                                                                                                                                                           |
+| The app leads people to a payment outside Play billing | Play Payments policy, Sections 2 and 4 (https://support.google.com/googleplay/android-developer/answer/9858738)                               | Confirm section 4.5 and the pages check in 4.2. Then: "The app charges for nothing and contains no link, button or page that leads to a purchase. The review account is on the Free plan, which every account gets."                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | A link inside the app leads to pricing or a purchase   | Apple 3.1.1, 3.1.3                                                                                                                            | Deploy the embedded-page change (4.2) and recheck with the `curl` there. Then: "The pages opened from the app no longer show pricing or sales links; please recheck <page>."                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Account deletion not found or not working              | Apple 5.1.1(v); Play account deletion policy                                                                                                  | "Settings > Account > Account details > Danger Zone > Delete Account, also Settings > Data controls > Delete account. In Local Mode the same screen shows Check deletion status, which checks without switching to AGI Cloud and then shows Delete Account; deletion, its cancellation and the data export never need the permission to share with AI providers. Deletion is scheduled with a 24-hour cancellation window." Make sure the review account's deletion is scheduled, not refused (section 10, item 5)                                                                                                                                                                               |
 | Data sent to AI providers without consent              | Apple 5.1.2(i), and 5.1.1(ii) for withdrawal; Play User Data policy (https://support.google.com/googleplay/android-developer/answer/10144311) | "Before AGI Cloud opens, after sign-in or when switching from Local Mode, an alert titled 'Share with AI providers?' names each provider. Without Allow the app stays in Local Mode and refuses every AGI Cloud request except account controls and a report the person chooses to send (`apps/mobile/src/features/chat/store/cloudModeDoor.ts`, `apps/mobile/lib/egressGuard.ts`). The person withdraws it in Settings > Data controls > Privacy > Share with AI providers: the app returns to Local Mode, stops live voice and answers being written, and pauses the account's scheduled and running tasks (`apps/mobile/src/features/settings/cloud-privacy/CloudProviderSharingGroup.tsx`)." |

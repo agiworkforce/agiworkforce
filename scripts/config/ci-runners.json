@@ -11,6 +11,10 @@
   },
   "hostedOnly": [
     {
+      "id": "android-launch.yml:launch:ubuntu-24.04",
+      "reason": "the Android emulator needs an x64 machine with KVM; our virtual machine is arm64"
+    },
+    {
       "id": "build-windows-release.yml:build-windows:windows-latest",
       "reason": "no machine of ours runs Windows"
     },

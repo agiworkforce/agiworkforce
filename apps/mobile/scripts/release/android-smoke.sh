@@ -106,12 +106,13 @@ bundletool install-apks --apks="$evidence/device.apks" --device-id="$serial" \
 "${device[@]}" shell dumpsys package "$package" > "$evidence/package.txt"
 grep -Eq "versionCode=${expected_version}([[:space:]]|$)" "$evidence/package.txt" ||
   die "installed package has a different version code"
-resolved="$("${device[@]}" shell pm resolve-activity --brief \
+resolved="$("${device[@]}" shell cmd package resolve-activity --brief \
   -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$package" | tr -d '\r' | tail -n 1)"
 [[ "$resolved" == "$component" || "$resolved" == "$package/$launcher" ]] ||
   die "installed launcher does not match the AAB"
 
 log_start="$("${device[@]}" shell "date '+%m-%d %H:%M:%S'" | tr -d '\r').000"
+started=$SECONDS
 "${device[@]}" shell am start -W -n "$component" | tee "$evidence/launch.txt"
 grep -Eq '^Status: ok[[:space:]]*$' "$evidence/launch.txt" || die "launcher start failed"
 
@@ -146,7 +147,7 @@ sys.exit(1)
 PY
 }
 
-for _ in {1..5}; do
+while ((SECONDS - started < 45)); do
   "${device[@]}" shell rm -f "$remote_xml"
   if "${device[@]}" shell uiautomator dump "$remote_xml" > "$evidence/ui-dump.txt" 2>&1 &&
     "${device[@]}" exec-out cat "$remote_xml" > "$evidence/window.xml"; then
@@ -154,7 +155,7 @@ for _ in {1..5}; do
     if grep -E 'topResumedActivity|ResumedActivity:' "$evidence/activity.txt" |
       grep -F -e " $component " -e " $package/$launcher " >/dev/null &&
       control="$(ready_control)"; then
-      log_ok "Version $expected_version cold-launched to interactive control: $control"
+      log_ok "Version $expected_version showed a usable control $((SECONDS - started)) s after the start: $control"
       exit 0
     fi
   fi

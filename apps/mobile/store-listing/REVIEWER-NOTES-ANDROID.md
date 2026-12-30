@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Mobile lead
-Last updated: 2026-12-03
+Last updated: 2026-12-29
 Applies to: `com.agiworkforce.app`, version 0.0.1 (`app.config.js` → `version`,
 `android.package`)
 
@@ -23,10 +23,10 @@ the field's character counter in Play Console.
 ```text
 AGI is for people 18 and over. Local Mode works without an account. AGI Cloud needs the sign-in above; no one-time code is needed.
 1. First launch shows the age step before anything else, Local Mode included: share the age signal if Android asks, or enter an age of 18 or more under "Your age" and tap Continue. It is asked once per device.
-2. Finish onboarding, then tap Cloud in the Local/Cloud switch (side menu or Settings).
+2. Tap I understand, continue, then Sign in to use Cloud. Later, Cloud is in the Local/Cloud switch (side menu or Settings).
 3. Sign in with the email and password above, and accept the Terms if asked. The review account already holds an 18 and over decision; if the app asks "Your age" again, enter 18 or more.
 4. Before AGI Cloud opens, the app asks "Share with AI providers?": tap Allow. Not now keeps Local Mode, and tapping Cloud asks again. To withdraw: Settings > Data controls > Privacy > Share with AI providers, off.
-Nothing is sold on any platform before 1 January 2027: the app has no purchase, upgrade or price, and no plan or credit can be bought on the web either. The review account is on the Free plan, which every account gets: Settings > Account > Plan shows Free.
+No plan or credit can be bought in this app: it has no purchase, upgrade or price. The review account is on the Free plan, which every account gets: Settings > Account > Plan shows Free.
 Report: three-dot menu under any answer. Delete Account: Settings > Account > Account details > Danger Zone; in Local Mode, Settings > Data controls > Delete account, then Check deletion status.
 ```
 
@@ -450,10 +450,8 @@ pricing, access codes, the waitlist or credits (`services/failureCopy.ts`), and
 server notices about billing are not shown. A model the plan does not include
 is not listed in the model picker.
 
-Paid plans exist for the AGI Cloud web product, but nothing is sold on any
-platform before 1 January 2027: no plan or credit can be bought in this app, on
-the web or anywhere else. The plans that exist were granted without a purchase.
-An account that holds one gets that plan's access after signing in here. The app
+Paid plans exist for the AGI Cloud web product, but no plan or credit can be
+bought in this app. An account that holds one gets that plan's access after signing in here. The app
 neither sells nor advertises plans, names no price, and has no link to a
 purchase.
 

@@ -6,7 +6,7 @@ jest.mock('@/src/features/billing/nativePurchaseAvailability', () => ({
 import { takeVoiceStart } from '@/src/features/voice/voiceStartHandoff';
 import React from 'react';
 import { Alert } from 'react-native';
-import { act, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import type { ComposerSendOutcome } from '@/src/features/chat/components/ChatInput';
 
 const mockPush = jest.fn();
@@ -736,6 +736,68 @@ describe('Chat tab new chat Cloud send', () => {
       expect.stringContaining('Your draft stays on this device'),
       expect.any(Array),
     );
+  });
+
+  describe('on a device that can run no local model', () => {
+    beforeEach(() => {
+      mockTier2Available = false;
+      useChatAppModeStore.setState({ appMode: 'local' });
+      useModelStore.setState({ selectedModel: DEFAULT_LOCAL_MODEL_ID, selectedProvider: 'local' });
+    });
+
+    const pressInAlert = async (name: string) => {
+      const buttons = (alertSpy.mock.calls.at(-1)?.[2] ?? []) as {
+        text?: string;
+        onPress?: () => void;
+      }[];
+      expect(buttons.map((button) => button.text)).toEqual(['Keep drafting', 'Use AGI Cloud']);
+      await act(async () => buttons.find((button) => button.text === name)?.onPress?.());
+    };
+
+    it('opens the Cloud sign-in from the notice when nobody is signed in', () => {
+      useWaitlistStore.setState({ cloudUnlocked: false });
+      const { getByRole } = render(<ChatTabScreen />);
+
+      fireEvent.press(getByRole('button', { name: 'No compatible local models' }));
+
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(mockPush.mock.calls[0][0])).toContain('(auth)');
+      expect(useChatAppModeStore.getState().appMode).toBe('local');
+    });
+
+    it('opens the Cloud sign-in from the question a sent draft gets', async () => {
+      useWaitlistStore.setState({ cloudUnlocked: false });
+      render(<ChatTabScreen />);
+
+      await act(async () => {
+        await mockChatInputOnSend?.('hello');
+      });
+      await pressInAlert('Use AGI Cloud');
+
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(mockPush.mock.calls[0][0])).toContain('(auth)');
+      expect(mockSendMessage).not.toHaveBeenCalled();
+    });
+
+    it('opens Cloud itself when it is already unlocked', async () => {
+      useWaitlistStore.setState({ cloudUnlocked: true });
+      const { getByRole } = render(<ChatTabScreen />);
+
+      await act(async () => {
+        fireEvent.press(getByRole('button', { name: 'No compatible local models' }));
+      });
+
+      expect(useChatAppModeStore.getState().appMode).toBe('cloud');
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it('never points at a model library that holds nothing this device can run', () => {
+      const { getByRole } = render(<ChatTabScreen />);
+
+      fireEvent.press(getByRole('button', { name: 'No compatible local models' }));
+
+      expect(JSON.stringify(mockPush.mock.calls)).not.toContain('/models');
+    });
   });
 
   describe('a photo sent to AGI Cloud from a new chat', () => {

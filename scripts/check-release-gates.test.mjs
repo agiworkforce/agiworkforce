@@ -8,10 +8,12 @@ import { parse } from 'yaml';
 import { readReleaseSources } from '../apps/desktop/scripts/check-no-devtools.mjs';
 import {
   checkDesktopReleaseGates,
+  checkAndroidLaunchGate,
   checkMobileReleaseGates,
   checkRustLockfileGate,
   checkTauriInspectorGate,
   checkWindowsReleaseGates,
+  readAndroidApiLevels,
 } from './check-release-gates.mjs';
 
 const repositoryRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -23,7 +25,9 @@ function loadWorkflow(name) {
 
 const desktop = loadWorkflow('release-desktop.yml');
 const mobile = loadWorkflow('release-mobile.yml');
+const androidLaunch = loadWorkflow('android-launch.yml');
 const windows = loadWorkflow('build-windows-release.yml');
+const apiLevels = readAndroidApiLevels(repositoryRoot);
 
 function isDevtoolsCheck(step) {
   return String(step.run ?? '').includes('check-no-devtools.mjs');
@@ -95,6 +99,75 @@ test('submitting to a store without the device matrix is caught', () => {
   const failures = checkMobileReleaseGates(broken);
   assert.ok(failures.some((message) => message.includes('device-matrix-e2e job is missing')));
   assert.ok(failures.some((message) => message.includes('release-ios must not submit')));
+});
+
+test('uploading an Android bundle nobody opened is caught', () => {
+  assert.deepEqual(checkAndroidLaunchGate(androidLaunch, apiLevels), []);
+
+  const skipped = structuredClone(mobile);
+  skipped.jobs['release-android'].needs = ['validate', 'device-matrix-e2e'];
+  assert.deepEqual(checkMobileReleaseGates(skipped), [
+    'release-android must not submit a bundle that was never opened',
+  ]);
+
+  const removed = structuredClone(mobile);
+  delete removed.jobs['android-launch'];
+  assert.ok(
+    checkMobileReleaseGates(removed).some((message) =>
+      message.includes('android-launch must call'),
+    ),
+  );
+
+  const conditional = structuredClone(mobile);
+  conditional.jobs['android-launch'].if = 'false';
+  assert.deepEqual(checkMobileReleaseGates(conditional), [
+    'android-launch must run on every release',
+  ]);
+
+  const moved = structuredClone(mobile);
+  moved.jobs['android-launch'].with.ref = '${{ needs.validate.outputs.tag }}';
+  assert.deepEqual(checkMobileReleaseGates(moved), [
+    'android-launch must open the commit validate validated, not a movable ref',
+  ]);
+});
+
+test('an Android launch check that proves less than it says is caught', () => {
+  const opens = (step) => String(step.with?.script ?? '').includes('android-smoke.sh');
+
+  const oneVersion = structuredClone(androidLaunch);
+  const last = oneVersion.jobs.launch.steps.findLastIndex(opens);
+  oneVersion.jobs.launch.steps.splice(last, 1);
+  assert.deepEqual(checkAndroidLaunchGate(oneVersion, apiLevels), [
+    `launch must open the bundle on Android API ${apiLevels[0]}`,
+  ]);
+
+  assert.deepEqual(checkAndroidLaunchGate(androidLaunch, [apiLevels[0], apiLevels[1] + 1]), [
+    `launch must open the bundle on Android API ${apiLevels[1] + 1}`,
+  ]);
+
+  const ignored = structuredClone(androidLaunch);
+  for (const step of ignored.jobs.launch.steps.filter(opens)) step.with.script += ' || true';
+  assert.equal(checkAndroidLaunchGate(ignored, apiLevels).length, 2);
+
+  const optional = structuredClone(androidLaunch);
+  optional.jobs.launch['continue-on-error'] = true;
+  assert.deepEqual(checkAndroidLaunchGate(optional, apiLevels), [
+    'launch must not pass over a bundle that did not open',
+  ]);
+
+  const tolerant = structuredClone(androidLaunch);
+  tolerant.jobs.launch.steps.find(opens)['continue-on-error'] = true;
+  assert.deepEqual(checkAndroidLaunchGate(tolerant, apiLevels), [
+    'launch must not pass over a bundle that did not open',
+  ]);
+
+  const answered = structuredClone(androidLaunch);
+  answered.jobs.launch.steps = answered.jobs.launch.steps.filter(
+    (step) => !String(step.run ?? '').includes('sign-in.invalid$'),
+  );
+  assert.deepEqual(checkAndroidLaunchGate(answered, apiLevels), [
+    'launch must open the bundle with a sign-in service that never answers',
+  ]);
 });
 
 test('a store job that re-resolves the release tag instead of the validated commit is caught', () => {

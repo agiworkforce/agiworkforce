@@ -266,6 +266,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  android-launch:
+    name: Android bundle launch
+    needs: validate
+    uses: ./.github/workflows/android-launch.yml
+    with:
+      ref: ${{ needs.validate.outputs.commit }}
+
   release-ios:
     name: Build and submit iOS to TestFlight
     if: github.event_name == 'push' || inputs.publish == true
@@ -379,7 +386,7 @@ jobs:
   release-android:
     name: Build and submit Android to Play Internal
     if: github.event_name == 'push' || inputs.publish == true
-    needs: [validate, device-matrix-e2e]
+    needs: [validate, device-matrix-e2e, android-launch]
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     environment:

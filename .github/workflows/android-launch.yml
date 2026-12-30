@@ -1,0 +1,138 @@
+name: Android Store Bundle Launch
+
+# Builds the Android bundle the store would get and opens it on emulators of the
+# oldest and the newest supported Android version. release-mobile.yml calls it
+# before anything is uploaded; run it by hand to check a branch. Expo builds the
+# uploaded bundle again from the same commit, so this proves the code and its
+# settings, not that file.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Exact commit to build'
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag or commit to build'
+        required: true
+        type: string
+        default: main
+  pull_request:
+    paths:
+      - .github/workflows/android-launch.yml
+      - apps/mobile/scripts/release/android-smoke.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-launch-${{ inputs.ref || github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '24'
+  BUNDLETOOL_VERSION: '1.18.3'
+  BUNDLETOOL_SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
+
+jobs:
+  launch:
+    name: Build the store bundle and open it
+    # The emulator needs an x64 machine with KVM.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      APP_ENV: production
+      EXPO_PUBLIC_APP_ENV: production
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+      EXPO_PUBLIC_AGI_AUTH_PROVIDERS: ${{ vars.EXPO_PUBLIC_AGI_AUTH_PROVIDERS }}
+      EXPO_NO_DOTENV: '1'
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+    steps:
+      - name: Checkout the commit under test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Point the bundle at a sign-in service that never answers
+        # The app has to reach its first question with no help from the network,
+        # so this key names a host that cannot exist. It also keeps the live key
+        # out of this job.
+        run: |
+          set -euo pipefail
+          printf 'EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_%s\n' \
+            "$(printf 'sign-in.invalid$' | base64)" >> "$GITHUB_ENV"
+
+      - name: Generate the ignored Android project
+        run: pnpm --filter @agiworkforce/mobile exec expo prebuild --platform android --clean --no-install
+
+      - name: Build the store bundle
+        working-directory: apps/mobile/android
+        run: ./gradlew :app:bundleRelease --console=plain --no-daemon
+
+      - name: Install the pinned bundletool
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bundletool"
+          jar="$RUNNER_TEMP/bundletool/bundletool.jar"
+          curl --fail --silent --show-error --location --retry 3 --output "$jar" \
+            "https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VERSION}/bundletool-all-${BUNDLETOOL_VERSION}.jar"
+          echo "$BUNDLETOOL_SHA256  $jar" | sha256sum --check --strict
+          printf '#!/bin/sh\nexec java -jar "%s" "$@"\n' "$jar" > "$RUNNER_TEMP/bundletool/bundletool"
+          chmod +x "$RUNNER_TEMP/bundletool/bundletool"
+          echo "$RUNNER_TEMP/bundletool" >> "$GITHUB_PATH"
+
+      - name: Let the emulator use the machine's virtualization
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Open it on the Android version it targets
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          script: bash apps/mobile/scripts/release/android-smoke.sh --aab "$GITHUB_WORKSPACE/apps/mobile/android/app/build/outputs/bundle/release/app-release.aab" --serial emulator-5554 --version-code 1
+
+      - name: Open it on the oldest Android version it supports
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 26
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          script: bash apps/mobile/scripts/release/android-smoke.sh --aab "$GITHUB_WORKSPACE/apps/mobile/android/app/build/outputs/bundle/release/app-release.aab" --serial emulator-5554 --version-code 1
+
+      - name: Upload what the emulators showed
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-launch-evidence
+          path: /tmp/agi-android-smoke.*
+          if-no-files-found: warn
+          retention-days: 14

@@ -83,8 +83,8 @@ LR-07, LR-08, LR-11 and LR-13 to LR-16 were read on 2026-12-26, the others on 20
   still ships).
 - Owner: Mobile maintainers, with the founder for console steps.
 - Rests on: Google Play's rejection of 2026-11-26 reported a launch screen
-  (`neon-free-plan-readiness.md:226`). Play has no phone screenshots
-  (`../blockers/36-android-store-screenshots.md`). iOS has owner steps App Store Connect enforces,
+  (`neon-free-plan-readiness.md:226`). The repaired
+  build is not uploaded yet (`../../docs/runbooks/mobile-store-first-release.md`, section 2). iOS has owner steps App Store Connect enforces,
   and open items needing a legal view (`../live-check/ios-app-review-readiness-2026-12-03.md:25`,
   `:75`). The Chrome Web Store exact package is unaccepted
   (`../blockers/35-chrome-web-store-release-blockers.md`); desktop has its own blocker

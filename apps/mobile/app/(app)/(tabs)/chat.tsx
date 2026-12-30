@@ -26,7 +26,7 @@ import { useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Building2, FolderOpen, UserRound, X } from 'lucide-react-native';
 import { useNewChatWorkspace } from '@/src/features/team/useNewChatWorkspace';
-import { Download } from 'lucide-react-native';
+import { Cloud, Download } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import type BottomSheet from '@gorhom/bottom-sheet';
@@ -174,6 +174,7 @@ import { pickableDocumentMimeTypes } from '@/services/docParser';
 import { useMobileSkillSelectionStore } from '@/src/features/skills/selectionStore';
 import { selectedSkillTools } from '@/stores/chat/skillTurnOptions';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
+import { useAppModeSwitch } from '@/src/features/chat/hooks/useAppModeSwitch';
 import { sharingWithProvidersAllowed } from '@/src/features/chat/actions/mediaGenerationConsent';
 import { clientProvisionalTitle } from '@agiworkforce/cloud-contracts';
 import {
@@ -554,6 +555,11 @@ export default function ChatTabScreen() {
     () => pushFromComposer('/(app)/models' as RouterHref),
     [pushFromComposer],
   );
+  const { switchToCloud } = useAppModeSwitch();
+  const openCloudInstead = useCallback(() => {
+    if (cloudUnlocked) switchToCloud();
+    else pushFromComposer(beginCloudPostAuthIntent());
+  }, [cloudUnlocked, pushFromComposer, switchToCloud]);
 
   const handleSend = useCallback(
     async (
@@ -838,16 +844,23 @@ export default function ChatTabScreen() {
               Alert.alert(
                 noCompatibleLocalModels ? 'No compatible local models' : 'Download a model to chat',
                 noCompatibleLocalModels
-                  ? 'Your draft stays on this device. Switch to Cloud from the menu to use a hosted model.'
+                  ? 'This device cannot run a model of its own. AGI Cloud can answer instead. Your draft stays on this device.'
                   : 'Your draft stays here while you choose an on-device model.',
                 [
                   { text: 'Keep drafting', style: 'cancel' },
-                  {
-                    text: 'Open Models',
-                    onPress: () => {
-                      if (isSameDraft()) openLocalModels();
-                    },
-                  },
+                  noCompatibleLocalModels
+                    ? {
+                        text: 'Use AGI Cloud',
+                        onPress: () => {
+                          if (isSameDraft()) openCloudInstead();
+                        },
+                      }
+                    : {
+                        text: 'Open Models',
+                        onPress: () => {
+                          if (isSameDraft()) openLocalModels();
+                        },
+                      },
                 ],
               );
             }
@@ -955,6 +968,7 @@ export default function ChatTabScreen() {
       modelForSend,
       hasReadyLocalModel,
       noCompatibleLocalModels,
+      openCloudInstead,
       openLocalModels,
       subscriptionTier,
       grantedCapabilities,
@@ -1505,7 +1519,7 @@ export default function ChatTabScreen() {
                 style={{ ...contentColumn('reading'), marginTop: 16 }}
               >
                 <DownloadModelBanner
-                  onPress={openLocalModels}
+                  onPress={noCompatibleLocalModels ? openCloudInstead : openLocalModels}
                   noCompatibleModels={noCompatibleLocalModels}
                 />
               </View>
@@ -1624,7 +1638,7 @@ function DownloadModelBanner({ onPress, noCompatibleModels }: DownloadModelBanne
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={title}
-      accessibilityHint="Opens the model library"
+      accessibilityHint={noCompatibleModels ? 'Opens AGI Cloud' : 'Opens the model library'}
       testID="download-model-banner"
       className="active:opacity-80"
       style={{
@@ -1650,7 +1664,11 @@ function DownloadModelBanner({ onPress, noCompatibleModels }: DownloadModelBanne
           justifyContent: 'center',
         }}
       >
-        <Download size={16} color={c.teal} />
+        {noCompatibleModels ? (
+          <Cloud size={16} color={c.teal} />
+        ) : (
+          <Download size={16} color={c.teal} />
+        )}
       </View>
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: typeScale.footnote, fontWeight: '600', color: c.textPrimary }}>
@@ -1658,7 +1676,7 @@ function DownloadModelBanner({ onPress, noCompatibleModels }: DownloadModelBanne
         </Text>
         <Text style={{ fontSize: typeScale.caption, color: c.textMuted, marginTop: 2 }}>
           {noCompatibleModels
-            ? 'Switch to Cloud from the menu to use a hosted model.'
+            ? 'Tap to use AGI Cloud instead.'
             : 'Run AI privately on this device, no account needed.'}
         </Text>
       </View>

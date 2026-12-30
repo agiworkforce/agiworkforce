@@ -396,6 +396,9 @@ const config = {
           // since 2026-08-31. The compile SDK and build tools follow Expo's
           // defaults, because the SDK's own libraries need them.
           targetSdkVersion: 36,
+          // The two processor types every native library is built for. The on-device
+          // model libraries have no 32-bit build, so the store must not offer one.
+          buildArchs: ['arm64-v8a', 'x86_64'],
           // Release builds are minified, and the native code of these two
           // libraries finds its classes by name. llama.rn ships no rule for that.
           extraProguardRules: [

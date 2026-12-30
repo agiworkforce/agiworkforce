@@ -870,8 +870,8 @@ describe('the text pasted into the store review fields', () => {
     }
   });
 
-  it('tells Play that nothing is sold anywhere yet and that the review account is on the Free plan', () => {
-    const NOTHING_SOLD = /Nothing is sold on any platform before 1 January 2027/i;
+  it('tells Play that nothing can be bought in the app and that the review account is on the Free plan', () => {
+    const NOTHING_BOUGHT_IN_APP = /no plan or credit can be bought in this app/i;
     const REVIEW_ACCOUNT_ON_FREE = /review account is on the Free plan, which every account gets/;
     const PLAN_GRANTED_FOR_REVIEW = /plan was granted (?:to it )?for (?:this )?review/;
     const pasted = pasteBlock('REVIEWER-NOTES-ANDROID.md', '## Paste this into App access');
@@ -882,9 +882,10 @@ describe('the text pasted into the store review fields', () => {
     ];
     for (const [surface, text] of surfaces) {
       const flat = collapseWhitespace(text);
-      expect([surface, NOTHING_SOLD.test(flat)]).toEqual([surface, true]);
+      expect([surface, NOTHING_BOUGHT_IN_APP.test(flat)]).toEqual([surface, true]);
       expect([surface, REVIEW_ACCOUNT_ON_FREE.test(flat)]).toEqual([surface, true]);
       expect([surface, PLAN_GRANTED_FOR_REVIEW.test(flat)]).toEqual([surface, false]);
+      expect([surface, /\b2027\b/.test(flat)]).toEqual([surface, false]);
     }
     expect(pasted).toContain(`Settings > Account > ${SUBSCRIPTION_SCREEN_TITLE} shows Free`);
     expect(pasted).not.toContain('Included with your account');
