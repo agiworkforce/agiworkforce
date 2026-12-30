@@ -105,25 +105,43 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** A line break inside a list or a record is marked, so a value cannot pose as another entry. */
-function nestedText(value: unknown, depth: number): string {
-  if (typeof value === 'string') return value.replace(/\r?\n/gu, ' ↵ ');
+const LINE_BREAKS = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/gu;
+/** What parts one entry from the next below, and what would hide at the edge of a value. */
+const READS_AS_STRUCTURE = /^$|^\s|\s$|[,;·"]|:\s/u;
+
+/** One entry on one line, in quotes where its own text could pass for another entry. */
+function entryText(value: string): string {
+  const line = value.replace(LINE_BREAKS, ' ↵ ');
+  return READS_AS_STRUCTURE.test(line) ? JSON.stringify(line) : line;
+}
+
+/** A record inside another value stands in brackets, so what follows it cannot pass for its own. */
+function nestedText(value: unknown, depth: number, inside = false): string {
+  if (typeof value === 'string') return entryText(value);
   if (typeof value !== 'object' || value === null) return String(value);
-  if (depth === 0) return JSON.stringify(value);
-  if (Array.isArray(value)) {
-    const separator = value.some((entry) => typeof entry === 'object') ? '; ' : ', ';
-    return value.map((entry) => nestedText(entry, depth - 1)).join(separator);
+  const entries = Object.entries(value);
+  if (depth === 0 || entries.length === 0) {
+    return JSON.stringify(value).replace(LINE_BREAKS, ' ↵ ');
   }
-  return Object.entries(value)
-    .map(([key, entry]) => `${key.replaceAll('_', ' ')}: ${nestedText(entry, depth - 1)}`)
+  if (Array.isArray(value)) {
+    const several = value.length > 1;
+    const separator = value.some((entry) => typeof entry === 'object') ? '; ' : ', ';
+    return value.map((entry) => nestedText(entry, depth - 1, inside || several)).join(separator);
+  }
+  const text = entries
+    .map(
+      ([key, entry]) =>
+        `${entryText(key.replaceAll('_', ' '))}: ${nestedText(entry, depth - 1, true)}`,
+    )
     .join(' · ');
+  return inside ? `(${text})` : text;
 }
 
 const NESTED_DEPTH = 4;
 
 /** The whole value in words a person can check: one line for each entry of a list of records. */
 function readableValue(value: unknown): string {
-  if (typeof value === 'string') return value;
+  if (typeof value === 'string') return value === '' ? '""' : value;
   if (Array.isArray(value) && value.length > 1 && value.some(isPlainRecord)) {
     return value
       .map((entry, index) => `${index + 1}. ${nestedText(entry, NESTED_DEPTH)}`)

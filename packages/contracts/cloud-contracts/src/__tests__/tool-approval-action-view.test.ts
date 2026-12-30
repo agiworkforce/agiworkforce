@@ -118,7 +118,7 @@ describe('the approval request context', () => {
       {
         key: 'questions',
         value:
-          '1. header: Colour · question: Which one? · options: label: Red; label: Blue\n' +
+          '1. header: Colour · question: Which one? · options: (label: Red); (label: Blue)\n' +
           '2. header: Size · question: How big? · multi select: false',
       },
     ]);
@@ -126,6 +126,35 @@ describe('the approval request context', () => {
 
   it('marks a line break inside an entry, so it cannot pose as another entry', () => {
     const view = toolApprovalActionView({ steps: [{ run: 'ls\n2. run: rm' }, { run: 'pwd' }] });
-    expect(view.otherRows[0]?.value).toBe('1. run: ls ↵ 2. run: rm\n2. run: pwd');
+    expect(view.otherRows[0]?.value).toBe('1. run: "ls ↵ 2. run: rm"\n2. run: pwd');
   });
+
+  function shown(value: unknown): string | undefined {
+    return toolApprovalActionView({ setting: value }).otherRows[0]?.value;
+  }
+
+  it('shows two different requests as two different texts', () => {
+    expect(shown(['a, b'])).toBe('"a, b"');
+    expect(shown(['a', 'b'])).toBe('a, b');
+    expect(shown({ note: 'x · delete: false' })).toBe('note: "x · delete: false"');
+    expect(shown({ note: 'x', delete: false })).toBe('note: x · delete: false');
+    expect(shown({ 'note: x · delete': false })).toBe('"note: x · delete": false');
+    expect(shown({ on: [{ label: 'Red' }], delete: true })).toBe('on: (label: Red) · delete: true');
+    expect(shown({ on: [{ label: 'Red', delete: true }] })).toBe('on: (label: Red · delete: true)');
+  });
+
+  it('shows that something is emptied', () => {
+    expect(shown([])).toBe('[]');
+    expect(shown({})).toBe('{}');
+    expect(shown('')).toBe('""');
+    expect(shown({ labels: [], owner: '' })).toBe('labels: [] · owner: ""');
+  });
+
+  it.each(['\r', '\n', '\r\n', '\u0085', '\u2028', '\u2029'])(
+    'marks the line break %j in a value and in a key',
+    (lineBreak) => {
+      expect(shown({ run: `ls${lineBreak}rm` })).toBe('run: ls ↵ rm');
+      expect(shown({ [`run${lineBreak}rm`]: 'ls' })).toBe('run ↵ rm: ls');
+    },
+  );
 });
