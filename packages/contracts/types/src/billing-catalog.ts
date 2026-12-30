@@ -1340,8 +1340,7 @@ const MANAGED_QUOTA_BLOCKS: Readonly<Record<string, ManagedQuotaBlockPresentatio
       showResetTime: true,
       suggestStandardModel: false,
       clearedByCredits: false,
-      reason:
-        'You have reached the current free usage limit. Upgrade for more models and features.',
+      reason: "You've reached your free usage limit. Upgrade for more models and features.",
     },
     free_trial_model_only: {
       kind: 'free_trial',

@@ -130,7 +130,7 @@ describe('escalation on a sign-in page', () => {
   it('escalates a password field to the person rather than filling it', () => {
     const triggers = detectAuthTriggers([{ type: 'password', name: 'password' }], null);
     expect(triggers.map((trigger) => trigger.reason)).toEqual(['credential_field']);
-    expect(triggers[0]?.description).toContain('does not fill credentials');
+    expect(triggers[0]?.description).toContain('doesn’t fill in passwords');
   });
 
   it('escalates a one-time code as both a credential and a second factor', () => {

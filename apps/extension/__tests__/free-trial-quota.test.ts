@@ -1003,7 +1003,7 @@ describe('streamFreeChat, plan-limit refusals', () => {
     expect(failure).toMatchObject({ type: 'error', code: 'quota_exceeded' });
     expect(message).not.toMatch(/provider key/i);
     expect(message).toBe(
-      'You have reached the current free usage limit. Upgrade for more models and features.',
+      "You've reached your free usage limit. Upgrade for more models and features.",
     );
   });
 

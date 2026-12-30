@@ -385,6 +385,6 @@ describe('the admin blocklist reaches every gate', () => {
   it('downloads still refuse an origin nobody approved', async () => {
     await expect(
       resolveDownloadUrl('https://unknown.example/f.pdf', `${OPEN}/page`, { task: undefined }),
-    ).rejects.toThrow(/approved-sites list/);
+    ).rejects.toThrow(/isn't an approved site/);
   });
 });

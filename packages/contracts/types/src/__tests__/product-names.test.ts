@@ -14,9 +14,7 @@ describe('product name registry', () => {
       );
     }
     expect(productNameWithArticle('chat')).toBe('an AGI Chat');
-    expect(productNameWithArticle('cli')).toBe(
-      ': no signed AGI CLI release yet. Set agiWorkforce.cliPath to one you built from source.',
-    );
+    expect(productNameWithArticle('cli')).toBe('an AGI CLI');
     expect(productNameWithArticle('agents')).toBe('an Agents');
   });
 

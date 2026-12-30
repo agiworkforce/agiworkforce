@@ -108,11 +108,11 @@ describe('what this app is allowed to say about paying us', () => {
   const GATEWAY_MESSAGES: ReadonlyArray<readonly [string, string]> = [
     [
       `You've reached your free usage limit. Try again after it resets, or use your own provider key. ${PAID_UPGRADE_ACCESS_NOTE}`,
-      'You have reached the free usage limit on your account. Try again after it resets.',
+      "You've reached your free usage limit. Try again after it resets.",
     ],
     [
       `Free models are full right now. Try again shortly, or use your own provider key. ${PAID_UPGRADE_ACCESS_NOTE}`,
-      'No free capacity right now. Try again shortly.',
+      'Free models are full right now. Try again shortly.',
     ],
     [
       `Auto found no model for this on your plan. Pick one yourself. ${PAID_UPGRADE_ACCESS_NOTE}`,
@@ -248,8 +248,8 @@ describe('what this app is allowed to say about paying us', () => {
       'That server exposes 40 tools, above the 10-tool limit for Free plans.',
     ],
     [
-      'You have reached the current free usage limit. Upgrade for more models and features.',
-      'You have reached the current free usage limit.',
+      "You've reached your free usage limit. Upgrade for more models and features.",
+      "You've reached your free usage limit.",
     ],
     [
       'That model requires a paid plan. Choose an everyday model or upgrade.',
@@ -396,10 +396,10 @@ describe('the message a Free account reads when its allowance is spent', () => {
 
   it('says when Cloud replies come back from the wait the refusal carries', () => {
     expect(freeUsageLimitMessage({ code: FREE_LIMIT_CODE, retryAfterSeconds: 7_800 }, NOW)).toBe(
-      `You have reached the free usage limit on your account. Try again in about 2 hours. ${LOCAL_MODE_KEEPS_WORKING}`,
+      `You've reached your free usage limit. Try again in about 2 hours. ${LOCAL_MODE_KEEPS_WORKING}`,
     );
     expect(freeUsageLimitMessage({ code: FREE_LIMIT_CODE, retryAfterSeconds: 1_500 }, NOW)).toBe(
-      `You have reached the free usage limit on your account. Try again in about 25 minutes. ${LOCAL_MODE_KEEPS_WORKING}`,
+      `You've reached your free usage limit. Try again in about 25 minutes. ${LOCAL_MODE_KEEPS_WORKING}`,
     );
   });
 
@@ -412,12 +412,12 @@ describe('the message a Free account reads when its allowance is spent', () => {
       },
     };
     expect(freeUsageLimitMessage({ code: FREE_LIMIT_CODE, body }, NOW)).toBe(
-      `You have reached the free usage limit on your account. Try again in about 45 minutes. ${LOCAL_MODE_KEEPS_WORKING}`,
+      `You've reached your free usage limit. Try again in about 45 minutes. ${LOCAL_MODE_KEEPS_WORKING}`,
     );
   });
 
   it('keeps after it resets when the refusal carries no wait it can state', () => {
-    const noWait = `You have reached the free usage limit on your account. Try again after it resets. ${LOCAL_MODE_KEEPS_WORKING}`;
+    const noWait = `You've reached your free usage limit. Try again after it resets. ${LOCAL_MODE_KEEPS_WORKING}`;
     expect(freeUsageLimitMessage({ code: FREE_LIMIT_CODE }, NOW)).toBe(noWait);
     expect(
       freeUsageLimitMessage(
@@ -466,7 +466,7 @@ describe('the message a Free account reads when its allowance is spent', () => {
       `Free Cloud usage from your network has reached today's limit. Everyone on the same internet connection shares it. Try again in about 4 hours. ${LOCAL_MODE_KEEPS_WORKING}`,
     );
     expect(freeUsageLimitMessage(refusalFor(undefined), NOW)).toBe(
-      `You have reached the free usage limit on your account. Try again in about 4 hours. ${LOCAL_MODE_KEEPS_WORKING}`,
+      `You've reached your free usage limit. Try again in about 4 hours. ${LOCAL_MODE_KEEPS_WORKING}`,
     );
   });
 

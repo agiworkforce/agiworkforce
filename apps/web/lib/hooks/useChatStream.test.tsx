@@ -901,7 +901,7 @@ describe('useChatStream', () => {
           JSON.stringify({
             error: {
               code: 'free_trial_token_budget_reached',
-              message: 'You have reached the current free usage limit.',
+              message: "You've reached your free usage limit.",
               resets_at: resetsAt,
             },
           }),
@@ -934,7 +934,7 @@ describe('useChatStream', () => {
     'blames the account for a refused Free message only when its own limit is spent (%s)',
     async (reason, own) => {
       const message = own
-        ? 'You have reached the current free usage limit.'
+        ? "You've reached your free usage limit."
         : "Free cloud usage has reached today's shared limit and is paused. Upgrade to keep going.";
       const resetsAt = '2099-01-01T00:00:00.000Z';
       vi.mocked(fetch).mockResolvedValueOnce(

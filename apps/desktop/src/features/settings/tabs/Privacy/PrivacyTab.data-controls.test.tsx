@@ -1,4 +1,3 @@
-import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { settings } from '@agiworkforce/desktop-command-client';

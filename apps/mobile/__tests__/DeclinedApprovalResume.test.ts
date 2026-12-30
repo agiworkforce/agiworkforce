@@ -649,7 +649,7 @@ describe('an approval resumed after the Free allowance runs out', () => {
 
     const shown = useChatExecutionStore.getState().error;
     expect(shown).toBe(
-      'You have reached the free usage limit on your account. Try again in about 25 minutes. Local mode keeps working.',
+      "You've reached your free usage limit. Try again in about 25 minutes. Local mode keeps working.",
     );
     expect(shown).not.toMatch(/provider key|upgrade|pricing|paid plan/i);
   });

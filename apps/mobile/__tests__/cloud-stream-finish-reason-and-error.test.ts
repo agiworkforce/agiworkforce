@@ -815,7 +815,7 @@ describe('cloud send: canonical agent activity', () => {
 
   describe('when the Free allowance is spent before the stream opens', () => {
     const FREE_LIMIT_SENTENCE =
-      'You have reached the free usage limit on your account. Try again after it resets, or use your own provider key to keep going. Paid plans add more models and features. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.';
+      "You've reached your free usage limit. Try again after it resets, or use your own provider key to keep going. Paid plans add more models and features. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.";
 
     function refuseWithFreeLimit(resetsAt?: string) {
       const body = JSON.stringify({
@@ -837,7 +837,7 @@ describe('cloud send: canonical agent activity', () => {
       await useChatExecutionStore.getState().sendMessage(CONV_ID, 'hello', CLOUD_MODEL);
 
       const expected =
-        'You have reached the free usage limit on your account. Try again in about 2 hours. Local mode keeps working.';
+        "You've reached your free usage limit. Try again in about 2 hours. Local mode keeps working.";
       expect(useChatExecutionStore.getState().error).toBe(expected);
       expect(streamFailureNoticeText(lastAssistantMessage())).toBe(expected);
     });
@@ -849,7 +849,7 @@ describe('cloud send: canonical agent activity', () => {
 
       const shown = useChatExecutionStore.getState().error;
       expect(shown).toBe(
-        'You have reached the free usage limit on your account. Try again after it resets. Local mode keeps working.',
+        "You've reached your free usage limit. Try again after it resets. Local mode keeps working.",
       );
       expect(shown).not.toMatch(/provider key|upgrade|pricing|waitlist|access code|paid plan/i);
       expect(streamFailureNoticeText(lastAssistantMessage())).toBe(shown);

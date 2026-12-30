@@ -788,7 +788,7 @@ describe('a turn stopped by the Free usage limit', () => {
   const { UsageLimitBanner } = require('@/src/features/chat/components/UsageLimitBanner');
   const limited = {
     code: 'free_trial_token_budget_reached',
-    message: 'You have reached the current free usage limit.',
+    message: "You've reached your free usage limit.",
     retryable: false,
   };
   const limitedTurn = {
