@@ -575,7 +575,9 @@ describe('useConnectors, OAuth grants', () => {
 
     expect(result.current.connectedIds.has('asana')).toBe(false);
     expect(toastError).toHaveBeenCalledWith(
-      expect.stringContaining('Connector authorization is not implemented'),
+      expect.stringContaining(
+        "This provider can't be connected here. Use its own sign-in or credentials.",
+      ),
     );
   });
 
@@ -921,7 +923,7 @@ describe('useBrokerOutcome for a directory record', () => {
 
     await waitFor(() =>
       expect(toastError).toHaveBeenCalledWith(
-        'Cowork24 refused to register this app, so it cannot be connected here.',
+        'Cowork24 refused to register AGI, so it can’t be connected here.',
         expect.objectContaining({
           action: expect.objectContaining({ label: 'Open documentation' }),
         }),
@@ -1078,7 +1080,9 @@ describe('a connector sign-in the server refused before it began', () => {
     const refusal = lastRefusal();
     expect(refusal.message).toContain('Gmail was not connected.');
     expect(refusal.message).toContain('Google is still verifying this app');
-    expect(refusal.message).not.toContain('unconfirmed email address');
+    expect(refusal.message).not.toContain(
+      "wasn't connected. Your workspace rules or an unconfirmed email may block it.",
+    );
     expect(refusal.action.label).toBe('Browse connectors');
   });
 
@@ -1090,7 +1094,9 @@ describe('a connector sign-in the server refused before it began', () => {
     renderHook(() => useBrokerOutcome(vi.fn()));
 
     const refusal = lastRefusal();
-    expect(refusal.message).toContain('unconfirmed email address');
+    expect(refusal.message).toContain(
+      "wasn't connected. Your workspace rules or an unconfirmed email may block it.",
+    );
     expect(refusal.action.label).toBe('See why');
     refusal.action.onClick();
     expect((window.location as unknown as { hash: string }).hash).toBe(

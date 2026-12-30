@@ -83,7 +83,11 @@ describe('WorkspaceModelPolicy rules the catalog no longer lists', () => {
 
     renderPanel();
     const section = within(await screen.findByRole('region', { name: 'No longer offered' }));
-    expect(section.getByText(/members can use no model/)).toBeInTheDocument();
+    expect(
+      section.getByText(
+        /No approved model is left, so members can['’]t use any\. Approve another, or remove these\./,
+      ),
+    ).toBeInTheDocument();
     fireEvent.click(section.getByRole('button', { name: 'Remove gone-one' }));
     fireEvent.click(section.getByRole('button', { name: /^Remove gone.co$/i }));
     expect(screen.queryByRole('region', { name: 'No longer offered' })).toBeNull();
@@ -99,8 +103,12 @@ describe('WorkspaceModelPolicy rules the catalog no longer lists', () => {
     );
     renderPanel();
     const section = within(await screen.findByRole('region', { name: 'No longer offered' }));
-    expect(section.getByText(/members can use no model/)).toHaveTextContent(
-      'Your other rules still apply.',
+    expect(
+      section.getByText(
+        /No approved model is left, so members can['’]t use any\. Approve another, or remove these\./,
+      ),
+    ).toHaveTextContent(
+      "No approved model is left, so members can't use any. Approve another, or remove these.",
     );
     expect(section.queryByText(/every model/)).toBeNull();
   });

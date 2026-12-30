@@ -117,13 +117,13 @@ describe('HooksSettings', () => {
     });
     expect(keepGoing).not.toBeChecked();
     expect(keepGoing).toHaveAccessibleDescription(
-      /Unticked: an error exit blocks the tool or message.*Exit code 2 blocks either way, and so does a PreToolUse or UserPromptSubmit hook that cannot start, runs out of time or is killed/,
+      /Unticked: an error exit blocks the tool or message.*Exit code 2 always blocks\. So does a PreToolUse or UserPromptSubmit hook that can['’]t start, times out or is killed/,
     );
 
     await user.click(keepGoing);
 
     expect(keepGoing).toHaveAccessibleDescription(
-      /Ticked: an error exit is logged and the tool or message goes ahead.*Exit code 2 blocks either way, and so does a PreToolUse or UserPromptSubmit hook that cannot start, runs out of time or is killed/,
+      /Ticked: an error exit is logged and the tool or message goes ahead\. Exit code 2 always blocks\. So does a PreToolUse or UserPromptSubmit hook that can['’]t start, times out or is killed/,
     );
   });
 
@@ -179,9 +179,9 @@ describe('HooksSettings', () => {
     expect(mocks.hooks.hooksToggle).not.toHaveBeenCalled();
     expect(dialog).toHaveTextContent('Turn off the guard "no-force-push"?');
     expect(dialog).toHaveTextContent(
-      '"no-force-push" stops checking tool calls before they go ahead',
+      'Turn off the guard "no-force-push"?"no-force-push" stops checking tool calls, so nothing it refuses is refused until you turn it on again.',
     );
-    expect(dialog).toHaveTextContent('A system dialog asks you once more');
+    expect(dialog).toHaveTextContent('on again. A system dialog asks you to confirm.');
 
     await user.click(within(dialog).getByRole('button', { name: 'Turn off guard' }));
 
@@ -212,7 +212,7 @@ describe('HooksSettings', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent(
-      '"no-force-push" stops checking tool calls before they go ahead',
+      'no-force-push" stops checking tool calls, so nothing it refuses is refused until you turn it on again.',
     );
     expect(mocks.hooks.hooksRemove).not.toHaveBeenCalled();
   });
@@ -376,7 +376,7 @@ describe('HooksSettings', () => {
 
     expect(
       await screen.findByText(
-        /could not be read, so nothing in it runs, and tools and messages are held\. Fix the file, then choose Reload from hooks\.yaml/,
+        /Couldn['’]t read hooks\.yaml, so nothing in it runs, and tools and messages are held\./,
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('did not find expected node');
@@ -528,7 +528,9 @@ describe('HooksSettings', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Replace your 1 hook with the ones in hooks.yaml?');
-    expect(dialog).toHaveTextContent('overwrites hooks.yaml');
+    expect(dialog).toHaveTextContent(
+      "Replaces every hook listed here. They can't be restored unless you exported them.",
+    );
     expect(mocks.hooks.hooksImport).not.toHaveBeenCalled();
 
     await user.click(within(dialog).getByRole('button', { name: 'Replace hooks' }));

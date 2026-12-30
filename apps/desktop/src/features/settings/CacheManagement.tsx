@@ -343,7 +343,7 @@ export const CacheManagement: React.FC = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Clear LLM Cache?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will remove all cached responses. This cannot be undone.
+              This will remove all cached responses. This can’t be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -371,7 +371,7 @@ export const CacheManagement: React.FC = () => {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Clear provider cache?</AlertDialogTitle>
-            <AlertDialogDescription>This cannot be undone.</AlertDialogDescription>
+            <AlertDialogDescription>This can’t be undone.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -404,7 +404,7 @@ export const CacheManagement: React.FC = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Clear all cache?</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes every cached model response. It cannot be undone.
+              This removes every cached model response. It can’t be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

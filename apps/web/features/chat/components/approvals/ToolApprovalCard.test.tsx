@@ -109,8 +109,12 @@ describe('ToolApprovalCard', () => {
     fireEvent.click(menu.getByRole('menuitem', { name: 'Allow in this chat' }));
     expect(onDecide).not.toHaveBeenCalled();
     const dialog = screen.getByRole('alertdialog');
-    expect(dialog).toHaveTextContent(/cannot be recovered/);
-    expect(dialog).toHaveTextContent(/until this chat is deleted/);
+    expect(dialog).toHaveTextContent(
+      /runs in this chat without asking\. It can change or delete data for good\. This lasts until the chat is deleted or you reset it in Settings, Connectors\./,
+    );
+    expect(dialog).toHaveTextContent(
+      /runs in this chat without asking\. It can change or delete data for good\. This lasts until the chat is deleted or you reset it in Settings, Connectors\./,
+    );
     fireEvent.click(within(dialog).getByRole('button', { name: 'Allow in this chat' }));
     expect(onDecide).toHaveBeenCalledWith('call_1', 'approved-for-session');
   });
@@ -125,7 +129,7 @@ describe('ToolApprovalCard', () => {
     expect(onDecide).not.toHaveBeenCalled();
     const dialog = screen.getByRole('alertdialog');
     expect(dialog).toHaveTextContent(
-      'Do Thing on Custom connector will run without asking, including writes that cannot be undone.',
+      "Do Thing on Custom connector runs in every chat without asking, even for changes that can't be undone.",
     );
     fireEvent.click(within(dialog).getByRole('button', { name: 'Always allow' }));
     expect(onDecide).toHaveBeenCalledWith('call_1', 'approved-always');
@@ -197,7 +201,9 @@ describe('ToolApprovalCard', () => {
 
   it('says why when the reason is about this action', () => {
     renderCard({ request: { reason: 'untrusted_content_can_send' } });
-    expect(screen.getByText(/Content from an outside source is in this chat/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/This action could send data from outside content out of this chat\./),
+    ).toBeInTheDocument();
   });
 
   it('says when it expires once less than an hour is left', () => {
@@ -274,7 +280,9 @@ describe('ToolApprovalCard', () => {
     );
     expect(onDecide).not.toHaveBeenCalled();
     const dialog = screen.getByRole('alertdialog');
-    expect(dialog).toHaveTextContent(/ends when this task ends/);
+    expect(dialog).toHaveTextContent(
+      /runs in this task without asking\. It can change or delete data for good\. This ends with the task\./,
+    );
     fireEvent.click(within(dialog).getByRole('button', { name: 'Allow for this task' }));
     expect(onDecide).toHaveBeenCalledWith('call_1', 'approved-for-task');
   });

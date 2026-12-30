@@ -60,7 +60,9 @@ describe('publish failure wording', () => {
     expect(failure).toBeInstanceOf(StaleCloudAccountOperationError);
     expect(publishFailureMessage(failure)).toBe('Sign in to AGI Cloud to publish.');
     expect(publishFailureMessage(failure)).toBe(SIGNED_OUT_PUBLISH_MESSAGE);
-    expect(publishFailureMessage(failure)).not.toMatch(/may have completed/);
+    expect(publishFailureMessage(failure)).not.toMatch(
+      /Couldn['’]t confirm the change\. Check who can see it before trying again\./,
+    );
     expect(isPublicationOutcomeUncertain(failure)).toBe(false);
   });
 

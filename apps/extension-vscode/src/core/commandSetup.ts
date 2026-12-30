@@ -1989,7 +1989,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         `Commit every change to tracked files in ${folder.name}?`,
         {
           modal: true,
-          detail: `${shown}${more} Untracked files aren't included. Use Source Control to choose files.`,
+          detail: `${shown}${more}\n\nUntracked files aren't included. Use Source Control to choose files.`,
         },
         confirm,
       );
@@ -2512,7 +2512,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       const fact = item?.fact ?? (await pickMemoryFact('Delete which memory?'));
       if (fact === undefined) return;
       const confirm = await vscode.window.showWarningMessage(
-        `Delete this memory from your account? It's removed from every AGI app and can't be recovered. "${fact.text.slice(0, 80)}${fact.text.length > 80 ? '…' : ''}"`,
+        `Delete this memory from your account? It's removed from every AGI app and can't be recovered.\n\n"${fact.text.slice(0, 80)}${fact.text.length > 80 ? '…' : ''}"`,
         { modal: true },
         'Delete',
       );

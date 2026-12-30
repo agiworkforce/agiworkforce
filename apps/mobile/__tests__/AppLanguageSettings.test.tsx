@@ -121,7 +121,7 @@ describe('App language settings', () => {
     ]);
     expect(options[0].props.accessibilityState.checked).toBe(true);
     expect(options[1].props.accessibilityState.checked).toBe(false);
-    expect(screen.getByText(/Voice language is set in Voice/)).toBeTruthy();
+    expect(screen.getByText(/For menus and messages\. Set voice language in Voice\./)).toBeTruthy();
   });
 
   it('applies a chosen language and shows it as selected', async () => {

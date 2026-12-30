@@ -691,7 +691,7 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
       {
         error: {
           message:
-            "Voice transcription may train on what you send, and your privacy setting doesn't allow that.",
+            "The transcription provider may train on what you send, and your privacy setting doesn't allow that.",
           type: 'invalid_request_error',
           code: 'model_may_train',
         },

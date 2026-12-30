@@ -77,7 +77,9 @@ describe('stripe payments', () => {
     const refusal = upgradeToPremiumPlan();
 
     await expect(refusal).rejects.toBeInstanceOf(UpgradeAccessRequiredError);
-    await expect(refusal).rejects.toThrow('Paid upgrades are opening in stages.');
+    await expect(refusal).rejects.toThrow(
+      'Paid upgrades open in stages. Join the waitlist or enter an access code.',
+    );
   });
 
   it('names a checkout refused for an unconfirmed age, so the caller can send the buyer to confirm it', async () => {

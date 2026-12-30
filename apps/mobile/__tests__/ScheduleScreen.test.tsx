@@ -188,7 +188,10 @@ describe('Schedules screen Cloud boundary', () => {
 
   it('says a failed load failed, never that there are no schedules, and tries again', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
-    useScheduleStore.setState({ loadFailed: true, error: 'Could not load scheduled tasks.' });
+    useScheduleStore.setState({
+      loadFailed: true,
+      error: "Couldn't load scheduled tasks. Check your connection and try again.",
+    });
     const { getByLabelText, getByText, queryByText } = render(<SchedulesScreen />);
 
     expect(getByText('Scheduled tasks could not be loaded')).toBeTruthy();

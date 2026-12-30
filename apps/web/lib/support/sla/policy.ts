@@ -178,7 +178,7 @@ export function responseCommitment(input: {
     ? 'You can close this chat, and we will notify you by email when there is an update. You can also return here to continue the same conversation.'
     : 'You can close this chat. We cannot email you about this request, so return here to see the reply and continue the same conversation.';
   return {
-    text: `Request sent. A support specialist will reply within ${targetPhrase(target, input.policy.calendar)}. ${closing}`,
+    text: `Your request has been submitted successfully. A human support specialist will review your case and get back to you within ${targetPhrase(target, input.policy.calendar)}. ${closing}`,
     minHours: target.minHours,
     maxHours: target.maxHours,
     earliestAt,

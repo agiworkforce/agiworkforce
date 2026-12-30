@@ -186,7 +186,7 @@ describe('conversation row actions reach every action on both platforms', () => 
 
     expect(Alert.alert).toHaveBeenCalledWith(
       'Delete chat?',
-      '"Chat" is deleted from this device and cannot be restored.',
+      '"Chat" is deleted from this device and can\'t be restored.',
       expect.any(Array),
     );
   });

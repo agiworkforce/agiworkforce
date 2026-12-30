@@ -52,7 +52,7 @@ afterEach(() => {
 describe('the card of a download', () => {
   it.each([
     ['saved', 'Saved report.csv'],
-    ['not-again', 'could not fetch it again'],
+    ['not-again', "The download had already ended, and AGI couldn't fetch it again."],
     ['asked-again', 'on a new card'],
     ['failed', 'did not finish'],
     ['blocked', 'Its site is blocked'],
@@ -68,7 +68,9 @@ describe('the card of a download', () => {
   it('says when the worker no longer takes the answer', async () => {
     const { press, text } = shown({ success: false });
     await press('allow');
-    expect(text()).toContain('could not take your answer');
+    expect(text()).toContain(
+      'Too late to answer here. Check your downloads before you try again on the page.',
+    );
   });
 
   it('says that nothing was saved after a no and after five minutes', async () => {

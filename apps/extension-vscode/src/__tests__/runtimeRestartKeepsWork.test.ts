@@ -222,7 +222,7 @@ describe('a setting that restarts the local runtime', () => {
     expect(cli.children).toHaveLength(1);
     expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
     expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
-      `AGI Code: This takes effect when 1 running reply has ended. New messages wait until then.${UNKNOWN_COMMANDS}`,
+      `AGI Code: Takes effect when 1 running reply ends. New messages wait.${UNKNOWN_COMMANDS}`,
     );
 
     cli.endTurn('thread-1', id);
@@ -486,7 +486,7 @@ describe('a setting that restarts the local runtime', () => {
         change();
         await vi.waitFor(() =>
           expect(vscode.window.showWarningMessage).toHaveBeenCalledExactlyOnceWith(
-            'AGI Code: Restarting the AGI CLI now stops 1 command that is still running in the background.',
+            'AGI Code: Restarting now stops 1 command running in the background.',
             'Restart now',
             'Not now',
           ),
@@ -495,7 +495,7 @@ describe('a setting that restarts the local runtime', () => {
         expect(cli.children).toHaveLength(1);
       }
       expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
-        'AGI Code: Nothing was stopped. The change takes effect the next time the AGI CLI starts.',
+        'AGI Code: Takes effect the next time the AGI CLI starts.',
       );
 
       vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce('Restart now' as never);

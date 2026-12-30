@@ -205,7 +205,7 @@ describe('a failed storage read is never shown as an empty device', () => {
     await waitFor(() => getByLabelText(`Delete ${INSTALLED.display_name}`));
     expect(getByTestId('storage-model-bytes')).toHaveTextContent('Unavailable');
     expect(getByTestId('storage-cache-bytes')).toHaveTextContent('3 MB');
-    expect(queryByText(/No models downloaded/)).toBeNull();
+    expect(queryByText(/No models yet\. Get one in Settings → General → Models\./)).toBeNull();
     expect(getByLabelText('Try reading storage again')).toBeTruthy();
   });
 
@@ -225,7 +225,7 @@ describe('a failed storage read is never shown as an empty device', () => {
     const { getByText, getByLabelText, queryByText } = render(<StorageManagerScreen />);
 
     await waitFor(() => getByText('Could not read downloaded models.'));
-    expect(queryByText(/No models downloaded/)).toBeNull();
+    expect(queryByText(/No models yet\. Get one in Settings → General → Models\./)).toBeNull();
 
     fireEvent.press(getByLabelText('Try reading storage again'));
     await waitFor(() => getByLabelText(`Delete ${INSTALLED.display_name}`));

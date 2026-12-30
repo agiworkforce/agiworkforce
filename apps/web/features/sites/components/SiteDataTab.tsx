@@ -27,7 +27,7 @@ export function clearSharedDataConsequence(
   site: Pick<PublishedSite, 'title'>,
   entryCount: number,
 ): string {
-  return `Every visitor of “${siteName(site)}” loses the ${entriesLabel(entryCount)} it shares between them, such as a shared list or scoreboard. Each visitor's personal data is not touched. This cannot be undone.`;
+  return `Every visitor of “${siteName(site)}” loses the ${entriesLabel(entryCount)} it shares between them, such as a shared list or scoreboard. Each visitor's personal data is not touched. This can't be undone.`;
 }
 
 type DataRequest = Pick<

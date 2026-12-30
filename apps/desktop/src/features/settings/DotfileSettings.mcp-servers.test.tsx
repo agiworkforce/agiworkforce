@@ -47,8 +47,12 @@ describe('shared MCP servers in Developer settings', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Remove files?');
-    expect(dialog).toHaveTextContent('deletes the server from ~/.agiworkforce/mcp.json');
-    expect(dialog).toHaveTextContent('adding it back means entering them again');
+    expect(dialog).toHaveTextContent(
+      'Deletes the server and its settings from ~/.agiworkforce/mcp.json, for this app and the command-line tool. To use it again, enter them again.',
+    );
+    expect(dialog).toHaveTextContent(
+      'Deletes the server and its settings from ~/.agiworkforce/mcp.json, for this app and the command-line tool. To use it again, enter them again.',
+    );
     expect(mocks.dotfiles.dotfileRemoveMcpServer).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Remove server' }));
@@ -66,7 +70,11 @@ describe('shared MCP servers in Developer settings', () => {
     render(<DotfileSettings />);
 
     await user.click(await screen.findByRole('button', { name: 'Add' }));
-    expect(screen.getByText(/starts this command as you, outside its sandbox/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /The command-line tool runs this command as you, outside its sandbox\. Your system shows the whole command and asks before it['’]s saved\./,
+      ),
+    ).toBeInTheDocument();
     await user.type(screen.getByPlaceholderText('Server name'), 'notes');
     expect(screen.getByRole('button', { name: 'Add Server' })).toBeDisabled();
     await user.type(screen.getByPlaceholderText('Command (e.g. npx)'), 'npx');

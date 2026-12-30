@@ -310,7 +310,7 @@ export async function manageSkills(adapter: CliCapabilityAdapter): Promise<void>
               removeAction(async () =>
                 (await confirmRemoval(
                   `Remove the skill “${skill.name}”?`,
-                  'Its folder is deleted from your skills, and it stops loading in every workspace. This cannot be undone.',
+                  "Its folder is deleted from your skills, and it stops loading in every workspace. This can't be undone.",
                 ))
                   ? adapter.call('skillsRemove', skill.name)
                   : undefined,

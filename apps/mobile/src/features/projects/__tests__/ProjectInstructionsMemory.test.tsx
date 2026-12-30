@@ -552,7 +552,7 @@ describe('Project memory sheet', () => {
 
     expect(Alert.alert).toHaveBeenCalledWith(
       'Delete this project memory?',
-      expect.stringContaining('It cannot be restored'),
+      expect.stringContaining("It can't be restored"),
       expect.any(Array),
     );
     expect(api.delete).not.toHaveBeenCalled();

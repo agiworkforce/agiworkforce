@@ -50,7 +50,7 @@ export function AgentHeaderControls({
               title: t('agent.deleteTitle', 'Delete {{name}}?', { name: agentName }),
               description: t(
                 'agent.deleteDescription',
-                "Its memories and routines are deleted. Files and chats are kept. This can't be undone.",
+                "Its memories and routines are deleted, and its thread moves to Recently deleted. Files and other chats are kept. This can't be undone.",
               ),
               confirmLabel: t('agent.deleteConfirm', 'Delete agent'),
               destructive: true,

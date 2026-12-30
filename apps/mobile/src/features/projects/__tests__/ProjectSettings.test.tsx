@@ -265,7 +265,7 @@ describe('ProjectSettingsScreen', () => {
     expect(api.delete).not.toHaveBeenCalled();
     const [title, message, buttons] = alert.mock.calls[0] ?? [];
     expect(title).toBe('Delete this project memory?');
-    expect(message).toContain('cannot be restored');
+    expect(message).toContain("can't be restored");
     const confirm = (buttons as Array<{ text: string; onPress?: () => void }>).find(
       (button) => button.text === 'Delete memory',
     );

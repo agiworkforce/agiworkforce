@@ -158,7 +158,7 @@ describe('the cloud Work runtime enforces the CLI safety envelope', () => {
     }).catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(FatalError);
-    expect(String(error)).toContain(`${CLOUD_AGENT_LOOP_REPEAT_THRESHOLD}th time in a row`);
+    expect(String(error)).toContain(`(${CLOUD_AGENT_LOOP_REPEAT_THRESHOLD} times)`);
   });
 
   it('lets a run keep working while its tool calls differ', async () => {

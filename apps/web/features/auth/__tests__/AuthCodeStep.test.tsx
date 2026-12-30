@@ -62,9 +62,7 @@ describe('AuthCodeStep', () => {
     renderStep({ purpose: 'device' });
 
     expect(screen.getByRole('heading', { name: 'Verify this device' })).toBeInTheDocument();
-    expect(
-      screen.getByText(`You are signing in on a new device. We emailed a code to ${EMAIL}`),
-    ).toBeInTheDocument();
+    expect(screen.getByText(`New device. We emailed a code to ${EMAIL}`)).toBeInTheDocument();
     expect(screen.getByLabelText('Code')).toHaveAttribute('autocomplete', 'one-time-code');
   });
 

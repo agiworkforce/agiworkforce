@@ -1535,7 +1535,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
 
     expect(mockBuildToolLoopStream).not.toHaveBeenCalled();
     expect(output).toContain('agent_time_budget_reached');
-    expect(output).toContain('Continue in the conversation to resume from the visible results.');
+    expect(output).toContain('This task reached its time limit. Send a message to continue.');
     expect(output).toContain('"retryable":true');
     expect(output).toContain('data: [DONE]');
 

@@ -1150,7 +1150,7 @@ describe('the monthly voice allowance refusal', () => {
         JSON.stringify({
           error: {
             code: 'voice_minutes_monthly_limit_reached',
-            message: 'Your plan’s monthly voice allowance is used up.',
+            message: "You've used this month's voice allowance. Wait for next month or upgrade.",
             resets_at: '2026-11-01T00:00:00.000Z',
           },
         }),

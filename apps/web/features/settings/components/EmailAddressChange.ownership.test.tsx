@@ -712,7 +712,7 @@ describe('email editor ownership and completion', () => {
       refresh.resolve(user);
     });
     await waitFor(() => expect(screen.queryByText('Refreshing account details…')).toBeNull());
-    expect(screen.queryByText(/account details could not refresh/)).toBeNull();
+    expect(screen.queryByText(/Email changed\. Reload Settings to see it\./)).toBeNull();
     expect(changed).toHaveBeenCalledOnce();
   });
 
@@ -733,7 +733,7 @@ describe('email editor ownership and completion', () => {
         await act(async () => {
           refresh.reject(new Error('Refresh unavailable'));
         });
-        await screen.findByText(/Your email was changed, but account details could not refresh/);
+        await screen.findByText(/Email changed\. Reload Settings to see it\./);
         expect(screen.queryByText(/complete email change outcome/)).toBeNull();
       }
     },

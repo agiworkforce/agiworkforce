@@ -475,9 +475,7 @@ describe('the one screen, for an address an account uses', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
     expect(await screen.findByRole('heading', { name: 'Verify this device' })).toBeInTheDocument();
-    expect(
-      screen.getByText(`You are signing in on a new device. We emailed a code to ${EMAIL}`),
-    ).toBeInTheDocument();
+    expect(screen.getByText(`New device. We emailed a code to ${EMAIL}`)).toBeInTheDocument();
     expect(signInState.mfa.sendEmailCode).toHaveBeenCalled();
 
     await userEvent.type(screen.getByLabelText('Code'), '424242');

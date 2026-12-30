@@ -807,7 +807,9 @@ describe('buying and changing plans in the app', () => {
     const state = iapState({ connected: false, loading: true, catalog: null });
     const screen = renderWith(state);
 
-    fireEvent.press(screen.getByLabelText('Restore purchases'));
+    fireEvent.press(
+      screen.getByLabelText('Checks with the store again. You’re never charged twice.'),
+    );
     expect(state.restore).toHaveBeenCalledTimes(1);
   });
 

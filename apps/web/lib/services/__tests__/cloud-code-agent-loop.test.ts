@@ -758,7 +758,9 @@ describe('runCloudCodeAgentTurn provider failures', () => {
     });
 
     expect(result.stopReason).toBe('error');
-    expect(result.errorMessage).toContain('no answer');
+    expect(result.errorMessage).toContain(
+      'No answer came back, and no commands ran. Nothing changed.',
+    );
   });
 
   it('still reports done when an earlier step produced an answer', async () => {

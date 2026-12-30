@@ -155,9 +155,7 @@ describe('buildUpstreamErrorResponse', () => {
     expect(response.status).toBe(429);
     const body = (await response.json()) as { error: { message: string; code: string } };
     expect(body.error.code).toBe('provider_rate_limited');
-    expect(body.error.message).toBe(
-      'Google is temporarily at capacity. Try again shortly, or choose Auto to use another available model.',
-    );
+    expect(body.error.message).toBe('Google is busy right now. Try again shortly, or choose Auto.');
   });
 
   it('never returns the raw upstream message for an unclassified failure (SYS-18)', async () => {
@@ -199,7 +197,9 @@ describe('buildUpstreamErrorResponse', () => {
     expect(response.status).toBe(400);
     const body = (await response.json()) as { error: { code: string; message: string } };
     expect(body.error.code).toBe('context_length_exceeded');
-    expect(body.error.message).toContain('too long for the selected model');
+    expect(body.error.message).toContain(
+      'This chat is too long for this model. Start a new chat, remove attachments or pick a model with more context.',
+    );
   });
 
   it('maps a safety stop to a distinct content_filter code (SYS-19)', async () => {

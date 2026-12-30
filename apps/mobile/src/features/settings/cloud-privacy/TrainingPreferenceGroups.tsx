@@ -69,7 +69,7 @@ const IMPROVEMENT_ROWS: readonly RowSpec[] = [
 ];
 
 const IMPROVEMENT_HEADING = `Help improve ${PRODUCT_COPYRIGHT_NAME} models`;
-const IMPROVEMENT_NOTE = `Both are off unless you turn them on. ${PRODUCT_COPYRIGHT_NAME} doesn't train on your data today.`;
+const IMPROVEMENT_NOTE = `Both are off unless you turn them on. ${PRODUCT_COPYRIGHT_NAME} doesn't train on your data today; your choice applies only if that changes. It doesn't change which providers get your chats.`;
 const RETRY_LABEL = 'Retry loading model training settings';
 
 function sectionOf(key: TrainingPreferenceKey): Section {

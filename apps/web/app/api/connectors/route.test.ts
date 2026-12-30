@@ -497,7 +497,9 @@ describe('/api/connectors managed-cloud capability boundary', () => {
     expect(response.status).toBe(501);
     expect(await response.json()).toMatchObject({
       connectorId: 'dropbox',
-      error: expect.stringContaining('not implemented for this provider'),
+      error: expect.stringContaining(
+        "This provider can't be connected here. Use its own sign-in or credentials.",
+      ),
     });
   });
 
@@ -509,7 +511,7 @@ describe('/api/connectors managed-cloud capability boundary', () => {
     };
 
     expect(response.status).toBe(501);
-    expect(body.error).toContain('ownership');
+    expect(body.error).toContain("GitHub can't be connected on this deployment yet.");
     expect(body.installStartPath).toBeUndefined();
     expect(mocks.query).not.toHaveBeenCalled();
   });
@@ -803,7 +805,9 @@ describe('/api/connectors managed-cloud capability boundary', () => {
     expect(response.status).toBe(200);
     const body = (await response.json()) as { success: boolean; vendorNotice?: string };
     expect(body.success).toBe(true);
-    expect(body.vendorNotice).toContain('saved tool permissions could not be cleared');
+    expect(body.vendorNotice).toContain(
+      "Its saved tool permissions weren't cleared and may be reused. Reset them in Settings → Connections.",
+    );
   });
 
   it('only unlinks a GitHub installation the account cannot act for, and says the App stays', async () => {

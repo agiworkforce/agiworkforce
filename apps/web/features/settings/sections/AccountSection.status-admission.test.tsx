@@ -344,8 +344,8 @@ describe('AccountSection deletion status admission', () => {
       expect(
         screen.getByText(
           action === 'schedule'
-            ? /Deletion status changed\. Close this dialog/
-            : /A fresh confirmation is required\. Close this dialog/,
+            ? /Your deletion status changed\. Close this and check it again\./
+            : /Confirm again\. Close this and check the current status\./,
         ),
       ).toBeInTheDocument();
       expect(

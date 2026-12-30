@@ -316,7 +316,7 @@ describe('LibraryView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Actions for report.pdf' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
 
-    expect(screen.getByText(/restorable for 30 days/i)).toBeInTheDocument();
+    expect(screen.getByText(/It moves to Recently deleted for 30 days\./i)).toBeInTheDocument();
     const deleteCalls = fetchMock.mock.calls.filter((call) => call[1]?.method === 'DELETE');
     expect(deleteCalls).toHaveLength(0);
   });

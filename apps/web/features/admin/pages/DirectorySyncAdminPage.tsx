@@ -447,8 +447,8 @@ export default function DirectorySyncAdminPage({
             <div className="flex flex-col gap-1">
               {removalReceipt.outcome === 'unconfirmed' ? (
                 <p>
-                  Connection removed, but the cleanup report couldn’t be read. Check Team settings
-                  for members it added.
+                  Connection removed, but the cleanup report couldn’t be read. Check workspace
+                  settings for members it added.
                 </p>
               ) : (
                 <>

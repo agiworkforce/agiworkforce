@@ -21,8 +21,7 @@ describe('describeGitHubInstallationRefusal', () => {
     );
 
     expect(refusal).toEqual({
-      message:
-        "GitHub has not given AGI access to read HxF. Review the AGI app's access on GitHub.",
+      message: "AGI can't read HxF. Check the AGI app's access on GitHub.",
       reason: GITHUB_ACCESS_REVIEW_REQUIRED_REASON,
     });
     expect(refusal.message).not.toMatch(/\d{3}|\n/);
@@ -36,7 +35,7 @@ describe('describeGitHubInstallationRefusal', () => {
       'write',
     );
 
-    expect(refusal.message).toContain('access to change HxF');
+    expect(refusal.message).toContain("AGI can't change HxF.");
     expect(refusal.reason).toBe(GITHUB_ACCESS_REVIEW_REQUIRED_REASON);
   });
 

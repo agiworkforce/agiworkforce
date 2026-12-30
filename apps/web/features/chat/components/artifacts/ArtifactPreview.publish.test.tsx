@@ -466,7 +466,9 @@ describe('publish confirmation', () => {
     fireEvent.click(publishItem());
 
     const dialog = screen.getByRole('alertdialog');
-    expect(dialog).toHaveTextContent('Anyone with the link can open this artifact');
+    expect(dialog).toHaveTextContent(
+      'Anyone with the link can open this without signing in. You can remove the link later, but not copies people saved.',
+    );
     expect(publish).not.toHaveBeenCalled();
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }));

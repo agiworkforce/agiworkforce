@@ -291,7 +291,7 @@
     "description": "Conversation history delete button before the first click"
   },
   "spHistoryDeleteConfirmDevice": {
-    "message": "Delete this chat from this device? It cannot be recovered.",
+    "message": "Delete this chat from this device? It can't be recovered.",
     "description": "Confirmation notice for deleting a chat stored only in this browser"
   },
   "spHistoryDeleteConfirmAccount": {
@@ -1730,7 +1730,7 @@
     }
   },
   "spShortcutDeleteConfirm": {
-    "message": "Select delete again to remove $NAME$. $COMMAND$ stops working in chat, and the shortcut cannot be recovered.",
+    "message": "Select delete again to remove $NAME$. $COMMAND$ stops working in chat, and the shortcut can't be recovered.",
     "description": "Confirmation shown after the first press of delete on a prompt shortcut",
     "placeholders": {
       "name": {
@@ -1744,7 +1744,7 @@
     }
   },
   "spWorkflowDeleteConfirm": {
-    "message": "Select delete again to remove $NAME$. Its recorded steps cannot be recovered.",
+    "message": "Select delete again to remove $NAME$. Its recorded steps can't be recovered.",
     "description": "Confirmation shown after the first press of delete on a recorded workflow or unnamed prompt shortcut",
     "placeholders": {
       "name": {
@@ -2314,7 +2314,7 @@
     }
   },
   "spMemoryForgetPrompt_one": {
-    "message": "Forget $LIST$? Chats stop using it, and it cannot be restored.",
+    "message": "Forget $LIST$? Chats stop using it, and it can't be restored.",
     "description": "Asks before forgetting one memory the user asked to forget, one plural form",
     "placeholders": {
       "count": {
@@ -2328,7 +2328,7 @@
     }
   },
   "spMemoryForgetPrompt_other": {
-    "message": "Forget $COUNT$ memories, $LIST$? Chats stop using them, and they cannot be restored.",
+    "message": "Forget $COUNT$ memories, $LIST$? Chats stop using them, and they can't be restored.",
     "description": "Asks before forgetting several memories the user asked to forget, every other plural form",
     "placeholders": {
       "count": {
@@ -3042,7 +3042,7 @@
     }
   },
   "spSchedulesDeleteConfirm": {
-    "message": "Delete $NAME$ and its run history? This cannot be undone.",
+    "message": "Delete $NAME$ and its run history? This can't be undone.",
     "description": "Confirmation question shown before a schedule is deleted",
     "placeholders": {
       "name": {
@@ -4984,7 +4984,7 @@
     "description": "Memory sheet status after an edit"
   },
   "spMemoryDeleteConfirm": {
-    "message": "Delete this memory? AGI stops using it in every app, and it cannot be recovered.",
+    "message": "Delete this memory? AGI stops using it in every app, and it can't be recovered.",
     "description": "Memory delete confirmation naming the consequence"
   },
   "spMemoryKeep": {

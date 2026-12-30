@@ -131,7 +131,7 @@ describe('GAP-002 folder access consent', () => {
 
     expect(screen.getByRole('checkbox')).toBeInTheDocument();
     expect(
-      screen.getByText(/lets the agent read and change files and run commands in them/),
+      screen.getByText(/Lets the agent read and change files and run commands in/),
     ).toBeInTheDocument();
   });
 

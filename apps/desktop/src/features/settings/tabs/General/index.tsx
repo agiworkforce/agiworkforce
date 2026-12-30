@@ -323,7 +323,7 @@ export function GeneralTab({
         <div className="rounded-lg border border-blue-500/20 bg-blue-500/5 px-4 py-3 flex items-center gap-3">
           <Cloud className="h-4 w-4 text-blue-400 shrink-0" />
           <p className="text-sm text-blue-400">
-            You’re using {PRODUCT_BRAND} {formatChatExecutionModeLabel('cloud_managed')} . Your plan
+            You’re using {PRODUCT_BRAND} {formatChatExecutionModeLabel('cloud_managed')}. Your plan
             sets the models and billing.
           </p>
         </div>

@@ -151,7 +151,7 @@ export function CloudArchivedChatsSection() {
                     confirm({
                       title: `Delete “${conversation.title}”?`,
                       description:
-                        'The conversation and its messages are removed from your Cloud account for good. A deleted chat cannot be restored.',
+                        "The conversation and its messages are removed from your Cloud account for good. A deleted chat can't be restored.",
                       confirmLabel: 'Delete chat',
                       destructive: true,
                       onConfirm: () =>

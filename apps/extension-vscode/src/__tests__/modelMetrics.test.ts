@@ -45,7 +45,9 @@ describe('model dashboard reset', () => {
     await send({ type: 'reset' });
 
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      expect.stringContaining('cannot be recovered'),
+      expect.stringContaining(
+        'Reset the model dashboard? Request counts and latency for every model are deleted for good.',
+      ),
       expect.objectContaining({ modal: true }),
       'Reset',
     );

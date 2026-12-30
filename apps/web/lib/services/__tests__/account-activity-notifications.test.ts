@@ -49,7 +49,9 @@ describe('account activity notifications', () => {
       category: 'security',
       severity: 'warning',
       title: 'A new device signed in to your account',
-      message: expect.stringContaining('If this was not you'),
+      message: expect.stringContaining(
+        "You approved a device sign-in code. If that wasn't you, unlink the device and check your account security.",
+      ),
       target: { kind: 'settings', id: 'account' },
       dedupeKey: 'device-sign-in:abc123def456',
     });
@@ -220,8 +222,8 @@ describe('identity security notifications', () => {
             ? 'Account security response needs attention'
             : 'Account security response',
           message:
-            `We signed out ${count} after a possible account compromise. ` +
-            'Review your sign-in methods and active sessions.' +
+            `We signed out ${count} ` +
+            'because your account may be compromised. Check your sign-in methods and devices.' +
             (cleanupIncomplete
               ? ' We could not confirm that all cleanup steps finished. Contact support for help with unresolved access.'
               : ''),

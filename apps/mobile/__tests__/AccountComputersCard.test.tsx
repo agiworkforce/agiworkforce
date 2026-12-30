@@ -135,7 +135,7 @@ describe('AccountComputersCard device actions', () => {
     ]);
     render(<AccountComputersCard connectedName="Work computer" />);
 
-    await screen.findByText(/More than one computer on this account has this name/);
+    await screen.findByText(/Several computers have this name, so none is marked as connected\./);
     expect(screen.getAllByLabelText('Work computer, connected')).toHaveLength(1);
     expect(screen.getByLabelText('Work computer, Online')).toBeTruthy();
     expect(screen.getByLabelText('Work computer, Offline')).toBeTruthy();
@@ -188,13 +188,15 @@ describe('AccountComputersCard device actions', () => {
   it('does not report an empty account as current after a failed refresh', async () => {
     mockListComputers.mockResolvedValueOnce([]);
     render(<AccountComputersCard connectedName={null} />);
-    await screen.findByText(/No computer is signed in to this account yet/);
+    await screen.findByText(/Install AGI Desktop on a computer and sign in to see it here\./);
 
     mockListComputers.mockRejectedValueOnce(new Error('offline'));
     fireEvent.press(screen.getByLabelText('Refresh your computers'));
 
     await screen.findByText("Couldn't refresh your computers.");
-    expect(screen.queryByText(/No computer is signed in to this account yet/)).toBeNull();
+    expect(
+      screen.queryByText(/Install AGI Desktop on a computer and sign in to see it here\./),
+    ).toBeNull();
   });
 
   it('drops the previous account list when the account changes and ignores its late response', async () => {

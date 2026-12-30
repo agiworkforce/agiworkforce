@@ -317,7 +317,7 @@ export class TerminalProvider implements vscode.Disposable, CodeTerminalSession 
     const cmd = picked._cmd;
 
     const confirmed = await vscode.window.showWarningMessage(
-      `Run this command in your terminal? ${cmd} AI suggested it, so check it first.`,
+      `Run this command in your terminal?\n\n${cmd}\n\nAI suggested it, so check it first.`,
       { modal: true },
       'Run Command',
     );

@@ -364,7 +364,10 @@ describe.skipIf(!connectionString)('what a council promised', () => {
       let away = false;
       world.beforeStatement = (sql) => {
         away ||= /public\.web_messages/u.test(sql);
-        if (away) throw new Error('The connection was lost');
+        if (away)
+          throw new Error(
+            'Connection lost, so this image may not have started. Check your Library before you try again.',
+          );
       };
       await expect(act(who.db, key, { action: 'approve_plan' })).rejects.toThrow();
       world.beforeStatement = null;

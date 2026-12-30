@@ -47,7 +47,7 @@ describe('what the composer says a free model will not use', () => {
     expect(freeModelTurnNotes({ ...quiet, earlierAttachments: true })).toEqual([
       {
         id: 'attachments',
-        text: 'Free models do not read the files or images on earlier messages in this chat. Attach one again with your message, or choose Fixture Auto to keep working with them.',
+        text: "Free models can't read files from earlier messages. Attach them again or choose Fixture Auto.",
       },
     ]);
   });

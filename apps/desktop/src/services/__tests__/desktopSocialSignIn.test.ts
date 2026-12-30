@@ -117,7 +117,9 @@ describe('desktopSocialSignIn', () => {
     )) as ClerkAuthError;
 
     expect(failure.kind).toBe('mfa_required');
-    expect(failure.message).toMatch(/second factor/i);
+    expect(failure.message).toMatch(
+      /This account needs a second step\. Sign in with your email and password to enter your code\./i,
+    );
     expect(clerk.createSessionToken).not.toHaveBeenCalled();
   });
 
@@ -131,7 +133,9 @@ describe('desktopSocialSignIn', () => {
     )) as ClerkAuthError;
 
     expect(failure.kind).toBe('identifier_not_found');
-    expect(failure.message).toMatch(/no agi account is linked/i);
+    expect(failure.message).toMatch(
+      /No AGI account uses that sign-in yet\. Create an account first, then link it\./i,
+    );
     expect(clerk.createSessionToken).not.toHaveBeenCalled();
   });
 

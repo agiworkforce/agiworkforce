@@ -306,7 +306,7 @@ describe('Create schedule template handoff', () => {
 
     expect(alert).toHaveBeenCalledWith(
       'Delete schedule?',
-      '"Existing schedule" stops running, and its run history and event triggers are deleted. This cannot be undone.',
+      '"Existing schedule" stops running, and its run history and event triggers are deleted. This can\'t be undone.',
       expect.any(Array),
     );
     alert.mockRestore();

@@ -121,7 +121,9 @@ describe('CouncilOperationsPanel', () => {
     http.requestJson.mockResolvedValue({ available: false });
     render(<CouncilOperationsPanel />);
 
-    expect(await screen.findByText(/^Not available yet/)).toBeVisible();
+    expect(
+      await screen.findByText(/^Not available until the database is up to date\./),
+    ).toBeVisible();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 

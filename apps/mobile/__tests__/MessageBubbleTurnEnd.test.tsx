@@ -326,7 +326,9 @@ describe('a turn the person declined that ended without text', () => {
       />,
     );
 
-    expect(screen.queryByText(/Waiting for approval/)).toBeNull();
+    expect(
+      screen.queryByText(/Waiting for your approval\. Review the request to continue\./),
+    ).toBeNull();
     expect(screen.queryByTestId('stream-failure-notice-text')).toBeNull();
     expect(screen.getByLabelText('Regenerate response')).toBeOnTheScreen();
     expect(screen.getByLabelText(/More message actions/)).toBeOnTheScreen();
@@ -368,7 +370,9 @@ describe('a turn the person declined that ended without text', () => {
     );
 
     expect(screen.queryByTestId('stream-failure-notice-text')).toBeNull();
-    expect(screen.queryByText(/Waiting for approval/)).toBeNull();
+    expect(
+      screen.queryByText(/Waiting for your approval\. Review the request to continue\./),
+    ).toBeNull();
     expect(screen.getByLabelText('Regenerate response')).toBeOnTheScreen();
     const shown = mockActivity.mock.calls.at(-1)?.[0].activity as AgentActivityState;
     expect(shown.status).toBe('partial');
@@ -418,7 +422,9 @@ describe('a turn the person declined that ended without text', () => {
       />,
     );
 
-    expect(screen.getByText(/Waiting for approval/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(/Waiting for your approval\. Review the request to continue\./),
+    ).toBeOnTheScreen();
     const shown = mockActivity.mock.calls.at(-1)?.[0].activity as AgentActivityState;
     expect(shown).toEqual(activity);
     expect(shown.entries.find((entry) => entry.id === 'tool:call_a')).toMatchObject({
@@ -443,7 +449,9 @@ describe('a turn the person declined that ended without text', () => {
         onRetryMessage={jest.fn()}
       />,
     );
-    expect(screen.getByText(/Waiting for approval/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(/Waiting for your approval\. Review the request to continue\./),
+    ).toBeOnTheScreen();
     expect(screen.queryByLabelText('Regenerate response')).toBeNull();
   });
 

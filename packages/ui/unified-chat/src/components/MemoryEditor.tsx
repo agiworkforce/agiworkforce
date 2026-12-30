@@ -261,8 +261,8 @@ function MemoryEditorContent({
     confirm({
       title: 'Delete all memory facts?',
       description: translateUiPlural('chat', 'counts.deleteAllFacts', facts.length, {
-        one: 'This cannot be undone. All {{count}} fact would have to be added again.',
-        other: 'This cannot be undone. All {{count}} facts would have to be added again.',
+        one: "This can't be undone. All {{count}} fact would have to be added again.",
+        other: "This can't be undone. All {{count}} facts would have to be added again.",
       }),
       confirmLabel: 'Forget everything',
       onConfirm: () => runMutation(() => clear()),

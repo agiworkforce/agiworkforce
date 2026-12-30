@@ -149,7 +149,7 @@ describe('the named provider switch in Settings, Privacy', () => {
 
     await userEvent.click(providerSwitch());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('That change was not saved.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t save. Try again.');
     expect(providerSwitch()).toBeChecked();
   });
 
@@ -159,9 +159,7 @@ describe('the named provider switch in Settings, Privacy', () => {
 
     const row = await screen.findByRole('status');
     expect(row).toHaveTextContent(notice.settingLabel);
-    expect(row).toHaveTextContent(
-      'This setting could not be loaded, so it is not shown as on or off. Reload the page to see or change it.',
-    );
+    expect(row).toHaveTextContent('This setting couldn’t be loaded. Reload the page.');
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 

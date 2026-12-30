@@ -35,7 +35,7 @@ vi.mock('react-i18next', () => ({
         'agiWork.scheduled.pauseAria': `Pause scheduled task ${params?.['name'] ?? ''}`,
         'agiWork.scheduled.resumeAria': `Resume scheduled task ${params?.['name'] ?? ''}`,
         'agiWork.scheduled.deleteTitle': 'Delete scheduled task?',
-        'agiWork.scheduled.deleteDescription': `Delete ${params?.['name'] ?? ''}. This cannot be undone.`,
+        'agiWork.scheduled.deleteDescription': `Delete ${params?.['name'] ?? ''}. This can't be undone.`,
         'common.delete': 'Delete',
         'common.refresh': 'Refresh',
         'agiWork.scheduled.emptyTitle': 'No scheduled tasks',

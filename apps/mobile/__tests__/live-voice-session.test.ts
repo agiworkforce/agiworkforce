@@ -721,7 +721,9 @@ describe('LiveVoiceSession', () => {
     const refused = await startSession().catch((error: unknown) => error);
 
     expect(refused).toMatchObject({ code: 'voice_minutes_monthly_limit_reached' });
-    expect((refused as Error).message).toMatch(/voice allowance is used up/);
+    expect((refused as Error).message).toMatch(
+      /You['’]ve used this month['’]s voice allowance\. Wait for next month or upgrade\./,
+    );
     expect((refused as Error).message).not.toMatch(/upgrade/i);
   });
 

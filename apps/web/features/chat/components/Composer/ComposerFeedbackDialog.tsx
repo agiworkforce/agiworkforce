@@ -378,7 +378,7 @@ export function ComposerFeedbackDialog({
                       </div>
                     )}
                     <p className="text-xs leading-relaxed text-muted-foreground">
-                      Optional. Blur anything private first.
+                      Optional. Our team sees it, so blur anything private first.
                     </p>
                   </div>
                 )}

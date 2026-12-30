@@ -99,7 +99,9 @@ describe('WorkspacePostureOverview', () => {
   it('explains what a stated position means without making the reader guess', () => {
     ok();
     render(<WorkspacePostureOverview />);
-    expect(screen.getByText(/no runtime check reads it yet/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/“Stated position” means the value is recorded but not enforced yet\./i),
+    ).toBeInTheDocument();
   });
 
   it('counts what needs attention in the header', () => {

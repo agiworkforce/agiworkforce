@@ -942,7 +942,9 @@ describe('background service worker security guards', () => {
           sender,
         );
         expect(command).toMatchObject({ success: false });
-        expect(String(command['error'])).toMatch(/approved-sites list/);
+        expect(String(command['error'])).toMatch(
+          /This site isn['’]t approved\. Add it under Approved sites in the extension options, then reload\./,
+        );
       });
 
       it('does not cover a page whose address was never seen, and sends none of its text', async () => {
@@ -1077,7 +1079,9 @@ describe('background service worker security guards', () => {
         );
         const errors = [notApproved, unsupported, unreadable].map((reply) => reply['error']);
         expect(new Set(errors).size).toBe(3);
-        expect(errors[0]).toMatch(/not on your AGI approved-sites list/);
+        expect(errors[0]).toMatch(
+          /This site isn['’]t approved\. Add it under Approved sites in the extension options, then reload\./,
+        );
         expect(errors[1]).toMatch(/does not support this page/);
         expect(errors[2]).toMatch(/could not be read/);
         for (const reply of [notApproved, unsupported, unreadable]) {
@@ -1895,7 +1899,7 @@ describe('background service worker security guards', () => {
       });
 
       expect(response['success']).toBe(false);
-      expect(response['error']).toContain('4096 characters or fewer');
+      expect(response['error']).toContain('This task is too long. Keep it to 4096 characters.');
       expect(harness.getManagedModelAccess).not.toHaveBeenCalled();
       expect(harness.runAgentLoop).not.toHaveBeenCalled();
       expect(harness.debuggerMock.sendCommand).not.toHaveBeenCalled();
@@ -3823,14 +3827,14 @@ describe('background service worker security guards', () => {
       });
 
       expect(response['success']).toBe(false);
-      expect(String(response['error'])).toMatch(/full Chrome DevTools Protocol control/);
+      expect(String(response['error'])).toMatch(/full browser control on/);
     });
   });
 
   describe('cdpDriver navigation across an origin boundary', () => {
     it('refuses to move the tab to a site-allowlisted but never CDP-consented origin', async () => {
       await expect(navigate(RUN_TAB_ID, `${SITE_B}/inbox`)).rejects.toThrow(
-        /full Chrome DevTools Protocol control/,
+        /full browser control on/,
       );
       expect(pageNavigations()).toEqual([]);
     });
@@ -3852,18 +3856,18 @@ describe('background service worker security guards', () => {
       harness.unreadableKeys.add(CONSENT_KEY);
 
       await expect(navigate(RUN_TAB_ID, `${SITE_B}/inbox`)).rejects.toThrow(
-        /full Chrome DevTools Protocol control/,
+        /full browser control on/,
       );
       expect(pageNavigations()).toEqual([]);
     });
 
     it('rejects an off-allowlist destination before consent is consulted and an unconsented one after', async () => {
       await expect(navigate(RUN_TAB_ID, 'https://evil.example/steal')).rejects.toThrow(
-        /not on your AGI approved-sites list/,
+        /an approved site/,
       );
       await expect(
         assertDestinationAllowlisted(`${SITE_B}/inbox`, { task: undefined }),
-      ).rejects.toThrow(/full Chrome DevTools Protocol control/);
+      ).rejects.toThrow(/full browser control on/);
       putStorage(CONSENT_KEY, [SITE_A, SITE_B]);
       await expect(
         assertDestinationAllowlisted(`${SITE_B}/inbox`, { task: undefined }),

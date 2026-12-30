@@ -43,7 +43,7 @@ import type { DirectoryPluginConnectorSetting, DirectorySkillDetail } from './ty
 import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 const SKILL_DELETE_LABEL = 'Delete skill';
-const SKILL_DELETE_HINT = 'Deleting removes this skill for good. It cannot be recovered.';
+const SKILL_DELETE_HINT = "Deleting removes this skill for good. It can't be recovered.";
 const EMPTY_TOOLS: readonly string[] = [];
 const EMPTY_CONNECTORS: readonly DirectoryPluginConnectorSetting[] = [];
 

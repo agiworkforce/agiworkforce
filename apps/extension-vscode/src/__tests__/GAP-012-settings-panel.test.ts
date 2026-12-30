@@ -152,7 +152,7 @@ describe('SettingsPanel', () => {
     expect(panelPostMessage).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'settings.error',
-        message: expect.stringContaining('elevated control combination was not enabled'),
+        message: expect.stringContaining("Not turned on. Your settings didn't change."),
       }),
     );
   });
@@ -187,7 +187,7 @@ describe('SettingsPanel', () => {
     expect(panelPostMessage).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'settings.error',
-        message: expect.stringContaining('elevated control combination was not enabled'),
+        message: expect.stringContaining("Not turned on. Your settings didn't change."),
       }),
     );
   });

@@ -74,7 +74,9 @@ describe('ChangesPanel', () => {
   it('says so when the folder is not a repository', async () => {
     answer({ git_status: new Error('could not find repository') });
     render(<ChangesPanel repoPath="/tmp/plain" />);
-    expect(await screen.findByRole('alert')).toHaveTextContent(/not a Git repository/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /This folder isn['’]t a Git repository, or Git couldn['’]t read it\./,
+    );
   });
 
   it('lists staged and unstaged files under the current branch', async () => {
@@ -127,7 +129,7 @@ describe('ChangesPanel', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Discard changes to edited.ts?');
-    expect(dialog).toHaveTextContent(/edited\.ts are deleted from disk/);
+    expect(dialog).toHaveTextContent(/Your uncommitted edits to edited\.ts are deleted\./);
     expect(calls('git_checkout_files')).toHaveLength(0);
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Discard changes' }));
@@ -228,7 +230,7 @@ describe('ChangesPanel', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Delete branch feature?');
-    expect(dialog).toHaveTextContent(/only on feature stop being on any branch/);
+    expect(dialog).toHaveTextContent(/only on feature are lost/);
     expect(calls('git_delete_branch')).toHaveLength(0);
 
     await user.click(within(dialog).getByRole('button', { name: 'Delete branch' }));

@@ -259,7 +259,11 @@ describe('Record a skill in the composer menu', () => {
     expect(props.closeMenu).toHaveBeenCalled();
     const dialog = await screen.findByRole('dialog', { name: 'Record a skill' });
     expect(within(dialog).getByText(SKILL_CAPTURE_CONSENT_TEXT)).toBeInTheDocument();
-    expect(within(dialog).getByText(/Clicks, typing and audio are not recorded/)).toBeVisible();
+    expect(
+      within(dialog).getByText(
+        /takes a screenshot every few seconds until you stop\. Clicks, typing and audio aren['’]t recorded\. Screenshots stay on this device until you save or discard them\./,
+      ),
+    ).toBeVisible();
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() =>
@@ -515,7 +519,7 @@ describe('Record a skill in the composer menu', () => {
     await userEvent.click(within(bar).getByRole('button', { name: 'Discard' }));
     const confirm = await screen.findByRole('alertdialog');
     expect(confirm).toHaveTextContent(
-      'The 2 screenshots in this recording will be deleted from this device. This cannot be undone.',
+      "The 2 screenshots in this recording will be deleted from this device. This can't be undone.",
     );
     expect(invoke).not.toHaveBeenCalledWith('skill_capture_discard', undefined);
 

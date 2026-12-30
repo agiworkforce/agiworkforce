@@ -205,7 +205,7 @@ function ShareConversationDialogImpl({
         : '';
     confirmForView({
       title: several ? `Update all ${activeShare.linkCount} links?` : 'Update the shared link?',
-      description: `${readers} will see this chat as it is now${added}. The snapshot ${several ? 'each link shows' : 'it shows'} today is replaced and cannot be restored.`,
+      description: `${readers} will see this chat as it is now${added}. The snapshot ${several ? 'each link shows' : 'it shows'} today is replaced and can't be restored.`,
       confirmLabel: several ? 'Update all links' : 'Update link',
       onConfirm: async () => {
         if ((await updateLink()) && isViewCurrent()) toast.success('Link updated');

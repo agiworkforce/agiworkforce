@@ -99,7 +99,7 @@ describe('the approval request context', () => {
       'The approval level of Inbox helper or of your account asks before this action.',
     );
     expect(toolApprovalReasonText('always_asks')).toBe(
-      'Spending money and deletes that cannot be recovered always ask first.',
+      "Spending money and deletes that can't be recovered always ask first.",
     );
   });
 });

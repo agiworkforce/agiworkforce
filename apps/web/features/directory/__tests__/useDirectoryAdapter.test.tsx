@@ -476,7 +476,9 @@ describe('useDirectoryAdapter directory still indexing', () => {
     await waitFor(() => expect(result.current.connectors?.entries).toHaveLength(1));
 
     expect(result.current.connectors?.countLabel).toBe('412 connectors indexed so far');
-    expect(result.current.connectors?.notice).toContain('still being indexed');
+    expect(result.current.connectors?.notice).toContain(
+      'The connector directory is still loading, so a search can miss some servers.',
+    );
     expect(typeof result.current.connectors?.noticeRetry).toBe('function');
     expect(result.current.connectors?.error).toBeUndefined();
   });
@@ -505,7 +507,9 @@ describe('useDirectoryAdapter directory still indexing', () => {
     expect(result.current.connectors?.notice).toContain(
       'The connector directory is unavailable right now.',
     );
-    expect(result.current.connectors?.notice).not.toContain('still being indexed');
+    expect(result.current.connectors?.notice).not.toContain(
+      'The connector directory is still loading, so a search can miss some servers.',
+    );
     expect(typeof result.current.connectors?.noticeRetry).toBe('function');
   });
 
@@ -519,7 +523,9 @@ describe('useDirectoryAdapter directory still indexing', () => {
     await waitFor(() => expect(result.current.connectors?.entries).toHaveLength(1));
 
     expect(result.current.connectors?.notice).toContain(CONNECTOR_SHORT_LIST_NOTICE);
-    expect(result.current.connectors?.notice).not.toContain('still being indexed');
+    expect(result.current.connectors?.notice).not.toContain(
+      'The connector directory is still loading, so a search can miss some servers.',
+    );
   });
 
   it('says nothing once the crawl has finished', async () => {
@@ -1474,7 +1480,7 @@ describe('useDirectoryAdapter plugins', () => {
     );
     const asked = await confirmationOf(() => first.run());
     expect(asked.message).toContain('Review Kit');
-    expect(asked.message).toContain('cannot be undone');
+    expect(asked.message).toContain("can't be undone");
     expect(calls.filter((call) => call.startsWith('DELETE'))).toHaveLength(1);
 
     await act(async () => {
@@ -2155,7 +2161,7 @@ describe('removing a marketplace reports what happened', () => {
     const { result } = renderHook(() => useDirectoryAdapter());
 
     await expect(result.current.removeMarketplace?.('source-1')).rejects.toThrow(
-      /could not be sent/i,
+      /Couldn['’]t remove it\. Check your connection and try again\./i,
     );
   });
 
@@ -2168,7 +2174,7 @@ describe('removing a marketplace reports what happened', () => {
     const { result } = renderHook(() => useDirectoryAdapter());
 
     await expect(result.current.removeMarketplace?.('source-1')).rejects.toThrow(
-      /could not be sent/i,
+      /Couldn['’]t remove it\. Check your connection and try again\./i,
     );
   });
 

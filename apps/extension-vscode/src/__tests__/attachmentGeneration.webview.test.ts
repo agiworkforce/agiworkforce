@@ -173,7 +173,7 @@ describe('VS Code sidebar attachment generations', () => {
     );
 
     expect(document.querySelector('.message.system')?.textContent).toContain(
-      'bounded newest-message window',
+      "Only the newest messages are shown. Earlier ones aren't displayed here.",
     );
   });
 });

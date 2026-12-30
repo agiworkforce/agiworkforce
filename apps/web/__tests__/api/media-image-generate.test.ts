@@ -1822,7 +1822,9 @@ describe('POST /api/media/image/generate', () => {
 
       expect(response.status).toBe(422);
       expect(data.success).toBe(false);
-      expect(data.error).toContain('content safety');
+      expect(data.error).toContain(
+        'Your prompt was blocked by our safety filters. Try a different one.',
+      );
     });
 
     it('never replays a direct provider 429 and preserves bounded Retry-After structurally', async () => {

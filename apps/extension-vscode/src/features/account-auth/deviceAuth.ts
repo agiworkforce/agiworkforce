@@ -32,8 +32,7 @@ import {
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const ACCOUNT_UNAVAILABLE_FALLBACK = 'This AGI Cloud account cannot be used right now.';
-const SIGN_IN_REJECTED_FALLBACK =
-  'AGI Cloud could not complete the device sign-in request. Start again.';
+const SIGN_IN_REJECTED_FALLBACK = 'AGI Cloud couldn’t complete the sign-in. Start again.';
 const BROWSER_OPEN_CONFIRM_TIMEOUT_MS = 2_500;
 const REMOTE_BROWSER_OPEN_CONFIRM_TIMEOUT_MS = 8_000;
 

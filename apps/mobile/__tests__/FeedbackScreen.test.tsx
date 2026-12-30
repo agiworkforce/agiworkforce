@@ -397,12 +397,14 @@ describe('Report App Issue screen', () => {
     await waitFor(() =>
       expect(Alert.alert).toHaveBeenCalledWith(
         'Saved on this device',
-        expect.stringContaining('when the connection is back'),
+        expect.stringContaining("Couldn't send your report. It goes out when you're back online."),
         expect.any(Array),
       ),
     );
     expect(screen.getByLabelText('Feedback message').props.value).toBe('');
-    expect(screen.getByText(/A report you wrote earlier is saved/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(/An earlier report is saved here and goes out by itself\./),
+    ).toBeOnTheScreen();
   });
 
   it('names the hourly limit instead of blaming the connection', async () => {
@@ -465,7 +467,11 @@ describe('Report App Issue screen', () => {
     await act(() => flushFeedbackQueue());
 
     expect(screen.getByText('Refused later')).toBeOnTheScreen();
-    expect(screen.getByText(/^AGI did not accept this report/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        /^This report wasn['’]t accepted\. Copy what you need into a new one, then resend or delete it\./,
+      ),
+    ).toBeOnTheScreen();
 
     fireEvent.press(screen.getByLabelText('Delete'));
     expect(screen.getByText('Refused later')).toBeOnTheScreen();
@@ -475,7 +481,7 @@ describe('Report App Issue screen', () => {
       Array<{ text: string; onPress?: () => void }>,
     ];
     expect(title).toBe('Delete this report?');
-    expect(body).toContain('cannot be recovered');
+    expect(body).toContain("can't be recovered");
     act(() => buttons.find((button) => button.text === 'Delete')?.onPress?.());
     expect(screen.queryByText('Refused later')).not.toBeOnTheScreen();
   });
@@ -497,13 +503,19 @@ describe('Report App Issue screen', () => {
 
   it('says on an objection that the ids of the answer and its chat go too', () => {
     const view = render(<FeedbackScreen />);
-    expect(screen.queryByText(/ID of the refused answer/)).not.toBeOnTheScreen();
+    expect(
+      screen.queryByText(
+        /The IDs of the answer and its chat go with your report\. The chat itself isn['’]t attached\./,
+      ),
+    ).not.toBeOnTheScreen();
     view.unmount();
 
     mockSearchParams = { appeal: 'safety_refusal', messageId: 'm', conversationId: 'chat-7' };
     render(<FeedbackScreen />);
     expect(
-      screen.getByText(/^The ID of the refused answer and the ID of its chat go with your report/),
+      screen.getByText(
+        /^The IDs of the answer and its chat go with your report\. The chat itself isn['’]t attached\./,
+      ),
     ).toBeOnTheScreen();
   });
 
@@ -517,7 +529,9 @@ describe('Report App Issue screen', () => {
     await waitFor(() =>
       expect(Alert.alert).toHaveBeenCalledWith(
         'Feedback not sent',
-        expect.stringContaining('was not accepted'),
+        expect.stringContaining(
+          'Report not accepted. Remove the picture or shorten the text, then try again.',
+        ),
       ),
     );
     expect(screen.getByDisplayValue('Not accepted')).toBeTruthy();
@@ -690,7 +704,7 @@ describe('feedback picture, device model and conversation', () => {
     await waitFor(() =>
       expect(Alert.alert).toHaveBeenCalledWith(
         'Thank you',
-        expect.stringContaining('could not be stored'),
+        expect.stringContaining('Report sent, but without its picture.'),
         expect.any(Array),
       ),
     );

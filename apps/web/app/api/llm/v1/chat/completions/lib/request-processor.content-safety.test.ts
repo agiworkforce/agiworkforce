@@ -126,7 +126,9 @@ describe('processRequest content-safety boundary', () => {
       await expect(result.response.json()).resolves.toMatchObject({
         error: {
           code: 'content_safety_preference_unavailable',
-          message: expect.stringMatching(/No model request was sent/),
+          message: expect.stringMatching(
+            /Couldn['’]t check your content safety setting, so nothing was sent\./,
+          ),
         },
       });
     }

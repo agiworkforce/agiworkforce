@@ -262,7 +262,7 @@ export function InstructionFilesSettings() {
         ) : (
           <p className="rounded-lg border border-border px-4 py-3 text-sm text-muted-foreground">
             Open a project folder to manage its instruction files:{' '}
-            {PROJECT_INSTRUCTION_FILES.join(', ')} .
+            {PROJECT_INSTRUCTION_FILES.join(', ')}.
           </p>
         )}
       </section>

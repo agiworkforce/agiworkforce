@@ -81,7 +81,9 @@ describe('Local data not restored from another phone', () => {
       'Local chats and saved memories from your previous device are encrypted with a key that never leaves that device, so this device starts fresh. Download on-device models again to use them.',
     );
     expect(body).toContain('previous device');
-    expect(body).toContain('key that never leaves');
+    expect(body).toContain(
+      'from your previous device can only be read there, so this device starts fresh.',
+    );
     expect(body).toContain('Download on-device models again');
     expect(`${title} ${body}`).not.toContain(String.fromCharCode(8212));
   });

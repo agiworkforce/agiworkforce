@@ -40,10 +40,14 @@ describe('WorkspaceSkillsNotice', () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText('/work/site/.agiworkforce/skills')).toBeInTheDocument();
-    expect(screen.getByText(/withheld until you allow them/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Their instructions are held back until you allow them\. They can steer the model, so allow them only for a folder you trust\. Your system lists the skills and asks you to confirm\./,
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/only for a folder you trust/)).toBeInTheDocument();
     expect(
-      screen.getByText(/Your system asks you to confirm and lists the skills/),
+      screen.getByText(/Your system lists the skills and asks you to confirm\./),
     ).toBeInTheDocument();
   });
 
@@ -60,7 +64,11 @@ describe('WorkspaceSkillsNotice', () => {
         name: "This project's skills changed since you allowed them",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/withheld again/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /are held back again\. Allow them only if you trust the change\. Your system lists the skills and asks you to confirm\./,
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Allow project skills' })).toBeInTheDocument();
   });
 

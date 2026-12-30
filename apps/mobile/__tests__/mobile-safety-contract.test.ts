@@ -119,19 +119,19 @@ describe('what a notification is allowed to say on a locked screen', () => {
 describe('deleting an account', () => {
   it('names the consequence, the timing and what is left behind', () => {
     expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(/permanent deletion/);
-    expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(/cancel before the cancellation deadline/);
     expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(
-      /Erasure is processed after the deadline and may take longer/,
+      /Your AGI Cloud account, chats, projects, memory and artifacts are deleted for good, and you['’]re signed out\. To cancel, sign in before the deadline shown next\. We keep only what the law or a legal hold requires\. A paid plan ends too, without a refund for unused time\. Local Mode data stays on this device\. To keep a copy, export your data first\./,
     );
+    expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(/Deletion starts after that\./);
     expect(DELETE_ACCOUNT_CONFIRMATION.message).not.toMatch(
       /in 24 hours|cancel before erasure begins/,
     );
-    expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(/cannot be undone/);
+    expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(/can['’]t be undone/);
     expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(
-      /Anything the law or an active legal hold requires us to keep is kept/,
+      /Your AGI Cloud account, chats, projects, memory and artifacts are deleted for good, and you['’]re signed out\. To cancel, sign in before the deadline shown next\. We keep only what the law or a legal hold requires\. A paid plan ends too, without a refund for unused time\. Local Mode data stays on this device\. To keep a copy, export your data first\./,
     );
     expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(
-      /A paid plan ends when erasure runs, and its unused time is not refunded/,
+      /Your AGI Cloud account, chats, projects, memory and artifacts are deleted for good, and you['’]re signed out\. To cancel, sign in before the deadline shown next\. We keep only what the law or a legal hold requires\. A paid plan ends too, without a refund for unused time\. Local Mode data stays on this device\. To keep a copy, export your data first\./,
     );
     expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(
       /stops renewing now, and cancelling the deletion turns renewal back on/,
@@ -139,8 +139,10 @@ describe('deleting an account', () => {
     expect(DELETE_ACCOUNT_CONFIRMATION.message).not.toMatch(/already cancelled/);
     expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(/signed out/);
     expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(/Local Mode data stays on this device/);
-    expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(/Export your Cloud data above first/);
-    expect(ACCOUNT_SCREEN).toContain('Cancellation deadline:');
+    expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(
+      /Your AGI Cloud account, chats, projects, memory and artifacts are deleted for good, and you['’]re signed out\. To cancel, sign in before the deadline shown next\. We keep only what the law or a legal hold requires\. A paid plan ends too, without a refund for unused time\. Local Mode data stays on this device\. To keep a copy, export your data first\./,
+    );
+    expect(ACCOUNT_SCREEN).toContain('Deletion starts after that.');
     expect(ACCOUNT_SCREEN).not.toContain('Erasure is scheduled for');
   });
 

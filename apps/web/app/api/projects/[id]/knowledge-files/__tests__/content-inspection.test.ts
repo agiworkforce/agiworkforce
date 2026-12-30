@@ -255,7 +255,9 @@ describe('POST /api/projects/[id]/knowledge-files, content inspection', () => {
       expect(mockDeletePrivateObject).toHaveBeenCalledWith(STORAGE_URI);
       if (status === 400) {
         const json = (await res.json()) as { error?: { message?: string } };
-        expect(json.error?.message).toMatch(/appears to contain sensitive data/);
+        expect(json.error?.message).toMatch(
+          /This looks like it has an API key or token in it, so it wasn['’]t sent\. Remove it and try again\./,
+        );
         expect(mockPutPrivateObject).not.toHaveBeenCalled();
       }
     },

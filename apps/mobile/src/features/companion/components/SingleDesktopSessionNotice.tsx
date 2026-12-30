@@ -37,7 +37,7 @@ export function SingleDesktopSessionNotice() {
             marginTop: 3,
           }}
         >
-          Pairing codes and session keys are short-lived and never saved.
+          Pairing codes and session keys are short-lived and aren’t saved for later access.
         </Text>
       </View>
     </View>

@@ -45,8 +45,8 @@ export function ArchivedChatsSection() {
           }
           description={
             confirmation.action === 'delete_archived'
-              ? 'Every archived chat moves to Recently deleted for 30 days. Share links stop working and published pages are deleted.'
-              : `“${confirmation.row!.title}” moves to Recently deleted for 30 days. Its share links stop working and published pages are deleted.`
+              ? 'Every archived chat moves to Recently deleted for 30 days. Share links and published pages are deleted for good.'
+              : `“${confirmation.row!.title}” moves to Recently deleted for 30 days. Its share links and published pages are deleted for good.`
           }
           confirmText={
             confirmation.action === 'delete_archived' ? 'Delete all archived' : 'Delete chat'

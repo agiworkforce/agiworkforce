@@ -382,7 +382,9 @@ describe('Projects list ergonomics', () => {
     const screen = render(<ProjectsTabScreen />);
 
     expect(mockSyncNow).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/No projects yet/)).toBeTruthy();
+    expect(
+      screen.getByText(/Create a project to add custom instructions to your chats\./),
+    ).toBeTruthy();
     await act(async () => {
       screen.getByTestId('projects-empty-scroll').props.refreshControl.props.onRefresh();
     });
@@ -396,7 +398,9 @@ describe('Projects list ergonomics', () => {
     mockSyncStatus = 'error';
     const screen = render(<ProjectsTabScreen />);
 
-    expect(screen.queryByText(/No projects yet/)).toBeNull();
+    expect(
+      screen.queryByText(/Create a project to add custom instructions to your chats\./),
+    ).toBeNull();
     expect(screen.getByText(/Projects could not be refreshed/)).toBeTruthy();
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Retry loading projects'));

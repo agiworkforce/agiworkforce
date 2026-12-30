@@ -447,13 +447,13 @@ const REWIND_CHOICES = [
     label: 'Restore code and conversation',
     restore: 'both',
     consequence: (from: string) =>
-      `Files the agent changed after this point go back to how they were, and every later message is removed from ${from}. This cannot be undone.`,
+      `Files the agent changed after this point go back to how they were, and every later message is removed from ${from}. This can't be undone.`,
   },
   {
     label: 'Restore conversation',
     restore: 'conversation',
     consequence: (from: string) =>
-      `Every later message is removed from ${from}. Files stay as they are now. This cannot be undone.`,
+      `Every later message is removed from ${from}. Files stay as they are now. This can't be undone.`,
   },
   {
     label: 'Restore code',
@@ -5141,7 +5141,7 @@ export class ChatStateManager {
         detail: [
           restoring.length > 0 ? `These files go back to how they were:\n${named}${more}` : '',
           restore === 'both'
-            ? `Every later message is removed from ${rewoundCopies(thread)}. This cannot be undone.`
+            ? `Every later message is removed from ${rewoundCopies(thread)}. This can't be undone.`
             : 'The conversation stays as it is.',
           'Files you did not tick are left as they are.',
         ]
@@ -8249,7 +8249,7 @@ export class ChatStateManager {
           `Stop background command ${command.id}?`,
           {
             modal: true,
-            detail: `Stops the command and the processes it started. ${command.command}`,
+            detail: `Stops the command and the processes it started.\n\n${command.command}`,
           },
           'Stop command',
         );

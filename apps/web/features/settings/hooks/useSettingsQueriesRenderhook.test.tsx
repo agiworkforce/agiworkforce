@@ -316,7 +316,9 @@ describe('useTeamMembers · renderHook (GET /api/settings/team)', () => {
     await expect(paid).rejects.toBeInstanceOf(SeatTypePaymentRequiredError);
     await expect(paid).rejects.toMatchObject({
       paymentUrl: 'https://invoice.stripe.test/in_1',
-      message: expect.stringContaining('assign the Premium seat again'),
+      message: expect.stringContaining(
+        "The Premium seat hasn't been paid, so the member stays on Standard. Pay the invoice, then assign Premium again. You won't be charged twice.",
+      ),
     });
     expect(toast.error).not.toHaveBeenCalled();
 

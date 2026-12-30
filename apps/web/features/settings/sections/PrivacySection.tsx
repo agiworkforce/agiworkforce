@@ -88,7 +88,7 @@ const MODEL_IMPROVEMENT_TOGGLES: ReadonlyArray<ToggleSpec> = [
   },
 ];
 
-const MODEL_IMPROVEMENT_NOTE = `Both are off unless you turn them on. ${PRODUCT_COPYRIGHT_NAME} doesn't train on your data today.`;
+const MODEL_IMPROVEMENT_NOTE = `Both are off unless you turn them on. ${PRODUCT_COPYRIGHT_NAME} doesn't train on your data today; your choice applies only if that changes. It doesn't change which providers get your chats.`;
 
 function defaultPrivacyState(): Record<ToggleKey, boolean> {
   return [...TOGGLES, ...MODEL_IMPROVEMENT_TOGGLES].reduce(
@@ -369,7 +369,7 @@ export function PrivacySection() {
       operation,
       acknowledged
         ? 'Your privacy setting was saved.'
-        : 'We could not confirm whether your change was saved. Review the latest settings before choosing again.',
+        : "We couldn't confirm that your change was saved. Check the settings before you choose again.",
       acknowledged,
     );
   }
@@ -636,7 +636,7 @@ export function PrivacySection() {
         <div className={PRIVACY_ROW_CLASS}>
           <SettingsPreferenceRow
             label={<SettingName id="temporaryChats" />}
-            hint="Not in your history or search. Deleted after 30 days."
+            hint="Not in your history or search. Deleted after 30 days. Project chats are still saved."
           >
             <Switch
               checked={newChatsTemporary}

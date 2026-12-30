@@ -74,7 +74,7 @@ describe('why a turn came back with nothing', () => {
   it('says the budget went on reasoning when that is what happened', () => {
     const classified = classifyEmptyTurn({ finishReason: 'length', reasoningReceived: true });
     expect(classified.category).toBe('max_output');
-    expect(classified.message).toContain('reasoning');
+    expect(classified.message).toContain('thinking');
   });
 
   it('names a safety stop as a block, not as silence', () => {

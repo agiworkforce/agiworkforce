@@ -590,7 +590,9 @@ describe('Cloud Account destructive action ownership', () => {
 
     expect(Alert.alert).toHaveBeenCalledWith(
       'Delete Account',
-      expect.stringContaining('Export your Cloud data above first'),
+      expect.stringContaining(
+        "Your AGI Cloud account, chats, projects, memory and artifacts are deleted for good, and you're signed out. To cancel, sign in before the deadline shown next. We keep only what the law or a legal hold requires. A paid plan ends too, without a refund for unused time. Local Mode data stays on this device. To keep a copy, export your data first.",
+      ),
       expect.any(Array),
       expect.objectContaining({ onDismiss: expect.any(Function) }),
     );
@@ -720,7 +722,9 @@ describe('Cloud Account destructive action ownership', () => {
     expect(mockSignOut).not.toHaveBeenCalled();
     expect(Alert.alert).toHaveBeenCalledWith(
       'Could not confirm deletion scheduling',
-      expect.stringContaining('may not reflect a request still in progress'),
+      expect.stringContaining(
+        "We couldn't confirm this. Check the deletion status before trying again.",
+      ),
     );
     expect(mockGetDeletionStatus).toHaveBeenLastCalledWith('/api/user/delete-account', {
       accountEpoch: account,
@@ -1076,7 +1080,7 @@ describe('Cloud Account destructive action ownership', () => {
       expect(screen.getByLabelText('Protected cancellation unavailable. Refresh')).toBeTruthy(),
     );
     expect(screen.queryByLabelText('Cancellation window closed')).toBeNull();
-    expect(screen.getByText(/Cancellation deadline:/)).toBeTruthy();
+    expect(screen.getByText(/Deletion starts after that\./)).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Protected cancellation unavailable. Refresh'));
     await act(async () => {
       await Promise.resolve();
@@ -1115,7 +1119,9 @@ describe('Cloud Account destructive action ownership', () => {
     });
     expect(Alert.alert).toHaveBeenLastCalledWith(
       'Deletion schedule changed',
-      expect.stringContaining('server refused'),
+      expect.stringContaining(
+        "The deletion schedule changed, so it wasn't cancelled. Check the status and try again.",
+      ),
     );
     act(() => {
       old.confirm();
@@ -1154,7 +1160,9 @@ describe('Cloud Account destructive action ownership', () => {
     await waitFor(() => expect(screen.getByLabelText('Delete Account')).toBeTruthy());
     expect(Alert.alert).toHaveBeenLastCalledWith(
       'Could not confirm cancellation',
-      expect.stringContaining('does not prove this cancellation succeeded'),
+      expect.stringContaining(
+        "We couldn't confirm the cancellation. Check the status before trying again.",
+      ),
     );
     act(() => {
       old.confirm();
@@ -1384,7 +1392,7 @@ describe('Cloud Account destructive action ownership', () => {
     });
     expect(Alert.alert).toHaveBeenLastCalledWith(
       'Cancellation window closed',
-      expect.stringContaining('does not confirm that erasure is complete'),
+      expect.stringContaining("It's too late to cancel. Check the deletion status."),
     );
     expect(mockGetDeletionStatus).toHaveBeenLastCalledWith('/api/user/delete-account', {
       accountEpoch: account,
@@ -1798,7 +1806,9 @@ describe('Cloud Account destructive action ownership', () => {
     });
     expect(Alert.alert).toHaveBeenCalledWith(
       'Could not confirm deletion scheduling',
-      expect.stringContaining('outcome is unknown'),
+      expect.stringContaining(
+        "We couldn't confirm this. Check the deletion status before trying again.",
+      ),
     );
     act(() => {
       retained.confirm();

@@ -237,7 +237,7 @@ type BrokerOutcome = {
 const BROKER_OUTCOMES: Readonly<Partial<Record<string, BrokerOutcome>>> = {
   registration_rejected: {
     tone: 'error',
-    message: (name) => `${name} refused to register this app, so it cannot be connected here.`,
+    message: (name) => `${name} refused to register AGI, so it can’t be connected here.`,
     offersDocumentation: true,
   },
   reauthorize: {

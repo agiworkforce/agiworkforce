@@ -81,14 +81,16 @@ describe('ScheduleForm in the language of the reader', () => {
 describe('ScheduleForm missed runs', () => {
   it('says a one-time task more than a day late is paused, and says it for no other', () => {
     renderForm({ recurrence: 'once' });
-    expect(screen.getByText(/A missed occurrence is recorded/)).toHaveTextContent(
-      'A one-time task over a day late is paused.',
+    expect(screen.getByText(/Missed runs appear in the run history\./)).toHaveTextContent(
+      'A one-time task that is more than a day late is paused instead of run.',
     );
   });
 
   it('keeps the plain sentence for a repeating task', () => {
     renderForm({ recurrence: 'daily' });
-    expect(screen.getByText(/A missed occurrence is recorded/)).not.toHaveTextContent('one-time');
+    expect(screen.getByText(/Missed runs appear in the run history\./)).not.toHaveTextContent(
+      'one-time',
+    );
   });
 });
 
@@ -144,7 +146,9 @@ describe('ScheduleForm agent choice', () => {
     renderForm({ agentId: 'a2' }, vi.fn(), agents);
 
     expect(screen.queryByText('Drafts notes from merged work.')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Run as agent')).toHaveAccessibleDescription(/^Each run follows/);
+    expect(screen.getByLabelText('Run as agent')).toHaveAccessibleDescription(
+      /^Uses the agent['’]s instructions, files, tools and connectors\./,
+    );
   });
 });
 
@@ -164,7 +168,7 @@ describe('ScheduleForm access guidance', () => {
 
     expect(recent).toHaveAttribute('aria-checked', String(recentChats));
     expect(screen.getByLabelText('Task instructions')).toHaveAccessibleDescription(
-      /Recent chats.*only when selected below.*Search past chats.*Settings/,
+      /Write it so it stands alone\. Recent chats are used only if you pick them below\./,
     );
     expect(screen.queryByText(/Scheduled runs do not see your chats/)).not.toBeInTheDocument();
     fireEvent.click(recent);
@@ -199,9 +203,7 @@ describe('ScheduleForm sweep cadence', () => {
     renderForm({ recurrence: 'interval', intervalUnit: 'hours' }, vi.fn(), [], 60 * 60_000);
 
     expect(
-      screen.getByText(
-        'Scheduled tasks are swept once an hour, so the shortest supported interval is 1 hour.',
-      ),
+      screen.getByText('Checked once an hour, so the shortest interval is 1 hour.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'Minutes' })).not.toBeInTheDocument();
   });
@@ -236,7 +238,7 @@ describe('ScheduleForm sweep cadence', () => {
     renderForm({ recurrence: 'custom' }, vi.fn(), [], 15 * 60_000);
 
     expect(
-      screen.getByText(/Tasks are swept every 15 minutes, so faster ones are rejected\./),
+      screen.getByText(/Checked every 15 minutes; faster schedules aren['’]t accepted\./),
     ).toBeInTheDocument();
   });
 });

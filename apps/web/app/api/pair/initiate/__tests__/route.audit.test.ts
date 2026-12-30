@@ -231,7 +231,9 @@ describe('POST /api/pair/initiate audit trail', () => {
       expect(response.status).toBe(403);
       expect(await response.json()).toEqual({
         error: 'device_not_registered',
-        message: expect.stringContaining('has not finished signing in'),
+        message: expect.stringContaining(
+          'This device is still signing in. Close and reopen the app, then try again.',
+        ),
       });
       expect(fetchMock).not.toHaveBeenCalled();
       expect(mocks.execute).not.toHaveBeenCalled();

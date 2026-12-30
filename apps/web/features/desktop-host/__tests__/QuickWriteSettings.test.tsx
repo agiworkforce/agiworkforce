@@ -367,7 +367,7 @@ describe('what is wrong with the listener', () => {
     expect(await screen.findByText('macOS does not allow it yet')).toBeVisible();
     expect(
       screen.getByText(
-        /under Accessibility\. From macOS 27\.3 it also needs System & App Protection Override/u,
+        /in System Settings, Privacy & Security, Accessibility\. macOS 27\.3 also needs System & App Protection Override for all apps\./u,
       ),
     ).toBeVisible();
     await userEvent.click(

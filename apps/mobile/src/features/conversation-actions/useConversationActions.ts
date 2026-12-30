@@ -312,7 +312,7 @@ export function useConversationActions(): ConversationActions {
             Alert.alert(
               'Delete chat?',
               isCloudConversation
-                ? `"${title || 'Chat'}" is deleted on every device. You can restore it on the web for 30 days. Share links and published pages stop working, and its scheduled tasks pause.`
+                ? `"${title || 'Chat'}" is deleted on every device. You can restore it on the web for 30 days, but not its share links or published pages. Its scheduled tasks pause.`
                 : `"${title || 'Chat'}" is deleted from this device. This can't be undone.`,
               [
                 { text: 'Cancel', style: 'cancel' },

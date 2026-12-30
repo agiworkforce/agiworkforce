@@ -665,7 +665,9 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
     ).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
     expect(
-      screen.queryByText('GitHub app installations could not be loaded.', { exact: false }),
+      screen.queryByText("Couldn't load GitHub. It may show as not connected until you retry.", {
+        exact: false,
+      }),
     ).toBeNull();
   });
 

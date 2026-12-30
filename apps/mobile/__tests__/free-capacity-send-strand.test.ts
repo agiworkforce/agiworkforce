@@ -162,7 +162,7 @@ describe('a stranded free lane reaches the send banner as a retry deadline', () 
     const assistant = (useChatCloudMessageStore.getState().messages[CONV_ID] ?? []).find(
       (m) => m.role === 'assistant',
     );
-    expect(assistant?.content).toContain('Free capacity is busy');
+    expect(assistant?.content).toContain('Free is busy right now. Try again soon.');
     expect(assistant?.content).not.toContain('free_capacity_unavailable');
     expect(assistant?.isStreaming).toBe(false);
   });

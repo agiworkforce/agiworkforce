@@ -261,7 +261,7 @@ describe('email card send and connect', () => {
     await confirmSend(card);
 
     const status = within(card).getByRole('status').textContent ?? '';
-    expect(status).toContain('may already have been sent');
+    expect(status).toContain('This email may already be sent. Check your Sent folder first.');
     expect(status).toContain('Check your Sent folder');
     expect(status).not.toContain('was not sent');
     fireEvent.click(within(card).getByRole('button', { name: 'Send' }));
@@ -274,7 +274,9 @@ describe('email card send and connect', () => {
     const card = renderCard(sendCapability(send));
     await confirmSend(card);
 
-    expect(within(card).getByRole('status').textContent).toContain('may already have been sent');
+    expect(within(card).getByRole('status').textContent).toContain(
+      'This email may already be sent. Check your Sent folder first.',
+    );
   });
 
   it('shows a stored send whose outcome was never learned as possibly sent after reload', async () => {
@@ -282,7 +284,9 @@ describe('email card send and connect', () => {
     const card = renderCard(sendCapability(vi.fn()), SOURCE, { messageId: MESSAGE_ID, findSend });
 
     await waitFor(() =>
-      expect(within(card).getByRole('status').textContent).toContain('may already have been sent'),
+      expect(within(card).getByRole('status').textContent).toContain(
+        'This email may already be sent. Check your Sent folder first.',
+      ),
     );
   });
 
@@ -391,9 +395,8 @@ describe('a send refused until the mail account is connected again', () => {
     await confirmSend(card);
 
     const status = await within(card).findByRole('status');
-    expect(status.textContent).toContain('Gmail needs to be connected again');
-    expect(status.textContent).toContain('Your draft is kept here.');
-    expect(status.textContent).not.toContain('try again');
+    expect(status.textContent).toContain('Reconnect Gmail and try again');
+    expect(status.textContent).toContain('and try again. Your draft is saved here.');
     expect(within(card).getByText('Hi Jane,')).toBeTruthy();
     fireEvent.click(within(status).getByRole('button', { name: 'Reconnect Gmail' }));
     expect(reconnect).toHaveBeenCalledTimes(1);
@@ -406,7 +409,7 @@ describe('a send refused until the mail account is connected again', () => {
     await confirmSend(card);
 
     const status = await within(card).findByRole('status');
-    expect(status.textContent).toContain('Gmail needs to be connected again');
+    expect(status.textContent).toContain('Reconnect Gmail and try again');
     expect(within(status).queryByRole('button')).toBeNull();
   });
 });

@@ -91,8 +91,8 @@ describe('WorkspaceApiKeys', () => {
     await user.click(screen.getByRole('button', { name: 'Revoke' }));
     expect(mocks.revokeMutate).not.toHaveBeenCalled();
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('stops working at once');
-    expect(dialog).toHaveTextContent('cannot be restored');
+    expect(dialog).toHaveTextContent('Revoke "SIEM"?Integrations using this key stop working now.');
+    expect(dialog).toHaveTextContent("can't be restored");
     mocks.revokeMutate.mockImplementation((_id, options) => options.onSettled());
     await user.click(within(dialog).getByRole('button', { name: 'Revoke key' }));
 

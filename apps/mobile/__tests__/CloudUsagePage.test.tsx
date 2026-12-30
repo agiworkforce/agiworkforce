@@ -663,7 +663,7 @@ describe('Cloud Usage screen, resets and limit uplifts', () => {
     expect(mockApplyLimitReset).not.toHaveBeenCalled();
     expect(alert).toHaveBeenCalledWith(
       'Use your reset?',
-      expect.stringMatching(/cannot be undone/),
+      expect.stringMatching(/can['’]t be undone/),
       expect.any(Array),
     );
 

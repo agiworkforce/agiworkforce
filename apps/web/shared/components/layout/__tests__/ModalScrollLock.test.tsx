@@ -43,7 +43,7 @@ const OPEN: Record<string, () => ReactElement> = {
     <AlertDialog open>
       <AlertDialogContent>
         <AlertDialogTitle>Delete conversation</AlertDialogTitle>
-        <AlertDialogDescription>This cannot be undone.</AlertDialogDescription>
+        <AlertDialogDescription>This can['’]t be undone.</AlertDialogDescription>
         <div data-testid="inside">Body</div>
       </AlertDialogContent>
     </AlertDialog>

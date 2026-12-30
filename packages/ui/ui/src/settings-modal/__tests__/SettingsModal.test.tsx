@@ -1266,12 +1266,20 @@ describe('Connectors pane (table)', () => {
 
     fireEvent.click(within(row).getByRole('button', { name: 'My MCP' }));
     expect(screen.getAllByText('Unverified').length).toBeGreaterThan(0);
-    expect(screen.getByText(/Added by URL and not reviewed/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Added by URL, not reviewed\. It can read what you send and send instructions back\./,
+      ),
+    ).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     fireEvent.click(screen.getByRole('button', { name: /^Add$/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Add custom connector' }));
-    expect(screen.getByText(/Added by URL and not reviewed/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Added by URL, not reviewed\. It can read what you send and send instructions back\./,
+      ),
+    ).toBeTruthy();
   });
 });
 

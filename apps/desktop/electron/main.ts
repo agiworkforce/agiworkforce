@@ -546,7 +546,7 @@ async function startPairingBridge(): Promise<void> {
           buttons: ['OK'],
           title: `Pair Chrome with ${PRODUCT_NAMES.desktop}`,
           message: `Pairing code ${shownValue(prompt.code, PAIRING_CODE_SHOWN)}`,
-          detail: `Type this code in ${PRODUCT_NAMES.extension} in Chrome within two minutes. Pairing lets the agent use that browser when you allow it. Extension ID: ${shownValue(prompt.extensionId, PAIRING_CODE_SHOWN)}`,
+          detail: `Type this code in ${PRODUCT_NAMES.extension} in Chrome within two minutes. Pairing lets the agent use that browser when you allow it.\n\nExtension ID: ${shownValue(prompt.extensionId, PAIRING_CODE_SHOWN)}`,
           noLink: true,
         }).catch(() => undefined);
       },

@@ -37,7 +37,7 @@ describe('ConnectorScopeList', () => {
   it('says a provider whose request carries no scopes does not use them', () => {
     render(<ConnectorScopeList connectorId="notion" requested={[]} />);
 
-    expect(screen.getByText(/does not use OAuth scopes/)).toBeVisible();
+    expect(screen.getByText(/This provider sets permissions on its own side\./)).toBeVisible();
     expect(screen.queryByText('Permissions requested')).toBeNull();
   });
 

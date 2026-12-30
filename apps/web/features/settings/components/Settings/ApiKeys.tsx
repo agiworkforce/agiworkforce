@@ -497,7 +497,7 @@ type KeyView = {
 };
 const EMPTY_VIEW: KeyView = { intent: null, secret: '', error: null, notice: null };
 const UNCERTAIN =
-  'We could not confirm whether this API key action completed. Refresh API keys before repeating it. A generated secret cannot be recovered.';
+  "We could not confirm whether this API key action completed. Refresh API keys before repeating it. A generated secret can't be recovered.";
 
 function ManagedApiUpgradeButton() {
   const router = useGuardedRouter();

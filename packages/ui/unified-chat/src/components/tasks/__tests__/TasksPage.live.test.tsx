@@ -573,7 +573,9 @@ describe('Tasks, failure reason', () => {
 
     await openDetails();
     const panel = await screen.findByTestId('task-failure-reason');
-    await waitFor(() => expect(panel.textContent).toContain('recorded no reason for this failure'));
+    await waitFor(() =>
+      expect(panel.textContent).toContain('No reason was recorded. Open the chat for details.'),
+    );
   });
 
   it('shows no failure section for a healthy run', async () => {

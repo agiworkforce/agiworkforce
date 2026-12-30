@@ -418,7 +418,9 @@ describe('a chat that could not load while offline', () => {
     useChatStore.setState({ loadMessages, messageLoadErrorConversationId: 'thread-1' } as never);
     try {
       const screen = render(<ChatScreen />);
-      expect(screen.getByText(/Messages could not be loaded/)).toBeTruthy();
+      expect(
+        screen.getByText(/Couldn['’]t load messages\. Check your connection and try again\./),
+      ).toBeTruthy();
       loadMessages.mockClear();
 
       mockIsOnline = true;

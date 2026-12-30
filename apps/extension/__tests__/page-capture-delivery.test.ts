@@ -195,14 +195,18 @@ describe('page context is never silently missing', () => {
     expect(sidePanel).toMatch(
       /function describePageContextFailure[\s\S]*cannot access[\s\S]*host permission[\s\S]*PAGE_CONTEXT_DENIED_REASON/,
     );
-    expect(sidePanel).toContain('AGI does not have access to this site yet');
+    expect(sidePanel).toContain(
+      "AGI can't access this site yet. Allow it when asked, or approve it in Extension settings, Permissions.",
+    );
     expect(sidePanel).not.toContain('Add this site under Approved sites');
     expect(sidePanel).not.toContain('Site Allowlist in this panel');
   });
 
   it('sends a page Chrome blocks outright to different copy than a page awaiting site approval', () => {
     expect(sidePanel).toContain('PAGE_CONTEXT_BLOCKED_REASON');
-    expect(sidePanel).toContain('does not let extensions read this page at all');
+    expect(sidePanel).toContain(
+      "Chrome doesn't let extensions read this page. Open an ordinary site and try again.",
+    );
     const routing = sidePanel.slice(
       sidePanel.indexOf('function describePageContextFailure'),
       sidePanel.indexOf('}', sidePanel.indexOf('return `The page could not be read')),

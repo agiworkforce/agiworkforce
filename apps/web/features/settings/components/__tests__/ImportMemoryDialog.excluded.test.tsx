@@ -145,7 +145,7 @@ describe('Unexecuted cloud import says what the never remember list dropped', ()
 
     await waitFor(() => expect(screen.getByText('Imported 1 memory from ChatGPT.')).toBeVisible());
     expect(
-      screen.getByText('1 memory matched a term on your never remember list and was not saved.'),
+      screen.getByText("1 memory matched your never remember list and wasn't saved."),
     ).toBeVisible();
   });
 
@@ -156,9 +156,7 @@ describe('Unexecuted cloud import says what the never remember list dropped', ()
 
     await waitFor(() =>
       expect(
-        screen.getByText(
-          '2 memories matched a term on your never remember list and were not saved.',
-        ),
+        screen.getByText("2 memories matched your never remember list and weren't saved."),
       ).toBeVisible(),
     );
   });

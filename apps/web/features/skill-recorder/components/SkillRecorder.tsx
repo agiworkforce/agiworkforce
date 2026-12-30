@@ -105,7 +105,7 @@ function skippedNote(skips: number): string | null {
 }
 
 function discardDescription(count: number): string {
-  return `The ${screenshotCount(count)} in this recording will be deleted from this device. This cannot be undone.`;
+  return `The ${screenshotCount(count)} in this recording will be deleted from this device. This can't be undone.`;
 }
 
 function hostIsMac(): boolean {

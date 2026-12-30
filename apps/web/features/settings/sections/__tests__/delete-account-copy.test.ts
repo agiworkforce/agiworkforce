@@ -33,26 +33,26 @@ describe('delete-account dialog matches what deletion actually does', () => {
   });
 
   it('tells the user how to cancel: sign back in and use Settings > Account', () => {
-    expect(dialog).toMatch(
-      /sign\s+back\s+in\s+and\s+cancel\s+from\s+settings\s*(?:>|&gt;)\s*account/i,
-    );
+    expect(dialog).toMatch(/to cancel\s+in\s+settings\s*(?:>|&gt;)\s*account/i);
   });
 
   it('labels the action as scheduling rather than immediate deletion', () => {
     expect(dialog).toMatch(/Schedule permanent account deletion/i);
-    expect(dialog).toMatch(/Cloud chats, projects, memory and artifacts for\s+permanent deletion/);
-    expect(dialog).toMatch(/Cancellation deadline:/);
-    expect(dialog).toMatch(/Erasure is processed after the deadline and may take longer/);
+    expect(dialog).toMatch(/Your account, chats, projects, memory,\s+artifacts/);
+    expect(dialog).toMatch(/Deletion starts after that\./);
+    expect(dialog).toMatch(/Deletion starts after that\./);
     expect(dialog).not.toMatch(
       /permanently erased on|erasure runs 24 hours|before erasure begins|next daily run/i,
     );
     expect(dialog).toMatch(/Schedule deletion/);
     expect(dialog).toMatch(/Scheduling…/);
-    expect(dialog).not.toMatch(/hint="This cannot be undone\."/);
+    expect(dialog).not.toMatch(/hint="This can't be undone\."/);
   });
 
   it('names the files, shared links and published pages that go with the account', () => {
-    expect(dialog).toMatch(/Uploaded files, shared links\s+and published pages are deleted too\./);
+    expect(dialog).toMatch(
+      /files,\s+shared\s+links\s+and\s+published\s+pages\s+are\s+deleted\s+for\s+good\./,
+    );
   });
 
   it('privacy policy agrees that cancellation is self-serve, not a support request', () => {

@@ -49,7 +49,7 @@ async function openHoldScreen(startedOnThisSession: boolean) {
     recovery: hold(startedOnThisSession),
   });
   render(<AccountSecurityVerify redirectTo="/chat" />);
-  await screen.findByText(/Account recovery started on/);
+  await screen.findByText(/\. Come back to this page on this device to finish\./);
   return screen.getByRole('button', { name: 'Sign out' });
 }
 
@@ -62,8 +62,12 @@ describe('Sign out on the recovery hold screen', () => {
 
     expect(mocks.signOut).not.toHaveBeenCalled();
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog.textContent).toMatch(/can only be finished from this session/);
-    expect(dialog.textContent).toMatch(/recovery key you used stays spent/);
+    expect(dialog.textContent).toMatch(
+      /Only this session can finish recovery\. If you sign out, you can['’]t finish it, and your recovery key stays used\./,
+    );
+    expect(dialog.textContent).toMatch(
+      /Only this session can finish recovery\. If you sign out, you can['’]t finish it, and your recovery key stays used\./,
+    );
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith(LOG_OUT));

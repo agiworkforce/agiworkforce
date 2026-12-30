@@ -35,7 +35,7 @@ export function mergeSiteUpdate(current: PublishedSite, update: SiteUpdate): Pub
 }
 
 export function unpublishConsequence(site: Pick<PublishedSite, 'title'>): string {
-  return `The link to “${siteName(site)}” stops working for everyone who has it, and any data the site saved for its visitors is deleted. This cannot be undone.`;
+  return `The link to “${siteName(site)}” stops working for everyone who has it, and any data the site saved for its visitors is deleted. This can't be undone.`;
 }
 
 export function useSiteActions({

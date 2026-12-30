@@ -1177,7 +1177,9 @@ describe('Qwen free quota turns on the Free plan', () => {
     mocks.stream.mockResolvedValue(sse('[DONE]'));
     const text = await (await post()).text();
     expect(text).toContain('free_model_empty_response');
-    expect(text).toContain('choose another free model');
+    expect(text).toContain(
+      'No answer. Try again or pick another free model. No paid model was used.',
+    );
     expect(text.match(/data: \[DONE\]/g)).toHaveLength(1);
   });
 

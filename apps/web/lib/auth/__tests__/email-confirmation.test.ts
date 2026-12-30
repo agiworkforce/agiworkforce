@@ -64,7 +64,9 @@ describe('readPrimaryEmailState', () => {
 
     expect(isAppError(error)).toBe(true);
     expect(error).toMatchObject({ statusCode: 503 });
-    expect((error as Error).message).toContain('could not be checked');
+    expect((error as Error).message).toContain(
+      "Couldn't check your email address, so nothing changed. Try again in a moment.",
+    );
   });
 
   it('answers the same way when the identity provider fails', async () => {

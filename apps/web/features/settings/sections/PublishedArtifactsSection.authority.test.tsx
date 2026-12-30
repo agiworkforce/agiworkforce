@@ -189,7 +189,7 @@ describe('published artifacts bounded pages (UNRUN source fixtures)', () => {
     await act(async () =>
       pending.resolve(Response.json({ error: 'Unavailable' }, { status: 503 })),
     );
-    expect(screen.getByRole('alert')).toHaveTextContent(/previously loaded page.*out of date/);
+    expect(screen.getByRole('alert')).toHaveTextContent(/This list may be out of date\./);
     expect(screen.getByText('Owner A page')).toBeInTheDocument();
     boundary.fetch.mockResolvedValueOnce(inventory([]));
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -262,7 +262,7 @@ describe('published artifacts bounded pages (UNRUN source fixtures)', () => {
     expect(boundary.fetch.mock.lastCall![0]).toBe(pageUrl);
     boundary.fetch.mockRejectedValueOnce(new TypeError('Lost mutation receipt'));
     await confirm();
-    await screen.findByText("Published artifacts couldn't be loaded. Try again above.");
+    await screen.findByText('Published artifacts couldn’t be loaded. Try again above.');
     expect(writes()).toHaveLength(1);
     expect(screen.queryByText('Owner A page')).toBeNull();
     boundary.fetch.mockResolvedValueOnce(inventory());
@@ -343,9 +343,13 @@ describe('published artifacts session lifetime (UNRUN source fixtures)', () => {
     expect(window.open).toHaveBeenCalledWith(artifact().shareUrl, '_blank', 'noopener,noreferrer');
     const dialog = await openConfirmation();
     expect(dialog).toHaveTextContent('Owner A page');
-    expect(dialog).toHaveTextContent(/lose access/);
-    expect(dialog).toHaveTextContent('any data the site saved for its visitors is deleted');
-    expect(dialog).toHaveTextContent('This cannot be undone.');
+    expect(dialog).toHaveTextContent(
+      /” stops working now, and data the site saved for visitors is deleted\. This can['’]t be undone\./,
+    );
+    expect(dialog).toHaveTextContent(
+      "” stops working now, and data the site saved for visitors is deleted. This can't be undone.",
+    );
+    expect(dialog).toHaveTextContent("This can't be undone.");
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(writes()).toHaveLength(0);
     expect(boundary.csrf).not.toHaveBeenCalled();
@@ -395,7 +399,9 @@ describe('published artifacts session lifetime (UNRUN source fixtures)', () => {
     const notice = await screen.findByRole('status');
     expect(notice).toHaveTextContent('Version 2 of “Owner A page” is live again.');
     const alert = await screen.findByRole('alert');
-    expect(alert).not.toHaveTextContent('Could not confirm whether that version was put live');
+    expect(alert).not.toHaveTextContent(
+      "We couldn't confirm that version is live. Reload to check.",
+    );
     expect(screen.getByRole('status')).toBe(notice);
     expect(screen.queryByRole('button', { name: 'Put live' })).toBeNull();
     expect(screen.queryByText('Owner A page')).toBeNull();

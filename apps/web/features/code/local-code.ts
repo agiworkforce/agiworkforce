@@ -203,10 +203,10 @@ export const LOCAL_CODE_COPY = {
   closeTab: (name: string): string => `Close ${name}`,
   discardEditsTitle: 'Discard your edits?',
   discardEditsDescription: (path: string): string =>
-    `Your unsaved edits to ${path} cannot be recovered.`,
+    `Your unsaved edits to ${path} can't be recovered.`,
   overwriteFileTitle: 'Overwrite the file on disk?',
   overwriteFileDescription: (path: string): string =>
-    `Your version replaces what is on disk at ${path} now. Changes made there since you opened it cannot be recovered unless they were committed.`,
+    `Your version replaces what is on disk at ${path} now. Changes made there since you opened it can't be recovered unless they were committed.`,
   pushAndOpenPullRequest: 'Push and open a pull request',
   sessionActions: (title: string): string => `More actions for ${title}`,
   pinSession: 'Pin',
@@ -403,7 +403,7 @@ export const LOCAL_CODE_COPY = {
   compactSessionWhileRunning: 'Stop the running turn before summarizing this chat.',
   compactTitle: 'Summarize this conversation?',
   compactBody:
-    "This chat's model condenses the older messages into one summary, so the agent has room to keep working. You still see every message here, but from now on the agent reads only the summary of them, and turns before the summary can no longer be rewound to. This cannot be undone. Your most recent turns and the files in this folder stay as they are.",
+    "This chat's model condenses the older messages into one summary, so the agent has room to keep working. You still see every message here, but from now on the agent reads only the summary of them, and turns before the summary can no longer be rewound to. This can't be undone. Your most recent turns and the files in this folder stay as they are.",
   compactConfirm: 'Summarize',
   compactFailed: 'This chat could not be summarized.',
   compactRunning: 'Summarizing the conversation',
@@ -2031,7 +2031,7 @@ export const LOCAL_REVIEW_COPY = {
   summarizeTitle: 'Summarize from this turn on?',
   summarizeConfirm: 'Summarize',
   summarizeConsequence:
-    'From this turn on, the model sees one summary in place of every turn except the latest. The messages stay in the transcript, but the summarized turns can no longer be rewound or branched from, and this cannot be undone. Earlier turns and every file stay as they are.',
+    "From this turn on, the model sees one summary in place of every turn except the latest. The messages stay in the transcript, but the summarized turns can no longer be rewound or branched from, and this can't be undone. Earlier turns and every file stay as they are.",
   summarized: (messages: number): string =>
     messages === 1 ? 'Summarized 1 message.' : `Summarized ${messages} messages.`,
   nothingToSummarize:
@@ -2132,7 +2132,7 @@ export function localRestoreConsequence(
   trustMode: LocalDeveloperSession['trustMode'],
 ): string {
   if (restore === 'conversation') {
-    return `${messagesTakenBack(messagesRemoved, trustMode)} and cannot be recovered. Every file stays as it is now, including what the agent changed in this turn.`;
+    return `${messagesTakenBack(messagesRemoved, trustMode)} and can't be recovered. Every file stays as it is now, including what the agent changed in this turn.`;
   }
   return `What ${listed(files)} hold now is replaced with how ${files.length === 1 ? 'it was' : 'they were'} before this turn, including any edits you made since. The conversation stays as it is. The current files are kept in git, but this page cannot bring them back.`;
 }
@@ -2146,7 +2146,7 @@ export function localRestored(restore: 'both' | 'code' | 'conversation', files: 
 
 /** The consequence of reverting sections, naming the files that lose the agent's lines. */
 export function localRevertConsequence(files: readonly string[]): string {
-  return `The agent's changes to ${listed(files)} are removed from the files on disk. Changes you made yourself stay. This cannot be undone from here.`;
+  return `The agent's changes to ${listed(files)} are removed from the files on disk. Changes you made yourself stay. This can't be undone from here.`;
 }
 
 /** The consequence of applying, naming the files it overwrites in the folder. */
@@ -2177,7 +2177,7 @@ export function localRewindSkippedConsequence(files: readonly string[]): string 
  * thing that survives.
  */
 export function localDeleteSessionConsequence(title: string): string {
-  return `${title} is deleted from this computer with its conversation and checkpoints, so it can no longer be reopened or rewound. This cannot be recovered. Files in the folder stay as they are, and archives of worktrees it used, which can hold uncommitted work, are kept.`;
+  return `${title} is deleted from this computer with its conversation and checkpoints, so it can no longer be reopened or rewound. This can't be recovered. Files in the folder stay as they are, and archives of worktrees it used, which can hold uncommitted work, are kept.`;
 }
 
 /**
@@ -2249,7 +2249,7 @@ export function localSessionDeletedLine(outcome: {
 
 /** The consequence of discarding a deleted session's kept worktree archives. */
 export function localDiscardArchivesConsequence(count: number): string {
-  return `${count === 1 ? 'The kept worktree archive is' : `The ${count} kept worktree archives are`} deleted, and any uncommitted work in ${count === 1 ? 'it' : 'them'} cannot be recovered.`;
+  return `${count === 1 ? 'The kept worktree archive is' : `The ${count} kept worktree archives are`} deleted, and any uncommitted work in ${count === 1 ? 'it' : 'them'} can't be recovered.`;
 }
 
 /**

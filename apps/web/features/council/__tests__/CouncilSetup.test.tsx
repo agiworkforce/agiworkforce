@@ -218,7 +218,9 @@ describe('CouncilSetup', () => {
     await userEvent.click(screen.getByRole('button', { name: 'More for this council' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     const question = await screen.findByRole('alertdialog');
-    expect(question).toHaveTextContent('cannot be recovered');
+    expect(question).toHaveTextContent(
+      'This saved council is deleted for good. Past answers stay.',
+    );
     expect(remove).not.toHaveBeenCalled();
     await userEvent.click(within(question).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));

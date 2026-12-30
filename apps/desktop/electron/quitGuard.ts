@@ -111,7 +111,7 @@ export function quitPrompt(work: LiveWork): GuardPrompt | null {
     type: 'warning',
     title: `Quit ${PRODUCT_NAMES.desktop}?`,
     message: 'Quitting stops the work running on this computer.',
-    detail: `${lines.map((line) => `• ${line}`).join('\n')} Replies in progress stop and must be asked again.${screenControl}${hosted} Running commands end. Your phone disconnects until you start Remote Control again.`,
+    detail: `${lines.map((line) => `• ${line}`).join('\n')}\n\nReplies in progress stop and must be asked again.${screenControl}${hosted} Running commands end. Your phone disconnects until you start Remote Control again.`,
     buttons: ['Cancel', 'Quit and Stop All'],
     defaultId: 0,
     cancelId: 0,
@@ -143,7 +143,7 @@ export function stopAgentsPrompt(work: LiveWork): GuardPrompt | null {
       work.hostedTurns === 0
         ? 'This stops every agent working on this computer.'
         : 'Stops every agent, chat and task working on this computer.',
-    detail: `${lines.map((line) => `• ${line}`).join('\n')} Work done so far stays, but stopped replies don't finish; ask again to continue.${agiCode} You get screen control back until you choose Hand Back Screen Control.`,
+    detail: `${lines.map((line) => `• ${line}`).join('\n')}\n\nWork done so far stays, but stopped replies don't finish; ask again to continue.${agiCode} You get screen control back until you choose Hand Back Screen Control.`,
     buttons: ['Cancel', 'Stop All'],
     defaultId: 0,
     cancelId: 0,
@@ -173,7 +173,7 @@ export function withdrawFolderPrompt(
     type: 'warning',
     title: 'Stop the work in this folder?',
     message: `Withdrawing this stops what is running in ${folder}.`,
-    detail: `${lines.map((line) => `• ${line}`).join('\n')} Replies in progress stop and must be asked again. Running commands end. Changes so far stay, and the next command or session in this folder asks for permission first.`,
+    detail: `${lines.map((line) => `• ${line}`).join('\n')}\n\nReplies in progress stop and must be asked again. Running commands end. Changes so far stay, and the next command or session in this folder asks for permission first.`,
     buttons: ['Cancel', 'Withdraw and Stop'],
     defaultId: 0,
     cancelId: 0,

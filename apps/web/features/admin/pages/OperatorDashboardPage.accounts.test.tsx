@@ -114,7 +114,7 @@ describe('account actions on the founder console accounts tab', () => {
     fireEvent.click(within(form).getByRole('button', { name: 'Grant credit' }));
 
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog.textContent).toMatch(/cannot be taken back/);
+    expect(dialog.textContent).toMatch(/can['’]t be taken back/);
     expect(postedActions()).toEqual([]);
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Give credits' }));

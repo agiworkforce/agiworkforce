@@ -128,7 +128,7 @@ export function disconnectConfirmDescription(
   connector: { id: string; url?: string | null },
 ): string {
   const subject = name ?? DISCONNECT_UNNAMED_CONNECTOR;
-  return `The connection to ${subject} and the tool permissions you set for it are removed, and the permissions cannot be restored. ${connectorDisconnectDataNote(subject, connector)} Connecting again asks for your consent again.`;
+  return `The connection to ${subject} and the tool permissions you set for it are removed, and the permissions can't be restored. ${connectorDisconnectDataNote(subject, connector)} Connecting again asks for your consent again.`;
 }
 
 class LoadFailure extends Error {

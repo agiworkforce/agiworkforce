@@ -983,7 +983,7 @@ export function AccountSection({
                   Your account, chats, projects, memory, artifacts, files, shared links and
                   published pages are deleted for good. You have{' '}
                   {ACCOUNT_DELETION_CANCELLATION_WINDOW_HOURS} hours to cancel in Settings &gt;
-                  Account. We keep only what the law or a legal hold requires.
+                  Account. Some records are kept, including what the law or a legal hold requires.
                   {pendingRefundRequest ? ` ${PENDING_REFUND_DELETION_NOTICE}` : null}
                 </AlertDialogDescription>
                 <p

@@ -1014,7 +1014,7 @@ const DISCARD_WORKTREE_ARCHIVES_REQUIREMENT: CommandRequirement = {
   capability: 'git.write',
   orGranted: 'shell.execute',
   reason:
-    "Deleting a session's kept worktree archives removes the only copy of work the agent left uncommitted in this folder's worktrees. It cannot be recovered.",
+    "Deleting a session's kept worktree archives removes the only copy of work the agent left uncommitted in this folder's worktrees. It can't be recovered.",
 };
 
 /**
@@ -1402,7 +1402,7 @@ async function writeShellPolicyWithConsent(
         added.length === 1
           ? `Let ${added[0]} run without asking each time?`
           : `Let these ${added.length} programs run without asking each time?`,
-      detail: `${added.join('\n')} Commands that start ${added.length === 1 ? 'this program' : 'these programs'} in an approved folder run in the sandbox without asking. ${EARLIER_VERSIONS_RULE} Without a sandbox you're still asked. Remove ${added.length === 1 ? 'it' : 'them'} from the allowed list in Settings.`,
+      detail: `${added.join('\n')}\n\nCommands that start ${added.length === 1 ? 'this program' : 'these programs'} in an approved folder run in the sandbox without asking. ${EARLIER_VERSIONS_RULE} Without a sandbox you're still asked. Remove ${added.length === 1 ? 'it' : 'them'} from the allowed list in Settings.`,
       noLink: true,
     };
     const subject = {
@@ -1733,7 +1733,7 @@ async function confirmAlwaysAllow(
     cancelId: 0,
     title: 'Always allow this command?',
     message: `Always allow commands that start with "${quoted}"?`,
-    detail: `The agent runs any command that starts with ${quoted} without asking, in every folder and coding session on this computer. Remove the rule in the AGI CLI.`,
+    detail: `The agent runs any command that starts with\n\n${quoted}\n\nwithout asking, in every folder and coding session on this computer. Remove the rule in the AGI CLI.`,
     noLink: true,
   });
   if (!allowed) throw new Cancelled('The command was not added to the always-allowed list.');
@@ -1870,7 +1870,7 @@ async function confirmSetupScript(
       cancelId: 0,
       title: "Run this repository's setup script?",
       message: `Run the setup script in ${script.worktree}?`,
-      detail: `${script.path} SHA-256 ${sha256} This program comes from the repository. It runs with your account, outside any sandbox, so it can change or delete any file you can, start other programs and reach the network. Nothing it does can be undone here. Run it only if you've read this exact file.`,
+      detail: `${script.path}\nSHA-256 ${sha256}\n\nThis program comes from the repository. It runs with your account, outside any sandbox, so it can change or delete any file you can, start other programs and reach the network. Nothing it does can be undone here. Run it only if you've read this exact file.`,
       noLink: true,
     },
   );
@@ -1965,7 +1965,7 @@ async function confirmBypassTurn(
       cancelId: 0,
       title: 'Let the agent act without asking?',
       message: `Run this session in ${visibleInDialog(root.name)} with Bypass permissions?`,
-      detail: `${visibleInDialog(root.path)} Until you quit the app, Bypass permissions runs any command with your account without asking. It can change or delete files anywhere you can, and reach the network. Nothing the agent does can be undone here.`,
+      detail: `${visibleInDialog(root.path)}\n\nUntil you quit the app, Bypass permissions runs any command with your account without asking. It can change or delete files anywhere you can, and reach the network. Nothing the agent does can be undone here.`,
       noLink: true,
     },
   );
@@ -2014,7 +2014,7 @@ async function confirmThreadDelete(
           cancelId: 0,
           title: 'Delete the kept worktree archives?',
           message: `Delete ${named} and the worktree archives it kept in ${visibleInDialog(root.name)}?`,
-          detail: `${visibleInDialog(root.path)} The archives hold uncommitted work from this session's worktrees. Deleting them, the conversation and the checkpoints can't be undone.`,
+          detail: `${visibleInDialog(root.path)}\n\nThe archives hold uncommitted work from this session's worktrees. Deleting them, the conversation and the checkpoints can't be undone.`,
           noLink: true,
         }
       : {
@@ -2024,7 +2024,7 @@ async function confirmThreadDelete(
           cancelId: 0,
           title: 'Delete this coding session?',
           message: `Delete ${named} in ${visibleInDialog(root.name)}?`,
-          detail: `${visibleInDialog(root.path)} Its conversation and checkpoints are deleted from this computer for good, so you can't rewind it. Files in this folder don't change.`,
+          detail: `${visibleInDialog(root.path)}\n\nIts conversation and checkpoints are deleted from this computer for good, so you can't rewind it. Files in this folder don't change.`,
           noLink: true,
         },
   );
@@ -2076,7 +2076,7 @@ async function confirmComputerRun(
         cancelId: 0,
         title: 'Let the agent use your screen?',
         message: 'Let the agent control your screen for this task?',
-        detail: `${COMPUTER_USE_REASON} This covers the current task only. It ends when the task stops, or after ${minutes} minutes without a step. Stop Agents takes the screen back at any time.`,
+        detail: `${COMPUTER_USE_REASON}\n\nThis covers the current task only. It ends when the task stops, or after ${minutes} minutes without a step. Stop Agents takes the screen back at any time.`,
         noLink: true,
       },
     );
@@ -2144,7 +2144,7 @@ export function shellApprovalDialog({
         cancelId: 0,
         title: 'Run a local command?',
         message: `Run ${program} in this folder?`,
-        detail: `This runs a program with your account in a sandbox that can change files only in this folder. ${earlierVersionsSentence(named)} The sandbox blocks the network unless you allow it below. With network access, the command can send anything it can read elsewhere. ${whyAsked} ${asked}`,
+        detail: `This runs a program with your account in a sandbox that can change files only in this folder. ${earlierVersionsSentence(named)} The sandbox blocks the network unless you allow it below. With network access, the command can send anything it can read elsewhere. ${whyAsked}\n\n${asked}`,
         checkboxLabel: ALLOW_NETWORK_LABEL,
         checkboxChecked: false,
         noLink: true,
@@ -2156,7 +2156,7 @@ export function shellApprovalDialog({
         cancelId: 0,
         title: 'Run without a sandbox?',
         message: `Run ${program} in this folder with no sandbox?`,
-        detail: `This computer has no sandbox, so ${program} runs with your full account. It can read, change or delete any file you can reach, and send data over the network. ${earlierVersionsSentence(named)} You're asked every time, even for allowed programs. ${asked}`,
+        detail: `This computer has no sandbox, so ${program} runs with your full account. It can read, change or delete any file you can reach, and send data over the network. ${earlierVersionsSentence(named)} You're asked every time, even for allowed programs.\n\n${asked}`,
         noLink: true,
       };
 }
@@ -2190,7 +2190,7 @@ async function approveShellInput(
       cancelId: 0,
       title: `Type into ${shownProgram}?`,
       message: `Let AGI type this into ${shownProgram}?`,
-      detail: `${shownValue(input, SHELL_INPUT_SHOWN)} ${shownProgram} is running in a terminal on this Mac and gets this text as if you typed it.`,
+      detail: `${shownValue(input, SHELL_INPUT_SHOWN)}\n\n${shownProgram} is running in a terminal on this Mac and gets this text as if you typed it.`,
       noLink: true,
     },
   );
@@ -2267,9 +2267,8 @@ function browserPromptReason(caller: BrowserCommandCaller): string {
   const at = caller.path && caller.path !== caller.folder ? `\n\n${caller.path}` : '';
   return (
     `${caller.subject}${where} is asking.${at}\n\n` +
-    'It already asked you before making this tool call, under its own permission rules, ' +
-    'so AGI Desktop will not ask again for each action.\n\n' +
-    'The paired Chrome extension still carries the action out under its own approved-sites list.'
+    "It asked you before this call, so AGI Desktop won't ask again for each action. " +
+    'The Chrome extension still works only on sites you approved.'
   );
 }
 

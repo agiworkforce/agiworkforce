@@ -6893,8 +6893,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           confirmDestructive({
             title: 'Replace this message?',
             description: translateUiPlural('chat', 'counts.discardedReplies', discarded, {
-              one: 'The reply below it is deleted and cannot be recovered.',
-              other: 'The {{count}} messages below it are deleted and cannot be recovered.',
+              one: "The reply below it is deleted and can't be recovered.",
+              other: "The {{count}} messages below it are deleted and can't be recovered.",
             }),
             confirmLabel: 'Replace',
             onConfirm: () => runSubmitEdit(id, next, planned, conversationId),
@@ -7096,8 +7096,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         confirmDestructive({
           title: 'Retry this message?',
           description: translateUiPlural('chat', 'counts.discardedReplies', discarded, {
-            one: 'The reply below it is deleted and cannot be recovered.',
-            other: 'The {{count}} messages below it are deleted and cannot be recovered.',
+            one: "The reply below it is deleted and can't be recovered.",
+            other: "The {{count}} messages below it are deleted and can't be recovered.",
           }),
           confirmLabel: 'Retry',
           onConfirm: () => void replaceTurn(),

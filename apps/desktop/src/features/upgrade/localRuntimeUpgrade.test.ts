@@ -26,11 +26,15 @@ describe('upgradeNotice', () => {
   it('lets the app carry on while a rebuild runs, and says what is untouched', () => {
     const runtime = upgradeNotice({ action: 'rebuildRuntimeArtifacts' });
     expect(runtime?.blocking).toBe(false);
-    expect(runtime?.body).toMatch(/downloaded models are untouched/i);
+    expect(runtime?.body).toMatch(
+      /The local model software was updated, so its cache is being rebuilt\. Your chats, settings and models aren['’]t affected\./i,
+    );
 
     const cloud = upgradeNotice({ action: 'rebuildFromCloud' });
     expect(cloud?.blocking).toBe(false);
-    expect(cloud?.body).toMatch(/only on this device stays/i);
+    expect(cloud?.body).toMatch(
+      /Couldn['’]t open the synced part of your local data, so it['’]s being downloaded again\. Data stored only on this device isn['’]t affected\./i,
+    );
   });
 
   it('blocks on data a newer build wrote and names both formats', () => {

@@ -185,7 +185,7 @@ export function describeGitHubInstallationRefusal(
     };
   }
   return {
-    message: `AGI can't access ${access === 'write' ? 'change' : 'read'} ${repository}. Check the AGI app's access on GitHub.`,
+    message: `AGI can't ${access === 'write' ? 'change' : 'read'} ${repository}. Check the AGI app's access on GitHub.`,
     reason: GITHUB_ACCESS_REVIEW_REQUIRED_REASON,
   };
 }

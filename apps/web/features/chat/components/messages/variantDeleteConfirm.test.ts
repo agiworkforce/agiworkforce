@@ -7,7 +7,7 @@ describe('variantDeleteConfirm', () => {
 
     expect(copy.title).toBe('Delete this response?');
     expect(copy.description).toBe(
-      'This response is deleted. The other answer to this message stays, and you are moved to it. This cannot be undone.',
+      "This response is deleted. The other answer to this message stays, and you are moved to it. This can't be undone.",
     );
     expect(copy.confirmLabel).toBe('Delete response');
   });
@@ -16,7 +16,7 @@ describe('variantDeleteConfirm', () => {
     expect(
       variantDeleteConfirm({ role: 'assistant', followerCount: 3, siblingCount: 2 }).description,
     ).toBe(
-      'This response and the 3 messages that follow it are deleted. The other 2 answers to this message stay, and you are moved to the newest. This cannot be undone.',
+      "This response and the 3 messages that follow it are deleted. The other 2 answers to this message stay, and you are moved to the newest. This can't be undone.",
     );
   });
 
@@ -24,7 +24,7 @@ describe('variantDeleteConfirm', () => {
     expect(variantDeleteConfirm({ role: 'user', followerCount: 1, siblingCount: 1 })).toEqual({
       title: 'Delete this version of your message?',
       description:
-        'This version and the message that follows it are deleted. The other version stays, and you are moved to it. This cannot be undone.',
+        "This version and the message that follows it are deleted. The other version stays, and you are moved to it. This can't be undone.",
       confirmLabel: 'Delete version',
     });
   });
@@ -40,7 +40,7 @@ describe('variantDeleteConfirm', () => {
       for (const siblingCount of [1, 2]) {
         expect(
           variantDeleteConfirm({ role: 'assistant', followerCount, siblingCount }).description,
-        ).toContain('This cannot be undone.');
+        ).toContain("This can't be undone.");
       }
     }
   });

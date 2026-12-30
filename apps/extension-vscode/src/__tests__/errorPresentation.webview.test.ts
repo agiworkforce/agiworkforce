@@ -267,7 +267,7 @@ describe('presentTurnFailure', () => {
       localContext: { ...localContext, remedy: 'choose-another-model' },
     }).headline;
     expect(atMost).not.toContain('Raise the context length');
-    expect(atMost).toContain('the most this model holds');
+    expect(atMost).toContain('This model holds no more. Choose another or start a new chat.');
 
     const env = vscode.env as unknown as { language: string };
     const language = env.language;

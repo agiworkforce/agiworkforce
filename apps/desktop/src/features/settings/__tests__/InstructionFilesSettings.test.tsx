@@ -92,7 +92,11 @@ describe('InstructionFilesSettings', () => {
     for (const unread of ['GEMINI.md', '.cursorrules', '.windsurfrules']) {
       expect(screen.queryByText(unread)).not.toBeInTheDocument();
     }
-    expect(screen.getByText(/\.cursorrules, \.windsurfrules .* are not read/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /GEMINI\.md, \.cursorrules, \.windsurfrules and \.github\/copilot-instructions\.md aren['’]t read\./i,
+      ),
+    ).toBeInTheDocument();
   });
 
   it('looks for project files in the open project folder, never in the home directory', async () => {

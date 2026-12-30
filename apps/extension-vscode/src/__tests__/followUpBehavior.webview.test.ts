@@ -172,7 +172,9 @@ describe('VS Code active-turn Queue and Steer composer', () => {
     const messages = document.getElementById('messages')?.textContent ?? '';
     expect(messages).not.toContain('PRIVATE_OLD_CONTEXT');
     expect(messages).not.toContain('Old local response');
-    expect(messages).toContain('earlier transcript context was not forwarded');
+    expect(messages).toContain(
+      'The provider changed. AGI started a new session without the earlier messages.',
+    );
     expect(messages).toContain('Use the new provider without old context');
     expect(
       document.querySelector(`[data-client-message-id="${send.payload.clientMessageId}"]`),

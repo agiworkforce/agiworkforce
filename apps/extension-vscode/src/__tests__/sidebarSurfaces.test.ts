@@ -547,7 +547,9 @@ describe('single sign-in', () => {
 
     expect(vscode.window.showInformationMessage).not.toHaveBeenCalledWith('Signed in.');
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      expect.stringContaining('agent cannot run yet'),
+      expect.stringContaining(
+        "Signed in, but the AGI CLI on this computer isn't. Sign it in to run the agent.",
+      ),
       'Sign in the agent',
     );
   });
@@ -603,7 +605,7 @@ describe('single sign-in', () => {
   it('turns the CLI keyring failure into a next step instead of an environment variable', () => {
     expect(
       plainSignInFailure(
-        'Could not persist credentials in the OS keyring; set AGIWORKFORCE_NO_KEYRING=1 only in a trusted headless environment to use an owner-only file',
+        "Couldn't save credentials in the OS keyring. On a trusted machine without a keyring, set AGIWORKFORCE_NO_KEYRING=1 to use an owner-only file",
       ),
     ).toBe(
       "AGI could not save your sign-in to this computer's secure storage. Unlock your keychain or password manager, then sign in again.",

@@ -529,7 +529,9 @@ describe('deleting a skill the account wrote', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Delete /mine?')).toBeTruthy();
-    expect(dialog.textContent).toContain('cannot be recovered');
+    expect(dialog.textContent).toContain(
+      'The skill and its files are deleted for good and leave the / menu. Chats that used it keep their replies.',
+    );
     expect(deleteEntry).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(deleteEntry).toHaveBeenCalledWith('skills', 'mine'));

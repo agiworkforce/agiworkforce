@@ -219,7 +219,7 @@ describe('DataExportRow states', () => {
     render(<DataExportRow />);
 
     expect(
-      await screen.findByText(/download link for your last export has expired/i),
+      await screen.findByText(/This download link expired\. Request a new export\./i),
     ).toBeInTheDocument();
   });
 
@@ -258,7 +258,7 @@ describe('DataExportRow states', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Export data' }));
 
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
-    expect(screen.getByRole('alert')).toHaveTextContent('confirm whether your export was started');
+    expect(screen.getByRole('alert')).toHaveTextContent("We couldn't confirm your export started.");
     expect(screen.getByRole('button', { name: 'Export data' })).toBeDisabled();
   });
 });
@@ -581,13 +581,15 @@ describe('DataExportRow request ownership', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Export data' }));
       await waitFor(() => expect(archiveReads(fetchMock)).toBe(2));
       expect(screen.getByRole('alert')).toHaveTextContent(
-        'confirm whether your export was started',
+        "We couldn't confirm your export started.",
       );
       expect(screen.getByRole('button', { name: 'Export data' })).toBeDisabled();
       fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
       await waitFor(() => expect(archiveReads(fetchMock)).toBe(3));
       expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
-      expect(screen.getByRole('alert')).toHaveTextContent('latest one we could find');
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "We couldn't confirm your export started.",
+      );
     },
   );
 

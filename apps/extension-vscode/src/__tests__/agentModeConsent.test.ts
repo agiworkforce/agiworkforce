@@ -94,7 +94,7 @@ describe('agent-mode bypass consent', () => {
       expect.objectContaining({
         modal: true,
         detail: expect.stringMatching(
-          /current workspace.*additional directories.*data loss.*prompt-injection/s,
+          /AGI runs every enabled tool without asking\. It can change or delete files here and in folders you granted, run any terminal command with your account['’]s access, use the network and use MCP tools\. This raises the risk of data loss, leaked data and prompt injection\. It applies only to/s,
         ),
       }),
       expect.objectContaining({ title: BYPASS_CANCEL_ACTION, isCloseAffordance: true }),
@@ -301,7 +301,7 @@ describe('agent-mode bypass consent', () => {
       expect.objectContaining({
         modal: true,
         detail: expect.stringMatching(
-          /commands.*network-capable tools.*plan limits.*prompt-injection/s,
+          /This pairs the highest effort with an agent that runs commands, uses the network and edits granted files without asking\. It uses your plan faster and makes mistakes and prompt injection more costly\./s,
         ),
       }),
       expect.objectContaining({ title: MAX_BYPASS_CANCEL_ACTION, isCloseAffordance: true }),
@@ -348,7 +348,7 @@ describe('agent-mode bypass consent', () => {
     expect(config.effort()).toBe('high');
     await vi.waitFor(() => expect(vscode.window.showInformationMessage).toHaveBeenCalled());
     expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
-      `${PRODUCT_NAMES.code} kept high reasoning effort. Max with Bypass Permissions was not enabled.`,
+      `${PRODUCT_NAMES.code} kept high effort. Max with Bypass Permissions wasn't turned on.`,
     );
 
     await config.update('agent.effort', 'max');

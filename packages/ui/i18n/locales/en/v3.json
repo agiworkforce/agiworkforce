@@ -357,7 +357,7 @@
       "pauseAria": "Pause scheduled task {{name}}",
       "resumeAria": "Resume scheduled task {{name}}",
       "deleteTitle": "Delete scheduled task?",
-      "deleteDescription": "Delete {{name}}. This cannot be undone.",
+      "deleteDescription": "Delete {{name}}. This can't be undone.",
       "emptyTitle": "No scheduled tasks",
       "stopped": "Stopped",
       "finished": "Finished",

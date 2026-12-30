@@ -50,14 +50,23 @@ describe('TurnTodoPanel', () => {
       { id: 'a', title: 'Read the code', status: 'completed' },
       { id: 'b', title: 'Write the fix', status: 'in_progress' },
     ]);
-    useTurnTodoStore
-      .getState()
-      .setTodos('conv-2', [{ id: 'z', title: 'Other chat', status: 'pending' }]);
+    useTurnTodoStore.getState().setTodos('conv-2', [
+      {
+        id: 'z',
+        title:
+          'AGI follows these in this chat only, on top of your account and project instructions.',
+        status: 'pending',
+      },
+    ]);
 
     render(<TurnTodoPanel conversationId="conv-1" />);
 
     expect(screen.getByText('1 of 2 done')).toBeTruthy();
     expect(screen.getByText('Write the fix')).toBeTruthy();
-    expect(screen.queryByText('Other chat')).toBeNull();
+    expect(
+      screen.queryByText(
+        'AGI follows these in this chat only, on top of your account and project instructions.',
+      ),
+    ).toBeNull();
   });
 });

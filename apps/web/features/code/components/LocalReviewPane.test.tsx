@@ -371,7 +371,7 @@ describe('LocalReviewPane', () => {
 
     const confirm = await screen.findByRole('alertdialog');
     expect(confirm).toHaveTextContent(
-      '3 messages are removed from the conversation and cannot be recovered.',
+      "3 messages are removed from the conversation and can't be recovered.",
     );
     expect(confirm).toHaveTextContent('Every file stays as it is now');
   });

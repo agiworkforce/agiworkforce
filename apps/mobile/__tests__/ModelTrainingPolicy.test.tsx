@@ -64,7 +64,7 @@ describe('model-training privacy policy', () => {
   });
 
   const policyLead =
-    'AGI doesn’t train its own models on your chats; Free-plan providers may unless you opt out';
+    'AGI doesn’t train on your chats. Free-plan providers may, unless you opt out.';
 
   it('states the AGI-owned policy and the free-model caveat in Data Controls', () => {
     const { getByText, queryByRole } = render(<DataControlsScreen />);
@@ -112,13 +112,13 @@ describe('model-training privacy policy', () => {
     expect(getByText('Ask from Siri')).toBeTruthy();
     expect(
       getByText(
-        'Siri passes your question to AGI Cloud, then the AI provider of the model that answers. The answer is saved as a chat.',
+        "'Your question goes to AGI Cloud and the model provider. The answer is saved as a chat.'",
       ),
     ).toBeTruthy();
     expect(getByText('Calendar in AGI Cloud chats')).toBeTruthy();
     expect(
       getByText(
-        'When a chat reads your calendar, the events it reads, with their titles, times, places and notes, go to AGI Cloud and the model provider.',
+        "'Events a chat reads, with titles, times, places and notes, go to AGI Cloud and the model provider.'",
       ),
     ).toBeTruthy();
   });

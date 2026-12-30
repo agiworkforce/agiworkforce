@@ -46,7 +46,9 @@ describe('WorkspaceEncryptionKey revocation copy', () => {
     render(<WorkspaceEncryptionKey />);
 
     const warning = screen.getByText(/Revoking makes the audit stream/);
-    expect(warning.textContent).toMatch(/Chats, files and memories are not sealed under this key/);
+    expect(warning.textContent).toMatch(
+      /Revoking makes the audit stream['’]s saved secret unreadable for everyone\./,
+    );
     expect(warning.textContent).not.toMatch(/everything sealed/i);
   });
 
@@ -60,9 +62,11 @@ describe('WorkspaceEncryptionKey revocation copy', () => {
 
     const dialog = screen.getByRole('alertdialog');
     expect(dialog.textContent).toMatch(
-      /audit stream.s saved secret becomes permanently unreadable/,
+      /The audit stream['’]s saved secret becomes unreadable for good\. Chats, files and memories aren['’]t affected\. This can['’]t be undone\./,
     );
-    expect(dialog.textContent).toMatch(/Chats, files and memories are not sealed under this key/);
+    expect(dialog.textContent).toMatch(
+      /The audit stream['’]s saved secret becomes unreadable for good\. Chats, files and memories aren['’]t affected\. This can['’]t be undone\./,
+    );
     expect(dialog.textContent).not.toMatch(/stop working for every member/);
   });
 });

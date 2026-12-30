@@ -83,7 +83,9 @@ describe('console panels whose read failed', () => {
   it('does not tell an owner they have no workspace', async () => {
     render(<WorkspaceDeletionPage />);
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
-    expect(screen.queryByText(/You are not in a workspace/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/You aren['’]t in a workspace\. Choose one from the account menu\./),
+    ).not.toBeInTheDocument();
   });
 
   it('does not say no refund is waiting when the queue could not be read', async () => {
@@ -103,7 +105,9 @@ describe('console panels whose read failed', () => {
     render(<BackgroundJobsPanel />);
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(screen.queryByText('Reading the queues…')).not.toBeInTheDocument();
-    expect(screen.getByText(/Nothing has given up/)).not.toBeVisible();
+    expect(
+      screen.getByText(/No failed jobs\. One appears here when it runs out of attempts\./),
+    ).not.toBeVisible();
   });
 });
 

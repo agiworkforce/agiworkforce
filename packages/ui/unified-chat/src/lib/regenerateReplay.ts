@@ -10,7 +10,7 @@ import {
 // Only a turn recorded before the skill's name was carried in the replay. A
 // turn that names its skill regenerates with that skill.
 const UNIDENTIFIED_SKILL_REGENERATE_MESSAGE =
-  "This older reply can't be regenerated. Send the prompt again.";
+  "This older reply used a skill, so it can't be regenerated. Send the prompt again.";
 
 const LEGACY_TOOL_REGENERATE_MESSAGE =
   "This older reply can't be regenerated. Send the prompt again.";

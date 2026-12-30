@@ -125,7 +125,7 @@ describe('ExtensionsSettings configuration', () => {
     const apiKey = await screen.findByLabelText(/API Key/);
     expect(apiKey).toHaveValue('');
     expect(apiKey).toHaveAccessibleDescription(
-      /A value is stored on this device and is not shown here/,
+      /A value is saved\. Leave this empty to keep it, or type a new one\./,
     );
     await waitFor(() => expect(screen.getByLabelText(/Max results/)).toHaveValue(5));
 

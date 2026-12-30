@@ -100,7 +100,9 @@ describe('the decision receipts', () => {
 
     const notice = await screen.findByRole('status');
     expect(notice).toHaveTextContent('The request is closed as refunded by App Store.');
-    expect(notice).toHaveTextContent('they have not been told');
+    expect(notice).toHaveTextContent(
+      "Decision saved, but the customer wasn't told. Write to them yourself.",
+    );
     expect(notice).not.toHaveTextContent('The customer was told');
   });
 
@@ -120,7 +122,9 @@ describe('the decision receipts', () => {
       expect(screen.getByRole('status')).toHaveTextContent('The request was declined.'),
     );
     const notice = screen.getByRole('status');
-    expect(notice).toHaveTextContent('they have not been told');
+    expect(notice).toHaveTextContent(
+      "Decision saved, but the customer wasn't told. Write to them yourself.",
+    );
     expect(notice).not.toHaveTextContent('told why');
   });
 });
@@ -218,7 +222,9 @@ describe('a reviewed 14-day withdrawal', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Decline' }).at(-1) as Element);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Record why it is declined');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This 14-day withdrawal is owed a refund. Record why you decline it.',
+    );
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Why this 14-day withdrawal gets nothing/), {

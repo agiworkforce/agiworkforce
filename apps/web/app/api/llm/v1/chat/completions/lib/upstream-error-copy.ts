@@ -344,7 +344,7 @@ export function mapClassifiedUpstreamError(
  */
 export const PROVIDER_REFUSED_IMAGE_CODE = 'provider_refused_image';
 export const PROVIDER_UNREADABLE_IMAGE_MESSAGE =
-  "This model couldn't read an image in this chat. Send a new message without it.";
+  "This model couldn't read an image in this conversation. Send a new message without it.";
 
 const IMAGE_REJECTION_WORDING =
   /\bimage\b[^.]*\b(?:could not be (?:processed|decoded|read)|cannot be (?:processed|decoded|read)|is not (?:a )?valid|invalid|corrupt\w*|unsupported)\b|\b(?:could not|cannot|unable to|failed to) (?:process|decode|read|parse)\b[^.]*\bimage\b|\b(?:invalid|unsupported|corrupt\w*) image\b|\bnot (?:appear to be )?a valid (?:png|jpe?g|gif|webp|image)\b/i;
@@ -427,7 +427,7 @@ function upstreamCopy(
           ? `This model is overloaded right now. ${clause}.`
           : onAuto
             ? `This model is overloaded right now. ${clause}, or ${PICK_A_MODEL}.`
-            : `This model is busy right now. ${clause}, or choose Auto.`,
+            : `This model is overloaded right now. ${clause}, or choose Auto.`,
       };
     }
 
@@ -522,7 +522,7 @@ function upstreamCopy(
           code: 'model_not_found',
           message: onAuto
             ? `Auto's model can’t be reached right now. Try again, or ${PICK_A_MODEL}.`
-            : 'This model can’t be reached right now. Try again or choose another.',
+            : 'This model can’t be reached right now. Try again, choose another, or switch to Auto.',
         };
       return {
         status: 404,

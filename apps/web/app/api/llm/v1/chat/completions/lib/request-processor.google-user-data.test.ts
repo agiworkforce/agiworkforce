@@ -218,7 +218,9 @@ describe('Google user data only reaches providers that keep inputs out of traini
     expect(status).toBe(403);
     expect(body.error).toMatchObject({
       code: 'model_may_train',
-      message: expect.stringContaining('turn off your Google connectors for this chat'),
+      message: expect.stringContaining(
+        "Data from your Google connectors only goes to models that don't train on it. This one may. Choose another model, or turn off Google connectors for this chat.",
+      ),
     });
   });
 
@@ -271,7 +273,9 @@ describe('Google user data only reaches providers that keep inputs out of traini
     expect(status).toBe(403);
     expect(body.error).toMatchObject({
       code: 'model_may_train',
-      message: expect.stringContaining('This chat includes data from your Google account'),
+      message: expect.stringContaining(
+        "This chat has data from your Google account, which only goes to models that don't train on it. This one may. Choose another model.",
+      ),
     });
   });
 

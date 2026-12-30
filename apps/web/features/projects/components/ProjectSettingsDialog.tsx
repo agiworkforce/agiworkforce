@@ -378,7 +378,7 @@ function ProjectSettingsSession({
                         </span>
                         <span className="text-caption text-muted-foreground">
                           {usesGlobalMemory
-                            ? "Chats here use your account memories. What's learned here stays here."
+                            ? 'Chats here use your account memories. What’s learned here stays here.'
                             : 'Chats here use only this project\u2019s memories.'}
                         </span>
                       </span>

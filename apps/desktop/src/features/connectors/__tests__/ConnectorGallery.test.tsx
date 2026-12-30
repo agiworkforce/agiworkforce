@@ -59,8 +59,12 @@ describe('ConnectorGallery', () => {
 
     const note = await screen.findByTestId('custom-connector-scope-note');
     expect(note).toHaveTextContent('stay on this device');
-    expect(note).toHaveTextContent('not uploaded to your cloud account');
-    expect(note).toHaveTextContent('added on web or mobile do not appear in this list');
+    expect(note).toHaveTextContent(
+      'Custom connectors you add here stay on this device. Ones you add on web or mobile don’t appear here.',
+    );
+    expect(note).toHaveTextContent(
+      'Custom connectors you add here stay on this device. Ones you add on web or mobile don’t appear here.',
+    );
   });
 
   it('shows saved custom servers as disconnected and connects only after an explicit click', async () => {

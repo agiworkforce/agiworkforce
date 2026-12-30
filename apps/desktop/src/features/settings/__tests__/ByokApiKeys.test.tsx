@@ -73,7 +73,11 @@ describe('BYOK API keys section', () => {
     render(<BYOKApiKeysSection />);
 
     const openai = providerRow('OpenAI');
-    expect(await within(openai).findByText(/^Locked\. Unlock your saved keys/)).toBeInTheDocument();
+    expect(
+      await within(openai).findByText(
+        /^Locked\. Unlock your keys in Settings, under Privacy, to use this provider\./,
+      ),
+    ).toBeInTheDocument();
     expect(within(providerRow('Anthropic')).queryByText(/^Locked\./)).toBeNull();
 
     vi.mocked(listLockedApiKeys).mockResolvedValue([]);
@@ -101,7 +105,9 @@ describe('BYOK API keys section', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Remove the OpenAI key' }));
     expect(deleteApiKey).not.toHaveBeenCalled();
-    expect(await screen.findByText(/cannot send until you save a key again/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/can['’]t recover the key; copy it again from your/i),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove key' }));
 

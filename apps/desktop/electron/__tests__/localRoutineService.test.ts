@@ -166,7 +166,7 @@ it('keeps a routine across a restart that ends the grant and renumbers the volum
   const before = await import('../runtime/localRoutineService');
   await before.createLocalRoutine(window, request());
   expect(mocks.question.mock.calls[0]![2].detail).toContain(
-    'After the app restarts, the routine waits until you allow the agent in this folder again.',
+    'while the app is open. After a restart, allow the agent in this folder again. The model may run in the cloud, and project content the agent reads may be sent to it. Tools still ask for approval. Missed runs:',
   );
   before.stopLocalRoutines();
   const store = path.join(mocks.userData, 'local-routines.json');

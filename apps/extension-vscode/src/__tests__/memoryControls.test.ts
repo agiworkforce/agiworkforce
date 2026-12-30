@@ -235,13 +235,13 @@ describe('memory enable/disable controls', () => {
     expect(update).toHaveBeenLastCalledWith('memory.enabled', false, expect.anything());
     expect(refresh).toHaveBeenCalled();
     expect(vi.mocked(vscode.window.showInformationMessage).mock.calls.at(-1)?.[0]).toContain(
-      'Memory turned off in your user settings',
+      'Memory is off. Saved facts are kept but not used.',
     );
 
     await handlers.get('agi-workforce.memory.toggle')?.();
     expect(update).toHaveBeenLastCalledWith('memory.enabled', true, expect.anything());
     expect(vi.mocked(vscode.window.showInformationMessage).mock.calls.at(-1)?.[0]).toContain(
-      'Memory turned on in your user settings',
+      'Memory is on. Saved facts are used in your chats.',
     );
   });
 
@@ -276,7 +276,7 @@ describe('memory enable/disable controls', () => {
     expect(update).toHaveBeenCalledTimes(1);
     expect(update).toHaveBeenCalledWith('memory.enabled', false, expect.anything());
     expect(vi.mocked(vscode.window.showInformationMessage).mock.calls.at(-1)?.[0]).toContain(
-      'Memory turned off in your user settings',
+      'Memory is off. Saved facts are kept but not used.',
     );
   });
 

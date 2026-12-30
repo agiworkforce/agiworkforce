@@ -119,7 +119,7 @@ export function PublishedArtifactControls({
     if (busy) return;
     const confirmed = await confirm(
       'Unpublish this artifact?',
-      `Anyone using the link for “${title}” will immediately lose access, and its visitor data will be deleted. This cannot be undone.`,
+      `Anyone using the link for “${title}” will immediately lose access, and its visitor data will be deleted. This can't be undone.`,
       'Unpublish',
       true,
     );

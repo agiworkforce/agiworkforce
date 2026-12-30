@@ -899,7 +899,7 @@ describe('work that needs Desktop while the connection is slow to make or fails'
     await settled(() => harness.notify.mock.calls.length > 0);
 
     expect(Date.now() - from).toBeLessThan(1_500);
-    expect(said()).toContain('did not answer');
+    expect(said()).toContain("didn't answer");
     expect(said()).not.toContain('Install');
   });
 
@@ -910,7 +910,9 @@ describe('work that needs Desktop while the connection is slow to make or fails'
     pressScreenshot();
     await settled(() => harness.notify.mock.calls.length > 0);
 
-    expect(said()).toContain('Install and pair it');
+    expect(said()).toContain(
+      'Page capture needs AGI Desktop. Pair it in the extension options, then try again.',
+    );
   });
 });
 

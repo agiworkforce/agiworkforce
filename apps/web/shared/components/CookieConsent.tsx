@@ -287,8 +287,8 @@ export const CookieConsent = () => {
                   Analytics
                 </Label>
                 <p className="text-sm text-muted-foreground" id="cookie-analytics-description">
-                  Page views (Google Analytics 4) and, when you’re signed in, product usage tied to
-                  your account. Never your messages or files.{' '}
+                  Page views (Google Analytics 4) and, when you’re signed in, product usage in the
+                  AGI apps, tied to your account. Never your messages or files.{' '}
                   {optedOutBySignal
                     ? ' Your browser sends Global Privacy Control, so this stays off.'
                     : ''}

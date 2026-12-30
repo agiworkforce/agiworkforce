@@ -416,7 +416,7 @@ describe('SiteDetail', () => {
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('stops working for everyone who has it');
     expect(dialog).toHaveTextContent('data the site saved for its visitors is deleted');
-    expect(dialog).toHaveTextContent('This cannot be undone.');
+    expect(dialog).toHaveTextContent("This can't be undone.");
     expect(mocks.unpublishArtifact).not.toHaveBeenCalled();
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Unpublish' }));
@@ -447,7 +447,7 @@ describe('SiteDetail', () => {
     expect(await screen.findByTestId('site-data-entry')).toHaveTextContent('scores');
     expect(screen.getByTestId('site-data-summary')).toHaveTextContent('1 entry, 2.0 KB of 20.0 MB');
     expect(screen.getByTestId('site-data-personal')).toHaveTextContent(
-      'Each signed-in visitor’s own data stays private to them',
+      'Visitors’ own data stays private and isn’t shown here. You have',
     );
     expect(screen.getByTestId('site-data-personal')).toHaveTextContent('You have 2 entries');
     expect(mocks.readPublishedSiteData).toHaveBeenCalledWith(
@@ -465,7 +465,7 @@ describe('SiteDetail', () => {
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('loses the 1 entry it shares between them');
     expect(dialog).toHaveTextContent("Each visitor's personal data is not touched");
-    expect(dialog).toHaveTextContent('This cannot be undone.');
+    expect(dialog).toHaveTextContent("This can't be undone.");
     expect(mocks.clearPublishedSiteSharedData).not.toHaveBeenCalled();
 
     mocks.readPublishedSiteData.mockResolvedValue(

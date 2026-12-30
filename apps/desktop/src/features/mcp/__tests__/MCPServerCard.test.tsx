@@ -31,7 +31,11 @@ describe('MCPServerCard sandbox setting', () => {
     const setSandbox = vi.fn().mockResolvedValue(undefined);
     render(<MCPServerCard server={server()} setSandbox={setSandbox} />);
 
-    expect(screen.getByText(/only write to its workspace and package caches/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Can read your files but only change its own workspace and package caches\./,
+      ),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: 'Run in sandbox' }));
 
     await waitFor(() => expect(setSandbox).toHaveBeenCalledWith('github', false));
@@ -60,7 +64,9 @@ describe('MCPServerCard sandbox setting', () => {
 
   it('names the consequence for an unsandboxed server', () => {
     render(<MCPServerCard server={server({ sandboxed: false })} setSandbox={vi.fn()} />);
-    expect(screen.getByText(/full user rights/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Runs with your full access and can change any file you can\./),
+    ).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Run in sandbox' })).not.toBeChecked();
   });
 
@@ -104,7 +110,9 @@ describe('MCPServerCard enabled setting and logs', () => {
     );
 
     expect(screen.queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument();
-    expect(screen.getByText(/also stops it if it is running/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Chats can['’]t use this server\. Turning it off also stops it\./),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: 'Enabled' }));
 
     expect(enableServer).toHaveBeenCalledWith('github');
@@ -140,7 +148,7 @@ describe('MCPServerCard enabled setting and logs', () => {
     );
 
     expect(screen.getByRole('switch', { name: 'Enabled' })).toHaveAccessibleDescription(
-      "Turning this on approves this project's server as it is now, including the content of server.js, package.json. If one of them changes, the server turns off and asks again. What those files load is not checked.",
+      "Approves this project's server as it is now, including the content of server.js, package.json. If one of them changes, it turns off and asks again. What those files load isn't checked.",
     );
   });
 
@@ -160,7 +168,11 @@ describe('MCPServerCard enabled setting and logs', () => {
   it('says nothing about approval for a server no project file lists', () => {
     render(<MCPServerCard server={server({ enabled: false })} setSandbox={vi.fn()} />);
 
-    expect(screen.queryByText(/approves this project's server/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        /\. If one of them changes, it turns off and asks again\. What those files load isn['’]t checked\./,
+      ),
+    ).not.toBeInTheDocument();
   });
 
   it('opens the server log on request', async () => {

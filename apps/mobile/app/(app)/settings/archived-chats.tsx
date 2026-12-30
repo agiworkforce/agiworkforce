@@ -335,7 +335,7 @@ export default function ArchivedChatsScreen() {
       let consumed = false;
       Alert.alert(
         'Delete this chat?',
-        `"${conversation.title}" is deleted on every device. You can restore it on the web for 30 days. Share links and published pages stop working.`,
+        `"${conversation.title}" is deleted on every device. You can restore it on the web for 30 days, but not its share links or published pages.`,
         [
           {
             text: 'Cancel',
@@ -365,7 +365,7 @@ export default function ArchivedChatsScreen() {
       let consumed = false;
       Alert.alert(
         'Delete all archived chats?',
-        'All archived chats are deleted on every device. You can restore them on the web for 30 days. Share links and published pages stop working.',
+        'All archived chats are deleted on every device. You can restore them on the web for 30 days, but not their share links or published pages.',
         [
           {
             text: 'Cancel',

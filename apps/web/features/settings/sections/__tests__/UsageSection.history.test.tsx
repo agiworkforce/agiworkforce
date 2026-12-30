@@ -300,7 +300,7 @@ describe('Settings > Usage history', () => {
 
     expect(
       await screen.findByText(
-        'Report filed as “Billing report: Jul 24 to Aug 23”, with the usage record for that period attached.',
+        'Report filed as “Billing report: Jul 24 to Aug 23” with your usage for that period.',
       ),
     ).toBeTruthy();
     expect(screen.getByText('Support can see it now. Replies appear in Help.')).toBeTruthy();

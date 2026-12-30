@@ -141,7 +141,10 @@ describe('resolveStaffContext', () => {
   });
 
   it.each([
-    ['another domain', 'person@other.example'],
+    [
+      'Loosening the sandbox asks you to confirm in a system dialog when you save.',
+      'person@other.example',
+    ],
     ['a look-alike suffix', `person@evil-${COMPANY}`],
     ['a subdomain that is not listed', `person@mail.${COMPANY}`],
     ['a company name before another at sign', `${COMPANY}@other.example`],

@@ -126,7 +126,7 @@ function DataPrivacySection() {
   const handleDeleteAllData = () => {
     confirmAction({
       title: 'Delete all data on this device?',
-      description: `Deletes everything ${PRODUCT_NAMES.desktop} keeps on this device: chats, memories, projects, API keys, credentials, settings, files and the terminal log. This can't be undone. You're signed out, and the app restarts. Installed extensions, speech models and what the command-line tool shares stay. Your Cloud account isn't deleted; use Manage Cloud privacy for that. Your system asks you once more.`,
+      description: `Deletes everything ${PRODUCT_NAMES.desktop} keeps on this device: chats, memories, projects, API keys, credentials, settings, files and the terminal log. This can't be undone. You're signed out, and the app restarts. Installed extensions, speech models, temporary files and what the command-line tool shares stay. Your Cloud account isn't deleted; use Manage Cloud privacy for that. Your system asks you once more.`,
       confirmLabel: 'Delete all data',
       destructive: true,
       onConfirm: deleteAllLocalData,

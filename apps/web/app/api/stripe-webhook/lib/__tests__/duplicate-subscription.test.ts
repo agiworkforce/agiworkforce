@@ -327,7 +327,9 @@ describe('a second live Stripe subscription for the same account', () => {
         userId: 'user_1',
         category: 'billing',
         dedupeKey: 'duplicate-subscription:sub_B',
-        message: expect.stringContaining('refunded its payment'),
+        message: expect.stringContaining(
+          'You were charged twice for the same subscription. We canceled the second one and refunded it. Your plan is unchanged.',
+        ),
       }),
     );
     expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
@@ -449,7 +451,11 @@ describe('a second live Stripe subscription for the same account', () => {
     );
     expect(mocks.recordNotification).toHaveBeenCalledWith(
       world.db,
-      expect.objectContaining({ message: expect.stringContaining('before it charged you') }),
+      expect.objectContaining({
+        message: expect.stringContaining(
+          'A second subscription was started by mistake. We canceled it before you were charged. Your plan is unchanged.',
+        ),
+      }),
     );
     expect(world.upserts()).toHaveLength(0);
   });

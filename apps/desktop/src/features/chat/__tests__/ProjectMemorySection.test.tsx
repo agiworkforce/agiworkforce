@@ -84,7 +84,9 @@ describe('ProjectMemorySection', () => {
     expect(await screen.findByText('Use pnpm, never npm')).toBeTruthy();
     expect(screen.getByText('The lockfile is pnpm-lock.yaml')).toBeTruthy();
     expect(screen.getByText('~/code/app')).toBeTruthy();
-    expect(screen.getByText(/while memories are turned on in Settings → Memory/)).toBeTruthy();
+    expect(
+      screen.getByText(/when memory is on\. Saved on this device, for this folder only\./),
+    ).toBeTruthy();
     expect(host.invoke).toHaveBeenCalledWith('get_project_memories', { projectFolder: FOLDER });
   });
 
@@ -149,8 +151,10 @@ describe('ProjectMemorySection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete memory: Use pnpm, never npm' }));
     const dialog = screen.getByRole('alertdialog');
     expect(dialog.textContent).toContain('Delete this folder memory?');
-    expect(dialog.textContent).toContain('Chats in ~/code/app stop recalling it');
-    expect(dialog.textContent).toContain('cannot be recovered');
+    expect(dialog.textContent).toContain(
+      'Delete this folder memory?“Use pnpm, never npm” is deleted from this device, and chats in ~/code/app no longer use it.',
+    );
+    expect(dialog.textContent).toContain('” is deleted from this device, and chats in');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(host.invoke).not.toHaveBeenCalledWith('delete_project_memory', expect.anything());

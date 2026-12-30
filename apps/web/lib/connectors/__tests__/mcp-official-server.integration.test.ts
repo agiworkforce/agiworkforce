@@ -136,7 +136,8 @@ async function buildServer(skills: SkillsExtension): Promise<McpServer> {
     declaredTasksOnCall.push(declared);
     // The specification: a server answers with a task only to a client that
     // declared the extension; anyone else gets the result inline.
-    if (!declared) return { content: [{ type: 'text', text: 'inline result' }] };
+    if (!declared)
+      return { content: [{ type: 'text', text: "The image couldn't be saved to AGI Cloud." }] };
     const mode = String((request.params.arguments ?? {})['mode'] ?? 'complete');
     if (request.params.name !== 'research_account' && request.params.name !== 'count_deals') {
       throw invalidParams(`Unknown tool: ${request.params.name}`);

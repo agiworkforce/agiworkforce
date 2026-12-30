@@ -1114,8 +1114,8 @@ describe('the browser capability prompt', () => {
     });
     expect(reason).toContain('The AGI CLI running in qa-project is asking.');
     expect(reason).toContain('/private/tmp/a-very-long-scratch-directory/qa-project');
-    expect(reason).toContain('will not ask again for each action');
-    expect(reason).toContain('approved-sites list');
+    expect(reason).toContain("won't ask again for each action");
+    expect(reason).toContain('only on sites you approved');
   });
 
   it('says nothing about a folder when the client named none', async () => {
@@ -2163,7 +2163,9 @@ describe('deleting a coding session', () => {
     expect(options).toMatchObject({ defaultId: 0, cancelId: 0 });
     expect(options.message).toBe('Delete "Fix the\ufffd login redirect" in project?');
     expect(options.detail).toContain(root.path);
-    expect(options.detail).toContain('cannot be brought back');
+    expect(options.detail).toContain(
+      "Its conversation and checkpoints are deleted from this computer for good, so you can't rewind it. Files in this folder don't change.",
+    );
 
     expect(await remove()).toMatchObject({ ok: true });
     expect(deleteDeveloperThread).toHaveBeenCalledTimes(1);
@@ -2260,7 +2262,9 @@ describe('deleting a coding session', () => {
 
     expect(response).toMatchObject({ ok: false, error: { code: 'cancelled' } });
     const options = (showMessageBox.mock.calls[0] as unknown[])[1] as { detail: string };
-    expect(options.detail).toContain('cannot be recovered');
+    expect(options.detail).toContain(
+      "The archives hold uncommitted work from this session's worktrees. Deleting them, the conversation and the checkpoints can't be undone.",
+    );
     expect(options.detail).toContain(root.path);
     expect(deleteDeveloperThread).not.toHaveBeenCalled();
   });
@@ -2734,7 +2738,7 @@ describe('the dialog a local command is approved in', () => {
 
       expect(lines[0]).toMatch(
         sandboxed
-          ? /^This starts a real program with your account/u
+          ? /The sandbox blocks the network unless you allow it below\. With network access, the command can send anything it can read elsewhere\./u
           : /^This computer has no sandbox/u,
       );
       expect(lines[1]).toBe('Folder: /approved/project/src');
@@ -3043,7 +3047,7 @@ describe('a screen-control run', () => {
     expect(options.message).toBe('Let the agent control your screen for this task?');
     expect(options.detail).toContain('moves the pointer, clicks and types on this Mac');
     expect(options.detail).toContain(
-      'after 5 minutes without a step, and the next task asks again',
+      'It ends when the task stops, or after 5 minutes without a step.',
     );
   });
 
@@ -3212,7 +3216,9 @@ describe('dispatch, developer turns', () => {
       detail: string;
     };
     expect(options.message).toContain('"pnpm test"');
-    expect(options.detail).toContain('every folder on this computer');
+    expect(options.detail).toContain(
+      'without asking, in every folder and coding session on this computer. Remove the rule in the AGI CLI.',
+    );
   });
 
   it('takes the proposed rule when the page names none', async () => {
@@ -3445,7 +3451,7 @@ describe('dispatch, developer turns', () => {
     expect(dialogs[0]?.defaultId).toBe(0);
     expect(dialogs[1]?.detail).toContain('/Users/me/.zshrc');
     expect(dialogs[1]?.detail).toContain('changes files outside project');
-    expect(dialogs[1]?.detail).toContain('cannot be undone');
+    expect(dialogs[1]?.detail).toContain("can't be undone");
     expect(dialogs[2]?.detail).toContain('did not rate the risk');
     expect(dialogs[3]?.detail).toContain('Trusting a folder');
     expect(dialogs[4]?.detail).toContain('git metadata, project configuration or a hook manager');
@@ -3743,7 +3749,9 @@ describe('dispatch, developer turns', () => {
 
     expect(showMessageBox).toHaveBeenCalledTimes(1);
     const options = (showMessageBox.mock.calls[0] as unknown[])[1] as { detail: string };
-    expect(options.detail).toContain('without asking you first');
+    expect(options.detail).toContain(
+      'Until you quit the app, Bypass permissions runs any command with your account without asking. It can change or delete files anywhere you can, and reach the network. Nothing the agent does can be undone here.',
+    );
     expect(startDeveloperTurn).toHaveBeenCalledTimes(3);
   });
 

@@ -19,7 +19,7 @@ export const NO_TRAINING_MEDIA_MODEL_MESSAGE =
   'No model for this keeps what you send out of training right now. To use one that may, turn off Only use models that don’t train on your chats in Settings > Privacy.';
 
 export const NO_TRAINING_VOICE_MESSAGE =
-  'Voice may train on what you send. To use it, turn off Only use models that don’t train on your chats in Settings > Privacy.';
+  'The voice provider may train on what you send. To use voice, turn off Only use models that don’t train on your chats in Settings > Privacy.';
 
 export async function readProviderTrainingOptOut(
   db: Pick<DatabaseAdapter, 'query'>,

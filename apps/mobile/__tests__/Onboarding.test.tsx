@@ -417,7 +417,9 @@ describe('Onboarding', () => {
             'Continue without an account',
           ),
         );
-        expect(getByTestId('hero-local-note')).toHaveTextContent(/no AI model runs on this device/);
+        expect(getByTestId('hero-local-note')).toHaveTextContent(
+          /This device can['’]t run an AI model, but you can look around\./,
+        );
         await press(getByTestId('hero-start-chatting-btn'));
         expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(app)' });
       } finally {

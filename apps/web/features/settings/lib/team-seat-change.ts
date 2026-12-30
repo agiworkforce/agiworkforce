@@ -59,7 +59,7 @@ export function seatChangeQuestion(context: SeatChangeContext): SeatChangeQuesti
   if (context.unassignedPremiumSeats > 0) {
     return {
       ...labels,
-      description: `This workspace already pays for ${context.unassignedPremiumSeats} unassigned Premium ${context.unassignedPremiumSeats === 1 ? 'seat that is' : 'seats that are'}, so there's no extra charge. ${premiumUsageClause(memberName)}`,
+      description: `This workspace already pays for ${context.unassignedPremiumSeats} unassigned Premium ${context.unassignedPremiumSeats === 1 ? 'seat' : 'seats'}, so there's no extra charge. ${premiumUsageClause(memberName)}`,
     };
   }
 

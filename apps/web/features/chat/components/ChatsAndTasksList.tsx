@@ -82,7 +82,7 @@ function bulkDeleteConfirm(rows: readonly ListRow[]) {
   if (rows.length === 1) return conversationDeleteConfirm(rows[0]?.conversation.title);
   return {
     title: `Delete ${rows.length} chats?`,
-    description: `These ${rows.length} chats move to Recently deleted for 30 days. Share links stop working, published pages are deleted, and their scheduled tasks pause.`,
+    description: `These ${rows.length} chats move to Recently deleted for 30 days. Share links and published pages are deleted for good. Their scheduled tasks pause.`,
     confirmLabel: 'Delete chats',
   };
 }

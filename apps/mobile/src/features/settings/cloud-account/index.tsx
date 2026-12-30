@@ -582,7 +582,7 @@ function SignedInCloudAccount() {
     const account = intent.identity.account;
     Alert.alert(
       'Cancel account deletion?',
-      "Your account stays. Data already erased can't be restored.",
+      "This asks to cancel the deletion. Data already erased can't be restored, and other account restrictions stay.",
       [
         {
           text: 'Keep deletion scheduled',

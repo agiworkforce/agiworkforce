@@ -74,7 +74,9 @@ describe('AccountSettings subscription ownership', () => {
 
     render(<AccountSettings />);
 
-    expect(screen.getByText(/managed by Apple/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/You bought this subscription through Apple\. Change or cancel it there\./i),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Manage subscription' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'View plans' })).not.toBeInTheDocument();
   });

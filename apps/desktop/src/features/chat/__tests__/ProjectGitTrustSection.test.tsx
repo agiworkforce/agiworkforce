@@ -38,11 +38,15 @@ describe('ProjectGitTrustSection', () => {
     expect(screen.getByText('~/code/app')).toBeTruthy();
     expect(
       screen.getByText(
-        /run programs or decide where git connects, such as filters, diff drivers, config hooks and proxies, unless they were there/,
+        /that run programs or change where git connects, until you trust them\. Trusted settings apply outside the sandbox\. A system dialog lists them and asks you first\./,
       ),
     ).toBeTruthy();
     expect(screen.getByText(/Trusted settings apply outside the sandbox\./)).toBeTruthy();
-    expect(screen.getByText(/a system dialog lists each setting and asks you/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /that run programs or change where git connects, until you trust them\. Trusted settings apply outside the sandbox\. A system dialog lists them and asks you first\./,
+      ),
+    ).toBeTruthy();
   });
 
   it('leaves the question to the host and draws no confirmation of its own', async () => {

@@ -146,7 +146,7 @@ describe('the file open in the changes panel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Edit src/util.ts' }));
 
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('Your unsaved edits to src/app.ts cannot be recovered.');
+    expect(dialog).toHaveTextContent("Your unsaved edits to src/app.ts can't be recovered.");
     expect(field).toHaveValue('mine');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Discard' }));
 

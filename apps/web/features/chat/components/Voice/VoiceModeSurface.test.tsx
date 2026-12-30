@@ -333,7 +333,7 @@ describe('VoiceModeSurface usage limit', () => {
 
   it('presents a usage limit as a limit with a way back to text, not as a broken voice mode', async () => {
     const exit = vi.fn();
-    const message = "Voice needs usage your plan doesn't include.";
+    const message = "Your plan doesn't include more voice. Upgrade, or continue in text.";
     useVoiceSessionStore.setState({ usageLimited: true });
     controller.current = session({
       state: { ...INITIAL_VOICE_SESSION_STATE, status: VOICE_SESSION_STATUS.error, error: message },
@@ -609,7 +609,9 @@ describe('VoiceModeSurface tool approvals and results', () => {
     renderSurface();
 
     const card = screen.getByTestId('voice-tool-approval');
-    expect(card).toHaveTextContent('its effect may not be reversible');
+    expect(card).toHaveTextContent(
+      'This tool can change or delete data, and you may not be able to undo it.',
+    );
     expect(card).not.toHaveTextContent(/risk/i);
     expect(within(card).getByText('draft_id')).toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: 'Always allow' })).toBeNull();
@@ -636,7 +638,9 @@ describe('VoiceModeSurface tool approvals and results', () => {
     renderSurface();
 
     const card = screen.getByTestId('voice-tool-approval');
-    expect(card).toHaveTextContent('its effect may not be reversible');
+    expect(card).toHaveTextContent(
+      'This tool can change or delete data, and you may not be able to undo it.',
+    );
     expect(card).not.toHaveTextContent(/risk/i);
   });
 

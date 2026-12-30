@@ -73,9 +73,7 @@ describe('MemoryControlsCard', () => {
     const { screen, onSensitiveChange } = renderCard({ isCloud: true });
 
     expect(screen.getByText('Include sensitive topics in memory')).toBeTruthy();
-    expect(
-      screen.getByText(/from chats, not only when you say "Remember that" or add them yourself\.$/),
-    ).toBeTruthy();
+    expect(screen.getByText(/from chats without being asked\./)).toBeTruthy();
     const sensitive = screen.UNSAFE_getAllByType(NativeSwitch)[3];
     expect(sensitive.props).toMatchObject({ value: false, disabled: false });
 
@@ -154,18 +152,24 @@ describe('MemoryControlsCard', () => {
   it('states retention per trust boundary in both states', () => {
     const localOff = renderCard({ memoryEnabled: false });
     expect(
-      localOff.screen.getByText(/Existing entries stay on this device until you delete them\./),
+      localOff.screen.getByText(
+        /Memory is off\. Saved memories stay on this device until you delete them\./,
+      ),
     ).toBeTruthy();
     localOff.screen.unmount();
 
     const cloudOff = renderCard({ isCloud: true, memoryEnabled: false });
     expect(
-      cloudOff.screen.getByText(/Existing entries stay on your account until you delete them\./),
+      cloudOff.screen.getByText(
+        /Memory is off\. Saved memories stay in your account until you delete them\./,
+      ),
     ).toBeTruthy();
     cloudOff.screen.unmount();
 
     const cloudOn = renderCard({ isCloud: true });
-    expect(cloudOn.screen.getByText(/Cloud memories are stored on your AGI account/)).toBeTruthy();
+    expect(
+      cloudOn.screen.getByText(/Saved to your account and synced across devices\./),
+    ).toBeTruthy();
   });
 
   it('uses Cloud-specific copy and keeps generation independent of chat search', () => {

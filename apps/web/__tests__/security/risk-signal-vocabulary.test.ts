@@ -178,7 +178,9 @@ describe('the risk engine speaks one vocabulary with the identity catalogue', ()
       const spec = IDENTITY_SECURITY_EVENTS[key];
       expect(spec.auditEventType.length, `${key} writes no audit type`).toBeGreaterThan(0);
       expect(spec.settingsSection.length, `${key} ends nowhere`).toBeGreaterThan(0);
-      expect(spec.message, `${key} tells the reader nothing to do`).toMatch(/secure your account/i);
+      expect(spec.message, `${key} tells the reader nothing to do`).toMatch(
+        /(?:was not|wasn['’]t) you/i,
+      );
     }
   });
 

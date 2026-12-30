@@ -190,7 +190,7 @@ describe('chat admission under the model and provider kill switches', () => {
     if (result.ok) return;
     expect(result.response.status).toBe(422);
     const message = await refusalMessage(result.response);
-    expect(message).toContain('a problem on our side, not with your request');
+    expect(message).toContain('This model is paused because of a problem on our side.');
     expect(message).toContain('choose Auto');
     expect(mocks.reserveManagedUsage).not.toHaveBeenCalled();
   });
@@ -204,7 +204,7 @@ describe('chat admission under the model and provider kill switches', () => {
     if (result.ok) return;
     expect(result.response.status).toBe(422);
     const message = await refusalMessage(result.response);
-    expect(message).toContain('a problem on our side, not with your request');
+    expect(message).toContain('This model is paused because of a problem on our side.');
     expect(message).toContain('choose Auto');
     expect(mocks.reserveManagedUsage).not.toHaveBeenCalled();
   });
@@ -218,7 +218,7 @@ describe('chat admission under the model and provider kill switches', () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(await refusalMessage(result.response)).toContain(
-      'a problem on our side, not with your plan',
+      "Auto can't answer right now because of a problem on our side. Try again later.",
     );
     expect(mocks.reserveManagedUsage).not.toHaveBeenCalled();
   });

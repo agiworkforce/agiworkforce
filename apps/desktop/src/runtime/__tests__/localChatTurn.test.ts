@@ -23,7 +23,7 @@ const [textOnlyModelId] = Object.entries(modelsCatalog.models).find(
 describe('unreadableImageNotice', () => {
   it('names the model and the images it would ignore', () => {
     const notice = unreadableImageNotice(textOnlyModelId, [image, image, file]);
-    expect(notice).toMatch(/cannot read images/);
+    expect(notice).toMatch(/can['’]t read images/);
     expect(notice).toMatch(/the 2 attached images/);
   });
 
@@ -34,7 +34,7 @@ describe('unreadableImageNotice', () => {
   });
 
   it('treats a model the catalog does not know as unable to read images, as the native runtime does', () => {
-    expect(unreadableImageNotice('fixture-unknown-local-model', [image])).toMatch(/cannot read/);
+    expect(unreadableImageNotice('fixture-unknown-local-model', [image])).toMatch(/can['’]t read/);
   });
 });
 

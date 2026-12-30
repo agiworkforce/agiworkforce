@@ -131,7 +131,9 @@ describe('desktop publish adapter saves an image as its bytes', () => {
         type: 'image',
         content: 'https://example.com/picture.png',
       })(),
-    ).rejects.toThrow('cannot be saved as a file');
+    ).rejects.toThrow(
+      "This image isn't part of the artifact, so it can't be saved as a file. Open it and save it there.",
+    );
     expect(writeTextFile).not.toHaveBeenCalled();
   });
 });

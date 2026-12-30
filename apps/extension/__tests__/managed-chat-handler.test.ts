@@ -1500,7 +1500,9 @@ describe('executeChromeManagedChat', () => {
     expect(result).toMatchObject({
       status: 'error',
       code: 'model_not_admitted',
-      message: expect.stringContaining('Quick routing is not available'),
+      message: expect.stringContaining(
+        "Quick routing isn't available for this account. Choose Auto or a model.",
+      ),
     });
     expect(deps.streamChat).not.toHaveBeenCalled();
   });

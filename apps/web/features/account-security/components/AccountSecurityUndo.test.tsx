@@ -115,10 +115,14 @@ describe('anonymous undo-link intent and outcome fixtures', () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(addCsrfHeaders).not.toHaveBeenCalled();
     const dialog = openConfirmation();
-    expect(dialog).toHaveTextContent(/permanent/i);
+    expect(dialog).toHaveTextContent(
+      /This turns off Advanced Account Security and deletes the recovery keys, passkeys and security keys it had\. They can['’]t be restored\. Check your sign-in methods afterwards\./i,
+    );
     expect(dialog).toHaveTextContent(/recovery keys/i);
     expect(dialog).toHaveTextContent(/registrations/i);
-    expect(dialog).toHaveTextContent(/existed when/i);
+    expect(dialog).toHaveTextContent(
+      /This turns off Advanced Account Security and deletes the recovery keys, passkeys and security keys it had\. They can['’]t be restored\. Check your sign-in methods afterwards\./i,
+    );
     expect(fetchMock).not.toHaveBeenCalled();
     acceptConfirmation();
     expect(await screen.findByText(success)).toBeInTheDocument();
@@ -276,11 +280,15 @@ describe('anonymous undo-link intent and outcome fixtures', () => {
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
       act(changeLink);
       const retirementMessage = screen.getByRole('alert').textContent;
-      expect(screen.getByRole('alert')).toHaveTextContent('We could not confirm the outcome.');
       expect(screen.getByRole('alert')).toHaveTextContent(
-        'Sign in to review your sign-in methods and active sessions.',
+        "We couldn't confirm this. The link may already be used. Sign in and check your sign-in methods and sessions.",
       );
-      expect(screen.getByRole('alert')).toHaveTextContent('Do not retry this action here.');
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "We couldn't confirm this. The link may already be used. Sign in and check your sign-in methods and sessions.",
+      );
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "We couldn't confirm this. The link may already be used. Sign in and check your sign-in methods and sessions.",
+      );
       expect(screen.getByRole('alert')).not.toHaveTextContent(/open.*email/i);
       expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
         'href',
@@ -403,11 +411,15 @@ describe('anonymous undo-link intent and outcome fixtures', () => {
     acceptConfirmation();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     act(() => window.dispatchEvent(new Event(eventName)));
-    expect(screen.getByRole('alert')).toHaveTextContent('We could not confirm the outcome.');
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Sign in to review your sign-in methods and active sessions.',
+      "We couldn't confirm this. The link may already be used. Sign in and check your sign-in methods and sessions.",
     );
-    expect(screen.getByRole('alert')).toHaveTextContent('Do not retry this action here.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "We couldn't confirm this. The link may already be used. Sign in and check your sign-in methods and sessions.",
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "We couldn't confirm this. The link may already be used. Sign in and check your sign-in methods and sessions.",
+    );
     expect(screen.getByRole('alert')).not.toHaveTextContent(/open.*email/i);
     act(() => window.dispatchEvent(new Event('pageshow')));
     await act(async () => {
@@ -415,7 +427,9 @@ describe('anonymous undo-link intent and outcome fixtures', () => {
       await gate.promise;
       await fixture.confirmations[0]!.onConfirm();
     });
-    expect(screen.getByRole('alert')).toHaveTextContent('We could not confirm the outcome.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "We couldn't confirm this. The link may already be used. Sign in and check your sign-in methods and sessions.",
+    );
     expect(screen.queryByText(success)).not.toBeInTheDocument();
     expectNoRetry();
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -472,9 +486,11 @@ describe('anonymous undo-link intent and outcome fixtures', () => {
       openConfirmation();
       acceptConfirmation();
       expect(await screen.findByRole('alert')).toHaveTextContent(
-        'We could not confirm the outcome.',
+        "We couldn't confirm this. The link may already be used. Sign in and check your sign-in methods and sessions.",
       );
-      expect(screen.getByRole('alert')).toHaveTextContent('Do not retry this action here.');
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "We couldn't confirm this. The link may already be used. Sign in and check your sign-in methods and sessions.",
+      );
       await waitFor(expectNoRetry);
       await act(async () => {
         await fixture.confirmations[0]!.onConfirm();

@@ -170,7 +170,9 @@ describe('PrivacySection row density', () => {
     render(<PrivacySection />);
 
     expect(screen.getByRole('switch', { name: 'Start new chats as temporary' })).toBeVisible();
-    expect(screen.getByText(/Project chats are saved/i)).toBeVisible();
+    expect(
+      screen.getByText(/Not in your history or search\. Deleted after 30 days\./i),
+    ).toBeVisible();
   });
 
   it('never names the telemetry vendor or implementation detail in the toggle copy', () => {

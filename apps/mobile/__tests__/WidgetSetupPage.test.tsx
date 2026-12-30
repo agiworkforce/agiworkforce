@@ -81,7 +81,9 @@ describe('Quick Access screen, describes only real integrations', () => {
     expect(queryByText(/not yet available on iOS/)).toBeNull();
 
     expect(getByText('Home Screen Widget')).toBeTruthy();
-    expect(getByText(/Open AGI Mobile to Control Center/)).toBeTruthy();
+    expect(
+      getByText(/and choose AGI Mobile\. It also works in Control Center and on the Lock Screen\./),
+    ).toBeTruthy();
     expect(queryByText('App Shortcuts')).toBeNull();
     expect(queryByText(/Long-press/)).toBeNull();
   });

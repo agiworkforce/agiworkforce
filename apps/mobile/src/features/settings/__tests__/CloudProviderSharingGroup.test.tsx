@@ -285,9 +285,11 @@ describe('the Share with AI providers switch', () => {
     const [title, message, buttons] = alertSpy.mock.calls[0]!;
     expect(title).toBe('Stop sharing with AI providers?');
     expect(message).toContain(
-      'Active schedules and running tasks on your account are paused on every device.',
+      '"Your schedules and running tasks pause on every device, and this phone switches to Local Mode. Nothing is deleted. If you turn this back on, resume each schedule and task yourself."',
     );
-    expect(message).toContain('turn this switch on, then resume each schedule and task.');
+    expect(message).toContain(
+      '"Your schedules and running tasks pause on every device, and this phone switches to Local Mode. Nothing is deleted. If you turn this back on, resume each schedule and task yourself."',
+    );
     expect(message).not.toContain('Siri');
     expect((buttons as AlertButton[]).map((button) => button.text)).toEqual([
       'Cancel',

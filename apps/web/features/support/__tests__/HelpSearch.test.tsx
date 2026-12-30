@@ -269,7 +269,9 @@ describe('HelpSearch', () => {
     render(<HelpSearch />);
     await user.type(screen.getByLabelText('Search the help center'), 'billing');
 
-    expect(await screen.findByText(/Search is not answering right now/u)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Search isn['’]t working right now\. Use the links below, or/u),
+    ).toBeInTheDocument();
   });
 
   it('offers a way forward when the request itself fails', async () => {

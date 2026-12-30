@@ -353,7 +353,7 @@ function LocalRuntimeCard({ runtime }: { runtime: RuntimeConfig }) {
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
                 <span className="min-w-0 flex-1">
                   {runtime.label} isn’t connected. Reconnect to send your saved key to{' '}
-                  {awaitingHost} .
+                  {awaitingHost}.
                 </span>
                 <button
                   type="button"

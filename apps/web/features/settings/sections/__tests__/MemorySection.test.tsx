@@ -146,7 +146,9 @@ describe('Unexecuted cloud MemorySection top-level settings entry', () => {
 
       await screen.findByText('0 saved memories');
       expect(screen.queryByText(/workspace has memory off/)).toBeNull();
-      expect(screen.queryByText(/could not be checked/)).toBeNull();
+      expect(
+        screen.queryByText(/We couldn['’]t check if memory is allowed here\. Try again\./),
+      ).toBeNull();
       expect(memorySwitch()).toBeDisabled();
     });
 
@@ -156,7 +158,9 @@ describe('Unexecuted cloud MemorySection top-level settings entry', () => {
       const user = userEvent.setup();
       render(<MemorySection />, { wrapper: cloud.wrapper });
 
-      const notice = await screen.findByText(/could not be checked/);
+      const notice = await screen.findByText(
+        /We couldn['’]t check if memory is allowed here\. Try again\./,
+      );
       expect(screen.queryByText(/workspace has memory off/)).toBeNull();
       expect(memorySwitch()).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Start import' })).toBeDisabled();
@@ -166,7 +170,9 @@ describe('Unexecuted cloud MemorySection top-level settings entry', () => {
       await user.click(within(notice.parentElement!).getByRole('button', { name: 'Try again' }));
 
       await waitFor(() => expect(memorySwitch()).toBeEnabled());
-      expect(screen.queryByText(/could not be checked/)).toBeNull();
+      expect(
+        screen.queryByText(/We couldn['’]t check if memory is allowed here\. Try again\./),
+      ).toBeNull();
     });
 
     it('says the same when the server answered but could not read the workspace policy', async () => {
@@ -180,7 +186,9 @@ describe('Unexecuted cloud MemorySection top-level settings entry', () => {
       const user = userEvent.setup();
       render(<MemorySection />, { wrapper: cloud.wrapper });
 
-      const notice = await screen.findByText(/could not be checked/);
+      const notice = await screen.findByText(
+        /We couldn['’]t check if memory is allowed here\. Try again\./,
+      );
       expect(screen.queryByText(/workspace has memory off/)).toBeNull();
       expect(memorySwitch()).toBeDisabled();
 
@@ -200,7 +208,9 @@ describe('Unexecuted cloud MemorySection top-level settings entry', () => {
       const list = (await screen.findByText(/Cloud memory is unavailable/)).parentElement!;
       const again = await within(list).findByRole('button', { name: 'Try again' });
       expect(screen.queryByText(/workspace has memory off/)).toBeNull();
-      expect(screen.getByText(/could not be checked/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/We couldn['’]t check if memory is allowed here\. Try again\./),
+      ).toBeInTheDocument();
 
       server.down = false;
       await user.click(again);
@@ -242,7 +252,7 @@ describe('Unexecuted cloud MemorySection top-level settings entry', () => {
         const server = failing(MANAGED_CLOUD_WORKSPACES_PATH);
         const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
         render(<MemorySection />, { wrapper: cloud.wrapper });
-        await screen.findByText(/could not be checked/);
+        await screen.findByText(/We couldn['’]t check if memory is allowed here\. Try again\./);
         const term = screen.getByRole('textbox', { name: 'Term to never remember' });
         await waitFor(() => expect(term).toBeEnabled());
         await user.type(term, 'my home address');

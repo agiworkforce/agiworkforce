@@ -314,7 +314,7 @@ describe('AdsPanel: when ads are off', () => {
     expect(await screen.findByText('Ads are off. Nothing is served.')).toBeVisible();
     expect(
       screen.getByText(
-        'Overrides open the switches for 3 override accounts, but the holdout experiment is not running now, and with no running experiment nobody is shown an ad.',
+        "Overrides open the switches for 3 override accounts, but the holdout experiment isn't running, so nobody sees an ad.",
       ),
     ).toBeVisible();
   });
@@ -330,7 +330,7 @@ describe('AdsPanel: when ads are off', () => {
     expect(await screen.findByText('Ads are off. Nothing is served.')).toBeVisible();
     expect(
       screen.getByText(
-        'Overrides open the switches for 1 override account, but no holdout experiment is registered, and with no running experiment nobody is shown an ad.',
+        "Overrides open the switches for 1 override account, but there's no holdout experiment, so nobody sees an ad.",
       ),
     ).toBeVisible();
   });
@@ -386,7 +386,7 @@ describe('AdsPanel: switches', () => {
     expect(screen.getByRole('group', { name: 'Holdout experiment' })).toHaveTextContent(
       'Registered and running now.',
     );
-    expect(screen.getByText(/Code allows surfaces web, desktop/)).toBeVisible();
+    expect(screen.getByText(/The code allows web, desktop/)).toBeVisible();
   });
 
   it('reads a ramp, a staff-only rule and an engaged kill switch', async () => {
@@ -461,9 +461,9 @@ describe('AdsPanel: kill switch', () => {
 
     await waitFor(() => expect(sent()).toHaveLength(1));
     expect(lastConfirm()).toMatchObject({ destructive: true, confirmLabel: 'Stop ads' });
-    expect(lastConfirm().description).toContain('within about half a minute');
-    expect(lastConfirm().description).toContain('stays until the next message or a page reload');
-    expect(lastConfirm().description).toContain('who already have ads data keep access to it');
+    expect(lastConfirm().description).toContain(
+      'Ads stop for everyone within about 30 seconds. Cards already showing stay until the next message or reload. People can still see their ads data. Ads stay off until you release the switch.',
+    );
     expect(sent()[0]).toEqual({
       url: '/api/admin/ads',
       body: { killSwitch: 'engage', confirm: PHRASE },
@@ -710,16 +710,34 @@ describe('AdsPanel: house ads', () => {
   });
 
   it.each([
-    ['Record review', CREATIVE, 'review', /not served until it is approved/, false],
-    ['Approve', REVIEWED, 'approve', /served at once.*Editing it later returns it to draft/, false],
+    [
+      'Record review',
+      CREATIVE,
+      'review',
+      /Records that you reviewed the ad\. It isn['’]t shown until it['’]s approved\./,
+      false,
+    ],
+    [
+      'Approve',
+      REVIEWED,
+      'approve',
+      /The ad can be shown now, within its dates, to accounts the switches and the holdout allow\. Editing it returns it to draft\./,
+      false,
+    ],
     [
       'Pause',
       { ...REVIEWED, status: 'approved' },
       'pause',
-      /takes a fresh review and approval/,
+      /The ad stops for new requests\. Cards already showing stay until the next message or reload\. To resume it, review and approve it again\./,
       true,
     ],
-    ['Resume', { ...REVIEWED, status: 'paused' }, 'approve', /served at once/, false],
+    [
+      'Resume',
+      { ...REVIEWED, status: 'paused' },
+      'approve',
+      /The ad can be shown now, within its dates, to accounts the switches and the holdout allow\. Editing it returns it to draft\./,
+      false,
+    ],
   ])(
     '%s asks first, names the consequence, and sends one step',
     async (button, creative, action, text, destructive) => {
@@ -833,7 +851,7 @@ describe('AdsPanel: creating and editing', () => {
 
     await waitFor(() => expect(sent()).toHaveLength(1));
     expect(lastConfirm().description).toContain(
-      'Nothing is served until it is reviewed and approved',
+      "Starts as a draft. Nothing is shown until it's reviewed and approved.",
     );
     expect(sent()[0]).toEqual({
       url: '/api/admin/ads/creatives',
@@ -864,7 +882,9 @@ describe('AdsPanel: creating and editing', () => {
     fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() => expect(sent()).toHaveLength(1));
-    expect(lastConfirm().description).toContain('returns it to draft and voids its review');
+    expect(lastConfirm().description).toContain(
+      ". Saving returns it to draft, and it stops until it's reviewed and approved again.",
+    );
     expect(lastConfirm().destructive).toBe(true);
     expect(sent()[0]?.body).toMatchObject({
       action: 'update',

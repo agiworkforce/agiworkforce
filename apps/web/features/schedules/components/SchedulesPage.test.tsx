@@ -494,12 +494,12 @@ describe('SchedulesPage', () => {
     expect(offered).toEqual(unitsOfferedAt(SWEEP_INTERVAL_MS));
     expect(offered).toContain(unitSelect.value);
     expect(
-      within(dialog).getByText(new RegExp(`swept ${describeSweepCadence().cadence}`)),
+      within(dialog).getByText(new RegExp(`hecked ${describeSweepCadence().cadence}`)),
     ).toBeInTheDocument();
 
     await user.selectOptions(within(dialog).getByLabelText('Frequency'), 'custom');
     expect(
-      within(dialog).getByText(new RegExp(`swept ${describeSweepCadence().cadence}`)),
+      within(dialog).getByText(new RegExp(`hecked ${describeSweepCadence().cadence}`)),
     ).toBeInTheDocument();
   });
 
@@ -521,9 +521,7 @@ describe('SchedulesPage', () => {
     await user.selectOptions(within(dialog).getByLabelText('Frequency'), 'interval');
 
     expect(
-      within(dialog).getByText(
-        'Scheduled tasks are swept once an hour, so the shortest supported interval is 1 hour.',
-      ),
+      within(dialog).getByText('Checked once an hour, so the shortest interval is 1 hour.'),
     ).toBeInTheDocument();
     const unitSelect = within(dialog).getByLabelText<HTMLSelectElement>('Interval unit');
     expect([...unitSelect.options].map((option) => option.value)).not.toContain('minutes');

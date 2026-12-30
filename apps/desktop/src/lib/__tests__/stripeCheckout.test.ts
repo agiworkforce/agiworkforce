@@ -205,7 +205,9 @@ describe('Desktop Stripe upgrade flow', () => {
       ),
     );
 
-    await expect(action()).resolves.toMatch(/now open in your browser/i);
+    await expect(action()).resolves.toMatch(
+      /Upgrades open in stages\. Join the waitlist or enter an access code on the pricing page in your browser\./i,
+    );
     expect(mocks.openExternalUrl).toHaveBeenCalledWith(expect.stringMatching(/\/pricing$/));
   });
 

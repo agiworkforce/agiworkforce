@@ -213,7 +213,9 @@ describe('PublishedArtifactView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Report render error' }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent(/could not be rendered/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /This artifact couldn['’]t be shown\. Try again later\./i,
+    );
     expect(screen.getByRole('alert')).not.toHaveTextContent(/HTTP|SELECT|deadbeef/i);
   });
 
@@ -352,7 +354,9 @@ describe('published copy ownership', () => {
     copySharedArtifactToChat.mockResolvedValue({ kind: 'unconfirmed', conversationId: 'chat-a' });
     render(<PublishedArtifactView {...BASE} kind="text" content="copy" token={TOKEN} />);
     fireEvent.click(screen.getByTestId('published-artifact-save-copy'));
-    expect(await screen.findByRole('alert')).toHaveTextContent('A chat was created');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "We couldn't confirm this copy was saved. Check your chats before trying again.",
+    );
     expect(routerPush).not.toHaveBeenCalled();
     expect(artifactUpsert).not.toHaveBeenCalled();
   });
@@ -396,7 +400,9 @@ it('keeps a successor busy when an earlier source copy finishes', async () => {
     resolveLater({ kind: 'unconfirmed', conversationId: 'later' });
   });
   expect(screen.getByTestId('published-artifact-save-copy')).not.toBeDisabled();
-  expect(screen.getByRole('alert')).toHaveTextContent('A chat was created');
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    "We couldn't confirm this copy was saved. Check your chats before trying again.",
+  );
   expect(routerPush).not.toHaveBeenCalled();
 });
 

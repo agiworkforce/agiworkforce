@@ -113,7 +113,7 @@ describe('model improvement choices on Cloud Privacy', () => {
     expect(screen.getByLabelText(VOICE).props.accessibilityHint).toBe(
       'Allow AGI to use your voice recordings to improve its own models.',
     );
-    expect(screen.getByText(/Nothing is used for this today\./)).toBeTruthy();
+    expect(screen.getByText(/Both are off unless you turn them on\./)).toBeTruthy();
     expect(screen.getByLabelText(PROVIDER).props.value).toBe(false);
   });
 

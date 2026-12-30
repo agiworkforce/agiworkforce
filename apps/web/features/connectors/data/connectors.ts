@@ -58,13 +58,10 @@ export interface Connector {
  * whenever the run's approval mode is 'auto' (every scheduled agent run).
  */
 export const RISK_CLASS_COPY: Record<ConnectorRiskClass, string> = {
-  'read-only': 'Reading, at most. Nothing here can create, change, or delete anything.',
-  'read-write':
-    'Up to reading and changing data in this account. What the provider actually offers may be ' +
-    'narrower.',
+  'read-only': 'Can only read. It can’t create, change or delete anything.',
+  'read-write': 'Can read and change data in this account.',
   'high-impact':
-    'High impact, a credential for this provider can reach money, infrastructure, regulated ' +
-    'records, outbound messaging, or your own machine. Connect it only if you intend that.',
+    'High impact. It can reach money, infrastructure, regulated records, outgoing messages or your computer.',
 };
 
 /**
@@ -73,13 +70,10 @@ export const RISK_CLASS_COPY: Record<ConnectorRiskClass, string> = {
  * "nobody has asked the server", not "this connector has no tools".
  */
 export const ACTION_SOURCE_COPY: Record<ConnectorActionSource, string> = {
-  declared: 'These tools ship with the product, so this list is complete before you connect.',
+  declared: 'This is the full list of tools.',
   'runtime-discovered':
-    'This provider runs its own MCP server, so its tools are discovered when you connect, they ' +
-    'cannot be listed here beforehand. Once connected, set a permission on each discovered tool: ' +
-    'one you leave unset can run without asking you first.',
-  'device-local':
-    'The CLI runs these tools on your own machine. The web app and Desktop neither list nor run them.',
+    'The tools appear once you connect. Then set a permission for each: a tool without one can run without asking you first.',
+  'device-local': 'The CLI runs these tools on your computer. Web and Desktop don’t.',
 };
 
 export function describeConnectorActions(connectorId: string): string {

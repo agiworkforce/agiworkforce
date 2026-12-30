@@ -78,7 +78,7 @@ describe('a coding agent asking the proxy for a model', () => {
     expect(decision).toEqual({
       allowed: false,
       code: PROVIDER_PROXY_MODEL_NOT_IN_PLAN_CODE,
-      message: expect.stringContaining('not included in your plan'),
+      message: expect.stringContaining("isn't in your plan. Choose another model for this agent."),
     });
     expect(policy.evaluate).not.toHaveBeenCalled();
   });

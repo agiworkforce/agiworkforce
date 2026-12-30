@@ -305,8 +305,8 @@ describe('CRIT-001 guard, pre-consent copy promises nothing the tool loop skips'
   });
 
   it('says an absent list means undiscovered, not empty', () => {
-    expect(ACTION_SOURCE_COPY['runtime-discovered']).toContain('discovered when you connect');
-    expect(ACTION_SOURCE_COPY['device-local']).toContain('your own machine');
+    expect(ACTION_SOURCE_COPY['runtime-discovered']).toContain('appear once you connect');
+    expect(ACTION_SOURCE_COPY['device-local']).toContain('your computer');
     expect(describeConnectorActions('gmail')).toBe(ACTION_SOURCE_COPY['runtime-discovered']);
     expect(describeConnectorActions('terminal')).toBe(ACTION_SOURCE_COPY['device-local']);
     expect(describeConnectorActions('github')).toBe(ACTION_SOURCE_COPY['declared']);

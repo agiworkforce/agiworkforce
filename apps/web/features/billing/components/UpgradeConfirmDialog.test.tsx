@@ -88,8 +88,12 @@ describe('UpgradeConfirmDialog', () => {
     const continueButton = await screen.findByRole('button', {
       name: `Start ${PLAN_LABEL.ultra}, pay $200.00`,
     });
-    expect(screen.getByText(/no paid Stripe charge to credit/i)).toBeTruthy();
-    expect(screen.getByText(/\$200\.00 today/i)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /today\. Your current plan has no payment to credit\. Your usage carries over\./i,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/\$200\.00 for Ultra today\./i)).toBeTruthy();
     expect(screen.queryByText(/prorated for the rest/i)).toBeNull();
 
     fireEvent.click(continueButton);

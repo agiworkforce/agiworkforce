@@ -579,7 +579,9 @@ describe('decideSecurityScanFinding', () => {
         findingId: report.findings[0]!.id,
         decision: 'approve',
       }),
-    ).rejects.toThrow('commits that are not on GitHub yet');
+    ).rejects.toThrow(
+      "This session has commits that aren't on GitHub yet. Push or drop them, then try again.",
+    );
     expect(workspace.commands.some((command) => command.startsWith('git apply'))).toBe(false);
     expect(mocks.commitAndPush).not.toHaveBeenCalled();
   });

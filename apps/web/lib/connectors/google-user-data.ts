@@ -46,7 +46,7 @@ export const GOOGLE_USER_DATA_FILE_HELD_MESSAGE =
   'This file holds data from your Google account, and this turn may reach a model whose provider trains on what it is sent, so it was not opened. The chat now keeps to models that do not train on Google data; ask again to read it.';
 
 export const GOOGLE_USER_DATA_VOICE_MESSAGE =
-  'This chat has data from your Google account. Voice may train on it, so start voice in another chat.';
+  'This chat has data from your Google account. The voice provider may train on it, so start voice in another chat.';
 
 export const GOOGLE_USER_DATA_UNROUTED_MESSAGE =
   'This Google connector did not run because this run is not limited to models that keep Google data out of training.';

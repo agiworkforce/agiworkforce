@@ -38,7 +38,7 @@ function assistantMessage(metadata: Record<string, unknown>) {
   return {
     id: 'msg-sources',
     role: 'assistant' as const,
-    content: 'Here is the plan.',
+    content: "Here's the plan. Edit any step, then start or cancel it.",
     timestamp: new Date('2026-10-10T12:00:00Z'),
     isStreaming: false,
     sessionId: CONVERSATION_ID,
@@ -172,7 +172,9 @@ describe('MessageBubble paused approval presentation', () => {
       />,
     );
 
-    expect(screen.getByText('Here is the plan.')).toBeInTheDocument();
+    expect(
+      screen.getByText("Here's the plan. Edit any step, then start or cancel it."),
+    ).toBeInTheDocument();
     expect(screen.getByText(PARTIAL_NOTICE)).toBeInTheDocument();
     expect(screen.getByText('Sources so far')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Regenerate response' })).toBeNull();

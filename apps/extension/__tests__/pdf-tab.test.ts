@@ -65,8 +65,7 @@ describe('readPdfTab', () => {
     expect(read).toEqual({
       ok: false,
       reason: 'too-large',
-      message:
-        'The PDF "big.pdf" is 12.0 MB, over the 5.0 MB attachment limit, so AGI cannot read it.',
+      message: 'The PDF "big.pdf" is 12.0 MB, over the 5.0 MB limit.',
     });
   });
 
@@ -77,8 +76,7 @@ describe('readPdfTab', () => {
     expect(read).toEqual({
       ok: false,
       reason: 'file-access',
-      message:
-        '"notes.pdf" is a file on this computer, which AGI does not read from a tab. Attach it with + and Upload from device instead.',
+      message: '"notes.pdf" is a file on this computer. Attach it with + and Upload from device.',
     });
     expect(read.ok === false && read.message).not.toContain('Allow access to file URLs');
     expect(deps.runInTab).not.toHaveBeenCalled();

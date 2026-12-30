@@ -54,7 +54,9 @@ describe('CloudStoragePanel disconnect', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog.textContent).toContain('Disconnect Work Drive?');
-    expect(dialog.textContent).toContain('uploads, downloads and share links for it stop working');
+    expect(dialog.textContent).toContain(
+      'account, and its files no longer appear here. Nothing in',
+    );
     expect(dialog.textContent).toContain('Nothing in Google Drive is deleted');
     expect(invoke).not.toHaveBeenCalledWith('cloud_disconnect', expect.anything());
   });

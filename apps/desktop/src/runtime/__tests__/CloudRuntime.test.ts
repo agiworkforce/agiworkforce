@@ -612,7 +612,11 @@ describe('CloudRuntime', () => {
       await vi.waitFor(() => {
         expect(
           events.some(
-            (e) => e.type === 'error' && e.error.includes('could not save the Cloud reply'),
+            (e) =>
+              e.type === 'error' &&
+              e.error.includes(
+                "Couldn't save this reply on this device. It won't be here when you open the chat again.",
+              ),
           ),
         ).toBe(true);
       });
@@ -1913,12 +1917,12 @@ describe('what a reader is told when this machine cannot record a failure', () =
     await runtime.sendMessage('conv_save_failure', 'Hi');
     await vi.waitFor(() =>
       expect(
-        events.some((event) => event.type === 'error' && /could not save/.test(event.error)),
+        events.some((event) => event.type === 'error' && /couldn['’]t save/i.test(event.error)),
       ).toBe(true),
     );
 
     const saveFailures = events
-      .filter((event) => event.type === 'error' && /could not save/.test(event.error))
+      .filter((event) => event.type === 'error' && /couldn['’]t save/i.test(event.error))
       .map((event) => (event.type === 'error' ? event.error : ''));
     expect(saveFailures).toContain(
       "Couldn't save this reply on this device. It won't be here when you open the chat again.",

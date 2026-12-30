@@ -387,7 +387,7 @@ describe('AgentPanel memory', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete memory: Prefers short briefs' }));
     expect(onDelete).not.toHaveBeenCalled();
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog.textContent).toContain('cannot be undone');
+    expect(dialog.textContent).toContain("can't be undone");
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(onDelete).toHaveBeenCalledWith('m1'));
@@ -402,7 +402,7 @@ describe('AgentPanel memory', () => {
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog.textContent).toContain('All 2 saved items are deleted');
     expect(dialog.textContent).toContain('Your account memory is kept');
-    expect(dialog.textContent).toContain('cannot be undone');
+    expect(dialog.textContent).toContain("can't be undone");
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete all' }));
     await waitFor(() => expect(onDeleteAll).toHaveBeenCalledTimes(1));

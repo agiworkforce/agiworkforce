@@ -82,7 +82,7 @@ it.each(PAGES)(
     await open(page);
     expect(toast.info).toHaveBeenCalledExactlyOnceWith(
       expect.stringMatching(
-        /^Signed out due to inactivity\. Anything you had not sent stays on this device for 7 days/,
+        /^Signed out due to inactivity\. Unsent text stays on this device for 7 days/,
       ),
       expect.objectContaining({ duration: Infinity }),
     );

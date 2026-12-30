@@ -110,11 +110,13 @@ describe('Web Settings capability boundaries', () => {
 
     expect(screen.getByText('Current account boundary')).toBeInTheDocument();
     expect(
-      screen.getByText(/SMS MFA is not available, and no device skips the sign-in checks/),
+      screen.getByText(
+        /Sign-in codes by SMS aren['’]t available\. Security keys need Advanced Account Security\./,
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText('Trusted contact not configured')).toBeInTheDocument();
     expect(
-      screen.getByText(/does not monitor conversations to notify another person/),
+      screen.getByText(/AGI doesn['’]t monitor chats to alert someone else\./),
     ).toBeInTheDocument();
   });
 
@@ -134,7 +136,7 @@ describe('Web Settings capability boundaries', () => {
 
     expect(screen.queryByText(/cross-device session revocation/i)).not.toBeInTheDocument();
     expect(
-      screen.getByText(/revoke a single session, use\s+Account settings/i),
+      screen.getByText(/Manage sessions and linked devices in Account\./i),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Log out of all devices' })).toBeInTheDocument();
   });

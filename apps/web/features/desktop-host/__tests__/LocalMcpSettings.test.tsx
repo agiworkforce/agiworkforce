@@ -84,7 +84,11 @@ describe('the developer page', () => {
     await screen.findByText('files');
     await user.click(within(rowOf('files')).getByRole('button', { name: 'Remove' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByText(/cannot be recovered/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        /The server and its settings are removed from your MCP config\. This can['’]t be undone here\./,
+      ),
+    ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
     await waitFor(() =>
       expect(invokeRuntime).toHaveBeenCalledWith('developer_mcp_remove', {

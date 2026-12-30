@@ -74,7 +74,7 @@ describe('SSOPanel entitlement', () => {
     render(<SSOPanel organizationId={ORG_ID} isOwner released />);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn['’]t be loaded/i);
   });
 
   it('asks the server about this specific organization', async () => {
@@ -123,7 +123,11 @@ describe('SSOPanel for an entitled organization', () => {
     expect(await screen.findByText('_agiworkforce-sso.example.com')).toBeVisible();
     expect(screen.getByText('agiworkforce-sso-verification=abc123')).toBeVisible();
     expect(screen.getByText(/Domain not verified/)).toBeVisible();
-    expect(screen.getByText(/Sign-in is not routed to this provider until you do/i)).toBeVisible();
+    expect(
+      screen.getByText(
+        /Publish the DNS TXT record below, then verify\. Sign-in starts after that\./i,
+      ),
+    ).toBeVisible();
   });
 
   it('offers verification, not activation, while the domain is unverified', async () => {
@@ -360,8 +364,16 @@ describe('SSOPanel for an entitled organization', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Reissue challenge' }));
 
     expect(screen.getByRole('heading', { name: 'Reissue this domain challenge?' })).toBeVisible();
-    expect(screen.getByText(/current DNS TXT value will stop working immediately/i)).toBeVisible();
-    expect(screen.getByText(/replace it with the new value in DNS/i)).toBeVisible();
+    expect(
+      screen.getByText(
+        /The current DNS TXT value stops working now\. Replace it with the new one before you verify\./i,
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /The current DNS TXT value stops working now\. Replace it with the new one before you verify\./i,
+      ),
+    ).toBeVisible();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -422,7 +434,11 @@ describe('SSOPanel while single sign-on is coming soon', () => {
 
     expect(await screen.findByRole('button', { name: 'Verify domain' })).toBeEnabled();
     expect(screen.getByText(/Your directory can then add people on this domain/)).toBeVisible();
-    expect(screen.queryByText(/Sign-in is not routed/)).toBeNull();
+    expect(
+      screen.queryByText(
+        /Publish the DNS TXT record below, then verify\. Sign-in starts after that\./,
+      ),
+    ).toBeNull();
   });
 
   it.each(['saml', 'oidc'])('offers no activation on a verified %s connection', async (type) => {
@@ -444,7 +460,9 @@ describe('SSOPanel while single sign-on is coming soon', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
 
     expect(
-      await screen.findByText(/directory can no longer add people on this domain/),
+      await screen.findByText(
+        /Your directory can['’]t add people on this domain until you verify it again\. The connection is deleted for good\./,
+      ),
     ).toBeVisible();
   });
 });

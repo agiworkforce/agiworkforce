@@ -421,7 +421,7 @@ export function SecuritySection({
           Trusted contact not configured
         </div>
         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text-3)' }}>
-          AGI doesn’t watch your chats or alert anyone.
+          AGI doesn’t monitor chats to alert someone else.
         </p>
       </section>
     </div>

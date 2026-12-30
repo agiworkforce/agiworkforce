@@ -23,7 +23,7 @@ export const DATA_HANDLING_DISCLOSURES: DataHandlingDisclosure[] = [
   {
     id: 'page-injection',
     label: 'A content script loads on every page',
-    body: `AGI loads on every http and https page, which is why Chrome says it can “read and change all your data on all websites”. On sites you haven’t approved it adds no panel and sends nothing. Page text leaves the browser only with something you send or start. On approved sites, the open page goes with each message; remove it with the cross on its chip, or turn off Share the open page by default in the plus menu. Sharing sends up to ${MAX_PAGE_TEXT_CHARACTERS.toLocaleString()} characters: the visible text and what is in visible form fields, even if you haven’t sent it. Password, card, one-time code, PIN and Social Security fields are left out, and text that looks like a key, token, card number or password is removed.`,
+    body: `AGI loads on every http and https page, which is why Chrome says it can “read and change all your data on all websites”. On sites you haven’t approved it adds no panel and sends nothing. Page text leaves the browser only with something you send or start. On approved sites, the open page goes with each message; remove it with the cross on its chip, or turn off Share the open page by default in the plus menu. Sharing sends up to ${MAX_PAGE_TEXT_CHARACTERS.toLocaleString()} characters: the visible text and what is in visible form fields, even if you haven’t sent it. Fields it recognizes as password, card, one-time code, PIN or Social Security fields are left out, and text that looks like a key, token, card number or password is removed.`,
   },
   {
     id: 'debugger',
@@ -48,7 +48,7 @@ export const DATA_HANDLING_DISCLOSURES: DataHandlingDisclosure[] = [
   {
     id: 'retention',
     label: 'How long chats are kept',
-    body: 'Saved chats stay until you delete them, then 30 days in Recently deleted. Temporary chats are never saved. This browser keeps your 100 most recent chats. Account erasure starts 24 hours after you confirm, and you can cancel until then.',
+    body: 'Saved chats stay until you delete them, then 30 days in Recently deleted. Temporary chats are never saved. This browser keeps your 100 most recent chats until you delete them or remove the extension. Account erasure starts 24 hours after you confirm, and you can cancel until then.',
   },
 ];
 

@@ -387,7 +387,7 @@ describe('project page with its settings dialog', () => {
     expect(texts(dialog, '.agi-scene-input[data-empty]')).toEqual(['What is this project for?']);
     expect(texts(dialog, '.agi-scene-help')).toEqual([
       'Set context and customize how the assistant responds in this project.',
-      "Chats here use your account memories. What's learned here stays here.",
+      'Chats here use your account memories. What’s learned here stays here.',
     ]);
     expect(text(dialog, '.agi-scene-checkrow-label')).toBe(
       'Use memories from outside this project',
@@ -433,7 +433,7 @@ describe('project page with its settings dialog', () => {
       'Instructions',
       'Set context and customize how the assistant responds in this project.',
       'Use memories from outside this project',
-      "'Chats here draw on what has been remembered account-wide, and anything learned here stays in this project.'",
+      'Chats here use your account memories. What’s learned here stays here.',
       "'Delete project'",
       "'Duplicate'",
       'Export',
@@ -469,7 +469,7 @@ describe('memory settings', () => {
   it('controls view shows the page as it opens', () => {
     expect(text(controls, '.agi-scene-pane-title')).toBe('Memory');
     expect(text(controls, '.agi-scene-pane-lede')).toBe(
-      "Saved to this workspace. Memories on your devices are separate and aren't uploaded.",
+      'Saved to this workspace. Memories on your devices are separate and aren’t uploaded.',
     );
     expect(text(controls, '.agi-scene-helplink')).toBe('How memory works');
     expect(texts(controls, '.agi-scene-setting-title')).toEqual([
@@ -517,8 +517,8 @@ describe('memory settings', () => {
   it('the memory settings still ship what the scene shows', () => {
     expectSource('apps/web/features/settings/sections/MemorySection.tsx', [
       'Memory\n        </h2>',
-      'Facts saved in your selected Cloud workspace. Device-local and offline memories',
-      'are separate and are not shown or uploaded here.',
+      'Saved to this workspace. Memories on your devices are separate and aren’t uploaded.',
+      'Saved to this workspace. Memories on your devices are separate and aren’t uploaded.',
       '<HelpArticleLink docId="memory" label="How memory works" />',
       "settingsRowName('persistentMemory'),",
       "'Allow the assistant to remember details across conversations',",
@@ -773,7 +773,7 @@ describe('workspace console', () => {
     expect(audit.querySelectorAll('.agi-scene-audit > span')).toHaveLength(30);
     expect(texts(audit, '.agi-scene-outcome')).toEqual(['Success', 'Success', 'Denied', 'Failure']);
     expect(text(audit, '.agi-scene-sheet-foot')).toBe(
-      'Showing the most recent 4. Export to get every matching event.',
+      'Showing the latest 4. Export to get all of them.',
     );
     expect(audit.textContent).not.toContain('Clear filters');
   });
@@ -809,27 +809,27 @@ describe('workspace console', () => {
     expectSource('apps/web/features/settings/lib/settings-rows.ts', ["label: 'Invite teammate'"]);
     expectSource('apps/web/features/settings/sections/WorkspacePolicySection.tsx', [
       'Workspace policy',
-      "? 'These rules bind every member of this workspace. Personal accounts are unaffected.'",
+      "? 'Applies to every member of this workspace.'",
       'title="Cloud compute"',
-      'description="When off, members of this workspace cannot run Cloud turns, images, video, embeddings, or transcription."',
+      `description="When off, members can't use Cloud chat, images, video or transcription."`,
       'title="Default privacy mode"',
-      'description="What a new conversation starts in for members of this workspace."',
+      'description="The mode new chats start in."',
       "label: 'Cloud',",
       'title="Public sharing"',
-      "? 'Members may publish a chat or an artifact to an anonymous public link.'",
+      "? 'Members can share chats and artifacts with a public link.'",
       'title="Memory"',
-      "? 'Members may use memory here. Each member turns it on for this workspace in their own settings.'",
+      "? 'Each member turns memory on in their own settings.'",
       'title="Secrets typed into chat"',
       "label: 'Redact',",
-      "hint: 'The secret is removed from the message before it is sent, and the member is told how many were removed.',",
+      "hint: 'The secret is removed before sending, and the member is told.',",
       'role="switch"',
       '`Last changed ${formatRelativeTime(overview.policy.updatedAt)}`',
       "'Save policy'",
     ]);
     expectSource('apps/web/features/settings/sections/WorkspaceAuditSection.tsx', [
       'Audit trail',
-      'Administrative and identity events for this workspace. Append-only, entries cannot be',
-      'edited or removed, including by an owner. Exporting is itself recorded here.',
+      'Admin and sign-in events. No one can edit or delete them. Exports are recorded too.',
+      'Admin and sign-in events. No one can edit or delete them. Exports are recorded too.',
       'Export JSONL',
       '<option value="">All actions</option>',
       "{o === '' ? 'All outcomes' : auditWords(o)}",
@@ -842,7 +842,7 @@ describe('workspace console', () => {
       "{ label: 'Outcome', width: '16%' },",
       "if (userId === null) return 'System';",
       '<TruncatedText text={actorName(event)} />',
-      'Showing the most recent {events.length}. Export to get every matching event.',
+      'Showing the latest {events.length}. Export to get all of them.',
       '{filtered ? (',
     ]);
   });

@@ -390,8 +390,7 @@ describe('describeGitHubTokenFailure', () => {
     ).toEqual({
       kind: 'refused',
       refusal: {
-        message:
-          'The AGI app is no longer installed on GitHub for widgets. Reconnect GitHub to continue.',
+        message: 'The AGI app was removed from GitHub for widgets. Reconnect GitHub to continue.',
         reason: 'github_reconnect_required',
       },
     });
@@ -400,8 +399,7 @@ describe('describeGitHubTokenFailure', () => {
     ).toEqual({
       kind: 'refused',
       refusal: {
-        message:
-          'The GitHub connection for widgets is no longer linked to this account. Reconnect GitHub to continue.',
+        message: 'GitHub is no longer connected for widgets. Reconnect it to continue.',
         reason: 'github_reconnect_required',
       },
     });

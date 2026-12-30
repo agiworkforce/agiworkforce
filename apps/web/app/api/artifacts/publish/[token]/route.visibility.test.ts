@@ -329,7 +329,7 @@ describe('PATCH /api/artifacts/publish/[token]', () => {
 
     expect(response.status).toBe(409);
     expect(JSON.stringify(await response.json())).toContain(
-      'not available on publicly shared artifacts',
+      "This artifact uses connected apps, so it can't be shared publicly. Share it with your workspace or invited people.",
     );
     const statements = mocks.query.mock.calls.map(([sql]) => String(sql));
     expect(

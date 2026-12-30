@@ -224,7 +224,9 @@ describe('Viewer dispatch lifetime (UNRUN source fixtures)', () => {
     await act(async () => {
       failure.reject(new Error('outcome unknown'));
     });
-    expect(screen.getByRole('alert')).toHaveTextContent('Access may have changed');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "We couldn't confirm the change. Reload the list before making more.",
+    );
     act(() => {
       first.add();
       second.remove();
@@ -331,7 +333,9 @@ describe('Viewer response recovery through real helpers (UNRUN source fixtures)'
         act(() => retained[action]());
         await screen.findByRole('alert');
         expectUnconfirmed();
-        expect(screen.getByRole('alert')).toHaveTextContent('Access may have changed');
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          "We couldn't confirm the change. Reload the list before making more.",
+        );
         expect(screen.getByLabelText('Email address to share with')).toHaveValue('new@example.com');
         act(() => {
           retained.add();

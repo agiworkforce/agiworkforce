@@ -114,7 +114,9 @@ describe('Unexecuted cloud MemorySection under a workspace policy', () => {
     render(<MemorySection />, { wrapper: cloud.wrapper });
 
     expect(screen.getByText(/workspace has memory off/i)).toBeInTheDocument();
-    expect(screen.getByText(/in Workspace, Policy/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Your workspace has memory off\. An owner or admin can turn it on\./),
+    ).toBeInTheDocument();
   });
 
   it('disables every memory toggle while the workspace gate is closed', () => {

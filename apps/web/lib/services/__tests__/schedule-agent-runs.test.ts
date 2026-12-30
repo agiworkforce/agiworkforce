@@ -357,7 +357,9 @@ describe('a run whose schedule was deleted while it ran', () => {
       db,
       claimFor(),
       async () => {
-        throw new Error('The agent this chat runs as is no longer shared with you or was deleted.');
+        throw new Error(
+          'This agent was deleted or is no longer shared with you. Start a new chat to continue.',
+        );
       },
       { timeoutMs: 1_000, now: () => COMPLETED },
     );

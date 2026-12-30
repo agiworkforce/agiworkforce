@@ -666,7 +666,7 @@ describe('cloudAccountSettings', () => {
     ])('rejects unconfirmed scheduling receipt %p without replay', async (body) => {
       mocks.cloudFetch.mockResolvedValue(jsonResponse(body));
       await expect(requestCloudAccountDeletion()).rejects.toThrow(
-        'Could not confirm account deletion scheduling',
+        "Couldn't confirm that the deletion was scheduled. Check its status in your web settings before you try again.",
       );
       expect(mocks.cloudFetch).toHaveBeenCalledOnce();
     });
@@ -681,14 +681,17 @@ describe('cloudAccountSettings', () => {
           },
         });
       await expect(requestCloudAccountDeletion()).rejects.toThrow(
-        'original account’s web settings',
+        "Couldn't confirm that the deletion was scheduled. Check its status in your web settings before you try again.",
       );
       expect(mocks.cloudFetch).toHaveBeenCalledOnce();
       expect(mocks.assertManagedCloudBoundary).toHaveBeenCalled();
     });
 
     it.each([
-      ['STEP_UP_REQUIRED', 'confirm it is you'],
+      [
+        'STEP_UP_REQUIRED',
+        "Confirm it's you in your account settings on agiworkforce.com. This can't be done in AGI Desktop.",
+      ],
       ['MFA_REQUIRED', 'Two-factor required'],
     ])('preserves the %s handoff', async (code, message) => {
       mocks.cloudFetch.mockResolvedValueOnce(

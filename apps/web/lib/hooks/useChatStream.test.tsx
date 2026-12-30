@@ -771,7 +771,7 @@ describe('useChatStream', () => {
       const assistantSaves = serve(
         `${frame({
           x_stream_error: {
-            message: 'The free provider could not complete this answer.',
+            message: "This answer couldn't be finished. Try again or pick another free model.",
             code: 'free_model_stream_failed',
             retryable: false,
           },
@@ -4145,11 +4145,14 @@ describe('useChatStream', () => {
       );
       let send: Promise<boolean> | undefined;
       act(() => {
-        send = result.current.sendMessage('Start a new turn', {
-          conversationId: RECOVERED_CONVERSATION_ID,
-          assistantMessageId,
-          workMode: 'agiwork',
-        });
+        send = result.current.sendMessage(
+          "This turn can't continue under your current privacy settings. Start a new one.",
+          {
+            conversationId: RECOVERED_CONVERSATION_ID,
+            assistantMessageId,
+            workMode: 'agiwork',
+          },
+        );
       });
       await vi.waitFor(() =>
         expect(

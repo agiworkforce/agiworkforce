@@ -16,7 +16,7 @@ const ACTION: SupportOfferedAction = {
   actionId: 'refund.file',
   title: 'Refund your last payment',
   summary: 'Refunds the payment for this period to the card it came from.',
-  effects: ['Your plan ends at once.', 'This cannot be undone.'],
+  effects: ['Your plan ends at once.', "This can't be undone."],
   facts: [{ label: 'Refund', value: 'Server-formatted amount' }],
   reversible: false,
   expiresAt: null,
@@ -76,7 +76,7 @@ describe('MessengerActionCard', () => {
     });
 
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('This cannot be undone.');
+    expect(dialog).toHaveTextContent("This can't be undone.");
     await user.click(screen.getByRole('button', { name: ACTION.title }));
 
     // The thread's event carries the outcome; the card only settles, so it is said once.

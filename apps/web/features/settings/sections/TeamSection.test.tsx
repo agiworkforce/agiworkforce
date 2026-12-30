@@ -444,7 +444,7 @@ describe('TeamSection', () => {
 
     render(<TeamSection />);
 
-    const notice = screen.getByText(/This workspace is on the Free plan/i);
+    const notice = screen.getByText(/This workspace is on Free/i);
     expect(notice.tagName).toBe('P');
     expect(notice.closest('[role="alert"]')).toBe(notice);
   });
@@ -532,12 +532,18 @@ describe('TeamSection', () => {
       </SettingsSectionNavigationProvider>,
     );
 
-    expect(screen.getByText(/requires a Team or Enterprise plan/i)).toBeVisible();
-    expect(screen.getByText(/Choose at least 2 Team seats/i)).toBeVisible();
     expect(
       screen.getByText(
-        new RegExp(`Your current plan is ${getBillingPlanPricing('ultra').label}\\.`, 'i'),
+        /Workspaces need a Team plan with at least 2 seats, or Enterprise\. You['’]re on/i,
       ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /Workspaces need a Team plan with at least 2 seats, or Enterprise\. You['’]re on/i,
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(new RegExp(`You['’]re on ${getBillingPlanPricing('ultra').label}`, 'i')),
     ).toBeVisible();
     expect(screen.queryByText(/Max_15x/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Create workspace' })).toBeNull();
@@ -600,7 +606,7 @@ describe('TeamSection', () => {
   it.each([
     [
       { emailSent: true as const },
-      'An invitation email was sent to member@example.com. This link does the same thing if it does not arrive.',
+      'Invitation sent to member@example.com. You can also share this link.',
     ],
     [
       {
@@ -780,7 +786,7 @@ describe('TeamSection', () => {
 
     expect(screen.queryByTestId('team-reduce-seats')).toBeNull();
     expect(screen.getByTestId('team-reduce-seats-held')).toHaveTextContent(
-      'Every seat is in use or held by a pending invitation',
+      'Every seat is in use or reserved. Remove a member or revoke an invitation first.',
     );
   });
 
@@ -853,7 +859,9 @@ describe('TeamSection', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Revoke invitation for pending@example.com' }),
     );
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('reserved seat becomes available');
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'can no longer join with this link. The seat is free now.',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Revoke invitation' }));
     expect(state.revokeInvitation).toHaveBeenCalledWith(
       { organizationId: 'org-1', invitationId: 'invite-1' },
@@ -948,7 +956,7 @@ describe('TeamSection', () => {
     render(<TeamSection />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Leave workspace' }));
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('seat becomes available');
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('You lose access to Demo Team now');
     fireEvent.click(screen.getByRole('button', { name: 'Leave workspace' }));
     expect(state.leaveOrganization).toHaveBeenCalledWith({ organizationId: 'org-1' });
   });
@@ -1006,7 +1014,7 @@ describe('TeamSection', () => {
     expect(leaveButton).toBeEnabled();
     fireEvent.click(leaveButton);
     expect(screen.getByRole('alertdialog')).toHaveTextContent(
-      'If you bought the plan, your card keeps being charged until you cancel it',
+      'If you bought the plan, your card is charged until you cancel in Settings > Billing. Only you can change or cancel it, and cancelling ends it for everyone in the workspace.',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Transfer and leave' }));
     expect(state.leaveOrganization).toHaveBeenCalledWith({
@@ -1103,9 +1111,9 @@ describe('TeamSection', () => {
     const description = screen.getByText(/becomes the owner of Acme/i);
     expect(description.textContent).toContain('Successor');
     expect(description.textContent).not.toContain('with billing');
-    expect(description.textContent).toContain('Billing does not move.');
+    expect(description.textContent).toContain("Billing doesn't move.");
     expect(description.textContent).toContain(
-      'If you bought the plan, your card keeps being charged until you cancel it in Settings > Billing',
+      'If you bought the plan, your card is charged until you cancel in Settings > Billing. Only you can change or cancel it, and cancelling ends it for everyone in the workspace.',
     );
     expect(description.textContent).toContain('You become Admin');
     expect(state.transferOwnership).not.toHaveBeenCalled();
@@ -1147,7 +1155,9 @@ describe('TeamSection', () => {
     const link = screen.getByRole('link', { name: 'Delete workspace' });
     expect(link).toHaveAttribute('href', '/admin/workspace-deletion');
     expect(screen.getByText(/for all 12 members/)).toBeVisible();
-    expect(screen.getByText(/cancel there until the scheduled date/)).toBeVisible();
+    expect(
+      screen.getByText(/\. You schedule it on the next page and can cancel until that date\./),
+    ).toBeVisible();
   });
 
   it('does not offer deletion to an admin who does not own the workspace', () => {
@@ -1246,10 +1256,12 @@ describe('TeamSection', () => {
       });
 
       expect(await screen.findByText('Move Grace Member to a Premium seat?')).toBeVisible();
+      expect(screen.getByText(/This seat goes from \$25\/month to \$125\/month\./)).toBeVisible();
       expect(
-        screen.getByText(/This seat changes from \$25\/month to \$125\/month\./),
+        screen.getByText(
+          /\. The difference for this billing period is charged now, and renewals cost the Premium price\./,
+        ),
       ).toBeVisible();
-      expect(screen.getByText(/charged to the workspace payment method now/)).toBeVisible();
       expect(state.updateSeatType).not.toHaveBeenCalled();
 
       fireEvent.click(screen.getByRole('button', { name: 'Keep Standard seat' }));
@@ -1281,7 +1293,7 @@ describe('TeamSection', () => {
       });
 
       expect(
-        await screen.findByText(/This seat changes from \$240\/year to \$1,200\/year\./),
+        await screen.findByText(/This seat goes from \$240\/year to \$1,200\/year\./),
       ).toBeVisible();
     });
 
@@ -1295,9 +1307,11 @@ describe('TeamSection', () => {
       });
 
       expect(
-        await screen.findByText(/already pays for 1 Premium seat that is not assigned/),
+        await screen.findByText(
+          /already pays for 1 unassigned Premium seat, so there's no extra charge/,
+        ),
       ).toBeVisible();
-      expect(screen.getByText(/nothing more is charged/)).toBeVisible();
+      expect(screen.getByText(/This workspace already pays for/)).toBeVisible();
     });
 
     it('says a move to Standard keeps Premium usage until the paid period ends, with no refund', async () => {
@@ -1316,7 +1330,7 @@ describe('TeamSection', () => {
       expect(await screen.findByText('Move Grace Member to a Standard seat?')).toBeVisible();
       expect(
         screen.getByText(
-          /billed \$25\/month instead of \$125\/month\. The current billing period is not refunded/,
+          /From the next renewal this seat costs \$25\/month instead of \$125\/month\./,
         ),
       ).toBeVisible();
       fireEvent.click(screen.getByRole('button', { name: 'Move to Standard' }));

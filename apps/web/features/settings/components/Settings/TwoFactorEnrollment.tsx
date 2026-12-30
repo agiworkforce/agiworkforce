@@ -65,7 +65,7 @@ async function renderQrDataUri(otpauthUrl: string): Promise<string | null> {
 }
 
 const UNCERTAIN =
-  'We could not confirm the complete two-factor change outcome. Your authenticator or backup codes may have changed. Check your sign-in settings before another change. Missing new backup codes cannot be recovered.';
+  "We could not confirm the complete two-factor change outcome. Your authenticator or backup codes may have changed. Check your sign-in settings before another change. Missing new backup codes can't be recovered.";
 type Owner = { session: SessionAuthority; id: number; pending: boolean; isCurrent: () => boolean };
 type Intent = {
   generation: object;

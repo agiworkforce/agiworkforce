@@ -585,7 +585,7 @@ describe('what a turn takes from the editor account', () => {
 
     expect(ui.notify).toHaveBeenCalledTimes(1);
     expect(ui.notify).toHaveBeenCalledWith(
-      'memory is paused, so nothing was saved or deleted: the editor is signed in as a@example.com, and chats run as b@example.com.',
+      'memory is paused: the editor is signed in as a@example.com, but chats run as b@example.com. Nothing was saved or deleted.',
       'warning',
     );
   });

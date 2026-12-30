@@ -467,7 +467,9 @@ describe('a session borrowed from the CLI follows the CLI', () => {
     expect(presence.signedIn).toBe(false);
     expect(secrets.peek(SHARED_KEY)).toBeUndefined();
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      expect.stringContaining("The agent's sign-in on this computer is no longer valid"),
+      expect.stringContaining(
+        "The agent's sign-in on this computer expired. Sign in again to continue.",
+      ),
       'Sign in',
     );
     await vi.waitFor(() =>

@@ -552,7 +552,9 @@ describe('scheduled managed agent executor', () => {
         'run-gmail',
         executionScope,
       ),
-    ).rejects.toThrow('reads data from your Google account');
+    ).rejects.toThrow(
+      "This run didn't start: it uses Google data, and no model on your plan that keeps it out of training is available right now.",
+    );
 
     expect(resolveAutoRoute).toHaveBeenCalledWith(
       expect.objectContaining({ availableProviderIds: new Set(noTraining) }),
@@ -572,7 +574,9 @@ describe('scheduled managed agent executor', () => {
         'run-gmail-none',
         executionScope,
       ),
-    ).rejects.toThrow('reads data from your Google account');
+    ).rejects.toThrow(
+      "This run didn't start: it uses Google data, and no model on your plan that keeps it out of training is available right now.",
+    );
     expect(resolveAutoRoute).not.toHaveBeenCalled();
   });
 

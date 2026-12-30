@@ -768,7 +768,7 @@ export function ChatInterface({
   const handleRestoreArtifactVersion = useCallback(
     async (version: Artifact) => {
       if (!runtime?.restoreArtifactVersion || version.version === undefined) {
-        throw new Error('This version cannot be restored here.');
+        throw new Error("This version can't be restored here.");
       }
       const realId = version.id.split('::v')[0] ?? version.id;
       const result = await runtime.restoreArtifactVersion(realId, version.version);

@@ -345,7 +345,9 @@ describe('usage credits card', () => {
   });
 
   it('points a fast mode block at Usage, not at the web', () => {
-    expect(FAST_MODE_USAGE_CREDITS_MESSAGE).toContain('Turn on usage credits in Usage.');
+    expect(FAST_MODE_USAGE_CREDITS_MESSAGE).toContain(
+      'Fast mode uses credits. Turn them on in Usage.',
+    );
     expect(FAST_MODE_USAGE_CREDITS_MESSAGE).not.toMatch(/web|billing/i);
   });
 });

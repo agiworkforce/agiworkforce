@@ -1223,7 +1223,7 @@ describe('ChatComposerNew', () => {
 
       expect(onSend).not.toHaveBeenCalled();
       expect(
-        screen.getAllByText(/\/search needs a model that can search the web/).length,
+        screen.getAllByText(/\/search needs a model with web search\. Try Auto\./).length,
       ).toBeGreaterThan(0);
       expect(textbox).toHaveValue('/search IANA example domains');
     });
@@ -1431,7 +1431,9 @@ describe('ChatComposerNew', () => {
     });
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent("can't read the attached image");
+    expect(alert).toHaveTextContent(
+      "This model can't read images. Switch to Auto or remove the image.",
+    );
     expect(screen.getByRole('button', { name: 'Use Auto' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove attachments' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Choose a compatible model' }));
@@ -1440,7 +1442,9 @@ describe('ChatComposerNew', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Use Auto' }));
     expect(isAutoModeModelId(useModelStore.getState().selectedModelId)).toBe(true);
-    expect(screen.queryByText(/can't read the attached image/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/This model can['’]t read images\. Switch to Auto or remove the image\./i),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Send message' })).not.toBeDisabled();
   });
 

@@ -14,7 +14,7 @@ export function deleteAccountConfirmation(nativePurchases: boolean): Destructive
     message:
       'Your AGI Cloud account, chats, projects, memory and artifacts are deleted for good, and you are signed out. ' +
       'To cancel, sign in before the deadline shown next. ' +
-      'We keep only what the law or a legal hold requires. ' +
+      'Some records are kept, including what the law or a legal hold requires. ' +
       (nativePurchases
         ? 'A plan bought on the web stops renewing, without a refund for unused time. ' +
           'A plan bought through the App Store or Google Play keeps billing until you cancel it there. '

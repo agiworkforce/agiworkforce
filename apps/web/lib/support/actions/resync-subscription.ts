@@ -251,7 +251,7 @@ async function paymentProblem(
       return {
         code: 'payment_refunded',
         message:
-          "The payment for this plan was refunded, so the plan wasn't turned on. A person can check it with you.",
+          "The payment for this plan was fully or partly refunded, so the plan wasn't turned on. A person can check it with you.",
       };
   }
 }

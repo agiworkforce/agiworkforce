@@ -40,7 +40,7 @@ describe('managed chat response must be an event stream', () => {
     const error = chunks.find((c) => c.type === 'error');
     expect(error).toBeDefined();
     expect(error?.code).toBe('auth_required');
-    expect(error?.message).toContain('session has expired');
+    expect(error?.message).toContain('Your session expired. Sign in again to continue.');
     expect(error?.message).not.toContain('Malformed response');
   });
 

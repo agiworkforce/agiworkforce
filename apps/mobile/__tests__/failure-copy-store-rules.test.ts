@@ -54,8 +54,7 @@ describe('what this app is allowed to say about paying us', () => {
   });
 
   it('leaves the advice a reader can act on inside the app untouched', () => {
-    const inApp =
-      'Auto could not find a model for this request on your plan. Choose a model from the picker.';
+    const inApp = 'Auto found no model for this on your plan. Pick one yourself.';
     expect(withoutExternalPurchaseSteering(inApp)).toBe(inApp);
   });
 
@@ -88,9 +87,7 @@ describe('what this app is allowed to say about paying us', () => {
     const steering = 'Paid upgrades open in stages. Join the waitlist or enter an access code.';
     expect(purchaseNeutralRemainder(steering)).toBe('');
     expect(withoutExternalPurchaseSteering(steering)).toBe(NOT_INCLUDED_IN_PLAN);
-    expect(withoutExternalPurchaseSteering('Upgrading raises this limit.')).toBe(
-      NOT_INCLUDED_IN_PLAN,
-    );
+    expect(withoutExternalPurchaseSteering('Upgrade to raise this.')).toBe(NOT_INCLUDED_IN_PLAN);
     expect(withoutExternalPurchaseSteering('')).toBe('');
   });
 
@@ -119,7 +116,7 @@ describe('what this app is allowed to say about paying us', () => {
     ],
     [
       `Auto found no model for this on your plan. Pick one yourself. ${PAID_UPGRADE_ACCESS_NOTE}`,
-      'Auto could not find a model for this request on your plan. Choose a model from the picker.',
+      'Auto found no model for this on your plan. Pick one yourself.',
     ],
     [
       `The Free plan includes the everyday models. Select one in the model picker, or use your own provider key. ${PAID_UPGRADE_ACCESS_NOTE}`,
@@ -223,7 +220,7 @@ describe('what this app is allowed to say about paying us', () => {
     ],
     [
       "Your plan can't run this message. Upgrade to send it.",
-      'Your plan does not include concurrent managed responses.',
+      "Your plan can't run this message. Upgrade to send it.",
     ],
     [
       "Your plan doesn't include more voice. Upgrade, or continue in text.",

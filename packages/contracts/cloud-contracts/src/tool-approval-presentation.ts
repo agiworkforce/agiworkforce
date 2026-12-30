@@ -218,7 +218,7 @@ export function toolApprovalReasonText(
     case 'always_asks':
       return say(
         'approval.reason.always_asks',
-        'Spending money and deletes that cannot be recovered always ask first.',
+        "Spending money and deletes that can't be recovered always ask first.",
       );
     case 'cloud_computer_action':
       return say(

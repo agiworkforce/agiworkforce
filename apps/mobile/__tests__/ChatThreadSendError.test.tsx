@@ -1335,7 +1335,12 @@ describe('a send in a Cloud chat this account has not allowed to share with AI p
       view.rerender(<ChatScreen />);
       expect(await sendFromComposer('Keep this draft.')).toBe(false);
       expect(enqueue).toHaveBeenCalled();
-      expect(alert).toHaveBeenCalledWith(title, expect.stringContaining('still in the composer'));
+      expect(alert).toHaveBeenCalledWith(
+        title,
+        expect.stringContaining(
+          "You're offline. Reconnect and try again. Your message is saved here.",
+        ),
+      );
     } finally {
       enqueue.mockRestore();
     }
@@ -1359,7 +1364,9 @@ describe('a send in a Cloud chat this account has not allowed to share with AI p
       expect(enqueue).not.toHaveBeenCalled();
       expect(alert).toHaveBeenCalledWith(
         'Connect to send in a temporary chat',
-        expect.stringContaining('still in the composer'),
+        expect.stringContaining(
+          "You're offline. Reconnect and try again. Your message is saved here.",
+        ),
       );
     } finally {
       enqueue.mockRestore();

@@ -32,9 +32,7 @@ function webSourcesMentioning(needle: string): string[] {
  */
 describe('the browser sync statement describes what actually happens', () => {
   it('is the sentence the Privacy pane shows beside export', () => {
-    expect(privacySection).toMatch(
-      /Artifacts you create here are synced to your account; conversations are stored in your account directly, not synced from this browser\./,
-    );
+    expect(privacySection).toMatch(/['’]Your chats and artifacts are stored in your account\.['’]/);
   });
 
   it('claims artifacts sync because the only web client of the sync protocol pushes them', () => {

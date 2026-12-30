@@ -1498,7 +1498,7 @@ describe('a clone credential GitHub refuses', () => {
 
     expect(failure).toBeInstanceOf(CloudCodeGithubAccessError);
     expect((failure as CloudCodeGithubAccessError).message).toBe(
-      "GitHub has not given AGI access to read widgets. Review the AGI app's access on GitHub.",
+      "AGI can't read widgets. Check the AGI app's access on GitHub.",
     );
     expect((failure as CloudCodeGithubAccessError).reason).toBe(
       GITHUB_ACCESS_REVIEW_REQUIRED_REASON,
@@ -1623,7 +1623,7 @@ describe('a clone credential GitHub refuses', () => {
     ).catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(CloudCodeGithubAccessError);
-    expect((failure as Error).message).toContain('access to change widgets');
+    expect((failure as Error).message).toContain("AGI can't change widgets.");
   });
 });
 
@@ -2857,7 +2857,7 @@ describe('a GitHub outage while minting the repository credential', () => {
     expect(failure).toBeInstanceOf(CloudCodeGithubAccessError);
     expect((failure as CloudCodeGithubAccessError).reason).toBe(GITHUB_RECONNECT_REQUIRED_REASON);
     expect((failure as Error).message).toBe(
-      'The GitHub connection for widgets is no longer linked to this account. Reconnect GitHub to continue.',
+      'GitHub is no longer connected for widgets. Reconnect it to continue.',
     );
     expect((failure as Error).message).not.toMatch(/try again/i);
   });

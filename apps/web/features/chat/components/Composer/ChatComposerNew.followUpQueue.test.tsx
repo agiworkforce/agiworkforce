@@ -239,7 +239,11 @@ describe('a queued message survives leaving its page', () => {
 
     rerender(<ChatComposerNew onSend={onSend} conversationId={OTHER_CHAT} isLoading={false} />);
     expect(screen.queryByTestId('queued-followup')).toBeNull();
-    expect(screen.getByText(/still waiting in the chat you left/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /A queued message is waiting in the chat you left\. Open that chat to send it\./,
+      ),
+    ).toBeInTheDocument();
     expect(onSend).not.toHaveBeenCalled();
 
     rerender(<ChatComposerNew onSend={onSend} conversationId={CHAT} isLoading={false} />);
@@ -255,11 +259,19 @@ describe('a queued message survives leaving its page', () => {
     first.unmount();
 
     const second = render(<ChatComposerNew onSend={vi.fn()} conversationId={OTHER_CHAT} />);
-    expect(screen.getByText(/still waiting in the chat you left/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /A queued message is waiting in the chat you left\. Open that chat to send it\./,
+      ),
+    ).toBeInTheDocument();
 
     second.unmount();
     render(<ChatComposerNew onSend={vi.fn()} conversationId={OTHER_CHAT} />);
-    expect(screen.queryByText(/still waiting in the chat you left/)).toBeNull();
+    expect(
+      screen.queryByText(
+        /A queued message is waiting in the chat you left\. Open that chat to send it\./,
+      ),
+    ).toBeNull();
   });
 
   it('follows a new chat onto its saved id and is sent when the reply ends', async () => {
@@ -270,7 +282,11 @@ describe('a queued message survives leaving its page', () => {
     await queue('second question');
     act(() => useChatStore.getState().renameConversationId('placeholder', CHAT));
     rerender(<ChatComposerNew onSend={onSend} conversationId={CHAT} isLoading isGenerating />);
-    expect(screen.queryByText(/still waiting in the chat you left/)).toBeNull();
+    expect(
+      screen.queryByText(
+        /A queued message is waiting in the chat you left\. Open that chat to send it\./,
+      ),
+    ).toBeNull();
     rerender(<ChatComposerNew onSend={onSend} conversationId={CHAT} isLoading={false} />);
 
     await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));

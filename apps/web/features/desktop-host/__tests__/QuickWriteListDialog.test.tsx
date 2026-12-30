@@ -142,7 +142,9 @@ describe('the saved Quick Write list', () => {
 
     await userEvent.click(remove);
     let question = await screen.findByRole('alertdialog', { name: 'Delete this request?' });
-    expect(question).toHaveAccessibleDescription(/cannot be recovered/u);
+    expect(question).toHaveAccessibleDescription(
+      /It['’]s deleted from this computer for good\. Text already in your apps stays\./u,
+    );
     await userEvent.click(within(question).getByRole('button', { name: 'Cancel' }));
     expect(quickWrite.deleteRecord).not.toHaveBeenCalled();
     await waitFor(() => expect(remove).toHaveFocus());
@@ -162,7 +164,9 @@ describe('the saved Quick Write list', () => {
 
     await userEvent.click(await within(dialog).findByRole('button', { name: 'Delete all' }));
     const question = await screen.findByRole('alertdialog', { name: 'Delete the whole list?' });
-    expect(question).toHaveAccessibleDescription(/Every saved request .* cannot be recovered/u);
+    expect(question).toHaveAccessibleDescription(
+      /All saved requests are deleted from this computer for good\. Text already in your apps stays\./u,
+    );
     expect(quickWrite.clearHistory).not.toHaveBeenCalled();
     await userEvent.click(within(question).getByRole('button', { name: 'Delete all' }));
 

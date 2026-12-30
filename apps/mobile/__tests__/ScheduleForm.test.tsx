@@ -181,7 +181,11 @@ describe('Mobile schedule form', () => {
       />,
     );
 
-    expect(screen.getByText(/cannot be edited on Mobile/i)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /This schedule can['’]t be edited here\. Pick Once, Daily, Weekly or Monthly\./i,
+      ),
+    ).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Save Changes'));
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByText('Choose Once, Daily, Weekly, or Monthly')).toBeTruthy();

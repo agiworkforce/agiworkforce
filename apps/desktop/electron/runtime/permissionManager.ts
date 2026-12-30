@@ -403,7 +403,7 @@ async function ask(
         : shownValue(question.objectPhrase, TARGET_SHOWN)
     }?`,
     detail: highRisk
-      ? `${reason} This is a powerful permission. It lasts until you quit the app.`
+      ? `${reason}\n\nThis is a powerful permission. It lasts until you quit the app.`
       : reason,
     noLink: true,
   };

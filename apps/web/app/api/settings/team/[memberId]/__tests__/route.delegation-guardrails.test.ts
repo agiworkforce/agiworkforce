@@ -191,7 +191,7 @@ describe('owner protection on the member route', () => {
 
     expect(response.status).toBe(409);
     expect(await response.json()).toMatchObject({
-      error: expect.objectContaining({ message: expect.stringContaining('cannot be recovered') }),
+      error: expect.objectContaining({ message: expect.stringContaining("can't be recovered") }),
     });
     expect(mockExecute).not.toHaveBeenCalled();
   });

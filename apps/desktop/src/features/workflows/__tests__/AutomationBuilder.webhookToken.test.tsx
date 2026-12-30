@@ -112,7 +112,11 @@ describe('AutomationBuilder webhook tokens', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Regenerate token' }));
 
     const confirmation = await screen.findByRole('alertdialog');
-    expect(within(confirmation).getByText(/stops working at once/)).toBeInTheDocument();
+    expect(
+      within(confirmation).getByText(
+        /" stops working now\. Give the new one to anything that uses this webhook\. This can['’]t be undone\./,
+      ),
+    ).toBeInTheDocument();
     expect(regenerateCalls()).toEqual([]);
 
     fireEvent.click(within(confirmation).getByRole('button', { name: 'Regenerate token' }));

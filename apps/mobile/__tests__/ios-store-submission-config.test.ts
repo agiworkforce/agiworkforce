@@ -330,7 +330,7 @@ describe('iOS submission config', () => {
       'utf8',
     );
     expect(screen).not.toMatch(/bought on the web/i);
-    expect(screen).not.toMatch(/managed on agiworkforce\.com/i);
+    expect(screen).not.toMatch(/opens in a window from agiworkforce\.com\./i);
     expect(screen).not.toMatch(/agiworkforce\.com\/pricing/);
   });
 
@@ -647,7 +647,7 @@ describe('Play data safety declarations', () => {
       join(mobileRoot, 'src/features/settings/cloud-privacy/DataUseScreen.tsx'),
       'utf8',
     );
-    expect(privacyScreen).toContain('your audio streams directly between this device and');
+    expect(privacyScreen).toContain('`Your audio goes straight from this device to');
     const voice = dataSafety.collectedData.find(
       (entry) => entry.playDataType === 'Voice or sound recordings',
     );

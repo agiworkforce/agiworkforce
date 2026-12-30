@@ -271,7 +271,7 @@ export const PLUGIN_UNINSTALL_CONFIRM_LABEL = 'Uninstall';
 
 export function deletePluginConfirmDescription(listed: boolean): string {
   return [
-    'The plugin and its files are deleted from your account and cannot be restored.',
+    "The plugin and its files are deleted from your account and can't be restored.",
     PLUGIN_CONNECTORS_GO_COPY,
     listed
       ? 'It is withdrawn from the directory, and everyone who installed it from there loses it.'

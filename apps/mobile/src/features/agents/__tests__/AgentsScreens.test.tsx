@@ -545,7 +545,9 @@ describe('mobile agents', () => {
     const service = jest.requireMock('../service');
     service.getAgentShare.mockRejectedValueOnce(new Error('share down'));
     service.listAgentFiles.mockRejectedValueOnce(new Error('files down'));
-    mockListAgentVersions.mockRejectedValueOnce(new Error('versions down'));
+    mockListAgentVersions.mockRejectedValueOnce(
+      new Error('New versions wait while you use Low Data Mode or a hotspot.'),
+    );
     const { findByText, queryByText, getAllByLabelText, getByText } = render(<AgentEditorScreen />);
 
     expect(await findByText('Could not load who can use this agent.')).toBeTruthy();

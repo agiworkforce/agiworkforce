@@ -74,7 +74,7 @@ describe('MasterPasswordLaunchUnlock', () => {
       'Some saved keys were not upgraded',
       expect.objectContaining({
         description: expect.stringContaining(
-          'the saved keys for openai, anthropic could not be read',
+          "the saved keys for openai, anthropic couldn't be read",
         ),
       }),
     );
@@ -85,9 +85,15 @@ describe('MasterPasswordLaunchUnlock', () => {
     render(<MasterPasswordLaunchUnlock />);
 
     expect(await screen.findByRole('dialog', { name: 'Unlock your saved keys' })).toBeVisible();
-    expect(screen.getByText(/chats that use your own keys cannot send/)).toBeInTheDocument();
     expect(
-      screen.getByText(/seals your saved provider API keys and nothing else/),
+      screen.getByText(
+        /Until you unlock, chats on your own keys can['’]t send\. Local models and your account still work\./,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /A master password protects only your saved provider API keys\. Connectors, MCP servers and tool permissions keep working while locked\./,
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/connector app credentials are sealed/)).not.toBeInTheDocument();
   });

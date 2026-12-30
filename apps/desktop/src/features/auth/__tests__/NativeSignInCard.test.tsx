@@ -234,7 +234,7 @@ describe('NativeSignInCard', () => {
     clerk.attemptPassword.mockRejectedValue(
       new ClerkAuthError(
         'server_error',
-        'The AGI account service failed while signing you in (HTTP 500). This is a fault on the service, not a problem with your account or password. Please try again in a moment.',
+        'Sign-in failed because of a problem on our side (HTTP 500). Try again shortly.',
         { status: 500 },
       ),
     );
@@ -247,7 +247,7 @@ describe('NativeSignInCard', () => {
 
     const alert = await screen.findByTestId('native-sign-in-error');
     expect(alert).toHaveTextContent(/HTTP 500/);
-    expect(alert).toHaveTextContent(/fault on the service/i);
+    expect(alert).toHaveTextContent(/Sign-in failed because of a problem on our side \(HTTP/i);
     expect(alert.textContent ?? '').not.toMatch(/reject/i);
   });
 
@@ -257,7 +257,7 @@ describe('NativeSignInCard', () => {
     exchange.mockRejectedValue(
       new NativeSignInExchangeError(
         'server_error',
-        'AGI Cloud could not complete sign-in because its account service failed (HTTP 503). This is a service fault, not a rejection of your account. Please try again shortly.',
+        'Sign-in failed because of a problem on our side (HTTP 503). Try again shortly.',
         503,
       ),
     );
@@ -270,7 +270,7 @@ describe('NativeSignInCard', () => {
 
     const alert = await screen.findByTestId('native-sign-in-error');
     expect(alert).toHaveTextContent(/HTTP 503/);
-    expect(alert).toHaveTextContent(/service fault, not a rejection/i);
+    expect(alert).toHaveTextContent(/Sign-in failed because of a problem on our side \(HTTP/i);
   });
 
   it('shows a network failure as a connectivity problem', async () => {
@@ -304,7 +304,9 @@ describe('NativeSignInCard', () => {
     await submitPassword();
 
     const alert = await screen.findByTestId('native-sign-in-error');
-    expect(alert).toHaveTextContent(/has not been verified/i);
+    expect(alert).toHaveTextContent(
+      /This email isn['’]t verified yet\. Use "Email me a sign-in code" to verify it and sign in\./i,
+    );
     expect(screen.getByRole('button', { name: /email me a code instead/i })).toBeInTheDocument();
   });
 
@@ -424,7 +426,7 @@ describe('NativeSignInCard', () => {
     submitEmail();
 
     expect(await screen.findByTestId('native-sign-in-error')).toHaveTextContent(
-      /cannot be signed in with a password or an email code/i,
+      /This account can['’]t use a password or email code\. Use a provider above, or sign in through your browser\./i,
     );
   });
 
@@ -585,7 +587,7 @@ describe('NativeSignInCard', () => {
     await submitPassword();
 
     expect(await screen.findByTestId('native-sign-in-error')).toHaveTextContent(
-      /second factor agi desktop cannot collect yet/i,
+      /This account needs a second step that isn['’]t available here\. Finish signing in through your browser\./i,
     );
     expect(screen.queryByLabelText('Authenticator code')).not.toBeInTheDocument();
   });
@@ -601,7 +603,7 @@ describe('NativeSignInCard', () => {
     await submitPassword();
 
     const panel = await screen.findByTestId('password-reset-required');
-    expect(panel).toHaveTextContent(/does not run password resets in the app/i);
+    expect(panel).toHaveTextContent(/Reset your password in the browser\./i);
 
     fireEvent.click(screen.getByRole('button', { name: /reset your password in your browser/i }));
     await waitFor(() => expect(openExternalUrl).toHaveBeenCalledOnce());
@@ -709,7 +711,9 @@ describe('NativeSignInCard', () => {
     render(<NativeSignInCard />);
 
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
-    expect(screen.getByText(/in-app sign-in is not configured in this build/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/AGI Desktop signs you in through your browser\./i),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /sign in through your browser instead/i }));
     await waitFor(() => expect(browserSignIn).toHaveBeenCalledWith('', ''));

@@ -139,14 +139,12 @@ export async function pollDeviceAuthorization(
     if (response.status >= 500) {
       return {
         kind: 'rejected',
-        message:
-          `AGI Cloud's sign-in service failed (HTTP ${response.status}). ` +
-          'This is a service fault, not a rejection of your account. Try again shortly.',
+        message: `Sign-in failed because of a problem on our side (HTTP ${response.status}). Try again shortly.`,
       };
     }
     return {
       kind: 'rejected',
-      message: `AGI Cloud could not complete the device sign-in request (HTTP ${response.status}). Start again.`,
+      message: `AGI Cloud couldn't complete the sign-in (HTTP ${response.status}). Start again.`,
     };
   }
 

@@ -420,7 +420,7 @@ function TriggerCard({
             <AlertDialogHeader>
               <AlertDialogTitle>Delete trigger?</AlertDialogTitle>
               <AlertDialogDescription>
-                "{trigger.name}" will be permanently removed. This cannot be undone.
+                "{trigger.name}" will be permanently removed. This can’t be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -795,7 +795,7 @@ function TriggerForm({
                 className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               />
               <p className="text-xs text-muted-foreground">
-                Times are in {cronTimeZone(cfg as CronConfig)} . Use a zone name such as
+                Times are in {cronTimeZone(cfg as CronConfig)}. Use a zone name such as
                 Europe/Berlin, or leave it blank for this computer’s time zone.
               </p>
               <p className="text-xs text-muted-foreground">

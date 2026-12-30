@@ -422,7 +422,7 @@ describe('Chats and tasks page', () => {
 
     const confirm = await screen.findByRole('alertdialog');
     expect(confirm.textContent).toContain('Delete 2 chats?');
-    expect(confirm.textContent).toContain('restore them for 30 days');
+    expect(confirm.textContent).toContain('These 2 chats move to Recently deleted for 30 days.');
     expect(confirm.textContent).not.toContain('be undone');
     expect(state.deleteConversation).not.toHaveBeenCalled();
 
@@ -470,7 +470,7 @@ describe('Chats and tasks page', () => {
     state.hasMore = true;
     render(<ChatsAndTasksList />);
     expect(screen.queryByText(/No chats or tasks yet/)).toBeNull();
-    expect(screen.getByText(/Older chats may be further back/)).toBeTruthy();
+    expect(screen.getByText(/Nothing in the chats loaded so far\./)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
     expect(state.loadMoreConversations).toHaveBeenCalledTimes(1);
   });

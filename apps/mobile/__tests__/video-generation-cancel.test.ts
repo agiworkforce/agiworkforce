@@ -272,7 +272,7 @@ describe('stopping a mobile video generation', () => {
         success: true,
         task_id: TASK_ID,
         status: 'processing',
-        message: 'Cancellation was recorded.',
+        message: "Cancellation saved. We'll confirm it with the provider.",
       });
 
       await useChatMessageStore
@@ -284,7 +284,7 @@ describe('stopping a mobile video generation', () => {
         expect.objectContaining({
           isGeneratingVideo: false,
           videoGenStatus: 'cancelled',
-          content: 'Cancellation was recorded.',
+          content: "Cancellation saved. We'll confirm it with the provider.",
         }),
       );
     });

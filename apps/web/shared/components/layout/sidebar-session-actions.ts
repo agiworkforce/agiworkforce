@@ -110,7 +110,7 @@ function quoted(label: string | null | undefined, fallback: string): string {
 export function conversationDeleteConfirm(title: string | null | undefined) {
   return {
     title: 'Delete chat?',
-    description: `${quoted(title, 'This chat')} moves to Recently deleted for 30 days. Its share links stop working, published pages are deleted, and its scheduled tasks pause.`,
+    description: `${quoted(title, 'This chat')} moves to Recently deleted for 30 days. Its share links and published pages are deleted for good. Its scheduled tasks pause.`,
     confirmLabel: 'Delete chat',
   } satisfies DestructiveConfirmCopy;
 }

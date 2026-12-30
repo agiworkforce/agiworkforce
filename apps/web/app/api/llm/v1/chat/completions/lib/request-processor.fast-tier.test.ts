@@ -34,7 +34,9 @@ describe('fastModeRefusal', () => {
 
   it('refuses a model without the tier, a free or trial account, and a workspace that has not enabled it', () => {
     expect(fastModeRefusal({ ...allowed, modelOffersFast: false })?.status).toBe(422);
-    expect(fastModeRefusal({ ...allowed, paidPlan: false })?.message).toMatch(/paid plans/);
+    expect(fastModeRefusal({ ...allowed, paidPlan: false })?.message).toMatch(
+      /Fast mode needs a paid plan and uses credits\./,
+    );
     expect(fastModeRefusal({ ...allowed, workspaceAllowsFast: false })?.message).toBe(
       'Fast mode has been disabled by your organization.',
     );

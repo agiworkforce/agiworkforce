@@ -845,7 +845,9 @@ describe('Mobile Account Security screen', () => {
       await waitFor(() => expect(mockSignOut).toHaveBeenCalledWith({ endedByServer: true }));
       expect(alertSpy).toHaveBeenLastCalledWith(
         'Check your other devices',
-        expect.stringContaining('could not confirm that your other devices were logged out'),
+        expect.stringContaining(
+          "You're logged out here, but we couldn't confirm your other devices. Sign in to check them.",
+        ),
       );
       alertSpy.mockRestore();
     });
@@ -879,7 +881,9 @@ describe('Mobile Account Security screen', () => {
       await waitFor(() =>
         expect(alertSpy).toHaveBeenLastCalledWith(
           'Check your other devices',
-          expect.stringContaining('were not logged out'),
+          expect.stringContaining(
+            "Your other devices weren't logged out. Sign in and log them out again.",
+          ),
         ),
       );
       alertSpy.mockRestore();

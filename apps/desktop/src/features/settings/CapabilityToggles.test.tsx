@@ -81,9 +81,11 @@ describe('CapabilityToggles', () => {
     expect(within(rowFor('Terminal')).getByText(LISTED[0]!.description)).toBeTruthy();
     expect(within(rowFor('Terminal')).getByText('2 tools')).toBeTruthy();
     expect(within(rowFor('Something new')).getByText('1 tool')).toBeTruthy();
-    const scope = screen.getByText(/finishes its current step/);
+    const scope = screen.getByText(
+      /Turned-off tools can['’]t be used in chats, tasks, scheduled tasks or background agents on this device\. Commands and scripts you schedule yourself aren['’]t covered\./,
+    );
     expect(scope.textContent?.replace(/\s+/g, ' ')).toContain(
-      'These switches also hold in tasks, scheduled assistant tasks and background agents. Shell commands and scripts you schedule yourself are not covered.',
+      'Turned-off tools can’t be used in chats, tasks, scheduled tasks or background agents on this device. Commands and scripts you schedule yourself aren’t covered.',
     );
     expect(scope.textContent).not.toMatch(/do not check these switches/);
   });
@@ -197,17 +199,29 @@ describe('CapabilityToggles', () => {
 
     expect(await screen.findByRole('switch', { name: 'Terminal' })).not.toBeChecked();
     expect(screen.getByRole('switch', { name: 'Files' })).not.toBeChecked();
-    expect(screen.getByText(/could not be read when the app started/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Couldn['’]t read your saved switches, so every tool that can act on this computer is off\. Turn on the ones you want\./,
+      ),
+    ).toBeTruthy();
 
     await user.click(screen.getByRole('switch', { name: 'Terminal' }));
     await waitFor(() => {
       expect(screen.getByRole('switch', { name: 'Terminal' })).toBeChecked();
     });
-    expect(screen.getByText(/could not be read when the app started/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Couldn['’]t read your saved switches, so every tool that can act on this computer is off\. Turn on the ones you want\./,
+      ),
+    ).toBeTruthy();
 
     await user.click(screen.getByRole('switch', { name: 'Files' }));
     await waitFor(() => {
-      expect(screen.queryByText(/could not be read when the app started/)).toBeNull();
+      expect(
+        screen.queryByText(
+          /Couldn['’]t read your saved switches, so every tool that can act on this computer is off\. Turn on the ones you want\./,
+        ),
+      ).toBeNull();
     });
   });
 
@@ -217,8 +231,12 @@ describe('CapabilityToggles', () => {
     render(<CapabilityToggles />);
     await screen.findAllByRole('switch');
 
-    const scope = screen.getByText(/Tools from MCP servers and connectors/);
-    expect(scope.textContent?.replace(/\s+/g, ' ')).toContain('are not governed by these switches');
+    const scope = screen.getByText(
+      /Turning one back on asks you to confirm in a system dialog\. MCP servers and connectors have their own switches in/,
+    );
+    expect(scope.textContent?.replace(/\s+/g, ' ')).toContain(
+      'Turning one back on asks you to confirm in a system dialog. MCP servers and connectors have their own switches in',
+    );
     expect(scope.textContent).toContain(
       'Turning one back on asks you to confirm in a system dialog',
     );

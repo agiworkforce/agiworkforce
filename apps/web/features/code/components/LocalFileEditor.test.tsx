@@ -204,7 +204,7 @@ describe('a file that changed on disk after it was opened', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Reload' }));
 
     expect(
-      await screen.findByText(`Your unsaved edits to ${PATH} cannot be recovered.`, {
+      await screen.findByText(`Your unsaved edits to ${PATH} can't be recovered.`, {
         exact: false,
       }),
     ).toBeInTheDocument();

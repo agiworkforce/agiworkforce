@@ -364,7 +364,7 @@ describe('POST /api/voice/live/sessions/[sessionId]/extend', () => {
   it('refuses the block and reserves nothing once the monthly voice minutes are used', async () => {
     mocks.assertTierUnitAllowance.mockRejectedValue(
       new ManagedUsageRequestError(
-        'Your plan’s monthly voice allowance is used up.',
+        "You've used this month's voice allowance. Wait for next month or upgrade.",
         429,
         'voice_minutes_monthly_limit_reached',
       ),

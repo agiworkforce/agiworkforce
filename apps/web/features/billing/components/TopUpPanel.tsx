@@ -152,9 +152,10 @@ export function TopUpPanel({ tier, canBuy }: { tier: string; canBuy: boolean }) 
         </p>
         {isFreeBillingPlanTier(tier) ? (
           <p className="mt-1 text-[13px] text-muted-foreground">
-            You stay on Free and nothing renews. Credits pay for what Free doesn’t include and when
-            your Free usage runs out. You can add up to {formatUsdAmount(FIRST_TOP_UP_LIMIT_USD)}{' '}
-            until your first payment is {FIRST_TOP_UP_SETTLED_DAYS} days old.
+            You stay on Free and nothing renews. Buying turns credits on: they pay for what Free
+            doesn’t include and when your Free usage runs out. You can turn them off in Billing. You
+            can add up to {formatUsdAmount(FIRST_TOP_UP_LIMIT_USD)} until your first payment is{' '}
+            {FIRST_TOP_UP_SETTLED_DAYS} days old.
           </p>
         ) : null}
       </div>

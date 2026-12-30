@@ -103,7 +103,9 @@ describe('saved notification preferences and browser capability', () => {
       expect(screen.getByRole('combobox', { name: 'Security alerts' })).toHaveValue(
         'emailSecurityAlerts',
       );
-      expect(notice).toHaveTextContent('email and mobile delivery are separate');
+      expect(notice).toHaveTextContent(
+        'For Reply ready, Usage and Agent run updates. Email and mobile are separate.',
+      );
       expect(preferences.save).not.toHaveBeenCalled();
       expect(requestPermission).not.toHaveBeenCalled();
       expect(register).not.toHaveBeenCalled();
@@ -123,7 +125,11 @@ describe('saved notification preferences and browser capability', () => {
       'href',
       '/help/system-requirements#allow-blocked-notifications',
     );
-    expect(screen.getByText(/email and mobile\s+delivery are separate/)).toHaveClass('sr-only');
+    expect(
+      screen.getByText(
+        /For Reply ready, Usage and Agent run updates\. Email and mobile are separate\./,
+      ),
+    ).toHaveClass('sr-only');
   });
 
   it('distinguishes popup permission from unavailable browser push', async () => {
@@ -173,7 +179,9 @@ describe('saved notification preferences and browser capability', () => {
     expect(security).toHaveTextContent('including quiet hours');
     const tasks = screen.getByRole('region', { name: 'Scheduled task finished' });
     await userEvent.click(within(tasks).getByText('Delivery details'));
-    expect(within(tasks).getByText(/Runs continue on the server/)).toBeVisible();
+    expect(
+      within(tasks).getByText(/Tasks keep running while you['’]re away\. Results are in Tasks\./),
+    ).toBeVisible();
     expect(within(tasks).getByRole('link', { name: 'Manage tasks' })).toHaveAttribute(
       'href',
       '/tasks',

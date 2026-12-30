@@ -75,6 +75,8 @@ describe('desktop diagnostics bundle', () => {
 
   it('exports nothing when the redactor is unreachable', async () => {
     mocks.cloudFetch.mockResolvedValue({ ok: false, status: 503, json: async () => ({}) });
-    await expect(exportDesktopDiagnostics()).rejects.toThrow(/redacted on the server/u);
+    await expect(exportDesktopDiagnostics()).rejects.toThrow(
+      /Couldn['’]t prepare diagnostics\. Check your connection and try again\./u,
+    );
   });
 });

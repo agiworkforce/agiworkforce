@@ -105,8 +105,7 @@ export function CloudSafetySection() {
             </label>
           </div>
           <p className="border-t border-border/60 p-5 text-xs leading-5 text-muted-foreground">
-            For AGI Cloud only. It doesn’t watch your chats, alert anyone or replace emergency
-            services.
+            For AGI Cloud only. It doesn’t alert anyone or replace emergency services.
           </p>
         </div>
       ) : null}

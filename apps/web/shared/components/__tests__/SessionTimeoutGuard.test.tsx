@@ -127,7 +127,9 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
 
     await advance(13 * MINUTE_MS + 31_000);
     expect(mocks.warning).toHaveBeenCalledTimes(1);
-    expect(mocks.warning.mock.calls[0]?.[0]).toMatch(/signed out soon due to inactivity/);
+    expect(mocks.warning.mock.calls[0]?.[0]).toMatch(
+      /You['’]ll be signed out soon for inactivity\. Move the mouse to stay signed in\./,
+    );
     expect(mocks.info).not.toHaveBeenCalled();
 
     await advance(2 * MINUTE_MS);
@@ -156,7 +158,7 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
       onEnded: expect.any(Function),
     });
     expect(mocks.info.mock.calls[0]?.[0]).toMatch(
-      /^Signed out due to inactivity\. Anything you had not sent stays on this device for 7 days/,
+      /^Signed out due to inactivity\. Unsent text stays on this device for 7 days/,
     );
   });
 

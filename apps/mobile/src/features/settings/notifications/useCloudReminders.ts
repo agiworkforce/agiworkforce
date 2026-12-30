@@ -38,7 +38,7 @@ export const USAGE_RESET_PUSH_PREFERENCE_KEY = 'pushUsageReset';
 
 export const CLOUD_REMINDERS_LOAD_FAILED =
   'Could not load your reminder settings. Check your connection and retry.';
-export const USAGE_RESET_SAVE_FAILED = 'Could not save usage limit reset alerts. Try again.';
+export const USAGE_RESET_SAVE_FAILED = "Couldn't save usage limit reset alerts. Try again.";
 export const DAILY_BRIEF_LOAD_FAILED =
   'Could not load your daily brief. Check your connection and retry.';
 

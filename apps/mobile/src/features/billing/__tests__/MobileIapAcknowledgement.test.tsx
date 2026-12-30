@@ -146,7 +146,11 @@ describe('native purchase acknowledgement and idempotency', () => {
     await act(async () => {
       mockCallbacks['onPurchaseSuccess']?.(strandedPurchase(false));
     });
-    await waitFor(() => expect(result.current.error).toMatch(/confirm it again/i));
+    await waitFor(() =>
+      expect(result.current.error).toMatch(
+        /The store hasn['’]t confirmed this purchase yet\. We['’]ll check again\./i,
+      ),
+    );
     expect(mockVerifyPurchase).toHaveBeenCalledTimes(1);
     expect(mockFinishTransaction).toHaveBeenCalledTimes(1);
     expect(mockRefreshTier).not.toHaveBeenCalled();
@@ -303,6 +307,10 @@ describe('native purchase acknowledgement and idempotency', () => {
       mockCallbacks['onPurchaseSuccess']?.(strandedPurchase(false));
     });
 
-    await waitFor(() => expect(result.current.error).toMatch(/could not be verified yet/i));
+    await waitFor(() =>
+      expect(result.current.error).toMatch(
+        /Couldn['’]t verify the purchase yet\. It isn['’]t lost\. Try Restore purchases soon\./i,
+      ),
+    );
   });
 });

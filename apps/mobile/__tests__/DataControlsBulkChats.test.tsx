@@ -416,7 +416,9 @@ describe('Data controls, Chat history bulk actions', () => {
       expect(alertCalls.some((call) => call.title === 'Archive outcome unknown')).toBe(true),
     );
     expect(mockLoadConversations).not.toHaveBeenCalled();
-    expect(alertCalls.at(-1)?.message).toContain('Check your Cloud chat history');
+    expect(alertCalls.at(-1)?.message).toContain(
+      "We couldn't confirm this. Check your Cloud chats before trying again.",
+    );
     expect(alertCalls.at(-1)?.message).not.toContain('try again');
     for (const call of alertCalls) {
       expect(call.message ?? '').not.toContain('egressGuard');

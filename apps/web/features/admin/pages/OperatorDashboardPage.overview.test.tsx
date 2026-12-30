@@ -187,7 +187,15 @@ describe('the CEO overview on the founder console', () => {
     expect(device?.textContent).toContain('Events');
     const os = screen.getByRole('heading', { name: 'By operating system' }).parentElement;
     expect(os?.textContent).toContain('Nothing to measure');
-    expect(screen.getByText(/can be set by the caller/)).toBeTruthy();
-    expect(screen.getByText(/allowed product analytics/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Device and system come from the request and can be faked\. Only accounts that allow product analytics count\. Older events read as Unknown\./,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Device and system come from the request and can be faked\. Only accounts that allow product analytics count\. Older events read as Unknown\./,
+      ),
+    ).toBeTruthy();
   });
 });

@@ -327,8 +327,7 @@ export async function revokeBrowserControlConsent(
 
 export function browserControlConsentRequiredMessage(origin: string): string {
   return (
-    `${origin} has not been granted full Chrome DevTools Protocol control. ` +
-    'Open the AGI extension options, add the site, confirm "Grant full browser control", and ' +
-    'accept the site-access prompt Chrome shows, before starting computer use.'
+    `AGI doesn't have full browser control on ${origin}. In the extension options, add the site ` +
+    'and choose "Grant full browser control", then accept Chrome\'s prompt.'
   );
 }

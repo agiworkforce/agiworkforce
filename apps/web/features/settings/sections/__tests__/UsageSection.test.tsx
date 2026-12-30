@@ -896,7 +896,11 @@ describe('UsageSection monthly spend limit', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove limit' }));
 
     const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByText(/no longer stop at 800 credits a month/)).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        /Credits past your plan limits will no longer stop at 800 a month\./,
+      ),
+    ).toBeTruthy();
     expect(writes).toEqual([]);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove limit' }));
 
@@ -989,9 +993,7 @@ describe('UsageSection resets and limit uplifts', () => {
     renderSection();
     const card = await resetsCard();
     expect(within(card).getByTestId('usage-resets-status').textContent).toBe('No resets right now');
-    expect(
-      within(card).getByText(/When you get one, it shows here with its expiry date/),
-    ).toBeTruthy();
+    expect(within(card).getByText(/Your resets appear here with their expiry date\./)).toBeTruthy();
     expect(within(card).queryByRole('button', { name: 'Use reset' })).toBeNull();
   });
 
@@ -1013,7 +1015,7 @@ describe('UsageSection resets and limit uplifts', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Use reset' }));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Use your reset?')).toBeTruthy();
-    expect(within(dialog).getByText(/cannot be undone/)).toBeTruthy();
+    expect(within(dialog).getByText(/can['’]t be undone/)).toBeTruthy();
     expect(writes).toEqual([]);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Use reset' }));
 
@@ -1047,7 +1049,7 @@ describe('UsageSection resets and limit uplifts', () => {
     const card = await resetsCard();
     const button = within(card).getByRole('button', { name: 'Use reset' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(within(card).getByText(/Use it once you are close to a limit/)).toBeTruthy();
+    expect(within(card).getByText(/Best used close to a limit\. Expires/)).toBeTruthy();
   });
 
   it('says why the server refused the reset', async () => {

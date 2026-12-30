@@ -146,8 +146,9 @@ export default function WaitlistPanel() {
             Waitlist
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Every address from a waitlist form, newest first, with its latest consent. Don’t email
-            for a purpose without a decision. Each view and export is recorded in the audit log.
+            Every address from a waitlist form, newest first, with its latest consent decision.
+            Don’t email for a purpose that was declined or has no decision. Each view and export is
+            recorded in the audit log.
           </p>
         </div>
         <a href={OPERATOR_WAITLIST_EXPORT_PATH} download className={QUIET_BUTTON_CLASS}>

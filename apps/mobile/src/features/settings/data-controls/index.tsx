@@ -185,9 +185,9 @@ export default function DataControlsScreen() {
     let started = false;
     Alert.alert(
       'Sync Local Chats to AGI Cloud?',
-      `Copy ${plan.conversations.length} chats and ${plan.messageCount} text messages to your current AGI Cloud account. Local originals, files and memory stay on this device.\n\n` +
-        `Limited to ${plan.conversationLimit} chats and the last ${plan.messageLimit} completed messages per chat, excluding blanks. Excluded: ${plan.temporaryChatsExcluded} temporary chats, ${plan.emptyChatsExcluded} chats with no eligible text, ${plan.conversationsOmitted} additional chats, and ${plan.messagesOmitted} messages from selected chats (including blank, unfinished or queued messages).\n\n` +
-        'If a copy is interrupted, some text may already be in Cloud. Check Cloud before starting another copy; another copy can create duplicates.',
+      `Copies ${plan.conversations.length} chats (${plan.messageCount} text messages) to your AGI Cloud account. Your local chats, files and memory stay on this device.\n\n` +
+        `At most ${plan.conversationLimit} chats and the last ${plan.messageLimit} messages of each. Not copied: ${plan.temporaryChatsExcluded} temporary chats, ${plan.emptyChatsExcluded} chats without text, ${plan.conversationsOmitted} chats over the limit and ${plan.messagesOmitted} messages.\n\n` +
+        'If the copy stops, check your Cloud chats before you try again, or you may get duplicates.',
       [
         { text: 'Cancel', style: 'cancel', onPress: finish },
         {
@@ -205,11 +205,11 @@ export default function DataControlsScreen() {
                 const incomplete = result.outcomeUnknown || result.errors.length > 0;
                 Alert.alert(
                   incomplete ? 'Copy not fully confirmed' : 'Selected text copied',
-                  `Selected text copied for ${result.conversationsSynced} chats; ${result.messagesSynced} messages acknowledged by Cloud.` +
+                  `${result.conversationsSynced} chats and ${result.messagesSynced} messages copied.` +
                     (incomplete
-                      ? `\n\n${result.errors.slice(0, 3).join('\n')}\n\nSome text may already be in Cloud. Check Cloud before starting another copy; another copy can create duplicates.`
+                      ? `\n\n${result.errors.slice(0, 3).join('\n')}\n\nSome text may already be in Cloud. Check there first, or you may get duplicates.`
                       : '') +
-                    '\n\nLocal originals are unchanged.',
+                    "\n\nYour local chats haven't changed.",
                 );
               })
               .catch(() => {
@@ -308,9 +308,7 @@ export default function DataControlsScreen() {
             (action === 'archive'
               ? `${affectedCount} ${noun} moved to Archived chats.`
               : `${affectedCount} ${noun} deleted.`) +
-              (refreshFailed
-                ? '\n\nThe change was confirmed, but the chat list could not be refreshed. Refresh the list to see the current history.'
-                : ''),
+              (refreshFailed ? '\n\nRefresh the chat list to see the change.' : ''),
           );
         } catch {
           if (!isCurrent()) return;

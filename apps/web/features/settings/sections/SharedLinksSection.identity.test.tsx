@@ -91,7 +91,9 @@ async function show() {
 async function confirmRevoke() {
   fireEvent.click(screen.getAllByRole('button', { name: 'Revoke' })[0]!);
   const dialog = await screen.findByRole('alertdialog');
-  expect(within(dialog).getByText(/immediately lose access/)).toBeInTheDocument();
+  expect(
+    within(dialog).getByText(/” stops working now\. This can['’]t be undone\./),
+  ).toBeInTheDocument();
   fireEvent.click(within(dialog).getByRole('button', { name: 'Revoke link' }));
 }
 

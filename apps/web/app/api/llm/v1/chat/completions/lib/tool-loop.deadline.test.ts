@@ -233,7 +233,7 @@ describe('runToolLoop, the provider stream is clamped to the loop budget too', (
       }),
     );
 
-    expect(output).toContain('The model took too long to respond');
+    expect(output).toContain('This model took too long to answer. Try again or pick a faster one.');
     expect(output).toContain('"code":"provider_timeout"');
   });
 });
@@ -287,7 +287,7 @@ describe('runToolLoop, a step that is silent for longer than a reader would wait
       runToolLoop(makeProcessed(), { approvalMode: 'auto' }),
     );
 
-    expect(output).toContain('The model took too long to respond');
+    expect(output).toContain('This model took too long to answer. Try again or pick a faster one.');
     expect(output).not.toContain('The report is ready.');
   });
 
@@ -309,7 +309,7 @@ describe('runToolLoop, a step that is silent for longer than a reader would wait
       }),
     );
 
-    expect(output).toContain('The model took too long to respond');
+    expect(output).toContain('This model took too long to answer. Try again or pick a faster one.');
     expect(givenUpAt).toBe(startedAt + PROVIDER_FIRST_TOKEN_DEADLINE_MS);
   });
 });

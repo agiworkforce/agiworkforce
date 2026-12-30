@@ -210,7 +210,7 @@ function confirmForget(memories: MemoryCommandMatch[], onForget: () => void, onK
   const one = memories.length === 1;
   Alert.alert(
     one ? 'Forget this memory?' : `Forget ${memories.length} memories?`,
-    `${memories.map((memory) => `“${memory.content}”`).join('\n')} Chats stop using ${one ? 'it' : 'them'}. This can't be undone.`,
+    `${memories.map((memory) => `“${memory.content}”`).join('\n')}\n\nChats stop using ${one ? 'it' : 'them'}. This can't be undone.`,
     [
       { text: 'Cancel', style: 'cancel', onPress: onKeep },
       { text: 'Forget', style: 'destructive', onPress: onForget },

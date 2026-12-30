@@ -34,7 +34,7 @@ describe('HelpSection keyboard shortcuts hint', () => {
 
     render(<HelpSection />);
 
-    const hint = screen.getByText(/anywhere in chat to see the full list/i);
+    const hint = screen.getByText(/in chat to see them all\./i);
     expect(hint.textContent).toContain(primaryModifierLabel());
     expect(hint.textContent).toContain(documented.key);
     expect(hint.textContent).not.toMatch(/Press\s+\?/);

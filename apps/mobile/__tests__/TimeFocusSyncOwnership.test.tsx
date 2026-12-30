@@ -477,7 +477,7 @@ describe('time and focus account ownership', () => {
       jest.advanceTimersByTime(600);
     });
     expect(result.current.status).toBe('error');
-    expect(result.current.error).toMatch(/Could not save/);
+    expect(result.current.error).toMatch(/Couldn['’]t save/);
     await act(async () => {
       result.current.push();
       jest.advanceTimersByTime(600);
@@ -492,7 +492,7 @@ describe('time and focus account ownership', () => {
     const { result } = renderHook(() => useTimeFocusSync());
     await act(async () => {});
     expect(result.current.status).toBe('error');
-    expect(result.current.error).toMatch(/Could not load/);
+    expect(result.current.error).toMatch(/Couldn['’]t load/);
     expect(mockPut).not.toHaveBeenCalled();
   });
 });

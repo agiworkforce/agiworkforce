@@ -198,16 +198,14 @@ describe('Team membership real transport and confirmation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Transfer ownership and leave' }));
     const dialog = screen.getByRole('alertdialog');
     expect(dialog).toHaveTextContent('Successor becomes owner of Research');
-    expect(dialog).toHaveTextContent('Cleanup will attempt');
+    expect(dialog).toHaveTextContent(
+      'now, and your devices, API keys and shared connectors are disconnected.',
+    );
     fireEvent.click(within(dialog).getByRole('button', { name: 'Transfer and leave' }));
     await screen.findByText('You left the workspace');
-    expect(
-      screen.getByText(
-        /The server reports 0 device tokens, 0 API keys and 0 sessions revoked, and 0 shared connectors disconnected/,
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/0 device tokens, 0 API keys, 0 sessions\./)).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Some credential or connector cleanup could not be confirmed',
+      'Some access may still be active. Contact your workspace administrator or support.',
     );
     expect(screen.queryByText('No cleanup problems were reported.')).toBeNull();
     expect(fixture.finalize).not.toHaveBeenCalled();

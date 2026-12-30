@@ -48,7 +48,7 @@ describe('the frame a mid-stream failure arrives in', () => {
   it('says when a Free account can continue once its allowance runs out mid-answer', () => {
     const parsed = parseStreamFailure({
       message:
-        'You have reached the free usage limit on your account. Try again after it resets, or use your own provider key to keep going.',
+        "You've reached your free usage limit. Try again after it resets, or use your own provider key.",
       code: 'free_trial_token_budget_reached',
       retryAfterSeconds: 7800,
     });

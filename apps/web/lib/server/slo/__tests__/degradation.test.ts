@@ -30,7 +30,9 @@ describe('capability degradation policy', () => {
 
   it('never claims a result it did not produce', () => {
     expect(degradationFor('code')?.behaviour).toContain('not run');
-    expect(degradationFor('search')?.message).toContain('not based on live results');
+    expect(degradationFor('search')?.message).toContain(
+      "Web search isn't available, so this answer doesn't use live results.",
+    );
   });
 
   it('keeps existing entitlements working when payments are down', () => {

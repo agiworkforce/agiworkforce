@@ -98,7 +98,7 @@ describe('CapabilitiesSection', () => {
   it('states provider-key availability from the surface release status', () => {
     render(<CapabilitiesSection />, { wrapper: cloud.wrapper });
 
-    const note = screen.getByText(/Running models on your own provider keys/);
+    const note = screen.getByText(/Use your own provider keys in the/);
     expect(note).toHaveTextContent(BYOK_SURFACES.availability);
     if (CLI_AVAILABILITY_NOTE) expect(note.textContent).not.toMatch(/available in the CLI/);
   });

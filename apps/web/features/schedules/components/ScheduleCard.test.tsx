@@ -177,7 +177,9 @@ describe('ScheduleCard paused because a run waits for approval', () => {
     cleanup();
 
     renderCard(paused);
-    const note = screen.getByText(/resume the schedule to run it again/);
+    const note = screen.getByText(
+      /Paused: approve or deny the request in Run History\. If it expired, resume the schedule\./,
+    );
     expect(note).toHaveTextContent(SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE);
   });
 });

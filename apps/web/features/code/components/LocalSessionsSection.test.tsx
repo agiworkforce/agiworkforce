@@ -299,7 +299,13 @@ describe('managing a local session from the rail', () => {
           ...group,
           sessions: [
             { ...session, id: 'a', title: 'Older work' },
-            { ...session, id: 'b', title: 'Pinned work', pinned: true },
+            {
+              ...session,
+              id: 'b',
+              title:
+                'Each chat in a worktree gets its own checkout. Older ones over this limit are removed after their work is saved in git. Pinned ones and ones in use stay.',
+              pinned: true,
+            },
           ],
         },
       ],
@@ -308,7 +314,9 @@ describe('managing a local session from the rail', () => {
       .getAllByRole('button')
       .map((button) => button.textContent ?? '')
       .filter((text) => text.includes('work'));
-    expect(labels[0]).toContain('Pinned work');
+    expect(labels[0]).toContain(
+      'Each chat in a worktree gets its own checkout. Older ones over this limit are removed after their work is saved in git. Pinned ones and ones in use stay.',
+    );
     expect(labels[0]).toContain('Pinned');
   });
 

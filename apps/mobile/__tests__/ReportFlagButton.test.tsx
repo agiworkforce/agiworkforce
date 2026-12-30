@@ -99,7 +99,9 @@ describe('ReportFlagButton', () => {
     fireEvent.press(getByLabelText('Report this response'));
 
     expect(getByText(/saved on this device/i)).toBeTruthy();
-    expect(getByText(/sent to the AGI safety team for review/i)).toBeTruthy();
+    expect(
+      getByText(/Saved on this device and sent to our safety team when you['’]re online\./i),
+    ).toBeTruthy();
   });
 
   it('disables Save until a category is selected, then saves the chosen category', async () => {

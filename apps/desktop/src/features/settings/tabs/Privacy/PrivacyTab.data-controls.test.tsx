@@ -74,25 +74,33 @@ describe('PrivacyTab export and delete on this device', () => {
     render(<PrivacyTab scope="local" />);
 
     expect(
-      screen.getByText(/conversations, memories, projects, settings and history/),
-    ).toBeInTheDocument();
-    expect(
       screen.getByText(
-        /your schedules and\s+saved knowledge, app permissions and trusted workflows/,
+        /keeps on this device: chats, memories, projects, settings, history, schedules, saved knowledge, app permissions and trusted workflows, and the two settings files it shares with the command-line tool\./,
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Passwords, API keys, tokens and sign-in sessions are left out/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Not in the file: attachments and generated files/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/a web address is saved without its sign-in details or query/),
+      screen.getByText(
+        /keeps on this device: chats, memories, projects, settings, history, schedules, saved knowledge, app permissions and trusted workflows, and the two settings files it shares with the command-line tool\./,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /what you approved or consented to\s+\(hooks, servers, tools and computer use\), the log of terminal commands/,
+        /Passwords, API keys, tokens and sign-ins are left out\. So are attachments, generated files, what you approved, the terminal log, logs and caches, and installed extensions and skills\./,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Passwords, API keys, tokens and sign-ins are left out\. So are attachments, generated files, what you approved, the terminal log, logs and caches, and installed extensions and skills\./,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Passwords, API keys, tokens and sign-ins are left out\. So are attachments, generated files, what you approved, the terminal log, logs and caches, and installed extensions and skills\./,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Passwords, API keys, tokens and sign-ins are left out\. So are attachments, generated files, what you approved, the terminal log, logs and caches, and installed extensions and skills\./,
       ),
     ).toBeInTheDocument();
   });
@@ -135,17 +143,25 @@ describe('PrivacyTab export and delete on this device', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Delete all data on this device?');
-    expect(dialog).toHaveTextContent('every conversation, memory and project');
-    expect(dialog).toHaveTextContent('your saved API keys and credentials');
     expect(dialog).toHaveTextContent(
-      `the files ${PRODUCT_NAMES.desktop} stored in its own data folders on this device, with its log of the terminal commands it ran`,
+      'Installed extensions, speech models, temporary files and what the command-line tool shares stay.',
     );
     expect(dialog).toHaveTextContent(
-      'Not removed: installed extensions, downloaded speech models, the settings, hooks, skills and agents shared with the command-line tool, and temporary files',
+      "keeps on this device: chats, memories, projects, API keys, credentials, settings, files and the terminal log. This can't be undone. You're signed out, and the app restarts. Installed extensions, speech models, temporary files and what the command-line tool shares stay. Your Cloud account isn't deleted; use Manage Cloud privacy for that. Your system asks you once more.",
     );
-    expect(dialog).toHaveTextContent('None of it can be recovered');
-    expect(dialog).toHaveTextContent('A Cloud account, if you have one, is not deleted');
-    expect(dialog).toHaveTextContent('Manage Cloud privacy, under Cloud account data');
+    expect(dialog).toHaveTextContent('files and the terminal log');
+    expect(dialog).toHaveTextContent(
+      "keeps on this device: chats, memories, projects, API keys, credentials, settings, files and the terminal log. This can't be undone. You're signed out, and the app restarts. Installed extensions, speech models, temporary files and what the command-line tool shares stay. Your Cloud account isn't deleted; use Manage Cloud privacy for that. Your system asks you once more.",
+    );
+    expect(dialog).toHaveTextContent(
+      "keeps on this device: chats, memories, projects, API keys, credentials, settings, files and the terminal log. This can't be undone. You're signed out, and the app restarts. Installed extensions, speech models, temporary files and what the command-line tool shares stay. Your Cloud account isn't deleted; use Manage Cloud privacy for that. Your system asks you once more.",
+    );
+    expect(dialog).toHaveTextContent(
+      "keeps on this device: chats, memories, projects, API keys, credentials, settings, files and the terminal log. This can't be undone. You're signed out, and the app restarts. Installed extensions, speech models, temporary files and what the command-line tool shares stay. Your Cloud account isn't deleted; use Manage Cloud privacy for that. Your system asks you once more.",
+    );
+    expect(dialog).toHaveTextContent(
+      "keeps on this device: chats, memories, projects, API keys, credentials, settings, files and the terminal log. This can't be undone. You're signed out, and the app restarts. Installed extensions, speech models, temporary files and what the command-line tool shares stay. Your Cloud account isn't deleted; use Manage Cloud privacy for that. Your system asks you once more.",
+    );
 
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
@@ -185,7 +201,9 @@ describe('PrivacyTab export and delete on this device', () => {
 
     await user.click(screen.getByRole('button', { name: 'Delete all data' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('Your system asks you once more before anything is deleted');
+    expect(dialog).toHaveTextContent(
+      'Installed extensions, speech models, temporary files and what the command-line tool shares stay.',
+    );
     await user.click(within(dialog).getByRole('button', { name: 'Delete all data' }));
 
     expect(await screen.findByText('Nothing was deleted.')).toHaveAttribute('role', 'status');

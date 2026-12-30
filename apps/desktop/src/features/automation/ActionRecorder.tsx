@@ -395,8 +395,9 @@ export function ActionRecorder({ onSkillCreated, onClose }: ActionRecorderProps)
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
               <AlertTitle>Your recording stays local</AlertTitle>
               <AlertDescription>
-                Don’t type passwords, payment details, API keys or health information. Nothing is
-                uploaded, and common secrets are removed before the skill is saved.
+                Don’t type passwords, payment details, API keys, health information or other
+                secrets. Nothing is uploaded automatically, and common secrets are removed before
+                the skill is saved.
               </AlertDescription>
             </Alert>
             <Button className="w-full" onClick={() => setHasConsented(true)}>

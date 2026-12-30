@@ -175,8 +175,8 @@ export function useExplicitMemoryCommands(): {
           'counts.forgetMemoriesBody',
           matches.length,
           {
-            one: '{{memories}} Chats stop using it, and it cannot be restored.',
-            other: '{{memories}} Chats stop using them, and they cannot be restored.',
+            one: "{{memories}} Chats stop using it, and it can't be restored.",
+            other: "{{memories}} Chats stop using them, and they can't be restored.",
           },
           { memories: matches.map((memory) => `“${memory.content}”`).join(' ') },
         ),

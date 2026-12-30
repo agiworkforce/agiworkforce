@@ -246,7 +246,9 @@ describe('video input images in the composer', () => {
     renderComposer();
     attach(onePixelPng('still.png'));
 
-    expect(await screen.findByText(/Video generation works from your prompt only/)).toBeVisible();
+    expect(
+      await screen.findByText(/Video uses your prompt only\. Leave video mode to send this file\./),
+    ).toBeVisible();
     expect(screen.queryByLabelText(/remove still\.png/i)).toBeNull();
   });
 

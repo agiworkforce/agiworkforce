@@ -95,7 +95,7 @@ vi.mock('@/features/chat/components/dialogs/KeyboardShortcutsDialog', () => ({
 import { GeneralSection } from '../GeneralSection';
 
 const SCOPE_TAIL = {
-  en: /conversations are unaffected/i,
+  en: /Translates menus, navigation, pricing and most setting names\. Explanations stay in English\./i,
   es: /siguen en inglés/i,
 } as const;
 

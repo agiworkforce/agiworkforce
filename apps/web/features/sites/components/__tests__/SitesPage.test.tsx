@@ -261,7 +261,7 @@ describe('SitesPage', () => {
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('stops working for everyone who has it');
     expect(dialog).toHaveTextContent('any data the site saved for its visitors is deleted');
-    expect(dialog).toHaveTextContent('This cannot be undone.');
+    expect(dialog).toHaveTextContent("This can't be undone.");
     expect(mocks.unpublishArtifact).not.toHaveBeenCalled();
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Unpublish' }));

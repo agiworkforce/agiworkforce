@@ -294,7 +294,11 @@ describe('starting a council', () => {
     changeCouncilStart(rows()[1]!.id, { stopped: true });
     await vi.advanceTimersByTimeAsync(130_000);
     expect(await turn).toEqual({ started: false, stopped: true });
-    expect(said).toHaveBeenCalledWith(expect.stringContaining('it is still running'));
+    expect(said).toHaveBeenCalledWith(
+      expect.stringContaining(
+        'No answer came back. The council may be running. Reload this chat to check.',
+      ),
+    );
   });
 
   it('holds the council to the limit that was shown, unless the configuration sets its own', async () => {

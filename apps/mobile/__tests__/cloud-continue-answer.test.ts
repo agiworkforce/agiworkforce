@@ -443,7 +443,7 @@ describe('continuing a cut-off cloud answer', () => {
           JSON.stringify({
             error: {
               message:
-                'You have reached the free usage limit on your account. Try again after it resets, or use your own provider key to keep going.',
+                "You've reached your free usage limit. Try again after it resets, or use your own provider key.",
               type: 'insufficient_quota',
               code: 'free_trial_token_budget_reached',
               retry_after_seconds: 7_800,
