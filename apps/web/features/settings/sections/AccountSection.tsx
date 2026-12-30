@@ -896,17 +896,19 @@ export function AccountSection({
               }}
             >
               Revoke anything you don&apos;t recognize, or log out of all devices in{' '}
-              <SettingsSectionLink
-                section="security"
-                style={{
-                  color: 'var(--chat-accent-primary-text)',
-                  textDecoration: 'underline',
-                  cursor: 'pointer',
-                }}
-              >
-                Security
-              </SettingsSectionLink>
-              .
+              <span className="whitespace-nowrap">
+                <SettingsSectionLink
+                  section="security"
+                  style={{
+                    color: 'var(--chat-accent-primary-text)',
+                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Security
+                </SettingsSectionLink>
+                .
+              </span>
             </p>
           </div>
 

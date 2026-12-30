@@ -269,13 +269,15 @@ export function GeneralSection() {
 
           <p className="text-xs text-muted-foreground">
             For response style, instructions and memory, see{' '}
-            <SettingsSectionLink
-              section="personalization"
-              className="font-medium text-[var(--chat-accent-primary-text)] underline"
-            >
-              Personalization
-            </SettingsSectionLink>
-            .
+            <span className="whitespace-nowrap">
+              <SettingsSectionLink
+                section="personalization"
+                className="font-medium text-[var(--chat-accent-primary-text)] underline"
+              >
+                Personalization
+              </SettingsSectionLink>
+              .
+            </span>
           </p>
 
           <div className="flex flex-wrap items-center gap-3">

@@ -84,7 +84,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Status text and error messages such as 'Keyword search only. Your plan or workspace doesn't include search by meaning.' (retrieval-index-service.ts:104-117).
+- Status text and error messages such as 'Keyword search only. Search by meaning isn't available on your account right now.' (retrieval-index-service.ts:104-117).
 - 202 response with indexing state and 'dispatched' flag from the reindex route.
 
 **Settings**

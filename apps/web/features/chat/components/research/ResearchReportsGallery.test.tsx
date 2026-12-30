@@ -8,7 +8,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ResearchReport } from '@agiworkforce/types';
+import { listChatModels, type ResearchReport } from '@agiworkforce/types';
 
 type CsrfModule = typeof import('@/lib/client/csrf');
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
@@ -62,6 +62,14 @@ function respondWith(reports: unknown[]) {
 }
 
 describe('ResearchReportsGallery', () => {
+  it('names the model as people know it, not by its id', async () => {
+    const model = listChatModels()[0]!;
+    respondWith([makeReport({ model: model.id } as Partial<ResearchReport>)]);
+    render(<ResearchReportsGallery />);
+    expect(await screen.findByText((text) => text.endsWith(`, ${model.name}`))).toBeInTheDocument();
+    expect(screen.queryByText((text) => text.includes(model.id))).toBeNull();
+  });
+
   it('asks the reports endpoint for every report the caller owns, not one conversation', async () => {
     respondWith([makeReport()]);
 

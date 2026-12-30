@@ -11858,7 +11858,7 @@
    "type": "feature",
    "title": "Building the search index",
    "path": "20-features/093-search-retrieval-and-context-components/F093-05-building-the-search-index.md",
-   "words": 3096,
+   "words": 3097,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12688,7 +12688,7 @@
    "type": "feature",
    "title": "Background jobs, schedules, connector sync and indexing",
    "path": "20-features/102-runtime-inventory/F102-03-background-jobs-schedules-connector-sync-and-index.md",
-   "words": 2828,
+   "words": 2829,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

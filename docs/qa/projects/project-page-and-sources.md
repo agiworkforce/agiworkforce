@@ -138,7 +138,7 @@ First run: to confirm
 | 2 | Click "Add sources" | A window "Add sources": "Drag sources here", "Or upload files, add text or connect a service.", "Upload", "Text input", a greyed "Google Drive" with "Coming soon", "Adding sources from Google Drive is coming soon." | 5 s |
 | 3 | Click "Upload" | The Mac's file window | 5 s |
 | 4 | Choose `notes.txt` | "Upload" greys while "Uploading “notes.txt”..." with a percent shows on the page behind the window; then the window closes, with "1 source" and "notes.txt" | 30 s |
-| 5 | Look under "notes.txt" | "Indexing for search"; where no embedding service answers, as on this stack, then "Keyword search only for now. This retries by itself." with "Retry indexing" | 60 s |
+| 5 | Look under "notes.txt" | "Indexing for search"; where no embedding service answers, as on this stack, then "Keyword search only for now. Retry indexing if this stays." with "Retry indexing" | 60 s |
 | 6 | Click "Add sources" | The window "Add sources" | 5 s |
 | 7 | Click "Text input" | The window "Add text": "Title (optional)" (grey "e.g. Project notes"), "Content" (grey "Paste or type text to add as a source...") with the cursor, "Back", a greyed "Add text" | 5 s |
 | 8 | Click "Back" | "Add sources" with its choices again | 3 s |

@@ -124,17 +124,15 @@ export interface PreparedChunk {
 
 export const RETRIEVAL_FAILURE_MESSAGES: Readonly<Record<RetrievalEmbeddingFailureCode, string>> = {
   no_route: "Keyword search only. Search by meaning isn't set up here.",
-  not_entitled: "Keyword search only. Your plan or workspace doesn't include search by meaning.",
-  billing_refused:
-    'Keyword search only for now. You reached a usage limit; this retries by itself.',
-  provider_failed: 'Keyword search only for now. This retries by itself.',
+  not_entitled: "Keyword search only. Search by meaning isn't available on your account right now.",
+  billing_refused: 'Keyword search only for now. Check your usage limits, then retry indexing.',
+  provider_failed: 'Keyword search only for now. Retry indexing if this stays.',
   daily_limit: "Keyword search only until tomorrow. You reached the Free plan's daily limit.",
 };
 
 const INDEX_WRITE_FAILED_MESSAGE = "Couldn't prepare this source for search. Retry indexing.";
 
-const PREPARED_SOURCE_UNREADABLE_MESSAGE =
-  "Couldn't read this file for search yet. This retries by itself.";
+const PREPARED_SOURCE_UNREADABLE_MESSAGE = "Couldn't read this file for search yet.";
 
 export class PreparedSourceUnreadableError extends Error {
   constructor(
