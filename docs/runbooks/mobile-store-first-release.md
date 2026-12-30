@@ -1571,15 +1571,16 @@ stops with "unknown arg: --". The release workflow passes the flag this way,
 and so do the submit hints the scripts print
 (`release:ios:prod:submit --build-id <id>` and the others).
 
-| Command                                                                             | Where it runs             | Profile      | Output                                    | Upload                         |
-| ----------------------------------------------------------------------------------- | ------------------------- | ------------ | ----------------------------------------- | ------------------------------ |
-| `pnpm --filter @agiworkforce/mobile run release:android:beta`                       | Your Mac, repository root | `beta`       | Android App Bundle (`:app:bundleRelease`) | None; download it              |
-| `pnpm --filter @agiworkforce/mobile run release:ios:beta`                           | Your Mac, repository root | `beta`       | Store-signed iOS build                    | None                           |
-| `pnpm --filter @agiworkforce/mobile run release:ios:prod --auto-submit`             | The release workflow only | `production` | Store-signed iOS build                    | TestFlight, through EAS Submit |
-| `pnpm --filter @agiworkforce/mobile run release:android:prod --local --auto-submit` | The release workflow only | `production` | Android App Bundle                        | Play Internal testing, draft   |
+| Command                                                                 | Where it runs             | Profile      | Output                                    | Upload                         |
+| ----------------------------------------------------------------------- | ------------------------- | ------------ | ----------------------------------------- | ------------------------------ |
+| `pnpm --filter @agiworkforce/mobile run release:android:beta`           | Your Mac, repository root | `beta`       | Android App Bundle (`:app:bundleRelease`) | None; download it              |
+| `pnpm --filter @agiworkforce/mobile run release:ios:beta`               | Your Mac, repository root | `beta`       | Store-signed iOS build                    | None                           |
+| `pnpm --filter @agiworkforce/mobile run release:ios:prod --auto-submit` | The release workflow only | `production` | Store-signed iOS build                    | TestFlight, through EAS Submit |
+| `pnpm --filter @agiworkforce/mobile run release:android:prod --local`   | The release workflow only | `production` | Android App Bundle                        | Play Internal testing, draft   |
 
-The two `--auto-submit` rows are for the workflow, not your Mac. With
-`--auto-submit` the preflight also requires `ascAppId` in
+The two `prod` rows are for the workflow, not your Mac. It submits the Android
+file with `release:android:prod:submit --path`. Before a submission the
+preflight also requires `ascAppId` in
 `submit.production.ios` of `apps/mobile/eas.json` (only the workflow writes it,
 through `apps/mobile/scripts/release/configure-ios-submit.sh`) and a key file in
 the mobile app's `secrets` folder (the App Store Connect API key for iOS, the
@@ -1683,7 +1684,9 @@ git push origin v-mobile-0.0.1
 4. **iOS:** builds the `production` profile and submits that build to
    TestFlight.
 5. **Android:** checks both association files, then builds the `production`
-   profile and submits that file to Internal testing as a draft. It builds on
+   profile and submits that file to Internal testing as a draft. The run keeps
+   the signed bundle for 14 days (artifact `mobile-android-bundle-0.0.1`), so a
+   refused upload costs no second build: upload it by hand (9.3). It builds on
    GitHub's machine (`--local`), signed with the upload key EAS holds: Expo's
    Free plan cancels a build after 45 minutes
    (https://expo.dev/pricing, read 2026-12-30), and version codes 4 and 11 were
@@ -2258,6 +2261,9 @@ shows the person for that refusal was not checked.
 
    Repeat with `--environment preview` for beta builds. `apps/mobile/app.config.js`
    reads `GOOGLE_SERVICES_JSON`; without it the build has no push registration.
+   The tagged release builds Android on GitHub's machine, where Expo's file
+   variables do not arrive: its Android job must first write the file from a
+   secret and set `GOOGLE_SERVICES_JSON` to that path.
 
 4. Firebase, Project settings, Service accounts, Generate new private key. Then
    `eas credentials --platform android`, profile `production`, **Google Service

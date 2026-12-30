@@ -251,6 +251,18 @@ describe('schedule triggers on mobile', () => {
       });
     });
 
+    it('keeps them when the next trigger could not be added', async () => {
+      const { getByText, getByLabelText, findByText } = await renderCreatedSecrets();
+      mockPost.mockRejectedValue(new Error('offline'));
+
+      fireEvent.press(getByLabelText('Add trigger'));
+      fireEvent.press(getByText('Anything else (signed webhook)'));
+      fireEvent.press(getByText('Save trigger'));
+
+      await findByText(/Could not add that trigger|offline/u);
+      expect(getByText('Trigger added')).toBeTruthy();
+    });
+
     it('takes them away with the trigger they belong to, and keeps them otherwise', async () => {
       const added = { ...TRIGGER, id: 'trig-2', source: 'connector', name: 'Webhook trigger' };
       mockGet.mockResolvedValue({ triggers: [TRIGGER, added] });

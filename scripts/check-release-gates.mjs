@@ -17,6 +17,7 @@ const WORKFLOW_DIR = '.github/workflows';
 const DESKTOP_WORKFLOW = `${WORKFLOW_DIR}/release-desktop.yml`;
 const MOBILE_WORKFLOW = `${WORKFLOW_DIR}/release-mobile.yml`;
 const ANDROID_LAUNCH_WORKFLOW = `${WORKFLOW_DIR}/android-launch.yml`;
+const STORE_ENVIRONMENT = 'mobile-store-release';
 const WINDOWS_WORKFLOW = `${WORKFLOW_DIR}/build-windows-release.yml`;
 const TAURI_ACTION = 'tauri-apps/tauri-action@';
 const DEVTOOLS_CHECK = 'apps/desktop/scripts/check-no-devtools.mjs';
@@ -405,6 +406,18 @@ export function checkMobileReleaseGates(workflow) {
     if (!(job.needs ?? []).includes('device-matrix-e2e')) {
       failures.push(`${jobId} must not submit a build the device matrix has not exercised`);
     }
+    if ((job.environment?.name ?? job.environment) !== STORE_ENVIRONMENT) {
+      failures.push(`${jobId} must wait for the approval of the ${STORE_ENVIRONMENT} environment`);
+    }
+  }
+
+  const androidCommands = (jobs['release-android']?.steps ?? []).map(joinedCommand);
+  const written = androidCommands.findIndex((command) =>
+    command.includes('> apps/mobile/secrets/google-play-service-account.json'),
+  );
+  const built = androidCommands.findIndex((command) => command.includes('release:android:prod '));
+  if (written !== -1 && written < built) {
+    failures.push('release-android must not build beside the Google Play credential');
   }
 
   const androidLaunch = jobs['android-launch'];

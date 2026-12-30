@@ -463,15 +463,11 @@ jobs:
             exit 1
           fi
 
-          mkdir -p apps/mobile/secrets
-          chmod 700 apps/mobile/secrets
-          printf '%s' "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON_BASE64" | base64 --decode > apps/mobile/secrets/google-play-service-account.json
-          chmod 600 apps/mobile/secrets/google-play-service-account.json
-          jq -e '
+          printf '%s' "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON_BASE64" | base64 --decode | jq -e '
             .type == "service_account" and
             (.client_email | type == "string" and length > 0) and
             (.private_key | type == "string" and contains("BEGIN PRIVATE KEY"))
-          ' apps/mobile/secrets/google-play-service-account.json >/dev/null
+          ' >/dev/null
           test -z "$(git status --porcelain)"
 
       - name: Setup Java
@@ -486,10 +482,34 @@ jobs:
           sudo docker image prune --all --force > /dev/null
           df -h /
 
-      - name: Build the tagged Android source and submit that exact build
+      - name: Build the tagged Android source
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: pnpm --filter @agiworkforce/mobile release:android:prod --local --auto-submit
+        run: pnpm --filter @agiworkforce/mobile release:android:prod --local
+
+      - name: Keep the signed bundle
+        # A refused upload would otherwise cost another build and version code.
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-android-bundle-${{ needs.validate.outputs.version }}
+          path: apps/mobile/artifacts/release/agi-production.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Write the Google Play credential
+        # After the build, so no package or Gradle script runs beside it.
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON_BASE64: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p apps/mobile/secrets
+          printf '%s' "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON_BASE64" | base64 --decode > apps/mobile/secrets/google-play-service-account.json
+
+      - name: Submit that exact build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: pnpm --filter @agiworkforce/mobile release:android:prod:submit --path artifacts/release/agi-production.aab
 
       - name: Remove local Google Play credential
         if: always()
