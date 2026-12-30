@@ -134,7 +134,7 @@ describe('CloudToolApprovalControls reads the server review', () => {
     expect(view.onAllowForChat).not.toHaveBeenCalled();
     const [title, message, buttons] = alert.mock.calls[0]!;
     expect(title).toBe('Allow Create Issue for the rest of this chat?');
-    expect(message).toMatch(/can['’]t be recovered/);
+    expect(message).toMatch(/change or delete data for good/);
     expect(message).toMatch(
       /runs in this chat without asking\. It can change or delete data for good\. This lasts until the chat is deleted or you reset it in Settings, Connectors\./,
     );
@@ -158,7 +158,7 @@ describe('CloudToolApprovalControls reads the server review', () => {
     const [title, message, buttons] = alert.mock.calls[0]!;
     expect(title).toBe('Always allow Create Issue?');
     expect(message).toBe(
-      "Create Issue will run without asking, including writes that can't be undone. This applies to every chat until you change it in Settings, Connectors.",
+      "Create Issue runs in every chat without asking, even for changes that can't be undone. Change this in Settings, Connectors.",
     );
     buttons!.find((button) => button.text === 'Always allow')!.onPress!();
     expect(view.onAlwaysAllow).toHaveBeenCalledTimes(1);

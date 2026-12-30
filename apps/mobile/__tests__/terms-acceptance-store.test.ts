@@ -156,8 +156,8 @@ describe('native Terms acceptance', () => {
     await useTermsAcceptanceStore.getState().verify('person-a');
 
     expect(useTermsAcceptanceStore.getState()).toMatchObject({ status: 'error' });
-    expect(useTermsAcceptanceStore.getState().error).toContain('passkeys');
-    expect(useTermsAcceptanceStore.getState().error).toContain('Retry');
+    expect(useTermsAcceptanceStore.getState().error).toContain('passkey');
+    expect(useTermsAcceptanceStore.getState().error).toContain('Try again');
     expect(useTermsAcceptanceStore.getState().error).toContain('continue in your browser');
   });
 

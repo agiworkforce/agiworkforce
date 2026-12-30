@@ -171,7 +171,7 @@ describe('conversation row actions reach every action on both platforms', () => 
 
     expect(Alert.alert).toHaveBeenCalledWith(
       'Delete chat?',
-      '"Quarterly plan" is removed from every device; restore it from Recently deleted on the web. Its share links stop working, and pages published from it are deleted for good. A scheduled task that answers in it is paused.',
+      '"Quarterly plan" is deleted on every device. You can restore it on the web for 30 days, but not its share links or published pages. Its scheduled tasks pause.',
       expect.any(Array),
     );
   });
@@ -186,7 +186,7 @@ describe('conversation row actions reach every action on both platforms', () => 
 
     expect(Alert.alert).toHaveBeenCalledWith(
       'Delete chat?',
-      '"Chat" is deleted from this device and can\'t be restored.',
+      '"Chat" is deleted from this device. This can\'t be undone.',
       expect.any(Array),
     );
   });

@@ -338,7 +338,7 @@ describe.each(['ios', 'android'] as const)('Library menus on %s', (os) => {
     chooseActionMenuItem('Delete permanently');
     expect(alert).toHaveBeenLastCalledWith(
       'Delete permanently?',
-      "“fox.png” is erased now instead of after 30 days. This can't be undone.",
+      "“fox.png” is erased now. This can't be undone.",
       expect.any(Array),
     );
     act(() =>

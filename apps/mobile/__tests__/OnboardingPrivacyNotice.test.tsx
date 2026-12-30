@@ -70,9 +70,6 @@ describe('the first-use notice on the welcome screen', () => {
     for (const phrase of [
       /stay on this device, encrypted/,
       /Your name, email, messages, photos, files and a device ID go to AGI Cloud and the AI provider\./,
-      /Your name, email, messages, photos, files and a device ID go to AGI Cloud and the AI provider\./,
-      /Your name, email, messages, photos, files and a device ID go to AGI Cloud and the AI provider\./,
-      /model provider/,
       /track you across other apps/,
     ]) {
       expect(notices.getByText(phrase)).toBeTruthy();

@@ -334,7 +334,7 @@ describe('Project memory edit composer', () => {
     const [title, message] = lastAlert() ?? [];
     expect(title).toBe('Delete this project memory?');
     expect(message).toContain('“The deadline is February”');
-    expect(message).toContain("can't be restored");
+    expect(message).toContain("This can't be undone");
     expect(mockDelete).not.toHaveBeenCalled();
 
     await act(async () => {

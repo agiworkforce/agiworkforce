@@ -726,7 +726,7 @@ describe.each([
       pressAlertButton(second);
       await waitFor(() => expect(alertCalls.some((call) => call.title === receipt)).toBe(true));
       expect(alertCalls.find((call) => call.title === receipt)?.message).toContain(
-        'The change was confirmed',
+        'Refresh the chat list to see the change.',
       );
       expect(alertCalls.some((call) => call.title.endsWith('outcome unknown'))).toBe(false);
     },

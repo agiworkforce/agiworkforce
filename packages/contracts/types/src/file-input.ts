@@ -97,10 +97,7 @@ function unsupportedFileInputMessage(
   reason: UnsupportedFileInputReason,
 ): string {
   if (reason.kind === 'not_text') {
-    return (
-      `${filename} is labelled ${mediaType} but its bytes are not valid text, so it cannot be ` +
-      'read. Save it as UTF-8 and attach it again.'
-    );
+    return `AGI can’t read ${filename} as text. Save it as UTF-8 and attach it again.`;
   }
   return (
     `${filename} is a ${mediaType} file, which this model cannot read: ${reason.capability}. ` +

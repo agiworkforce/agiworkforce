@@ -320,7 +320,7 @@ describe('Connector detail', () => {
     const screen = render(<ConnectorDetailScreen connectorId="github" />);
 
     await waitFor(() => expect(screen.getByText('Not responding')).toBeTruthy());
-    expect(screen.getByText(/GitHub has not answered its recent requests/)).toBeTruthy();
+    expect(screen.getByText(/GitHub isn’t responding, so its tools may fail/)).toBeTruthy();
     expect(mockFetchDirectory).toHaveBeenCalledTimes(1);
 
     mockFetchDirectory.mockResolvedValue(directoryWith(githubConnection({ health: 'connected' })));

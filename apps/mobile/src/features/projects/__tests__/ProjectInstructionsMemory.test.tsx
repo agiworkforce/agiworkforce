@@ -494,7 +494,7 @@ describe('Project memory sheet', () => {
 
     expect(screen.getByTestId('project-memory-empty')).toBeTruthy();
     expect(screen.getByText('No memory yet')).toBeTruthy();
-    expect(screen.getByText("What AGI learns in this project's chats is saved here.")).toBeTruthy();
+    expect(screen.getByText('What AGI learns in this project’s chats is saved here.')).toBeTruthy();
   });
 
   it('shows a spinner while the first load runs', () => {
@@ -552,7 +552,7 @@ describe('Project memory sheet', () => {
 
     expect(Alert.alert).toHaveBeenCalledWith(
       'Delete this project memory?',
-      expect.stringContaining("It can't be restored"),
+      expect.stringContaining("This can't be undone"),
       expect.any(Array),
     );
     expect(api.delete).not.toHaveBeenCalled();

@@ -63,8 +63,7 @@ export const CONNECTOR_GOOGLE_ACCOUNT_CAP_MESSAGE =
   'Nothing is wrong with your account, and Google connections you already have keep working.';
 
 export const CONNECTOR_GOOGLE_ACCOUNT_CAP_UNREADABLE_MESSAGE =
-  'New Google connections cannot be started right now. Google connections you already have ' +
-  'keep working. Try again in a few minutes.';
+  'You can’t add Google connections right now. Existing ones keep working. Try again in a few minutes.';
 
 export function connectorsReleased(
   state: ConnectorReleaseState = CONNECTOR_RELEASE_STATE,

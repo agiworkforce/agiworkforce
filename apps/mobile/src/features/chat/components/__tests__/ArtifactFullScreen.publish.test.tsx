@@ -379,7 +379,7 @@ describe('ArtifactFullScreen publish-to-link', () => {
     await waitFor(() =>
       expect(Alert.alert).toHaveBeenCalledWith(
         'Artifact published',
-        expect.stringContaining('copying'),
+        'Published. Copy the link again below.',
       ),
     );
     expect(view.getByTestId('artifact-published-url')).toBeTruthy();

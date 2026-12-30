@@ -233,7 +233,7 @@ describe('GeneratedImage frame, retry, actions and caption', () => {
 
   it('sends a denied Save to Photos to the Settings page instead of a dead end', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    const denied = new Error('Allow AGI Workforce to add photos in Settings to save images.');
+    const denied = new Error('Allow AGI Workforce to add photos in Settings.');
     denied.name = 'PhotosPermissionError';
     mockSaveGeneratedImage.mockRejectedValue(denied);
     chooseFromImageMenu('Save to Photos');
@@ -245,7 +245,7 @@ describe('GeneratedImage frame, retry, actions and caption', () => {
 
     expect(alert).toHaveBeenCalledWith(
       'Allow Photos access',
-      'Allow AGI Workforce to add photos in Settings to save images.',
+      'Allow AGI Workforce to add photos in Settings.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Open Settings', onPress: expect.any(Function) },

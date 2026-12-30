@@ -117,7 +117,7 @@ describe('Voice settings', () => {
 
     expect(
       getByText(
-        "Speed applies to spoken replies, and to live voice from the next call. Pitch doesn't change live voice.",
+        'Speed applies to spoken replies, and to live voice from the next call. Pitch doesn’t change live voice.',
       ),
     ).toBeTruthy();
   });

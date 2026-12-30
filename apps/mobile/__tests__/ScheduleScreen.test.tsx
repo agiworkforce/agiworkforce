@@ -179,7 +179,7 @@ describe('Schedules screen Cloud boundary', () => {
     const { getByText, getByLabelText } = render(<SchedulesScreen />);
 
     expect(getByText('No Schedules')).toBeTruthy();
-    expect(getByText(/runs at the times you choose.*every 15 minutes/)).toBeTruthy();
+    expect(getByText(/Runs at the times you choose.*every 15 minutes/)).toBeTruthy();
     expect(getByText('Try a template')).toBeTruthy();
     expect(getByLabelText('Use Daily briefing template')).toBeTruthy();
     expect(getByLabelText('Schedule a task')).toBeTruthy();

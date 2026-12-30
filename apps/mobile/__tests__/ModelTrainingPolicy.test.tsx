@@ -70,7 +70,11 @@ describe('model-training privacy policy', () => {
     const { getByText, queryByRole } = render(<DataControlsScreen />);
 
     expect(getByText('Model training')).toBeTruthy();
-    expect(getByText(`${policyLead} in Privacy settings.`)).toBeTruthy();
+    expect(
+      getByText(
+        'AGI doesn’t train on your chats. Free-plan providers may, unless you opt out in Privacy.',
+      ),
+    ).toBeTruthy();
     expect(queryByRole('switch', { name: /model training/i })).toBeNull();
   });
 
@@ -78,7 +82,7 @@ describe('model-training privacy policy', () => {
     const { getAllByText, getByText, queryByText } = render(<CloudPrivacyScreen />);
 
     expect(getAllByText('Model training')).toHaveLength(2);
-    expect(getByText(`${policyLead} in AGI Cloud.`)).toBeTruthy();
+    expect(getByText(policyLead)).toBeTruthy();
     expect(getByText('Only use models that don’t train on your chats')).toBeTruthy();
     expect(queryByText(/without explicit consent/i)).toBeNull();
   });
@@ -100,9 +104,7 @@ describe('model-training privacy policy', () => {
     const { getByText } = render(<DataUseScreen />);
 
     expect(
-      getByText(
-        'AGI Cloud sets up the call, then your audio streams directly between this device and Sentinel Voice Provider.',
-      ),
+      getByText('Your audio goes straight from this device to Sentinel Voice Provider.'),
     ).toBeTruthy();
   });
 
@@ -112,13 +114,13 @@ describe('model-training privacy policy', () => {
     expect(getByText('Ask from Siri')).toBeTruthy();
     expect(
       getByText(
-        "'Your question goes to AGI Cloud and the model provider. The answer is saved as a chat.'",
+        'Your question goes to AGI Cloud and the model provider. The answer is saved as a chat.',
       ),
     ).toBeTruthy();
     expect(getByText('Calendar in AGI Cloud chats')).toBeTruthy();
     expect(
       getByText(
-        "'Events a chat reads, with titles, times, places and notes, go to AGI Cloud and the model provider.'",
+        'Events a chat reads, with titles, times, places and notes, go to AGI Cloud and the model provider.',
       ),
     ).toBeTruthy();
   });

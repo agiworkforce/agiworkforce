@@ -87,7 +87,7 @@ it('deletes an artifact a deleted Local chat left behind, after the person confi
   chooseActionMenuItem('Delete');
   expect(alert).toHaveBeenCalledWith(
     'Delete this artifact?',
-    "“answer.ts” is deleted from this device and can't be restored.",
+    "“answer.ts” is deleted from this device. This can't be undone.",
     expect.any(Array),
   );
   expect(useArtifactStore.getState().artifacts).toHaveLength(1);

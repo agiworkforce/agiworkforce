@@ -50,7 +50,7 @@ describe('what this app is allowed to say about paying us', () => {
     );
     expect(
       withoutExternalPurchaseSteering("You don't have enough credits. Top up and try again."),
-    ).toBe('This request could not be paid for. See Usage in Settings for when it resets.');
+    ).toBe("You don't have enough credits. See Usage in Settings for when it resets.");
   });
 
   it('leaves the advice a reader can act on inside the app untouched', () => {
@@ -144,15 +144,15 @@ describe('what this app is allowed to say about paying us', () => {
     ],
     [
       "You've used this month's video allowance. Wait for next month or upgrade.",
-      'Your plan’s monthly video generation allowance is used up. Wait for the next month.',
+      "You've used this month's video allowance. Wait for next month.",
     ],
     [
       "You've used this month's voice allowance. Wait for next month or upgrade.",
-      'Your plan’s monthly voice allowance is used up. Wait for the next month.',
+      "You've used this month's voice allowance. Wait for next month.",
     ],
     [
       "You've used this month's computer use allowance. Wait for next month or upgrade.",
-      'Your plan’s monthly computer use allowance is used up. Wait for the next month.',
+      "You've used this month's computer use allowance. Wait for next month.",
     ],
     [
       'Free accounts can save 1,000 messages a day, and today’s are used up. Save more after midnight UTC, or upgrade for a higher limit.',
@@ -212,19 +212,16 @@ describe('what this app is allowed to say about paying us', () => {
     ],
     [
       "You don't have enough credits. Top up and try again.",
-      'This request could not be paid for. See Usage in Settings for when it resets.',
+      "You don't have enough credits. See Usage in Settings for when it resets.",
     ],
     [
       'Your plan allows 1 response at a time and one is already running. Stop a running response or wait for it to finish, then send this message again. Upgrading raises this limit.',
       'Your plan allows 1 response at a time and one is already running. Stop a running response or wait for it to finish, then send this message again.',
     ],
-    [
-      "Your plan can't run this message. Upgrade to send it.",
-      "Your plan can't run this message. Upgrade to send it.",
-    ],
+    ["Your plan can't run this message. Upgrade to send it.", "Your plan can't run this message."],
     [
       "Your plan doesn't include more voice. Upgrade, or continue in text.",
-      "Voice needs usage your plan doesn't include. Continue in text.",
+      "Your plan doesn't include more voice. Continue in text.",
     ],
     [
       'No charge was made. Upgrade your plan for more included usage, or contact support.',
@@ -236,7 +233,7 @@ describe('what this app is allowed to say about paying us', () => {
     ],
     [
       "You've used your Free sandbox time for now. Try again later, or upgrade.",
-      'Your Free usage cannot cover sandbox time right now. It refills as earlier usage leaves the window.',
+      "You've used your Free sandbox time for now. Try again later.",
     ],
     [
       'Your plan does not include AI responses in apps. Upgrade to use this part of the app.',
@@ -361,7 +358,7 @@ describe('a build that sells plans in the app', () => {
       `You've reached your free usage limit. Try again after it resets, or use your own provider key. ${PAID_UPGRADE_ACCESS_NOTE}`,
     );
     expect(freeLimit).toBe(
-      'You have reached the free usage limit on your account. Try again after it resets. Paid plans add more models and features.',
+      "You've reached your free usage limit. Try again after it resets. Paid plans add more models and features.",
     );
     expect(freeLimit).not.toMatch(/pricing|access code|waitlist/i);
     expect(

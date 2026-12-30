@@ -98,7 +98,7 @@ describe('the Privacy page', () => {
   it('opens in Local Mode without an account and says what is true in both modes', () => {
     render(<CloudPrivacyScreen />);
 
-    expect(screen.getByText('Clear answers about privacy, and the controls for it.')).toBeTruthy();
+    expect(screen.getByText('Explore your options')).toBeTruthy();
     expect(screen.getByText('Data privacy')).toBeTruthy();
     expect(screen.getByText(/Local chats stay on this device unless you sync them\./)).toBeTruthy();
     expect(screen.queryByText('Cloud privacy controls')).toBeNull();
@@ -314,7 +314,7 @@ describe('the Privacy page', () => {
       );
       const row = screen.getByRole('button', { name: 'Personalization' });
       const label = within(row).getByText('Personalization');
-      const heading = screen.getByText('Clear answers about privacy, and the controls for it.');
+      const heading = screen.getByText('Explore your options');
       expect(heading.props.numberOfLines).toBeUndefined();
       expect(heading.props.maxFontSizeMultiplier).toBeUndefined();
       if (scale === 1) {

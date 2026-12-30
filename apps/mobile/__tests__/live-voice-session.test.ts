@@ -722,7 +722,7 @@ describe('LiveVoiceSession', () => {
 
     expect(refused).toMatchObject({ code: 'voice_minutes_monthly_limit_reached' });
     expect((refused as Error).message).toMatch(
-      /You['’]ve used this month['’]s voice allowance\. Wait for next month or upgrade\./,
+      /You['’]ve used this month['’]s voice allowance\. Wait for next month\./,
     );
     expect((refused as Error).message).not.toMatch(/upgrade/i);
   });

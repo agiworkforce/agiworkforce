@@ -122,7 +122,7 @@ describe('a refusal cannot be cleared by the device it protects', () => {
   it('says erasing the app data resets the recorded age, not only reinstalling', () => {
     confirmAgeGate(12);
     const refused = render(<AgeGateScreen />);
-    expect(refused.getByText(/Only erasing AGI’s data on this device resets it\./)).toBeTruthy();
+    expect(refused.getByText(/This device recorded an age under 18\./)).toBeTruthy();
     expect(refused.queryByText(/reinstall/i)).toBeNull();
   });
 

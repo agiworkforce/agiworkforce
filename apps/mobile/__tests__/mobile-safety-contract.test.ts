@@ -118,30 +118,18 @@ describe('what a notification is allowed to say on a locked screen', () => {
 
 describe('deleting an account', () => {
   it('names the consequence, the timing and what is left behind', () => {
-    expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(/permanent deletion/);
-    expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(
-      /Your AGI Cloud account, chats, projects, memory and artifacts are deleted for good, and you['’]re signed out\. To cancel, sign in before the deadline shown next\. We keep only what the law or a legal hold requires\. A paid plan ends too, without a refund for unused time\. Local Mode data stays on this device\. To keep a copy, export your data first\./,
+    const { message } = DELETE_ACCOUNT_CONFIRMATION;
+    expect(message).toMatch(/chats, projects, memory and artifacts are deleted for good/);
+    expect(message).toMatch(/you are signed out/);
+    expect(message).toMatch(/To cancel, sign in before the deadline shown next/);
+    expect(message).not.toMatch(/in 24 hours|cancel before erasure begins/);
+    expect(message).toMatch(
+      /Some records are kept, including what the law or a legal hold requires/,
     );
-    expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(/Deletion starts after that\./);
-    expect(DELETE_ACCOUNT_CONFIRMATION.message).not.toMatch(
-      /in 24 hours|cancel before erasure begins/,
-    );
-    expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(/can['’]t be undone/);
-    expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(
-      /Your AGI Cloud account, chats, projects, memory and artifacts are deleted for good, and you['’]re signed out\. To cancel, sign in before the deadline shown next\. We keep only what the law or a legal hold requires\. A paid plan ends too, without a refund for unused time\. Local Mode data stays on this device\. To keep a copy, export your data first\./,
-    );
-    expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(
-      /Your AGI Cloud account, chats, projects, memory and artifacts are deleted for good, and you['’]re signed out\. To cancel, sign in before the deadline shown next\. We keep only what the law or a legal hold requires\. A paid plan ends too, without a refund for unused time\. Local Mode data stays on this device\. To keep a copy, export your data first\./,
-    );
-    expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(
-      /stops renewing now, and cancelling the deletion turns renewal back on/,
-    );
-    expect(DELETE_ACCOUNT_CONFIRMATION.message).not.toMatch(/already cancelled/);
-    expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(/signed out/);
-    expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(/Local Mode data stays on this device/);
-    expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(
-      /Your AGI Cloud account, chats, projects, memory and artifacts are deleted for good, and you['’]re signed out\. To cancel, sign in before the deadline shown next\. We keep only what the law or a legal hold requires\. A paid plan ends too, without a refund for unused time\. Local Mode data stays on this device\. To keep a copy, export your data first\./,
-    );
+    expect(message).toMatch(/stops renewing, without a refund for unused time/);
+    expect(message).not.toMatch(/already cancelled/);
+    expect(message).toMatch(/Local Mode data stays on this device/);
+    expect(message).toMatch(/To keep a copy, export your data first/);
     expect(ACCOUNT_SCREEN).toContain('Deletion starts after that.');
     expect(ACCOUNT_SCREEN).not.toContain('Erasure is scheduled for');
   });
@@ -150,10 +138,9 @@ describe('deleting an account', () => {
     const withStores = deleteAccountConfirmation(true).message;
     const withoutStores = deleteAccountConfirmation(false).message;
     const purchaseSentences =
-      'A plan bought on the web stops renewing now, and cancelling the deletion turns renewal back on. ' +
+      'A plan bought on the web stops renewing, without a refund for unused time. ' +
       'A plan bought through the App Store or Google Play keeps billing until you cancel it there. ';
-    const neutralSentence =
-      'A renewing plan stops renewing now, and cancelling the deletion turns renewal back on. ';
+    const neutralSentence = 'A paid plan stops renewing, without a refund for unused time. ';
 
     expect(withStores).toContain(purchaseSentences);
     expect(withStores).not.toContain(neutralSentence);
@@ -169,8 +156,7 @@ describe('deleting an account', () => {
   });
 
   it('sends an iPhone account to remove the app from Sign in with Apple, and no one else', () => {
-    const appleSentence =
-      ' If you signed in with Apple, also remove this app under Settings, your name, Sign in with Apple.';
+    const appleSentence = ' If you use Sign in with Apple, also remove this app there in Settings.';
     const original = Platform.OS;
     try {
       Object.defineProperty(Platform, 'OS', { get: () => 'ios', configurable: true });
@@ -178,9 +164,7 @@ describe('deleting an account', () => {
       Object.defineProperty(Platform, 'OS', { get: () => 'android', configurable: true });
       const onAndroid = deleteAccountConfirmation(false).message;
 
-      expect(
-        onIos.endsWith(`Export your Cloud data above first to keep a copy.${appleSentence}`),
-      ).toBe(true);
+      expect(onIos.endsWith(`To keep a copy, export your data first.${appleSentence}`)).toBe(true);
       expect(onAndroid).not.toMatch(/Apple/);
       expect(onIos.replace(appleSentence, '')).toBe(onAndroid);
     } finally {

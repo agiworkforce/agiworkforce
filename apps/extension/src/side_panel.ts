@@ -18928,10 +18928,7 @@ function buildUI(): void {
       }
 
       const goal = typeof escalation.agentGoal === 'string' ? escalation.agentGoal : '';
-      cuPanel.showHandoffBanner(
-        `Fast-path autofill stalled (${String(escalation.triggers?.length ?? 0)} trigger(s)). ` +
-          `Switching to computer use…`,
-      );
+      cuPanel.showHandoffBanner('Couldn’t fill in this form directly. Switching to computer use…');
       switchTab('computer-use');
       await startComputerUseRun(goal, activeTabId);
     })();

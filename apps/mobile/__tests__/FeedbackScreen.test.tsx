@@ -481,7 +481,7 @@ describe('Report App Issue screen', () => {
       Array<{ text: string; onPress?: () => void }>,
     ];
     expect(title).toBe('Delete this report?');
-    expect(body).toContain("can't be recovered");
+    expect(body).toContain("can't be undone");
     act(() => buttons.find((button) => button.text === 'Delete')?.onPress?.());
     expect(screen.queryByText('Refused later')).not.toBeOnTheScreen();
   });

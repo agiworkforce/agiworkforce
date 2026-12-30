@@ -184,7 +184,7 @@ describe('App language settings', () => {
       fireEvent.press(screen.getByLabelText('Español. Spanish'));
     });
 
-    expect(await screen.findByText("Couldn't change the language. Try again.")).toBeTruthy();
+    expect(await screen.findByText('Couldn’t change the language. Try again.')).toBeTruthy();
     warn.mockRestore();
   });
 });

@@ -55,12 +55,10 @@ export function isCredentialField(field: CredentialFieldDescriptor): boolean {
 }
 
 export const PASSWORD_MANAGER_HANDOFF =
-  'This is a sign-in field. AGI does not fill credentials: use your browser or password ' +
-  'manager to fill it, then the run continues.';
+  'AGI doesn’t fill in passwords. Sign in yourself or with your password manager. AGI then continues.';
 
 export const MFA_HANDOFF =
-  'This step needs your second factor. AGI will not answer or dismiss it: complete it yourself, ' +
-  'and the run continues from there.';
+  'This step needs your second factor. Complete it yourself. AGI then continues.';
 
 /** Drops every credential field from a fill plan and names what was left alone. */
 export function withoutCredentialFields<T extends CredentialFieldDescriptor>(

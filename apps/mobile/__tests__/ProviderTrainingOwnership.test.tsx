@@ -320,9 +320,7 @@ describe('owned provider training choices', () => {
     );
     mockFetch.mockResolvedValueOnce(receipt(true)).mockRejectedValueOnce(new Error('read failed'));
     act(() => saved(true));
-    await waitFor(() =>
-      expect(screen.getByText(/Your model training setting was saved as on, but/)).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByText(/saved as on, but/)).toBeTruthy());
     expect(
       screen.getByLabelText('Only use models that don’t train on your chats').props.value,
     ).toBe(true);

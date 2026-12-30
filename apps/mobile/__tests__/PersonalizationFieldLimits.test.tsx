@@ -121,7 +121,7 @@ describe('Personalization field limits', () => {
   ])('says when %s is over its limit, keeps every word and does not save', (label, limit) => {
     const { getByLabelText, getByRole, getByText, queryByText } = render(<PersonalizationScreen />);
     const save = () => getByRole('button', { name: 'Save personalization settings' });
-    const tooLong = `Too long by 3. This field can hold ${limit} characters. Shorten it to save.`;
+    const tooLong = `Too long by 3. The limit is ${limit} characters.`;
 
     fireEvent.changeText(getByLabelText(label), 'a'.repeat(limit + 3));
 

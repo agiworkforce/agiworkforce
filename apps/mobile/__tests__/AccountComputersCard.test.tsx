@@ -175,13 +175,13 @@ describe('AccountComputersCard device actions', () => {
     mockListComputers.mockRejectedValueOnce(new Error('offline'));
     fireEvent.press(screen.getByLabelText('Refresh your computers'));
 
-    await screen.findByText("Couldn't refresh. This list may be out of date.");
+    await screen.findByText('Couldn’t refresh. This list may be out of date.');
     expect(screen.getByLabelText('Office PC, Online')).toBeTruthy();
 
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Refresh your computers'));
     });
-    expect(screen.queryByText("Couldn't refresh. This list may be out of date.")).toBeNull();
+    expect(screen.queryByText('Couldn’t refresh. This list may be out of date.')).toBeNull();
     expect(screen.getByLabelText('Office PC, Online')).toBeTruthy();
   });
 
@@ -193,7 +193,7 @@ describe('AccountComputersCard device actions', () => {
     mockListComputers.mockRejectedValueOnce(new Error('offline'));
     fireEvent.press(screen.getByLabelText('Refresh your computers'));
 
-    await screen.findByText("Couldn't refresh your computers.");
+    await screen.findByText('Couldn’t refresh your computers.');
     expect(
       screen.queryByText(/Install AGI Desktop on a computer and sign in to see it here\./),
     ).toBeNull();

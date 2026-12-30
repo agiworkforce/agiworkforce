@@ -299,7 +299,7 @@ describe('a build that sells nothing', () => {
     const screen = render(<PlansScreen />);
 
     expect(screen.queryByText('Free')).toBeNull();
-    expect(screen.getByText(/couldn’t read your plan just now/)).toBeTruthy();
+    expect(screen.getByText(/Couldn’t load your plan/)).toBeTruthy();
   });
 
   it('lists only the plan the account holds', () => {

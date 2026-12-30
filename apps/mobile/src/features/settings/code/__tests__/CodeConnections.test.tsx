@@ -359,12 +359,10 @@ describe('default network access', () => {
 
     fireEvent.press(screen.getByLabelText('Network access. Trusted hosts'));
 
-    expect(
-      screen.getByLabelText('Isolated. Commands can reach only AGI, nothing else on the internet.'),
-    ).toBeTruthy();
+    expect(screen.getByLabelText("Isolated. Commands can't reach the internet.")).toBeTruthy();
     expect(
       screen.getByLabelText(
-        'Trusted hosts. Package registries and code hosts only. Required to clone a repository.',
+        'Trusted hosts. Only package registries and code hosts. Needed to clone a repository.',
       ),
     ).toBeTruthy();
     fireEvent.press(screen.getByTestId('code-network-full'));

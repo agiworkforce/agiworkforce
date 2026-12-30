@@ -770,9 +770,7 @@ describe('buying and changing plans in the app', () => {
     );
 
     expect(
-      screen.getByText(
-        'A plan change starts right away, and the store shows the exact charge before you confirm.',
-      ),
+      screen.getByText(/^Changes start now\. .+ shows the exact charge first\.$/),
     ).toBeTruthy();
   });
 
@@ -798,18 +796,14 @@ describe('buying and changing plans in the app', () => {
       }),
     );
 
-    expect(
-      screen.getByText('Your change to Premium is confirmed and starts at your next renewal.'),
-    ).toBeTruthy();
+    expect(screen.getByText("You'll switch to Premium at your next renewal.")).toBeTruthy();
   });
 
   it('keeps Restore purchases tappable while the store is not connected', () => {
     const state = iapState({ connected: false, loading: true, catalog: null });
     const screen = renderWith(state);
 
-    fireEvent.press(
-      screen.getByLabelText('Checks with the store again. You’re never charged twice.'),
-    );
+    fireEvent.press(screen.getByLabelText(/^Restore purchases/));
     expect(state.restore).toHaveBeenCalledTimes(1);
   });
 
@@ -860,7 +854,7 @@ describe('buying and changing plans in the app', () => {
     expect(state.purchase).not.toHaveBeenCalled();
     expect(alertSpy).toHaveBeenCalledWith(
       'This purchase is already waiting',
-      expect.stringContaining('The store hasn’t confirmed your first request yet'),
+      expect.stringContaining('The store hasn’t confirmed your first request.'),
       expect.any(Array),
     );
     alertSpy.mockRestore();

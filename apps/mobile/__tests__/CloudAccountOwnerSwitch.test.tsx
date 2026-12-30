@@ -591,7 +591,7 @@ describe('Cloud Account destructive action ownership', () => {
     expect(Alert.alert).toHaveBeenCalledWith(
       'Delete Account',
       expect.stringContaining(
-        "Your AGI Cloud account, chats, projects, memory and artifacts are deleted for good, and you're signed out. To cancel, sign in before the deadline shown next. We keep only what the law or a legal hold requires. A paid plan ends too, without a refund for unused time. Local Mode data stays on this device. To keep a copy, export your data first.",
+        'Your AGI Cloud account, chats, projects, memory and artifacts are deleted for good, and you are signed out.',
       ),
       expect.any(Array),
       expect.objectContaining({ onDismiss: expect.any(Function) }),
@@ -635,7 +635,7 @@ describe('Cloud Account destructive action ownership', () => {
 
     expect(Alert.alert).toHaveBeenCalledWith(
       'Change your email',
-      'To change a@example.com, continue to AGI Workforce on the web.',
+      'Change a@example.com on the web.',
       expect.any(Array),
     );
     const call = (Alert.alert as jest.Mock).mock.calls.findLast(

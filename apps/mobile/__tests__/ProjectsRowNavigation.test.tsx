@@ -211,7 +211,7 @@ describe('Projects tab row navigation', () => {
 
     expect(alertSpy).toHaveBeenCalledWith(
       'Delete project?',
-      '"Launch demo" is deleted from this device. It can\'t be restored.',
+      '"Launch demo" is deleted from this device. This can\'t be undone.',
       expect.any(Array),
     );
     expect(mockDeleteProject).not.toHaveBeenCalled();

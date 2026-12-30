@@ -645,9 +645,7 @@ describe('PerformanceScreen rendering', () => {
         fireEvent.press(screen.getByRole('button', { name: 'Unload local models from memory' }));
       });
       expect(
-        screen.getByText(
-          'Failed to unload: Wait for any active response to finish, then try again.',
-        ),
+        screen.getByText('Failed to unload: Wait for the current reply, then try again.'),
       ).toBeTruthy();
       expect(
         screen.getByRole('button', {

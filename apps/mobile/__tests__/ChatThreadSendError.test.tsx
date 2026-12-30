@@ -1320,31 +1320,37 @@ describe('a send in a Cloud chat this account has not allowed to share with AI p
   }
 
   it.each([
-    ['storage-unavailable', 'Could not save the message offline'],
-    ['queue-full', 'Offline queue is full'],
-  ] as const)('leaves the draft in place when offline admission is %s', async (reason, title) => {
-    const view = render(<ChatScreen />);
-    await settle();
-    await answerLastQuestion(CLOUD_PROVIDER_CONSENT_ALLOW_LABEL);
-    expect(useChatAppModeStore.getState().appMode).toBe('cloud');
-    const enqueue = jest.spyOn(offlineQueue, 'enqueue').mockImplementation(() => {
-      throw new OfflineQueueAdmissionError(reason);
-    });
-    try {
-      mockIsOnline = false;
-      view.rerender(<ChatScreen />);
-      expect(await sendFromComposer('Keep this draft.')).toBe(false);
-      expect(enqueue).toHaveBeenCalled();
-      expect(alert).toHaveBeenCalledWith(
-        title,
-        expect.stringContaining(
-          "You're offline. Reconnect and try again. Your message is saved here.",
-        ),
-      );
-    } finally {
-      enqueue.mockRestore();
-    }
-  });
+    [
+      'storage-unavailable',
+      'Could not save the message offline',
+      "You're offline. Reconnect and try again. Your message is saved here.",
+    ],
+    [
+      'queue-full',
+      'Offline queue is full',
+      'Too many messages are queued. Try again after some are sent.',
+    ],
+  ] as const)(
+    'leaves the draft in place when offline admission is %s',
+    async (reason, title, message) => {
+      const view = render(<ChatScreen />);
+      await settle();
+      await answerLastQuestion(CLOUD_PROVIDER_CONSENT_ALLOW_LABEL);
+      expect(useChatAppModeStore.getState().appMode).toBe('cloud');
+      const enqueue = jest.spyOn(offlineQueue, 'enqueue').mockImplementation(() => {
+        throw new OfflineQueueAdmissionError(reason);
+      });
+      try {
+        mockIsOnline = false;
+        view.rerender(<ChatScreen />);
+        expect(await sendFromComposer('Keep this draft.')).toBe(false);
+        expect(enqueue).toHaveBeenCalled();
+        expect(alert).toHaveBeenCalledWith(title, message);
+      } finally {
+        enqueue.mockRestore();
+      }
+    },
+  );
 
   it('keeps temporary chat drafts out of persisted offline storage', async () => {
     useChatStore.setState((state) => ({
@@ -1364,9 +1370,7 @@ describe('a send in a Cloud chat this account has not allowed to share with AI p
       expect(enqueue).not.toHaveBeenCalled();
       expect(alert).toHaveBeenCalledWith(
         'Connect to send in a temporary chat',
-        expect.stringContaining(
-          "You're offline. Reconnect and try again. Your message is saved here.",
-        ),
+        'Reconnect to send this. Your draft is saved here.',
       );
     } finally {
       enqueue.mockRestore();

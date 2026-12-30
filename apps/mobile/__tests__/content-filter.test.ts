@@ -121,8 +121,7 @@ describe('checkContentFilter, isMinor=true, blocked prompts', () => {
     expect(result).toEqual({
       allowed: false,
       refusal:
-        "Minor-safe mode is on for this device, so AGI can't help with this request. " +
-        'Settings > Parental Controls explains how this mode works.',
+        "Minor-safe mode is on, so AGI can't help with this. See Settings > Parental Controls.",
     });
   });
 

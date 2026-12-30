@@ -197,7 +197,7 @@ describe('Project page more-actions menu', () => {
 
       expect(Alert.alert).toHaveBeenCalledWith(
         'Delete project?',
-        '"Launch demo" is deleted from this device. It can\'t be restored.',
+        '"Launch demo" is deleted from this device. This can\'t be undone.',
         expect.any(Array),
       );
       expect(useProjectStore.getState().projects).toHaveLength(1);
@@ -332,7 +332,7 @@ describe('Project page more-actions menu', () => {
 
       expect(Alert.alert).toHaveBeenCalledWith(
         'Delete project?',
-        '"Billing rewrite" and its sources and memories are deleted from all your devices. Its chats move out of the project and stay in your chat list, and its scheduled tasks are paused. It can\'t be restored from the app.',
+        '"Billing rewrite", its sources and its memories are deleted on all your devices. Its chats stay in your list and its scheduled tasks pause. This can\'t be undone in the app.',
         expect.any(Array),
       );
       const buttons = (Alert.alert as jest.Mock).mock.calls.at(-1)?.[2] as {

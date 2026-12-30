@@ -671,7 +671,7 @@ describe('Chat tab new chat Cloud send', () => {
       expect(alertSpy).toHaveBeenCalledWith(
         "You're offline",
         expect.stringContaining(
-          "You're offline. Reconnect and try again. Your message is saved here.",
+          "You're offline. Reconnect to start a new chat. Your message is saved here.",
         ),
       );
     });
@@ -718,7 +718,7 @@ describe('Chat tab new chat Cloud send', () => {
     expect(alertSpy).toHaveBeenCalledWith(
       "You're offline",
       expect.stringContaining(
-        "You're offline. Reconnect and try again. Your message is saved here.",
+        "You're offline. Reconnect to start a new chat. Your message is saved here.",
       ),
     );
   });
