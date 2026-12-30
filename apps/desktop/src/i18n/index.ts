@@ -30,7 +30,8 @@ export const languageReady = i18n
     missingKeyHandler: () => {},
     supportedLngs: SUPPORTED_LANGUAGES.map((l) => l.code),
     detection: {
-      order: ['localStorage', 'navigator'],
+      // The language setting decides, and this is the copy of it that can be read before the settings.
+      order: ['localStorage'],
       caches: ['localStorage'],
       lookupLocalStorage: 'agiworkforce-language',
     },

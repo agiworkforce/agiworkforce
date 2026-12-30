@@ -449,7 +449,9 @@ published. The release API and the updater read GitHub Releases while `baseUrl` 
 (`releasesComeFromIndex` in `apps/web/lib/releases/release-index.ts`).
 
 The retained Tauri workflows use a separate tag and asset namespace. They do
-not authorize public Tauri, Linux, Local-inference, or BYOK claims.
+not authorize public Tauri, Linux, Local-inference, or BYOK claims. That stays
+true until the Tauri app has passed the release stage of
+`docs/specs/tauri-second-app/README.md` (D-2026-12-30-03).
 
 ## Retained Tauri source conventions
 

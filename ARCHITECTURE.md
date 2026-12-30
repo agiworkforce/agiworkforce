@@ -95,8 +95,9 @@ and hold only the selected destination grant, protecting changed files and
 retaining an original copy on a failed replacement.
 Work, rich context and broader project continuity remain in development.
 Real native conversation and release acceptance are still pending.
-The existing release paths remain in place during migration; the remaining work
-is owned by `audit/plan/desktop-gpui-migration.md`.
+The migration is paused (D-2026-12-30-04): the host gets security updates only.
+The existing release paths remain in place; the remaining work is owned by
+`audit/plan/desktop-gpui-migration.md`.
 
 The two shells expose different bridges, and neither is a superset of the other:
 

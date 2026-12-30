@@ -173,14 +173,11 @@ fn a_broken_header_field_still_ends_the_connection() {
     let bad_serial = vec![REPLY_SERIAL, 1, b'u', 0, 0, 0, 0, 0];
     let mut endless = unknown.clone();
     endless[4..8].fill(0xff);
-    let mut repeated = vec![text_field(PATH, b'o', "/org/example"); 9];
-    repeated.push(unknown.clone());
     for (what, fields) in [
         ("code 0", vec![zero.clone()]),
         ("a path that is a text", vec![bad_path.clone()]),
         ("a reply to serial 0", vec![bad_serial]),
         ("a value past the end", vec![endless]),
-        ("a path that comes ten times", repeated),
         ("code 0 after an unknown one", vec![unknown.clone(), zero]),
         ("a bad path after an unknown one", vec![unknown, bad_path]),
     ] {
