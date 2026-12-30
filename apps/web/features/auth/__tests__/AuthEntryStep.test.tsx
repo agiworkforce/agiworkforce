@@ -106,7 +106,8 @@ describe('the one screen for logging in and signing up', () => {
     const agreement = screen.getByTestId('auth-signup-agreement');
     expect(agreement).toHaveTextContent(AGREEMENT_SENTENCE);
     expect(agreement.tagName).toBe('P');
-    expect(agreement).toHaveClass('text-sm');
+    expect(agreement).toHaveClass('auth-agreement');
+    expect(agreement).not.toHaveClass('text-center');
     expect(screen.getAllByText(/By continuing/)).toHaveLength(1);
     expect(within(agreement).getByRole('link', { name: 'Terms' })).toHaveAttribute(
       'href',

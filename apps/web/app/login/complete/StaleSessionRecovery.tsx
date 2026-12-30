@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSignOut } from '@/lib/identity/client';
 import { AuthProgress } from '@/features/auth/AuthProgress';
 import { AuthStepFrame } from '@/features/auth/AuthStepFrame';
-import { AUTH_PRIMARY_BUTTON_CLASS } from '@/features/auth/authStyles';
+import { AUTH_LONG_DETAIL_CLASS, AUTH_PRIMARY_BUTTON_CLASS } from '@/features/auth/authStyles';
 
 export const SIGN_IN_COMPLETION_TIMEOUT_MS = 20_000;
 
@@ -54,7 +54,7 @@ export function StaleSessionRecovery({
     <AuthStepFrame
       heading={stuck ? 'We could not finish signing you in' : 'Finishing signing in'}
       detail={
-        <p>
+        <p className={stuck ? AUTH_LONG_DETAIL_CLASS : undefined}>
           {failed && !alreadyRetried
             ? 'Your previous session could not be cleared. Check your connection and try again.'
             : timedOut && !alreadyRetried
