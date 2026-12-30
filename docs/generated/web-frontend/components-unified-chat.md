@@ -1878,7 +1878,7 @@ Described in: [pages-chat-other-views.md](../../../docs/architecture/web-fronten
 
 ### MediaJobsSection
 
-File: [`MediaJobsSection.tsx`](../../../packages/ui/unified-chat/src/components/library/MediaJobsSection.tsx). Imported by 0 files of the web app and 1 file elsewhere. No test imports it.
+File: [`MediaJobsSection.tsx`](../../../packages/ui/unified-chat/src/components/library/MediaJobsSection.tsx). Imported by 0 files of the web app and 1 file elsewhere. Tested in `MediaJobsSection.test.tsx`.
 
 Used in: `packages/ui/unified-chat/src/components/library/LibraryView.tsx`.
 

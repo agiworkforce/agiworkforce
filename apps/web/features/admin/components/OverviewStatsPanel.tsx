@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { DEVICE_OPERATING_SYSTEM_NAMES } from '@agiworkforce/cloud-contracts';
 import { Spinner } from '@agiworkforce/ui';
 
 import { toUserMessage } from '@/lib/user-error-message';
@@ -60,12 +61,7 @@ const CLIENT_KEY_LABEL: Readonly<Record<string, string>> = {
   desktop: 'Desktop',
   mobile: 'Mobile',
   tablet: 'Tablet',
-  windows: 'Windows',
-  macos: 'macOS',
-  linux: 'Linux',
-  ios: 'iOS',
-  android: 'Android',
-  chromeos: 'ChromeOS',
+  ...DEVICE_OPERATING_SYSTEM_NAMES,
   unknown: 'Unknown',
 };
 

@@ -36,6 +36,18 @@ export const DEVICE_OPERATING_SYSTEMS = [
 ] as const;
 export type DeviceOperatingSystem = (typeof DEVICE_OPERATING_SYSTEMS)[number];
 
+/** The makers' own spelling. A system nobody could name has no name to show. */
+export const DEVICE_OPERATING_SYSTEM_NAMES: Readonly<
+  Record<Exclude<DeviceOperatingSystem, 'other'>, string>
+> = {
+  macos: 'macOS',
+  windows: 'Windows',
+  linux: 'Linux',
+  ios: 'iOS',
+  android: 'Android',
+  chromeos: 'ChromeOS',
+};
+
 export const DEVICE_ARCHITECTURES = ['arm64', 'x64', 'x86', 'arm', 'other'] as const;
 export type DeviceArchitecture = (typeof DEVICE_ARCHITECTURES)[number];
 

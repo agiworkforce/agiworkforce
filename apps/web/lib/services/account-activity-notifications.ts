@@ -1,5 +1,9 @@
 import 'server-only';
 
+import {
+  DEVICE_OPERATING_SYSTEM_NAMES,
+  type DeviceOperatingSystem,
+} from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { notificationTargetHref } from '@/features/notifications/lib/notification-target';
 import { logger } from '@/lib/logger';
@@ -182,15 +186,22 @@ const SURFACE_LABEL: Readonly<Record<string, string>> = {
 /** In the app only: the sign-in that let this device register was already emailed. */
 export async function notifyNewDeviceRegistered(
   db: DatabaseAdapter,
-  input: { userId: string; deviceId: string; surface: string; name: string | null; os: string },
+  input: {
+    userId: string;
+    deviceId: string;
+    surface: string;
+    name: string | null;
+    os: DeviceOperatingSystem;
+  },
 ): Promise<void> {
   const label = input.name?.trim() || SURFACE_LABEL[input.surface] || 'A new device';
+  const system = input.os === 'other' ? '' : ` on ${DEVICE_OPERATING_SYSTEM_NAMES[input.os]}`;
   await recordNotification(db, {
     userId: input.userId,
     category: 'security',
     severity: 'warning',
     title: `${label} started using your account`,
-    message: `It's now signed in as ${input.os}. If that wasn't you, unlink it and check your account security.`,
+    message: `It's signed in to your account${system}. If that wasn't you, unlink it and check your account security.`,
     target: { kind: 'settings', id: DEVICES_SETTINGS_SECTION },
     dedupeKey: `device-registered:${input.deviceId}`,
   });

@@ -7,7 +7,11 @@ import type {
   DevicePresence,
   DeviceSurface,
 } from '@agiworkforce/cloud-contracts';
-import { DEVICE_INSTALL_ID_HEADER, DEVICE_NAME_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
+import {
+  DEVICE_INSTALL_ID_HEADER,
+  DEVICE_NAME_MAX_LENGTH,
+  DEVICE_OPERATING_SYSTEM_NAMES,
+} from '@agiworkforce/cloud-contracts';
 import { getHostBridge } from '@agiworkforce/local-runtime-contract';
 import { PRODUCT_NAMES, remoteControlReleased } from '@agiworkforce/types';
 import { useConfirmAction } from '@agiworkforce/ui';
@@ -77,14 +81,7 @@ function retryAfterMs(response: Response): number {
     : DEFAULT_RATE_LIMIT_WAIT_MS;
 }
 
-const PLATFORM_LABELS: Record<string, string> = {
-  macos: 'macOS',
-  windows: 'Windows',
-  linux: 'Linux',
-  ios: 'iOS',
-  android: 'Android',
-  chromeos: 'ChromeOS',
-};
+const PLATFORM_LABELS: Readonly<Record<string, string>> = DEVICE_OPERATING_SYSTEM_NAMES;
 
 const SURFACE_LABELS: Record<DeviceSurface, string> = {
   desktop: `${PRODUCT_NAMES.desktop} app`,
