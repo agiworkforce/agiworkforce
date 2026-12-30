@@ -585,12 +585,8 @@ requireIncludes(
 requireIncludes('.github/workflows/release-cli.yml', 'agiworkforce-*.${{ matrix.archive }}');
 requireIncludes('.github/workflows/release-cli.yml', 'group: release-cli-${{ github.ref_name }}');
 requireIncludes('.github/workflows/release-cli.yml', 'cancel-in-progress: false');
-requireIncludes(
-  '.github/workflows/release-cli.yml',
-  'softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6',
-);
-requireIncludes('.github/workflows/release-cli.yml', 'generate_release_notes: true');
-requireNotIncludes('.github/workflows/release-cli.yml', 'body_path: CHANGELOG.md');
+requireNotIncludes('.github/workflows/release-cli.yml', 'gh-release@');
+requireNotIncludes('.github/workflows/release-cli.yml', 'AGI_CLI_RELEASE_SIGNING_KEY');
 requireIncludes('.github/workflows/release-cli.yml', 'name: Validate CLI source');
 requireIncludes('.github/workflows/release-cli.yml', 'cargo fmt --all -- --check');
 requireIncludes(
@@ -614,10 +610,6 @@ requireIncludes('.github/workflows/release-cli.yml', 'needs: [validate-version, 
 requireIncludes('.github/workflows/release-cli.yml', 'Smoke exact release archive (Unix)');
 requireIncludes('.github/workflows/release-cli.yml', 'Smoke exact release archive (Windows)');
 requireIncludes('.github/workflows/release-cli.yml', 'AGI_CLI_SMOKE_BINARY');
-requireIncludes(
-  '.github/workflows/release-cli.yml',
-  'prerelease: ${{ needs.validate-version.outputs.prerelease }}',
-);
 requireNotIncludes('.github/workflows/release-desktop.yml', 'Available in v1.2.1');
 requireIncludes('.github/workflows/release-desktop.yml', "format('v-desktop-{0}', inputs.version)");
 requireIncludes('.github/workflows/release-desktop.yml', 'cancel-in-progress: false');

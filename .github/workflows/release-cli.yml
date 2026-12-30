@@ -1,26 +1,30 @@
 name: Release CLI
 
-# Triggers on tags starting with v-cli- (e.g. v-cli-1.0.0).
-# Builds 6 platform archives, signs their checksum manifest, and publishes a
-# GitHub release that https://agiworkforce.com/install.sh installs from.
+# Builds the six CLI archives from a v-cli-<version> tag and smokes them. GitHub holds no key of a
+# release and publishes nothing: scripts/release/publish-cli-local.sh takes the archives of the
+# tag's run, signs them on the owner's Mac and puts them on the downloads address.
 #
-# A manual run (workflow_dispatch) validates the source and builds and smokes
-# every archive, then stops: it never signs, tags or publishes. It proves the
-# matrix before a tag exists. Procedure: docs/runbooks/cli-release.md.
+# That script then starts this workflow a second time, at the tag, with the signed SHA256SUMS. Only
+# the attest job runs: it has Sigstore confirm the list as this workflow's, which install.sh checks,
+# and it refuses a list that the release key pinned in apps/web/public/install.sh did not sign.
 #
-# Required secret, stored in the cli-release environment and never at
-# repository level (scripts/release/check-release-environments.mjs checks it):
-#   AGI_CLI_RELEASE_SIGNING_KEY, the PEM EC P-256 private key whose public half
-#   is pinned in RELEASE_SIGNING_KEY in apps/web/public/install.sh
-#
-# Existing secrets reused:
-#   GITHUB_TOKEN, auto-provided by GitHub Actions
+# A manual run without a list proves the matrix before a tag exists. Procedure:
+# docs/runbooks/cli-release.md.
 
 on:
   push:
     tags:
       - 'v-cli-*'
   workflow_dispatch:
+    inputs:
+      manifest:
+        description: 'The signed SHA256SUMS, base64. publish-cli-local.sh fills it in; leave it empty to build'
+        required: false
+        type: string
+      signature:
+        description: 'SHA256SUMS.sig, base64'
+        required: false
+        type: string
 
 concurrency:
   group: release-cli-${{ github.ref_name }}
@@ -36,15 +40,12 @@ env:
 jobs:
   validate-version:
     name: Validate CLI release version
+    if: ${{ !inputs.manifest }}
     permissions:
       contents: read
       actions: read
     runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 20
-    outputs:
-      version: ${{ steps.release-metadata.outputs.version }}
-      prerelease: ${{ steps.release-metadata.outputs.prerelease }}
-      channel: ${{ steps.channel.outputs.channel }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,7 +100,6 @@ jobs:
 
       - name: Require tag and package versions to match
         if: github.event_name == 'push'
-        id: release-metadata
         env:
           RELEASE_TAG: ${{ github.ref_name }}
           RESOLVED_PRERELEASE: ${{ steps.channel.outputs.prerelease }}
@@ -134,9 +134,6 @@ jobs:
             echo "ERROR: channel derivation disagrees for $VERSION (shell: $PRERELEASE, rollout lib: $RESOLVED_PRERELEASE)" >&2
             exit 1
           fi
-
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
 
   validate:
     name: Validate CLI source
@@ -392,128 +389,50 @@ jobs:
           $env:AGI_CLI_SMOKE_REQUIRE_ALIAS = "1"
           node apps/cli/scripts/cli-smoke.mjs
 
-      - name: Upload archive artifact (gh release)
+      - name: Upload archive for signing
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: archive-${{ matrix.platform }}
           path: agiworkforce-*.${{ matrix.archive }}
 
-  sign-release-assets:
-    name: Sign CLI release assets
-    needs: build
-    if: github.event_name == 'push'
+  attest:
+    name: Attest the signed checksums
+    if: ${{ inputs.manifest }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
     environment: cli-release
     permissions:
       contents: read
+      actions: read
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Download archives
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          path: archives
-          pattern: archive-*
-          merge-multiple: true
-
       - name: Install Cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
-      - name: Create and verify signed checksums
+      # Whoever may start a workflow may start this one, so the pinned release key decides what
+      # Sigstore records for this repository.
+      - name: Require the release key's signature on the list
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
-          REPOSITORY: ${{ github.repository }}
-          AGI_CLI_RELEASE_SIGNING_KEY: ${{ secrets.AGI_CLI_RELEASE_SIGNING_KEY }}
+          MANIFEST: ${{ inputs.manifest }}
+          SIGNATURE: ${{ inputs.signature }}
         run: |
           set -euo pipefail
-          if [ -z "$AGI_CLI_RELEASE_SIGNING_KEY" ]; then
-            echo "ERROR: the AGI_CLI_RELEASE_SIGNING_KEY secret is required to sign a CLI release" >&2
+          if [[ "$GITHUB_REF" != refs/tags/v-cli-* ]]; then
+            echo "ERROR: a CLI release is attested at its v-cli-* tag, not at ${GITHUB_REF}" >&2
             exit 1
           fi
-          pinned="$RUNNER_TEMP/pinned-keys"
-          node scripts/release/release-signing-key.mjs export "$pinned"
-
-          ( umask 077 && printf '%s\n' "$AGI_CLI_RELEASE_SIGNING_KEY" > "$RUNNER_TEMP/release-signing.key" )
-          if ! openssl ec -in "$RUNNER_TEMP/release-signing.key" -pubout -outform DER -out "$RUNNER_TEMP/signing.der" 2>/dev/null; then
-            rm -f "$RUNNER_TEMP/release-signing.key"
-            echo "ERROR: the AGI_CLI_RELEASE_SIGNING_KEY secret is not a PEM EC private key; the release key is an unencrypted P-256 (prime256v1) key" >&2
-            exit 1
-          fi
-          signing_key_is_pinned=false
-          for key in "$pinned"/*.pem; do
-            [ -e "$key" ] || continue
-            if openssl pkey -pubin -in "$key" -outform DER | cmp -s - "$RUNNER_TEMP/signing.der"; then
-              signing_key_is_pinned=true
-            fi
-          done
-          if [ "$signing_key_is_pinned" != true ]; then
-            rm -f "$RUNNER_TEMP/release-signing.key"
-            echo "ERROR: the AGI_CLI_RELEASE_SIGNING_KEY public key is not pinned in RELEASE_SIGNING_KEY in apps/web/public/install.sh, so neither the installer nor agi update could verify this release" >&2
-            exit 1
-          fi
-
-          cd archives
-          sha256sum agiworkforce-* > SHA256SUMS
-          openssl dgst -sha256 -sign "$RUNNER_TEMP/release-signing.key" -out SHA256SUMS.sig SHA256SUMS
-          rm -f "$RUNNER_TEMP/release-signing.key"
-          openssl dgst -sha256 -verify <(openssl pkey -pubin -inform DER -in "$RUNNER_TEMP/signing.der") \
-            -signature SHA256SUMS.sig SHA256SUMS
-
-          cosign sign-blob --yes --bundle SHA256SUMS.sigstore.json SHA256SUMS
-          cosign verify-blob \
-            --bundle SHA256SUMS.sigstore.json \
-            --certificate-identity "https://github.com/${REPOSITORY}/.github/workflows/release-cli.yml@refs/tags/${RELEASE_TAG}" \
-            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
-            SHA256SUMS
-
-      - name: Upload signed release assets
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: signed-cli-release-assets
-          path: archives/*
-          if-no-files-found: error
-
-  github-release:
-    name: Create GitHub Release
-    needs: [validate-version, sign-release-assets]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    environment: cli-release
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Download signed release assets
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          path: archives
-          name: signed-cli-release-assets
-
-      - name: Install Cosign
-        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-
-      # The assets crossed the artifact store since signing, so the signature
-      # is checked again where they are published.
-      - name: Verify the signed checksums before publishing them
-        shell: bash
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-          REPOSITORY: ${{ github.repository }}
-        run: |
-          set -euo pipefail
+          printf '%s' "$MANIFEST" | base64 --decode > SHA256SUMS
+          printf '%s' "$SIGNATURE" | base64 --decode > SHA256SUMS.sig
           pinned="$RUNNER_TEMP/pinned-keys"
           node scripts/release/release-signing-key.mjs export "$pinned"
           verified=false
           for key in "$pinned"/*.pem; do
             [ -e "$key" ] || continue
-            if openssl dgst -sha256 -verify "$key" -signature archives/SHA256SUMS.sig archives/SHA256SUMS; then
+            if openssl dgst -sha256 -verify "$key" -signature SHA256SUMS.sig SHA256SUMS; then
               verified=true
             fi
           done
@@ -521,44 +440,56 @@ jobs:
             echo "ERROR: SHA256SUMS.sig verifies against no key pinned in apps/web/public/install.sh" >&2
             exit 1
           fi
+
+      # The signature alone would let an older signed list be recorded at this tag. The Mac archives
+      # are not compared: signing changed them after this workflow built them.
+      - name: Require the archives this tag's run built
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release-cli.yml --event push \
+            --branch "$GITHUB_REF_NAME" --commit "$GITHUB_SHA" --status success --limit 1 \
+            --json databaseId --jq '.[0].databaseId // empty')
+          if [ -z "$run" ]; then
+            echo "ERROR: ${GITHUB_REF_NAME} has no finished build" >&2
+            exit 1
+          fi
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'archive-linux-*' --pattern 'archive-win32-*' --dir built
+          for archive in agiworkforce-linux-{arm64,x64}.tar.gz agiworkforce-windows-{arm64,x64}.zip; do
+            built=(built/archive-*/"$archive")
+            sum=$(shasum -a 256 "${built[0]}" | cut -d ' ' -f 1)
+            if ! grep -qxF "${sum}  ${archive}" SHA256SUMS; then
+              echo "ERROR: the signed list does not name the ${archive} that ${GITHUB_REF_NAME} built" >&2
+              exit 1
+            fi
+          done
+
+      - name: Attest and verify
+        run: |
+          set -euo pipefail
+          cosign sign-blob --yes --bundle SHA256SUMS.sigstore.json SHA256SUMS
           cosign verify-blob \
-            --bundle archives/SHA256SUMS.sigstore.json \
-            --certificate-identity "https://github.com/${REPOSITORY}/.github/workflows/release-cli.yml@refs/tags/${RELEASE_TAG}" \
+            --bundle SHA256SUMS.sigstore.json \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release-cli.yml@${GITHUB_REF}" \
             --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
-            archives/SHA256SUMS
-          (cd archives && sha256sum -c SHA256SUMS)
+            SHA256SUMS
 
-      - name: Get version
-        id: version
-        run: echo "VERSION=${GITHUB_REF#refs/tags/v-cli-}" >> $GITHUB_OUTPUT
-
-      - name: Create release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+      - name: Hand the attestation back
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: 'AGI Workforce CLI v${{ steps.version.outputs.VERSION }}'
-          generate_release_notes: true
-          files: archives/*
-          draft: false
-          prerelease: ${{ needs.validate-version.outputs.prerelease }}
-
-  downloads:
-    name: Offer the release from the downloads address
-    needs: github-release
-    permissions:
-      contents: read
-    uses: ./.github/workflows/publish-downloads.yml
-    with:
-      tag: ${{ github.ref_name }}
-    secrets:
-      AGI_DOWNLOADS_ACCESS_KEY_ID: ${{ secrets.AGI_DOWNLOADS_ACCESS_KEY_ID }}
-      AGI_DOWNLOADS_SECRET_ACCESS_KEY: ${{ secrets.AGI_DOWNLOADS_SECRET_ACCESS_KEY }}
+          name: sigstore-bundle
+          path: SHA256SUMS.sigstore.json
+          if-no-files-found: error
 
   # npm resolves this install fresh from the registry, so it runs in a job of
-  # its own, after the release is published, holding only a read token.
+  # its own, once the release is signed, holding only a read token. The release
+  # is complete without it, so its failure does not fail the run.
   sentry-release:
     name: Register the CLI release in Sentry
-    needs: [validate-version, github-release]
+    needs: attest
+    continue-on-error: true
     runs-on: *linux
     timeout-minutes: 15
     permissions:
@@ -584,10 +515,10 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT_CLI }}
-          SENTRY_RELEASE: agiworkforce-cli@${{ needs.validate-version.outputs.version }}
         shell: bash
         run: |
           set -euo pipefail
+          SENTRY_RELEASE="agiworkforce-cli@${GITHUB_REF_NAME#v-cli-}"
           if [ -z "${SENTRY_AUTH_TOKEN:-}" ] || [ -z "${SENTRY_ORG:-}" ] || [ -z "${SENTRY_PROJECT:-}" ]; then
             echo "::warning::Sentry is unconfigured; $SENTRY_RELEASE will not be segmented in Sentry"
             exit 0

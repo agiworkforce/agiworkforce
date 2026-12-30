@@ -647,7 +647,6 @@ test('the release workflows declare the environments the owner protects', () => 
     'public-repos',
     'vscode-marketplace',
   ]);
-  assert.equal(contract.signingSecrets.AGI_CLI_RELEASE_SIGNING_KEY, 'cli-release');
   assert.equal(contract.signingSecrets.AGI_PUBLIC_REPOS_TOKEN, 'public-repos');
   const exported = parse(
     readFileSync(path.join(REPO_ROOT, WORKFLOW_DIR, 'public-export.yml'), 'utf8'),
@@ -662,8 +661,13 @@ test('the release workflows declare the environments the owner protects', () => 
     'only the push step and the presence check name the publishing token',
   );
   const cli = parse(readFileSync(path.join(REPO_ROOT, WORKFLOW_DIR, 'release-cli.yml'), 'utf8'));
-  assert.equal(cli.jobs['sign-release-assets'].environment, 'cli-release');
-  assert.equal(cli.jobs['sign-release-assets'].if, "github.event_name == 'push'");
+  assert.equal(cli.jobs.attest.environment, 'cli-release');
+  const attest = cli.jobs.attest.steps.map((step) => step.run ?? '');
+  assert.ok(
+    attest.findIndex((run) => run.includes('release-signing-key.mjs export')) <
+      attest.findIndex((run) => run.includes('cosign sign-blob')),
+    'the pinned release key is asked before Sigstore records anything for this repository',
+  );
   const configureCross = cli.jobs.build.steps.find((step) => step.name === 'Configure cross');
   assert.match(
     configureCross.run,

@@ -351,6 +351,8 @@ export const TEST_EXTERNAL_READS = {
     'scripts/public-runtime/proof.mjs',
     'scripts/qa',
     'scripts/reencrypt.mjs',
+    'scripts/release/build-desktop-mac-local.sh',
+    'scripts/release/publish-desktop-mac-local.sh',
     'scripts/release/verify-desktop-mac-release.sh',
     'scripts/report-unreleased-pairs.test.mjs',
     'scripts/run-cross-surface-chain.test.mjs',

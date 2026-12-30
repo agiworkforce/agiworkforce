@@ -25,7 +25,7 @@ Seven technical surfaces implement one product across two continuity domains: Ac
 ## Surfaces
 
 - **web**: The Next.js application. Its API routes are a separate surface below. Release: a release workflow for this surface exists at `.github/workflows/deploy-production.yml`. Whether it has ever run is not in this tree.
-- **desktop**: The public Electron application: its own code under apps/desktop/electron, and the hosted web app its window shows, so a cell may name a file under apps/web. A cell whose entry sits only in the retained Tauri code (internalRoots) reads internal only. Release: a release workflow for this surface exists at `.github/workflows/release-desktop-cloud.yml`. Whether it has ever run is not in this tree.
+- **desktop**: The public Electron application: its own code under apps/desktop/electron, and the hosted web app its window shows, so a cell may name a file under apps/web. A cell whose entry sits only in the retained Tauri code (internalRoots) reads internal only. Release: a release workflow for this surface exists at `scripts/release/publish-desktop-mac-local.sh`. Whether it has ever run is not in this tree.
 - **mobile**: The React Native application under apps/mobile. Release: a release workflow for this surface exists at `.github/workflows/release-mobile.yml`. Whether it has ever run is not in this tree.
 - **cli**: The Rust binary under apps/cli. Release: a release workflow for this surface exists at `.github/workflows/release-cli.yml`. Whether it has ever run is not in this tree.
 - **vscode**: The editor extension under apps/extension-vscode. Release: a release workflow for this surface exists at `.github/workflows/release-vscode-extension.yml`. Whether it has ever run is not in this tree.

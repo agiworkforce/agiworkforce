@@ -122,7 +122,7 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- Windows and Linux: the sandbox code exists for Linux but the desktop installer is built for macOS only (apps/desktop/electron-builder.yml:80, .github/workflows/release-desktop-cloud.yml:162). Not verified on Linux.
+- Windows and Linux: the sandbox code exists for Linux but the desktop installer is built for macOS only (apps/desktop/electron-builder.yml:80, scripts/release/build-desktop-mac-local.sh). Not verified on Linux.
 
 **Present but disconnected or switched off**
 

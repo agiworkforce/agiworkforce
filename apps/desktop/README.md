@@ -280,9 +280,7 @@ does the same and then puts the result in that store. Publishing is a founder ac
 `docs/runbooks/desktop-electron-macos-release.md`
 is the signing and notarisation procedure for the public Electron app, including a
 release built on a Mac, and `docs/runbooks/desktop-macos-release.md` is the one for
-the retained Tauri app. The release workflows themselves are
-`.github/workflows/release-desktop.yml`,
-`.github/workflows/release-desktop-cloud.yml` and
+the retained Tauri app, whose workflows are `.github/workflows/release-desktop.yml` and
 `.github/workflows/build-windows-release.yml`.
 
 The isolated Cloud history transport check uses a built development bundle and a

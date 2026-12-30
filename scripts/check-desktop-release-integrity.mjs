@@ -12,14 +12,16 @@
  * key it signs with, and an update a user is offered comes from an address this
  * repository chose over a transport that can be verified.
  *
- * The channels are read out of the workflow files rather than listed here, so a
- * third one cannot appear without answering the same questions.
+ * The Tauri channel is read out of its workflow file, so another one cannot
+ * appear without answering the same questions; the public shell's channel is
+ * the pair of scripts the owner runs on a Mac.
  */
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { parse } from 'yaml';
 
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -34,9 +36,37 @@ export const RELEASE_CHANNELS = {
     tagPrefix: 'v-desktop-',
     signing: ['TAURI_SIGNING_PRIVATE_KEY', 'TAURI_SIGNING_PRIVATE_KEY_PASSWORD'],
   },
-  'release-desktop-cloud.yml': {
-    tagPrefix: 'v-cloud-desktop-',
-    signing: ['APPLE_CERTIFICATE', 'APPLE_CERTIFICATE_PASSWORD', 'APPLE_API_KEY'],
+};
+
+/**
+ * The public shell is signed on the owner's Mac, so its channel is two scripts. The lines each must
+ * run, in this order: nothing is built before the keys are there, and nothing is published
+ * unverified. A line may start with more than what is named here, never end with more, so what
+ * would excuse a failure does not pass. What the scripts then do: scripts/release/mac-release.test.mjs.
+ */
+export const MAC_RELEASE = {
+  tagPrefix: 'v-cloud-desktop-',
+  steps: {
+    'scripts/release/build-desktop-mac-local.sh': [
+      'require_release_identity',
+      'load_notary_credentials',
+      'pnpm exec electron-builder --mac --arm64 --x64 \\',
+      'node apps/desktop/electron/notarizeInstallers.mjs "$release_dir"/*.dmg',
+      'scripts/release/verify-desktop-mac-release.sh "$release_dir" "$version"',
+    ],
+    'scripts/release/publish-desktop-mac-local.sh': [
+      'tag="v-cloud-desktop-${version}"',
+      'require_clean_tree',
+      'require_released_commit "$tag"',
+      'require_own_downloads_address',
+      'require_release_identity',
+      'load_notary_credentials',
+      'load_store_keys',
+      '(cd "$folder" && shasum -a 256 -c SHA256SUMS) ||',
+      'scripts/release/verify-desktop-mac-release.sh "$folder" "$version"',
+      'scripts/release/build-desktop-mac-local.sh "$version"',
+      'publish-downloads.mjs --tag "$tag" --from "$folder"',
+    ],
   },
 };
 
@@ -90,6 +120,22 @@ export function checkShellRuntimeBoundary(repoRoot) {
   return failures;
 }
 
+/** The tag patterns whose push starts a workflow, however its triggers are written. */
+function startingTags(source) {
+  const triggers = parse(source).on;
+  const names = typeof triggers === 'string' ? [triggers] : triggers;
+  if (Array.isArray(names)) return names.includes('push') ? ['**'] : [];
+  if (!('push' in triggers)) return [];
+  const { tags, branches, 'branches-ignore': notBranches } = triggers.push ?? {};
+  return [tags ?? (branches || notBranches ? [] : '**')].flat();
+}
+
+const coversTags = (pattern, prefix) => {
+  if (pattern.startsWith('!')) return false;
+  const literal = pattern.split(/[*?+[!]/)[0];
+  return literal.startsWith(prefix) || prefix.startsWith(literal);
+};
+
 export function checkReleaseChannels(repoRoot) {
   const failures = [];
   const present = readdirSync(path.join(repoRoot, WORKFLOW_DIR)).filter((name) =>
@@ -109,14 +155,14 @@ export function checkReleaseChannels(repoRoot) {
       continue;
     }
     const source = readFileSync(path.join(repoRoot, WORKFLOW_DIR, name), 'utf8');
-    const tags = [...source.matchAll(/^\s*-\s*'(v-[a-z-]*)\*'/gm)].map((entry) => entry[1]);
+    const tags = startingTags(source);
     if (tags.length === 0) {
       failures.push(`${WORKFLOW_DIR}/${name}: publishes on no tag namespace of its own`);
     }
     for (const tag of tags) {
-      if (tag !== channel.tagPrefix) {
+      if (tag !== `${channel.tagPrefix}*`) {
         failures.push(
-          `${WORKFLOW_DIR}/${name}: publishes on ${tag}*, which is not this channel's ${channel.tagPrefix}*`,
+          `${WORKFLOW_DIR}/${name}: publishes on ${tag}, which is not this channel's ${channel.tagPrefix}*`,
         );
       }
     }
@@ -131,6 +177,36 @@ export function checkReleaseChannels(repoRoot) {
           `${WORKFLOW_DIR}/${name}: does not refuse to build when ${secret} is missing`,
         );
       }
+    }
+  }
+  return failures;
+}
+
+export function checkMacRelease(repoRoot) {
+  const failures = [];
+  for (const [file, steps] of Object.entries(MAC_RELEASE.steps)) {
+    const lines = readFileSync(path.join(repoRoot, file), 'utf8')
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('#'));
+    let from = 0;
+    for (const step of steps) {
+      const at = lines.findIndex((line, index) => index >= from && line.endsWith(step));
+      if (at < 0) {
+        failures.push(`${file}: does not run ${step} where the release needs it`);
+        break;
+      }
+      from = at + 1;
+    }
+  }
+  const releasing = readdirSync(path.join(repoRoot, WORKFLOW_DIR)).filter((name) =>
+    name.startsWith('release-'),
+  );
+  for (const name of releasing) {
+    const source = readFileSync(path.join(repoRoot, WORKFLOW_DIR, name), 'utf8');
+    if (startingTags(source).some((tag) => coversTags(tag, MAC_RELEASE.tagPrefix))) {
+      failures.push(
+        `${WORKFLOW_DIR}/${name}: starts on ${MAC_RELEASE.tagPrefix}*, whose releases are signed and published from the owner's Mac`,
+      );
     }
   }
   return failures;
@@ -165,6 +241,7 @@ export function checkDesktopReleaseIntegrity(repoRoot = REPO_ROOT) {
   const failures = [
     ...checkShellRuntimeBoundary(repoRoot),
     ...checkReleaseChannels(repoRoot),
+    ...checkMacRelease(repoRoot),
     ...checkUpdateFeed(repoRoot),
   ];
 

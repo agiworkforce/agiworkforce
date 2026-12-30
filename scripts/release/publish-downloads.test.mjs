@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -27,7 +26,10 @@ import {
   readGitHubRelease,
   readLocalRelease,
   verifyPublic,
+  tryStore,
+  withdrawRelease,
 } from './publish-downloads.mjs';
+import { STORE_BUCKET, STORE_CREDENTIALS, startObjectServer } from './fixtures/object-server.mjs';
 
 const products = loadProducts();
 const cli = products.find((product) => product.tagPrefix === 'v-cli-');
@@ -35,7 +37,6 @@ const digest = (value) => createHash('sha256').update(value).digest('hex');
 const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
 const pem = publicKey.export({ type: 'spki', format: 'pem' }).trim();
 const installerSource = `RELEASE_SIGNING_KEY='${pem}'\n`;
-const credentials = { accessKeyId: 'fixture-id', secretAccessKey: 'fixture-secret' };
 
 function cliRelease(version, mutate = () => {}) {
   const archive = Buffer.from(`archive ${version}`);
@@ -50,70 +51,9 @@ function cliRelease(version, mutate = () => {}) {
   return { prerelease: version.includes('-'), publishedAt: '2026-12-24T00:00:00Z', files };
 }
 
-/** An S3 stand-in that checks every signature and honours the conditional writes. */
 async function objectServer(t) {
-  const objects = new Map();
-  const writes = [];
-  const hooks = { beforePut: () => undefined };
-  const server = createServer((request, response) => {
-    const chunks = [];
-    request.on('data', (chunk) => chunks.push(chunk));
-    request.on('end', () => {
-      const body = Buffer.concat(chunks);
-      const url = new URL(request.url, `http://${request.headers.host}`);
-      const names = /SignedHeaders=([^,]+)/.exec(request.headers.authorization ?? '')?.[1];
-      const headers = Object.fromEntries(
-        (names ?? '')
-          .split(';')
-          .filter((name) => name && name !== 'host' && !name.startsWith('x-amz-'))
-          .map((name) => [name, request.headers[name]]),
-      );
-      const stamp = request.headers['x-amz-date'] ?? '';
-      const expected = signRequest({
-        method: request.method,
-        url,
-        headers,
-        body,
-        ...credentials,
-        region: 'auto',
-        now: new Date(
-          stamp.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/, '$1-$2-$3T$4:$5:$6Z'),
-        ),
-      });
-      const answer = (status, content = '', extra = {}) => {
-        response.writeHead(status, extra);
-        response.end(content);
-      };
-      if (request.headers.authorization !== expected.authorization) return answer(403);
-      const key = decodeURIComponent(url.pathname).replace(/^\/downloads\//, '');
-      const existing = objects.get(key);
-      if (request.method === 'GET') {
-        return existing ? answer(200, existing.body, { etag: existing.etag }) : answer(404);
-      }
-      if (request.method === 'DELETE') {
-        objects.delete(key);
-        writes.push(`DELETE ${key}`);
-        return answer(204);
-      }
-      const forced = hooks.beforePut(key, objects);
-      if (forced) return answer(forced);
-      const now = objects.get(key);
-      if (request.headers['if-none-match'] === '*' && now) return answer(412);
-      if (request.headers['if-match'] && request.headers['if-match'] !== now?.etag) {
-        return answer(412);
-      }
-      objects.set(key, { body, etag: `"${digest(body)}"`, headers: request.headers });
-      writes.push(`PUT ${key}`);
-      return answer(200);
-    });
-  });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  t.after(() => server.close());
-  const store = createObjectStore({
-    endpoint: `http://127.0.0.1:${server.address().port}`,
-    bucket: 'downloads',
-    ...credentials,
-  });
+  const { objects, writes, hooks, endpoint } = await startObjectServer(t);
+  const store = createObjectStore({ endpoint, bucket: STORE_BUCKET, ...STORE_CREDENTIALS });
   const publish = (version, release = cliRelease(version)) =>
     publishRelease({
       tag: `v-cli-${version}`,
@@ -125,7 +65,7 @@ async function objectServer(t) {
     });
   const offered = () =>
     parseIndex(objects.get(indexKey(cli)).body.toString('utf8'), cli).map((entry) => entry.tag);
-  return { objects, writes, hooks, store, publish, offered };
+  return { objects, writes, hooks, store, publish, offered, endpoint };
 }
 
 test('requests carry the signature AWS documents for its own example', () => {
@@ -225,6 +165,47 @@ test('old versions leave after the index, and 0.0.1 always stays', async (t) => 
   assert.ok(server.objects.has('v-cli-0.0.1/SHA256SUMS'));
   const firstDelete = server.writes.findIndex((entry) => entry.startsWith('DELETE'));
   assert.equal(server.writes[firstDelete - 1], `PUT ${indexKey(cli)}`);
+});
+
+test('a store is tried by writing, so a key that may only read is found out', async (t) => {
+  const { objects, hooks, store, endpoint } = await objectServer(t);
+  await tryStore(store);
+  assert.equal(objects.size, 0);
+  hooks.beforePut = () => 403;
+  await assert.rejects(() => tryStore(store), /answered 403/);
+  hooks.beforePut = () => undefined;
+  const elsewhere = createObjectStore({ endpoint, bucket: 'absent', ...STORE_CREDENTIALS });
+  await assert.rejects(() => tryStore(elsewhere), /answered 404/);
+});
+
+test('a withdrawn version is not offered, and its files stay', async (t) => {
+  const { objects, store, publish } = await objectServer(t);
+  const withdrawn = cliRelease('0.0.13');
+  await publish('0.0.12');
+  await publish('0.0.13', withdrawn);
+  const lines = [];
+  const withdraw = (tag) =>
+    withdrawRelease({ tag, products, store, log: (line) => lines.push(line) });
+  const before = objects.size;
+
+  await withdraw('v-cli-0.0.13');
+  const listed = parseIndex(objects.get(indexKey(cli)).body.toString('utf8'), cli);
+  assert.deepEqual(
+    listed.map(({ tag, prerelease }) => [tag, prerelease]),
+    [
+      ['v-cli-0.0.13', true],
+      ['v-cli-0.0.12', false],
+    ],
+  );
+  assert.equal(objects.size, before);
+  assert.match(lines.at(-1), /offered now: v-cli-0\.0\.12$/);
+  await assert.rejects(() => withdraw('v-cli-0.0.99'), /is not offered/);
+
+  await assert.rejects(() => publish('0.0.13', withdrawn), /was withdrawn/);
+  const after = parseIndex(objects.get(indexKey(cli)).body.toString('utf8'), cli);
+  assert.equal(after.find((release) => !release.prerelease).tag, 'v-cli-0.0.12');
+  await publish('0.0.14');
+  assert.ok(objects.has('v-cli-0.0.14/SHA256SUMS'));
 });
 
 test('the store stays inside its byte limit', () => {

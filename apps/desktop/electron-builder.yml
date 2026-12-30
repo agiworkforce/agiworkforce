@@ -5,7 +5,7 @@
 # (com.agiworkforce.desktop / "AGI") so both installers coexist on one machine.
 #
 # Release tags use `v-cloud-desktop-<semver>` (see
-# .github/workflows/release-desktop-cloud.yml). Never attach these assets to a
+# scripts/release/publish-desktop-mac-local.sh). Never attach these assets to a
 # `v-desktop-*` release: the Tauri updater feed and /api/download match by tag
 # prefix and first-asset heuristics, and mixing assets would cross the streams.
 appId: com.agiworkforce.desktop.cloud
@@ -103,9 +103,8 @@ mac:
     NSMicrophoneUsageDescription: >-
       AGI uses your microphone to accept voice commands and transcribe speech
       for hands-free automation. You can disable this in Privacy settings.
-  # Signing identity comes from CSC_LINK / CSC_KEY_PASSWORD; notarization from
-  # APPLE_API_KEY (path to .p8) + APPLE_API_KEY_ID + APPLE_API_ISSUER. See the
-  # secret remapping in .github/workflows/release-desktop-cloud.yml.
+  # Signing identity comes from CSC_NAME; notarization from APPLE_API_KEY (path to
+  # .p8) + APPLE_API_KEY_ID + APPLE_API_ISSUER (scripts/release/build-desktop-mac-local.sh).
   notarize: true
 
 dmg:

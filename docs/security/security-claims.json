@@ -5579,7 +5579,7 @@
       "section": "CLI release signing key custody",
       "kind": "rows",
       "rows": 3,
-      "implementation": [".github/workflows/release-cli.yml#AGI_CLI_RELEASE_SIGNING_KEY"],
+      "implementation": ["scripts/release/lib/mac-release.sh#load_cli_key"],
       "why": "blocked-by-human"
     },
     {
@@ -5594,7 +5594,7 @@
       "id": "leaked-cli-release-key-is-total",
       "section": "CLI release signing key custody",
       "kind": "prose",
-      "sentence": "A leaked private half lets anyone sign a manifest that every pinned install accepts, so a compromise unpins the key, deploys the website and replaces the secret before anything else.",
+      "sentence": "A leaked private half lets anyone sign a manifest that every pinned install accepts, so a compromise unpins the key, deploys the website and replaces the key in the keychain before anything else.",
       "implementation": ["apps/web/public/install.sh#verify_manifest"],
       "why": "accepted-risk"
     },

@@ -41,21 +41,29 @@ function sourceFiles(directory: string): string[] {
 }
 
 describe('/trust release signing names the pipeline that ships the desktop app', () => {
-  const workflow = repoText('.github/workflows/release-desktop-cloud.yml');
+  const build = repoText('scripts/release/build-desktop-mac-local.sh');
+  const publish = repoText('scripts/release/publish-desktop-mac-local.sh');
   const page = repoText(TRUST);
 
   it('signs the app, notarizes each disk image, and verifies both before anything is uploaded', () => {
-    const credentials = workflow.indexOf('Require Apple signing and notarization credentials');
-    const build = workflow.indexOf('electron-builder --mac --arm64 --x64');
-    const notarize = workflow.indexOf('node apps/desktop/electron/notarizeInstallers.mjs');
-    const verify = workflow.indexOf('scripts/release/verify-desktop-mac-release.sh');
-    const upload = workflow.indexOf('gh release upload');
+    const credentials = build.indexOf('\nrequire_release_identity\nload_notary_credentials\n');
+    const sign = build.indexOf('electron-builder --mac --arm64 --x64');
+    const notarize = build.indexOf('node apps/desktop/electron/notarizeInstallers.mjs');
+    const verify = build.indexOf('scripts/release/verify-desktop-mac-release.sh');
 
     expect(credentials).toBeGreaterThan(-1);
-    expect(build).toBeGreaterThan(credentials);
-    expect(notarize).toBeGreaterThan(build);
+    expect(sign).toBeGreaterThan(credentials);
+    expect(notarize).toBeGreaterThan(sign);
     expect(verify).toBeGreaterThan(notarize);
-    expect(upload).toBeGreaterThan(verify);
+    expect(build).not.toContain('publish-downloads.mjs');
+
+    const upload = publish.indexOf('publish-downloads.mjs --tag');
+    expect(
+      publish.indexOf('scripts/release/build-desktop-mac-local.sh "$version"'),
+    ).toBeGreaterThan(-1);
+    expect(upload).toBeGreaterThan(
+      publish.indexOf('scripts/release/build-desktop-mac-local.sh "$version"'),
+    );
 
     const builder = repoText('apps/desktop/electron-builder.yml');
     expect(builder).toMatch(/^dmg:\n {2}sign: false$/mu);

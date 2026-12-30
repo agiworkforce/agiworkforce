@@ -115,29 +115,31 @@ else
 fi
 
 echo ""
-echo "[6/7] GitHub repository and secrets"
+echo "[6/7] Downloads address and signing keys"
 DOWNLOADS_BASE=$(node scripts/release/downloads-base.mjs show)
 case "$DOWNLOADS_BASE" in
   https://github.com/*)
-    if [ "$(gh repo view "$REPO" --json visibility --jq .visibility 2>/dev/null)" = "PUBLIC" ]; then
-      pass "${REPO} is public, so install.sh and agi update can download release assets"
-    else
-      fail "${REPO} is not readable as public; release assets must download anonymously"
-    fi
+    fail "downloads still come from GitHub, where no release is published any more"
+    info "switch the address and deploy before tagging: docs/runbooks/private-repository.md, Part 1"
     ;;
   *)
     if curl -fsS "$DOWNLOADS_BASE/index/v-cli.json" >/dev/null 2>&1; then
       pass "${DOWNLOADS_BASE} offers the CLI, so install.sh and agi update can download it"
     else
-      fail "${DOWNLOADS_BASE} does not answer with a CLI index; run the Publish Downloads workflow"
+      fail "${DOWNLOADS_BASE} does not answer with a CLI index; scripts/release/mac-release.sh copy v-cli-0.0.1"
+    fi
+    if curl -fsSL "$INSTALLER_URL" 2>/dev/null | grep -qF "$DOWNLOADS_BASE"; then
+      pass "${INSTALLER_URL} downloads from ${DOWNLOADS_BASE}"
+    else
+      fail "${INSTALLER_URL} downloads from another address; deploy the web app first"
     fi
     ;;
 esac
-if gh secret list --repo "$REPO" --json name --jq '.[].name' 2>/dev/null | grep -qx AGI_CLI_RELEASE_SIGNING_KEY; then
-  pass "repository secret AGI_CLI_RELEASE_SIGNING_KEY is set"
+if release_mac=$(scripts/release/mac-release.sh check 2>&1); then
+  pass "this Mac has every key a release needs"
 else
-  warn "could not confirm the repository secret AGI_CLI_RELEASE_SIGNING_KEY (listing secrets needs admin rights)"
-  info "https://github.com/${REPO}/settings/secrets/actions"
+  fail "this Mac cannot sign a release yet: scripts/release/mac-release.sh check"
+  echo "$release_mac" | grep '^missing' | sed 's/^/      /'
 fi
 info "optional: secrets SENTRY_DSN_CLI, SENTRY_AUTH_TOKEN; variables SENTRY_ORG, SENTRY_PROJECT_CLI"
 
@@ -161,8 +163,9 @@ if [ "$FAILS" -eq 0 ]; then
   echo "  1. git tag ${TAG} ${HEAD_SHA}"
   echo "  2. git push origin ${TAG}"
   echo "  3. gh run watch \"\$(gh run list --workflow release-cli.yml --limit 1 --json databaseId --jq '.[0].databaseId')\""
-  echo "  4. Verify the install on macOS, Linux and Windows Git Bash (runbook step 7)"
-  echo "  5. Mark the CLI released in apps/web/lib/surface-status.ts and its test, then deploy the web app"
+  echo "  4. scripts/release/publish-cli-local.sh ${VERSION}, and approve cli-release when it waits"
+  echo "  5. Verify the install on macOS, Linux and Windows Git Bash (runbook step 7)"
+  echo "  6. Mark the CLI released in apps/web/lib/surface-status.ts and its test, then deploy the web app"
   exit 0
 else
   echo -e "${red}$FAILS check(s) failed.${nc} Fix before tagging."

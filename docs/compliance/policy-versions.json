@@ -1629,6 +1629,11 @@
           "date": "2026-12-25",
           "digest": "c6a368c9a4057952",
           "note": "Substantive correction, recorded 2026-12-29, of the row Database row-level isolation and of the change record's entry of 2026-12-25. The old count read only the text of each route file and called a route that reaches the database through a shared helper a route without one. lib/legal/route-isolation-counts.ts now follows imports, and lib/legal/route-isolation-counts.test.ts proves it on a small tree. The 2026-12-25 version has not been published by the last publications record, so this change carries its date and moves with it. Its public summary stands on the first entry for this date, revised the same day to name this change. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "baae6cac650b2cb2",
+          "note": "Not substantive, recorded 2026-12-30. The row Release signing names the script on the release Mac where it named a release workflow, because AGI Desktop is signed there and no longer on GitHub (D-2026-12-30-01); what is signed, notarized and verified before an upload is unchanged. The row carries its own review date, 2026-12-30. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
     },

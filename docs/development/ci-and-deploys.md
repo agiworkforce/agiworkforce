@@ -700,14 +700,16 @@ limits are in `tools/improvement-runner/README.md`. Neither of its two jobs is p
 
 ## CLI release pipeline
 
-`release-cli.yml` publishes the `agi` CLI on a `v-cli-<semver>` tag equal to the version in
-`apps/cli/Cargo.toml`: it validates, builds six archives, smokes three, signs `SHA256SUMS` twice
-and creates a GitHub release after two approvals in the `cli-release` environment. A manual run
-builds and smokes only. The procedure is `docs/runbooks/cli-release.md`.
+`release-cli.yml` builds the `agi` CLI on a `v-cli-<semver>` tag equal to the version in
+`apps/cli/Cargo.toml`: it validates, builds six archives and smokes three. It holds no key.
+`scripts/release/publish-cli-local.sh` on the owner's Mac signs and publishes them, and starts the workflow's
+`attest` job for the Sigstore signature, which waits for one approval in `cli-release`. A manual run
+without a manifest builds and smokes only. The procedure is `docs/runbooks/cli-release.md`.
 
 Release files reach people through one address, `apps/web/lib/releases/downloads.json`, still GitHub's.
-`publish-downloads.yml` also copies each published CLI and Desktop release to our own store once
-`AGI_DOWNLOADS_BUCKET` is set (`docs/runbooks/private-repository.md`). The Sigstore signature does not
+AGI Desktop
+and the CLI are put on our own store from the Mac (`docs/runbooks/private-repository.md`);
+`publish-downloads.yml` does it for the retained Tauri workflows, which are off. The Sigstore signature does not
 depend on visibility: `cosign` signs with the public Sigstore instance, and the certificate still names
 this repository, the workflow and the tag. GitHub's own artifact attestations need Enterprise in a
 private repository; no installer reads them.
