@@ -1,11 +1,15 @@
 # Native desktop migration
 
-Status: In progress
+Status: Paused
 Owner: Desktop surface maintainers + Rust platform
-Last updated: 2026-11-18
+Last updated: 2026-12-30
 Checked: 2026-12-12 against origin/main `241fadb64b`. Sampled, not re-read in full. A `native-gpui` job now exists in `.github/workflows/ci.yml`, but no release-grade native run, accessibility sign-off or release routing switch is recorded, so every gate under "Remaining migration gates" stays open. The "initial repo-wide operability run" sentence there is a dated observation, not a current result.
 
-The active goal is a complete GPUI desktop application with the web application's
+Paused on 2026-12-30 (D-2026-12-30-04 in `docs/decisions/2026-12-30-desktop-frameworks.md`): the host stays
+opt-in, gets security updates and no new features. The decision says when to look again; this queue is what
+would then be left to do.
+
+The goal was a complete GPUI desktop application with the web application's
 product workflows and additional permissioned local implementation, using Claude,
 ChatGPT and Perplexity as behavioral references. It is not complete when only a
 session browser or a compatible shell exists. The founder authorized the migration
@@ -2717,8 +2721,8 @@ updates above. The full maintenance scan remains open under
 - Verify the implemented native conversation/composer path end to end: real model
   admission and sends, IME, multi-turn persistence, stop, approval allow/deny/cancel,
   failures, reconnect races, draft conflict/close behavior, and existing-session
-  recovery. Cloud draft persistence is implemented above; Host Code message
-  drafts remain volatile. File recovery still needs complete-folder removal and
+  recovery. Cloud draft persistence is implemented above, and the host keeps Code
+  message drafts too (`apps/desktop/gpui/src/code_composer_drafts.rs`). File recovery still needs complete-folder removal and
   root-identifier lifecycle handling plus full native lifecycle qualification.
 - Complete lifecycle acceptance including Dock/system quit, window closing during
   work, background recovery, and disconnected-runtime shutdown. The native close

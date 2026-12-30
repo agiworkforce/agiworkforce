@@ -2,16 +2,17 @@
 
 Status: Current
 Owner: Founder + desktop lead
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 The public AGI Desktop product is the Electron application under
 `apps/desktop/electron`. The Rust/Tauri implementation in
 `apps/desktop/src-tauri` is retained for internal value and compatibility; it
-does not define a second public Desktop product. A second public app built from it, showing the same
-hosted web app, is planned and not built (`docs/decisions/wire-or-cut.md`, "Tauri as a second public
-desktop app").
+does not define a second public Desktop product. A second public app built from it is planned and not built:
+the hosted web app for Cloud, and its own Local and own-key chats
+(`docs/decisions/2026-12-30-desktop-frameworks.md`, stages in `docs/specs/tauri-second-app/README.md`).
 
-The founder authorized starting a GPUI migration on 2026-11-08. The opt-in
+The founder authorized starting a GPUI migration on 2026-11-08; since 2026-12-30 it gets security updates
+and no new features (D-2026-12-30-04). The opt-in
 development host at `apps/desktop/gpui` uses the existing CLI developer-session
 protocol through separate account-only and consented workspace connections. Its
 Code path supports folder sessions, model discovery, composer submission,
@@ -50,7 +51,7 @@ text. Corrupt or unsupported recovery data is retained and reported, never
 silently replaced with an empty store. This implementation advertises recovery
 on Unix hosts. Windows private storage, recovery after complete folder removal,
 directory-identifier lifetime/reuse, and full native interaction/accessibility
-qualification remain open. Code message drafts still lack durable host persistence.
+qualification remain open. Code message drafts are kept by the host too (`code_drafts` in the protocol).
 
 The opt-in Code settings panel edits additional instruction files through the
 CLI owner, with explicit profile/folder scope and a per-file revision. Native
