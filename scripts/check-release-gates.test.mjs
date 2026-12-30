@@ -111,6 +111,36 @@ test('a device matrix that cannot build or show the first run is caught', () => 
   assert.ok(failures.some((message) => message.includes('the first run offers no AGI Cloud')));
 });
 
+test('reading the app configuration before its packages exist is caught', () => {
+  const broken = structuredClone(mobile);
+  const { steps } = broken.jobs.validate;
+  const install = steps.findIndex((step) => String(step.run ?? '').includes('pnpm install'));
+  steps.push(...steps.splice(install, 1));
+  assert.deepEqual(checkMobileReleaseGates(broken), [
+    'validate must install dependencies before it reads app.config.js',
+  ]);
+});
+
+test('a store upload without the approval is caught', () => {
+  for (const jobId of ['release-ios', 'release-android']) {
+    const broken = structuredClone(mobile);
+    delete broken.jobs[jobId].environment;
+    assert.deepEqual(checkMobileReleaseGates(broken), [
+      `${jobId} must wait for the approval of the mobile-store-release environment`,
+    ]);
+  }
+});
+
+test('building beside the Google Play credential is caught', () => {
+  const broken = structuredClone(mobile);
+  const { steps } = broken.jobs['release-android'];
+  const written = steps.findIndex((step) => step.name === 'Write the Google Play credential');
+  steps.unshift(...steps.splice(written, 1));
+  assert.deepEqual(checkMobileReleaseGates(broken), [
+    'release-android must not build beside the Google Play credential',
+  ]);
+});
+
 test('uploading an Android bundle nobody opened is caught', () => {
   assert.deepEqual(checkAndroidLaunchGate(androidLaunch, apiLevels), []);
 

@@ -285,7 +285,6 @@ function ScheduleTriggers({
       return;
     }
     setSaving(true);
-    setCreated(null);
     try {
       const result = await createScheduleTrigger({
         taskId: scheduleId,
