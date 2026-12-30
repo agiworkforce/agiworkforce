@@ -24,13 +24,15 @@ archives=(
 )
 folder="dist/cli-release/${version}"
 
+[ -z "${AGI_CLI_REHEARSAL_IDENTITY:-}" ] ||
+  release_fail "AGI_CLI_REHEARSAL_IDENTITY is set, so the Mac programs would not be signed for release"
 require_clean_tree
 require_released_commit "$tag"
 require_own_downloads_address
 require_release_identity
 load_notary_credentials
-require_store_keys
-saved_release_value "$RELEASE_CLI_KEY_FIELD" | node scripts/release/sign-release-manifest.mjs --check
+load_store_keys
+load_cli_key
 commit="$(git rev-parse HEAD)"
 
 work="$(mktemp -d)"
@@ -58,8 +60,7 @@ if [ "$(cat "${folder}/commit" 2>/dev/null)" != "$commit" ]; then
   node scripts/release/scan-release-artifact.mjs "${work}/try/agi"
 
   (cd "${work}/signed" && shasum -a 256 "${archives[@]}" >SHA256SUMS)
-  saved_release_value "$RELEASE_CLI_KEY_FIELD" |
-    node scripts/release/sign-release-manifest.mjs "${work}/signed/SHA256SUMS"
+  with_cli_key node scripts/release/sign-release-manifest.mjs "${work}/signed/SHA256SUMS"
   rm -rf "$folder"
   mkdir -p "$folder"
   mv "${work}/signed"/* "$folder/"

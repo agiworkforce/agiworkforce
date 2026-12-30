@@ -26,6 +26,7 @@ import {
   readGitHubRelease,
   readLocalRelease,
   verifyPublic,
+  tryStore,
   withdrawRelease,
 } from './publish-downloads.mjs';
 import { STORE_BUCKET, STORE_CREDENTIALS, startObjectServer } from './fixtures/object-server.mjs';
@@ -64,7 +65,7 @@ async function objectServer(t) {
     });
   const offered = () =>
     parseIndex(objects.get(indexKey(cli)).body.toString('utf8'), cli).map((entry) => entry.tag);
-  return { objects, writes, hooks, store, publish, offered };
+  return { objects, writes, hooks, store, publish, offered, endpoint };
 }
 
 test('requests carry the signature AWS documents for its own example', () => {
@@ -166,10 +167,22 @@ test('old versions leave after the index, and 0.0.1 always stays', async (t) => 
   assert.equal(server.writes[firstDelete - 1], `PUT ${indexKey(cli)}`);
 });
 
+test('a store is tried by writing, so a key that may only read is found out', async (t) => {
+  const { objects, hooks, store, endpoint } = await objectServer(t);
+  await tryStore(store);
+  assert.equal(objects.size, 0);
+  hooks.beforePut = () => 403;
+  await assert.rejects(() => tryStore(store), /answered 403/);
+  hooks.beforePut = () => undefined;
+  const elsewhere = createObjectStore({ endpoint, bucket: 'absent', ...STORE_CREDENTIALS });
+  await assert.rejects(() => tryStore(elsewhere), /answered 404/);
+});
+
 test('a withdrawn version is not offered, and its files stay', async (t) => {
   const { objects, store, publish } = await objectServer(t);
+  const withdrawn = cliRelease('0.0.13');
   await publish('0.0.12');
-  await publish('0.0.13');
+  await publish('0.0.13', withdrawn);
   const lines = [];
   const withdraw = (tag) =>
     withdrawRelease({ tag, products, store, log: (line) => lines.push(line) });
@@ -187,6 +200,12 @@ test('a withdrawn version is not offered, and its files stay', async (t) => {
   assert.equal(objects.size, before);
   assert.match(lines.at(-1), /offered now: v-cli-0\.0\.12$/);
   await assert.rejects(() => withdraw('v-cli-0.0.99'), /is not offered/);
+
+  await assert.rejects(() => publish('0.0.13', withdrawn), /was withdrawn/);
+  const after = parseIndex(objects.get(indexKey(cli)).body.toString('utf8'), cli);
+  assert.equal(after.find((release) => !release.prerelease).tag, 'v-cli-0.0.12');
+  await publish('0.0.14');
+  assert.ok(objects.has('v-cli-0.0.14/SHA256SUMS'));
 });
 
 test('the store stays inside its byte limit', () => {

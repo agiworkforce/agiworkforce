@@ -124,6 +124,9 @@ function releaseErrors(release, product) {
   }
   if (!VERSION.test(release.tag.slice(product.tagPrefix.length))) errors.push('its version is bad');
   if (typeof release.prerelease !== 'boolean') errors.push('it does not say if it is a prerelease');
+  if (release.withdrawn !== undefined && !(release.withdrawn === true && release.prerelease)) {
+    errors.push('it is withdrawn and still offered');
+  }
   if (Number.isNaN(Date.parse(release.publishedAt))) errors.push('its date is bad');
   if (!Array.isArray(release.assets) || !release.assets.length) errors.push('it lists no files');
   for (const asset of release.assets ?? []) {

@@ -9,8 +9,8 @@ RELEASE_REPOSITORY="agiworkforce/agiworkforce"
 RELEASE_TEAM_ID="D2PR62RLT4"
 RELEASE_IDENTITY="Developer ID Application: AGI AUTOMATION LLC (${RELEASE_TEAM_ID})"
 RELEASE_KEYCHAIN_ITEM="AGI downloads store"
-RELEASE_STORE_FIELDS=(endpoint bucket access-key-id secret-access-key)
-RELEASE_CLI_KEY_FIELD="cli-signing-key"
+RELEASE_STORE_ENTRY="store"
+RELEASE_CLI_KEY_ENTRY="cli-signing-key"
 
 release_fail() {
   echo "ERROR: $1" >&2
@@ -19,18 +19,27 @@ release_fail() {
 
 release_env_file() { printf '%s' "${AGI_RELEASE_ENV_FILE:-$HOME/.agi-release/notary.env}"; }
 
-saved_release_value() {
+has_release_value() {
+  security find-generic-password -s "$RELEASE_KEYCHAIN_ITEM" -a "$1" >/dev/null 2>&1
+}
+
+# Each reading brings up a question from macOS, so a script reads an entry once and keeps it.
+open_release_value() {
+  echo "macOS asks for \"${RELEASE_KEYCHAIN_ITEM}\" ($1). Choose Allow: with Always Allow, every program could read it." >&2
   security find-generic-password -s "$RELEASE_KEYCHAIN_ITEM" -a "$1" -w 2>/dev/null
 }
 
 save_release_value() {
-  if ! printf '%s' "$2" | LC_ALL=C grep -Eq '^[A-Za-z0-9:/._+=-]+$'; then
+  if ! printf '%s' "$2" | LC_ALL=C grep -Eq '^[A-Za-z0-9:/._+= -]+$'; then
     release_fail "that is not a value the keychain entry \"$1\" can hold; nothing was saved for it"
   fi
-  # Typed into the program, so the value is on no command line.
-  printf 'add-generic-password -U -s "%s" -a "%s" -w "%s"\n' "$RELEASE_KEYCHAIN_ITEM" "$1" "$2" |
-    security -i >/dev/null
-  [ "$(saved_release_value "$1")" = "$2" ] || release_fail "the keychain did not keep \"$1\""
+  # An entry that is only changed keeps the programs it trusted before.
+  security delete-generic-password -s "$RELEASE_KEYCHAIN_ITEM" -a "$1" >/dev/null 2>&1 || true
+  # The empty -T trusts no program, not even the one that saves it. Typed into the program, so the
+  # value is on no command line.
+  printf 'add-generic-password -s "%s" -a "%s" -T "" -w "%s"\n' "$RELEASE_KEYCHAIN_ITEM" "$1" "$2" |
+    security -i >/dev/null && has_release_value "$1" ||
+    release_fail "the keychain did not keep \"$1\""
 }
 
 has_release_identity() {
@@ -67,21 +76,39 @@ load_notary_credentials() {
   [ -f "$APPLE_API_KEY" ] || release_fail "APPLE_API_KEY must be the path to the App Store Connect .p8 key"
 }
 
-require_store_keys() {
-  local name
-  for name in "${RELEASE_STORE_FIELDS[@]}"; do
-    [ -n "$(saved_release_value "$name")" ] ||
-      release_fail "the keychain has no ${name} for the downloads store; run scripts/release/mac-release.sh store"
-  done
-}
-
 with_store_keys() {
-  AGI_DOWNLOADS_ENDPOINT="$(saved_release_value endpoint)" \
-    AGI_DOWNLOADS_BUCKET="$(saved_release_value bucket)" \
-    AGI_DOWNLOADS_ACCESS_KEY_ID="$(saved_release_value access-key-id)" \
-    AGI_DOWNLOADS_SECRET_ACCESS_KEY="$(saved_release_value secret-access-key)" \
+  AGI_DOWNLOADS_ENDPOINT="$release_endpoint" \
+    AGI_DOWNLOADS_BUCKET="$release_bucket" \
+    AGI_DOWNLOADS_ACCESS_KEY_ID="$release_access_key_id" \
+    AGI_DOWNLOADS_SECRET_ACCESS_KEY="$release_secret_access_key" \
     "$@"
 }
+
+try_store() { with_store_keys node scripts/release/publish-downloads.mjs --try-store; }
+
+load_store_keys() {
+  has_release_value "$RELEASE_STORE_ENTRY" ||
+    release_fail "the keychain has no key of the downloads store; run scripts/release/mac-release.sh store"
+  IFS=' ' read -r release_endpoint release_bucket release_access_key_id release_secret_access_key \
+    < <(open_release_value "$RELEASE_STORE_ENTRY") || true
+  [ -n "${release_secret_access_key:-}" ] || release_fail "the key of the downloads store was not handed over"
+  try_store || release_fail "the downloads store refuses the saved key; run scripts/release/mac-release.sh store"
+}
+
+save_store_keys() {
+  save_release_value "$RELEASE_STORE_ENTRY" \
+    "${release_endpoint} ${release_bucket} ${release_access_key_id} ${release_secret_access_key}"
+}
+
+load_cli_key() {
+  has_release_value "$RELEASE_CLI_KEY_ENTRY" ||
+    release_fail "the keychain has no key that signs the CLI; run scripts/release/mac-release.sh cli-key <private key file>"
+  release_cli_key="$(open_release_value "$RELEASE_CLI_KEY_ENTRY")" ||
+    release_fail "the key that signs the CLI was not handed over"
+  with_cli_key node scripts/release/sign-release-manifest.mjs --check
+}
+
+with_cli_key() { printf '%s' "$release_cli_key" | "$@"; }
 
 # The tag must name the checked-out commit, and that commit must be on origin/main.
 require_released_commit() {

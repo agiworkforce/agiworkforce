@@ -119,17 +119,19 @@ echo "[6/7] Downloads address and signing keys"
 DOWNLOADS_BASE=$(node scripts/release/downloads-base.mjs show)
 case "$DOWNLOADS_BASE" in
   https://github.com/*)
-    if [ "$(gh repo view "$REPO" --json visibility --jq .visibility 2>/dev/null)" = "PUBLIC" ]; then
-      pass "${REPO} is public, so install.sh and agi update can download release assets"
-    else
-      fail "${REPO} is not readable as public; release assets must download anonymously"
-    fi
+    fail "downloads still come from GitHub, where no release is published any more"
+    info "switch the address and deploy before tagging: docs/runbooks/private-repository.md, Part 2"
     ;;
   *)
     if curl -fsS "$DOWNLOADS_BASE/index/v-cli.json" >/dev/null 2>&1; then
       pass "${DOWNLOADS_BASE} offers the CLI, so install.sh and agi update can download it"
     else
       fail "${DOWNLOADS_BASE} does not answer with a CLI index; scripts/release/mac-release.sh copy v-cli-0.0.1"
+    fi
+    if curl -fsSL "$INSTALLER_URL" 2>/dev/null | grep -qF "$DOWNLOADS_BASE"; then
+      pass "${INSTALLER_URL} downloads from ${DOWNLOADS_BASE}"
+    else
+      fail "${INSTALLER_URL} downloads from another address; deploy the web app first"
     fi
     ;;
 esac

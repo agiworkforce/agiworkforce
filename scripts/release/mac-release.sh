@@ -25,8 +25,6 @@ usage() {
   exit 2
 }
 
-store_answers() { with_store_keys node scripts/release/publish-downloads.mjs --try-store; }
-
 check() {
   local missing=0 problem name
   ready() { echo "ready    $1"; }
@@ -51,19 +49,13 @@ check() {
       "${problem}: scripts/release/mac-release.sh notary <AuthKey file> <key id> <issuer id>"
   fi
 
-  problem=""
-  for name in "${RELEASE_STORE_FIELDS[@]}"; do
-    [ -n "$(saved_release_value "$name")" ] || problem="${problem} ${name}"
-  done
-  if [ -n "$problem" ]; then
-    lacks "key of the downloads store on Cloudflare" "scripts/release/mac-release.sh store"
-  elif store_answers >/dev/null 2>&1; then
-    ready "downloads store on Cloudflare"
+  if has_release_value "$RELEASE_STORE_ENTRY"; then
+    ready "key of the downloads store on Cloudflare"
   else
-    lacks "downloads store on Cloudflare" "the saved key is refused; scripts/release/mac-release.sh store"
+    lacks "key of the downloads store on Cloudflare" "scripts/release/mac-release.sh store"
   fi
 
-  if [ -n "$(saved_release_value "$RELEASE_CLI_KEY_FIELD")" ]; then
+  if has_release_value "$RELEASE_CLI_KEY_ENTRY"; then
     ready "key that signs the CLI's list of checksums"
   else
     lacks "key that signs the CLI's list of checksums" \
@@ -103,28 +95,26 @@ save_notary() {
   echo "Apple accepts the key. It is in ${folder}, readable by you only; the file you gave is unchanged."
 }
 
+ask() {
+  printf '%s: ' "$2" >/dev/tty
+  IFS= read -rs "$1" </dev/tty
+  printf '\n' >/dev/tty
+}
+
 save_store() {
-  local field question value
-  for field in "${RELEASE_STORE_FIELDS[@]}"; do
-    case "$field" in
-    endpoint) question="The store's address, https://....r2.cloudflarestorage.com" ;;
-    bucket) question="The name of the downloads bucket" ;;
-    access-key-id) question="Access Key ID" ;;
-    *) question="Secret Access Key" ;;
-    esac
-    printf '%s: ' "$question" >/dev/tty
-    IFS= read -rs value </dev/tty
-    printf '\n' >/dev/tty
-    save_release_value "$field" "$value"
-  done
-  store_answers || release_fail "the values are saved, but the store refuses them; run this again"
-  echo "The store accepts the key. It is in the keychain as \"${RELEASE_KEYCHAIN_ITEM}\"."
+  ask release_endpoint "The store's address, https://....r2.cloudflarestorage.com"
+  ask release_bucket "The name of the downloads bucket"
+  ask release_access_key_id "Access Key ID"
+  ask release_secret_access_key "Secret Access Key"
+  try_store || release_fail "the store refuses these values; nothing was saved"
+  save_store_keys
+  echo "The store lets this key write and delete. It is in the keychain as \"${RELEASE_KEYCHAIN_ITEM}\"."
 }
 
 save_cli_key() {
   [ -f "$1" ] || release_fail "$1 does not exist"
   node scripts/release/sign-release-manifest.mjs --check <"$1"
-  save_release_value "$RELEASE_CLI_KEY_FIELD" "$(base64 <"$1" | tr -d '\n')"
+  save_release_value "$RELEASE_CLI_KEY_ENTRY" "$(base64 <"$1" | tr -d '\n')"
   echo "The key is in the keychain. Keep the copy in your password manager, and delete the file you gave."
 }
 
@@ -134,12 +124,12 @@ notary:4) save_notary "$2" "$3" "$4" ;;
 store:1) save_store ;;
 cli-key:2) save_cli_key "$2" ;;
 copy:2)
-  require_store_keys
+  load_store_keys
   GITHUB_REPOSITORY="$RELEASE_REPOSITORY" with_store_keys \
     node scripts/release/publish-downloads.mjs --tag "$2"
   ;;
 withdraw:2)
-  require_store_keys
+  load_store_keys
   with_store_keys node scripts/release/publish-downloads.mjs --withdraw "$2"
   ;;
 *) usage ;;

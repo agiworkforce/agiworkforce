@@ -148,9 +148,12 @@ export async function publishRelease({ tag, release, products, installerSource, 
   renderIndex([entry], product);
   planRetention([], entry, product);
   await uploadFiles(store, tag, release.files, log);
-  const { kept, dropped } = await changeIndex(store, product, (listed) =>
-    planRetention(listed, entry, product),
-  );
+  const { kept, dropped } = await changeIndex(store, product, (listed) => {
+    if (listed.some((item) => item.tag === tag && item.withdrawn)) {
+      throw new Error(`${tag} was withdrawn, so it is not offered again; release a new version`);
+    }
+    return planRetention(listed, entry, product);
+  });
   log(`offered: ${kept.map((item) => item.tag).join(', ')}`);
   for (const old of dropped) {
     for (const asset of old.assets) await store.delete(`${old.tag}/${asset.name}`);
@@ -159,8 +162,8 @@ export async function publishRelease({ tag, release, products, installerSource, 
 }
 
 /**
- * Lists a version as a prerelease, which no update and no plain install picks. Its files stay, so
- * whoever asks for exactly that version still gets it.
+ * Lists a version as a prerelease, which no update and no plain install picks, for good. Its files
+ * stay, so whoever asks for exactly that version still gets it.
  */
 export async function withdrawRelease({ tag, products, store, log }) {
   const product = productForTag(tag, products);
@@ -168,12 +171,21 @@ export async function withdrawRelease({ tag, products, store, log }) {
     if (!listed.some((release) => release.tag === tag)) throw new Error(`${tag} is not offered`);
     return {
       kept: listed.map((release) =>
-        release.tag === tag ? { ...release, prerelease: true } : release,
+        release.tag === tag ? { ...release, prerelease: true, withdrawn: true } : release,
       ),
     };
   });
   const newest = kept.find((release) => !release.prerelease);
   log(`withdrawn: ${tag}; offered now: ${newest?.tag ?? 'nothing'}`);
+}
+
+/** Writes and removes one file, because a key that may only read answers every other question. */
+export async function tryStore(store) {
+  await store.put('try-store', Buffer.from('ok'), {
+    contentType: 'text/plain; charset=utf-8',
+    cacheControl: 'no-store',
+  });
+  await store.delete('try-store');
 }
 
 /** Downloads a release the way a stranger would, and checks it the way the installer does. */
@@ -213,7 +225,7 @@ async function main() {
     });
   const products = loadProducts();
   if (args.includes('--try-store')) {
-    for (const product of products) await openStore().get(indexKey(product));
+    await tryStore(openStore());
     return;
   }
   const withdrawn = option('--withdraw');

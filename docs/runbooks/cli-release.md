@@ -49,11 +49,14 @@ release after the first.
   source validation job is red, so a failing test does not hide whether they
   compile; a tag builds only source that passed validation.
 - No key of a release is on GitHub. `scripts/release/mac-release.sh check` says whether this Mac has
-  the certificate, Apple's checking key, the store's key and the CLI's signing key.
+  the certificate, Apple's checking key, the store's key and the CLI's signing key. The last two are
+  keychain entries that trust no program: each release makes macOS ask the owner for them once. Choose
+  **Allow**. **Always Allow** would let every program of the account read them.
 - The `attest` job of `release-cli.yml` is the only one with a signing identity. The Mac starts it at
-  the release tag with the signed manifest; it refuses a manifest the pinned key did not sign, and waits
-  for the owner's approval in the `cli-release` environment. Sentry registration runs after it in a job
-  of its own with a read-only token.
+  the release tag with the signed manifest; it refuses a manifest the pinned key did not sign or one that
+  does not name the Linux and Windows archives this tag's run built, and waits for the owner's approval in
+  the `cli-release` environment. Sentry registration runs after it in a job of its own with a read-only
+  token, and its failure does not fail the run.
 - The settings this relies on, read 2026-11-11 from GitHub's documentation:
   environments, required reviewers, administrator bypass and deployment tag
   policies
@@ -249,7 +252,10 @@ decision. **Lead** steps can be run from this repository.
    Expect only `served installer matches`. Any diff output means the site
    still serves another installer; do not tag until it matches.
 
-8. **Owner. Tag the release** on the commit from step 6 or later. First run
+8. **Owner. Tag the release** on the commit from step 6 or later. The downloads address must be ours and
+   the website deployed with it before the tag (`docs/runbooks/private-repository.md`, Part 1): the
+   publishing script accepts only the tagged commit and refuses one whose downloads come from GitHub, so
+   switching later means a new version. Then run
    `bash scripts/launch-readiness-check.sh` on that commit. It must end with
    "ALL AUTOMATED CHECKS PASS"; its last step runs `node scripts/check-audit-progress.mjs`, which
    fails while release-blocking defects are open. The version
@@ -286,19 +292,22 @@ decision. **Lead** steps can be run from this repository.
 
    Expect the new version, and `agi update` reporting nothing newer. Then check
    both signatures on files downloaded for the check, from the root of the
-   checkout:
+   checkout, with the version you released:
 
    ```bash
+   tag=v-cli-0.0.11
    verify_dir=$(mktemp -d)
-   # A release signs under the repository path it was built from: releases cut
-   # before the move to the organization (2026-12-03, including v-cli-0.0.1) carry
-   # siddharthanagula3/agiworkforce, later ones agiworkforce/agiworkforce.
-   signing_repo=siddharthanagula3/agiworkforce
-   gh release download v-cli-0.0.1 --repo agiworkforce/agiworkforce --pattern 'SHA256SUMS*' --dir "$verify_dir"
+   # 0.0.1 was signed before the repository moved to the organization, as
+   # siddharthanagula3/agiworkforce; every later release as agiworkforce/agiworkforce.
+   signing_repo=agiworkforce/agiworkforce
+   downloads="$(node scripts/release/downloads-base.mjs show)/${tag}"
+   for name in SHA256SUMS SHA256SUMS.sig SHA256SUMS.sigstore.json; do
+     curl -fsSL "${downloads}/${name}" -o "${verify_dir}/${name}"
+   done
    node scripts/release/release-signing-key.mjs export "$verify_dir/keys"
    openssl dgst -sha256 -verify "$verify_dir/keys/1.pem" -signature "$verify_dir/SHA256SUMS.sig" "$verify_dir/SHA256SUMS"
    cosign verify-blob --bundle "$verify_dir/SHA256SUMS.sigstore.json" \
-     --certificate-identity "https://github.com/${signing_repo}/.github/workflows/release-cli.yml@refs/tags/v-cli-0.0.1" \
+     --certificate-identity "https://github.com/${signing_repo}/.github/workflows/release-cli.yml@refs/tags/${tag}" \
      --certificate-oidc-issuer https://token.actions.githubusercontent.com "$verify_dir/SHA256SUMS"
    ```
 
@@ -336,7 +345,8 @@ default ignore.
 The release feed (`/api/releases/cli/latest`) serves the newest stable
 `v-cli-*` release whose manifest and archives are public. To withdraw one,
 run `scripts/release/mac-release.sh withdraw v-cli-<version>`; its files stay, and the feed then
-serves the previous release once its five-minute caches expire, within about ten minutes. `agi update` never downgrades, so a user who
+serves the previous release once its five-minute caches expire, within about ten minutes. A withdrawn
+version is never offered again, also when its release is run once more. `agi update` never downgrades, so a user who
 already installed the bad build reinstalls with
 `install.sh --version <previous>`. Publish a fixed version instead whenever
 possible.

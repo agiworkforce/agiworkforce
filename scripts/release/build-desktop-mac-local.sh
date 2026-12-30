@@ -8,7 +8,8 @@
 #
 # Notarization credentials come from AGI_RELEASE_ENV_FILE (default
 # ~/.agi-release/notary.env), which sets APPLE_API_KEY (path to the .p8),
-# APPLE_API_KEY_ID and APPLE_API_ISSUER. Keep that file outside the repository.
+# APPLE_API_KEY_ID and APPLE_API_ISSUER. Keep that file outside the repository. It may also set
+# AGI_CLI_SENTRY_DSN, the address the CLI inside the app sends crash reports to.
 #
 # AGI_CODE_ARCHIVE_DIR, when set, names a folder with the signed AGI Code
 # archives for arm64 and x64, and the apps then carry the AGI Code window.
@@ -47,6 +48,9 @@ fi
 . scripts/release/lib/mac-release.sh
 require_release_identity
 load_notary_credentials
+if [ -z "${AGI_CLI_SENTRY_DSN:-}" ]; then
+  echo "WARNING: AGI_CLI_SENTRY_DSN is not set, so the CLI inside this app sends no crash reports" >&2
+fi
 
 release_dir="apps/desktop/release"
 rm -rf "$release_dir"

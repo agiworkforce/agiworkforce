@@ -22,10 +22,13 @@ require_released_commit "$tag"
 require_own_downloads_address
 require_release_identity
 load_notary_credentials
-require_store_keys
+load_store_keys
 build="${version} $(git rev-parse HEAD)"
 
 if [ "$(cat "${folder}/build" 2>/dev/null)" = "$build" ]; then
+  # The verification below writes this list anew, so the files are compared with it first.
+  (cd "$folder" && shasum -a 256 -c SHA256SUMS) ||
+    release_fail "a file of the finished build has changed since; delete ${folder}/build and run this again"
   scripts/release/verify-desktop-mac-release.sh "$folder" "$version"
 else
   pnpm install --frozen-lockfile

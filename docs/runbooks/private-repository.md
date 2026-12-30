@@ -51,8 +51,9 @@ private repository answers 404 to everyone else, so they move to Cloudflare firs
    - Buckets: **Apply to specific buckets only**, `agi-downloads`.
    - Create it and keep the page open: the secret is shown once.
 4. In a terminal on the release Mac, in the repository, run `scripts/release/mac-release.sh store` and
-   answer its four questions from that page. It keeps them in this Mac's keychain and tries them. They
-   are never stored on GitHub.
+   answer its four questions from that page. It writes and removes one small file with them, then keeps
+   them in this Mac's keychain, where macOS asks you before a program may read them: choose **Allow**,
+   never **Always Allow**. They are never stored on GitHub.
 
 ### Copy what is already published (engineering, two minutes)
 
@@ -107,7 +108,7 @@ versions are deleted after the list no longer offers them, and a version that wo
 is refused.
 
 A released file is never replaced: the upload refuses a name that exists with other content. To
-stop offering a version: `scripts/release/mac-release.sh withdraw <tag>`; its files stay.
+stop offering a version for good: `scripts/release/mac-release.sh withdraw <tag>`; its files stay.
 
 **Another store:** any store with the S3 interface works. Run `scripts/release/mac-release.sh store` with
 its values, copy each kept tag, then switch the address.

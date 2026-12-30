@@ -5579,7 +5579,7 @@
       "section": "CLI release signing key custody",
       "kind": "rows",
       "rows": 3,
-      "implementation": ["scripts/release/publish-cli-local.sh#RELEASE_CLI_KEY_FIELD"],
+      "implementation": ["scripts/release/lib/mac-release.sh#load_cli_key"],
       "why": "blocked-by-human"
     },
     {

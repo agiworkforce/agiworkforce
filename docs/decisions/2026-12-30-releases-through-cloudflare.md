@@ -25,6 +25,11 @@ not through github, same for cli".
 - `install.sh` keeps both signatures. Sigstore's is made by the `attest` job of `release-cli.yml`, which refuses
   a list that the pinned release key did not sign.
 
+- The keys a script reads are keychain entries that trust no program, so macOS asks the owner at each release.
+  Otherwise any program of the account, an installed package or an agent, could take the key that every installed
+  CLI trusts without anyone noticing.
+- A withdrawn version stays withdrawn. Running its release again would otherwise offer the bad build once more.
+
 ## What this changes
 
 - `release-desktop-cloud.yml` is removed. It published in the run that built, and would have raced the Mac.

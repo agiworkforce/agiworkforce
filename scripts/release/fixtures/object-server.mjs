@@ -41,6 +41,7 @@ export async function startObjectServer(t) {
         response.end(content);
       };
       if (request.headers.authorization !== expected.authorization) return answer(403);
+      if (!url.pathname.startsWith(`/${STORE_BUCKET}/`)) return answer(404);
       const key = decodeURIComponent(url.pathname).replace(`/${STORE_BUCKET}/`, '');
       const existing = objects.get(key);
       if (request.method === 'GET') {

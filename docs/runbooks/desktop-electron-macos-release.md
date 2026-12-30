@@ -36,7 +36,10 @@ One-time setup. `scripts/release/mac-release.sh check` says what is missing and 
 2. Apple's checking key: `scripts/release/mac-release.sh notary <AuthKey file> <key id> <issuer id>`
    with an App Store Connect API key. It tries the key with Apple before it keeps it.
 3. The downloads store's key: `scripts/release/mac-release.sh store`
-   (`docs/runbooks/private-repository.md`, Part 1).
+   (`docs/runbooks/private-repository.md`, Part 1). The keychain entry trusts no program, so macOS asks
+   you for it at each release: choose **Allow**, never **Always Allow**.
+4. Optional, for crash reports of the CLI inside the app: a line `AGI_CLI_SENTRY_DSN=<address>` in
+   `~/.agi-release/notary.env`. Without it the build warns, and that CLI sends none.
 
 To put AGI Code into the apps, build and sign its archives for arm64 and x64 first and name their folder in
 `AGI_CODE_ARCHIVE_DIR` (`docs/architecture/desktop.md`, "In a build of the app"). Without it the apps carry none.
@@ -59,12 +62,13 @@ scripts/release/publish-desktop-mac-local.sh 1.0.0
 
 It refuses a commit that is not on `origin/main` or not tagged and a Mac that lacks a key, runs the
 desktop checks and the build above, compares every file with `SHA256SUMS`, uploads, reads each file
-back, and offers the version last. If it stops during the upload, run it again: it verifies the same
-build and sends the rest. Installed copies look for a newer version every day and install it after a
+back, and offers the version last. If it stops during the upload, run it again: it compares the files of
+the same build with `SHA256SUMS`, verifies them and sends the rest. Installed copies look for a newer version every day and install it after a
 restart; the person's Mac checks Apple's signature, the notarization and the updater's own check.
 
 To stop offering a version: `scripts/release/mac-release.sh withdraw v-cloud-desktop-1.0.0`. Its files
-stay, and copies that already have it are not changed; publish a higher version for those.
+stay, and copies that already have it are not changed; publish a higher version for those. A withdrawn
+version is never offered again.
 
 ## After a release
 

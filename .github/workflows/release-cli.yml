@@ -403,6 +403,7 @@ jobs:
     environment: cli-release
     permissions:
       contents: read
+      actions: read
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -440,6 +441,31 @@ jobs:
             exit 1
           fi
 
+      # The signature alone would let an older signed list be recorded at this tag. The Mac archives
+      # are not compared: signing changed them after this workflow built them.
+      - name: Require the archives this tag's run built
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release-cli.yml --event push \
+            --branch "$GITHUB_REF_NAME" --commit "$GITHUB_SHA" --status success --limit 1 \
+            --json databaseId --jq '.[0].databaseId // empty')
+          if [ -z "$run" ]; then
+            echo "ERROR: ${GITHUB_REF_NAME} has no finished build" >&2
+            exit 1
+          fi
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'archive-linux-*' --pattern 'archive-win32-*' --dir built
+          for archive in agiworkforce-linux-{arm64,x64}.tar.gz agiworkforce-windows-{arm64,x64}.zip; do
+            built=(built/archive-*/"$archive")
+            sum=$(shasum -a 256 "${built[0]}" | cut -d ' ' -f 1)
+            if ! grep -qxF "${sum}  ${archive}" SHA256SUMS; then
+              echo "ERROR: the signed list does not name the ${archive} that ${GITHUB_REF_NAME} built" >&2
+              exit 1
+            fi
+          done
+
       - name: Attest and verify
         run: |
           set -euo pipefail
@@ -458,10 +484,12 @@ jobs:
           if-no-files-found: error
 
   # npm resolves this install fresh from the registry, so it runs in a job of
-  # its own, once the release is signed, holding only a read token.
+  # its own, once the release is signed, holding only a read token. The release
+  # is complete without it, so its failure does not fail the run.
   sentry-release:
     name: Register the CLI release in Sentry
     needs: attest
+    continue-on-error: true
     runs-on: *linux
     timeout-minutes: 15
     permissions:
